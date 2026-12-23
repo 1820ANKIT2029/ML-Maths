@@ -1,0 +1,118 @@
+# 05.4d · AlphaZero / MuZero
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Study note](../notes/32_alphazero_muzero.md) · [Full lecture](../lectures/32_alphazero_muzero.md) · [Problem set](../notebooks/32_alphazero_muzero.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**What must a planner know to search beyond the next action?**
+
+A two-step puzzle has deterministic rules. One planner can call those rules directly. A second has only learned predictions about useful successor states.
+
+- **What is it?** AlphaZero searches with known rules. MuZero searches through learned latent transitions, predicted rewards and value estimates.
+- **Why use it?** A prior directs limited simulations while a value head avoids rolling out every branch to the end.
+- **Real-world analogy.** Compare playing out a move on a board with anticipating its consequences mentally.
+- **Best used for.** Search-guided policy improvement with simulation or learned dynamics.
+
+### 2. How It Works (Intuition & Algorithm)
+
+1. Initialize the root from the observation.
+2. Expand using exact rules or learned latent dynamics and back up rewards plus values.
+3. Train on visit targets and outcomes, including reward prediction in MuZero.
+
+### 3. Visual / Diagram
+
+~~~text
+policy prior
+   |
+   +--> tree simulations
+   |
+   +--> visit distribution
+   |
+   +--> policy and value fit
+~~~
+
+![policy prior → tree simulations → visit distribution → policy and value fit](../diagrams/32_alphazero_muzero.svg)
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $h,g,f$ | representation, dynamics and prediction maps |
+| $z$ | latent state |
+| $p,v$ | policy and value outputs |
+| $N_a$ | root visit counts |
+| $\tau$ | visit temperature |
+
+$$
+z_0=h(o),\quad (\hat r,z')=g(z,a),\quad (p,v)=f(z')\tag{1}
+$$
+
+$$
+\pi_a=\frac{N_a^{1/\tau}}{\sum_bN_b^{1/\tau}},\qquad L=-\pi^\top\log p+(v-y)^2+(\hat r-r)^2\tag{2}
+$$
+
+The first equation describes MuZero. A simplified scalar loss compares prediction with search policy $\pi$, value target $y$ and observed reward $r$ at matched steps. AlphaZero omits learned reward and dynamics. For two-player games use consistent signs when backing up the opponent's value.
+
+A common search score adds a prior-weighted bonus to action value $Q_a$.
+
+$$
+U_a=Q_a+c\,p_a\frac{\sqrt{\sum_b N_b}}{1+N_a}.\tag{3}
+$$
+
+Here $c$ controls exploration. Visiting a child shrinks its own bonus. After search, a softmax head trained by cross entropy has logit gradient $p-\pi$, transferring the search improvement to the next policy.
+
+#### Worked example
+
+Find entry $(1,1)$ of **Mean root score** by pairing the first row of **Visit proportions** with the first column of **Child values**. Predict the output shape first.
+
+![Visit proportions times Child values gives Mean root score.](../diagrams/matrix/32_alphazero_muzero.svg)
+
+$$
+\begin{bmatrix}3/4&1/4\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\-1/5\end{bmatrix}=\begin{bmatrix}7/10\end{bmatrix}\tag{4}
+$$
+
+The first entry is $(3/4)(1) + (1/4)(-1/5)=7/10$. Three visits out of four favor the first move. With values already in the root perspective their weighted mean is .7. This average differs from the highest child value.
+
+**Key assumptions.** Train on correctly aligned actions, rewards, value targets and player perspectives.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Simulations | search effort | prior dominates | slow decisions |
+| Visit temperature | target spread | premature certainty | weak preference |
+
+**Strengths**
+
+- Search improves targets
+- Can use abstract dynamics
+
+**Weaknesses**
+
+- High simulation cost
+- Model exploitation
+
+**Time and space.** For $N$ simulations of depth $H$, branching $m$ and expansion cost $C$, search uses $O(N(Hm+C))$ work and $O(Nm)$ statistics plus cached states.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Compare prior-guided root search with exact and biased learned leaf scores. Fit one policy logit update to the final visit distribution.
+
+**Sanity check.** This isolates search and policy distillation. Fixed leaf estimates stand in for larger networks. Inspect whether extra simulations correct a systematically biased model.
+
+[Open the problem set](../notebooks/32_alphazero_muzero.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Common mistake.** A learned simulator can be exploited by deeper search outside its training distribution.
+
+**Self-test.** Can two observations share a latent state without sharing pixels?
+
+<details>
+<summary>Worked solution</summary>
+
+Yes, when every relevant action sequence has the same rewards, future decision opportunities and optimal values. If their optimal actions differ, a shared deterministic prediction head cannot represent both policies correctly.
+
+</details>
+
+**Related topics.** [Monte Carlo Tree Search (MCTS)](../notes/10_mcts.md) · [World Models](../notes/30_world_models.md)

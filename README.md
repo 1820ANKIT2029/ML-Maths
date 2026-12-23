@@ -29,7 +29,7 @@ jupyter lab
 | 02 | [Core Mathematical Prerequisites](02_core_math_prerequisites/README.md) | p. 1 | Completed |
 | 03 | [Supervised Learning Algorithms](03_supervised_learning/README.md) | pp. 1–2 | Completed |
 | 04 | [Unsupervised Learning Algorithms](04_unsupervised_learning/README.md) | pp. 2–3 | Completed |
-| 05 | [Reinforcement Learning](05_reinforcement_learning/README.md) | pp. 3–4 | Scaffolded |
+| 05 | [Reinforcement Learning](05_reinforcement_learning/README.md) | pp. 3–4 | Completed |
 | 06 | [Deep Learning](06_deep_learning/README.md) | pp. 4–8 | Scaffolded |
 | 07 | [Natural Language Processing](07_nlp/README.md) | pp. 8–9 | Scaffolded |
 | 08 | [Computer Vision](08_computer_vision/README.md) | pp. 9–10 | Scaffolded |

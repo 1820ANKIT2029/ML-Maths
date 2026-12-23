@@ -1,0 +1,116 @@
+# 05.1j · Monte Carlo Tree Search (MCTS)
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Study note](../notes/10_mcts.md) · [Full lecture](../lectures/10_mcts.md) · [Problem set](../notebooks/10_mcts.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**Which branch deserves the next simulation?**
+
+A planner has time to simulate only a fraction of future moves. One branch looks good after two visits while another has hundreds of reliable results.
+
+- **What is it?** Monte Carlo tree search allocates simulated trajectories to promising and uncertain branches.
+- **Why use it?** Exhaustive lookahead grows exponentially with depth. Selective search can reuse past trials.
+- **Real-world analogy.** Inspect several possible routes before studying the promising ones in detail.
+- **Best used for.** Planning with a simulator and a finite decision budget.
+
+### 2. How It Works (Intuition & Algorithm)
+
+1. Traverse existing nodes by an optimistic score.
+2. Expand a new child and evaluate its continuation.
+3. Back up returns to visited edges and choose a well-visited root action.
+
+### 3. Visual / Diagram
+
+~~~text
+select path
+   |
+   +--> expand leaf
+   |
+   +--> estimate return
+   |
+   +--> back up visits
+~~~
+
+![select path → expand leaf → estimate return → back up visits](../diagrams/10_mcts.svg)
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $N,N_a$ | parent and edge visit counts |
+| $W_a,Q_a$ | edge return sum and mean |
+| $c$ | exploration constant |
+| $B$ | edge by simulation incidence |
+| $g$ | simulation returns |
+
+$$
+U_a=Q_a+c\sqrt{\log N/N_a},\qquad Q=\operatorname{diag}(B\mathbf1)^{-1}Bg\tag{1}
+$$
+
+$$
+a_{\rm root}=\arg\max_a N_a\tag{2}
+$$
+
+Visit untried edges first. For simulations with a shared return convention, the incidence matrix collects contributions to each edge. If an edge already has $n$ visits and receives return $G$, its new mean is
+
+$$
+Q'=\frac{nQ+G}{n+1}=Q+\frac{G-Q}{n+1}.\tag{3}
+$$
+
+For intermediate rewards use the return from each edge's own time onward. In alternating zero-sum games switch perspective consistently. The optimistic score allocates search. The final visit decision serves a different purpose.
+
+#### Worked example
+
+Find entry $(1,1)$ of **Return sums** by pairing the first row of **Visited edges** with the first column of **Returns**. Predict the output shape first.
+
+![Visited edges times Returns gives Return sums.](../diagrams/matrix/10_mcts.svg)
+
+$$
+\begin{bmatrix}1&0&1\\0&1&0\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\0\\1/2\end{bmatrix}=\begin{bmatrix}3/2\\0\end{bmatrix}\tag{4}
+$$
+
+The first entry is $(1)(1) + (0)(0) + (1)(1/2)=3/2$. Edge counts are 2 and 1. Divide sums 1.5 and 0 by the respective counts to obtain .75 and 0.
+
+**Key assumptions.** Use a simulator with the same transition and reward conventions as the task.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Search budget | visits | missed branches | decision latency |
+| Exploration constant | bonus | early lock-in | diffuse search |
+
+**Strengths**
+
+- Anytime planning
+- Concentrates computation
+
+**Weaknesses**
+
+- Simulator bias
+- Memory growth
+
+**Time and space.** For $B_s$ simulations of depth $H$ and branching $m$, selection costs $O(B_s Hm)$ plus rollout cost. One expansion per simulation stores $O(B_s m)$ edge statistics. Root choice costs $O(m)$.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Build a two-level UCT search with four Bernoulli leaves. Track the fraction of root visits allocated to the branch with the best leaf.
+
+**Sanity check.** The left branch contains the best leaf and a poor alternative. Search must learn at both levels. Compare several seeds.
+
+[Open the problem set](../notebooks/10_mcts.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Common mistake.** A leaf score for the opponent requires a sign change before a parent backup.
+
+**Self-test.** Why can a lower-valued edge still receive a visit?
+
+<details>
+<summary>Worked solution</summary>
+
+For two edges with means .7 and .5 and counts 100 and 1, the bonus difference at $c=.2$ is $.2\sqrt{\log101}(1-.1)$, about .387. It exceeds the .2 mean gap.
+
+</details>
+
+**Related topics.** [AlphaZero / MuZero](../notes/32_alphazero_muzero.md) · [Exploration vs Exploitation (epsilon-greedy, UCB, Thompson Sampling)](../notes/04_exploration_exploitation.md)
