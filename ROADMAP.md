@@ -8,8 +8,8 @@ Track progress across all 17 modules mapped verbatim from the source PDF.
 | 03 | Supervised Learning Algorithms | pp. 1–2 | Completed | [03_supervised_learning/README.md](03_supervised_learning/README.md) |
 | 04 | Unsupervised Learning Algorithms | pp. 2–3 | Completed | [04_unsupervised_learning/README.md](04_unsupervised_learning/README.md) |
 | 05 | Reinforcement Learning | pp. 3–4 | Completed | [05_reinforcement_learning/README.md](05_reinforcement_learning/README.md) |
-| 06 | Deep Learning | pp. 4–8 | Scaffolded | [06_deep_learning/README.md](06_deep_learning/README.md) |
-| 07 | Natural Language Processing (NLP) | pp. 8–9 | Scaffolded | [07_nlp/README.md](07_nlp/README.md) |
+| 06 | Deep Learning | pp. 4–8 | Completed | [06_deep_learning/README.md](06_deep_learning/README.md) |
+| 07 | Natural Language Processing (NLP) | pp. 8–9 | Completed | [07_nlp/README.md](07_nlp/README.md) |
 | 08 | Computer Vision | pp. 9–10 | Scaffolded | [08_computer_vision/README.md](08_computer_vision/README.md) |
 | 09 | Time Series & Forecasting | pp. 10–11 | Scaffolded | [09_time_series/README.md](09_time_series/README.md) |
 | 10 | Graph Machine Learning | pp. 11–12 | Scaffolded | [10_graph_ml/README.md](10_graph_ml/README.md) |

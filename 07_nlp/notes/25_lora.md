@@ -1,0 +1,99 @@
+# 07.3g · LoRA, QLoRA and Adapters
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/25_lora.md) · [Lecture](../lectures/25_lora.md) · [Notebook](../notebooks/25_lora.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**Can a small update change a large pretrained layer?**
+
+LoRA learns a product of two narrow matrices while keeping the original projection frozen. A separate update can be stored for each task.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+frozen projection
+   |
+   +--> low-rank branch
+   |
+   +--> combine outputs
+   |
+   +--> task loss
+~~~
+
+Freeze the main projection. Train a narrow input projection and a second projection back to output width. Add the resulting correction at every position sharing that layer.
+
+### 3. Visual / Diagram
+
+![frozen projection → low-rank branch → combine outputs → task loss](../diagrams/25_lora.svg)
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $X$ | n by d inputs |
+| $W$ | d by h base weights |
+| $A,B$ | d by r and r by h factors |
+| $s$ | scale |
+| $G$ | loss derivative in Y |
+| $Y$ | layer output, n by h |
+| $r$ | inner dimension limiting the rank of the update |
+| $\Delta W$ | effective weight correction |
+
+$$
+Y=XW+s(XA)B,\quad \Delta W=sAB,\qquad \operatorname{rank}(\Delta W)\le r\tag{1}
+$$
+
+Every column of the update lies in the span of $A$. There are $r(d+h)$ trainable coefficients instead of $dh$. Pair the output gradient with $sX(dA)B+sXA(dB)$.
+
+$$
+\nabla_A L=sX^\top GB^\top,\qquad \nabla_B L=s(XA)^\top G\tag{2}
+$$
+
+QLoRA freezes a quantized base and computes through dequantized blocks while adapting low-rank weights. A bottleneck adapter adds a nonlinear branch $f(XA)B$ to a compatible residual stream. Its nonlinearity generally prevents merging into a single weight matrix.
+
+#### Worked example
+
+Use **Down factor** as the left matrix and **Up factor** as the right. Predict the shape of **Weight update** and compute the top-left entry.
+
+![Down factor times Up factor gives Weight update](../diagrams/matrix/25_lora.svg)
+
+$$
+\begin{bmatrix}1\\2\\-1\end{bmatrix}\quad\times\quad\begin{bmatrix}2&-1\end{bmatrix}=\begin{bmatrix}2&-1\\4&-2\\-2&1\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(1)(2)=2$. All rows are multiples of $(2,-1)$, so the update has rank one although it occupies six entries.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Rank | update dimension | missing directions | less memory saved |
+
+**Strength.** Small checkpoints can share a base.
+
+**Assumptions and limitations.** Base activations can still dominate memory. Low rank constrains the update.
+
+**Time and space.** The extra branch costs $O(nr(d+h))$ work and $O(r(d+h))$ parameters.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Approximate a target update by truncated singular value decomposition. Compare measured residual with discarded singular values.
+
+**Sanity check.** The residual reaches zero at full rank. The example product itself has rank one.
+
+[Open the problem set](../notebooks/25_lora.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Why initialize just one factor to zero?**
+
+<details>
+<summary>Worked answer</summary>
+
+Setting $B=0$ preserves the original function. With nonzero $A$ the gradient in $B$ can be nonzero. Setting both to zero kills both gradients.
+
+</details>
+
+**Related topics.** [Fine-Tuning](../notes/21_fine_tuning.md) · [Weight Quantization](../notes/36_quantization.md)
+
+Further reading · [LoRA](https://arxiv.org/abs/2106.09685) · [QLoRA](https://arxiv.org/abs/2305.14314) · [Parameter-Efficient Transfer Learning for NLP](https://arxiv.org/abs/1902.00751)
