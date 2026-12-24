@@ -32,7 +32,7 @@ jupyter lab
 | 05 | [Reinforcement Learning](05_reinforcement_learning/README.md) | pp. 3–4 | Completed |
 | 06 | [Deep Learning](06_deep_learning/README.md) | pp. 4–8 | Completed |
 | 07 | [Natural Language Processing](07_nlp/README.md) | pp. 8–9 | Completed |
-| 08 | [Computer Vision](08_computer_vision/README.md) | pp. 9–10 | Scaffolded |
+| 08 | [Computer Vision](08_computer_vision/README.md) | pp. 9–10 | Completed |
 | 09 | [Time Series & Forecasting](09_time_series/README.md) | pp. 10–11 | Scaffolded |
 | 10 | [Graph Machine Learning](10_graph_ml/README.md) | pp. 11–12 | Scaffolded |
 | 11 | [Probabilistic & Bayesian ML](11_probabilistic_bayesian_ml/README.md) | pp. 12–13 | Scaffolded |

@@ -1,0 +1,99 @@
+# 08.3g · AutoAugment
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/35_autoaugment.md) · [Lecture](../lectures/35_autoaugment.md) · [Notebook](../notebooks/35_autoaugment.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**How can validation performance choose an augmentation policy?**
+
+AutoAugment searches for collections of short transformation sequences. Each operation has a probability and magnitude. A candidate policy is evaluated through a model trained using its transformations.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+propose subpolicies
+   |
+   +--> train child model
+   |
+   +--> score validation
+   |
+   +--> select policy
+~~~
+
+Represent each policy as a collection of optional ordered operations. Train comparable models under sampled candidates, choose using validation data and retrain the selected policy before the final evaluation.
+
+### 3. Visual / Diagram
+
+![Candidate policy A → Candidate policy B → Compare validation scores](../diagrams/35_autoaugment.svg)
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $a$ | candidate augmentation policy |
+| $T$ | sampled transform |
+| $\theta$ | model parameters |
+| $\ell$ | task loss |
+| $D_{\rm tr},D_{\rm val}$ | disjoint train and validation sets |
+| $x,y$ | training image and invariant target |
+| $H_i,p_i$ | linear transform i and its activation probability |
+| $L_{\rm val}$ | validation loss using the candidate model |
+
+$$
+\theta^*(a)\in\arg\min_\theta E_{(x,y)\sim D_{\rm tr},T\sim a}\ell(f_\theta(Tx),y),\quad a^*\in\arg\min_a L_{\rm val}(\theta^*(a))\tag{1}
+$$
+
+This nested objective assumes label-preserving transforms and uses validation loss for policy selection. To analyze a subpolicy containing matrices $H_1,H_2$, activate each independently with probabilities $p_1,p_2$ and otherwise use the identity.
+
+$$
+E[H_{\rm total}]=[(1-p_2)I+p_2H_2][(1-p_1)I+p_1H_1]\tag{2}
+$$
+
+Expanding the product enumerates four possibilities. Independence permits factorization even when the matrices do not commute. The expected transformed image generally cannot replace sampling during nonlinear training. The original search used a controller and reward from child-model validation.
+
+#### Worked example
+
+Use **Optional scale mean** as the left matrix and **Optional reflection mean** as the right. Predict the shape of **Expected operator** and compute the top-left entry.
+
+![Optional scale mean times Optional reflection mean gives Expected operator](../diagrams/matrix/35_autoaugment.svg)
+
+$$
+\begin{bmatrix}3/2&0\\0&1\end{bmatrix}\quad\times\quad\begin{bmatrix}0&0\\0&1\end{bmatrix}=\begin{bmatrix}0&0\\0&1\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(3/2)(0) + (0)(0)=0$. A horizontal coordinate scaled by two half the time has mean multiplier 1.5. Reflecting about the origin half the time makes its mean zero, although no sampled operation collapses that coordinate.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Search budget | policies evaluated | poor coverage | cost and selection bias |
+
+**Strength.** Task-specific probabilities accommodate different data regimes.
+
+**Assumptions and limitations.** Repeated selection can overfit the validation set. Preserve a final test split.
+
+**Time and space.** For $A$ policies, $E$ epochs and epoch cost $C$, training work scales as $O(AEC)$ with one child model in sequential memory.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Enumerate reflection probabilities and compare the average of a squared feature with the square of its expectation.
+
+**Sanity check.** At probability one half the two results differ maximally, although every sampled transform preserves squared length.
+
+[Open the problem set](../notebooks/35_autoaugment.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Why can the expected transform be misleading?**
+
+<details>
+<summary>Worked answer</summary>
+
+A symmetric random sign maps one to either one or minus one. Squaring each result gives expected value one. Squaring their average gives zero. Nonlinear predictors can distinguish the two procedures.
+
+</details>
+
+**Related topics.** [RandAugment](../notes/34_randaugment.md) · [Test-Time Augmentation](../notes/38_test_time_augmentation.md)
+
+Further reading · [AutoAugment](https://arxiv.org/abs/1805.09501)

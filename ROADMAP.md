@@ -10,7 +10,7 @@ Track progress across all 17 modules mapped verbatim from the source PDF.
 | 05 | Reinforcement Learning | pp. 3–4 | Completed | [05_reinforcement_learning/README.md](05_reinforcement_learning/README.md) |
 | 06 | Deep Learning | pp. 4–8 | Completed | [06_deep_learning/README.md](06_deep_learning/README.md) |
 | 07 | Natural Language Processing (NLP) | pp. 8–9 | Completed | [07_nlp/README.md](07_nlp/README.md) |
-| 08 | Computer Vision | pp. 9–10 | Scaffolded | [08_computer_vision/README.md](08_computer_vision/README.md) |
+| 08 | Computer Vision | pp. 9–10 | Completed | [08_computer_vision/README.md](08_computer_vision/README.md) |
 | 09 | Time Series & Forecasting | pp. 10–11 | Scaffolded | [09_time_series/README.md](09_time_series/README.md) |
 | 10 | Graph Machine Learning | pp. 11–12 | Scaffolded | [10_graph_ml/README.md](10_graph_ml/README.md) |
 | 11 | Probabilistic & Bayesian ML | pp. 12–13 | Scaffolded | [11_probabilistic_bayesian_ml/README.md](11_probabilistic_bayesian_ml/README.md) |
