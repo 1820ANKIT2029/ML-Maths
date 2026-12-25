@@ -1,0 +1,114 @@
+# 12.5c · Imbalanced Data
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/10_imbalance.md) · [Lecture](../lectures/10_imbalance.md) · [Notebook](../notebooks/10_imbalance.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**Why can 99 percent accuracy be useless?**
+
+When only one case in a hundred is positive, always predicting negative achieves 99 percent accuracy. Resampling changes training exposure. Class weighting changes the optimization objective. Choose a decision threshold using representative validation cases.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+Split at the original prevalence
+      |
+      v
+Weight or resample only the fitting subset
+      |
+      v
+Evaluate precision, recall, probability calibration and costs
+~~~
+
+| Method or check | How to use it |
+|---|---|
+| **ROS** | Duplicate minority examples. |
+| **SMOTE** | Interpolate between minority neighbors. |
+| **ADASYN** | Generate more samples near difficult regions. |
+| **Borderline-SMOTE** | Focus on minority boundary points. |
+| **SVM-SMOTE** | Use support vectors to identify boundary regions. |
+| **RUS** | Randomly remove majority rows. |
+| **Tomek links** | Inspect mutual nearest opposite-class neighbors. |
+| **ENN** | Remove examples disagreeing with their neighborhood. |
+| **CNN** | Condensed nearest neighbor keeps a prototype subset. |
+| **NearMiss** | Choose majority cases by minority distances. |
+| **Cluster centroids** | Replace majority clusters by representatives. |
+| **SMOTETomek** | Interpolate then clean conflicting pairs. |
+| **SMOTEENN** | Interpolate then apply neighborhood editing. |
+| **Class weights** | Scale each label loss. |
+| **Balanced bagging** | Resample separately for each ensemble member. |
+
+### 3. Visual / Diagram
+
+![Imbalanced Data · An always-negative model can achieve high accuracy while detecting zero positives. The operating point matters.](../diagrams/10_imbalance.svg)
+
+An always-negative model can achieve high accuracy while detecting zero positives. The operating point matters.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $y_i,p_i$ | binary label and predicted probability |
+| $w_0,w_1$ | positive loss weights |
+| $X$ | design matrix |
+| $W$ | diagonal case weights |
+| $\beta$ | logistic coefficients |
+
+$$
+L=-\sum_i w_{y_i}[y_i\log p_i+(1-y_i)\log(1-p_i)],\qquad \nabla_\beta L=X^\top W(p-y)\tag{1}
+$$
+
+Differentiating the sigmoid cross-entropy gives the probability residual. Weight each residual before computing the feature gradient. The population optimum at true probability r follows by differentiating the conditional weighted loss.
+
+$$
+p_w=\frac{w_1r}{w_1r+w_0(1-r)},\quad \frac{p_w}{1-p_w}=\frac{w_1}{w_0}\frac r{1-r}\tag{2}
+$$
+
+Reweighting shifts odds. A raw weighted score can misrepresent event frequency. Calibrate or choose costs on untouched validation data before testing.
+
+#### Worked example
+
+Multiply **Case weights** by **Residuals**. Predict the shape of **Weighted residuals** and compute its top-left entry.
+
+![Case weights times Residuals gives Weighted residuals](../diagrams/matrix/10_imbalance.svg)
+
+$$
+\begin{bmatrix}1&0&0\\0&1&0\\0&0&4\end{bmatrix}\quad\times\quad\begin{bmatrix}1/5\\1/5\\-1/2\end{bmatrix}=\begin{bmatrix}1/5\\1/5\\-2\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(1)(1/5) + (0)(1/5) + (0)(-1/2)=1/5$. The rare case contributes minus two to the intercept gradient. It outweighs the combined positive residuals of 0.4.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Positive weight | penalty for rare misses | low recall | excess false alerts |
+
+**Strength.** Can improve attention to rare cases.
+
+**Assumptions and limitations.** Synthetic interpolation may create impossible records or connect separate clusters.
+
+**Time and space.** A weighted gradient costs $O(nd)$ and $O(n)$ extra weights. Brute-force neighbor search on m minority rows costs $O(m^2d)$.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Compare unweighted and balanced logistic regression on fixed validation data at threshold one half.
+
+**Sanity check.** Inspect recall, precision and log loss together. A gain in recall can accompany worse calibration.
+
+[Open the problem set](../notebooks/10_imbalance.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Why split before oversampling?**
+
+<details>
+<summary>Worked solution</summary>
+
+Duplicates and interpolations crossing the split can expose validation information during fitting.
+
+</details>
+
+**Related topics.** [Train, Validation and Test Splits](../notes/26_basic_splits.md) · [Classification Metrics and Calibration](../notes/33_classification_metrics.md)
+
+Further reading · [Imbalance](https://imbalanced-learn.org/stable/user_guide.html) · [Calibration](https://scikit-learn.org/stable/modules/calibration.html)
