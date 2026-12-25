@@ -1,0 +1,97 @@
+# 09.4c · DeepAR
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Study note](../notes/30_deepar.md) · [Lecture](../lectures/30_deepar.md) · [Notebook](../notebooks/30_deepar.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**How can many related series share a forecasting model yet have different future paths?**
+
+DeepAR trains a global recurrent model to predict a conditional distribution at each step. Sampling recursively generates paths whose future uncertainty depends on earlier outcomes.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+Combine lagged targets with known features
+     |
+     v
+Fit conditional distribution parameters
+     |
+     v
+Roll forward many simulated paths
+~~~
+
+### 3. Visual / Diagram
+
+![DeepAR · Path one and Path two](../diagrams/30_deepar.svg)
+
+Both paths use the same first observation. Different simulated values feed the next recurrent update.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $h_t$ | d recurrent state |
+| $y_t$ | scalar observation |
+| $x_t$ | available features |
+| $W$ | 2 by d head weights |
+| $b$ | two biases |
+| $\mu_t,\sigma_t$ | Gaussian location and scale |
+
+$$
+h_t=f_\theta(h_{t-1},[y_{t-1};x_t]),\quad [\mu_t;a_t]=Wh_t+b,\quad \sigma_t=\log(1+e^{a_t})+\epsilon\tag{1}
+$$
+
+A small positive floor $\epsilon$ keeps the scale valid. Factor the joint predictive density into conditional steps, then take negative logs. For a Gaussian head, ignoring the constant gives
+
+$$
+L=\sum_t\left[\log\sigma_t+\frac{(y_t-\mu_t)^2}{2\sigma_t^2}\right]\tag{2}
+$$
+
+Train across series using their observed past. During forecasting feed the previous draw back into its own state. Use a suitable count likelihood for nonnegative counts and keep scale estimates limited to history.
+
+#### Worked example
+
+Multiply **Distribution head** by **Hidden state**. Predict the dimensions of **Mean and raw scale** and compute its top-left entry.
+
+![Distribution head times Hidden state gives Mean and raw scale](../diagrams/matrix/30_deepar.svg)
+
+$$
+\begin{bmatrix}1&1/2\\0&1\end{bmatrix}\quad\times\quad\begin{bmatrix}2\\1\end{bmatrix}=\begin{bmatrix}5/2\\1\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(1)(2) + (1/2)(1)=5/2$. With zero biases the mean is 2.5. The raw scale one becomes about 1.313 before adding the floor.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Path count | simulation precision | unstable tail quantiles | slow evaluation |
+
+**Strength.** Sampling preserves temporal dependence.
+
+**Assumptions and limitations.** A misspecified likelihood distorts tails. Evaluate probabilistic scores on later origins.
+
+**Time and space.** For M paths and H steps with per-step cost C, simulation takes $O(MHC)$ time and $O(MH)$ output storage.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Roll out a scalar Gaussian recurrent head and compare Monte Carlo spread to its analytic value.
+
+**Sanity check.** The first variance is the innovation variance. Further horizons include uncertainty propagated from earlier draws.
+
+[Open the problem set](../notebooks/30_deepar.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Why does Gaussian training penalize overly wide intervals?**
+
+<details>
+<summary>Worked solution</summary>
+
+Increasing scale reduces the standardized residual term but increases log scale. At fixed nonzero residual e the single-example optimum is $\sigma=|e|$.
+
+</details>
+
+**Related topics.** [LSTM, GRU and Bidirectional RNNs](../notes/17_recurrent_forecasting.md) · [Monte Carlo Dropout Forecasting](../notes/33_mc_dropout.md)
+
+Further reading · [DeepAR](https://arxiv.org/abs/1704.04110)
