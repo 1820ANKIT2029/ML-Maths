@@ -1,0 +1,97 @@
+# 11.1a · Exact Inference and Conjugate Priors
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/01_conjugacy.md) · [Lecture](../lectures/01_conjugacy.md) · [Notebook](../notebooks/01_conjugacy.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**How much should ten new observations change a prior belief?**
+
+Bayes' rule reweights possible parameters by how well they explain the observations. A conjugate prior keeps the posterior in the same distribution family. That gives a calculation we can repeat as new batches arrive and a benchmark for approximate inference.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+Choose a prior and likelihood
+      |
+      v
+Collect sufficient statistics and update the prior parameters
+      |
+      v
+Integrate the prediction over the posterior
+~~~
+
+### 3. Visual / Diagram
+
+![Exact Inference and Conjugate Priors · A single success multiplies the prior density by the success probability. After normalization, more mass lies on the right.](../diagrams/01_conjugacy.svg)
+
+A single success multiplies the prior density by the success probability. After normalization, more mass lies on the right.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $\theta$ | unknown probability of success |
+| $a,b$ | positive Beta shape parameters |
+| $s,n$ | success count and total trials |
+| $X,y$ | n by d design and response column in a second Gaussian example |
+| $m_0,S_0$ | prior coefficient mean and covariance |
+| $\sigma^2$ | known observation variance |
+
+$$
+p(\theta\mid y)\propto\theta^{a-1}(1-\theta)^{b-1}\theta^s(1-\theta)^{n-s},\qquad \theta\mid y\sim\operatorname{Beta}(a+s,b+n-s)\tag{1}
+$$
+
+For conditionally independent Bernoulli trials the exponents add. The chance of another success is the posterior mean $(a+s)/(a+b+n)$. With a Beta(2,2) prior and eight successes in ten trials it is $10/14$. In Gaussian regression let $w\sim\mathcal N(m_0,S_0)$ and $y\mid w\sim\mathcal N(Xw,\sigma^2I)$. Collect terms quadratic and linear in w.
+
+$$
+S_n^{-1}=S_0^{-1}+X^\top X/\sigma^2,\qquad m_n=S_n(S_0^{-1}m_0+X^\top y/\sigma^2)\tag{2}
+$$
+
+Completing the square gives posterior mean $m_n$ and covariance $S_n$. A new covariate column x has predictive mean $x^\top m_n$ and variance $\sigma^2+x^\top S_nx$. Use a positive definite prior covariance and solve the precision system numerically. There is no iterative optimizer here.
+
+#### Worked example
+
+Multiply **Posterior covariance** by **Information vector**. Predict the shape of **Posterior mean** and compute its top-left entry.
+
+![Posterior covariance times Information vector gives Posterior mean](../diagrams/matrix/01_conjugacy.svg)
+
+$$
+\begin{bmatrix}1/2&0\\0&1/3\end{bmatrix}\quad\times\quad\begin{bmatrix}4\\6\end{bmatrix}=\begin{bmatrix}2\\2\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(1/2)(4) + (0)(6)=2$. The two coefficients both have posterior mean two. The second has smaller variance because its posterior precision is three rather than two.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Prior concentration | strength at fixed prior mean | small samples dominate | slow adaptation |
+
+**Strength.** Exact updates give a reference for approximate algorithms.
+
+**Assumptions and limitations.** A conjugate calculation can be exact under an unsuitable likelihood. Check whether trials share a stable success probability.
+
+**Time and space.** Beta updates take constant space and work per trial. Dense Gaussian regression costs $O(nd^2+d^3)$ time and $O(d^2)$ sufficient-statistic storage.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Update a Beta prior sequentially, compare with the batch posterior and integrate the posterior predictive probability on a grid.
+
+**Sanity check.** The numerical integral should agree with the analytic posterior mean and the two batch orders should agree.
+
+[Open the problem set](../notebooks/01_conjugacy.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**What is the difference between the posterior mode and the next success probability?**
+
+<details>
+<summary>Worked solution</summary>
+
+For Beta(10,4) the mode is $9/12$. The predictive success probability averages over all possible parameters and equals $10/14$.
+
+</details>
+
+**Related topics.** [Markov Chain Monte Carlo · MH, Gibbs, HMC and NUTS](../notes/02_mcmc.md) · [Variational Inference · ELBO, Mean Field and Structure](../notes/03_variational_inference.md) · [Last-Layer Laplace](../notes/12_last_layer_laplace.md)
+
+Further reading · [Conjugacy](https://www.statlect.com/fundamentals-of-statistics/conjugate-prior) · [GPML](https://gaussianprocess.org/gpml/chapters/)
