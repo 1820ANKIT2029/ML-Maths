@@ -1,0 +1,97 @@
+# 10.4b · GRAN · Graph Recurrent Attention Networks
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/19_gran.md) · [Lecture](../lectures/19_gran.md) · [Notebook](../notebooks/19_gran.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**How can a generator predict several edges at once without losing all their dependence?**
+
+GRAN generates blocks of adjacency rows. A shared random choice within a block can encourage several edges to appear together. This is useful for graph generation when edge-by-edge decoding becomes expensive.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+Add a block of candidate nodes and links
+      |
+      v
+Use graph attention to encode the partial graph
+      |
+      v
+Sample one mixture component and its edge indicators
+~~~
+
+### 3. Visual / Diagram
+
+![GRAN · Graph Recurrent Attention Networks · C and D arrive together. The dashed links share a mixture component. Their marginal probabilities alone do not specify how often they occur together.](../diagrams/19_gran.svg)
+
+C and D arrive together. The dashed links share a mixture component. Their marginal probabilities alone do not specify how often they occur together.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $b$ | block of candidate binary edges |
+| $e$ | edge index within the block |
+| $K$ | component count |
+| $\pi_k$ | mixture probability from partial graph |
+| $P_{ke}$ | edge probability in component k |
+| $x$ | binary edge column |
+
+$$
+p(b\mid G_{\rm past})=\sum_{k=1}^K\pi_k\prod_e P_{ke}^{x_e}(1-P_{ke})^{1-x_e}\tag{1}
+$$
+
+A graph neural network exchanges messages over the known and candidate edges. Attention gates their importance. Normalize mixture logits by softmax and edge logits by sigmoid. Conditional independence holds inside a component. Summing over the shared component generally makes edges dependent.
+
+$$
+\mu=P^\top\pi,\quad \operatorname{Cov}(x_e,x_f)=\left[P^\top\operatorname{diag}(\pi)P-\mu\mu^\top\right]_{ef},\quad e\ne f\tag{2}
+$$
+
+Take the expectation of each conditional product and subtract the product of marginal means. For a diagonal entry use $\mu_e(1-\mu_e)$. Minimize the negative log of the block likelihood using log-sum-exp and backpropagation. Compute successive blocks conditioned on committed edges.
+
+#### Worked example
+
+Multiply **Component probabilities** by **Mixture weights**. Predict the shape of **Edge marginals** and compute its top-left entry.
+
+![Component probabilities times Mixture weights gives Edge marginals](../diagrams/matrix/19_gran.svg)
+
+$$
+\begin{bmatrix}9/10&1/10\\4/5&1/5\end{bmatrix}\quad\times\quad\begin{bmatrix}1/2\\1/2\end{bmatrix}=\begin{bmatrix}1/2\\1/2\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(9/10)(1/2) + (1/10)(1/2)=1/2$. Here the left matrix is the transpose of P. Both edges have probability one half. Their joint probability is $(0.9\cdot0.8+0.1\cdot0.2)/2=0.37$, giving covariance 0.12.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Components K | shared dependence | weak joint patterns | costly underused components |
+
+**Strength.** Parallel edge sampling within a block shortens the sequential chain.
+
+**Assumptions and limitations.** Node ordering and block boundaries matter. Larger blocks can require a richer mixture.
+
+**Time and space.** For m candidate edges the output and likelihood take $O(Km)$ time and storage beyond message passing.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Simulate shared and independent component draws with the same marginal edge probabilities.
+
+**Sanity check.** The shared model should show joint probability near 0.37. Independent draws should produce about 0.25.
+
+[Open the problem set](../notebooks/19_gran.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Why not draw a new component for every edge?**
+
+<details>
+<summary>Worked solution</summary>
+
+Independent component draws erase the intended common cause and yield the product of marginal probabilities.
+
+</details>
+
+**Related topics.** [GraphRNN](../notes/18_graphrnn.md) · [DiGress · Discrete Graph Diffusion](../notes/23_digress.md)
+
+Further reading · [GRAN](https://arxiv.org/abs/1910.00760)

@@ -1,0 +1,97 @@
+# 10.3b · RotatE
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/11_rotate.md) · [Lecture](../lectures/11_rotate.md) · [Notebook](../notebooks/11_rotate.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**How can one relation undo another?**
+
+Represent each coordinate as a point in a complex plane. A relation rotates that point while preserving its distance from the origin. Reversing the angle gives an inverse relation, and adding angles composes relations.
+
+### 2. How It Works (Intuition & Algorithm)
+
+~~~text
+Encode each relation by a phase vector
+      |
+      v
+Rotate head coordinates by unit complex numbers
+      |
+      v
+Rank tails by distance from the rotated head
+~~~
+
+### 3. Visual / Diagram
+
+![RotatE · With O as origin, the real point 1 maps to the imaginary point i. A second quarter-turn would send it to minus one.](../diagrams/11_rotate.svg)
+
+With O as origin, the real point 1 maps to the imaginary point i. A second quarter-turn would send it to minus one.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $h,t$ | complex entity vectors of length d |
+| $\theta$ | real relation phases |
+| $r_j$ | unit complex multiplier |
+| $\mathrm i$ | imaginary unit |
+| $R_\theta$ | real rotation for one coordinate |
+| $\gamma$ | score offset |
+
+$$
+r_j=e^{\mathrm i\theta_j},\quad D=\|h\odot r-t\|_2,\qquad R_\theta=\begin{bmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{bmatrix}\tag{1}
+$$
+
+Expand $(a+\mathrm i b)(\cos\theta+\mathrm i\sin\theta)$. Stacking real and imaginary parts yields the displayed two-by-two block. A block diagonal matrix applies one such rotation per coordinate. The inverse is the conjugate multiplier because $r_j\overline r_j=1$.
+
+$$
+s=\gamma-D,\quad p_j=\frac{\exp(\alpha s_j^-)}{\sum_k\exp(\alpha s_k^-)},\quad L=-\log\sigma(s^+)-\sum_jp_j\log\sigma(-s_j^-)\tag{2}
+$$
+
+Positive score $s^+$ should be large. Hard negative scores $s_j^-$ receive larger weights as temperature parameter $\alpha$ increases. Hold these sampling weights fixed for the gradient step and update entity coordinates and phases. Parameterizing by phase enforces unit modulus.
+
+#### Worked example
+
+Multiply **Quarter turn** by **Points**. Predict the shape of **Rotated points** and compute its top-left entry.
+
+![Quarter turn times Points gives Rotated points](../diagrams/matrix/11_rotate.svg)
+
+$$
+\begin{bmatrix}0&-1\\1&0\end{bmatrix}\quad\times\quad\begin{bmatrix}1&0\\0&1\end{bmatrix}=\begin{bmatrix}0&-1\\1&0\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(0)(1) + (-1)(0)=0$. The basis vectors become (0,1) and (-1,0). Orthogonality means both still have unit length.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Negative weighting | focus on hard examples | easy examples dominate | false negatives dominate |
+
+**Strength.** Composition and inversion have direct geometric meanings.
+
+**Assumptions and limitations.** Coordinate magnitudes cannot change under an exact rotation. Coordinatewise rotations commute.
+
+**Time and space.** A score costs $O(d)$ time and one relation stores d angles. Ranking n tails takes $O(nd)$ time.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Sweep the angle for two targets of different radii. Compare a real block rotation with complex multiplication.
+
+**Sanity check.** At a quarter-turn the unit target is matched exactly. The radius-two target still has distance one.
+
+[Open the problem set](../notebooks/11_rotate.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Which rotations are their own inverses?**
+
+<details>
+<summary>Worked solution</summary>
+
+Each coordinate must satisfy $r_j^2=1$. Angles zero and pi modulo a full turn qualify.
+
+</details>
+
+**Related topics.** [TransE, TransR and TransH](../notes/10_translations.md) · [ComplEx](../notes/12_complex.md)
+
+Further reading · [RotatE](https://arxiv.org/abs/1902.10197)
