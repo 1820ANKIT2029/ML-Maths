@@ -1,0 +1,140 @@
+# 15.2 · Training a Causal Language Model
+
+[Module](../README.md) · [Notation](../REVISION.md#notation) · [Note](../notes/02_training.md) · [Lecture](../lectures/02_training.md) · [Notebook](../notebooks/02_training.ipynb)
+
+### 1. The Big Picture (What & Why)
+
+**Why can two batches containing the same examples produce different updates?**
+
+A causal language model learns to put probability on the next observed token. Sequences of unequal length supply unequal numbers of targets. Padding, masking and distributed reduction determine which targets contribute to the gradient.
+
+**Real-world analogy.** To average exam scores across classrooms, keep both the score totals and the student counts. Giving a class of five the same weight as a class of fifty answers a different question.
+
+**Best used for.** Autoregressive pretraining, continued training on domain text and response training with selected positions masked.
+
+### 2. How It Works (Intuition & Algorithm)
+
+1. Split source documents before tokenization and build shifted targets.
+2. Mask inactive positions and accumulate the sum of token losses.
+3. Normalize by the global active count, update parameters and save recoverable state.
+
+~~~text
+row             1       2       3       4
+input          BOS      red     fox     EOS
+target         red      fox     EOS     PAD
+loss mask       1        1       1       0
+                |        |       |
+                +--------+-------+---> sum / 3
+
+BOS starts the sequence. EOS ends it. PAD fills space.
+~~~
+
+| Concept | How it works and what to check |
+|---|---|
+| **1. Causal language modeling (CLM)** | Use each prefix to predict its next observed token. Shift labels once and verify the first few pairs manually. |
+| **2. Data preparation** | Track source permissions, quality, language coverage and provenance before training. |
+| **3. Deduplication and splits** | Separate related documents and remove evaluation contamination before constructing fixed-length windows. |
+| **4. Tokenization and packing** | Concatenate or pack sequences deliberately. Use boundary-aware attention when independent documents must stay isolated. |
+| **5. Masking and reduction** | Exclude padding and unwanted targets while preserving the intended conditioning tokens. |
+| **6. AdamW** | Adapt updates using first and second gradient moments and apply decoupled weight decay. |
+| **7. Learning-rate schedule** | Warm up cautiously and decay according to the planned update or token budget. |
+| **8. Gradient clipping** | Limit the global gradient norm after unscaling and before the parameter update. |
+| **9. Mixed precision** | FP16 offers more fraction bits than BF16, while BF16 offers wider exponent range. Keep sensitive reductions in higher precision. |
+| **10. Loss scaling** | Scale a loss to protect small FP16 gradients and unscale before clipping. Detect nonfinite values before updating. |
+| **11. Data parallelism** | Replicate the model over partitions and combine gradients using consistent normalization. |
+| **12. Tensor and pipeline parallelism** | Split large tensor operations across devices or assign consecutive layers to pipeline stages. |
+| **13. Sharding and activation checkpointing** | Shard optimizer states, gradients or parameters. Recompute selected forward activations to reduce retained memory. |
+| **14. Training checkpoints** | Save model, optimizer, scheduler, precision scaler if used, random state and data cursor. Test restoration on a small run. |
+
+### 3. Visual / Diagram
+
+![Training a Causal Language Model · A padding row must have zero loss gradient. A valid end-of-sequence token can remain a target.](../diagrams/02_training.svg)
+
+A padding row must have zero loss gradient. A valid end-of-sequence token can remain a target.
+
+### 4. The Math (Normal Form & Core Equations)
+
+| Symbol | Meaning and shape |
+|---|---|
+| $H$ | n flattened hidden rows of width d |
+| $W$ | d by V output matrix for vocabulary size V |
+| $Y,P$ | n by V one-hot targets and probabilities |
+| $m,D$ | binary active mask and diagonal mask matrix |
+| $N$ | positive number of active tokens |
+| $\eta$ | positive learning rate |
+
+$$
+P=\operatorname{softmax}_{\rm row}(HW),\quad D=\operatorname{diag}(m),\quad N=\mathbf1^\top m,\quad L=-\frac1N\sum_{i,j}m_iY_{ij}\log P_{ij}\tag{1}
+$$
+
+For an active row with logits z and target class y, its loss is $\log\sum_j e^{z_j}-z_y$. Differentiating the first term gives softmax and the second contributes the negative target indicator. Multiply each row by its mask before projecting the errors onto features.
+
+$$
+\nabla_W L=\frac1N H^\top D(P-Y),\qquad W^+=W-\eta\nabla_W L\tag{2}
+$$
+
+This is the output-layer gradient for ordinary gradient descent. Backpropagation also sends $D(P-Y)W^\top/N$ to the hidden states. A skipped target removes its own loss term but a visible prefix can still influence later active positions through attention.
+
+#### Worked example
+
+Multiply **Hidden transpose** by **Masked errors**. Predict the shape of **Gradient sum** and work out its first entry.
+
+![Hidden transpose times Masked errors gives Gradient sum](../diagrams/matrix/02_training.svg)
+
+$$
+\begin{bmatrix}1&0&1\\0&1&1\end{bmatrix}\quad\times\quad\begin{bmatrix}-0.2&0.2\\0.4&-0.4\\0&0\end{bmatrix}=\begin{bmatrix}-0.2&0.2\\0.4&-0.4\end{bmatrix}\tag{3}
+$$
+
+The first entry is $(1)(-0.2) + (0)(0.4) + (1)(0)=-0.2$. Only two active targets contribute. Divide the product by two to get gradient rows (−0.1,0.1) and (0.2,−0.2). Each row sums to zero because softmax errors conserve total probability.
+
+#### What does exact gradient accumulation require?
+
+For worker k let $N_k$ be its active count and $G_k$ its local mean gradient at a shared parameter snapshot. Sum the local numerators and divide once.
+
+$$
+G=\frac{\sum_kN_kG_k}{\sum_kN_k}\tag{4}
+$$
+
+With a reduction that averages K worker contributions, multiply each local loss sum by K divided by the global count before reduction. A worker with no active tokens contributes zero to the numerator. Skip an entirely empty step.
+
+### 5. Key Hyperparameters & Trade-offs
+
+| Hyperparameter | What it controls | Effect when too low | Effect when too high |
+|---|---|---|---|
+| Learning rate | update magnitude | slow progress | instability or divergence |
+| Active tokens per step | gradient averaging | high sampling noise | fewer updates per data pass |
+
+**Strengths**
+
+- Creates supervision from raw sequences.
+- Token sums combine across workers and batches.
+
+**Limitations**
+
+- Corpus duplication distorts evaluation.
+- Rare large values can destabilize reduced-precision training.
+
+**Time and space.** A dense output layer costs $O(ndV)$ work and $O(nV)$ explicit logits, with $O(dV)$ weights. Last-position inference costs $O(dV)$ beyond the decoder. Training also stores gradients and optimizer state.
+
+### 6. Practical Checks & Companion Notebook
+
+**Experiment.** Train a tiny next-token model from a local corpus. Compare pooled gradients with two unequal workers, then inspect held-out loss and masking.
+
+**Sanity check.** The count-weighted gradient must equal the pooled result. Changing any masked target must leave the objective unchanged.
+
+[Open the problem set](../notebooks/02_training.ipynb)
+
+### 7. Interview / Exam One-Liners & Connections
+
+**Does averaging worker means always match a token mean?**
+
+<details>
+<summary>Worked solution</summary>
+
+Only when active counts agree or the particular gradients happen to cancel the weighting discrepancy. Carry counts explicitly.
+
+</details>
+
+**Related topics.** [LLM Architecture](../notes/01_architecture.md) · [Adaptation and Fine-tuning](../notes/03_adaptation.md) · [Evaluation and Reliability](../notes/07_evaluation.md)
+
+Further reading · [Attention Is All You Need](https://arxiv.org/abs/1706.03762) · [Mixed precision training](https://arxiv.org/abs/1710.03740) · [ZeRO · Sharded training states](https://arxiv.org/abs/1910.02054) · [Training compute-optimal language models](https://arxiv.org/abs/2203.15556)
