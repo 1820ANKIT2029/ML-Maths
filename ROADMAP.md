@@ -11,13 +11,13 @@ Track progress across all 17 modules mapped verbatim from the source PDF.
 | 06 | Deep Learning | pp. 4–8 | Completed | [06_deep_learning/README.md](06_deep_learning/README.md) |
 | 07 | Natural Language Processing (NLP) | pp. 8–9 | Completed | [07_nlp/README.md](07_nlp/README.md) |
 | 08 | Computer Vision | pp. 9–10 | Completed | [08_computer_vision/README.md](08_computer_vision/README.md) |
-| 09 | Time Series & Forecasting | pp. 10–11 | Scaffolded | [09_time_series/README.md](09_time_series/README.md) |
-| 10 | Graph Machine Learning | pp. 11–12 | Scaffolded | [10_graph_ml/README.md](10_graph_ml/README.md) |
-| 11 | Probabilistic & Bayesian ML | pp. 12–13 | Scaffolded | [11_probabilistic_bayesian_ml/README.md](11_probabilistic_bayesian_ml/README.md) |
-| 12 | ML Pipeline Concepts | pp. 13–24 | Scaffolded | [12_ml_pipeline_concepts/README.md](12_ml_pipeline_concepts/README.md) |
-| 13 | Specialized & Advanced Topics | pp. 24–25 | Scaffolded | [13_specialized_advanced_topics/README.md](13_specialized_advanced_topics/README.md) |
-| 14 | Generative AI Engineering | pp. 25–27 | Scaffolded | [14_generative_ai_engineering/README.md](14_generative_ai_engineering/README.md) |
-| 15 | LLM Engineering | pp. 27–29 | Scaffolded | [15_llm_engineering/README.md](15_llm_engineering/README.md) |
+| 09 | Time Series & Forecasting | pp. 10–11 | Completed | [09_time_series/README.md](09_time_series/README.md) |
+| 10 | Graph Machine Learning | pp. 11–12 | Completed | [10_graph_ml/README.md](10_graph_ml/README.md) |
+| 11 | Probabilistic & Bayesian ML | pp. 12–13 | Completed | [11_probabilistic_bayesian_ml/README.md](11_probabilistic_bayesian_ml/README.md) |
+| 12 | ML Pipeline Concepts | pp. 13–24 | Completed | [12_ml_pipeline_concepts/README.md](12_ml_pipeline_concepts/README.md) |
+| 13 | Specialized & Advanced Topics | pp. 24–25 | Completed | [13_specialized_advanced_topics/README.md](13_specialized_advanced_topics/README.md) |
+| 14 | Generative AI Engineering | pp. 25–27 | Completed | [14_generative_ai_engineering/README.md](14_generative_ai_engineering/README.md) |
+| 15 | LLM Engineering | pp. 27–29 | Completed | [15_llm_engineering/README.md](15_llm_engineering/README.md) |
 | 16 | Model Compression, Efficiency & Deployment | pp. 29–30 | Scaffolded | [16_model_compression_deployment/README.md](16_model_compression_deployment/README.md) |
 | 17 | MLOps Engineering | pp. 30–33 | Scaffolded | [17_mlops_engineering/README.md](17_mlops_engineering/README.md) |
 

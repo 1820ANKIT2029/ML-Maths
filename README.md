@@ -33,13 +33,13 @@ jupyter lab
 | 06 | [Deep Learning](06_deep_learning/README.md) | pp. 4–8 | Completed |
 | 07 | [Natural Language Processing](07_nlp/README.md) | pp. 8–9 | Completed |
 | 08 | [Computer Vision](08_computer_vision/README.md) | pp. 9–10 | Completed |
-| 09 | [Time Series & Forecasting](09_time_series/README.md) | pp. 10–11 | Scaffolded |
-| 10 | [Graph Machine Learning](10_graph_ml/README.md) | pp. 11–12 | Scaffolded |
-| 11 | [Probabilistic & Bayesian ML](11_probabilistic_bayesian_ml/README.md) | pp. 12–13 | Scaffolded |
-| 12 | [ML Pipeline Concepts](12_ml_pipeline_concepts/README.md) | pp. 13–24 | Scaffolded |
-| 13 | [Specialized & Advanced Topics](13_specialized_advanced_topics/README.md) | pp. 24–25 | Scaffolded |
-| 14 | [Generative AI Engineering](14_generative_ai_engineering/README.md) | pp. 25–27 | Scaffolded |
-| 15 | [LLM Engineering](15_llm_engineering/README.md) | pp. 27–29 | Scaffolded |
+| 09 | [Time Series & Forecasting](09_time_series/README.md) | pp. 10–11 | Completed |
+| 10 | [Graph Machine Learning](10_graph_ml/README.md) | pp. 11–12 | Completed |
+| 11 | [Probabilistic & Bayesian ML](11_probabilistic_bayesian_ml/README.md) | pp. 12–13 | Completed |
+| 12 | [ML Pipeline Concepts](12_ml_pipeline_concepts/README.md) | pp. 13–24 | Completed |
+| 13 | [Specialized & Advanced Topics](13_specialized_advanced_topics/README.md) | pp. 24–25 | Completed |
+| 14 | [Generative AI Engineering](14_generative_ai_engineering/README.md) | pp. 25–27 | Completed |
+| 15 | [LLM Engineering](15_llm_engineering/README.md) | pp. 27–29 | Completed |
 | 16 | [Model Compression, Efficiency & Deployment](16_model_compression_deployment/README.md) | pp. 29–30 | Scaffolded |
 | 17 | [MLOps Engineering](17_mlops_engineering/README.md) | pp. 30–33 | Scaffolded |
 
