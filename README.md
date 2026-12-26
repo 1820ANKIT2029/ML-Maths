@@ -40,8 +40,8 @@ jupyter lab
 | 13 | [Specialized & Advanced Topics](13_specialized_advanced_topics/README.md) | pp. 24–25 | Completed |
 | 14 | [Generative AI Engineering](14_generative_ai_engineering/README.md) | pp. 25–27 | Completed |
 | 15 | [LLM Engineering](15_llm_engineering/README.md) | pp. 27–29 | Completed |
-| 16 | [Model Compression, Efficiency & Deployment](16_model_compression_deployment/README.md) | pp. 29–30 | Scaffolded |
-| 17 | [MLOps Engineering](17_mlops_engineering/README.md) | pp. 30–33 | Scaffolded |
+| 16 | [Model Compression, Efficiency & Deployment](16_model_compression_deployment/README.md) | pp. 29–30 | Completed |
+| 17 | [MLOps Engineering](17_mlops_engineering/README.md) | pp. 30–33 | Completed |
 
 See [ROADMAP.md](ROADMAP.md) for the complete topic-by-topic progress tracker across all 33 pages.
 

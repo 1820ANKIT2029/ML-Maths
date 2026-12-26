@@ -18,8 +18,8 @@ Track progress across all 17 modules mapped verbatim from the source PDF.
 | 13 | Specialized & Advanced Topics | pp. 24–25 | Completed | [13_specialized_advanced_topics/README.md](13_specialized_advanced_topics/README.md) |
 | 14 | Generative AI Engineering | pp. 25–27 | Completed | [14_generative_ai_engineering/README.md](14_generative_ai_engineering/README.md) |
 | 15 | LLM Engineering | pp. 27–29 | Completed | [15_llm_engineering/README.md](15_llm_engineering/README.md) |
-| 16 | Model Compression, Efficiency & Deployment | pp. 29–30 | Scaffolded | [16_model_compression_deployment/README.md](16_model_compression_deployment/README.md) |
-| 17 | MLOps Engineering | pp. 30–33 | Scaffolded | [17_mlops_engineering/README.md](17_mlops_engineering/README.md) |
+| 16 | Model Compression, Efficiency & Deployment | pp. 29–30 | Completed | [16_model_compression_deployment/README.md](16_model_compression_deployment/README.md) |
+| 17 | MLOps Engineering | pp. 30–33 | Completed | [17_mlops_engineering/README.md](17_mlops_engineering/README.md) |
 
 ## Recommended Study Order
 
