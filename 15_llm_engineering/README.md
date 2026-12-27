@@ -22,6 +22,11 @@ The syllabus groups the material into eight numbered topics. Each has its own no
 
 The notebooks use NumPy and Matplotlib with small local examples. No downloads, model weights, API keys or GPU are required. A toy language model illustrates masking and gradient aggregation. Local simulators illustrate queueing and memory allocation. The quantization lab estimates packed bytes, and the security lab uses fictional policy fixtures. Deployment performance and production controls need separate verification in their target environment.
 
+## Further study
+
+- [LLM Visualization](https://bbycroft.net/llm) — Trace a token through attention and the output layer to see how the model scores possible next tokens.
+- [Stanford CS336 — Language Modeling from Scratch](https://stanford-cs336.github.io/spring2025/) — Follow the assignments from building a tokenizer and training a transformer to evaluating the model.
+
 ## Syllabus Checklist
 
 ### 1–2. Architecture & Training Fundamentals

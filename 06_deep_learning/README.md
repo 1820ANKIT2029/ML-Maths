@@ -20,6 +20,11 @@ Start with a small network and follow a single prediction from inputs to loss an
 
 All implementations are confined to notebooks. Open one in Colab using **File → Upload notebook**. The examples use NumPy and Matplotlib, with SciPy, PyTorch or scikit-learn in selected labs. No data download or local helper file is required. The notebooks are saved without execution counts or outputs.
 
+## Further study
+
+- [Deep Learning by Goodfellow, Bengio and Courville](https://www.deeplearningbook.org/) — Read Chapter 6 on feedforward networks alongside the backpropagation derivation, then turn to Chapter 8 for optimization.
+- [GAN Lab](https://poloclub.github.io/ganlab/) — Step through training and watch how the generated samples move as the discriminator changes.
+
 ## Syllabus checklist
 
 ### 1. Core building blocks

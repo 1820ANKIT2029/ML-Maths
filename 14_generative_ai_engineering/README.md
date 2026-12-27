@@ -22,6 +22,11 @@ The repository checklist names nine topics and gives counts for the concepts wit
 
 The notebooks use NumPy and Matplotlib with small local examples. They need no API keys, network calls, model downloads or paid services. The API, prompt and retrieval labs use a mock service, a deterministic example matcher and a small evidence collection. Their results illustrate the mechanics of each experiment. They cannot establish the performance or pricing of a deployed language model. The multimodal notebook operates on synthetic two-dimensional features.
 
+## Further study
+
+- [Hugging Face Agents Course](https://huggingface.co/learn/agents-course/unit0/introduction) — Follow the agentic RAG example in Unit 3 and identify when the agent needs to retrieve more evidence.
+- [LangChain Deep Agents overview](https://docs.langchain.com/oss/python/deepagents/overview#deep-agents-overview) — Compare the roles of planning, tools and subagents in a multi-step workflow.
+
 ## Syllabus Checklist
 
 ### 1–3. Foundations, APIs & Prompt Engineering

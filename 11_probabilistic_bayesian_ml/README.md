@@ -26,6 +26,11 @@ Most labs use NumPy, SciPy and Matplotlib. The Bayesian neural network uses PyTo
 
 Some labs isolate a single mechanism so the calculation can be checked by hand. For example, the deep GP experiment integrates over one uncertain hidden layer, and the GP state-space experiment studies one predictive step. In Unit 4, DBN means dynamic Bayesian network.
 
+## Further study
+
+- [Probabilistic Machine Learning: An Introduction](https://probml.github.io/pml-book/book1.html) — Review how a prior and likelihood combine before working through the conjugacy example.
+- [Probabilistic Machine Learning: Advanced Topics](https://probml.github.io/pml-book/book2.html) — Compare how variational inference and Markov chain Monte Carlo approximate the same posterior.
+
 ## Syllabus Checklist
 
 ### 1. Bayesian Inference Methods

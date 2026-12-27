@@ -139,3 +139,8 @@ where $\tau > 0$ is temperature (smaller $\tau$ sharpens the softmax).
 | **Self-Supervised** | Raw $x$ | $-\log \frac{e^{s^+/\tau}}{\sum e^{s_k/\tau}}$ | GPT (CLM), BERT (MLM), SimCLR, MAE | LLMs, vision/audio foundation models |
 
 ---
+
+## Further study
+
+- [Stanford CS229 syllabus](https://cs229.stanford.edu/syllabus-autumn2018.html) — Compare the feedback available in linear regression (lecture 2), K-means (lecture 13) and Q-learning (lecture 18).
+- [How do Transformers work?](https://huggingface.co/learn/llm-course/chapter1/4?fw=pt) — See how a language model gets training targets from raw text before fine-tuning on labeled examples.

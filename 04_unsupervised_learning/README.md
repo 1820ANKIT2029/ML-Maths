@@ -41,6 +41,11 @@ This sequence follows the unsupervised learning topics in lectures 13–15 of [S
 
 The syllabus order is preserved. Kernel PCA uses a nonlinear feature map. Fisher LDA is supervised and uses class labels. Random projection draws a fixed map. The notebooks make these distinctions explicit.
 
+## Further study
+
+- [An Introduction to Statistical Learning](https://www.statlearning.com/) — Try the Chapter 12 lab on PCA and clustering. Do the groups you find remain visible in the first two principal components?
+- [scikit-learn](https://scikit-learn.org/stable/) — Use the clustering and dimensionality reduction examples to check your K-means assignments and PCA projections.
+
 ## Syllabus Checklist
 
 ### 1. Clustering

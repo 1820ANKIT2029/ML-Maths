@@ -19,7 +19,7 @@ pip install -r requirements.txt
 jupyter lab
 ```
 
-> **Note:** All numerical examples in Modules 01 and 02 are verified using pure Python stdlib as well as provided in NumPy / scikit-learn notebook cells so you can check the math even before installing packages.
+> You can start Modules 01 and 02 before installing packages. Module 02 includes a Python standard library check for both worked examples. The first notebook in Module 03 revisits the same three deliveries with NumPy.
 
 ## Repository Structure
 
@@ -44,6 +44,12 @@ jupyter lab
 | 17 | [MLOps Engineering](17_mlops_engineering/README.md) | pp. 30–33 | Completed |
 
 See [ROADMAP.md](ROADMAP.md) for the complete topic-by-topic progress tracker across all 33 pages.
+
+## AI and machine learning resources
+
+- [Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu/) — Chapters 19–22 connect learning from examples, probabilistic models, neural networks and reinforcement learning.
+- [CS229 course archive](https://github.com/maxim5/cs229-2018-autumn) — Pair the Stanford lecture notes with the corresponding problem sets for extra practice.
+- [Dive into Deep Learning](https://d2l.ai/) — Start with the linear regression implementation, then try the chapters on attention and transformers.
 
 ## Conventions
 

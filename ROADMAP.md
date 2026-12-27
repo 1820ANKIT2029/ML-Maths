@@ -5,6 +5,7 @@ Track progress across all 17 modules mapped verbatim from the source PDF.
 | # | Module | PDF Pages | Status | Link |
 |---|---|---|---|---|
 | 01 | Types of Learning | p. 1 | Completed | [01_types_of_learning/README.md](01_types_of_learning/README.md) |
+| 02 | Core Mathematical Prerequisites | p. 1 | Completed | [02_core_math_prerequisites/README.md](02_core_math_prerequisites/README.md) |
 | 03 | Supervised Learning Algorithms | pp. 1–2 | Completed | [03_supervised_learning/README.md](03_supervised_learning/README.md) |
 | 04 | Unsupervised Learning Algorithms | pp. 2–3 | Completed | [04_unsupervised_learning/README.md](04_unsupervised_learning/README.md) |
 | 05 | Reinforcement Learning | pp. 3–4 | Completed | [05_reinforcement_learning/README.md](05_reinforcement_learning/README.md) |

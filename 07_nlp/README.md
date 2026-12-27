@@ -19,6 +19,11 @@ The recurring question in this module is what happens to meaning as text becomes
 
 Open an individual notebook in Colab through **File → Upload notebook**. The notebooks are standalone and use NumPy, Matplotlib and, in selected examples, SciPy or scikit-learn. No credentials, downloads, GPU, audio generation or paid services are required. Experiments on larger systems isolate individual mechanisms using small arrays, local text or simulated responses. All notebooks are saved unexecuted.
 
+## Further study
+
+- [Hugging Face LLM Course](https://huggingface.co/learn/llm-course/chapter6/1) — Use Chapter 6 to compare how byte-pair encoding, WordPiece and Unigram split a word.
+- [Natural Language Processing with Transformers](https://github.com/nlp-with-transformers/notebooks) — Trace a text classification example from tokens to class predictions in the Chapter 2 notebook.
+
 ## Syllabus checklist
 
 ### 1. Text preprocessing

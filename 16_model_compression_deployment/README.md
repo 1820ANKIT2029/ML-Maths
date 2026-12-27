@@ -25,6 +25,11 @@ Each numbered topic has a note, a lecture and a standalone notebook. The compres
 
 The labs use NumPy, Matplotlib and scikit-learn with synthetic inputs or the bundled digits data. No API keys, model downloads or GPU are required. Notebooks are saved without outputs. Packed weight sizes and accelerator ceilings are analytical estimates. The inference notebook measures CPU time only when you run it. Use the intended deployment runtime to verify latency, peak memory and quality before making a hardware decision.
 
+## Further study
+
+- [Aman’s AI primers](https://aman.ai/) — Open **Model Compression** under **On-Device AI** to compare quantization, pruning and distillation.
+- [Introduction to ONNX](https://onnx.ai/onnx/intro/) — Trace the inputs, operators and outputs of an exported graph. Does it produce the same scores as the original model?
+
 ## Syllabus Checklist
 
 ### 1–4. Compression, Architectures, Optimization & Hardware

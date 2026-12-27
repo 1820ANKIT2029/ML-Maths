@@ -25,6 +25,11 @@ The checklist gives a count for each of the twelve main topics. Each has its own
 
 The orchestration, registry, delivery, scaling and LLMOps exercises simulate decisions locally. They teach how to reason about dependencies, permissions, costs and failure conditions. Actual deployment behavior depends on the configured services and workload.
 
+## Further study
+
+- [Learn PyTorch for Deep Learning](https://www.learnpytorch.io/) — Use Lesson 07 on experiment tracking to decide which settings and metrics to record for each run.
+- [Full Stack Deep Learning](https://fullstackdeeplearning.com/course/2022/) — Try the deployment and monitoring labs (7 and 8) in the 2022 course. Which signals would justify a rollback?
+
 ## Syllabus Checklist
 
 ### 1–4. Foundations, Experiments, Data & Orchestration

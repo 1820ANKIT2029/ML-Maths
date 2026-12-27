@@ -19,6 +19,11 @@ What changes when labels are scarce, tasks arrive one at a time, or different pa
 
 The experiments isolate one mechanism at a time. For example, the transfer lesson trains a small linear representation, federated learning simulates local clients and self-play uses a two-action game. No external data, pretrained weights or distributed infrastructure are required.
 
+## Further study
+
+- [Learn PyTorch for Deep Learning](https://www.learnpytorch.io/) — In Lesson 06, check which pretrained weights stay fixed and which parameters change during transfer learning.
+- [Natural Language Processing with Transformers](https://github.com/nlp-with-transformers/notebooks) — Try the Chapter 9 notebook on learning with few or no labels alongside the few-shot and zero-shot lessons.
+
 ## Syllabus Checklist
 
 ### 1. Learning paradigms

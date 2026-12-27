@@ -95,6 +95,11 @@ In the pipeline equation $\hat h_k(x)=(\hat f_k\circ\hat\phi_k)(x)$, read right 
 - **Comparisons.** Several labs reuse a seeded response curve or two noisy arcs. Compare methods on the same rows, folds and metric. Differences on separate datasets say little about which algorithm is stronger.
 - **Data splits.** Each lab assumes independent examples. For repeated customers or future dates, review the [pipeline checklist](../12_ml_pipeline_concepts/README.md) and adapt both the holdout and the folds.
 
+## Further study
+
+- [MLU-Explain](https://mlu-explain.github.io/) — Try the linear and logistic regression demos. Which model would you use for minutes in transit, and which for the chance of a delay?
+- [CS229 supervised learning cheat sheet](https://stanford.edu/~shervine/teaching/cs-229/cheatsheet-supervised-learning) — Review the regression and classification formulas, then compare how random forests and boosting combine trees.
+
 ## Syllabus checklist
 
 ### 1. Linear models

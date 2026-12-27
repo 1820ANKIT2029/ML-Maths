@@ -40,6 +40,11 @@ Each problem set studies a specific decision, derivation or update. The tabular 
 
 For a learning experiment, keep evaluation episodes separate from data used to update the policy. For a controlled numerical exercise, compare the calculation with an exact value or a known limiting case. The [evaluation guide](REVISION.md#evaluating-an-agent) explains how to distinguish the two.
 
+## Further study
+
+- [Stanford CS234](https://web.stanford.edu/class/cs234/) — Follow the lectures from policy evaluation to Q-learning and function approximation.
+- [Hugging Face Deep RL Course](https://huggingface.co/learn/deep-rl-course/en/unit0/introduction) — Compare the Q-table in Unit 2 with the neural network that estimates action values in Unit 3.
+
 ## Syllabus checklist
 
 ### 1. Foundations

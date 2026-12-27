@@ -20,6 +20,11 @@ These are original study materials inspired by the [CS229 lecture and problem-se
 - **Uncertainty** · [ETS](notes/07_ets.md) → [Quantiles](notes/28_quantile_regression.md) → [Conformal intervals](notes/34_conformal.md) → [CQR](notes/29_cqr.md)
 - **Monitoring** · [Control charts](notes/35_spc.md) → [Extreme values](notes/38_spot.md) → [Change points](notes/49_change_points.md)
 
+## Further study
+
+- [Dive into Deep Learning](https://d2l.ai/) — Read the sections on sequences and recurrent networks. What information can the hidden state retain beyond a fixed lag window?
+- [TensorFlow time series project](https://dev.mrdbourke.com/tensorflow-deep-learning/) — Open Lesson 10 and check which observations enter each input window and which fall in the forecast horizon.
+
 ## Syllabus Checklist
 
 ### 1. Classical Statistical Models

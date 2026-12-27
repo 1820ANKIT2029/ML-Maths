@@ -22,6 +22,11 @@ Each notebook opens independently in Google Colab through **File → Upload note
 
 The architecture lessons compare named variants through their shared mathematical operations. Their labs use small examples to isolate mechanisms such as attention, depth alignment and compositing. They require no pretrained checkpoints or external datasets.
 
+## Further study
+
+- [Stanford CS231n notes on convolutional networks](https://cs231n.github.io/convolutional-networks/) — Use the filter size, stride and padding to predict the dimensions of a feature map.
+- [CNN Explainer](https://poloclub.github.io/cnn-explainer/) — Follow one image through convolution, activation and pooling to see which features contribute to its class scores.
+
 ## Syllabus checklist
 
 ### 1. Core tasks

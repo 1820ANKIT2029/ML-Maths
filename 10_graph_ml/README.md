@@ -22,6 +22,11 @@ The lessons are original, inspired by the [CS229 lecture and problem-set format]
 
 **Syllabus wording.** Entry 1f lists “OPE” without an expansion. The lesson retains this label and treats [HOPE](https://www.kdd.org/kdd2016/papers/files/rfp0184-ouA.pdf) and [AROPE](https://www.kdd.org/kdd2018/accepted-papers/view/arbitrary-order-proximity-preserved-network-embedding) as possible higher-order proximity topics alongside [VERSE](https://arxiv.org/abs/1803.04742).
 
+## Further study
+
+- [UC San Diego CSE 151B](https://sites.google.com/view/cse151b) — Use the two Week 9 GNN slide decks to trace how a node combines information from its neighbors.
+- [Stanford CS227](https://web.stanford.edu/class/cs227/) — Read Lecture 6 on ontologies to identify the entity types and relations in a knowledge graph before learning their embeddings.
+
 ## Syllabus Checklist
 
 ### 1. Graph Representation Learning

@@ -18,6 +18,11 @@ These are original lessons and problem sets inspired by the [CS229 lecture and p
 - **Investigate a suspicious result** — [Duplicates](notes/05_duplicates.md) → [Group splits](notes/28_group_splits.md) → [Leakage](notes/29_leakage.md) → [Matched comparisons](notes/40_model_comparison.md).
 - **Understand model complexity** — [Bias and variance](notes/46_bias_variance.md) → [Fit diagnostics](notes/47_fit_diagnostics.md) → [Generalization](notes/48_generalization.md) → [Ridge and implicit bias](notes/49_regularization.md).
 
+## Further study
+
+- [Feature Engineering and Selection](https://bookdown.org/max/FES/) — Use Chapters 5, 6 and 8 to plan categorical encoding, numeric transformations and missing-value handling.
+- [MLU-Explain](https://mlu-explain.github.io/) — Look at the cross-validation diagrams. Which rows can you use to fit a scaler in each fold?
+
 ## Syllabus Checklist
 
 ### 1–3. Framing, Ingestion & Validation
