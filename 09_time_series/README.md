@@ -2,7 +2,7 @@
 
 **PDF pp. 10–11** · 49 topics · 6 units · [Revision guide and notation](REVISION.md)
 
-[Independent problem · One forecast or twelve updates](../exercises/README.md#09-one-forecast-or-twelve-updates) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · One forecast or twelve updates](../exercises/README.md#09-one-forecast-or-twelve-updates) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/09.md)
 
 A forecast always has an issue date. At each step ask what was known then, what quantity is being predicted, and how the answer will be scored once the outcome arrives.
 
