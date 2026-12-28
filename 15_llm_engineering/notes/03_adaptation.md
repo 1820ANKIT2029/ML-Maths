@@ -74,7 +74,7 @@ $$
 \nabla_B L=s(XA)^\top G,\qquad \nabla_A L=sX^\top GB^\top\tag{2}
 $$
 
-The first expression is ordinary regression on the features XA. The second propagates through B before accumulating over X. Subtract a learning rate times the two gradients evaluated at the same old factors. Initializing A randomly and B at zero preserves the original function while allowing B to learn immediately.
+The right factor receives a gradient through the features $XA$. The left factor receives one through $B^\top$. Evaluate both gradients at the same old factors before updating either one. With $B=0$ and random $A$, the initial function equals the frozen projection and only $B$ can receive a nonzero gradient.
 
 #### Worked example
 
@@ -119,9 +119,17 @@ The sigmoid $\sigma(z)=1/(1+e^{-z})$ maps the reference-relative margin to a pai
 
 ### 6. Practical Checks & Companion Notebook
 
-**Experiment.** Fit a low-rank correction on synthetic training rows and measure error on fresh inputs. Check a first update. Then inspect the direct preference optimization loss for a pair of completions.
+**Experiment.** Generate a noisy regression target with a rank-one correction to a frozen projection. Set $s=1$ and compare adapter ranks 1, 2 and 4 for 200 updates on the same rows. Derive both factor gradients for elementwise mean squared error (MSE) and check them numerically. Choose by final validation MSE, then compare with the frozen baseline on separate test data.
 
-**Sanity check.** A zero right factor makes the first left-factor gradient zero. Both factors zero would prevent learning. The preference loss should fall when the chosen response gains relative probability.
+For $n$ rows, $h$ outputs per row and residuals $R=Z-Y$, the loss and output gradient are
+
+$$
+L_{\rm MSE}=\frac{\|R\|_F^2}{nh},\qquad G=\frac{2R}{nh}.
+$$
+
+Keep this reduction when reporting errors. The preference experiment uses a different loss and a pair of completions.
+
+**Sanity check.** The initial left-factor gradient is zero. If both factors were zero, neither would learn. The final validation point must match the error of the returned weights. In the preference experiment the loss should fall as the chosen response gains relative probability.
 
 [Open the problem set](../notebooks/03_adaptation.ipynb)
 

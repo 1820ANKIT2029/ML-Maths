@@ -95,7 +95,7 @@ $$
 G=\frac{\sum_kN_kG_k}{\sum_kN_k}\tag{4}
 $$
 
-With a reduction that averages K worker contributions, multiply each local loss sum by K divided by the global count before reduction. A worker with no active tokens contributes zero to the numerator. Skip an entirely empty step.
+With a reduction that averages K worker contributions, multiply each local loss sum by K divided by the global count before reduction. When $N_k=0$, the local mean is undefined. Use a zero gradient sum for that worker and avoid computing a local mean. Skip an entirely empty step.
 
 ### 5. Key Hyperparameters & Trade-offs
 

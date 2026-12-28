@@ -66,7 +66,7 @@ $$
 G=\frac{\sum_kN_kG_k}{\sum_kN_k}\tag{4}
 $$
 
-With a reduction that averages K worker contributions, multiply each local loss sum by K divided by the global count before reduction. A worker with no active tokens contributes zero to the numerator. Skip an entirely empty step.
+With a reduction that averages K worker contributions, multiply each local loss sum by K divided by the global count before reduction. When $N_k=0$, the local mean is undefined. Use a zero gradient sum for that worker and avoid computing a local mean. Skip an entirely empty step.
 
 ### How does AdamW differ from a fixed gradient step?
 
@@ -81,6 +81,14 @@ All moment operations are elementwise. Positive epsilon stabilizes the denominat
 **Does averaging worker means always match a token mean?**
 
 Only when active counts agree or the particular gradients happen to cancel the weighting discrepancy. Carry counts explicitly.
+
+### Why divide by one minus a power?
+
+With $m_0=0$ and $0\le\beta_1<1$, expanding the recurrence gives
+$$
+m_t=(1-\beta_1)\sum_{i=1}^t\beta_1^{t-i}g_i.
+$$
+The weights sum to $1-\beta_1^t$. If all $g_i$ have common expectation $\mu$, then $E[m_t]=(1-\beta_1^t)\mu$. The identical argument for elementwise squares with $\beta_2$ gives the second correction. Normalization removes the initialization effect. It cannot guarantee an unbiased estimate of a changing current moment or of the ratio in the update.
 
 ## 5. Design choices and computational cost
 

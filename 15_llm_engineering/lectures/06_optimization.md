@@ -82,6 +82,16 @@ Initialize from the first visible block and skip fully masked blocks. The final 
 
 No. Check held-out end-task quality, execution support and wall-clock behavior under the intended batch and context sizes.
 
+### Two checks on the approximation
+
+The symmetric code range requires integer $b\ge2$ so $q>0$. If $e_j$ are the columns of $E$, then
+$$
+\|XE\|_F^2=\sum_j\|Xe_j\|^2\le \|X\|_2^2\sum_j\|e_j\|^2.
+$$
+Take square roots. When $X$ annihilates the error directions, output error can vanish despite a large weight error.
+
+In the attention recurrence each old term transforms as $e^{m-m'}e^{s_j-m}=e^{s_j-m'}$. By induction both accumulators represent sums over all visible entries at the current maximum. The shift cancels on division, provided some key was visible.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

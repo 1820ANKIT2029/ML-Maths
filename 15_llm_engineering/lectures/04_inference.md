@@ -82,6 +82,10 @@ For lengths three, five and eight with four slots per page, allocation is four, 
 
 No. Every exact dense query still reads prior keys and values, and the cache itself grows with the history.
 
+### Check the missing mass
+
+For normalized nonnegative target and draft laws, $p_i-\min(p_i,q_i)=(p_i-q_i)_+$. Summing gives $1-\sum_i a_i$, exactly the rejection probability. If it is positive, drawing from $r$ supplies each token's missing mass, including any target token absent from the draft support. At zero rejection probability skip this division. At each prefix the same conditional calculation holds, so multiplying conditional probabilities gives the correct sequence law.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -37,13 +37,25 @@ $$
 Z=XW_0+sXAB,\quad s=\alpha/r,\quad \operatorname{rank}(sAB)\le r,\qquad L_{\rm SFT}=-\frac1N\sum_{t\in\mathcal T}\log\pi_\theta(y_t\mid x,y_{<t})\tag{1}
 $$
 
-In supervised fine-tuning (SFT), x is the instruction, y is its demonstration, and the policy $\pi_\theta$ gives token probabilities. The set of response positions $\mathcal T$ has size N. Freeze the original projection. Given the upstream gradient G, differentiate the update along each factor separately.
+In supervised fine-tuning (SFT), x is the instruction, y is its demonstration, and the policy $\pi_\theta$ gives token probabilities. The set of response positions $\mathcal T$ has size N. Freeze the original projection. Given the upstream gradient $G$, apply the product rule to the trainable branch.
+
+$$
+dZ=sX(dA)B+sXA(dB).
+$$
+
+The loss differential is the sum of entrywise products $\operatorname{tr}(G^\top dZ)$. Cyclically permute each trace until the changing matrix is last.
+
+$$
+dL=s\operatorname{tr}(BG^\top X\,dA)+s\operatorname{tr}(G^\top XA\,dB).
+$$
+
+In each term, the matrix to the left of the differential is the transpose of that factor's gradient. This gives
 
 $$
 \nabla_B L=s(XA)^\top G,\qquad \nabla_A L=sX^\top GB^\top\tag{2}
 $$
 
-The first expression is ordinary regression on the features XA. The second propagates through B before accumulating over X. Subtract a learning rate times the two gradients evaluated at the same old factors. Initializing A randomly and B at zero preserves the original function while allowing B to learn immediately.
+The right factor receives a gradient through the features $XA$. The left factor receives one through $B^\top$. Evaluate both gradients at the same old factors before updating either one. With $B=0$ and random $A$, the initial function equals the frozen projection and only $B$ can receive a nonzero gradient.
 
 ## 3. A worked example
 
@@ -80,6 +92,12 @@ With g positive and epsilon 0.2, increasing u from 1.2 to 1.5 gives no extra sur
 **Are LoRA and direct preference optimization competing choices?**
 
 They control different things. LoRA constrains which parameters move. DPO defines a preference objective. A LoRA adapter can be trained with DPO.
+
+### Check the signs of the preference updates
+
+For positive reference and policy probabilities, $-\log\sigma(z)=\log(1+e^{-z})$ has derivative $-1/(1+e^z)=\sigma(z)-1$. The chain rule then multiplies the difference of preferred and rejected log-probability gradients by $\beta(\sigma(z)-1)$ for fixed reference and $\beta>0$.
+
+For $g>0$ the clipped objective per observation is $g\min(u,1+\epsilon)$. For $g<0$ multiplication reverses the ordering inside the minimum, giving $g\max(u,1-\epsilon)$. At zero advantage the objective is zero for every ratio. These are statements about a sampled surrogate.
 
 ## 5. Design choices and computational cost
 
@@ -127,9 +145,21 @@ A support team wants concise answers that use the current refund policy. Put cha
 
 ### Lab
 
-Fit a low-rank correction on synthetic training rows and measure error on fresh inputs. Check a first update. Then inspect the direct preference optimization loss for a pair of completions.
+In the synthetic regression lab the target is a noisy matrix $Y$ with $h$ outputs per row. Fit a correction with $s=1$ using the same elementwise mean squared error (MSE) for training and reporting. For $R=Z-Y$, use
 
-A zero right factor makes the first left-factor gradient zero. Both factors zero would prevent learning. The preference loss should fall when the chosen response gains relative probability.
+$$
+L_{\rm MSE}=\frac{\|R\|_F^2}{nh},\qquad G=\frac{2R}{nh}.
+$$
+
+Check both factor gradients numerically. Train ranks 1, 2 and 4 for 200 updates on the same rows. Select the rank by validation MSE at the final update and score it against the frozen baseline on a separate test set. The preference experiment uses a different loss and a pair of completions.
+
+### What changes if we average only over rows?
+
+For a single element $R_{ij}$, differentiating $R_{ij}^2/(nh)$ gives $2R_{ij}/(nh)$. If we instead use half the mean squared row norm $\|R\|_F^2/(2n)$, the derivative is $R_{ij}/n$. The ratio is $h/2$, which is three at $h=6$. The gradients point in the same direction, but the second convention takes a step three times as large at the same learning rate. To reproduce a step of size $0.08$ under the row convention, use $0.24$ with elementwise MSE and plain gradient descent.
+
+A check only at initialization can miss a faulty left-factor derivative that also vanishes at $B=0$. Perturb one factor at a time with both factors nonzero, and compare each analytic directional derivative to a centered finite difference of the reported loss.
+
+The initial left-factor gradient is zero. If both factors were zero, neither would learn. The final validation point must match the error of the returned weights. In the preference experiment the loss should fall as the chosen response gains relative probability.
 
 ## 7. Problems for review
 
@@ -142,7 +172,7 @@ The frozen quantized base, quantization constants, adapters, their optimizer sta
 
 </details>
 
-**2. Replace the rank-one correction in the lab with a sum of independent directions. What happens if the adapter rank stays one?**
+**2. Replace the rank-one correction in the lab with $UV^\top$, where both factors have two linearly independent columns. What happens if the adapter rank stays one?**
 
 <details>
 <summary>Worked solution</summary>
