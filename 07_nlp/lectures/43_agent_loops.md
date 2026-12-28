@@ -55,6 +55,10 @@ For a one-state system $Q=[1]$ and $b=0$, all finite success estimates are zero.
 
 Let $t$ count expected actions from each unfinished state. One action is used immediately and continuation contributes $Qt$. Thus $(I-Q)t=\mathbf1$. In the example the second state takes $1/(1-0.6)=2.5$ actions and the first takes $(1+0.2(2.5))/0.5=3$.
 
+### Why the inverse needs a hypothesis
+
+For $S_k=I+Q+\cdots+Q^{k-1}$, multiplication gives $(I-Q)S_k=I-Q^k$. When the spectral radius is below one, $Q^k$ tends to zero and $S_k$ tends to $(I-Q)^{-1}$. Multiplying by $b$ gives eventual success. Multiplying by $\mathbf1$ instead sums the probabilities of still needing each successive action, giving the expected count. The two quantities can behave differently when a state never terminates.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

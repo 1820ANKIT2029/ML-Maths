@@ -55,6 +55,14 @@ A JSON array is valid syntax but fails a contract requiring an object with a num
 
 Two first tokens have equal probability but future completion probabilities 1 and 0.1. Both are locally legal, so local masking gives each 0.5. Conditioning on eventual success gives the first token $1/(1+0.1)=10/11$.
 
+### Conditioning on a complete sequence
+
+Let $V$ mean that the eventual sequence is valid. For prefix $h$ with $P(V\mid h)>0$, set $a_i=P(V\mid h,i)$ on tokens with positive model probability $p_i$. Bayes' rule gives
+$$
+P(i\mid h,V)=\frac{p_i a_i}{\sum_j p_j a_j}.
+$$
+A binary grammar mask recovers this law when the completion probability is the same positive constant on every permitted token of positive mass and vanishes on excluded tokens. Mere feasibility does not ensure equal completion probabilities. In the local KL sum, omit terms with $q_i=0$. If $Z=0$ the masked probability law is undefined. Stop or use an explicitly defined fallback.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

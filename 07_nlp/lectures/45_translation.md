@@ -57,6 +57,10 @@ Its value gradient adds contributions from both queries. For unit output errors 
 
 Suppose the reference translation scores log probability −4 and the decoder returns a translation scoring −6. The search missed a higher-scoring sequence. If the model itself scores an incorrect translation above the reference, wider search alone cannot fix that ranking.
 
+### Trace one source value
+
+Write $G=\partial L/\partial C$. For a fixed alignment matrix, $C_{it}=\sum_j A_{ij}V_{jt}$ gives $\partial L/\partial V_{jt}=\sum_i A_{ij}G_{it}$. Stacking these derivatives gives $A^\top G$. If the same source representation produces both keys and values, its total gradient also includes the path through the keys.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

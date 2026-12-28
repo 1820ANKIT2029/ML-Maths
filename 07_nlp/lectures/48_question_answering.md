@@ -55,6 +55,14 @@ No. The feasible set only expands. Exact match can still fall if a longer incorr
 
 For five tokens there are $5+4+3+2+1=15$ spans. A cap of two keeps $5+4=9$. In general a cap $L\le T$ leaves $LT-L(L-1)/2$ candidates.
 
+### Which normalizer cancels?
+
+With $T\ge1$ tokens and integer cap $L\ge1$, put $m=\min(L,T)$. For length $k$ the start may be any index from one through $T-k+1$. Summing over $k=1,\ldots,m$ gives $mT-m(m-1)/2$. An independent start and end law assigns some mass to invalid pairs. Conditioning on the feasible set $\mathcal A$ gives
+$$
+P(i,j\mid \mathcal A)=\frac{\exp(s_i+e_j)}{\sum_{(a,b)\in\mathcal A}\exp(s_a+e_b)},\quad (i,j)\in\mathcal A.
+$$
+For finite logits this denominator is positive and common to all allowed spans. Its value changes with the cap even though the best raw score cannot fall. In the three-token example the maximizing spans are $(1,2),(1,3),(3,3)$ with no length restriction. Only $(3,3)$ survives a one-token cap.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

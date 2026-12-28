@@ -55,6 +55,10 @@ With one live state and stay probability $r<1$, solve $h=1+rh$ to obtain $1/(1-r
 
 A process with constant stay probability 0.9 is still running after ten steps with probability $0.9^{10}\approx0.349$. If the cap is ten, a large fraction of outputs are truncated even though eventual termination is certain.
 
+### Reach versus truncate
+
+With a live starting state and terminal probability $1-r$ at each step, reaching step ten requires surviving nine draws. Its probability is $r^9$. Truncation after the tenth draw requires ten consecutive nonterminal draws, with probability $r^{10}$. Their difference $r^9(1-r)$ is the chance of stopping naturally on the final allowed draw. In the multistate example, the probability of surviving $k$ steps from a live-state distribution $b$ written as a row is $bQ^k\mathbf1$. Summing over $k\ge0$ gives the expected step count when the series converges.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

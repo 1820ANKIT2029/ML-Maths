@@ -34,7 +34,7 @@ $$
 \nabla_Q L=\frac{(P-I)D}{n\tau},\qquad \nabla_D L=\frac{(P-I)^\top Q}{n\tau}\tag{2}
 $$
 
-An overranked negative contributes a positive coefficient to the query gradient. Subtracting the gradient pushes the query away. When several passages are relevant, include all positives in the training signal or mask false negatives.
+An overranked negative contributes a positive coefficient to the query gradient. That term alone contributes a step opposite the negative passage vector. The full update also contains all other terms. When several passages are relevant, include all positives in the training signal or mask false negatives.
 
 ## 3. A worked example
 
@@ -55,6 +55,16 @@ Every row is uniform, so loss is $\log n$. Because each row of $P-I$ sums to zer
 ### How can a duplicate positive distort the objective?
 
 Two identical relevant passage columns receive equal probabilities. If only one is labeled correct it cannot obtain probability above 0.5, giving loss at least $\log2$. Marginalizing over both positives removes that artificial lower bound.
+
+### Which variable is being differentiated?
+
+Write $G=(P-I)/n$. Because $dS=(dQ\,D^\top+Q\,dD^\top)/\tau$, cyclic permutation of the trace gives
+$$
+dL=\operatorname{tr}(G^\top dS)
+=\operatorname{tr}((GD/\tau)^\top dQ)
++\operatorname{tr}((G^\top Q/\tau)^\top dD).
+$$
+These are gradients for the two embedding arrays. A shared encoder receives both paths. An individual negative has a positive score derivative but changes to other embeddings can offset its effect on the final dot product.
 
 ## 5. Modeling choices and cost
 

@@ -57,6 +57,15 @@ Doubling page resolution doubles both raw coordinates and page dimensions. Their
 
 A point at pixel 600 on a width-1000 page starts at 0.6. Crop 200 pixels from the left and its new coordinate is $(600-200)/800=0.5$. Rescaling the image without updating its annotations moves the implied evidence.
 
+### Follow the box perturbation
+
+For $s=Hq$ and $\mathbf1^\top y=1$, the loss is $\log\sum_i e^{s_i}-y^\top s$. Hold $B,X,P,q$ fixed. Then $ds=B\,dW\,q$ and
+$$
+dL=(a-y)^\top B\,dW\,q
+=\operatorname{tr}\!\left([B^\top(a-y)q^\top]^\top dW\right).
+$$
+The gradient has one row per box coordinate and one column per hidden feature. The center-distance plot in the notebook illustrates spatial disambiguation with a separate scoring rule.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

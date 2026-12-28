@@ -41,7 +41,7 @@ $$
 b^-=T^\top b,\qquad u=\operatorname{diag}(l)b^-\tag{1}
 $$
 
-The predictive distribution accounts for a possible change of goal. Multiply each state by how likely it would make the new message. Bayes' rule divides by the overall evidence.
+The predictive distribution accounts for a possible change of goal. Multiply each state by how likely it would make the new message. Bayes' rule divides by the overall evidence. This requires $\mathbf1^\top u>0$. With zero evidence the modeled observation is impossible and this posterior is undefined.
 
 $$
 b^+=u/(\mathbf1^\top u),\qquad a^*=\arg\max_a r_a^\top b^+\tag{2}

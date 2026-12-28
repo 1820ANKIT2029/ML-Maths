@@ -57,6 +57,16 @@ No. Adjacent identical symbols merge. At least three frames are needed for a, bl
 
 For a reference of four words, two substitutions, one deletion and three insertions give $(2+1+3)/4=1.5$. Insertions are not bounded by the reference length, so word error rate can exceed 100 percent.
 
+### Sum longer alignments without enumerating paths
+
+For a nonempty target $y_1,\dots,y_m$ and at least one frame, interleave blanks to get $z=(\varnothing,y_1,\varnothing,\dots,y_m,\varnothing)$ of length $S=2m+1$. Let $\alpha_t(s)$ be the mass ending at position $s$ of this expanded target. Initialize the first two entries at frame one to their emission probabilities, the rest to zero. At later frames,
+$$
+\alpha_t(s)=P_{t,z_s}\left[
+\alpha_{t-1}(s)+\alpha_{t-1}(s-1)
++\mathbf1[s>2,\ z_s\ne\varnothing,\ z_s\ne z_{s-2}]\alpha_{t-1}(s-2)\right].
+$$
+Treat indices below one as zero and evaluate the skip condition only for $s>2$. A path can stay, advance once, or skip the intervening blank between distinct labels. Skipping between identical labels would merge them under collapse. These disjoint choices exhaust valid paths, so induction gives the table. Sum the last two states at frame $T$. For an empty target only the all-blank path remains. An impossible alignment has zero probability and infinite negative log likelihood.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

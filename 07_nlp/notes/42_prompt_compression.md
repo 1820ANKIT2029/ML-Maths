@@ -42,7 +42,7 @@ $$
 H'=SH,\quad m=S^\top\mathbf1,\qquad \max_{m\in\{0,1\}^T} u^\top m\ \text{ subject to }\ c^\top m\le B\tag{1}
 $$
 
-Assume each input is selected at most once, in original order. With equal unit costs retain the highest utilities. For positive integer costs let $F(i,b)$ be the best utility using the first $i$ chunks and budget $b$.
+Assume each input is selected at most once, in original order. With unit costs and an upper budget, retain at most $\lfloor B\rfloor$ chunks of largest positive utility. A negative-utility chunk can always be omitted. For positive integer costs let $F(i,b)$ be the best utility using the first $i$ chunks and budget $b$.
 
 $$
 F(i,b)=\max\{F(i-1,b),u_i+F(i-1,b-c_i)\}\tag{2}

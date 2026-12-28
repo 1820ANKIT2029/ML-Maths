@@ -54,6 +54,14 @@ Any orthogonal extension agreeing on the observed direction fits equally well. U
 
 If 900 examples in one language score 90 percent and 100 in another score 50 percent, pooled accuracy is $(810+50)/1000=0.86$. Equal language weighting gives $(0.9+0.5)/2=0.70$. Report both group scores alongside any average.
 
+### What is determined by the paired data?
+
+Take both embedding widths equal to $d$ and use a full square SVD of $X^\top Y$. For $B=V^\top R^\top U$, orthogonality gives $B_{jj}\le1$, hence
+$$
+\operatorname{tr}(R^\top X^\top Y)=\sum_{j=1}^d \sigma_j B_{jj}\le\sum_j \sigma_j.
+$$
+Equality forces $B_{jj}=1$ for every positive singular value. Each such row and column has squared norm one, so its other entries vanish. On zero singular directions any orthogonal block remains possible. The optimizer is unique at full rank. The example axis swap has determinant $-1$ and is admissible here because reflections are allowed.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -48,7 +48,7 @@ $$
 \nabla_Q L=\frac{(P-I)D}{n\tau},\qquad \nabla_D L=\frac{(P-I)^\top Q}{n\tau}\tag{2}
 $$
 
-An overranked negative contributes a positive coefficient to the query gradient. Subtracting the gradient pushes the query away. When several passages are relevant, include all positives in the training signal or mask false negatives.
+An overranked negative contributes a positive coefficient to the query gradient. That term alone contributes a step opposite the negative passage vector. The full update also contains all other terms. When several passages are relevant, include all positives in the training signal or mask false negatives.
 
 #### Worked example
 

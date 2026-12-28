@@ -27,7 +27,7 @@ $$
 b^-=T^\top b,\qquad u=\operatorname{diag}(l)b^-\tag{1}
 $$
 
-The predictive distribution accounts for a possible change of goal. Multiply each state by how likely it would make the new message. Bayes' rule divides by the overall evidence.
+The predictive distribution accounts for a possible change of goal. Multiply each state by how likely it would make the new message. Bayes' rule divides by the overall evidence. This requires $\mathbf1^\top u>0$. With zero evidence the modeled observation is impossible and this posterior is undefined.
 
 $$
 b^+=u/(\mathbf1^\top u),\qquad a^*=\arg\max_a r_a^\top b^+\tag{2}
@@ -53,7 +53,7 @@ If a predicted state has probability zero, multiplying it by a finite likelihood
 
 ### When should a clarification be preferred?
 
-Suppose a correct action earns one, a mistake loses two and clarification is worth 0.4 after delay. Acting has expected utility $p-2(1-p)=3p-2$. It wins only for $p>0.8$.
+Suppose a correct action earns one, a mistake loses two and clarification is worth 0.4 after delay. Acting has expected utility $p-2(1-p)=3p-2$. It wins only for $p>0.8$, with a tie at $p=0.8$.
 
 ## 5. Modeling choices and cost
 

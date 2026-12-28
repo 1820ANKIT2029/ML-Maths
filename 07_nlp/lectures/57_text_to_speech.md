@@ -57,6 +57,10 @@ For positive durations $(A^\top A)^{-1}A^\top AH=H$. A zero-duration column lose
 
 If every frame contributes derivative one in a scalar model with identity projection, then $A^\top\mathbf1=(2,1)^\top$ for the example. The first unit receives twice the total gradient because it owns twice as many frames.
 
+### Which map can be inverted?
+
+With $T>0$ and fixed $A,W$, set $R=AHW-Y$. Then $dL=\operatorname{tr}(R^\top A\,dH\,W)/T$, so the upstream gradient at $H$ is $A^\top R W^\top/T$. The transpose sums over the frames assigned to each unit. If every duration is positive, $(A^\top A)^{-1}A^\top$ averages these frames and recovers $H$ from $AH$. Applying it to $AHW$ recovers only $HW$. Recovery of arbitrary $H$ from that product additionally requires $W$ to have full row rank.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

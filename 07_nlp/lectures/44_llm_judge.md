@@ -54,6 +54,14 @@ A judge always choosing the first slot gives answer A one win in two presentatio
 
 Two orders of the same pair share question difficulty and answer quality. If 100 independent prompts each have two perfectly correlated outcomes, the effective sample count remains 100. Treating them as 200 understates the standard error by a factor of $\sqrt2$.
 
+### Why paired presentation changes uncertainty
+
+Suppose $n$ independent prompts have two scores each with variance $v$ and within-pair correlation $\rho$. The variance of their equally weighted mean is
+$$
+\frac{n(2v+2\rho v)}{(2n)^2}=\frac{v(1+\rho)}{2n}.
+$$
+The variance-equivalent number of independent scores is $2n/(1+\rho)$ for $\rho>-1$ and $v>0$. The factor $\sqrt2$ in the example is the standard-error inflation at $\rho=1$. The two-logit inversion assumes probabilities strictly between zero and one. Observed all-win cells need an explicit estimation convention.
+
 ## 5. Modeling choices and cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

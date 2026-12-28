@@ -55,7 +55,7 @@ Its column in $M$ is zero, so its final mass is $\lambda g_y$. At a pure copy ga
 
 ### How can a coverage penalty discourage repetition?
 
-Let previous attention mass be $(0.8,0.2)$ and new attention $(0.7,0.3)$. Their overlap $\sum_i\min(a_i,c_i)=0.9$. Shifting new attention to $(0,1)$ reduces it to 0.2. Such penalties discourage revisiting the same source positions.
+Let previous attention mass be $(0.8,0.2)$ and new attention $(0.7,0.3)$. Writing $h$ for previous attention over source positions, the overlap is $\sum_i\min(a_i,h_i)=0.9$. The vector $c$ in the gate derivative instead indexes vocabulary items. Shifting new attention to $(0,1)$ reduces it to 0.2. Such penalties discourage revisiting the same source positions.
 
 ## 5. Modeling choices and cost
 

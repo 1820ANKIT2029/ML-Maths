@@ -35,7 +35,7 @@ $$
 \nabla_w L=X^\top(p-y)/n+\lambda w\tag{2}
 $$
 
-Take a step opposite this gradient. Learn vocabulary on training reviews and select the classification threshold on validation data. For separate aspects such as food and service include the target in the model input.
+The unpenalized intercept has derivative $\mathbf1^\top(p-y)/n$ because each logit changes by one unit per unit of bias. Update both parameters using the same old probabilities. Learn vocabulary on training reviews and select the classification threshold on validation data. For separate aspects such as food and service include the target in the model input.
 
 ## 3. A worked example
 
