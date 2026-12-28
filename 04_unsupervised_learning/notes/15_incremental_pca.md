@@ -35,7 +35,7 @@ $$
 S=S_a+S_b+\frac{ab}{a+b}(\mu_a-\mu_b)(\mu_a-\mu_b)^\top\qquad\tag{2}
 $$
 
-For each batch expand deviations around its own mean. The cross terms vanish because centered rows sum to zero. The remaining mean shifts give the outer product above. Stack $\Sigma V^\top$, centered incoming rows and $\sqrt{ab/(a+b)}(\mu_a-\mu_b)^\top$. Its Gram matrix approximates $S$. Truncate its SVD to rank $r$ to reduce squared reconstruction loss.
+For each batch expand deviations around its own mean. The cross terms vanish because centered rows sum to zero. The remaining mean shifts give the outer product above. Stack $\Sigma V^\top$, centered incoming rows and $\sqrt{ab/(a+b)}(\mu_a-\mu_b)^\top$. The first block contributes $V\Sigma^2V^\top$ to the Gram matrix. This equals $S_a$ before truncation and approximates it after compression. The other blocks contribute $S_b$ and the mean correction. By the PCA projection argument, keeping the top $r$ right singular vectors minimizes squared reconstruction error for this stack.
 
 ## 3. A counterexample to exact streaming truncation
 

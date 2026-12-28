@@ -22,7 +22,7 @@ Rows of $X\in\mathbb R^{n\times d}$ are observations $x_i^\top$ with $d$ feature
 | $G$ | Shortest path distance matrix $n\times n$ |
 | $H$ | Centering matrix $I-\mathbf1\mathbf1^\top/n$ |
 | $B$ | Centered Gram estimate |
-| $U,\Lambda$ | Selected positive eigenvectors and eigenvalues |
+| $U,\Lambda$ | Eigenvectors associated with retained positive eigenvalues and the diagonal of these eigenvalues |
 
 $$
 B=-\tfrac12 H(G\odot G)H\qquad\tag{1}
@@ -34,7 +34,7 @@ $$
 \min_Y\|B-YY^\top\|_F^2\qquad\tag{2}
 $$
 
-For centered coordinates squared distances are $b_{ii}+b_{jj}-2b_{ij}$. Multiplication by $H$ on each side annihilates the two repeated norm terms. Replace unknown surface distances by graph paths. The closest positive rank-$r$ Gram approximation retains the top positive eigenpairs, giving $Y=U_r\sqrt{\Lambda_r}$.
+For centered coordinates squared distances are $b_{ii}+b_{jj}-2b_{ij}$. Multiplication by $H$ on each side annihilates the two repeated norm terms. Replace unknown surface distances by graph paths. For an embedding with at most $r$ coordinates, let $YY^\top=\sum_{j=1}^r s_j v_jv_j^\top$ with orthonormal $v_j$ and $s_j\ge0$. Expanding the loss gives $\|B\|_F^2+\sum_j(s_j^2-2s_jv_j^\top Bv_j)$. Each optimal $s_j$ is $\max(v_j^\top Bv_j,0)$. If $B$ has eigenpairs $(\lambda_i,u_i)$, convexity of $f(t)=\max(t,0)^2$ gives $f(v_j^\top Bv_j)\le\sum_i(v_j^\top u_i)^2 f(\lambda_i)$. Summing over $j$ assigns at most one unit of weight to each eigenvalue and $r$ units in total. The maximum reduction is attained by retaining up to $r$ largest positive eigenpairs, giving $Y=U_r\sqrt{\Lambda_r}$ with zero padding if needed.
 
 ## 3. Updating every shortest path after adding an edge
 

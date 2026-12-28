@@ -47,6 +47,12 @@ $$
 
 The fourth moment of a standard normal is 3 and its second moment is 1. Independence removes cross covariances. Quadrupling the dimension therefore halves the standard deviation of squared length for a fixed pair.
 
+Chebyshev's inequality gives $P(|T-1|>\epsilon)\le2/(r\epsilon^2)$. Over $N=\binom n2$ pairs a union bound gives failure probability at most $2N/(r\epsilon^2)$. It requires a width proportional to $N$ for fixed tolerance and failure bound.
+
+A sharper estimate uses the Gaussian density. Combining its exponent with $tg^2$ and rescaling the integral gives $E[e^{tg^2}]=(1-2t)^{-1/2}$ for $t<1/2$. By independence $E[e^{trT}]=(1-2t)^{-r/2}$. For $a=1\pm\epsilon$ choose $t=(a-1)/(2a)$. On the upper tail $T\ge a$ when $a>1$, or the lower tail $T\le a$ when $a<1$, we have $e^{trT}\ge e^{tra}$. Markov's inequality therefore bounds each probability by $\exp[-r(a-1-\log a)/2]$.
+
+For $0<\epsilon<1$, $a-1-\log a=\int_0^\epsilon x/(1\pm x)\,dx\ge\epsilon^2/4$. Taking the union over both tails and all nonzero pairs gives $2N e^{-r\epsilon^2/8}$. Thus $r\ge 8\log(2N/\delta)/\epsilon^2$ suffices for $n\ge2$ and $0<\delta<1$. Zero differences are preserved exactly.
+
 ## 4. A worked example
 
 ![Two rows multiplied by Fixed map gives Projected.](../diagrams/22_random_projections.svg)
@@ -104,7 +110,7 @@ The input squared distance is 3. This illustrative fixed map gives rows $(1,2)$ 
 ## 7. Problems
 
 1. Would a projection with unit-variance entries preserve length in expectation?
-2. Derive the variance of the squared length ratio. Explain why this alone gives no simultaneous guarantee for every pair.
+2. Derive the variance of the squared length ratio. Compare the width from Chebyshev's inequality with the width from a Gaussian tail bound for all pairs.
 3. Simulate the ratio at widths 8 and 32. Check empirical variances against the theoretical values.
 
 <details>

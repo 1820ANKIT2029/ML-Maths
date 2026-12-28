@@ -54,7 +54,7 @@ $$
 \sum_i\|a_i-vv^\top a_i\|^2=\|A\|_F^2-v^\top A^\top A v=\|A\|_F^2-(n-1)v^\top Sv.\qquad\tag{4}
 $$
 
-The first term is independent of the axis. The second asks us to maximize a variance. The unit-length constraint matters because multiplying an unconstrained axis by a large constant makes the variance arbitrarily large.
+The first term is independent of the axis. The second asks us to maximize a variance. The unit-length constraint matters because scaling an axis of positive variance by a large constant makes the variance arbitrarily large.
 
 Why is the principal eigenvector the maximum rather than merely a stationary point? Write $v=\sum_j b_j u_j$ in an orthonormal eigenbasis of $S$, with decreasing eigenvalues. Because $\sum_j b_j^2=1$,
 
@@ -62,7 +62,7 @@ $$
 v^\top Sv=\sum_j b_j^2\lambda_j\le\lambda_1\sum_j b_j^2=\lambda_1.\qquad\tag{5}
 $$
 
-Equality requires all weight to lie in the top eigenspace. For $r$ mutually perpendicular axes the same argument allocates at most one unit of weight to each eigenvector. The largest attainable total is $\sum_{j=1}^r\lambda_j$. Consequently the minimum reconstruction error is $(n-1)\sum_{j>r}\lambda_j$.
+Equality requires all weight to lie in the top eigenspace. For $r$ orthonormal axes, put $p_j=\|V^\top u_j\|^2$. Orthogonal projection cannot increase length, so $0\le p_j\le1$. By completeness of the eigenbasis, $\sum_jp_j=\operatorname{tr}(V^\top V)=r$. Thus the missing mass $\sum_{j\le r}(1-p_j)$ equals $\sum_{j>r}p_j$. Moving this mass from the lower eigenvalues to the first $r$ cannot decrease $\sum_j\lambda_jp_j=\operatorname{tr}(V^\top SV)$. Taking $V=(u_1,\ldots,u_r)$ attains the upper bound $\sum_{j=1}^r\lambda_j$. Consequently the minimum reconstruction error is $(n-1)\sum_{j>r}\lambda_j$.
 
 The result describes geometry in the chosen units. Measuring one sensor in millivolts and the other in volts changes the covariance even if the physical signals are unchanged. Standardizing both columns answers a different, sometimes preferable, question.
 

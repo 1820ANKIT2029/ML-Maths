@@ -10,8 +10,8 @@ HDBSCAN selects persistent clusters from a hierarchy of density scales.
 
 ```text
 lambda = 1       C begins
-lambda = 3       two leave    +2 +2
-lambda = 5       last leaves  +4      total 8
+lambda = 2       C splits into two children of size 4
+                 8 lifetimes of 1 each, total 8
 ```
 
 ## 2. Mathematical formulation
@@ -57,7 +57,7 @@ $$
 \begin{bmatrix}1&1&1\end{bmatrix}\quad\times\quad\begin{bmatrix}2\\2\\4\end{bmatrix}=\begin{bmatrix}8\end{bmatrix}\qquad\tag{4}
 $$
 
-If a branch starts at 1 and its points leave at scales 3, 3 and 5, stability is 8. For eligible choices, children with combined stability 9 replace this parent.
+Suppose an eligible branch of eight points begins at $\lambda=1$ and splits into two groups of four at $\lambda=2$. Each point contributes one to the parent. The displayed entries aggregate these lifetimes in blocks of two, two and four points, for a total of 8. With minimum cluster size two, both children qualify. If the four points of one child leave at 3 and those of the other at 3.25, their stabilities are $4(3-2)=4$ and $4(3.25-2)=5$. Their combined stability 9 exceeds the parent's 8.
 
 ## 5. Algorithm and assumptions
 

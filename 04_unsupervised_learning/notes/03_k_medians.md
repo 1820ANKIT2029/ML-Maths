@@ -35,7 +35,7 @@ $$
 J=\sum_{i,a}|(X-ZC)_{ia}|\qquad\tag{2}
 $$
 
-For one coordinate try value $t$. Each observation below $t$ adds slope $+1$ to the cost and one above adds $-1$. The slope crosses zero where at most half lie strictly on either side. Thus $C_{ja}$ is a median. With an even count any point between the two middle values minimizes that term.
+For one coordinate try value $t$. Each observation below $t$ adds slope $+1$ to the cost and one above adds $-1$. If $l$ observations are below $t$, $u$ above and $e$ equal to it, each tied absolute value has subgradient interval $[-1,1]$. The total interval $[l-u-e,l-u+e]$ contains zero exactly when neither $l$ nor $u$ exceeds half the sample size. Convexity makes this condition sufficient. Thus $C_{ja}$ is a median. With an even count any point between the two middle values minimizes that term.
 
 ## 3. A rotation that changes the answer
 

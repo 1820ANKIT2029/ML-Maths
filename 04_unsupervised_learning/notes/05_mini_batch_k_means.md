@@ -28,7 +28,7 @@ $$
 c_j'=\frac{m_j c_j+\sum_{i:z_i=j}B_{i:}^\top}{m_j+r_j}\qquad\tag{1}
 $$
 
-The assignment $z_i$ refers to the current batch. In the numerator, $m_jc_j$ reconstructs the vector sum of points already credited to center $j$. The method keeps these past assignments fixed even if centers subsequently move.
+Use the ratio when $m_j+r_j>0$ and keep the center unchanged if both counts are zero. The assignment $z_i$ refers to the current batch. In the numerator, $m_jc_j$ reconstructs the vector sum of points already credited to center $j$. The method keeps these past assignments fixed even if centers subsequently move.
 
 $$
 J(C)=\sum_i\min_j\|x_i-c_j\|^2\qquad\tag{2}
@@ -44,7 +44,7 @@ $$
 a_{\rm new}=a+\frac{s}{m+s}(b-a).\qquad\tag{3}
 $$
 
-Thus the learning rate falls as evidence accumulates. With a fixed rate $\eta$ instead, the initial center retains weight $(1-\eta)^t$ after $t$ updates. That alternative forgets early assignments, which can help under drift. Neither rule corrects an earlier assignment to the wrong center.
+For fixed incoming count $s>0$ the learning rate falls as $m$ grows. With $t$ batches of this size the original mean retains weight $m/(m+ts)$. With a fixed rate $0<\eta<1$, every update multiplies the old weight by $1-\eta$. The initial center retains weight $(1-\eta)^t$, which decays faster eventually because the ratio of successive weights is constant below one while $(m+ts)/(m+(t+1)s)$ tends to one. That alternative forgets early assignments, which can help under drift. Neither rule corrects an earlier assignment to the wrong center.
 
 ## 4. A worked example
 

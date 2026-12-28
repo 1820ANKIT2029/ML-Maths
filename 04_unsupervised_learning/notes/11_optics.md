@@ -41,7 +41,7 @@ For explored cores $E$, take column minima of $R_{E,:}$ over eligible edges to u
 
 ## 3. Reading a horizontal cut
 
-Let $r_i$ and $c_i$ be reachability and core distance in traversal order. For a horizontal cut $e$ within the search radius, $r_i>e$ means the current point cannot continue the preceding dense run. If also $c_i\le e$, it can seed a new run. Otherwise mark it as noise for this extraction.
+Let $r_i$ and $c_i$ be reachability and core distance in traversal order. For a horizontal cut $e$ within the search radius, $r_i>e$ means the current point cannot continue the preceding dense run. If also $c_i\le e$, it can seed a new run. If $r_i>e$ and $c_i>e$, mark it as noise for this extraction. A row with $r_i\le e$ joins the current run since a previously explored core reached it within the cut.
 
 For $r=(\infty,1,2,6,1)$ and $c=(1,1,2,1,1)$ the cut at 2 starts runs at positions 1 and 4. At 6 there is one run. A steepness criterion instead detects relative changes, so one horizontal cut need not reproduce it.
 

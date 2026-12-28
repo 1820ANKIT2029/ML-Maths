@@ -35,7 +35,7 @@ $$
 L=-\sum_{i<j}[P_{ij}\log Q_{ij}+(1-P_{ij})\log(1-Q_{ij})]\qquad\tag{2}
 $$
 
-Here $D_{ij}$ is distance on a neighbor edge. Else set $A_{ij}=0$. Inclusion-exclusion gives $P=A+A^\top-A\odot A^\top$. The map uses $Q_{ij}=(1+a\|y_i-y_j\|^{2b})^{-1}$. For one pair the derivative in $Q$ is $(Q-P)/(Q(1-Q))$. Implementations sample edges and negative pairs, changing the effective weighting from the full cross-entropy shown.
+Here $D_{ij}$ is distance on a neighbor edge. Else set $A_{ij}=0$. The fuzzy union uses the product rule for overlap, $1-(1-A_{ij})(1-A_{ji})$, giving $P=A+A^\top-A\odot A^\top$. The map uses $Q_{ij}=(1+a\|y_i-y_j\|^{2b})^{-1}$. For one pair the derivative in $Q$ is $(Q-P)/(Q(1-Q))$. Implementations sample edges and negative pairs, changing the effective weighting from the full cross-entropy shown.
 
 ## 3. A target distance for one edge
 
@@ -45,7 +45,7 @@ $$
 \frac{\partial\ell}{\partial q}=-\frac p q+\frac{1-p}{1-q}=\frac{q-p}{q(1-q)}.\qquad\tag{3}
 $$
 
-The minimum occurs at $q=p$, hence $d=((1/p-1)/a)^{1/(2b)}$. Many such preferred distances cannot coexist in a plane. The full layout must compromise, and sampled updates need not weight every pair equally.
+For $0<q<1$ the derivative has the sign of $q-p$. The unique minimum occurs at $q=p$, hence $d=((1/p-1)/a)^{1/(2b)}$. Many such preferred distances cannot coexist in a plane. The full layout must compromise, and sampled updates need not weight every pair equally.
 
 ## 4. A worked example
 

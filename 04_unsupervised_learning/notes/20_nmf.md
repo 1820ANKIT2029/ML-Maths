@@ -34,7 +34,13 @@ $$
 J=\tfrac12\|X-WH\|_F^2\qquad\tag{2}
 $$
 
-Differentiating in $H$ gives $W^\top WH-W^\top X$. An elementwise step scaled by $H\oslash(W^\top WH)$ yields $H\leftarrow H\odot(W^\top X)\oslash(W^\top WH)$. Likewise $W\leftarrow W\odot(XH^\top)\oslash(WHH^\top)$. Safeguard zero denominators. Coordinate descent also solves the alternating nonnegative problems.
+Differentiating in $H$ gives $W^\top WH-W^\top X$. An elementwise step scaled by $H\oslash(W^\top WH)$ yields $H\leftarrow H\odot(W^\top X)\oslash(W^\top WH)$. Likewise $W\leftarrow W\odot(XH^\top)\oslash(WHH^\top)$. For a strictly positive column $h$ with positive denominators put $G=W^\top W$ and $D=\operatorname{diag}((Gh)_j/h_j)$. Since $G$ has nonnegative entries,
+
+$$
+v^\top(D-G)v=\tfrac12\sum_{j,k}G_{jk}h_jh_k(v_j/h_j-v_k/h_k)^2\ge0.
+$$
+
+For this column, replacing the exact quadratic curvature $G$ by $D$ therefore bounds the loss change from above. Its minimizing step is $-D^{-1}W^\top(Wh-x)$, exactly the displayed multiplicative update. The new code is nonnegative, and the upper bound cannot exceed its value zero at a zero step. The same argument applies to rows of $W$ with $H$ fixed. Safeguard zero denominators. Coordinate descent also solves the alternating nonnegative problems.
 
 ## 3. Zero locking
 

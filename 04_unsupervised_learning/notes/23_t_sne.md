@@ -35,7 +35,7 @@ $$
 L=\sum_{i\ne j}p_{ij}\log(p_{ij}/q_{ij})\qquad\tag{2}
 $$
 
-Normalize $p_{j\mid i}$ over other rows. Set $T_{ij}=(1+\|y_i-y_j\|^2)^{-1}$ off diagonal and normalize by the global sum to get $Q$. Differentiating the log numerator and log normalizer gives $A=(P-Q)\odot T$ and $\nabla_Y L=4[\operatorname{diag}(A\mathbf1)-A]Y$. Subtract a scaled gradient. Underrepresented close pairs attract.
+Normalize $p_{j\mid i}$ over other rows. Set $T_{ij}=(1+\|y_i-y_j\|^2)^{-1}$ off diagonal and normalize by the global sum to get $Q$. Write $Z_T=\sum_{i\ne j}T_{ij}$, with zero diagonal for $T$. Since $\sum_{i\ne j}p_{ij}=1$, the terms depending on $Y$ are $-\sum_{i\ne j}p_{ij}\log T_{ij}+\log Z_T$. Differentiating in $y_i$ gives contributions $-(p_{ij}-q_{ij})\nabla_{y_i}\log T_{ij}$ per ordered pair. Here $\nabla_{y_i}\log T_{ij}=-2T_{ij}(y_i-y_j)$, and the reversed pair contributes equally by symmetry. Summing gives $A=(P-Q)\odot T$ and $\nabla_Y L=4[\operatorname{diag}(A\mathbf1)-A]Y$. Subtract a scaled gradient. Underrepresented close pairs attract.
 
 ## 3. Why the bandwidth search works
 

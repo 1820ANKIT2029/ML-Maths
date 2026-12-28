@@ -3,6 +3,8 @@
 **56 lecture notes · 56 Colab problem sets · 56 illustrated matrix products**  
 Syllabus reference · pages 2–3
 
+[Independent problem · Two stable clusterings](../exercises/README.md#04-two-stable-clusterings) · [Create a blank notebook](../tools/PRACTICE.md)
+
 [Revision guide](REVISION.md) · [Notation](REVISION.md#notation) · [Checklist](#syllabus-checklist)
 
 ## Core reading path
@@ -35,7 +37,7 @@ This sequence follows the unsupervised learning topics in lectures 13–15 of [S
 1. Read the opening question. Use the notation in section 2 to predict the shape of each matrix. Reproduce the argument in section 3 on paper.
 2. Cover the output in the section 4 illustration and multiply the highlighted row and column. Then check your result against the worked example.
 3. Review the algorithm, assumptions and experiment in sections 5–6. Expand the parameter table to compare trade-offs and costs. Try the three problems in section 7 before opening their solutions.
-4. Upload the companion notebook to [Google Colab](https://colab.research.google.com/). Part (a) is a written problem, (b) checks the hand calculation and (c) provides a reference implementation. Use (d) to compare settings and (e) to explain the results. The notebooks generate their own data. Run the cells in order on CPU. UMAP includes a package installation cell.
+4. Open the companion notebook [locally in JupyterLab](../README.md#run-the-material) or upload it to Google Colab. Part (a) is a written problem, (b) checks the hand calculation and (c) provides a reference implementation. Use (d) to compare settings and (e) to explain the results. The notebooks generate their own data. Run the cells in order on CPU. UMAP includes a package installation cell.
 
 ![Group assignments collect the two sums for the K-means centroid update.](diagrams/01_k_means.svg)
 

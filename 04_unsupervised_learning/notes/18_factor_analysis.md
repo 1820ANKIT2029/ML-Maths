@@ -37,7 +37,7 @@ $$
 L=\tfrac n2\log\det C+\tfrac12\operatorname{tr}(C^{-1}A^\top A)\qquad\tag{2}
 $$
 
-Independence makes cross covariances zero, so the signal covariance is $WIW^\top$. Summing Gaussian negative log densities gives $L$ up to constants. For a conditional update set $M=AW_C$ with $W_C=C^{-1}W$. Then $M$ contains posterior means. The expected sum of factor outer products is $B=M^\top M+n(I_r-W^\top C^{-1}W)$. Solve $W_{\rm new}B=A^\top M$, then use the diagonal of $(A^\top A-W_{\rm new}M^\top A)/n$ for the next noise covariance.
+Independence makes cross covariances zero, so the signal covariance is $WIW^\top$. Summing Gaussian negative log densities gives $L$ up to constants. For a conditional update set $M=AW_C$ with $W_C=C^{-1}W$. Then $M$ contains posterior means. The expected sum of factor outer products is $T=M^\top M+n(I_r-W^\top C^{-1}W)$. Solve $W_{\rm new}T=A^\top M$, then use the diagonal of $(A^\top A-W_{\rm new}M^\top A)/n$ for the next noise covariance.
 
 ## 3. Conditioning on a noisy measurement
 
@@ -53,9 +53,13 @@ $$
 E[z\mid x]=m,\qquad \operatorname{Cov}(z\mid x)=B^{-1},\qquad E[zz^\top\mid x]=B^{-1}+mm^\top.\qquad\tag{4}
 $$
 
-This last term matters for EM. A regression on posterior means alone would treat an uncertain factor as if we had measured it exactly. To see the effect, consider just one centered reading $u=z+\epsilon$ with noise variance $\tau^2$. The conditional mean is $u/(1+\tau^2)$ and the conditional variance is $\tau^2/(1+\tau^2)$. As measurement noise grows, the observation tells us less, so the posterior returns to the prior.
+Assume all diagonal noise variances are positive. The identity $BW^\top C^{-1}=W^\top\Psi^{-1}$ follows by expanding $B$ and using $C=WW^\top+\Psi$. Consequently $m=W^\top C^{-1}u$ and $B(I_r-W^\top C^{-1}W)=I_r$. This proves the equivalent covariance forms above.
 
-For a whole dataset stack the $m_i^\top$ as rows of $M$. The sufficient statistic for the factor second moment is $M^\top M+nB^{-1}$. Differentiating expected reconstruction error with respect to the loadings gives $W_{\rm new}(M^\top M+nB^{-1})=A^\top M$. This is a system of size $r$ even when there are many more sensors than factors.
+For two independent noisy readings $u_1,u_2$ of the same factor, with unit loadings and noise variances 1 and 9, $B=1+1+1/9=19/9$. The posterior mean is $(9u_1+u_2)/19$ and variance $9/19$. The readings have a 9 to 1 weight ratio, with remaining weight on the prior mean of zero.
+
+The second moment matters for EM. A regression on posterior means alone would treat an uncertain factor as if we had measured it exactly. To see the effect, consider just one centered reading $u=z+\epsilon$ with noise variance $\tau^2$. The conditional mean is $u/(1+\tau^2)$ and the conditional variance is $\tau^2/(1+\tau^2)$. As measurement noise grows, the observation tells us less, so the posterior returns to the prior.
+
+For a whole dataset stack the $m_i^\top$ as rows of $M$. The sufficient statistic for the factor second moment is $M^\top M+nB^{-1}$. Differentiating expected reconstruction error with respect to the loadings gives $W_{\rm new}(M^\top M+nB^{-1})=A^\top M$. To see both parameter updates, put $T=M^\top M+nB^{-1}$ and test a loading matrix $V$. The expected residual scatter is $R=A^\top A-A^\top MV^\top-VM^\top A+VTV^\top$. The gradient of $\operatorname{tr}(\Psi^{-1}R)/2$ in $V$ is $\Psi^{-1}(VT-A^\top M)$. At its zero the last term of $R$ cancels $-A^\top MV^\top$. Each noise variance $s>0$ minimizes $(n\log s+R_{jj}/s)/2$ at $s=R_{jj}/n$ when the residual scatter is positive, since the derivative has sign $ns-R_{jj}$. For zero scatter a positive floor prevents variance collapse.
 
 ## 4. A worked example
 
