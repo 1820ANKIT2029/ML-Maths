@@ -63,6 +63,10 @@ Softmax is nonlinear. The probability of a label is the expected conditional pro
 
 Add the expected conditional noise variance. The spread of sampled means measures only uncertainty about the latent prediction.
 
+### From a sampled loss to a gradient
+
+Let $\ell(W)=-\log p(y\mid X,W)$ and $g=\nabla_W\ell$. Holding the sampled noise fixed, $dW=d\mu+\epsilon\odot ds$. Hence $d\ell=g^\top d\mu+(g\odot\epsilon)^\top ds$. Add the derivatives of the KL once. Exchanging expectation with differentiation is justified, for example, by an integrable local bound on the derivatives. For a sum of $n$ conditionally independent contributions and a uniform subset of $b$ observations, each contribution is included with probability $b/n$. Multiplying the batch sum by $n/b$ therefore gives an unbiased estimate of the full sum.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

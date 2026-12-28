@@ -64,6 +64,10 @@ No. Conditioning on a collider or its descendant can open an otherwise blocked p
 
 Sum the joint mass of the rain-only and both columns with wet evidence and divide by total wet mass. The result is $0.475/0.675=19/27$.
 
+### Why the BIC penalty is logarithmic
+
+For complete iid data, freely parameterized rows and an identifiable interior optimum with nonsingular information, assume a smooth positive prior and fixed dimension $k_G$. The curvature at the optimum is $n$ times a matrix tending to a positive definite limit. Its log determinant is $k_G\log n+O(1)$. Applying the [Laplace evidence approximation](07_laplace.md) gives $\log L(\hat\theta_G)-k_G\log n/2+O(1)$ under the usual concentration conditions. The score in this lesson drops the bounded remainder. Empty or deterministic rows can violate these assumptions.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

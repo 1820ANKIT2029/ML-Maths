@@ -41,7 +41,7 @@ $$
 p_\epsilon(\theta\mid S(y))\propto p(\theta)\int \mathbf1[\rho(S(x),S(y))\le\epsilon]p(x\mid\theta)\,dx\tag{1}
 $$
 
-The integral is the probability that a simulation passes the test. Repeated simulation estimates it without evaluating the likelihood. Use a sum for discrete data. For comparable units define the distance using a weighted norm. If summaries have different scales, estimate scales from pilot simulations and freeze them.
+The integral is the probability that a simulation passes the test. Repeated simulation estimates it without evaluating the likelihood. Use a sum for discrete data. For comparable units define the distance using a weighted norm with symmetric positive definite $W$. If summaries have different scales, estimate scales from pilot simulations and freeze them.
 
 $$
 D_{i:}=(S(x_i)-S(y))^\top,\quad \rho_i^2=(DWD^\top)_{ii},\quad \widehat E[g]=\frac{\sum_i a_i g(\theta_i)}{\sum_i a_i},\quad a_i=\mathbf1[\rho_i\le\epsilon]\tag{2}

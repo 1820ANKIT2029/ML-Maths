@@ -62,6 +62,14 @@ It discards the spread of the component means and generally fails even for compo
 
 Its conditional variance can be positive. Its between-member variance is exactly zero.
 
+### Two checks on averaging
+
+If $s_m=\sqrt{v_m}$ and $\bar s$ is the mean scale, the gap between the mixture variance and $\bar s^2$ equals
+$$
+\frac1M\sum_m(s_m-\bar s)^2+\frac1M\sum_m(\mu_m-\bar\mu)^2.
+$$
+Both terms are nonnegative. Equality requires constant means and constant scales. In the separate repeated-training calculation with $v>0$ and $M>1$, the variance of the sum is $Mv[1+(M-1)r]$. This requires $r\ge-1/(M-1)$, so a fixed negative correlation cannot persist as $M$ tends to infinity.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -63,6 +63,15 @@ When the negative log posterior is globally quadratic on the full parameter spac
 
 No. A small diagonal adjustment can help a factorization, but it cannot supply probability mass around a remote solution.
 
+### Where the log determinant comes from
+
+Take $H=Q\operatorname{diag}(\lambda_j)Q^\top$ with $\lambda_j>0$ and use $t=Q^\top\delta$. Rotation preserves volume. Extending the local quadratic to the full space gives
+$$
+e^{-F(\hat\theta)}\prod_{j=1}^d\int_{\mathbb R}e^{-\lambda_j t_j^2/2}dt_j
+=e^{-F(\hat\theta)}(2\pi)^{d/2}(\det H)^{-1/2}.
+$$
+Taking logs gives the stated evidence approximation. The extension needs the mass to concentrate in the region where the expansion is accurate. A positive Hessian alone cannot guarantee this.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

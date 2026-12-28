@@ -47,7 +47,7 @@ $$
 T=T_M\otimes T_L\ \text{in the independent case},\qquad b_t=\frac{o_t\odot(T^\top b_{t-1})}{o_t^\top T^\top b_{t-1}}\tag{2}
 $$
 
-The matrices $T_M,T_L$ are the individual transitions. Independent dynamics do not guarantee independent filtering beliefs. A shared sensor induces dependence. Learn conditional tables from counts with observed states or expected counts via EM for hidden states. Preserve the full joint belief unless an approximation is justified.
+The matrices $T_M,T_L$ are the individual transitions. Independent dynamics do not guarantee independent filtering beliefs. A shared sensor can induce dependence. Learn conditional tables from counts with observed states or expected counts via EM for hidden states. Preserve the full joint belief unless an approximation is justified.
 
 #### Worked example
 

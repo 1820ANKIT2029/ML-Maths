@@ -63,6 +63,16 @@ With hyperparameters fixed the covariance formula contains only kernel matrices 
 
 A Cholesky factor can solve for both the mean coefficients and covariance corrections. Reusing it saves work and reduces numerical error.
 
+### Two distinct mean assumptions
+
+For $C\succ0$, $B=K_*^\top C^{-1}$. The residual covariance is $K_{**}-BK_*-K_*^\top B^\top+BCB^\top$. Since $BC=K_*^\top$, the last two terms cancel.
+
+For one query with covariance vector $k$ and unknown constant mean $m$, unbiasedness of $a^\top y$ for every $m$ requires $m\mathbf1^\top a=m$. Minimize $k_{**}-2a^\top k+a^\top Ca$ subject to $\mathbf1^\top a=1$. Adding $2\lambda(\mathbf1^\top a-1)$ and differentiating yields $Ca+\lambda\mathbf1=k$. Thus
+$$
+a=C^{-1}k+C^{-1}\mathbf1\frac{1-\mathbf1^\top C^{-1}k}{\mathbf1^\top C^{-1}\mathbf1}.
+$$
+This extra term adjusts for estimating the constant mean.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -47,7 +47,7 @@ The first entry is $(1)(25/9) + (4/5)(-20/9)=1$. The product verifies the invers
 
 ### What is the best possible mean-field gap for this Gaussian?
 
-For a centered Gaussian target with covariance $\Sigma$ and trial covariance S, write the KL using trace and determinant. At the diagonal optimum the trace is d.
+For a centered Gaussian target with covariance $\Sigma$ and a centered Gaussian trial with covariance $S$, take expectations of the two log densities. The quadratic forms give $E_q[z^\top S^{-1}z]=d$ and $E_q[z^\top\Lambda z]=\operatorname{tr}(\Lambda S)$. At the diagonal optimum the trace is $d$.
 
 $$
 \mathrm{KL}=\tfrac12[\operatorname{tr}(\Lambda S)-d+\log(\det\Sigma/\det S)]=-\tfrac12\log(1-\rho^2)\tag{4}
@@ -62,6 +62,16 @@ With model parameters fixed the evidence is constant. An ELBO gain then decrease
 ### When is mean field exact for a Gaussian?
 
 If the precision is diagonal in the chosen coordinates, the target factorizes. A rotation can change how restrictive the family is.
+
+### Why exponentiating is optimal
+
+Assume positive finite evidence, $q$ supported where the posterior is positive and finite expectations. Holding the other factors fixed, set $g(t)=E_{q_{-j}}\log p(x,t,z_{-j})$ and suppose $0<Z=\int e^{g(t)}dt<\infty$. The changing part of the ELBO is
+
+$$
+\int q_j(g-\log q_j)=\log Z-\mathrm{KL}(q_j\|e^g/Z).
+$$
+
+Its maximum occurs at $q_j=e^g/Z$. For a Gaussian with target mean $u$, a trial mean $m$ adds $(m-u)^\top\Lambda(m-u)/2$ to the KL. Hence the optimum matches the mean. For two coordinates of unit variance and $|\rho|<1$, $\det\Sigma=1-\rho^2$ and each optimal diagonal variance equals $1-\rho^2$. Their product supplies the denominator in the log ratio.
 
 ## 5. Design choices and computational cost
 

@@ -64,6 +64,14 @@ It is the evidence of an altered covariance model. The variational bound has the
 
 For $Z=X$ and invertible training kernel, Q equals K. The residual and trace penalty vanish.
 
+### Why the remaining term is a Gaussian log density
+
+Let $A=K_{XZ}K_{ZZ}^{-1}$, with $K_{ZZ}\succ0$ and $\sigma^2>0$. Set $q(f,u)=p(f\mid u)q(u)$. In the ELBO the conditional cancels. After the trace calculation above, the terms depending on $q(u)$ are
+$$
+E_{q(u)}[\log p(u)+\log\mathcal N(y;Au,\sigma^2I)-\log q(u)].
+$$
+Normalize the product inside the first two logs to a density $r(u)$ with normalizer $Z$. This expression equals $\log Z-\mathrm{KL}(q\|r)$ and is maximized at $q=r$, which is Gaussian by completing the square. Integrating the linear Gaussian model gives $Z=\mathcal N(y;0,AK_{ZZ}A^\top+\sigma^2 I)$. Since $AK_{ZZ}A^\top=Q$, subtracting the trace penalty gives the bound.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

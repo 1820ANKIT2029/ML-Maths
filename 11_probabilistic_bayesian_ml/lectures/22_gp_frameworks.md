@@ -32,7 +32,7 @@ $$
 \log p(y\mid X)=-\frac12 b^\top b-\sum_i\log L_{ii}-\frac n2\log(2\pi),\qquad \Sigma_{\rm obs}=\Sigma_*+\nu I\tag{2}
 $$
 
-Triangular solves implement inverse actions. The log determinant simplifies because $\det(LL^\top)$ is the squared product of the diagonal. For learning, differentiate the negative evidence with respect to kernel and likelihood parameters. Compare total versus per-observation losses and any prior terms before interpreting library differences.
+Triangular solves implement inverse actions. The log determinant simplifies because $\det(LL^\top)$ is the squared product of the diagonal. For learning, differentiate the negative log evidence with respect to kernel and likelihood parameters. Compare total versus per-observation losses and any prior terms before interpreting library differences.
 
 ## 3. A worked example
 

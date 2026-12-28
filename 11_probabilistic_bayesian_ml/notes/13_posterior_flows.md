@@ -31,7 +31,7 @@ If each stage expands area by two and three, a small region grows sixfold. Its d
 | Symbol | Meaning and shape |
 |---|---|
 | $z_0,q_0$ | base vector and density |
-| $f_k$ | invertible differentiable layer |
+| $f_k$ | differentiable bijection with a differentiable inverse (up to null sets) |
 | $J_k$ | Jacobian evaluated at the layer input |
 | $K$ | number of transforms |
 | $s,t$ | log-scale and shift functions |

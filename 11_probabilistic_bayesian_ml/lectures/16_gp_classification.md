@@ -53,7 +53,7 @@ $$
 E[\sigma(z)]=\tfrac12 E[\sigma(z)+\sigma(-z)]=1/2\tag{4}
 $$
 
-This holds for every symmetric variance. The same class probability can reflect very different latent uncertainty.
+This holds at any variance when the logit law is symmetric about zero. The same class probability can reflect very different latent uncertainty.
 
 ## 4. Why not regress on zeros and ones with Gaussian noise?
 
@@ -62,6 +62,10 @@ That model can produce predictions outside the probability interval and implies 
 ### What happens at a distant test point with zero prior mean?
 
 If its cross-covariance vanishes, the latent posterior returns to the symmetric prior and the predictive probability is one half.
+
+### Marginalize the training logits
+
+Assume $K\succ0$. The Gaussian prior decomposes the query as $f_*=a^\top f+\delta$, where $\delta$ is independent of $f$ and has variance $k_{**}-k_*^\top a$. The observation likelihood depends on $f$ alone, so conditioning on labels leaves this residual independent. Substitute the Gaussian approximation for $f$. The variance of its linear projection is $a^\top H^{-1}a$, which must be added to the residual variance. Both are nonnegative.
 
 ## 5. Design choices and computational cost
 

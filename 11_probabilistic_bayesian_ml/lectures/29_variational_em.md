@@ -64,6 +64,15 @@ The M-step here estimates a point value of the model parameters. A fully Bayesia
 
 Only when the change in the gap is controlled. Exact EM starts from a tight bound at the previous parameter value, which gives the usual monotonicity argument.
 
+### Two different maximizations
+
+Since $\sum_k N_k=n$, the mixing objective $\sum_k N_k\log\pi_k$ equals a constant minus $n\,\mathrm{KL}(N/n\|\pi)$. Its maximizer is $N/n$. For the unregularized algorithm with an exact E-step and an M-step that increases or preserves the bound, write $\ell(\theta)=\log p_\theta(X)$. Then
+$$
+\ell(\theta_{t+1})\ge\mathcal F(q_t,\theta_{t+1})
+\ge\mathcal F(q_t,\theta_t)=\ell(\theta_t).
+$$
+The final equality uses $q_t=p_{\theta_t}(Z\mid X)$. A restricted E-step can leave a positive gap there, so the same chain alone cannot guarantee likelihood improvement.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

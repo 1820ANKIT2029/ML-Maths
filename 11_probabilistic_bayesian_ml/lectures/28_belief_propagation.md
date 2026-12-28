@@ -63,6 +63,10 @@ No. The factor cancels on normalization. The absolute scale still matters for co
 
 Max-product computes best assignment scores on a tree. Save maximizing choices to recover a consistent joint assignment.
 
+### Why no factor is counted twice on a tree
+
+Assume nonnegative factors with finite positive total mass. Remove an edge between variable $i$ and factor $a$. On either side, hold $x_i$ fixed and sum the product of that side's factors over all other variables on that side. This is the unnormalized message across the edge. A variable leaf contributes one and a unary factor contributes its table. Inductively, smaller branches at a variable have disjoint factors and variables once the boundary value is fixed, so their contributions multiply. At a factor, multiply by its table and sum over the other adjacent variables. This gives exactly the two recursions. Joining all branches at a root therefore gives the unnormalized marginal. On a cycle the cut need not disconnect the branches.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -63,6 +63,14 @@ No. Every quadratic form must be nonnegative. A negative eigenvalue beyond numer
 
 Yes. The worked feature matrix has only two columns and three rows, so its Gram matrix has rank at most two. Measurement noise or small numerical jitter can make a solve possible.
 
+### Why the base kernels are valid
+
+For the RBF kernel, write $c(x)=a\exp(-\|x\|^2/(2\ell^2))$. Expanding the exponential gives
+$$
+k_R(\|x-z\|)=c(x)c(z)\sum_{j=0}^{\infty}\frac{(x^\top z)^j}{j!\,\ell^{2j}}.
+$$
+Each power is an inner product of tensor powers, including the constant at $j=0$. Every partial sum gives a positive semidefinite Gram matrix, so every quadratic form stays nonnegative in the limit. For scalar times and $p>0$, map $t$ to $(\cos(2\pi t/p),\sin(2\pi t/p))$ and use the same argument with amplitude one and length scale $s$. The squared chord length follows from $2-2\cos(2\pi r/p)=4\sin^2(\pi r/p)$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

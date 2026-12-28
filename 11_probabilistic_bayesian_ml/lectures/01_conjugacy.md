@@ -63,6 +63,19 @@ For Beta(10,4) the mode is $9/12$. The predictive success probability averages o
 
 No. If the same parameter governs both batches, success and failure counts add associatively. Count the prior only once.
 
+### Fill in both normalizations
+
+For positive updated shapes $A=a+s,B=b+n-s$, multiplying the posterior density by $\theta$ raises its first exponent by one. Integrating gives $B(A+1,B)/B(A,B)=A/(A+B)$ by the beta-function recurrence. This is the probability of success on a conditionally independent next trial with the same parameter.
+
+For Gaussian regression, expand twice the negative log posterior, dropping terms independent of $w$. Put $P=S_0^{-1}+X^\top X/\sigma^2$ and $h=S_0^{-1}m_0+X^\top y/\sigma^2$, with $\sigma^2>0$. Then
+
+$$
+w^\top Pw-2h^\top w
+=(w-P^{-1}h)^\top P(w-P^{-1}h)-h^\top P^{-1}h.
+$$
+
+Positive definiteness of $P$ makes this integrable. The future response $x^\top w+\varepsilon_*$ has variance $x^\top P^{-1}x+\sigma^2$ because the new noise is independent of $w$ and the observations.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

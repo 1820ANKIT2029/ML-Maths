@@ -25,7 +25,7 @@ $$
 p_\epsilon(\theta\mid S(y))\propto p(\theta)\int \mathbf1[\rho(S(x),S(y))\le\epsilon]p(x\mid\theta)\,dx\tag{1}
 $$
 
-The integral is the probability that a simulation passes the test. Repeated simulation estimates it without evaluating the likelihood. Use a sum for discrete data. For comparable units define the distance using a weighted norm. If summaries have different scales, estimate scales from pilot simulations and freeze them.
+The integral is the probability that a simulation passes the test. Repeated simulation estimates it without evaluating the likelihood. Use a sum for discrete data. For comparable units define the distance using a weighted norm with symmetric positive definite $W$. If summaries have different scales, estimate scales from pilot simulations and freeze them.
 
 $$
 D_{i:}=(S(x_i)-S(y))^\top,\quad \rho_i^2=(DWD^\top)_{ii},\quad \widehat E[g]=\frac{\sum_i a_i g(\theta_i)}{\sum_i a_i},\quad a_i=\mathbf1[\rho_i\le\epsilon]\tag{2}
@@ -61,7 +61,11 @@ For discrete sufficient summaries with positive match probability. Exact equalit
 
 ### What if all candidates pass?
 
-The sample remains drawn from the prior. An acceptance rate of one can indicate that the comparison is uninformative.
+If acceptance is certain under the simulator and prior, the ABC posterior equals the prior. A finite run with no rejections alone does not imply this.
+
+### Which law generates accepted draws?
+
+Under independent prior proposals followed by simulation, write $A$ for acceptance and $L_\epsilon(t)=P(A\mid\theta=t)$. Then $P(\theta\in dt,A)=p(t)L_\epsilon(t)\,dt$. Dividing by $P(A)>0$ yields the ABC posterior. The two sample averages of $a_i g(\theta_i)$ and $a_i$ converge to the corresponding numerator and denominator when the first is integrable. For proposals from a different density $q$, include the factor $p(\theta_i)/q(\theta_i)$ in both sums and require proposal support throughout the target.
 
 ## 5. Design choices and computational cost
 

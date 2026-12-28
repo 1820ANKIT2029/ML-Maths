@@ -31,7 +31,7 @@ $$
 T=T_M\otimes T_L\ \text{in the independent case},\qquad b_t=\frac{o_t\odot(T^\top b_{t-1})}{o_t^\top T^\top b_{t-1}}\tag{2}
 $$
 
-The matrices $T_M,T_L$ are the individual transitions. Independent dynamics do not guarantee independent filtering beliefs. A shared sensor induces dependence. Learn conditional tables from counts with observed states or expected counts via EM for hidden states. Preserve the full joint belief unless an approximation is justified.
+The matrices $T_M,T_L$ are the individual transitions. Independent dynamics do not guarantee independent filtering beliefs. A shared sensor can induce dependence. Learn conditional tables from counts with observed states or expected counts via EM for hidden states. Preserve the full joint belief unless an approximation is justified.
 
 ## 3. A worked example
 
@@ -47,7 +47,7 @@ The first entry is $(3/8)(1) + (3/8)(0) + (1/8)(0) + (1/8)(0)=3/8$. From (0,0) t
 
 ### Can one measurement create dependence from an independent prior?
 
-Start from two fair bits and a sensor that reports whether they match. Observe a match with no measurement error.
+Start from two independent fair bits and a sensor that reports whether they match. Observe a match with no measurement error.
 
 $$
 p(M,L\mid M=L)=\begin{bmatrix}1/2&0\\0&1/2\end{bmatrix},\qquad p(M)p(L)^\top=\begin{bmatrix}1/4&1/4\\1/4&1/4\end{bmatrix}\tag{4}

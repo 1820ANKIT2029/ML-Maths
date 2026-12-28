@@ -63,6 +63,12 @@ No. It changes the allocation of particles. State noise or valid rejuvenation mo
 
 Effective sample size becomes one. After resampling the displayed weights look uniform even though all particles share an ancestor.
 
+### Why systematic resampling preserves the mean
+
+Let $I_i$ be particle $i$'s cumulative weight interval of length $w_i$. Take $U$ uniform on $[0,1/N)$ and points $U+j/N$ for $j=0,\dots,N-1$. Each point is uniform on its own stratum $J_j$. Thus $E[N_i\mid w]=\sum_j N\,|I_i\cap J_j|=Nw_i$, even though the counts are dependent. This is conditional unbiasedness of resampling. A self-normalized importance estimate can still have finite-sample bias.
+
+The proposal density must cover the nonzero transition-times-likelihood region. If all weights vanish, the normalization is undefined. After resampling, propagate the selected ancestors with reset weights to avoid using the previous weights twice.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

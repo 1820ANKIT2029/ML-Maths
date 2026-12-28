@@ -25,13 +25,13 @@ $$
 p(z,x)=\pi_{z_1}b_1(z_1)\prod_{t=2}^T A_{z_{t-1},z_t}b_t(z_t),\qquad \alpha_t=b_t\odot(A^\top\alpha_{t-1})\tag{1}
 $$
 
-Set $\alpha_1=\pi\odot b_1$. The forward message sums the joint mass of all prefixes ending in each state. Its sum at T is the evidence. Divide by the row sum at each time to filter. With scaling, add log normalizers to recover the sequence log probability.
+Set $\alpha_1=\pi\odot b_1$. The forward message sums the joint mass of all prefixes ending in each state. Its sum at T is the evidence. Divide the forward column by the sum of its entries to filter. With scaling, add log normalizers to recover the sequence log probability.
 
 $$
 \beta_T=\mathbf1,\quad \beta_t=A(b_{t+1}\odot\beta_{t+1}),\quad \gamma_t=\frac{\alpha_t\odot\beta_t}{\alpha_t^\top\beta_t}\tag{2}
 $$
 
-The backward message is the likelihood of future observations conditional on the current state. Multiplying both directions gives smoothed probabilities $\gamma_t$. Baum–Welch training computes expected transition and emission counts with these messages and normalizes each row. Viterbi uses maxima for a joint best path.
+The backward message is the likelihood of future observations conditional on the current state. Multiplying both directions gives smoothed probabilities $\gamma_t$. For categorical emissions, Baum–Welch training computes expected transition and emission counts with these messages and normalizes each row. Viterbi uses maxima for a joint best path.
 
 ## 3. A worked example
 
@@ -62,6 +62,12 @@ Filtering uses only observations through the decision date. Smoothing is appropr
 ### Why does the last smoothed belief equal the filtered one?
 
 The final backward vector is all ones. There is no later observation to revise the final filter.
+
+### Recover the likelihood under scaling
+
+Let $u_{t-1}$ be the normalized previous filter. Form $v_t=b_t\odot(A^\top u_{t-1})$, $c_t=\mathbf1^\top v_t$ and $u_t=v_t/c_t$, using $v_1=\pi\odot b_1$. By induction the unscaled forward vector equals $u_t\prod_{s\le t}c_s$. Summing its entries proves the log-likelihood formula for positive $c_s$. A zero normalizer means the observed prefix has zero likelihood.
+
+For $C_{ij}=\sum_{t<T}\xi_t(i,j)$ and $C_i=\sum_j C_{ij}>0$, the row objective $\sum_j C_{ij}\log A_{ij}$ equals a constant minus $C_i\,\mathrm{KL}(C_{i:}/C_i\|A_{i:})$. This proves the row update including zeros.
 
 ## 5. Design choices and computational cost
 

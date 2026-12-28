@@ -31,7 +31,7 @@ $$
 m_{i\to j}^{t+1}=(1-\eta)m_{i\to j}^t+\eta\hat m_{i\to j}^t,\quad b_i=\mathcal N\left(\phi_i\odot\bigodot_{k\in N(i)}m_{k\to i}\right)\tag{2}
 $$
 
-Use $0<\eta\le1$. Stop when the largest entrywise change stays small or a sweep limit is reached. Also examine the undamped residual and check sensitivity to initialization. On small graphs compare with exact enumeration. Damping can reduce oscillation without fixing bias.
+Use $0<\eta\le1$ and nonnegative pairwise potentials with positive message normalizers. Stop when the largest entrywise change stays small or a sweep limit is reached. Also examine the undamped residual and check sensitivity to initialization. On small graphs compare with exact enumeration. Damping can reduce oscillation without fixing bias.
 
 ## 3. A worked example
 

@@ -62,6 +62,14 @@ No. It is a relative weight. The partition function normalizes the product acros
 
 Yes. With zero fields every configuration and its sign reversal have equal mass. Positive coupling still makes aligned states more common.
 
+### Differentiate the finite sum
+
+Write $s(x)=h^\top x+x^\top Jx/2$. Then
+$$
+\partial_{h_i}\log Z=\frac{\sum_x x_i e^{s(x)}}{\sum_x e^{s(x)}}=E_p[X_i].
+$$
+Subtract this derivative from $\partial_{h_i}s(x)=x_i$. An unpenalized finite stationary point therefore matches the empirical and model means. A finite stationary point need not exist, for example when every observation of a single uncoupled spin is positive.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -64,6 +64,12 @@ For a nonlinear f, the expected output can differ from the output at the expecte
 
 Transition learning becomes supervised GP regression on input and next-state pairs, with process noise in the likelihood.
 
+### Why the variance contains two terms even before process noise
+
+Assume fresh, centered process and measurement noises independent of each other, the state, past observations and the function. Conditional on $x_t,D$, the next state has covariance $V_f(x_t)+Q$. Averaging and adding the covariance of the conditional mean gives the forecast covariance.
+
+For the scalar example, $x=m+\sqrt v Z$ with $Z$ standard normal. Then $x^2-E[x^2]=2m\sqrt v Z+v(Z^2-1)$. The cross term vanishes because $E[Z^3]=E[Z]=0$. Since $E[Z^4]=3$, the second term has variance $v^2(3-1)=2v^2$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

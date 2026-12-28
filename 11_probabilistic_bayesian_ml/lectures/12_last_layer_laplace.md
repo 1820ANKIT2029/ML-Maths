@@ -64,6 +64,14 @@ The product $p(1-p)$ tends to zero near either probability boundary. It reaches 
 
 A feature extractor may map it near well-observed feature vectors. A last-layer approximation cannot detect that representation failure.
 
+### Why the curvature is invertible
+
+For a Gaussian prior with precision $\lambda I$, $\lambda>0$, the negative log posterior up to constants is
+$$
+F(w)=\sum_i[\log(1+e^{z_i})-y_i z_i]+\lambda w^\top w/2,\qquad z_i=\phi_i^\top w.
+$$
+The derivative of each bracket in $z_i$ is $p_i-y_i$. Differentiating again yields $p_i(1-p_i)$. Applying the linear map twice yields the displayed Hessian. For every nonzero $u$, $u^\top H u=\sum_i p_i(1-p_i)(\phi_i^\top u)^2+\lambda\|u\|^2>0$. At zero precision the inverse and the claimed prior variance may both fail to exist.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

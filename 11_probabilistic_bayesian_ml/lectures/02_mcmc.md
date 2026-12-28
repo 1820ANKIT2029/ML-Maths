@@ -63,6 +63,20 @@ Tiny proposals can be almost always accepted while barely exploring. Compare eff
 
 For an AR(1)-like chain with autocorrelation $\rho^k$ at lag k, the asymptotic effective sample size is $S(1-\rho)/(1+\rho)$. At 0.9 correlation, 1900 draws carry roughly 100 independent draws' information for the mean.
 
+### From balance to a valid estimator
+
+Sum detailed balance over the starting state. The right side becomes $\pi(z)\sum_xP(z,x)=\pi(z)$. This proves invariance. Consistency of sample averages also needs an ergodic chain and an integrable statistic. A Gibbs update preserves the joint because it keeps the marginal of the other coordinates and restores the exact conditional.
+
+For fixed-length HMC, each kick or drift is a shear with Jacobian determinant one. Reversing the momentum reverses the symmetric leapfrog path. Composing the steps with a final momentum flip therefore gives a volume-preserving involution. Its Metropolis ratio is the joint target density ratio $e^{H_{\rm old}-H_{\rm new}}$.
+
+For a stationary statistic of variance $v>0$ and lag correlations $\rho^k$, there are $2(S-k)$ ordered pairs at distance $k$. Thus
+
+$$
+\operatorname{Var}(\bar g)=\frac vS\left[1+2\sum_{k=1}^{S-1}(1-k/S)\rho^k\right].
+$$
+
+For $|\rho|<1$, the bracket tends to $1+2\rho/(1-\rho)$. Equate this variance to $v/S_{\rm eff}$ for the large-sample expression above.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

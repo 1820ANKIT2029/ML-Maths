@@ -64,6 +64,10 @@ No. Conditional Gaussianity at each layer does not guarantee joint Gaussianity a
 
 Independent pointwise draws break the dependence encoded by the first kernel. This changes the distribution of pairwise distances and hence outer covariances.
 
+### Factor the bound
+
+Write $T$ for the product of the conditional layer densities given their inputs and inducing variables. With separate inducing priors and a conditionally factorized likelihood, the joint density is $T\prod_\ell p(U_\ell)\prod_i p(y_i\mid f_i)$ and the variational density is $T\prod_\ell q(U_\ell)$. Apply Jensen's inequality to the evidence expressed as an expectation of their ratio under the variational law, assuming common support. The two factors $T$ cancel. The expected log ratio then separates into the likelihood sum and one negative KL per layer.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -64,6 +64,10 @@ No. The complete path distribution is normalized once for the input. Local row n
 
 Marginal decoding selects the most probable label separately at each position. Viterbi maximizes the joint path probability. The two choices can differ.
 
+### Recover the expected feature counts
+
+For a finite label space, differentiating $Z=\sum_y e^{\theta^\top F(x,y)}$ gives $\nabla\log Z=Z^{-1}\sum_y e^{\theta^\top F(x,y)}F(x,y)$. To evaluate it without enumerating paths, put $\beta_T=\mathbf1$ and $\beta_{t-1}=M_t\beta_t$. At $t\ge2$, the mass of paths through $(i,j)$ is the product of prefix, transition and suffix weights, $\alpha_{t-1}(i)M_t(i,j)\beta_t(j)$. Divide by $Z$ and sum against $f_t(i,j,x)$. For the initial feature use $\alpha_1(j)\beta_1(j)/Z$. Adding the contributions gives the expected total feature vector.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
