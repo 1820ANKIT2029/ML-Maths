@@ -44,13 +44,13 @@ $$
 X_t=\sqrt{\bar\alpha_t}X_0+\sqrt{1-\bar\alpha_t}\,E,\qquad L=\mathbb E_{X_0,E,t}\|E-E_\theta(X_t,t,c)\|_F^2\tag{1}
 $$
 
-Here expectation averages over examples, times and noise. Unrolling independent forward steps adds their noise variances. The cumulative variance is $\alpha_t(1-\bar\alpha_{t-1})+1-\alpha_t=1-\bar\alpha_t$. Rearranging the forward equation gives a clean estimate.
+For a batch, the squared Frobenius norm sums over rows. Divide by batch size for a per-example average. Start with $\bar\alpha_0=1$ and use $X_t=\sqrt{\alpha_t}X_{t-1}+\sqrt{1-\alpha_t}\,\epsilon_t$ with fresh independent standard Gaussian noise and $0<\alpha_t\le1$. By induction the signal coefficient is $\sqrt{\alpha_t\bar\alpha_{t-1}}$ and the independent Gaussian noise terms add their variances. The cumulative variance is $\alpha_t(1-\bar\alpha_{t-1})+1-\alpha_t=1-\bar\alpha_t$. Rearranging the forward equation gives a clean estimate.
 
 $$
 \hat X_0=\frac{X_t-\sqrt{1-\bar\alpha_t}E_\theta(X_t,t,c)}{\sqrt{\bar\alpha_t}}\tag{2}
 $$
 
-Stable Diffusion denoises compressed latent representations. Imagen uses text conditioning and a cascade of image generators. [DALL-E 3](https://cdn.openai.com/papers/dall-e-3.pdf) emphasizes descriptive training captions. [FLUX.1 dev](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/README.md) uses a rectified flow transformer. For a simple straight transport path $x(u)=(1-u)z+ux$, regress velocity $x-z$ from the intermediate state and time. This illustrates a different prediction target.
+Subtracting the exact inverse for $\bar\alpha_t>0$ gives $\hat X_0-X_0=-\sqrt{(1-\bar\alpha_t)/\bar\alpha_t}\,(E_\theta-E)$. This is the amplification factor tested below. Stable Diffusion denoises compressed latent representations. Imagen uses text conditioning and a cascade of image generators. [DALL-E 3](https://cdn.openai.com/papers/dall-e-3.pdf) emphasizes descriptive training captions. [FLUX.1 dev](https://huggingface.co/black-forest-labs/FLUX.1-dev/blob/main/README.md) uses a rectified flow transformer. For a simple straight transport path $x(u)=(1-u)z+ux$, regress velocity $x-z$ from the intermediate state and time. This illustrates a different prediction target.
 
 #### Worked example
 

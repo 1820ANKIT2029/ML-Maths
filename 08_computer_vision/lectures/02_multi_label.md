@@ -28,7 +28,7 @@ $$
 Z=XW,\qquad P_{ij}=\sigma(Z_{ij}),\qquad \hat Y_{ij}=\mathbf1[P_{ij}\ge\tau_j]\tag{1}
 $$
 
-For each label the Bernoulli negative log likelihood is $-y\log p-(1-y)\log(1-p)$. Substitute $p=1/(1+e^{-z})$ to obtain a softplus minus $yz$. Differentiate and add contributions from all images.
+For each label the Bernoulli negative log likelihood is $-y\log p-(1-y)\log(1-p)$. Substitute $p=1/(1+e^{-z})$ to obtain a softplus minus $yz$. The derivative of $\log(1+e^z)-yz$ is $e^z/(1+e^z)-y=p-y$. Since $\partial Z_{ij}/\partial W_{aj}=X_{ia}$, sum $X_{ia}(P_{ij}-Y_{ij})$ over $i$ and divide by $n$.
 
 $$
 L=\frac1n\sum_{ij}[\log(1+e^{Z_{ij}})-Y_{ij}Z_{ij}],\qquad \nabla_W L=X^\top(P-Y)/n\tag{2}
@@ -54,7 +54,7 @@ For counts $(TP,FP,FN)$ equal to $(99,0,0)$ and $(0,0,1)$, pooled F1 is $198/199
 
 ### Can independent probabilities sum above one?
 
-For probabilities 0.9 and 0.8 the expected count of positive labels is $0.9+0.8=1.7$. Linearity of expectation makes this true even when the label events are dependent. The probability of at least one label cannot be recovered from the marginals alone.
+For probabilities 0.9 and 0.8 the expected count of positive labels is $0.9+0.8=1.7$. Linearity of expectation makes this true even when the label events are dependent. Under independence the probability of at least one label is $1-(1-0.9)(1-0.8)=0.98$. With unknown dependence we also need the intersection probability to evaluate the union.
 
 ## 5. Modeling choices and cost
 

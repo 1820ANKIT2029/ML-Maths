@@ -48,7 +48,7 @@ $$
 (A^\top A+\lambda D^\top D)\hat x=A^\top y\tag{2}
 $$
 
-For positive $\lambda$ the system is unique if the two operators have no shared nonzero null direction. A neural restorer can learn a prior from paired training images. Compare reconstruction metrics with consistency after degrading the output again.
+The system matrix has quadratic form $\|Av\|^2+\lambda\|Dv\|^2$. For $\lambda>0$ it is positive definite exactly when the two operators have no shared nonzero null direction. For optimal fits at $0<\lambda_1<\lambda_2$, write $R_i$ and $S_i$ for squared residual and squared roughness. Optimality gives $R_i+\lambda_i S_i\le R_j+\lambda_i S_j$ for each pair. Adding the two inequalities yields $(\lambda_2-\lambda_1)(S_2-S_1)\le0$, hence $S_2\le S_1$ and $R_2\ge R_1$. A neural restorer can learn a prior from paired training images. Compare reconstruction metrics with consistency after degrading the output again.
 
 #### Worked example
 
@@ -78,7 +78,7 @@ The first entry is $(1/2)(0) + (1/2)(1) + (0)(1) + (0)(0)=1/2$. Both observed va
 
 **Experiment.** Construct a noisy low-resolution observation and solve the smoothness-regularized problem across several weights.
 
-**Sanity check.** The measurement residual should increase as roughness decreases. Compare two different inputs producing the same measurements.
+**Sanity check.** As the penalty increases, residual norm is nondecreasing and roughness is nonincreasing. Compare two different inputs producing the same measurements.
 
 [Open the problem set](../notebooks/13_restoration.ipynb)
 

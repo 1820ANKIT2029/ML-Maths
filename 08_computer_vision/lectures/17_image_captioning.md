@@ -35,7 +35,7 @@ $$
 p(y\mid I)=\prod_{t=1}^T p(y_t\mid y_{<t},I),\qquad L=-\langle Y,\log P\rangle_F/T\tag{2}
 $$
 
-Teacher forcing supplies reference prefixes during training. At inference generate from the model's own prefix and stop at the end symbol or a length limit. Evaluate entity correctness and missing objects alongside overlap with references.
+Taking the negative logarithm turns the product into $\sum_t-\log P_{t,y_t}$. With one-hot rows $Y_{t:}$ each term is $-\sum_k Y_{tk}\log P_{tk}$. Dividing by $T$ averages over the tokens including the stop symbol. Teacher forcing supplies reference prefixes during training. At inference generate from the model's own prefix and stop at the end symbol or a length limit. Evaluate entity correctness and missing objects alongside overlap with references.
 
 ## 3. A worked example
 

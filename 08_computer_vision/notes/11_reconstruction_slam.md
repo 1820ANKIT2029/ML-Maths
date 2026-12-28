@@ -44,7 +44,7 @@ $$
 r_{ij}=\pi(K(R_iX_j+t_i))-u_{ij},\qquad L=\tfrac12\sum_{(i,j)\in\Omega}\|r_{ij}\|^2\tag{1}
 $$
 
-Here $\Omega$ contains observed camera–point pairs. Bundle adjustment reduces the discrepancy between measured and projected pixels. Stack small pose and landmark increments in $\delta$ and linearize $r(\delta)\approx r+J\delta$ with Jacobian $J$. Differentiate the damped local objective.
+Here $\Omega$ contains observed camera–point pairs. Bundle adjustment reduces the discrepancy between measured and projected pixels. Stack small pose and landmark increments in $\delta$ and linearize $r(\delta)\approx r+J\delta$ with Jacobian $J$. Minimize $\tfrac12\|r+J\delta\|^2+\tfrac\lambda2\|\delta\|^2$. Its gradient is $J^\top r+J^\top J\delta+\lambda\delta$. Equating it to zero gives the local system, which is positive definite for $\lambda>0$.
 
 $$
 (J^\top J+\lambda I)\delta=-J^\top r\tag{2}

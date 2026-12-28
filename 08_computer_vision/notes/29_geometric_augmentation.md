@@ -44,13 +44,13 @@ $$
 p'=\pi(Hp),\qquad I'(u,v)=I\!\left(\pi(H^{-1}(u,v,1)^\top)\right)\tag{1}
 $$
 
-Map landmarks forward. To fill the output image, look up the source of every output pixel using the inverse. This avoids gaps left by rounding forward coordinates. Use bilinear sampling for continuous intensities and nearest-neighbor sampling for integer mask IDs.
+Map landmarks forward wherever the homogeneous divisor is nonzero. Define a fill rule for undefined or out-of-bounds samples. To fill the output image, look up the source of every output pixel using the inverse. This avoids gaps left by rounding forward coordinates. Use bilinear sampling for continuous intensities and nearest-neighbor sampling for integer mask IDs.
 
 $$
 L(\theta)=E_H[\ell(f_\theta(I'),T_Hy)],\qquad H_{\rm total}=H_2H_1\tag{2}
 $$
 
-Here $f_\theta$ is the model and $\ell$ the task loss. The rightmost matrix acts first. Transform all four corners before recomputing a rectangular envelope. Clip to the image and discard invalid boxes. For pose flips also exchange left and right anatomical labels when required.
+Here $f_\theta$ is the model and $\ell$ the task loss. The rightmost matrix acts first. For a box whose homogeneous divisor has one strict sign at all four corners, the divisor retains that sign throughout the box because it is affine. Straight edges then map to finite line segments. Transform all four corners before recomputing a rectangular envelope. Reject or specially clip boxes that cross the projective horizon. Clip to the image and discard invalid boxes. For pose flips also exchange left and right anatomical labels when required.
 
 #### Worked example
 

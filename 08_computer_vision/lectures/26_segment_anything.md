@@ -35,7 +35,7 @@ $$
 L=\min_j\ell_{\rm mask}(P_j,y)+\lambda\sum_j(q_j-\operatorname{IoU}(\hat M_j,y))^2\tag{2}
 $$
 
-Here $\hat M_j$ is the thresholded mask, $\lambda$ is a quality weight and $\ell_{\rm mask}$ can combine focal and Dice losses. Treat measured IoU as a fixed target. At inference rank with predicted quality and check prompt consistency. A negative click can exclude an unwanted part.
+Here $\hat M_j$ is the thresholded mask, $\lambda$ is a quality weight and $\ell_{\rm mask}$ can combine focal and Dice losses. For a nonempty target treat measured IoU as a fixed target. With a unique minimizing mask, only its mask loss contributes to the derivative of the minimum. At a tie the minimum can be nondifferentiable, so specify a branch selection rule. Every quality output still receives the derivative $2\lambda(q_j-\operatorname{IoU}(\hat M_j,y))$. At inference rank with predicted quality and check prompt consistency. A negative click can exclude an unwanted part.
 
 ## 3. A worked example
 

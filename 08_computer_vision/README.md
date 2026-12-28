@@ -2,7 +2,9 @@
 
 **38 topics in 3 units** · Syllabus pp. 9–10 · [Revision guide and notation](REVISION.md)
 
-Start with a single image. Predict its class, locate its objects, then assign labels and identities to individual pixels. Next ask how the picture changes when the camera moves. The lessons use a derivation-first approach inspired by [Stanford CS229](https://cs229.stanford.edu/syllabus-autumn2018.html). For geometry and image formation, see Richard Szeliski’s [Computer Vision: Algorithms and Applications](https://szeliski.org/Book/).
+[Independent problem · Split one ray segment](../exercises/README.md#08-split-one-ray-segment) · [Create a blank notebook](../tools/PRACTICE.md)
+
+Start with a single image. Predict its class, locate its objects, then assign labels and identities to individual pixels. Next ask how the picture changes when the camera moves. The lessons use a derivation-first approach inspired by [Stanford CS229](https://cs229.stanford.edu/syllabus-autumn2018.html). For geometry and image formation, see [the reading in the revision guide](REVISION.md#geometry-and-image-formation).
 
 ## Choose a study path
 

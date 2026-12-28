@@ -28,7 +28,7 @@ $$
 S=UV^\top/\tau,\quad P=\operatorname{softmax}_{\rm row}(S),\quad Q=\operatorname{softmax}_{\rm row}(S^\top)\tag{1}
 $$
 
-CLIP pairs row and column objectives. A row selects the correct text, a column selects the correct image. ALIGN also learns dual encoders with contrastive training, emphasizing scale with noisy image–text pairs. Each log normalizer differentiates to its probability vector.
+CLIP pairs row and column objectives. A row selects the correct text, a column selects the correct image. ALIGN also learns dual encoders with contrastive training, emphasizing scale with noisy image–text pairs. The row loss at $i$ is $-S_{ii}+\log\sum_j e^{S_{ij}}$, giving score derivatives $P_{ij}-\mathbf1[i=j]$. The column loss at $j$ gives $Q_{ji}-\mathbf1[i=j]$ at the same entry. Sum the two contributions and divide by $2n$.
 
 $$
 L=-\frac1{2n}\sum_i(\log P_{ii}+\log Q_{ii}),\qquad \nabla_S L=\frac{P+Q^\top-2I}{2n}\tag{2}

@@ -28,7 +28,7 @@ $$
 S=UV^\top,\qquad \|u_i-v_j\|_2^2=2-2S_{ij}\tag{1}
 $$
 
-Expand the squared distance. Because both norms equal one, largest cosine and smallest Euclidean distance yield the same ranking. Use rows for image-to-text and columns for the reverse. A common image–text benchmark reports the fraction of queries with a hit.
+Expand $\|u_i-v_j\|^2=\|u_i\|^2+\|v_j\|^2-2u_i^\top v_j$. Because both norms equal one, largest cosine and smallest Euclidean distance yield the same ranking. Use rows for image-to-text and columns for the reverse. A common image–text benchmark reports the fraction of queries with a hit.
 
 $$
 \operatorname{Recall@}k=\frac1n\sum_{i=1}^n\mathbf1[R_i(k)\cap G_i\ne\emptyset]\tag{2}
@@ -50,7 +50,7 @@ The first entry is $(1)(4/5) + (0)(3/5)=4/5$. Image one ranks caption three firs
 
 ## 4. Does a positive temperature change top-k retrieval?
 
-Dividing scores by the same positive number preserves their order. It changes the normalized probabilities, so confidence can vary with an unchanged ranking.
+Dividing scores by the same positive number preserves their order. It can change the normalized probabilities while keeping that ranking. Equal scores stay tied, with a uniform distribution if all scores coincide.
 
 ### How much does a second correct caption change the reported metric?
 

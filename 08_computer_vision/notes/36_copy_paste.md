@@ -41,7 +41,7 @@ $$
 M=\operatorname{diag}(m),\qquad X'=(I-M)X+MD,\qquad Y'=[(I-M)Y,m]\tag{1}
 $$
 
-An opaque donor owns each covered position. The remaining area of original instance $j$ equals its original mass minus the overlap with the donor. Count nonzero mask entries to recompute its visible box and class record.
+An opaque donor owns each covered position. The remaining area of original instance $j$ equals its original mass minus the overlap with the donor. Indeed $\mathbf1^\top(I-M)Y_{:j}=(\mathbf1-m)^\top Y_{:j}$. Use the nonzero pixel coordinates to find visible box extrema. Keep the class of each surviving instance.
 
 $$
 a'_j=\mathbf1^\top Y_{:j}-m^\top Y_{:j},\qquad r_j=\frac{a'_j}{\mathbf1^\top Y_{:j}}\tag{2}

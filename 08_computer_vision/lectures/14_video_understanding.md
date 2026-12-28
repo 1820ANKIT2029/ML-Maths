@@ -29,7 +29,7 @@ $$
 m=X^\top\mathbf1/T,\qquad v=(DX)^\top\mathbf1/(T-1)=(x_T-x_1)/(T-1)\tag{1}
 $$
 
-Each difference row subtracts frame $t$ from frame $t+1$. In the sum, all interior terms cancel. A simple action classifier concatenates average appearance and mean change. With a one-hot label $y$, train by cross entropy.
+Assume $T\ge2$. Each difference row subtracts frame $t$ from frame $t+1$. In the sum, all interior terms cancel. A simple action classifier concatenates average appearance and mean change. With a one-hot label $y$, train by cross entropy.
 
 $$
 p=\operatorname{softmax}(W^\top[m;v]),\qquad L=-y^\top\log p\tag{2}

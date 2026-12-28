@@ -88,7 +88,7 @@ The first entry is $(1)(1) + (1)(1) + (1)(0) + (0)(0)=2$. Assume two objects of 
 <details>
 <summary>Worked answer</summary>
 
-An IoU above one half requires the intersection to cover more than half the target. Two disjoint predictions cannot both do that. Exactly half could allow a tie.
+An IoU above one half requires the intersection to cover more than half the target. Two disjoint predictions cannot both do that. Swapping the roles of prediction and target shows that a single prediction also cannot qualify for two disjoint targets. Exactly half could allow a tie.
 
 </details>
 

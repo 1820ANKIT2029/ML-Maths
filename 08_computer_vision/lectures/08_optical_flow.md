@@ -28,7 +28,7 @@ $$
 I_xu+I_yv+I_t\approx0,\qquad A=[I_x,I_y],\quad d=(u,v)^\top,\quad b=-I_t\tag{1}
 $$
 
-Brightness constancy gives $I(x+u,y+v,t+1)=I(x,y,t)$. Taylor expand the next frame to first order and cancel the original intensity. A small neighborhood supplies several equations for one motion. Differentiate the residual with a stabilizing penalty $\lambda$.
+Brightness constancy gives $I(x+u,y+v,t+1)=I(x,y,t)$. Set $I_t=I(x,y,t+1)-I(x,y,t)$. Expand the next frame in space at $(x,y)$ to get $0=I_t+I_xu+I_yv+O(u^2+v^2)$ for bounded second spatial derivatives. A small neighborhood supplies several equations for one motion. The penalized objective has gradient $2A^\top(Ad-b)+2\lambda d$. Set it to zero and collect terms. For $\lambda>0$, every nonzero vector $v$ has quadratic form $\|Av\|^2+\lambda\|v\|^2>0$, so the minimizer is unique.
 
 $$
 \hat d=\arg\min_d \|Ad-b\|_2^2+\lambda\|d\|_2^2,\qquad (A^\top A+\lambda I_2)\hat d=A^\top b\tag{2}

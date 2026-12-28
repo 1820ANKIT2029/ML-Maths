@@ -48,7 +48,7 @@ $$
 L=-y^\top\log p_0+\frac{\lambda}{3}\sum_{i=0}^{2}D_{\rm KL}(p_i\Vert\bar p)\tag{2}
 $$
 
-The supervised term anchors the true label $y$. The consistency penalty with coefficient $\lambda$ is zero exactly when the distributions coincide. Expanding the logarithms gives entropy of the mean minus mean entropy. Agreement alone would allow constant predictions.
+The supervised term anchors the true label $y$. Expand the average KL term as $\tfrac13\sum_{ij}p_{ij}\log p_{ij}-\sum_j\bar p_j\log\bar p_j=H(\bar p)-\tfrac13\sum_i H(p_i)$, with zero-mass terms taken as zero. Strict concavity of entropy gives equality to zero exactly when all three distributions coincide. For $\lambda>0$ this also characterizes zero weighted penalty. At $\lambda=0$ the penalty vanishes for every prediction. Agreement alone would allow constant predictions.
 
 #### Worked example
 

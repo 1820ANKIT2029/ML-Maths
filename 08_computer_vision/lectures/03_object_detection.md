@@ -56,7 +56,7 @@ Yes. Two cuboids can share a footprint yet have disjoint vertical ranges. Their 
 
 ### How large a shift preserves half the overlap?
 
-For width $w$ and horizontal shift $s$ between zero and $w$, equal heights cancel and IoU is $(w-s)/(w+s)$. Requiring at least 0.5 gives $s\le w/3$. A fixed four-pixel error is therefore much more damaging on a small object.
+For width $w$ and horizontal shift $s$ between zero and $w$, intersection area is $h(w-s)$ and union area is $2hw-h(w-s)=h(w+s)$ for common height $h>0$. For $w>0$, IoU at least 0.5 requires $2(w-s)\ge w+s$, or $s\le w/3$. A fixed four-pixel error is therefore much more damaging on a small object.
 
 ## 5. Modeling choices and cost
 

@@ -44,7 +44,7 @@ $$
 V=FW,\qquad H=[V;X],\qquad L=-\frac{\langle\operatorname{diag}(m)Y,\log P\rangle_F}{\mathbf1^\top m}\tag{1}
 $$
 
-This prefix formulation projects each image feature to the decoder width. A mask excludes image and instruction targets from the loss. Answer tokens can still attend to those inputs. Let $G$ denote the loss gradient in the visual block.
+This prefix formulation projects each image feature to the decoder width. A mask excludes image and instruction targets from the loss. Answer tokens can still attend to those inputs. Require $\mathbf1^\top m>0$. For $G=\nabla_V L$, the differential is $\langle G,F\,dW+dF\,W\rangle_F=\langle F^\top G,dW\rangle_F+\langle GW^\top,dF\rangle_F$.
 
 $$
 \nabla_W L=F^\top G,\qquad \nabla_F L=GW^\top\tag{2}
@@ -91,7 +91,7 @@ The first entry is $(1)(1) + (0)(0)=1$. Two image patches become two width-three
 <details>
 <summary>Worked answer</summary>
 
-If $v^\top W=0$ for some nonzero $v$, then $(f+v)^\top W=f^\top W$. A lower-dimensional linear connector necessarily discards directions when $h<d$.
+If $v^\top W=0$ for some nonzero $v$, then $(f+v)^\top W=f^\top W$. Rank-nullity gives $\dim\ker W^\top=d-\operatorname{rank}(W)\ge d-h$, so at least one such direction exists for $h<d$.
 
 </details>
 

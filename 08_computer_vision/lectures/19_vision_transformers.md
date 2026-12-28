@@ -29,7 +29,7 @@ $$
 H=XE+P,\qquad [Q,K,V]=H[W_Q,W_K,W_V]\tag{1}
 $$
 
-The three projection matrices create queries, keys and values. Each dot product estimates a match. Under independent zero-mean unit-variance components the sum of $h$ products has variance $h$. Rescale before comparing keys in a row.
+The three projection matrices create queries, keys and values. Each dot product estimates a match. With all query and key entries independent, centered and of unit variance, each product $q_i k_i$ has mean zero and second moment $E[q_i^2]E[k_i^2]=1$. Variances add across coordinates, so $\operatorname{Var}(q^\top k)=h$ and dividing by $\sqrt h$ gives unit variance. Rescale before comparing keys in a row.
 
 $$
 A=\operatorname{softmax}_{\rm row}(QK^\top/\sqrt h),\qquad Y=AV\tag{2}
@@ -67,7 +67,7 @@ On a line of eight tokens use windows 1–4 and 5–8. After local mixing, token
 
 **Assumptions and limitations.** Without position cues attention alone cannot identify absolute location. Include padding and special tokens when counting memory.
 
-**Time and space.** Global mixing uses $O(N^2h)$ work and $O(N^2)$ scores at value width $h$. Windows of $m$ tokens reduce scores to $Nm$.
+**Time and space.** Global mixing uses $O(N^2h)$ work and $O(N^2)$ scores at value width $h$. For $N/m$ full windows of $m$ tokens each, the score count is $(N/m)m^2=Nm$.
 
 ## 6. Experiment
 

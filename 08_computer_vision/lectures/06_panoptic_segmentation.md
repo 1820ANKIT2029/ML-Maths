@@ -49,7 +49,7 @@ The first entry is $(1)(1) + (1)(1) + (1)(0) + (0)(0)=2$. Assume two objects of 
 
 ## 4. Why is the strict threshold important?
 
-An IoU above one half requires the intersection to cover more than half the target. Two disjoint predictions cannot both do that. Exactly half could allow a tie.
+An IoU above one half requires the intersection to cover more than half the target. Two disjoint predictions cannot both do that. Swapping the roles of prediction and target shows that a single prediction also cannot qualify for two disjoint targets. Exactly half could allow a tie.
 
 ### Can the same PQ arise from different errors?
 

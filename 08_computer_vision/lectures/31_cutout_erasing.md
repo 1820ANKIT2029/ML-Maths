@@ -54,7 +54,7 @@ No. A small central rectangle can hide an entire small central object. The same 
 
 ### Does erasing have the same effect as dropout?
 
-With zero fill and uniform keep probability $q$, the expected retained pixel is $qx$. Inverted dropout rescales by $1/q$ to preserve its expectation. A contiguous erasing region also creates spatial dependence among nearby pixels.
+With zero fill and uniform keep probability $q>0$, a fixed input $x$ gives expected output $E[mx]=qx$. Conditional on keeping it, the value is $x$. Inverted dropout rescales by $1/q$ to preserve its expectation. A contiguous erasing region also creates spatial dependence among nearby pixels.
 
 ## 5. Modeling choices and cost
 

@@ -44,7 +44,7 @@ $$
 S=RT^\top/\tau,\qquad P=\sigma(S)\tag{1}
 $$
 
-Each entry measures the compatibility of one candidate region and one phrase. A simplified independent matching loss permits several phrases to describe one region. For a set $\mathcal M$ of positive matches add an overlap penalty against target boxes $B_i^*$.
+Each entry measures the compatibility of one candidate region and one phrase. A simplified independent matching loss permits several phrases to describe one region. For a binary target $y$ and score $s$, substituting $p=\sigma(s)$ into $-y\log p-(1-y)\log(1-p)$ gives $\log(1+e^s)-ys$. Average over the $nk$ pairs. Let $\mathcal M$ index matched regions, counting each region once for the overlap penalty against its target $B_i^*$.
 
 $$
 L=\frac1{nk}\sum_{ij}[\log(1+e^{S_{ij}})-Y_{ij}S_{ij}]+\frac{\lambda}{|\mathcal M|}\sum_{i\in\mathcal M}(1-\operatorname{IoU}(B_i,B_i^*))\tag{2}

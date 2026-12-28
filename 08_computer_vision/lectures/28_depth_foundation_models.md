@@ -30,7 +30,7 @@ $$
 A=[p,\mathbf1],\qquad \hat w=\arg\min_w\|Aw-y\|_2^2,\qquad A^\top A\hat w=A^\top y\tag{1}
 $$
 
-Differentiate the residual square to obtain the normal equations. Fit in a declared space such as depth or inverse depth, using compatible conventions and polarity. Nonconstant predictions are needed to identify both parameters. Per-image alignment with ground truth evaluates relative shape only.
+Setting $2A^\top(Aw-y)=0$ gives the normal equations. The intercept equation gives $w_2=\bar y-w_1\bar p$. Substituting into the slope equation yields $w_1=\sum_i(p_i-\bar p)(y_i-\bar y)/\sum_i(p_i-\bar p)^2$ for nonconstant $p$. This unconstrained fit allows negative scale. If the ordering must be preserved, check polarity and impose the required scale constraint. Fit in a declared space such as depth or inverse depth, using compatible conventions and polarity. Nonconstant predictions are needed to identify both parameters. Per-image alignment with ground truth evaluates relative shape only.
 
 $$
 X=ZK^{-1}(u,v,1)^\top,\qquad \operatorname{AbsRel}=\frac1n\sum_i\frac{|\hat Z_i-Z_i|}{Z_i}\tag{2}

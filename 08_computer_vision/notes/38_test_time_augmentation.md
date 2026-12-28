@@ -51,7 +51,7 @@ $$
 \operatorname{Var}(\bar e)=\frac{k\sigma^2+k(k-1)\rho\sigma^2}{k^2}=\sigma^2\left(\rho+\frac{1-\rho}{k}\right)\tag{2}
 $$
 
-There are $k$ diagonal covariance terms and $k(k-1)$ off-diagonal ones. Correlated errors limit gains. Bias need not disappear, so select transformations and aggregation rules on validation images before final scoring.
+There are $k$ diagonal covariance terms and $k(k-1)$ off-diagonal ones. For $k>1$ and positive variance, nonnegative variance of the mean requires $\rho\ge-1/(k-1)$. Nonnegative variance of a pairwise difference gives $2\sigma^2(1-\rho)\ge0$, hence $\rho\le1$. Positive correlation limits variance reduction. Bias need not disappear, so select transformations and aggregation rules on validation images before final scoring.
 
 #### Worked example
 

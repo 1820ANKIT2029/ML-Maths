@@ -43,13 +43,13 @@ $$
 P=\sigma(FW),\quad L_{\rm mask}=-\frac{\langle Y,\log P\rangle_F+\langle1-Y,\log(1-P)\rangle_F}{nS}\tag{1}
 $$
 
-Here the sigmoid acts independently on each region pixel and ones broadcast over entries. Mask R-CNN aligns sampled region features using RoIAlign. Add the mask loss for positives to detection losses. For evaluation place thresholded masks $M$ and targets on one image grid.
+Here the sigmoid acts independently on each region pixel and ones broadcast over entries. Mask R-CNN aligns sampled region features using RoIAlign. Average the Bernoulli losses over the $nS$ positive-region pixel targets when $nS>0$. With no positive regions skip the mask term. Retain the detection losses. For evaluation place thresholded masks $M$ and targets on one image grid.
 
 $$
 I=MG^\top,\quad J_{ij}=\frac{I_{ij}}{(M\mathbf1)_i+(G\mathbf1)_j-I_{ij}}\tag{2}
 $$
 
-At evaluation, n counts proposals and S counts full-image pixels. The dot product counts pixels that belong to both binary masks. Subtract that intersection once from their summed areas. Match predictions to same-class objects using scores and IoU. Multiple predictions of one object should not count as multiple successes.
+At evaluation, n counts proposals and S counts full-image pixels. Compare nonempty masks so the union is positive. The dot product counts pixels that belong to both binary masks. Subtract that intersection once from their summed areas. Match predictions to same-class objects using scores and IoU. Multiple predictions of one object should not count as multiple successes.
 
 #### Worked example
 

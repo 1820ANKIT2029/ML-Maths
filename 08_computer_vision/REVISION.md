@@ -105,3 +105,7 @@ A single pixel supplies a ray, not a unique distance. For [stereo](notes/09_dept
 3. State the unit of evaluation. Per-pixel accuracy, class-averaged IoU, object-level precision and recall, and image-level accuracy have different denominators.
 4. Compare with a baseline and inspect failures by object size, occlusion, distance or viewpoint. For geometric tasks report the coordinate system, units and valid-pixel mask.
 5. Treat synthetic notebook experiments as checks of mathematical claims. A successful toy calculation cannot establish accuracy on a new camera or dataset.
+
+## Geometry and image formation
+
+Use Richard Szeliski’s [Computer Vision: Algorithms and Applications](https://szeliski.org/Book/) to review image formation. Before revisiting [volume rendering](lectures/23_nerf.md), sketch two cameras looking at the same scene point. Explain which quantities change when the second camera moves and which must agree in world coordinates.

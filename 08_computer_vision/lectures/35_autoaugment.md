@@ -35,7 +35,7 @@ $$
 E[H_{\rm total}]=[(1-p_2)I+p_2H_2][(1-p_1)I+p_1H_1]\tag{2}
 $$
 
-Expanding the product enumerates four possibilities. Independence permits factorization even when the matrices do not commute. The expected transformed image generally cannot replace sampling during nonlinear training. The original search used a controller and reward from child-model validation.
+The four outcomes $I,H_1,H_2,H_2H_1$ have respective probabilities $(1-p_1)(1-p_2),p_1(1-p_2),(1-p_1)p_2,p_1p_2$. Their weighted sum expands the displayed product. Independence permits factorization even when the matrices do not commute. The expected transformed image generally cannot replace sampling during nonlinear training. The original search used a controller and reward from child-model validation.
 
 ## 3. A worked example
 
@@ -51,7 +51,7 @@ The first entry is $(3/2)(0) + (0)(0)=0$. A horizontal coordinate scaled by two 
 
 ## 4. Why can the expected transform be misleading?
 
-A symmetric random sign maps one to either one or minus one. Squaring each result gives expected value one. Squaring their average gives zero. Nonlinear predictors can distinguish the two procedures.
+A symmetric random sign maps one to either one or minus one. Squaring each result gives expected value one. Squaring their average gives zero. More generally, with reflection probability $p$ the gap is $1-(1-2p)^2=4p(1-p)$, maximized at $p=1/2$. Nonlinear predictors can distinguish the two procedures.
 
 ### How often is a two-operation subpolicy inactive?
 

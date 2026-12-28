@@ -36,7 +36,7 @@ $$
 -\tilde y^\top\log p=\lambda(-y_a^\top\log p)+(1-\lambda)(-y_b^\top\log p),\qquad \nabla_z L=p-\tilde y\tag{2}
 $$
 
-Here $p=\operatorname{softmax}(z)$ and the two source labels are distributions. Linearity in the targets proves the loss identity. It does not imply the predictions on the two different image constructions coincide. For segmentation apply the spatial mask to label grids.
+Here $p=\operatorname{softmax}(z)$ and the two source labels are distributions. Linearity in the targets proves the loss identity. For $0\le\lambda\le1$, $\sum_i\tilde y_i=1$, so the loss is $-\tilde y^\top z+\log\sum_i e^{z_i}$. Differentiating gives $p-\tilde y$. It does not imply the predictions on the two different image constructions coincide. For segmentation apply the spatial mask to label grids.
 
 ## 3. A worked example
 

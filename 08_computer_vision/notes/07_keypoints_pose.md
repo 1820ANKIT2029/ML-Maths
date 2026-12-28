@@ -43,13 +43,13 @@ $$
 P=\operatorname{softmax}_{\rm row}(H/\tau),\qquad \hat Y=PG\tag{1}
 $$
 
-A coordinate is a weighted average of candidate positions. Compare visible predictions against their annotated coordinates with a squared distance. The derivative of the softmax couples all locations for the same joint.
+A coordinate is a weighted average of candidate positions. Compare visible predictions against their annotated coordinates with a squared distance. The quotient rule gives $\partial P_{ki}/\partial H_{kj}=P_{ki}(\mathbf1[i=j]-P_{kj})/\tau$. Multiply by $G_{i:}$ and sum over $i$ to obtain the coordinate derivative.
 
 $$
 L=\frac{\|\operatorname{diag}(m)(\hat Y-Y)\|_F^2}{2\mathbf1^\top m},\quad \frac{\partial\hat Y_{k:}}{\partial H_{kj}}=\frac{P_{kj}}{\tau}(G_{j:}-\hat Y_{k:})\tag{2}
 $$
 
-Increasing a logit moves the expected coordinate toward its grid point. Use binary visibility with at least one labeled joint. In multi-person scenes, an association step such as part affinity scoring must group landmarks by person.
+For binary $m$, take the dot product of this derivative with $m_k(\hat Y_{k:}-Y_{k:})/\sum_i m_i$ to get $\partial L/\partial H_{kj}$. Increasing a logit moves the expected coordinate toward its grid point. Use binary visibility with at least one labeled joint. In multi-person scenes, an association step such as part affinity scoring must group landmarks by person.
 
 #### Worked example
 

@@ -42,7 +42,7 @@ $$
 Z=XW,\qquad P_{ij}=\sigma(Z_{ij}),\qquad \hat Y_{ij}=\mathbf1[P_{ij}\ge\tau_j]\tag{1}
 $$
 
-For each label the Bernoulli negative log likelihood is $-y\log p-(1-y)\log(1-p)$. Substitute $p=1/(1+e^{-z})$ to obtain a softplus minus $yz$. Differentiate and add contributions from all images.
+For each label the Bernoulli negative log likelihood is $-y\log p-(1-y)\log(1-p)$. Substitute $p=1/(1+e^{-z})$ to obtain a softplus minus $yz$. The derivative of $\log(1+e^z)-yz$ is $e^z/(1+e^z)-y=p-y$. Since $\partial Z_{ij}/\partial W_{aj}=X_{ia}$, sum $X_{ia}(P_{ij}-Y_{ij})$ over $i$ and divide by $n$.
 
 $$
 L=\frac1n\sum_{ij}[\log(1+e^{Z_{ij}})-Y_{ij}Z_{ij}],\qquad \nabla_W L=X^\top(P-Y)/n\tag{2}

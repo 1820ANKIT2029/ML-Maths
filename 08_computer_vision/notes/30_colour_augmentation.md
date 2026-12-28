@@ -89,7 +89,7 @@ The first entry is $(1)(3/10) + (0)(3/5) + (0)(1/10)=3/10$. These deliberately r
 <details>
 <summary>Worked answer</summary>
 
-Contrast around zero followed by adding $b$ gives $ax+b$. Reversing the order gives $ax+ab$. The difference is $(a-1)b$ before clipping and can grow afterward through saturation.
+Contrast around zero followed by adding $b$ gives $ax+b$. Reversing the order gives $ax+ab$. Subtracting the first result from the second gives $(a-1)b$ before clipping. A common final clip can only reduce or preserve the absolute difference because projection onto $[0,1]$ has slope zero or one on each linear piece. Clipping between operations changes the calculation.
 
 </details>
 

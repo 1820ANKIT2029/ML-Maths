@@ -43,7 +43,7 @@ $$
 m=\pi(R\mu+t),\qquad S=JR\Sigma R^\top J^\top\tag{1}
 $$
 
-Linearize the projection about the transformed mean. A small displacement $v$ becomes $JRv$. Taking the expected outer product gives the projected covariance. A positive screen-space diagonal term can stabilize the inverse for tiny splats.
+Linearize the projection about the transformed mean. A small displacement $v$ becomes $JRv$. For centered $v$ with covariance $\Sigma$, the linearized covariance is $E[(JRv)(JRv)^\top]=JR\Sigma R^\top J^\top$. The nonlinear projection need not preserve this covariance exactly. A positive screen-space diagonal term can stabilize the inverse for tiny splats.
 
 $$
 a_i(u)=o_i e^{-\frac12(u-m_i)^\top S_i^{-1}(u-m_i)},\quad c(u)=\sum_i a_i(u)c_i\prod_{j<i}(1-a_j(u))\tag{2}

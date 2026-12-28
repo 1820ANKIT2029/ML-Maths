@@ -43,7 +43,7 @@ $$
 Z=PK+\mathbf1 b^\top,\qquad Y=\max(0,Z)\tag{1}
 $$
 
-A row of $P$ contains one neighborhood in a consistent order. Each column of $K$ describes a detector. Most deep learning libraries use cross-correlation, leaving the kernel unflipped. Pair $G$ with $dZ=dP\,K+P\,dK+\mathbf1\,db^\top$.
+A row of $P$ contains one neighborhood in a consistent order. Each column of $K$ describes a detector. Most deep learning libraries use cross-correlation, leaving the kernel unflipped. Let $G=(\nabla_Y L)\odot\mathbf1[Z>0]$, taking derivative zero at the ReLU kink. In $dL=\langle G,dZ\rangle_F$, collect the coefficients of $dP$, $dK$ and $db$ by pairing $G$ with $dZ=dP\,K+P\,dK+\mathbf1\,db^\top$.
 
 $$
 \nabla_K L=P^\top G,\quad \nabla_P L=GK^\top,\quad \nabla_b L=G^\top\mathbf1\tag{2}

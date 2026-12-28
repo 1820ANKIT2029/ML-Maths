@@ -29,7 +29,7 @@ $$
 Z=PK+\mathbf1 b^\top,\qquad Y=\max(0,Z)\tag{1}
 $$
 
-A row of $P$ contains one neighborhood in a consistent order. Each column of $K$ describes a detector. Most deep learning libraries use cross-correlation, leaving the kernel unflipped. Pair $G$ with $dZ=dP\,K+P\,dK+\mathbf1\,db^\top$.
+A row of $P$ contains one neighborhood in a consistent order. Each column of $K$ describes a detector. Most deep learning libraries use cross-correlation, leaving the kernel unflipped. Let $G=(\nabla_Y L)\odot\mathbf1[Z>0]$, taking derivative zero at the ReLU kink. In $dL=\langle G,dZ\rangle_F$, collect the coefficients of $dP$, $dK$ and $db$ by pairing $G$ with $dZ=dP\,K+P\,dK+\mathbf1\,db^\top$.
 
 $$
 \nabla_K L=P^\top G,\quad \nabla_P L=GK^\top,\quad \nabla_b L=G^\top\mathbf1\tag{2}
@@ -55,7 +55,7 @@ Adding constant $a$ to a patch adds $a\sum_j K_j$ to one filter's response. A ze
 
 ### How does factorization change the number of weights?
 
-A three-by-three convolution from 16 to 32 channels has $9(16)(32)=4608$ weights. One spatial filter per input channel and a pointwise mix need $9(16)+16(32)=656$. The lower count comes with a rank constraint on the possible filters for each input channel.
+A three-by-three convolution from 16 to 32 channels has $9(16)(32)=4608$ weights. One spatial filter per input channel and a pointwise mix need $9(16)+16(32)=656$. With one spatial filter per channel and no intervening nonlinearity, the effective $9\times32$ kernel for input channel $i$ is the outer product of its spatial filter and its pointwise mixing row. Its rank is at most one.
 
 ## 5. Modeling choices and cost
 

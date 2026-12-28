@@ -29,7 +29,7 @@ $$
 L_{\rm rec}=\frac{\|M(\hat X-X)\|_F^2}{md},\quad \nabla_{\hat X} L_{\rm rec}=\frac{2M^\top M(\hat X-X)}{md}\tag{1}
 $$
 
-The selector extracts hidden rows, so their transpose scatters error only to those targets. MAE encodes visible patches and reconstructs with a decoder. SimMIM processes a masked input and uses a simple pixel regression head with an absolute-error objective. A separate family trains by matching teacher distributions.
+For $R=\hat X-X$, the loss differential is $2\langle MR,M\,d\hat X\rangle_F/(md)$. Moving $M$ to the first argument gives $M^\top MR$. Distinct selected rows make $M^\top M$ a diagonal hidden-row projector and $I-M^\top M$ its visible-row complement. MAE encodes visible patches and reconstructs with a decoder. SimMIM processes a masked input and uses a simple pixel regression head with an absolute-error objective. A separate family trains by matching teacher distributions.
 
 $$
 L_{\rm view}=-\sum_j Q_j\log P_j,\qquad \theta_t\leftarrow\rho\theta_t+(1-\rho)\theta_s\tag{2}
