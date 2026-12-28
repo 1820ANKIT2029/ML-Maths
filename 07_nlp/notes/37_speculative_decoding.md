@@ -46,7 +46,7 @@ $$
 r=\frac{(p-q)_+}{1-\mathbf1^\top m},\qquad m+(1-\mathbf1^\top m)r=p\tag{2}
 $$
 
-If acceptance is certain, skip the residual branch. Otherwise the equality proves one-step exactness. Repeating at each verified prefix preserves the sequence law. If all proposals pass, the target can supply a bonus token.
+Since $p_i-m_i=(p_i-q_i)_+$, summing gives residual mass $1-\mathbf1^\top m$. The correction therefore sums to one whenever rejection has positive probability. If acceptance is certain, skip the residual branch. Otherwise the equality proves one-step exactness. After a rejection, discard the remaining draft and condition the next step on the corrected prefix. The one-step result then gives the target conditional probability at every prefix, so the chain rule preserves the sequence law. If all proposals pass, the target can supply a bonus token.
 
 #### Worked example
 

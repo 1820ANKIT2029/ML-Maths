@@ -53,7 +53,7 @@ All nonnegative alternatives contribute to the sum. Equality holds only if every
 
 ### Why does a cubic loop replace exponential enumeration?
 
-Length $T$ gives $T(T+1)/2$ nonempty spans. Counting all internal split points gives $\sum_{w=2}^T(T-w+1)(w-1)=(T^3-T)/6$. Each child solution is stored once even if many parent trees reuse it.
+Length $T$ gives $T(T+1)/2$ nonempty spans. Each split picks three distinct boundaries $i<k<j$ from $T+1$, so there are $\binom{T+1}{3}$ choices. Equivalently, counting by span width gives $\sum_{w=2}^T(T-w+1)(w-1)=(T^3-T)/6$. Each child solution is stored once even if many parent trees reuse it.
 
 ## 5. Modeling choices and cost
 

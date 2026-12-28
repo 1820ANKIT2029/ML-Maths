@@ -48,7 +48,7 @@ $$
 R=\frac{a^\top(\mathbf1-y)}{\mathbf1^\top a}\tag{2}
 $$
 
-This selective risk is undefined at zero coverage. A maximum over noisy passages can overstate support. Inspect contradictions, require evidence for each claim, retrieve missing sources or abstain. Repeated samples agreeing is a consistency signal, not proof.
+This unweighted risk is undefined exactly when $\mathbf1^\top a=0$. With weights $(0,1)$ and acceptance $(1,0)$, coverage is zero but one accepted claim still determines the risk. For strictly positive weights, zero coverage and zero accepted claims coincide. A maximum over noisy passages can overstate support. Inspect contradictions, require evidence for each claim, retrieve missing sources or abstain. Repeated samples agreeing is a consistency signal, not proof.
 
 #### Worked example
 

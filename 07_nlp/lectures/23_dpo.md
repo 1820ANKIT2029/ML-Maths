@@ -34,7 +34,7 @@ $$
 L=\frac1n\sum_i\log(1+e^{-z_i}),\qquad \nabla_R L=-\frac{\beta}{n}\sigma(-z)v^\top\tag{2}
 $$
 
-The sigmoid acts coordinatewise. Badly ranked pairs have larger gradient magnitude. Sum completion log probabilities under teacher forcing and mask shared prompt tokens. Keep the reference fixed.
+For each margin, $d\log(1+e^{-z_i})/dz_i=-\sigma(-z_i)$. Substituting $dz_i=\beta\,dR_{i:}v$ gives the displayed matrix derivative. Holding $R$ fixed instead gives $\partial L/\partial\beta=-\sum_i (Rv)_i\sigma(-z_i)/n$. Badly ranked pairs have larger gradient magnitude. Sum completion log probabilities under teacher forcing and mask shared prompt tokens. Keep the reference fixed.
 
 ## 3. A worked example
 

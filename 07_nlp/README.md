@@ -2,7 +2,9 @@
 
 **59 topics in 5 units** · Syllabus pp. 8–9 · [Revision guide and notation](REVISION.md)
 
-The recurring question in this module is what happens to meaning as text becomes a matrix. Begin with a pair of short sentences, follow their representations through a model and predict what information the model can recover. These original lessons follow a derivation-first approach inspired by [Stanford CS229](https://cs229.stanford.edu/syllabus-autumn2018.html). For NLP background, see [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/) and [Introduction to Information Retrieval](https://nlp.stanford.edu/IR-book/).
+[Independent problem · A causal model under intervention](../exercises/README.md#07-a-causal-model-under-intervention) · [Create a blank notebook](../tools/PRACTICE.md)
+
+The recurring question in this module is what happens to meaning as text becomes a matrix. Begin with a pair of short sentences, follow their representations through a model and predict what information the model can recover. These original lessons follow a derivation-first approach inspired by [Stanford CS229](https://cs229.stanford.edu/syllabus-autumn2018.html). The [tagging lecture](lectures/04_pos_tagging.md) links to *Speech and Language Processing*. The [stopword lecture](lectures/02_stopwords.md) links to *Introduction to Information Retrieval*.
 
 ## A first study session
 

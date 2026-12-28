@@ -90,7 +90,7 @@ The first entry is $(1)(2) + (-1)(1) + (0)(0)=1$. Both comparisons favor their f
 <details>
 <summary>Worked answer</summary>
 
-For a repeated comparison the cross-entropy optimum equals the average target. If every target is biased toward one candidate, more copies preserve that bias.
+For a freely fitted common logit $z$ the mean loss derivative is $\sigma(z)-\bar y$ and the second derivative is $\sigma(z)(1-\sigma(z))>0$. Thus the optimum probability equals the average target for $0<\bar y<1$. At either endpoint a finite logit only approaches the optimum. If every target is biased toward one candidate, more copies preserve that bias.
 
 </details>
 

@@ -33,7 +33,7 @@ $$
 \frac{\partial Y}{\partial a_j}=\gamma s_j\left(H_j-\sum_l s_lH_l\right)\tag{2}
 $$
 
-Increasing one logit moves the mixture toward its layer for positive scale. If all layers coincide the task cannot learn a preference from the mixed representation alone.
+Substituting $\partial s_l/\partial a_j=s_l(\mathbf1[l=j]-s_j)$ into $\gamma\sum_l H_l\,\partial s_l/\partial a_j$ yields the displayed derivative. Increasing one logit moves the unscaled mixture toward its layer. If all layers coincide the task cannot learn a preference from the mixed representation alone.
 
 ## 3. A worked example
 

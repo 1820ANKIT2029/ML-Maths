@@ -89,7 +89,7 @@ The first entry is $(1)(2) + (0)(0) + (0)(1)=2$. The first and last rows match b
 <details>
 <summary>Worked answer</summary>
 
-Two distinct unit vectors have dot product zero and norm one. Their squared distance is $1+1-2(0)=2$, regardless of meaning.
+Two distinct one-hot vectors occupy different coordinates, so their dot product is zero and each norm is one. Their squared distance is $1+1-2(0)=2$, regardless of meaning.
 
 </details>
 

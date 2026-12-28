@@ -41,7 +41,7 @@ $$
 P_{hj}=\frac{C_{hj}+\alpha}{N_h+V\alpha},\qquad N_h=\sum_j C_{hj}\tag{1}
 $$
 
-For unsmoothed maximum likelihood maximize $\sum_j C_{hj}\log P_{hj}$ subject to row sum one. The stationary equation $C_{hj}/P_{hj}=\lambda$ implies $\lambda=N_h$ for observed histories. Adding pseudo-counts before normalization gives the displayed estimate.
+For unsmoothed maximum likelihood maximize $\sum_j C_{hj}\log P_{hj}$ subject to row sum one. For $N_h>0$ an optimizer assigns no mass to zero counts, since moving such mass to an observed outcome strictly increases the objective. On the positive-count support, $C_{hj}/P_{hj}=\lambda$ gives $P_{hj}=C_{hj}/\lambda$, hence $\lambda=N_h$ by summation. Concavity ensures optimality. For an unseen history the likelihood is constant and unsmoothed normalization is undefined. Adding $\alpha>0$ to every count before normalization gives the displayed estimate.
 
 $$
 P=\operatorname{diag}((C+\alpha\mathbf1\mathbf1^\top)\mathbf1)^{-1}(C+\alpha\mathbf1\mathbf1^\top)\tag{2}

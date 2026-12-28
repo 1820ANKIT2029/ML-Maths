@@ -46,7 +46,7 @@ $$
 Y\mathbf1=X(M\mathbf1)=X\mathbf1,\qquad Yw=X(Mw)\tag{2}
 $$
 
-The first identity preserves token totals. The second ties the effective classifier weights of forms mapped to the same lemma. This reduces variance when the meanings agree and creates bias when they differ.
+The first identity preserves token totals. The second ties the effective classifier weights of forms mapped to the same lemma. This restriction can reduce variance when the forms carry similar evidence. It can introduce bias when they require different weights.
 
 #### Worked example
 

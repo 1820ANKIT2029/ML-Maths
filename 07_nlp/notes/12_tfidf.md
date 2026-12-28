@@ -47,7 +47,7 @@ $$
 X=C\operatorname{diag}(w),\qquad U=\operatorname{diag}(\|X_{i:}\|_2^{-1})X,\quad S=UU^\top\tag{2}
 $$
 
-For nonzero rows $S$ is the cosine similarity matrix. Leave empty rows zero. Learn the vocabulary and weights inside each training fold, then reuse them unchanged for queries.
+For nonzero rows $S$ is the cosine similarity matrix. Define the reciprocal scale as zero when $\|X_{i:}\|_2=0$. This leaves the empty row zero by convention, with its cosine mathematically undefined. Learn the vocabulary and weights inside each training fold, then reuse them unchanged for queries.
 
 #### Worked example
 

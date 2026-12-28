@@ -33,11 +33,12 @@ Create trainable key and value memory for each selected attention layer. Allow e
 | $Q,K,V$ | T by d query key and value rows |
 | $K_p,V_p$ | m by d prefix rows |
 | $A_p,A_x$ | prefix and token weight blocks |
+| $M$ | additive mask, zero for allowed keys and negative infinity otherwise |
 | $Y$ | T by d attention output |
 | $G$ | loss derivative at this output |
 
 $$
-[A_p,A_x]=\operatorname{softmax}_{\rm row}\left(Q[K_p;K]^\top/\sqrt d\right)\tag{1}
+[A_p,A_x]=\operatorname{softmax}_{\rm row}\left(Q[K_p;K]^\top/\sqrt d+M\right)\tag{1}
 $$
 
 For each query normalize across all allowed keys together, applying the causal mask to ordinary future positions. Splitting the value product by row blocks gives

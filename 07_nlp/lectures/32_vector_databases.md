@@ -28,7 +28,7 @@ $$
 s=Dq,\qquad \|D_i-q\|^2=\|D_i\|^2+\|q\|^2-2s_i\tag{1}
 $$
 
-Here $D_i$ denotes row $i$ written as a column. For unit rows and query the distance becomes $2-2s_i$. Compare an approximate index with exhaustive search under the same metric and metadata filter.
+Here $D_i$ denotes row $i$ written as a column. For unit rows and query the squared distance becomes $2-2s_i$. For recall use $1\le k$ no larger than the eligible record count and fix a common tie-breaking rule. Compare an approximate index with exhaustive search under the same metric and metadata filter.
 
 $$
 \operatorname{Recall@}k=\frac{|I_k\cap J_k|}{k}\tag{2}

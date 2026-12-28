@@ -60,7 +60,7 @@ $$
 \begin{bmatrix}4/5&1/5\end{bmatrix}\quad\times\quad\begin{bmatrix}1/10&9/10\\3/5&2/5\end{bmatrix}=\begin{bmatrix}1/5&4/5\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(4/5)(1/10) + (1/5)(3/5)=1/5$. The second tag has prior 0.8 before seeing the next word. This multiplication sums possible paths. Viterbi keeps only the largest contribution to each column.
+The first entry is $(4/5)(1/10) + (1/5)(3/5)=1/5$. The second tag has prior 0.8 before seeing the next word. This multiplication sums possible paths. In the two-position experiment the belief is the starting distribution conditional on the first word, so the total is evidence for the second word given the first. Viterbi keeps only the largest contribution to each column.
 
 ### 5. Key Hyperparameters & Trade-offs
 

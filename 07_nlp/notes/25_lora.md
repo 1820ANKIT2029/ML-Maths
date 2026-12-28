@@ -51,6 +51,8 @@ $$
 
 QLoRA freezes a quantized base and computes through dequantized blocks while adapting low-rank weights. A bottleneck adapter adds a nonlinear branch $f(XA)B$ to a compatible residual stream. Its nonlinearity generally prevents merging into a single weight matrix.
 
+For the notebook comparison, write a target update as $\sum_j \sigma_j u_jv_j^\top$ with decreasing singular values. The rank-one matrices satisfy $\langle u_iv_i^\top,u_jv_j^\top\rangle_F=(u_i^\top u_j)(v_i^\top v_j)=\mathbf1[i=j]$. Thus truncation after $r$ terms leaves squared Frobenius error $\sum_{j>r}\sigma_j^2$.
+
 #### Worked example
 
 Use **Down factor** as the left matrix and **Up factor** as the right. Predict the shape of **Weight update** and compute the top-left entry.

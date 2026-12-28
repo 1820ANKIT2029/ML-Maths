@@ -33,7 +33,7 @@ List possible actions and their permitted inputs. Estimate success, delay and co
 | $P_a$ | state transition matrix under action a |
 | $r_a$ | immediate utility vector |
 | $v$ | state values |
-| $\gamma$ | discount between zero and one, excluding one |
+| $\gamma$ | discount $0\le\gamma<1$ for continuing tasks, also allowing one at finite horizon |
 | $c$ | call cost |
 | $Q_a$ | one expected action value per state |
 | $u$ | immediate answer utility |
@@ -61,7 +61,7 @@ $$
 \begin{bmatrix}4/5&1/5\\3/10&7/10\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\0\end{bmatrix}=\begin{bmatrix}4/5\\3/10\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(4/5)(1) + (1/5)(0)=4/5$. For discount one on a single remaining step and cost 0.1, the first state has net value 0.7. Answering for 0.75 is better.
+The first entry is $(4/5)(1) + (1/5)(0)=4/5$. For zero immediate reward, discount one on a single remaining step and cost 0.1, the first state has net value 0.7. Answering for 0.75 is better.
 
 ### 5. Key Hyperparameters & Trade-offs
 

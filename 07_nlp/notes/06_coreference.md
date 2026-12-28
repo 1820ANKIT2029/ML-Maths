@@ -42,7 +42,7 @@ $$
 S=HWH^\top,\qquad p_i(j)=\frac{\exp S_{ij}}{\sum_{k\in A_i}\exp S_{ik}}\tag{1}
 $$
 
-Extend each row with a dummy score. If several earlier mentions refer to the same person, credit all of them. Add their probabilities before taking the logarithm.
+The matrix product supplies scores for actual mentions. Append a separate dummy score $S_{i,\varnothing}$, take $p_i(j)$ only for $j\in A_i$, and require $\varnothing\ne G_i\subseteq A_i$ for the loss to be finite. If several earlier mentions refer to the same person, credit all of them. Add their probabilities before taking the logarithm.
 
 $$
 L_i=\log\sum_{k\in A_i}e^{S_{ik}}-\log\sum_{j\in G_i}e^{S_{ij}}\tag{2}

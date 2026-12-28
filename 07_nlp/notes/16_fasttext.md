@@ -48,7 +48,7 @@ $$
 \nabla_Z L=M^\top\nabla_H L,\qquad \nabla_{H_{i:}}L=(\sigma(s_i)-y)u^\top\tag{2}
 $$
 
-Here $\sigma$ is the sigmoid. A sum convention makes long words larger in norm. Some implementations average the components. Hash buckets reduce storage but can mix unrelated strings.
+Here $\sigma$ is the sigmoid. Under summation, aligned vectors increase the norm while opposing vectors can cancel. For $m$ independent centered vectors with common expected squared norm $s^2$, the expected squared norm of their sum is $ms^2$ because the expected cross terms vanish. Some implementations average the components. Hash buckets reduce storage but can mix unrelated strings.
 
 #### Worked example
 

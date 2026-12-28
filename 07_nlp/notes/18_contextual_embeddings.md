@@ -47,7 +47,7 @@ $$
 Z=PH=(PA)V,\qquad Z_{i:}=\sum_j(PA)_{ij}V_{j:}\tag{2}
 $$
 
-Rows of $P$ and $A$ sum to one, so their product does too. This linear identity describes one head with fixed attention. The complete encoder also applies residuals, normalization and nonlinear feed-forward layers.
+Assume each attention row has a visible key and each pooled word has at least one piece. Then $(PA)\mathbf1=P(A\mathbf1)=P\mathbf1=\mathbf1$. This linear identity describes one head with fixed attention. The complete encoder also applies residuals, normalization and nonlinear feed-forward layers.
 
 #### Worked example
 

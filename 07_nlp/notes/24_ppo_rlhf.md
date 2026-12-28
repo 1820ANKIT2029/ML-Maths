@@ -43,7 +43,7 @@ $$
 r_t=p_t/q_t,\qquad \bar r_t=\operatorname{clip}(r_t,1-\epsilon,1+\epsilon)\tag{1}
 $$
 
-An advantage compares estimated return with a value baseline. Multiply by the ratio to reweight a sampled action. For positive advantage the smaller ratio limits gains. Negative advantage reverses the ordering.
+An advantage compares estimated return with a value baseline. Multiply by the ratio to reweight a sampled action. For $q_t>0$ and $0<\epsilon<1$, if $A_t\ge0$ the minimum equals $A_t\min(r_t,1+\epsilon)$. When $A_t<0$, multiplication reverses the inequality, giving $A_t\max(r_t,1-\epsilon)$.
 
 $$
 J=\frac1T\mathbf1^\top\min(r\odot A,\bar r\odot A)\tag{2}

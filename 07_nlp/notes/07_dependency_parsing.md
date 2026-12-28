@@ -48,7 +48,7 @@ $$
 L=\sum_j\left[\log\sum_{i\ne j}e^{S_{ij}}-S_{h_jj}\right]\tag{2}
 $$
 
-Here $h_j$ is the annotated head and indices refer to token identities. This objective trains local scores. A maximum spanning arborescence imposes global reachability at inference. Enforce a single root child separately when the annotation requires one.
+Here $h_j$ is the annotated head and indices refer to token identities. This objective trains local scores. Following parent pointers from any word must reach the root in a finite acyclic assignment. Otherwise a word repeats and creates a cycle. A maximum spanning arborescence imposes this global condition at inference. Enforce a single root child separately when the annotation requires one.
 
 #### Worked example
 

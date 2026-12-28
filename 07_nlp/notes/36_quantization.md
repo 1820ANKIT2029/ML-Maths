@@ -43,7 +43,7 @@ $$
 Q=2^{b-1}-1,\quad \hat W=s\,\operatorname{clip}(\operatorname{round}(W/s),-Q,Q)\tag{1}
 $$
 
-Use a symmetric signed grid with zero. Set $\Delta=W-\hat W$. Expand the squared Frobenius norm of the output change and collect the activation covariance factor.
+Use a symmetric signed grid with zero. Set $\Delta=W-\hat W$. Expand the squared Frobenius norm of the output change and collect the activation Gram matrix $X^\top X$. Dividing by $n$ gives an empirical second moment, equal to covariance with divisor $n$ for centered rows.
 
 $$
 \|X\Delta\|_F^2=\operatorname{tr}(\Delta^\top X^\top X\Delta)\tag{2}
@@ -90,7 +90,7 @@ The first entry is $(10)(1/10) + (0)(1/10)=1$. Equal weight errors produce outpu
 <details>
 <summary>Worked answer</summary>
 
-Each entry changes by at most $s/2$. Thus $\|X\Delta\|_F\le\|X\|_2\sqrt{dh}\,s/2$ using the spectral norm of $X$.
+Each entry changes by at most $s/2$. Hence $\|\Delta\|_F^2\le dh\,s^2/4$. Applying $\|Xv\|_2\le\|X\|_2\|v\|_2$ to every column of $\Delta$ and summing squared norms yields $\|X\Delta\|_F\le\|X\|_2\sqrt{dh}\,s/2$ using the spectral norm of $X$.
 
 </details>
 

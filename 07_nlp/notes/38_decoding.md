@@ -49,7 +49,7 @@ $$
 S=b\mathbf1^\top+\log P\tag{2}
 $$
 
-Select the best extensions globally and track finished sequences separately. Raw log scores can favor early stopping. Validate any length penalty. Greedy search is beam width one under the same scoring convention.
+Select the best extensions globally and track finished sequences separately. Raw log scores can favor early stopping. Validate any length penalty. Width one reproduces greedy search if only the winning extension survives and decoding stops when that winner ends the sequence. Keeping a separate pool of finished alternatives can change the result.
 
 #### Worked example
 

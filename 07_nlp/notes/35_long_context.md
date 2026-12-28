@@ -43,7 +43,7 @@ $$
 Y=\operatorname{softmax}_{\rm row}(QK^\top/\sqrt d+M)V\tag{1}
 $$
 
-Set $M_{ij}=0$ when $0\le i-j<w$ and negative infinity otherwise. Each layer reaches at most $w-1$ further positions. Induction over $L$ layers yields the first expression. For rotary positions rescale indices by factor $s\ge1$.
+Set $M_{ij}=0$ when $0\le i-j<w$ and negative infinity otherwise. At depth zero a token reaches only itself. Suppose the latest token can reach all lags from zero through $b$ in $L$ layers. One more full local layer adds every offset $0,\ldots,w-1$, giving all lags through $\min(T-1,b+w-1)$. Induction gives the maximum receptive field below. Earlier tokens have fewer available predecessors. For rotary positions rescale indices by factor $s\ge1$.
 
 $$
 R_L=\min(T,1+L(w-1)),\qquad R(i/s)^\top R(j/s)=R((j-i)/s)\tag{2}

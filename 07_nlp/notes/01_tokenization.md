@@ -51,7 +51,7 @@ $$
 F(j)=\min_{i<j:\,s_{i:j}\in\mathcal V}\{F(i)-\log p(s_{i:j})\}\tag{2}
 $$
 
-Here $\mathcal V$ is the piece set and the slice excludes endpoint $j$. Store the minimizing predecessor to recover the path. Characters give long sequences. Words give many rare types. BPE repeatedly merges frequent adjacent pairs. WordPiece typically decodes by longest valid prefix with continuation markers. SentencePiece can train BPE or unigram models directly on raw text.
+Here $\mathcal V$ is the piece set and the slice excludes endpoint $j$. Every segmentation ending at $j$ has a final nonempty piece $s_{i:j}$. Replacing its prefix by a cheaper one leaves that last piece unchanged, so the best cost for this choice is $F(i)-\log p(s_{i:j})$. Use positive piece masses, set unreachable costs to $+\infty$, and backtrack only from a finite final cost. Characters give long sequences. Words give many rare types. BPE repeatedly merges frequent adjacent pairs. WordPiece typically decodes by longest valid prefix with continuation markers. SentencePiece can train BPE or unigram models directly on raw text.
 
 #### Worked example
 
