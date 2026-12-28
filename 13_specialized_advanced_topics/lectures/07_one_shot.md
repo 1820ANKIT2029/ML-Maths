@@ -56,6 +56,10 @@ Measure the displacement after normalization. The bound is sufficient and can be
 
 No. The restriction concerns labeled examples of each new class. Earlier representation learning may use many other classes.
 
+### Why the reference count matters
+
+With one reference per class, the negative log probability for query $i$ is $\log\sum_j e^{L_{ij}}-L_{i,j_i^*}$. Differentiating gives the displayed softmax residual. If several references share the correct label, replace the final logit by $\log\sum_{j\in C_i}e^{L_{ij}}$ with $C_i$ the correct reference set. Its derivative distributes the subtraction across those references in proportion to their exponentials.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

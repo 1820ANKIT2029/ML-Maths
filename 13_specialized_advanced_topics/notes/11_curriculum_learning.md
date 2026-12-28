@@ -51,7 +51,7 @@ $$
 w_{t+1}=w_t-\eta_t\frac{X^\top D_t(Xw_t-y)}{\mathbf1^\top a_t}\tag{2}
 $$
 
-The positive rate is $\eta_t$. Uniform sampling over eligible cases gives an unbiased gradient for this stage. Once all cases enter, the objective becomes ordinary empirical loss. For a unique convex optimum and sufficient final training, early differences may vanish.
+The positive rate is $\eta_t$. Uniform sampling over eligible cases gives row $i$ probability $a_{ti}/\sum_j a_{tj}$. The expected single-row gradient is therefore exactly the weighted gradient above. Once all cases enter, the objective becomes ordinary empirical loss. For a unique convex optimum and sufficient final training, early differences may vanish.
 
 #### Worked example
 

@@ -29,7 +29,7 @@ $$
 w_{t+1}=w_t-\eta_t\frac{X^\top D_t(Xw_t-y)}{\mathbf1^\top a_t}\tag{2}
 $$
 
-The positive rate is $\eta_t$. Uniform sampling over eligible cases gives an unbiased gradient for this stage. Once all cases enter, the objective becomes ordinary empirical loss. For a unique convex optimum and sufficient final training, early differences may vanish.
+The positive rate is $\eta_t$. Uniform sampling over eligible cases gives row $i$ probability $a_{ti}/\sum_j a_{tj}$. The expected single-row gradient is therefore exactly the weighted gradient above. Once all cases enter, the objective becomes ordinary empirical loss. For a unique convex optimum and sufficient final training, early differences may vanish.
 
 ## 3. A worked example
 
@@ -51,7 +51,7 @@ $$
 T_b(T_a(w))-T_a(T_b(w))=\eta^2(b-a)\tag{4}
 $$
 
-For finite constant steps, recent examples receive greater influence. This effect alone does not establish the best schedule.
+For $0<\eta<1$ in this scalar example, the older target has weight $\eta(1-\eta)$ and the newer one has weight $\eta$. Larger rates can give signed weights. This effect alone does not establish the best schedule.
 
 **Can a smaller early training loss prove a curriculum is better?**
 

@@ -57,6 +57,31 @@ Every output weight vector lies in the column space of U. If the target depends 
 
 No. The source objective may reward invariance to the very attribute needed in the target task. Compare against a target-only fit on identical splits.
 
+### How much target signal does a frozen feature lose?
+
+Consider a scalar target $y=x^\top\beta+\varepsilon$, centered inputs with $\mathbb E[xx^\top]=I_d$, and noise with $\mathbb E[\varepsilon\mid x]=0$ and $\mathbb E[\varepsilon^2]=\sigma^2$. Freeze one unit direction $u$ learned on separate source data. We can still fit any scalar head $a$ to the feature $u^\top x$. For a fresh row independent of training, hold $a,u$ fixed and expand the expected squared prediction error.
+
+$$
+\begin{aligned}
+R(a)&=\mathbb E[(x^\top(\beta-au)+\varepsilon)^2]\\
+&=(\beta-au)^\top\mathbb E[xx^\top](\beta-au)
+  +2(\beta-au)^\top\mathbb E[x\varepsilon]+\sigma^2\\
+&=\|\beta\|_2^2-2a\,u^\top\beta+a^2+\sigma^2.
+\end{aligned}
+$$
+
+The cross term vanishes by conditioning on $x$. Write $\rho=u^\top\beta$. Completing the square gives
+
+$$
+R(a)=\underbrace{\sigma^2}_{\text{noise}}
++\underbrace{\|\beta\|_2^2-\rho^2}_{\text{lost direction}}
++\underbrace{(a-\rho)^2}_{\text{head error}}.\tag{5}
+$$
+
+The best unpenalized head is $a=\rho$. A ridge head minimizes $R(a)/2+\lambda a^2/2$ in the population, so differentiating gives $(1+\lambda)a=\rho$. Equation (5) scores either head on predictive risk, excluding the penalty. Extra labels can reduce estimation error, but a fixed penalty may leave shrinkage bias.
+
+For unit $\beta$, the lost term is $\sin^2\theta$ where $\theta$ is the angle between $u$ and $\beta$. With noise standard deviation $0.25$, the lowest possible frozen risk at angles $0^\circ,60^\circ,90^\circ$ is respectively $0.0625,0.8125,1.0625$. Reversing $u$ preserves this risk because the head can reverse its sign. A method with a higher population floor can still win on a small sample by estimating fewer parameters.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
@@ -84,23 +109,9 @@ The source feature should help most when labels are scarce and the tasks share t
 
 ## 7. Problems for review
 
-**1. If two different inputs map to the same vector, can a nonlinear head distinguish them?**
-
-<details>
-<summary>Worked solution</summary>
-
-No deterministic head can give different outputs for the same input representation. Updating the encoder or adding another feature can separate them.
-
-</details>
-
-**2. Rotate the target direction until it is perpendicular to the source direction. Which method should benefit from more labels?**
-
-<details>
-<summary>Worked solution</summary>
-
-An unrestricted target fit can learn the missing direction. The single frozen feature has no population signal under the isotropic Gaussian design.
-
-</details>
+1. Replace isotropy with a positive definite covariance matrix $\Sigma$. Derive the best scalar head. Give an example in two dimensions where $u^\top\beta=0$ yet the frozen feature predicts some target variation.
+2. Freeze two orthonormal directions. Express the lost term using their projection matrix, then test what happens when you duplicate the first direction in place of the second.
+3. Propose a validation rule for choosing between a frozen head and a full fit at 16 labels. State how you would estimate uncertainty and which data must remain untouched during the choice.
 
 [Open the problem set](../notebooks/01_transfer_learning.ipynb) · [Domain Adaptation](../notes/02_domain_adaptation.md) · [Multi-task Learning](../notes/03_multitask_learning.md) · [Few-Shot Learning](../notes/05_few_shot.md)
 

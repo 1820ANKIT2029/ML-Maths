@@ -56,6 +56,10 @@ A negative drop means the final model improves on the earlier best. For error me
 
 No. Reassess earlier tasks using fixed held-out sets. Report both new-task performance and loss of earlier skills.
 
+### Which expectation gives the diagonal?
+
+For a fixed old input $x$ and $Y\mid x,w_A\sim N(x^\top w_A,1)$, the score at $w_A$ is $s=x(Y-x^\top w_A)$. Then $E[ss^\top\mid x]=xx^\top$ because the conditional residual has second moment one. Averaging the diagonal over old inputs yields column mean squares. Substituting observed residuals for this expectation can give a different empirical estimate. Differentiating the retention penalty gives $\lambda F(w-w_A)$ since $F$ is symmetric, yielding the stated system after adding the new task gradient.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

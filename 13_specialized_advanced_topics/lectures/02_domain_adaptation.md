@@ -45,7 +45,7 @@ The first entry is $(0.25)(0.8) + (0)(0.2)=0.2$. Group B receives sixteen times 
 
 ## 4. How many equally weighted observations would have similar precision?
 
-For independent errors of equal variance, the variance of a weighted mean scales with the sum of squared normalized weights. Match this to a uniform mean.
+Condition on fixed nonnegative weights with positive sum. For independent centered errors of common variance $v$, the variance of the weighted mean is $v\sum_i w_i^2/(\sum_i w_i)^2$. Set this equal to $v/n_{\rm eff}$ for $v>0$.
 
 $$
 n_{\rm eff}=\frac{(\sum_i w_i)^2}{\sum_i w_i^2}\le n\tag{4}

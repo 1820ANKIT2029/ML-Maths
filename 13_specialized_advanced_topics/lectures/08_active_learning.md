@@ -57,6 +57,10 @@ The first derivative vanishes at one half and the negative second derivative giv
 
 No. The acquisition policy intentionally changes their distribution. Keep a separate random or deployment-matched evaluation set.
 
+### Query entropy and training loss use different rows
+
+For a labeled row with logits $s$ and target mass one, cross-entropy equals $\log\sum_j e^{s_j}-\sum_j y_j s_j$. Its derivative is $p-y$. Summing the outer products of labeled feature columns with these residual rows and dividing by $m$ gives the update in the lesson. The unlabeled pool supplies a ranking for acquisition. Its entropy is not differentiated in this supervised step.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

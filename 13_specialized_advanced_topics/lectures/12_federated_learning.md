@@ -57,6 +57,10 @@ This identity requires matching learning rates and objectives. It does not requi
 
 No. With heterogeneous data, long local optimization moves each site toward a different optimum. Their weighted mean may miss the pooled optimum.
 
+### Two local optima can average to the wrong point
+
+Give two equal-sized clients losses $F_1(w)=w^2/2$ and $F_2(w)=3(w-2)^2/2$. The pooled derivative is $(w+3(w-2))/2=2w-3$, giving optimum $1.5$. With a common rate $0<\eta<2/3$, the two local errors contract by factors $1-\eta$ and $1-3\eta$. Starting at $1.5$, a single averaged update stays at the optimum, but as local steps grow the averaged point tends to $(0+2)/2=1$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

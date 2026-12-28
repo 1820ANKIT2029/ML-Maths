@@ -23,7 +23,7 @@ $$
 \hat Y=XUW,\qquad J=\frac12\sum_{j=1}^m\frac{\alpha_j}{n_j}\sum_i M_{ij}(\hat Y_{ij}-Y_{ij})^2\tag{1}
 $$
 
-Task j has positive weight $\alpha_j$ and $n_j=\sum_i M_{ij}>0$ observed labels. Averaging within tasks avoids letting label count alone decide importance. Differentiate each prediction term then apply the chain rule through both linear maps.
+Task j has positive weight $\alpha_j$ and $n_j=\sum_i M_{ij}>0$ observed labels. Averaging within tasks avoids letting label count alone decide importance. For missing targets, use finite placeholders before masking so zero times a NaN cannot contaminate the gradient. Differentiate each prediction term then apply the chain rule through both linear maps.
 
 $$
 E=(M\odot(\hat Y-Y))D,\quad D_{jj}=\alpha_j/n_j,\qquad \nabla_WJ=(XU)^\top E,\quad\nabla_UJ=X^\top EW^\top\tag{2}
@@ -45,7 +45,7 @@ The first entry is $(1)(1) + (2)(2)=5$. Row one predicts five for the first task
 
 ## 4. When do gradients conflict?
 
-Let a and b be the two gradients on shared weights. Take a small joint step with rate eta. The first-order change in task one is its gradient dotted with the step.
+Hold the task heads fixed. Let $a$ and $b$ be the two weighted task gradients on shared parameters. Take a small joint step with rate eta. The first-order change in task one is its gradient dotted with the step.
 
 $$
 \Delta J_1\approx-\eta(\|a\|^2+a^\top b)\tag{4}

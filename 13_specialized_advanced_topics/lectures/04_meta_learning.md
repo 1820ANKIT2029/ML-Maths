@@ -57,6 +57,12 @@ Use query negative log likelihood to train the shared encoder through both the e
 
 That would reward memorization of the adaptation examples. Disjoint queries measure within-task transfer.
 
+### Two paths through an episode
+
+For a twice differentiable support loss, $d\theta'=(I-\alpha H_S)d\theta$. Pair this differential with the query gradient to obtain the transposed factor in the meta-gradient. For a finite task distribution differentiation commutes with the weighted sum. For an infinite one, a locally integrable dominating bound on the gradients suffices.
+
+In the prototype example, take centroids $c_k$ and a query $z$ as columns. For one query loss $-\log p_y$, the derivative in logit $k$ is $e_k=p_k-\mathbf1[k=y]$. The logit is $-\|z-c_k\|^2$, so the query gradient is $-2\sum_k e_k(z-c_k)$ and the centroid gradient is $2e_k(z-c_k)$. Each of the $n_k$ supports in class $k$ receives $1/n_k$ of that centroid gradient through the mean.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

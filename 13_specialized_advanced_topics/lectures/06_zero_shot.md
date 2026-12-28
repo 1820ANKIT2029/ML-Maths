@@ -23,7 +23,7 @@ $$
 J(W)=\|XW-Y\|_F^2+\lambda\|W\|_F^2,\qquad \hat W=(X^\top X+\lambda I_d)^{-1}X^\top Y\tag{1}
 $$
 
-Here $I_d$ is the identity on input coordinates. Differentiate the squared error, add the penalty gradient and cancel the common factor two. This learns attributes instead of a separate output for each label. Let N divide each nonzero row by its Euclidean norm.
+Here $I_d$ is the identity on input coordinates. Differentiate the squared error, add the penalty gradient and cancel the common factor two. The inverse requires $\lambda>0$ or full column rank when $\lambda=0$. This learns attributes shared across labels. Let N divide each nonzero row by its Euclidean norm.
 
 $$
 S=N(Q\hat W)N(A)^\top,\qquad \hat y_i=\arg\max_j S_{ij}\tag{2}
@@ -45,7 +45,7 @@ The first entry is $(1)(1) + (0)(0)=1$. The second query scores 0.6, 0.8 and one
 
 ## 4. How can we expose bias toward seen classes?
 
-Compute per-class average accuracy separately for seen and unseen sets, denoted s and u. Combine them with equal weight in reciprocal space.
+Compute per-class average accuracy separately for seen and unseen sets, denoted s and u. For positive rates take the reciprocal of $(1/s+1/u)/2$, extending the result to zero when either rate vanishes.
 
 $$
 H=\frac{2su}{s+u}\tag{4}
