@@ -22,7 +22,7 @@ Choose whether errors should count per pixel, per mask or by difficulty. Compare
 | $I$ | soft intersection |
 | $S$ | sum of mask masses |
 | $p_t$ | probability of true class |
-| $\gamma$ | focal exponent |
+| $\gamma$ | nonnegative focal exponent |
 | $D,J$ | soft Dice and intersection over union |
 
 $$

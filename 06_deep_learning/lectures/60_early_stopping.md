@@ -29,7 +29,7 @@ $$
 w_{t+1}=(I-\eta A)w_t+\eta X^\top y\tag{1}
 $$
 
-For half-sum squared loss and zero initial weights, diagonalize $A$. In a direction with eigenvalue $\lambda>0$, each step multiplies the gap to the optimum by $1-\eta\lambda$.
+For half-sum squared loss and zero initial weights, diagonalize $A$. Subtract the fixed-point equation $Aw_*=X^\top y$ in the update to obtain $w_{t+1}-w_*=(I-\eta A)(w_t-w_*)$. Along an eigenvector with eigenvalue $\lambda>0$, iterating gives gap $-(1-\eta\lambda)^t w_*^{(\lambda)}$. Null directions remain at zero because $Xv=0$ implies $v^\top X^\top y=0$.
 
 $$
 w_t^{(\lambda)}=[1-(1-\eta\lambda)^t]w_*^{(\lambda)}\tag{2}

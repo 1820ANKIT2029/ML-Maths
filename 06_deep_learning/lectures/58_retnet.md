@@ -22,7 +22,7 @@ Write a key–value outer product to a decaying matrix. Query its rows to read t
 | $V$ | T by v values |
 | $S_t$ | d by v memory |
 | $D$ | causal decay matrix |
-| $\gamma$ | retention |
+| $\gamma$ | retention in $(0,1]$ |
 | $q_t,k_t,v_t$ | query, key and value rows written as columns |
 
 $$
@@ -35,7 +35,7 @@ $$
 S_t=\gamma S_{t-1}+k_tv_t^\top,\qquad y_t^\top=q_t^\top S_t\tag{2}
 $$
 
-Expanding the recurrence gives the parallel expression. Multiple heads can use different decay rates. This derivation isolates retention before model-specific rotation, gating and normalization.
+Iterating from $S_0=0$ gives $S_t=\sum_{j=1}^t\gamma^{t-j}k_jv_j^\top$. Left multiplication by $q_t^\top$ therefore yields $\sum_{j=1}^t\gamma^{t-j}(q_t^\top k_j)v_j^\top$, exactly row $t$ of the parallel expression. Multiple heads can use different decay rates. This derivation isolates retention before model-specific rotation, gating and normalization.
 
 **Key assumptions.** Parallel and recurrent retention agree when both use the same causal decay and initial state. Compare them before applying extra normalization.
 

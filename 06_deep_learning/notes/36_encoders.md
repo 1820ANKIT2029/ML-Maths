@@ -42,13 +42,13 @@ $$
 Z=MHW,\qquad P=\operatorname{softmax}_{\rm row}(Z)\tag{1}
 $$
 
-Choose $k$ training positions and corrupt the input according to the pretraining rule. The selector extracts only the corresponding output rows. Padding positions must be excluded.
+Choose $k>0$ training positions and corrupt the input according to the pretraining rule. The selector extracts only the corresponding output rows. Padding positions must be excluded.
 
 $$
 L=-\frac1k\sum_{i,j}Y_{ij}\log P_{ij},\qquad \nabla_H L=M^\top(P-Y)W^\top/k\tag{2}
 $$
 
-The selector transpose scatters errors to the prediction positions. Attention then propagates gradients to context tokens even if those tokens have no direct loss.
+For normalized targets let $G=(P-Y)/k$ be the logit gradient. Since $dZ=M\,dH\,W$, cyclically permuting the factors in $\operatorname{tr}(G^\top M\,dH\,W)$ gives $\operatorname{tr}((M^\top GW^\top)^\top dH)$. The selector transpose scatters errors to the prediction positions. Attention then propagates gradients to context tokens even if those tokens have no direct loss.
 
 **Key assumptions.** The pretraining target must remain available outside the corrupted input. Padding positions do not count toward the supervised-token denominator.
 

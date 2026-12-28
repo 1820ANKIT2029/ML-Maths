@@ -36,7 +36,7 @@ $$
 Y_i=\sum_j\frac{\exp(S_{ij}-c_i)}{\sum_l\exp(S_{il}-c_i)}V_j,\qquad c_i=\max_j S_{ij}\tag{2}
 $$
 
-Subtracting the maximum cancels in the fraction. Independent unit-variance query and key entries give dot-product variance $d$, so division by $\sqrt d$ keeps score variance near one. Multi-head attention concatenates several such outputs and learns a mixing projection.
+Subtracting the maximum cancels in the fraction. For mutually independent, centered, unit-variance entries, $E[q_j k_j]=0$ and $E[q_j^2k_j^2]=1$. Covariances between different products vanish. Summing the $d$ variances gives $\operatorname{Var}(q^\top k)=d$, so division by $\sqrt d$ makes the variance one under these assumptions. Multi-head attention concatenates several such outputs and learns a mixing projection.
 
 **Key assumptions.** Each query must have at least one valid key. The variance argument uses independent, centered, unit-variance query and key entries.
 
@@ -68,7 +68,7 @@ The first entry is $(1)(2) + (0)(0)=2$. The first row can use only the first val
 
 ## 4. Why is averaging two independently normalized attention blocks incorrect?
 
-Let their unnormalized masses be $z_1,z_2$ and local outputs $u_1,u_2$. The joint output is $(z_1u_1+z_2u_2)/(z_1+z_2)$. Equal averaging works generally only for equal masses. Exact tiled attention maintains the running maximum and mass.
+Let their unnormalized masses be $z_1,z_2$ and local outputs $u_1,u_2$. The joint output is $(z_1u_1+z_2u_2)/(z_1+z_2)$. Equal averaging works generally only for equal masses. Exact tiled attention maintains the running maximum and mass. If a block uses local maximum $c_b$, its stored mass is $\sum_{j\in b}e^{s_j-c_b}$. For common maximum $c$, multiply each stored mass and weighted numerator by $e^{c_b-c}$ before adding, since $e^{s_j-c_b}e^{c_b-c}=e^{s_j-c}$. Skip blocks without a visible key.
 
 ### Where do attention score gradients vanish?
 

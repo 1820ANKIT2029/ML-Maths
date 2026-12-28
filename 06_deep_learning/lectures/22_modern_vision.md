@@ -65,7 +65,7 @@ The first entry is $(1)(1) + (0)(0) + (0)(0) + (1)(1)=2$. The projection counts 
 
 ## 4. Can attention infer patch order without positional information?
 
-Permuting rows of all three projected matrices by $R$ changes the score matrix to $R QK^\top R^\top$. Row softmax preserves that permutation and multiplying by $RV$ gives $RY$. Mean pooling then removes the permutation entirely.
+Permuting rows of all three projected matrices by $R$ changes the score matrix to $R(QK^\top/\sqrt d)R^\top$. Row softmax preserves that permutation and multiplying by $RV$ gives $RY$. Mean pooling then removes the permutation entirely.
 
 ### How many attention scores fit in a window?
 

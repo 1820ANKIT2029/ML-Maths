@@ -49,21 +49,31 @@ $$
 E[(Y-t)^2]=\operatorname{Var}(Y)+(\mu-t)^2\tag{2}
 $$
 
-Squared error selects the mean. Absolute error selects a median. For mutually exclusive classes use $P=\operatorname{softmax}(Z)$ by row and cross entropy $-\sum_{ij}Y_{ij}\log P_{ij}/n$. For independent binary outcomes apply binary cross entropy separately.
+Squared error selects the mean. For $E|Y|<\infty$, the left and right slopes of $E|Y-t|$ are $2P(Y<t)-1$ and $2P(Y\le t)-1$. Each observation at $t$ contributes slopes $-1$ and $+1$ respectively, and all difference quotients are bounded by one. Convexity makes $t$ optimal exactly when these slopes bracket zero, or $P(Y<t)\le 1/2\le P(Y\le t)$. This includes tied medians. For mutually exclusive classes use $P=\operatorname{softmax}(Z)$ by row and cross entropy $-\sum_{ij}Y_{ij}\log P_{ij}/n$. For independent binary outcomes apply binary cross entropy separately.
 
 **Key assumptions.** The conditional mean calculation requires a finite second moment. Cross entropy assumes target rows represent valid distributions.
 
 #### Worked example
 
-Find entry $(1,1)$ of **Selected rows** by pairing the first row of **Class targets** with the first column of **Class logits**. Predict the output shape first.
-
-![Class targets times Class logits gives Selected rows.](../diagrams/matrix/03_loss_functions.svg)
+Given three examples, two classes and labels $(0,1,0)$, compute each true-class probability and the mean cross entropy. Why does selecting a class require a separate choice in each row?
 
 $$
-\begin{bmatrix}1&0\\0&1\end{bmatrix}\quad\times\quad\begin{bmatrix}-1&-2\\-3&-1\end{bmatrix}=\begin{bmatrix}-1&-2\\-3&-1\end{bmatrix}\tag{3}
+Y=\begin{bmatrix}1&0\\0&1\\1&0\end{bmatrix},\quad
+Z=\begin{bmatrix}\log 3&0\\0&\log 4\\0&\log 2\end{bmatrix}.\tag{3}
 $$
 
-The first entry is $(1)(-1) + (0)(-3)=-1$. Treat the second matrix as illustrative negative scores before normalization. The diagonal picks matched class scores. For actual cross entropy subtract the log normalizer of each score row before selecting.
+![Three targets select probabilities 3/4, 4/5 and 1/3 from the corresponding rows. The third row contributes the largest loss.](../diagrams/matrix/03_loss_functions.svg)
+
+For each row, exponentiate the logits and divide by their row sum. For instance, the last row gives $(1,2)/3$. Its label is class zero, so its target probability is $1/3$ even though the model prefers class one.
+
+$$
+P=\begin{bmatrix}3/4&1/4\\1/5&4/5\\1/3&2/3\end{bmatrix},
+\qquad
+L=-\frac{\log(3/4)+\log(4/5)+\log(1/3)}{3}
+=\frac{\log 5}{3}\approx0.5365.
+$$
+
+**Shape check.** $Y$ and $\log P$ both have shape $3\times2$. Multiply corresponding entries and sum across classes in each row. The resulting three losses are $-\log(3/4)$, $-\log(4/5)$ and $-\log(1/3)$. A matrix product $Y\log P$ would have incompatible inner dimensions.
 
 ### 5. Key Hyperparameters & Trade-offs
 
@@ -92,7 +102,7 @@ The first entry is $(1)(-1) + (0)(-3)=-1$. Treat the second matrix as illustrati
 <details>
 <summary>Worked argument</summary>
 
-If true class probabilities are $p$ and a proposed distribution is $q$, expected log loss is $H(p)+\operatorname{KL}(p\Vert q)$. The entropy term is fixed. The divergence is nonnegative and vanishes at equality.
+If true class probabilities are $p$ and a proposed distribution is $q$, expected log loss is $H(p)+\operatorname{KL}(p\Vert q)$. Indeed, split $-\log q_j=-\log p_j+\log(p_j/q_j)$ on the support $S=\{j:p_j>0\}$. If $q_j=0$ there, the loss is infinite. Otherwise $-\log u\ge 1-u$ gives $\sum_{j\in S}p_j\log(p_j/q_j)\ge 1-\sum_{j\in S}q_j\ge0$. Equality requires $q_j=p_j$ throughout $S$, leaving no mass outside it.
 
 </details>
 

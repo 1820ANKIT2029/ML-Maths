@@ -34,7 +34,7 @@ $$
 L=(1-\alpha)L_{\rm hard}+\alpha T^2\operatorname{KL}(p_t\Vert p_s)\tag{2}
 $$
 
-The softened divergence gradient in student logits is $(p_s-p_t)/T$. At high temperature the probabilities themselves differ by order $1/T$ for fixed logits. Multiplying by $T^2$ compensates for this shrinkage.
+Drop the constant teacher entropy. The remaining cross entropy is $\log\sum_i e^{Z_{s,i}/T}-p_t^\top Z_s/T$, so the softened divergence gradient in student logits is $(p_s-p_t)/T$. At high temperature the probabilities themselves differ by order $1/T$ for fixed logits. Multiplying by $T^2$ compensates for this shrinkage.
 
 **Key assumptions.** Teacher and student need aligned class meanings and the same positive temperature for the soft term. Keep the teacher fixed.
 
@@ -62,7 +62,7 @@ $$
 \nabla_{z_s}(T^2D_{\rm KL})=T(p_s-p_t),\qquad p_i\approx\frac1K+\frac{z_i-\bar z}{KT}.\tag{4}
 $$
 
-The approximation uses a first-order exponential expansion at large $T$. One inverse temperature comes from differentiation and another from the shrinking probability difference. Scaling offsets both.
+At large $T$, $e^{z_i/T}=1+z_i/T+O(T^{-2})$. The normalizer is $K(1+\bar z/T+O(T^{-2}))$, whose reciprocal is $(1-\bar z/T+O(T^{-2}))/K$. Multiplication yields the centered approximation. One inverse temperature comes from differentiation and another from the shrinking probability difference. Scaling offsets both.
 
 ## 5. Design choices and computational cost
 

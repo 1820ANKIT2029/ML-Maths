@@ -65,6 +65,37 @@ $$
 
 When input and memory agree, changing the step has no effect. With a large positive step almost all old information has already disappeared.
 
+### How can the gate learn from a mistake several steps later?
+
+Suppose a sensor supplies a payload $u_t$ and a noisy cue $c_t$ that suggests whether a reading matters. The target $y_t$ is the latest important reading. The model sees both input channels, while the training loss alone sees the target. Use one scalar state initialized to zero and a shared pair of parameters $\theta=(b,w)^\top$.
+
+Set $v_t=(1,c_t)^\top$ and choose the positive step $\Delta_t=\log(1+\exp(\theta^\top v_t))$. Then $e^{-\Delta_t}=1/(1+\exp(\theta^\top v_t))$. The write fraction in (2) is therefore a sigmoid.
+
+$$
+g_t=1-e^{-\Delta_t}=\sigma(\theta^\top v_t),\qquad
+h_t=h_{t-1}+g_t(u_t-h_{t-1}).\tag{5}
+$$
+
+A fixed decay is the special case $w=0$. Its best intercept must also be fitted for the comparison to be fair.
+
+Let $s_t=\nabla_\theta h_t$ be a two-entry column. The initial state is fixed, so $s_0=0$. Differentiate the state update, keeping the observed cue and payload fixed. The product rule gives
+
+$$
+\begin{aligned}
+s_t &= s_{t-1}+(u_t-h_{t-1})\nabla_\theta g_t-g_ts_{t-1}\\
+    &=(1-g_t)s_{t-1}+(u_t-h_{t-1})g_t(1-g_t)v_t.
+\end{aligned}\tag{6}
+$$
+
+The first term carries the influence of earlier decisions. Dropping it treats the previous state as a constant at every step. For $B$ independent sequences of length $T$, minimize half the mean squared error across all positions.
+
+$$
+L=\frac{1}{2BT}\sum_{i,t}(h_{it}-y_{it})^2,\qquad
+\nabla_\theta L=\frac1{BT}\sum_{i,t}(h_{it}-y_{it})s_{it}.\tag{7}
+$$
+
+**Two-step check.** Take $\theta=0$, cues $(1,-1)$ and payloads $(2,1)$. Both gates are $1/2$. The first state is 1 and its sensitivity is $(1/2,1/2)^\top$. The second payload equals the old state, so its direct contribution in (6) is zero. The second state still has sensitivity $(1/4,1/4)^\top$. An error at step two can therefore change the parameters responsible for storing the first reading.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
@@ -81,18 +112,20 @@ When input and memory agree, changing the step has no effect. With a large posit
 
 Compare a constant-step filter with a selective filter on a stream containing marked pulses and zeros.
 
+Then fit (5) on noisy streams of length 24 in the [notebook](../notebooks/55_mamba.ipynb). Check (7) against central differences. Choose each model's checkpoint on validation streams and score the frozen comparison on fresh streams of length 96. This isolates the ability of a single gate to use a cue. It cannot measure the performance of a complete Mamba network.
+
 <details>
 <summary>Interpret the result</summary>
 
-The simulation supplies event markers explicitly. A trained model would have to learn the dependence on the input.
+The pulse demonstration supplies event markers explicitly. In the learned experiment the cue is noisy and the true event flags stay hidden. Compare the fitted gate curves before interpreting the errors. The cue-aware model has one additional coefficient.
 
 </details>
 
 ## 7. Problem set
 
-1. Why can we no longer precompute one convolution kernel?
-2. Find entry $(1,1)$ of **Alternative states** by pairing the first row of **Retention and write** with the first column of **Old and input**. Predict the output shape first.
-3. Compare a constant-step filter with a selective filter on a stream containing marked pulses and zeros.
+1. Change only the second payload in the two-step check to $-1$. Derive both sensitivity entries and compare them with central differences. Which entry changes sign?
+2. Hold the cue fixed at $-1$ for $m$ distractors. Find the largest write fraction that retains at least 90% of the original state's contribution. Compare $m=10$ and $m=100$.
+3. Shuffle the cues within each training stream. Keep the targets and payloads fixed. Predict how the fitted slope and long-stream error change, then test across several seeds. Decide whether the gain came from the cue or the extra parameter.
 
 [Work through the calculations](../notebooks/55_mamba.ipynb) · [S4D and S5](../notes/54_s4d_s5.md) · [Jamba](../notes/56_jamba.md)
 

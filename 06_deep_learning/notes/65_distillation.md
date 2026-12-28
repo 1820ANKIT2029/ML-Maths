@@ -48,7 +48,7 @@ $$
 L=(1-\alpha)L_{\rm hard}+\alpha T^2\operatorname{KL}(p_t\Vert p_s)\tag{2}
 $$
 
-The softened divergence gradient in student logits is $(p_s-p_t)/T$. At high temperature the probabilities themselves differ by order $1/T$ for fixed logits. Multiplying by $T^2$ compensates for this shrinkage.
+Drop the constant teacher entropy. The remaining cross entropy is $\log\sum_i e^{Z_{s,i}/T}-p_t^\top Z_s/T$, so the softened divergence gradient in student logits is $(p_s-p_t)/T$. At high temperature the probabilities themselves differ by order $1/T$ for fixed logits. Multiplying by $T^2$ compensates for this shrinkage.
 
 **Key assumptions.** Teacher and student need aligned class meanings and the same positive temperature for the soft term. Keep the teacher fixed.
 

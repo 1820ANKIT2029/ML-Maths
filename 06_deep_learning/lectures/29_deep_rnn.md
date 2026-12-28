@@ -20,7 +20,7 @@ At each grid point combine the lower layer at this time with the same layer at t
 |---|---|
 | $h_t^l$ | state at layer l and time t |
 | $W_l,U_l$ | vertical and temporal maps |
-| $g_t^l$ | preactivation gradient |
+| $g_t^l,e_t^l$ | preactivation gradient and direct loss gradient in the state |
 | $a_t^l,b_l$ | preactivation and layer bias |
 | $f$ | state activation |
 
@@ -31,10 +31,10 @@ $$
 Set the bottom inputs to the observations. The current state contributes to two successors, its next time step and the next layer at the same time.
 
 $$
-g_t^l=f'(a_t^l)\odot(U_l^\top g_{t+1}^l+W_{l+1}^\top g_t^{l+1})\tag{2}
+g_t^l=f'(a_t^l)\odot(e_t^l+U_l^\top g_{t+1}^l+W_{l+1}^\top g_t^{l+1})\tag{2}
 $$
 
-Here $a$ is the affine preactivation. Add direct loss gradients before multiplying by the local derivative if a head reads this state. Terms outside the grid vanish.
+Here $a$ is the affine preactivation. The head contribution $e_t^l$ is zero wherever no loss reads the state directly. At a terminal state it supplies the starting signal for the reverse pass. Terms outside the grid vanish.
 
 **Key assumptions.** The path calculation assumes a rectangular layer–time grid with edges only from the previous layer and previous step.
 
@@ -74,7 +74,7 @@ Increasing sequence length changes computation and activation storage. Time shar
 
 **Limitation.** Later times remain sequential.
 
-**Time and space.** For length $T$, depth $L$ and common width $h$, work is $O(TLh^2)$ with $O(TLh)$ training activations.
+**Time and space.** For length $T$, depth $L$ and common hidden width $h$ with input width $d$, work is $O(Tdh+TLh^2)$ with $O(TLh)$ training activations.
 
 ## 6. Experiment
 

@@ -32,10 +32,10 @@ allocate slot
 
 | Symbol | Meaning and shape |
 |---|---|
-| $w_t$ | N write weights |
+| $w_t$ | N nonnegative write weights |
 | $p_t$ | precedence vector |
 | $L_t$ | N by N temporal links |
-| $r$ | current read distribution |
+| $r$ | current nonnegative read weights, possibly summing to less than one |
 | $i,j$ | newer and older slot indices for an off-diagonal link |
 
 $$

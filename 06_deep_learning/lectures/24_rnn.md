@@ -53,17 +53,17 @@ The first entry is $(1)(2) + (1/2)(1) + (0)(0)=5/2$. A scalar input of 2 and pre
 
 ## 4. How long does an isolated pulse survive in a linear scalar recurrence?
 
-With zero later input, state equals $u^k$ times its initial value after $k$ steps. Magnitudes below one decay. A negative coefficient also alternates sign. With tanh, saturation can shrink the effect further.
+With zero bias and zero later input, state equals $u^k$ times its initial value after $k$ steps. Magnitudes below one decay. A negative coefficient also alternates sign. With tanh, saturation can shrink the effect further.
 
 ### What does a constant input settle to?
 
-Replace tanh by the identity and supply $b=Wx$ at every step. Starting from zero gives a geometric series.
+Replace tanh by the identity. For constant input $x$, collect the input and bias in $a=Wx+b$. Starting from zero gives a geometric series.
 
 $$
-h_t=\sum_{j=0}^{t-1}U^j b,\qquad h_\infty=(I-U)^{-1}b\quad\text{if }\|U\|_2<1.\tag{4}
+h_t=\sum_{j=0}^{t-1}U^j a,\qquad h_\infty=(I-U)^{-1}a\quad\text{if }\|U\|_2<1.\tag{4}
 $$
 
-Substituting the limit into $h=Uh+b$ verifies it. In the nonlinear case the fixed point must instead solve $h=\tanh(Uh+b)$.
+Multiply the finite sum by $I-U$ to get $(I-U)h_t=(I-U^t)a$. Since $\|U^t\|_2\le\|U\|_2^t\to0$ and $Uv=v$ forces $v=0$, $I-U$ is invertible and the stated limit follows. A nonlinear fixed point must solve $h=\tanh(Uh+a)$.
 
 ## 5. Design choices and computational cost
 

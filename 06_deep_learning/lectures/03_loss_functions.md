@@ -35,25 +35,46 @@ $$
 E[(Y-t)^2]=\operatorname{Var}(Y)+(\mu-t)^2\tag{2}
 $$
 
-Squared error selects the mean. Absolute error selects a median. For mutually exclusive classes use $P=\operatorname{softmax}(Z)$ by row and cross entropy $-\sum_{ij}Y_{ij}\log P_{ij}/n$. For independent binary outcomes apply binary cross entropy separately.
+Squared error selects the mean. For $E|Y|<\infty$, the left and right slopes of $E|Y-t|$ are $2P(Y<t)-1$ and $2P(Y\le t)-1$. Each observation at $t$ contributes slopes $-1$ and $+1$ respectively, and all difference quotients are bounded by one. Convexity makes $t$ optimal exactly when these slopes bracket zero, or $P(Y<t)\le 1/2\le P(Y\le t)$. This includes tied medians. For mutually exclusive classes use $P=\operatorname{softmax}(Z)$ by row and cross entropy $-\sum_{ij}Y_{ij}\log P_{ij}/n$. For independent binary outcomes apply binary cross entropy separately.
 
 **Key assumptions.** The conditional mean calculation requires a finite second moment. Cross entropy assumes target rows represent valid distributions.
 
 ## 3. A worked example
 
-Find entry $(1,1)$ of **Selected rows** by pairing the first row of **Class targets** with the first column of **Class logits**. Predict the output shape first.
-
-![Class targets times Class logits gives Selected rows.](../diagrams/matrix/03_loss_functions.svg)
+The following targets repeat class zero on examples one and three. Predict which contributes the larger loss and why.
 
 $$
-\begin{bmatrix}1&0\\0&1\end{bmatrix}\quad\times\quad\begin{bmatrix}-1&-2\\-3&-1\end{bmatrix}=\begin{bmatrix}-1&-2\\-3&-1\end{bmatrix}\tag{3}
+Y=\begin{bmatrix}1&0\\0&1\\1&0\end{bmatrix},\quad
+Z=\begin{bmatrix}\log 3&0\\0&\log 4\\0&\log 2\end{bmatrix}.\tag{3}
 $$
 
-The first entry is $(1)(-1) + (0)(-3)=-1$. Treat the second matrix as illustrative negative scores before normalization. The diagonal picks matched class scores. For actual cross entropy subtract the log normalizer of each score row before selecting.
+![Three targets select probabilities 3/4, 4/5 and 1/3 from the corresponding rows. The third row contributes the largest loss.](../diagrams/matrix/03_loss_functions.svg)
+
+For one row of logits $z$ and a distribution $y$ with $\sum_j y_j=1$, let $m=\max_j z_j$. Subtracting $m$ multiplies every exponential by the same factor $e^{-m}$, which cancels in softmax. The largest exponential is now one, so we avoid overflow.
+
+$$
+\log p_j=(z_j-m)-\log\sum_k e^{z_k-m},
+\qquad \ell=-\sum_j y_j\log p_j=\log\sum_k e^{z_k}-\sum_j y_j z_j.
+$$
+
+For a one-hot target only the log probability of its class survives. Rows one and three both select the first class, with probabilities $3/4$ and $1/3$. Row two selects the second class with probability $4/5$. The third example therefore incurs the largest loss. The product of the selected probabilities is $1/5$, giving a mean loss of $(\log 5)/3$.
+
+### Why does the gradient have zero row sums?
+
+Differentiate the log normalizer with respect to $z_j$. Its derivative is $e^{z_j}/\sum_k e^{z_k}=p_j$. The linear term contributes $-y_j$, so averaging over the three examples gives
+
+$$
+\nabla_Z L=\frac{P-Y}{3}=
+\frac13\begin{bmatrix}-1/4&1/4\\1/5&-1/5\\-2/3&2/3\end{bmatrix}.
+$$
+
+Each row sums to zero. Adding a constant to every logit in a row leaves its probabilities unchanged, so the directional derivative along that shift vanishes.
+
+**Independent identity.** The diagonal of $Y(\log P)^\top$ contains the three row dot products. Computing $-\operatorname{tr}(Y(\log P)^\top)/3$ gives the same mean loss, but creates a $3\times3$ matrix. The elementwise calculation sums only the needed terms and scales linearly with batch size.
 
 ## 4. Why does cross entropy reward calibrated probabilities?
 
-If true class probabilities are $p$ and a proposed distribution is $q$, expected log loss is $H(p)+\operatorname{KL}(p\Vert q)$. The entropy term is fixed. The divergence is nonnegative and vanishes at equality.
+If true class probabilities are $p$ and a proposed distribution is $q$, expected log loss is $H(p)+\operatorname{KL}(p\Vert q)$. Indeed, split $-\log q_j=-\log p_j+\log(p_j/q_j)$ on the support $S=\{j:p_j>0\}$. If $q_j=0$ there, the loss is infinite. Otherwise $-\log u\ge 1-u$ gives $\sum_{j\in S}p_j\log(p_j/q_j)\ge 1-\sum_{j\in S}q_j\ge0$. Equality requires $q_j=p_j$ throughout $S$, leaving no mass outside it.
 
 ### Which loss is sensitive to a single outlier?
 
@@ -63,7 +84,7 @@ $$
 3L'_2(c)=3c-21,\qquad 3L'_1(c)=\sum_{y\in\{0,1,20\}}\operatorname{sign}(c-y)\quad(c\ne y).\tag{4}
 $$
 
-The first optimum is 7. The second slope jumps from −1 to 1 at the median 1. Moving 20 even farther right changes only the squared-loss solution.
+The first optimum is 7. The slope of $3L_1$ jumps from $-1$ to $1$ at the median $1$. Moving 20 even farther right changes only the squared-loss solution.
 
 ## 5. Design choices and computational cost
 
@@ -91,7 +112,7 @@ The minimum moves with the cost assigned to outliers. Rescale the curves before 
 ## 7. Problem set
 
 1. Why does cross entropy reward calibrated probabilities?
-2. Find entry $(1,1)$ of **Selected rows** by pairing the first row of **Class targets** with the first column of **Class logits**. Predict the output shape first.
+2. Permute the three logit rows while leaving the targets fixed. Which swaps leave the mean cross entropy unchanged? Prove your answer.
 3. Compare mean and median predictions on a skewed sample. Normalize the classification scores and calculate cross entropy two ways.
 
 [Work through the calculations](../notebooks/03_loss_functions.ipynb) · [Forward Propagation and Backpropagation](../notes/04_backpropagation.md) · [Vision Losses](../notes/15_vision_losses.md)

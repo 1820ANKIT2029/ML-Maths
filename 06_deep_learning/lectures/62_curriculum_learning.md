@@ -63,7 +63,7 @@ $$
 n_{\rm eff}=\frac1{\sum_i p_i^2},\qquad n_{\rm early}=2,\quad n_{\rm late}=4.\tag{4}
 $$
 
-Scaling all weights equally has no effect. This diagnostic detects concentration even when the nominal dataset size stays fixed.
+For independent observations with common variance $\sigma^2$, the variance of their weighted mean is $\sigma^2\sum_i p_i^2$. Equating it to the variance $\sigma^2/n_{\rm eff}$ of a uniform mean explains the formula. Multiplying all weights by the same positive factor has no effect. This diagnostic detects concentration even when the nominal dataset size stays fixed.
 
 ## 5. Design choices and computational cost
 

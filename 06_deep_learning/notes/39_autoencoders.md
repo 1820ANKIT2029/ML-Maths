@@ -55,13 +55,13 @@ Set $\lambda=0$ for plain reconstruction. A contractive autoencoder (CAE) penali
 
 #### Which shortcut does the constraint prevent?
 
-A vanilla autoencoder can copy the input when capacity permits. A denoising autoencoder (DAE) receives corrupted inputs but predicts clean targets. A sparse autoencoder (SAE) charges for active coordinates. A contractive encoder penalizes local sensitivity. For one input column $x$, weight rows $w_j^\top$ and $h=f(Wx+b)$,
+A vanilla autoencoder can copy the input when capacity permits. A denoising autoencoder (DAE) receives corrupted inputs but predicts clean targets. A sparse autoencoder (SAE) charges for active coordinates. A contractive encoder penalizes local sensitivity. For one input column $x$, encoder columns $w_j$ and $h=f(W^\top x+b)$,
 
 $$
 \left\|\frac{\partial h}{\partial x}\right\|_F^2=\sum_j f'(w_j^\top x+b_j)^2\|w_j\|_2^2.\tag{3}
 $$
 
-Each term combines slope and weight magnitude. A saturated sigmoid may contribute little even when its output is near one. This distinguishes sensitivity from sparsity.
+Jacobian row $j$ equals $f^{\prime}(w_j^\top x+b_j)w_j^\top$. Summing the squared row lengths gives the formula. A saturated sigmoid may contribute little even when its output is near one. This distinguishes sensitivity from sparsity.
 
 #### Worked example
 
@@ -89,7 +89,7 @@ The first entry is $(2)(1/2) + (0)(1/2)=1$. All three inputs collapse to the sam
 
 ### 6. Practical Checks & Companion Notebook
 
-**Experiment.** Compare the shared-code decoder with the best linear rank-one projection on a different centered sample.
+**Experiment.** Compare the shared-code decoder with the best linear rank-one projection on the centered version of the same sample.
 
 **Sanity check.** A code can preserve the sum while losing differences. Measure reconstruction after changing the encoder direction.
 

@@ -42,13 +42,13 @@ $$
 Z=XU,\qquad \hat X=ZU^\top\tag{1}
 $$
 
-For a linear autoencoder with tied orthonormal weights the reconstructed point is its projection. Orthogonal decomposition separates retained energy from residual energy.
+For a linear autoencoder with tied orthonormal weights the reconstructed point is its projection. Since $U^\top U=I$, the residual satisfies $U^\top(x_i-UU^\top x_i)=0$ and the projection has squared norm $\|U^\top x_i\|^2$. Pythagoras gives the score below.
 
 $$
 s_i=\|x_i-UU^\top x_i\|^2=\|x_i\|^2-\|U^\top x_i\|^2\tag{2}
 $$
 
-Anomaly detection requires a threshold fitted on independent normal examples. Compression requires quantization and a bit budget. For disentanglement test whether controlled interventions change the intended factor without changing others.
+For a target normal false-alarm rate, estimate the corresponding score quantile on independent normal examples. Compression requires quantization and a bit budget. For disentanglement test whether controlled interventions change the intended factor without changing others.
 
 **Key assumptions.** The orthogonal projection formula uses centered examples and orthonormal basis columns. Anomaly thresholds require representative validation examples.
 
@@ -91,7 +91,7 @@ The first entry is $(10)(1/2) + (10)(1/2)=10$. The first row is reproduced exact
 <details>
 <summary>Worked argument</summary>
 
-For an invertible transformation $A$ on the code, compose the encoder with $A$ and the decoder with $A^{-1}$. Reconstruction is unchanged while the coordinates may mix several factors. Additional assumptions or supervision are needed.
+For an invertible transformation $A$ on the code, compose the encoder with $A$ and the decoder with $A^{-1}$. The two maps cancel, leaving reconstruction unchanged while the coordinates may mix several factors. With tied orthonormal weights, an orthogonal rotation and its transpose already give this ambiguity. Additional assumptions or supervision are needed.
 
 </details>
 

@@ -31,7 +31,7 @@ $$
 e_{ij}^{\rm GAT}=\ell(a^\top[Wh_i;Wh_j]),\quad e_{ij}^{\rm v2}=a^\top\ell(W'[h_i;h_j])\tag{1}
 $$
 
-Normalize scores only over neighbors connected to the receiving node. Stack weights in a sparse matrix $A$ with nonedges zero.
+Define $A_{ij}$ by the softmax formula below only for $j\in N(i)$. Require at least one neighbor per receiver, adding a self-loop if needed. Stack weights in a sparse matrix $A$ with nonedges zero.
 
 $$
 H'=A H W^\top,\quad A_{ij}=\frac{\exp e_{ij}}{\sum_{k\in N(i)}\exp e_{ik}}\tag{2}

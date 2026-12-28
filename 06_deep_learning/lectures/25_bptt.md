@@ -53,7 +53,7 @@ The first entry is $(1)(1) + (-1)(3)=-2$. Opposite time contributions can cancel
 
 ## 4. What can an operator norm bound tell us about long-range influence?
 
-Each tanh derivative is at most one. The norm of a product across $k$ steps is at most $\|U\|_2^k$. A norm below one guarantees decay. A norm above one permits growth without guaranteeing it.
+The one-step Jacobian is $J_t=\operatorname{diag}(1-h_t^{\odot2})U$. The diagonal factor has spectral norm at most one. By submultiplicativity, $\|J_t\cdots J_{t-k+1}\|_2\le\prod_{j=t-k+1}^t\|J_j\|_2$. The norm of a product across $k$ steps is at most $\|U\|_2^k$. A norm below one guarantees decay. A norm above one permits growth without guaranteeing it.
 
 ### What is lost by truncating the backward pass?
 

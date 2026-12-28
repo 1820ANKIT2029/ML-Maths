@@ -12,7 +12,7 @@ Efficient CNNs restructure spatial filtering and scale several dimensions togeth
 
 ### 2. How It Works (Intuition & Algorithm)
 
-Expand narrow features, filter spatially one channel at a time and project back. Count spatial and pointwise costs separately.
+Expand narrow features, filter spatially one channel at a time and project back. If the expansion has width $h$ and the output has width $d$, the three linear stages use $ch$, $k^2h$ and $hd$ weights for a square filter of side $k$. At $n$ sites with stride one, multiply the sum by $n$ for the multiply count. Count spatial and pointwise costs separately.
 
 ~~~text
 input channels

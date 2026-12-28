@@ -49,7 +49,7 @@ $$
 Z_{ij}=\operatorname{sign}(U_{ij})\max(|U_{ij}|-\eta\lambda,0)\tag{2}
 $$
 
-For a positive solution subtract the threshold. For a negative solution add it. At zero the absolute-value subgradient is the interval from −1 to 1, covering trial magnitudes up to the threshold. This is a proximal update.
+For a scalar entry, strict convexity makes $0\in z-u+\eta\lambda\,\partial|z|$ necessary and sufficient. For a positive solution subtract the threshold. For a negative solution add it. At zero the absolute-value subgradient is the interval from −1 to 1, covering trial magnitudes up to the threshold. This is a proximal update.
 
 **Key assumptions.** The L1 threshold is a proximal step. The equivalence between L2 regularization and simple weight decay assumes plain SGD and the same parameter set.
 

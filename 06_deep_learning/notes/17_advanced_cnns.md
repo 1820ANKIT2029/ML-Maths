@@ -33,7 +33,7 @@ input tensor
 | Symbol | Meaning and shape |
 |---|---|
 | $X$ | n by c features |
-| $F_j$ | shape-preserving branch |
+| $F_j$ | branch with shortcut width for addition or $k$ new channels for concatenation |
 | $g$ | branch count |
 | $k$ | new channels per dense layer |
 | $H_l,c_l$ | dense block features and their channel count at layer l |
@@ -98,7 +98,7 @@ The first entry is $(1)(1) + (3)(1)=4$. The sum produces 4 and 6. A learned proj
 <details>
 <summary>Worked argument</summary>
 
-For $y=u+v$ both inputs receive the full gradient. For $y=[u,v]$ each input receives its associated slice. This follows by taking the inner product with the output differential.
+For $y=u+v$ both inputs receive the full gradient. For $y=[u,v]$ each input receives its associated slice. Indeed $g^\top(du+dv)=g^\top du+g^\top dv$, whereas the inner product for concatenation is $g_u^\top du+g_v^\top dv$ for the corresponding slices of $g$.
 
 </details>
 

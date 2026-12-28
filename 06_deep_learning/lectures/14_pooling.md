@@ -52,7 +52,7 @@ The first entry is $(1/2)(1) + (1/2)(4) + (0)(2)=5/2$. The means are 2.5 and 3. 
 
 ## 4. What happens if two pixels tie for the maximum?
 
-The maximum is nondifferentiable at the tie. Any convex combination of the tied selectors is a valid subgradient. A stored winning index may route everything to one pixel.
+The maximum is nondifferentiable at the tie. Let $a$ be a convex combination of selectors tied at $x$. Then $a^\top x=\max_j x_j$ and $\max_j z_j\ge a^\top z=\max_j x_j+a^\top(z-x)$ for every $z$. This proves the subgradient inequality. A stored winning index may route everything to one pixel.
 
 ### How do overlapping pooling windows share errors?
 

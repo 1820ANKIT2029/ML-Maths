@@ -30,13 +30,13 @@ $$
 h_t=\tanh(Wx_t+Uh_{t-1})\tag{1}
 $$
 
-After a warm-up period collect each state as a row. Minimize $\|HB-Y\|_F^2+\lambda\|B\|_F^2$ in the readout $B$. The derivative is twice $H^\top(HB-Y)+\lambda B$.
+After a warm-up period collect each state as a row. Minimize $\|HB-Y\|_F^2+\lambda\|B\|_F^2$ in the readout $B$. The derivative is $2[H^\top(HB-Y)+\lambda B]$. Set it to zero and collect the terms in $B$.
 
 $$
 (H^\top H+\lambda I)B=H^\top Y\tag{2}
 $$
 
-Positive regularization makes the system invertible. Check the reservoir separately by driving two initial states with the same input and comparing their distance.
+For $\lambda>0$ and $v\ne0$, $v^\top(H^\top H+\lambda I)v=\|Hv\|^2+\lambda\|v\|^2>0$. This gives a unique minimizer even when columns of $H$ coincide. Check the reservoir separately by driving two initial states with the same input and comparing their distance.
 
 **Key assumptions.** The reservoir must respond to the input while forgetting irrelevant initial conditions. Select the warm-up length without using test outcomes.
 
@@ -56,7 +56,7 @@ The first entry is $(1)(2) + (0)(-1)=2$. The readout predicts 2, −1 and 1. The
 
 Tanh is one-Lipschitz, so two states under the same drive satisfy $\|\Delta h_t\|\le\|U\|_2^t\|\Delta h_0\|$. An operator norm below one suffices. Spectral radius and operator norm need not agree.
 
-### Bhy regularize only the fitted readout?
+### Why regularize only the fitted readout?
 
 Stack fixed reservoir states in $H$ and target rows in $Y$. Differentiate half the squared residual plus $\lambda\|B\|_F^2/2$.
 
@@ -64,7 +64,7 @@ $$
 H^\top(HB-Y)+\lambda B=0,\quad (H^\top H+\lambda I)B=H^\top Y.\tag{4}
 $$
 
-For $\lambda>0$ the coefficient matrix is positive definite even with dependent reservoir columns. Solve this system using training states only.
+For $\lambda>0$ the coefficient matrix is positive definite even with dependent reservoir columns. Only $B$ is fitted, so a penalty on the fixed reservoir would add a constant to this objective. Solve this system using training states only.
 
 ## 5. Design choices and computational cost
 

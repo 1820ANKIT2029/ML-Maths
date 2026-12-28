@@ -49,7 +49,7 @@ $$
 w_{t+1}=(1-\eta\lambda)w_t-\eta\,\frac{m_t/(1-\beta_1^t)}{\sqrt{v_t/(1-\beta_2^t)}+\epsilon}\tag{2}
 $$
 
-Operations are coordinatewise. With $\lambda=0$ this is Adam. AdamW applies separate weight decay $\lambda$. For a constant expected gradient, summing the geometric weights gives $E[m_t]=(1-\beta_1^t)E[g]$, explaining the correction.
+Operations are coordinatewise. With $\lambda=0$ this is Adam. AdamW applies separate weight decay $\lambda$. For either moment write $a_t=\beta a_{t-1}+(1-\beta)u_t$ with $a_0=0$ and $0\le\beta<1$. Unrolling gives $a_t=(1-\beta)\sum_{j=1}^t\beta^{t-j}u_j$. If $E[u_j]=\mu$ is constant then $E[a_t]=(1-\beta^t)\mu$. Apply this separately to $u_t=g_t$ and $u_t=g_t^{\odot2}$. It makes no claim of unbiasedness for their nonlinear ratio.
 
 **Key assumptions.** The quadratic convergence bound uses a positive definite Hessian and plain constant-step gradient descent. Adaptive updates obey different dynamics.
 

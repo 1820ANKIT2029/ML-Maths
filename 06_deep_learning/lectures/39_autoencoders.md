@@ -41,13 +41,13 @@ Set $\lambda=0$ for plain reconstruction. A contractive autoencoder (CAE) penali
 
 #### Which shortcut does the constraint prevent?
 
-A vanilla autoencoder can copy the input when capacity permits. A denoising autoencoder (DAE) receives corrupted inputs but predicts clean targets. A sparse autoencoder (SAE) charges for active coordinates. A contractive encoder penalizes local sensitivity. For one input column $x$, weight rows $w_j^\top$ and $h=f(Wx+b)$,
+A vanilla autoencoder can copy the input when capacity permits. A denoising autoencoder (DAE) receives corrupted inputs but predicts clean targets. A sparse autoencoder (SAE) charges for active coordinates. A contractive encoder penalizes local sensitivity. For one input column $x$, encoder columns $w_j$ and $h=f(W^\top x+b)$,
 
 $$
 \left\|\frac{\partial h}{\partial x}\right\|_F^2=\sum_j f'(w_j^\top x+b_j)^2\|w_j\|_2^2.\tag{3}
 $$
 
-Each term combines slope and weight magnitude. A saturated sigmoid may contribute little even when its output is near one. This distinguishes sensitivity from sparsity.
+Jacobian row $j$ equals $f^{\prime}(w_j^\top x+b_j)w_j^\top$. Summing the squared row lengths gives the formula. A saturated sigmoid may contribute little even when its output is near one. This distinguishes sensitivity from sparsity.
 
 ## 3. A worked example
 
@@ -67,13 +67,13 @@ For all rows assigned code $h$, choose one output $u$. Differentiating $\sum_i\|
 
 ### Why is a linear bottleneck related to PCA?
 
-For centered rows $X$ and orthonormal encoder columns $U$, tie decoder weights to $U^\top$. Expand the squared residual using $U^\top U=I$.
+For centered rows $X$ and orthonormal encoder columns $W$, tie decoder weights to $U=W^\top$. Expand the squared residual using $W^\top W=I$.
 
 $$
-\|X-XUU^\top\|_F^2=\|X\|_F^2-\operatorname{tr}(U^\top X^\top XU).\tag{5}
+\|X-XWW^\top\|_F^2=\|X\|_F^2-\operatorname{tr}(W^\top X^\top XW).\tag{5}
 $$
 
-The minimum therefore keeps the directions of largest variance. An arbitrary orthogonal rotation within the selected subspace has the same loss.
+Write $X^\top X=\sum_i\lambda_i v_i v_i^\top$ in an orthonormal eigenbasis with descending eigenvalues. The captured trace is $\sum_i\lambda_i a_i$ with $a_i=\|W^\top v_i\|^2\in[0,1]$ and $\sum_i a_i=\operatorname{tr}(W^\top W)=h$. Moving any available weight from lower to higher eigenvalues can only increase this sum, so it is bounded by $\sum_{i=1}^h\lambda_i$. The leading $h$ eigenvectors attain the bound. An arbitrary orthogonal rotation within the selected subspace has the same loss.
 
 ## 5. Design choices and computational cost
 
@@ -89,7 +89,7 @@ The minimum therefore keeps the directions of largest variance. An arbitrary ort
 
 ## 6. Experiment
 
-Compare the shared-code decoder with the best linear rank-one projection on a different centered sample.
+Compare the shared-code decoder with the best linear rank-one projection on the centered version of the same sample.
 
 <details>
 <summary>Interpret the result</summary>
@@ -102,7 +102,7 @@ A code can preserve the sum while losing differences. Measure reconstruction aft
 
 1. What reconstruction minimizes squared loss for equal codes?
 2. Find entry $(1,1)$ of **Codes** by pairing the first row of **Input rows** with the first column of **Encoder**. Predict the output shape first.
-3. Compare the shared-code decoder with the best linear rank-one projection on a different centered sample.
+3. Compare the shared-code decoder with the best linear rank-one projection on the centered version of the same sample.
 
 [Work through the calculations](../notebooks/39_autoencoders.ipynb) · [Variational and Quantized Autoencoders](../notes/40_variational_autoencoders.md) · [Latent-Space Applications](../notes/42_latent_applications.md)
 

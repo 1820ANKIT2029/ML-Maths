@@ -50,7 +50,7 @@ $$
 \operatorname{GELU}(z)=z\Phi(z),\quad \operatorname{Swish}(z)=z\sigma(\beta z)\tag{2}
 $$
 
-Product differentiation gives $\Phi(z)+z\phi(z)$ for GELU and $\sigma(\beta z)+\beta z\sigma(\beta z)(1-\sigma(\beta z))$ for Swish with slope parameter $\beta$. For softmax, differentiating the shared normalizer gives the full Jacobian $J=\operatorname{diag}(p)-pp^\top$.
+Product differentiation gives $\Phi(z)+z\phi(z)$ for GELU and $\sigma(\beta z)+\beta z\sigma(\beta z)(1-\sigma(\beta z))$ for Swish with slope parameter $\beta$. For softmax let $S=\sum_k e^{z_k}$. Differentiating $p_i=e^{z_i}/S$ gives $\partial p_i/\partial z_j=\mathbf1[i=j]p_i-e^{z_i}e^{z_j}/S^2=p_i(\mathbf1[i=j]-p_j)$. Thus $J=\operatorname{diag}(p)-pp^\top$ and $J^\top g=p\odot(g-\mathbf1(p^\top g))$ uses only a dot product and elementwise operations.
 
 **Key assumptions.** The elementwise derivative assumes an independent scalar activation at each coordinate. For normalized class scores use the full softmax Jacobian.
 

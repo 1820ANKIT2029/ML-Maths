@@ -2,6 +2,8 @@
 
 **68 topics in 9 units** · Syllabus pp. 4–8 · [Revision guide and notation](REVISION.md)
 
+[Independent problem · Memory beyond the training length](../exercises/README.md#06-memory-beyond-the-training-length) · [Create a blank notebook](../tools/PRACTICE.md)
+
 Start with a small network and follow a single prediction from inputs to loss and back to the weights. The [Stanford CS229 Autumn 2018 syllabus](https://cs229.stanford.edu/syllabus-autumn2018.html) and [course archive](https://github.com/maxim5/cs229-2018-autumn) provide background for the foundations. The lectures and problems here are original, including extensions to newer model families.
 
 ## First pass

@@ -53,7 +53,7 @@ The first entry is $(1/4)(2) + (0)(-2)=1/2$. Adding increments $(.5,-1.5)$ to $(
 
 ## 4. Can resetting before and after multiplication give different candidates?
 
-They agree for every input only if $U\operatorname{diag}(r)=\operatorname{diag}(r)U$ in the bias-free case. Entry $(i,j)$ requires $U_{ij}(r_j-r_i)=0$. Mixing coordinates with different gate values breaks this equality.
+Fix the reset vector $r$. Because tanh is injective, equal candidates for every state require identical linear maps, so $U\operatorname{diag}(r)=\operatorname{diag}(r)U$ in the bias-free case. Entry $(i,j)$ requires $U_{ij}(r_j-r_i)=0$. Mixing coordinates with different gate values breaks this equality.
 
 ### Can a GRU implement exponential smoothing?
 

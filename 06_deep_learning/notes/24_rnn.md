@@ -92,7 +92,7 @@ The first entry is $(1)(2) + (1/2)(1) + (0)(0)=5/2$. A scalar input of 2 and pre
 <details>
 <summary>Worked argument</summary>
 
-With zero later input, state equals $u^k$ times its initial value after $k$ steps. Magnitudes below one decay. A negative coefficient also alternates sign. With tanh, saturation can shrink the effect further.
+With zero bias and zero later input, state equals $u^k$ times its initial value after $k$ steps. Magnitudes below one decay. A negative coefficient also alternates sign. With tanh, saturation can shrink the effect further.
 
 </details>
 

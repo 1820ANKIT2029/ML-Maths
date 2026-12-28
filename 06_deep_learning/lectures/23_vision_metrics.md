@@ -34,7 +34,7 @@ $$
 F_1=\frac{2TP}{2TP+FP+FN}=D,\quad J=\frac{TP}{TP+FP+FN},\quad D=\frac{2J}{1+J}\tag{2}
 $$
 
-Here $D$ is Dice and $J$ IoU, using the same hard mask and aggregation. For detection sort predictions by confidence, match each ground-truth object at most once and integrate precision against recall using the chosen protocol. Mean AP averages over classes and sometimes IoU thresholds.
+Here $D$ is Dice and $J$ IoU, using the same hard mask and aggregation. For union size $U=TP+FP+FN>0$, dividing numerator and denominator of $D=2TP/(U+TP)$ by $U$ yields $2J/(1+J)$. For detection sort predictions by confidence, match each ground-truth object at most once and integrate precision against recall using the chosen protocol. Mean AP averages over classes and sometimes IoU thresholds.
 
 **Key assumptions.** A predicted positive requires a specified threshold or matching rule. Keep the same convention for all methods being compared.
 

@@ -50,7 +50,7 @@ $$
 M(t)=U(M(t^-),T^\top B)\tag{2}
 $$
 
-An update $U$ can use a GRU or a decay rule, preserving untouched rows. Minimize binary log loss on observed events and negatives drawn using time-appropriate information. Score events tied in time before writing their messages when their order is unknown.
+Apply the GRU or other update only to rows with incoming messages. A zero message alone need not make a GRU return its previous state. Minimize binary log loss on observed events and negatives drawn using time-appropriate information. The learned probability generally refers to this sampled classification task. Inferring an absolute event probability would also require the sampling rates and an event window. Score events tied in time before writing their messages when their order is unknown.
 
 **Key assumptions.** The prediction time precedes the memory update. Only information available by that time may be used for neighbors and negative examples.
 

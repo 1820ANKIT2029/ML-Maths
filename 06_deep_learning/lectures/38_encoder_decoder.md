@@ -60,11 +60,11 @@ The first entry is $(3/4)(2) + (1/4)(6) + (0)(8)=3$. Two target positions pool t
 
 ## 4. What does the source receive during backpropagation through values?
 
-For fixed attention weights $A$ and output gradient $G$, differentiating $C=AV$ gives $\nabla_V L=A^\top G$. Each source row collects credit from every querying target. A separate path also flows through the keys.
+For fixed attention weights $A$ and output gradient $G$, differentiating $C=AV$ gives $\nabla_V L=A^\top G$. Each source row collects credit from every querying target. Since $A\mathbf1_m=\mathbf1_n$, the signed sums satisfy $\mathbf1_m^\top A^\top G=\mathbf1_n^\top G$. The value path to $H$ contributes $A^\top G W_V^\top$. A separate path also flows through the keys.
 
 ### When is cross-attention indifferent to source order?
 
-Let $P$ be a permutation matrix and reorder keys and values together after encoding. Write $S$ for the original target–source scores.
+Let $P$ be a permutation matrix and reorder keys, values and any source padding mask together after encoding. Write $S$ for the original target–source scores.
 
 $$
 \operatorname{softmax}_{\rm row}(SP^\top)PV=\operatorname{softmax}_{\rm row}(S)P^\top PV=AV.\tag{4}

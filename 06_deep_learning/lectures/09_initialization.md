@@ -35,7 +35,7 @@ $$
 s_{\rm He}^2=2/d,\qquad s_{\rm Xavier}^2=2/(d+h)\tag{2}
 $$
 
-He scaling cancels the ReLU factor. For nearly linear activations, forward preservation suggests $1/d$ and backward preservation suggests $1/h$. Xavier uses the reciprocal of the average fan. These are approximate moment arguments.
+He scaling cancels the ReLU factor. For a linear layer, preserving $E[z_j^2]=m$ suggests $s^2=1/d$. In the reverse pass approximate the incoming gradient $g$ as independent of $W$, with second moment $r$ per component. Then $E[(Wg)_i^2]=\sum_{j=1}^h E[W_{ij}^2]E[g_j^2]=hs^2r$, suggesting $s^2=1/h$. Xavier uses the reciprocal of the average fan. These are approximate moment arguments.
 
 **Key assumptions.** The second-moment calculation uses identically scaled inputs and independent, centered weights. Symmetry of the preactivation is essential to the ReLU factor of one half.
 

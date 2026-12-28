@@ -63,7 +63,7 @@ The first entry is $(0)(2) + (-1)(1)=-1$. The result is $(-1,2)$ with unchanged 
 
 ## 4. Does relative position guarantee reliable extrapolation to arbitrary lengths?
 
-No. The rotations are periodic and a network can specialize to the relative positions seen during training. Score statistics and attention distributions also change when more keys compete.
+No. Each pair repeats after a $2\pi$ angle change, although integer positions need not have any exact common period. A network can specialize to the relative positions seen during training. Score statistics and attention distributions also change when more keys compete.
 
 ### How strong is a linear distance penalty?
 

@@ -35,7 +35,7 @@ $$
 Z_{ij}=\operatorname{sign}(U_{ij})\max(|U_{ij}|-\eta\lambda,0)\tag{2}
 $$
 
-For a positive solution subtract the threshold. For a negative solution add it. At zero the absolute-value subgradient is the interval from −1 to 1, covering trial magnitudes up to the threshold. This is a proximal update.
+For a scalar entry, strict convexity makes $0\in z-u+\eta\lambda\,\partial|z|$ necessary and sufficient. For a positive solution subtract the threshold. For a negative solution add it. At zero the absolute-value subgradient is the interval from −1 to 1, covering trial magnitudes up to the threshold. This is a proximal update.
 
 **Key assumptions.** The L1 threshold is a proximal step. The equivalence between L2 regularization and simple weight decay assumes plain SGD and the same parameter set.
 
@@ -63,7 +63,7 @@ $$
 w_{\ell_1}=\max(0,u-0.1)=0,\qquad w_{\ell_2}=u/(1+0.1)\approx0.0545.\tag{4}
 $$
 
-The squared penalty has a smooth derivative at zero. The proximal L1 map sends an entire interval of trial values to zero.
+The squared proximal objective $(w-u)^2/2+\eta\lambda w^2/2$ has derivative $(1+\eta\lambda)w-u$, so solving for its zero divides by $1+\eta\lambda$. This differs from the explicit decay multiplier $1-\eta\lambda$. The proximal L1 map sends an entire interval of trial values to zero.
 
 ## 5. Design choices and computational cost
 

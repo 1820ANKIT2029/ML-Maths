@@ -49,7 +49,7 @@ $$
 \nabla_Z L=(P-T)/n,\qquad z_y-z_j=\log\frac{1-\epsilon+\epsilon/K}{\epsilon/K}\tag{2}
 $$
 
-Here $Z$ contains logits and the second equality describes the optimum for a single example with correct index $y$ and any wrong index $j$ at positive smoothing. A finite gap can represent the full target.
+Here $Z$ contains logits and the second equality describes the optimum for a single example with correct index $y$ and any wrong index $j$ at positive smoothing. For $0<\epsilon\le1$ every target entry is positive. Cross entropy is minimized at $P=T$ since its excess over the target entropy is $D_{\rm KL}(T\Vert P)\ge0$ per row. Taking the ratio $P_y/P_j=e^{z_y-z_j}$ cancels the normalizer and gives the stated finite gap.
 
 **Key assumptions.** The finite-margin expression assumes a positive smoothing fraction and at least two classes. The uniform component includes the true class.
 

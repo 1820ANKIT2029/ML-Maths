@@ -92,7 +92,7 @@ The first entry is $(1)(1/2) + (3)(-1/2)=-1$. Rows become $(-1,1)$ and $(2,-2)$.
 <details>
 <summary>Worked argument</summary>
 
-For one feature the centering matrix is zero. The normalized value always equals the learned shift. A residual branch can still carry the original input around the normalization.
+For one feature the centering matrix is zero and $v=0$. A positive $\epsilon$ keeps the division defined. The normalized value always equals the learned shift. A residual branch can still carry the original input around the normalization.
 
 </details>
 

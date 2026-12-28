@@ -33,7 +33,7 @@ input
 | Symbol | Meaning and shape |
 |---|---|
 | $M,L$ | n by h means and log variances |
-| $E$ | independent normal noise |
+| $E$ | independent standard normal noise |
 | $Z$ | sampled latent rows |
 | $q,p$ | posterior approximation and model |
 | $x_i,z$ | observed example and latent sample |
@@ -49,7 +49,7 @@ $$
 \mathcal L_i=E_{q}[\log p(x_i\mid z)]-\frac{\beta}{2}\sum_j(M_{ij}^2+e^{L_{ij}}-1-L_{ij})\tag{2}
 $$
 
-At $\beta=1$ maximize the usual evidence lower bound. A beta-VAE changes the KL weight. A conditional VAE (CVAE) supplies side information to the encoder and decoder and may condition the prior too.
+For one observation $x$, substitute $p(z\mid x)=p(x\mid z)p(z)/p(x)$ in the posterior divergence. Rearranging gives $\log p(x)=E_q[\log p(x\mid z)]-D_{\rm KL}(q\Vert p(z))+D_{\rm KL}(q\Vert p(z\mid x))$ when the terms are finite. The last term is nonnegative, so the displayed objective at $\beta=1$ is a lower bound, tight when $q$ equals the posterior. A beta-VAE changes the KL weight. A conditional VAE (CVAE) supplies side information to the encoder and decoder and may condition the prior too.
 
 **Key assumptions.** The analytic KL expression assumes a diagonal Gaussian posterior and a standard normal prior. Codebook models need a separate discrete treatment.
 
@@ -102,7 +102,7 @@ The first entry is $(1)(1/2) + (0)(-1)=1/2$. Adding mean $(1,0)$ gives sample $(
 <details>
 <summary>Worked argument</summary>
 
-At fixed noise the random sample is a differentiable function. Its derivatives in mean and log variance are 1 and $(z-\mu)/2$ respectively. Taking the expectation of those pathwise derivatives is valid under suitable integrability.
+At fixed noise the random sample is a differentiable function. Its derivatives in mean and log variance are 1 and $(z-\mu)/2$ respectively. Taking the expectation of those pathwise derivatives is valid when the differentiated integrand is locally bounded in magnitude by an integrable function of the noise.
 
 </details>
 

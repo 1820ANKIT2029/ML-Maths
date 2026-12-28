@@ -50,7 +50,7 @@ $$
 L=E_{x_0,t,\epsilon}\|\epsilon-\epsilon_\theta(x_t,t)\|^2,\quad \hat x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\epsilon_\theta}{\sqrt{\bar\alpha_t}}\tag{2}
 $$
 
-The optimal squared-loss predictor is the conditional mean noise. Subtract the predicted noise and undo the signal attenuation to estimate the clean sample. At very low signal levels this inversion amplifies prediction errors.
+Write $m=E[\epsilon\mid x_t,t]$. For a prediction $a$ determined by $(x_t,t)$, the conditional mean of $\|\epsilon-a\|^2$ equals $E[\|\epsilon-m\|^2\mid x_t,t]+\|m-a\|^2$ because the cross term has mean zero. Thus $m$ minimizes the loss. Subtract the predicted noise and undo the signal attenuation to estimate the clean sample. At very low signal levels this inversion amplifies prediction errors.
 
 **Key assumptions.** The direct forward sample uses independent Gaussian increments with noise variances strictly between zero and one. Keep the training and sampling parameterizations consistent.
 
@@ -104,7 +104,7 @@ The first entry is $(2)(4/5) + (-1)(3/5)=1$. With cumulative signal fraction .64
 
 **Experiment.** Train a scalar linear noise predictor at each signal level for Gaussian data. Compare validation error against the exact conditional variance.
 
-**Sanity check.** For independent unit Gaussians the noisy input has unit variance. The optimal slope is the noise coefficient and the minimum noise MSE equals the signal fraction.
+**Sanity check.** For independent unit Gaussians the noisy input has unit variance. Write $b=\sqrt{1-\bar\alpha_t}$. The covariance of noise with $x_t$ is $b$, so the residual $\epsilon-bx_t$ is uncorrelated with $x_t$ and hence independent by joint Gaussianity. Its variance $1-b^2=\bar\alpha_t$ is the minimum MSE, attained by predicting $bx_t$.
 
 [Open the problem set](../notebooks/44_diffusion.ipynb)
 
@@ -115,7 +115,7 @@ The first entry is $(2)(4/5) + (-1)(3/5)=1$. With cumulative signal fraction .64
 <details>
 <summary>Worked argument</summary>
 
-The conditional Gaussian log-density derivative in $x_t$ is $-\epsilon/\sqrt{1-\bar\alpha_t}$. Differentiate the marginal density by integrating over clean samples. After division by the marginal density this becomes the posterior mean of that derivative, giving the marginal score.
+The conditional Gaussian log-density derivative in $x_t$ is $-\epsilon/\sqrt{1-\bar\alpha_t}$. Differentiate the marginal density by integrating over clean samples. For fixed $t$ with nonzero noise, differentiation under the integral is justified by the bounded Gaussian derivative. Dividing by $p_t(x_t)>0$ turns each weight $p(x_t\mid x_0)p(x_0)$ into $p(x_0\mid x_t)$. Thus $\nabla_{x_t}\log p_t(x_t)=-E[\epsilon\mid x_t,t]/\sqrt{1-\bar\alpha_t}$.
 
 </details>
 

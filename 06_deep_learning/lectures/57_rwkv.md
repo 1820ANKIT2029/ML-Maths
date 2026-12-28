@@ -20,7 +20,7 @@ Accumulate decayed values and their weights in separate vectors. Divide to form 
 |---|---|
 | $K,V$ | T by d key and value rows |
 | $a,b$ | running numerator and denominator |
-| $\lambda$ | per-channel retention |
+| $\lambda$ | per-channel retention in $[0,1]$ |
 | $r_t$ | receptance logits |
 | $k_t,v_t$ | key and value columns at time t |
 | $\sigma,\oslash$ | logistic sigmoid and elementwise division |

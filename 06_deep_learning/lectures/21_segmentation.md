@@ -33,10 +33,10 @@ $$
 Flatten pixels into rows. A fully convolutional network makes dense predictions. U-Net concatenates high-resolution features with upsampled ones. Class probabilities $P$ compete within each pixel.
 
 $$
-L=-\frac1N\sum_{i,c}Y_{ic}\log P_{ic},\qquad \nabla_Z L=(P-Y)/N\tag{2}
+L=-\frac1N\sum_{i,c}m_iY_{ic}\log P_{ic},\qquad \nabla_Z L=\operatorname{diag}(m)(P-Y)/N\tag{2}
 $$
 
-Here $N$ counts labeled pixels only. Mask ignored labels in both the sum and denominator. Semantic masks identify classes. Instance masks also separate adjacent objects of the same class.
+Use $m_i=1$ for a labeled row and zero otherwise, with $N=\sum_i m_i>0$. Use zero target rows for ignored pixels. For labeled rows $\sum_c Y_{ic}=1$, so the loss contribution is $(\log\sum_c e^{Z_{ic}}-\sum_c Y_{ic}Z_{ic})/N$. Differentiation gives $(P_{ic}-Y_{ic})/N$ there and zero on ignored rows. Skip the loss if every row is ignored. Semantic masks identify classes. Instance masks also separate adjacent objects of the same class.
 
 **Key assumptions.** Upsampled and skip features must refer to the same pixel grid. Crop or align them before fusion and exclude ignored labels from the metric.
 
@@ -82,7 +82,7 @@ The direct skip gradient bypasses the upsampler. If the encoder also feeds $H$, 
 
 **Limitation.** Spatial misalignment can silently shift masks.
 
-**Time and space.** For $N$ pixels, $d$ joined features and $k$ classes the final layer costs $O(Ndk)$ time and $O(Nk)$ score storage.
+**Time and space.** For $M$ total pixels including ignored ones, $d$ joined features and $k$ classes the dense classifier costs $O(Mdk)$ time and $O(Mk)$ score storage.
 
 ## 6. Experiment
 

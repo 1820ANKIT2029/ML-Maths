@@ -49,7 +49,7 @@ $$
 \log p(x)=\sum_i\log p(x_i\mid x_{<i})\ge E_q[\log p(x,z)-\log q(z\mid x)]\tag{2}
 $$
 
-The equality is the chain rule. For a latent model the inequality follows from Jensen applied to the marginal integral with valid posterior support. The gap is the divergence from $q$ to the exact posterior.
+The equality is the chain rule. For $p(x)>0$ assume $q(z\mid x)$ is supported where $p(z\mid x)>0$ and the log terms are integrable. Substituting $p(x,z)=p(x)p(z\mid x)$ turns the expectation into $\log p(x)-D_{\rm KL}(q(z\mid x)\Vert p(z\mid x))$. Nonnegative divergence proves the inequality. Equality requires the exact posterior.
 
 **Key assumptions.** A density obtained by change of variables requires a differentiable bijection with nonsingular Jacobian almost everywhere on the modeled support.
 
@@ -57,7 +57,7 @@ The equality is the chain rule. For a latent model the inequality follows from J
 
 A VAE optimizes the ELBO through an approximate posterior. VQ-VAE and VQ-VAE-2 assign discrete codes at one or more scales. A likelihood assigned to a code sequence alone does not specify a normalized image density without a decoder distribution.
 
-**RealNVP** uses affine coupling with a triangular Jacobian. **Glow** mixes channels by an invertible matrix $W$. At $L$ independent spatial sites its log volume term is $L\log|\det W|$. **MAF** makes each transformation depend on earlier coordinates, allowing parallel density evaluation but sequential sampling. **Neural spline flows (NSF)** replace simple scalar maps with monotone splines.
+**RealNVP** uses affine coupling with a triangular Jacobian. **Glow** mixes channels by an invertible matrix $W$. Applying $W$ separately at $L$ sites makes the Jacobian block diagonal with $L$ copies of $W$. The log volume term is $L\log|\det W|$ regardless of statistical dependence between sites. **MAF** makes each transformation depend on earlier coordinates, allowing parallel density evaluation but sequential sampling. **Neural spline flows (NSF)** replace simple scalar maps with monotone splines.
 
 **PixelCNN** implements the probability chain rule with masked convolutions. **PixelSNAIL** also uses attention to earlier sites. **WaveNet** uses dilated causal convolutions on audio samples. In each, testing whether later inputs can affect earlier predictions is a direct check of the claimed factorization.
 

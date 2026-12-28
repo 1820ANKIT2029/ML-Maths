@@ -42,13 +42,13 @@ $$
 \eta_t=\eta_{\min}+\tfrac12(\eta_{\max}-\eta_{\min})(1+\cos(\pi t/T))\tag{1}
 $$
 
-The cosine starts at the peak and ends at the floor. Step decay instead multiplies the rate at selected milestones. Linear warmup increases the rate initially before a decay schedule begins.
+The cosine starts at the peak at $t=0$ and reaches its floor at $t=T$. The $T$ updates indexed $0$ through $T-1$ omit that endpoint. Step decay instead multiplies the rate at selected milestones. Linear warmup increases the rate initially before a decay schedule begins.
 
 $$
 e_{t+1}=(I-\eta_t A)e_t,\qquad e_T^{(j)}=e_0^{(j)}\prod_{t=0}^{T-1}(1-\eta_t\lambda_j)\tag{2}
 $$
 
-Here $\lambda_j$ is an eigenvalue and $e^{(j)}$ its error coordinate. For deterministic descent every rate between zero and $2/\lambda_{\max}$ contracts all coordinates. With random gradients a smaller final rate also attenuates injected noise.
+Here $\lambda_j$ is an eigenvalue and $e^{(j)}$ its error coordinate. For positive definite $A$ and deterministic descent, $0<\eta_t<2/\lambda_{\max}$ gives $|1-\eta_t\lambda_j|<1$ in every direction. A zero eigenvalue would leave its coordinate unchanged. With random gradients a smaller final rate also attenuates injected noise.
 
 **Key assumptions.** The eigenmode product describes deterministic steps on a fixed quadratic. With stochastic gradients the noise contributes an additional term.
 
@@ -91,7 +91,7 @@ The first entry is $(4/5)(1) + (0)(1)=4/5$. With curvatures 1 and 4 a rate of .2
 <details>
 <summary>Worked argument</summary>
 
-For scalar curvature $a$ and independent mean-zero gradient noise variance $v$, stationary error variance $s$ satisfies $s=(1-\eta a)^2 s+\eta^2 v$. In the stable region it equals $\eta v/[a(2-\eta a)]$.
+For scalar curvature $a$ and independent mean-zero gradient noise variance $v$, the scalar error evolves by $e_{t+1}=(1-\eta a)e_t-\eta\xi_t$. The current noise $\xi_t$ is independent of $e_t$, so stationary error variance $s$ satisfies $s=(1-\eta a)^2 s+\eta^2 v$. In the stable region it equals $\eta v/[a(2-\eta a)]$.
 
 </details>
 

@@ -49,7 +49,7 @@ $$
 \hat m_i=\frac1k\sum_{j\in S_i}h_j,\qquad \operatorname{Cov}(\hat m_i)=\Sigma_i/k\tag{2}
 $$
 
-Here $k$ is the draw count and $\Sigma_i$ is covariance of a uniformly drawn neighbor. Independence removes cross terms. A nonlinear transformation of this estimate need not be unbiased.
+Here $k\ge1$ and $S_i$ lists draws with multiplicity from a nonempty neighborhood. The matrix $\Sigma_i$ is covariance of a uniformly drawn neighbor. Writing $X_a$ for draw $a$, the covariance is $k^{-2}\sum_{a,b}\operatorname{Cov}(X_a,X_b)$. Independence kills all off-diagonal terms, leaving $k\Sigma_i/k^2$. A nonlinear transformation of this estimate need not be unbiased.
 
 **Key assumptions.** The covariance expression uses uniform independent sampling with replacement. Without replacement the variance has a finite-population correction.
 

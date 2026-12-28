@@ -35,7 +35,7 @@ $$
 \tilde g=\arg\min_{\|u\|_2\le c}\|u-g\|_2^2,\qquad\|w^+-w\|_2\le\eta c\tag{2}
 $$
 
-Cauchy–Schwarz makes the optimal vector parallel to $g$. This last bound applies to plain SGD. Momentum and adaptive denominators can change the final parameter step. With mixed precision undo loss scaling before measuring the norm.
+Cauchy–Schwarz makes the optimal vector parallel to $g$. At length $r$ the squared distance is then $(r-\|g\|_2)^2$, minimized over $[0,c]$ at $r=\min(c,\|g\|_2)$. The SGD step has length $\eta r$. This last bound applies to plain SGD. Momentum and adaptive denominators can change the final parameter step. With mixed precision undo loss scaling before measuring the norm.
 
 **Key assumptions.** The bound on parameter displacement assumes plain SGD. Clip the combined gradient after any loss scaling has been undone.
 

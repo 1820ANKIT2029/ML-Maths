@@ -34,7 +34,7 @@ $$
 H'=\operatorname{softmax}_{\rm row}(S)V\tag{2}
 $$
 
-If node rows are permuted by $P$, transform $B$ to $PBP^\top$. Row softmax commutes with the joint relabeling, and the output becomes $PH'$. Distances between disconnected nodes require a separate convention.
+If node rows are permuted by $P$, transform $B$ to $PBP^\top$. Row softmax commutes with the joint relabeling because its denominator sums the same entries in a different order. Multiplying by the permuted values gives $P\operatorname{softmax}_{\rm row}(S)P^\top PV=PH'$. Distances between disconnected nodes require a separate convention.
 
 **Key assumptions.** A node relabeling must carry along distances, edge features and masks. Each receiver needs at least one allowed source.
 

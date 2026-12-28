@@ -49,7 +49,7 @@ $$
 \widetilde X=M\odot X+(1-M)\odot PX,\qquad\lambda=\frac{\sum_{ij}M_{ij}}{HW}\tag{2}
 $$
 
-Here $H,W$ are image dimensions. Use $AY$ for targets when the same mask area applies to every pair. Cross entropy is linear in its targets, so two weighted hard-label losses give the same derivative.
+Here $H,W$ are image dimensions. Use $AY$ for targets when the same mask area applies to every pair. At a fixed prediction $p$, expanding $-(\lambda y_a+(1-\lambda)y_b)^\top\log p$ gives $\lambda\,\mathrm{CE}(y_a,p)+(1-\lambda)\,\mathrm{CE}(y_b,p)$. Differentiating both sides gives identical gradients when both losses use that same mixed input.
 
 **Key assumptions.** The interpolation assumes labels admit a meaningful weighted target. For CutMix use visible area after boundary clipping.
 
