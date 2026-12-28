@@ -112,7 +112,7 @@ $$
 Z(a^*)=2\sqrt{\epsilon(1-\epsilon)}=\sqrt{1-4\delta^2}\approx1-2\delta^2.\tag{9}
 $$
 
-The last approximation uses a first-order expansion of the square root near one. At error .49 the loss decreases by about .02 percent. At .25 it decreases by about 13.4 percent. These figures describe one round of training under the current weights.
+For $0<\epsilon<1$ the curvature $Z''(a)=Z(a)>0$ proves that the stationary point is the unique minimum. At zero error $Z(a)=e^{-a}$ has no finite minimizer and the perfect learner can end training. The last approximation uses a first-order expansion of the square root near one. At error .49 the loss decreases by about .02 percent. At .25 it decreases by about 13.4 percent. These figures describe one round of training under the current weights.
 
 **Implementation problem.** Compute the optimal coefficient and normalization factor for each error. Check their relationship with the edge.
 

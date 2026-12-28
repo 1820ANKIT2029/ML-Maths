@@ -72,7 +72,7 @@ Throughout $1/2<w<1$ with $b=0$, the outer points have no loss and the inner two
 
 ## Identify which rows determine the separating plane
 
-For signed margins $m_i=y_i(x_i^\top w+b)$, define $a_i=1$ when $m_i<1$, $a_i=0$ when $m_i>1$, and choose $a_i\in[0,1]$ at a tie. The hinge derivative with respect to the margin is $-a_i$. Stationarity of the convex objective requires a choice of these slopes satisfying
+For signed margins $m_i=y_i(x_i^\top w+b)$, define $a_i=1$ when $m_i<1$, $a_i=0$ when $m_i>1$, and choose $a_i\in[0,1]$ at a tie. A hinge subgradient with respect to the margin is $-a_i$. Stationarity of the convex objective requires a choice of these slopes satisfying
 
 $$
 0=w-CX^\top Da,\qquad 0=-C\mathbf1^\top Da.\tag{5}
@@ -82,7 +82,7 @@ Writing $\alpha=Ca$ gives $w=X^\top D\alpha$ and $y^\top\alpha=0$. The second eq
 
 For the four-point example take $C=1$, $w=1$ and $b=0$. Then the margins are $(2,1,1,2)^\top$. The choice $\alpha=(0,1/2,1/2,0)^\top$ respects all constraints. The two inner contributions sum to $1$ and the signed multipliers sum to zero. We have proved optimality directly, without searching a grid of slopes.
 
-The normal vector depends only on inner products between a query and rows with nonzero multipliers. This observation is the starting point for the kernel SVM.
+The normal vector is fixed after training. Substituting it into the query score gives $f(x)=\sum_i\alpha_i y_i x_i^\top x+b$. Only rows with nonzero multipliers contribute to this sum. This observation is the starting point for the kernel SVM.
 
 ### Trace one matrix entry
 

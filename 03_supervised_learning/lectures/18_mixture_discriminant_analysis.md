@@ -51,7 +51,7 @@ In the expected complete log likelihood, maximize $\sum_j N_j^*\log a_j$ subject
 
 Setting $N_j^*/a_j=\lambda$ and summing gives $\lambda=n_c$, so $a_j=N_j^*/n_c$ where $N_j^*=\sum_i r_{ij}$.
 
-Setting $\sum_i r_{ij}\Sigma_j^{-1}(x_i-\mu_j)=0$ gives $\mu_j=\sum_i r_{ij}x_i/N_j^*$. Update covariance by the corresponding weighted residual outer product. Repeat these EM steps.
+Setting $\sum_i r_{ij}\Sigma_j^{-1}(x_i-\mu_j)=0$ gives $\mu_j=\sum_i r_{ij}x_i/N_j^*$. For $N_j^*>0$ set $B_j=\sum_i r_{ij}(x_i-\mu_j)(x_i-\mu_j)^\top$ using the updated mean. With precision $P_j=\Sigma_j^{-1}$ the remaining objective is $(N_j^*\log\det P_j-\operatorname{tr}(P_j B_j))/2$. Its gradient is $(N_j^*P_j^{-1}-B_j)/2$. Since log determinant is concave, $\Sigma_j=B_j/N_j^*$ maximizes this term when $B_j$ is positive definite. Singular scatter requires regularization or another treatment. Repeat these EM steps.
 
 The lab allows separate covariances, a flexible variant of shared-covariance MDA.
 

@@ -29,7 +29,7 @@ Tree depth determines which interactions a single correction can capture. The le
 
 ### Where does the word gradient enter?
 
-The derivative of $\ell(y,F)=\tfrac12(y-F)^2$ with respect to the current prediction is $F-y$. Moving in the opposite direction gives $y-F$. With binary log loss the derivative with respect to the raw log odds is $\sigma(F)-y$. Thus a classification tree in gradient boosting can be trained on real-valued corrections even when every label is zero or one.
+The derivative of $\ell(y,F)=\tfrac12(y-F)^2$ with respect to the current prediction is $F-y$. Moving in the opposite direction gives $y-F$. With binary log loss the derivative with respect to the raw log odds is $\sigma(F)-y$. Thus gradient boosting for classification can fit a regression tree to real-valued corrections even when every label is zero or one.
 
 For an ideal learner that fits the full squared-error residual at every step, $r_m=(1-\eta)r_{m-1}$. A shallow tree can fit only part of the residual, so the error generally falls more slowly. Bagging can train its members independently. Boosting needs the current prediction before it builds the next correction.
 
@@ -115,7 +115,7 @@ $$
 J(a)-J(0)=-a\,r^\top h+\tfrac12a^2 h^\top h,\qquad a^*=\frac{r^\top h}{h^\top h}.\tag{9}
 $$
 
-If $r^\top h>0$, every $0<a<2a^*$ lowers the loss. A larger step can undo the gain. At the optimum the new residual is orthogonal to the correction. The example gives $a^*=2$.
+Differentiate in $a$ to obtain $-r^\top h+a h^\top h$. The curvature $h^\top h>0$ gives a unique minimum with $(r-a^*h)^\top h=0$. Factoring the loss change as $(h^\top h)a(a-2a^*)/2$ shows that a positive step helps exactly when $0<a<2a^*$. If $r^\top h\le0$, no positive step helps. For $r=(3,1,-1)^\top$ and $h=(1,1,0)^\top$, the best step is $4/2=2$.
 
 **Implementation problem.** Use residuals 3, 1 and minus 1 and a correction of 1, 1 and 0. Compare no step, the best step, and a step twice as large.
 

@@ -49,7 +49,7 @@ Subtract the collapsed cost from the subtree cost. At a tie the reduction in tra
 
 Pre-pruning limits growth via depth or minimum leaf size. Post-pruning compares a fitted subtree $T_t$ to replacing it with a single leaf $t$. Let $R$ be total training impurity weighted by each leaf's fraction of all samples. At a tie $R(t)+\alpha=R(T_t)+\alpha |L(T_t)|$.
 
-Rearranging gives the critical penalty. Collapsing the lowest critical branch and recomputing gives a weakest-link path.
+Rearranging gives the critical penalty. Every pruning of the current tree collapses a collection of disjoint branches. At branch $t$ with $L_t>1$ leaves, the cost change is $(L_t-1)(\alpha_t-\alpha)$. These changes add, so no pruning improves cost below the smallest $\alpha_t$. At that threshold collapsing a minimizing branch ties the current tree. For larger penalties, retaining that entire branch costs more. A partial pruning inside the branch cannot improve on collapsing it either. At the threshold it costs at least as much by the same argument, and it has more leaves. We may therefore keep the branch collapsed and repeat on the smaller tree, recomputing the thresholds.
 
 Choose the penalty by validation. A fixed grid avoids constructing candidates from validation labels.
 

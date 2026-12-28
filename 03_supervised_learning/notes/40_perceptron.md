@@ -48,7 +48,7 @@ A shape of $1$ means a scalar. Vectors are columns. $A^\top$ means the transpose
 
 **How the equations follow**
 
-For the augmented column $a_i=A_{i:}^\top$, the signed score is $m_i=y_i a_i^\top\theta$. On a mistake the loss is $-m_i$ and its gradient is $-y_i a_i$. Subtracting the gradient moves the decision in the correct direction.
+For the augmented column $a_i=A_{i:}^\top$, the signed score is $m_i=y_i a_i^\top\theta$. For $m_i<0$ the loss is $-m_i$ and its gradient is $-y_i a_i$. At a tie, the two active linear pieces have gradients $0$ and $-y_i a_i$. Their convex combinations are subgradients. Choosing $-y_i a_i$ gives the stated update even at $m_i=0$.
 
 $$
 \Delta m_j=y_j a_j^\top(\eta y_i a_i)=\eta y_i y_j a_j^\top a_i.\tag{1}

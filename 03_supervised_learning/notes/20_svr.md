@@ -100,7 +100,7 @@ Fit a constant to responses 1 and 5 with an unpenalized intercept. Find all opti
 <details>
 <summary>Worked argument</summary>
 
-For a constant $b$ each loss is the distance from $b$ to an interval $I_i=[y_i-\epsilon,y_i+\epsilon]$. The minimum summed distance is
+For a constant $b$ each loss is the distance from $b$ to an interval $I_i=[y_i-\epsilon,y_i+\epsilon]$. For disjoint intervals, let $u_i$ be a closest point in $I_i$ to $b$. The triangle inequality gives $|b-u_1|+|b-u_2|\ge |u_1-u_2|\ge 4-2\epsilon$. Equality holds exactly on the closed gap between the two intervals. If they overlap, both losses vanish exactly on the intersection. Thus the minimum summed distance is
 
 $$
 \min_b\sum_{i=1}^2\operatorname{dist}(b,I_i)=\max(0,4-2\epsilon).\tag{6}

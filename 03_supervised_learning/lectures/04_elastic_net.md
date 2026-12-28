@@ -56,7 +56,7 @@ For column $x_j$ let $r$ exclude the contribution of all other columns from $y$.
 
 In the one-coordinate objective the quadratic coefficient becomes $(x_j^\top x_j/n+\lambda(1-\rho))/2$. The linear term is $-ct$ with $c=x_j^\top r/n$.
 
-Setting the derivative to zero on either side of the origin gives $t=\operatorname{sign}(c)(|c|-\lambda\rho)_+/(x_j^\top x_j/n+\lambda(1-\rho))$, where $(u)_+=\max(0,u)$. The kink sets small coefficients to zero.
+Setting the derivative to zero on either side of the origin gives $t=\operatorname{sign}(c)(|c|-\lambda\rho)_+/(x_j^\top x_j/n+\lambda(1-\rho))$, where $(u)_+=\max(0,u)$. With a positive absolute penalty the kink sets small coefficients to zero. If both $x_j^\top x_j$ and $\lambda(1-\rho)$ vanish, the formula is undefined. Choose zero since that column contributes nothing to the fit.
 
 For $\lambda>0$ and $0\le\rho<1$ strict convexity forces equal weights for identical columns by symmetry.
 
@@ -74,7 +74,7 @@ The weak coordinate falls below the threshold. The strong coordinate first loses
 
 ### A mixing fraction that cancels out
 
-With $x=(-1,1)$, $y=(-2,2)$, $\lambda=1$ and $\rho=0.5$, the correlation is 2 and mean square is 1. Subtract 0.5 and divide by $1+0.5$ to get 1. At $\rho=1$ the denominator returns to 1 and the threshold rises to 1, coincidentally giving the same answer.
+With $x=(-1,1)$, $y=(-2,2)$, $\lambda=1$ and $\rho=0.5$, the alignment $x^\top y/n$ is 2 and mean square is 1. Subtract 0.5 and divide by $1+0.5$ to get 1. At $\rho=1$ the denominator returns to 1 and the threshold rises to 1, coincidentally giving the same answer.
 
 ## Elastic net as lasso on extra rows
 
@@ -178,7 +178,7 @@ Cached residual updates use $O(nd)$ time per sweep and $O(n+d)$ extra space. Sca
 
 ## Check your understanding
 
-1. Repeat with correlation 3. Which endpoint now shrinks the slope more?
+1. Repeat with alignment $x^\top y/n=3$. Which endpoint now shrinks the slope more?
 2. Make the first two sensors exact copies. Compare their weights across mixing fractions. Use only training and validation rows for this experiment.
 
 <details>

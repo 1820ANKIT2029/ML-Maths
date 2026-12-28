@@ -26,7 +26,7 @@ partial signal c -> soft threshold (lambda = 2)
            4     ->  2
 ```
 
-![For a unit-size feature and penalty 0.5, lasso is flat at zero for alignments between −0.5 and 0.5. Ridge crosses zero at just one point.](../diagrams/03_lasso_regression.svg)
+![For a feature with mean square one and penalty 0.5, lasso is flat at zero for alignments between −0.5 and 0.5. Ridge crosses zero at just one point.](../diagrams/03_lasso_regression.svg)
 
 *Inside the shaded interval, moving the coefficient away from zero costs at least as much as it saves in fitting error.*
 
@@ -70,7 +70,7 @@ $$
 w_j\leftarrow\frac{S_\lambda(X_{:j}^\top r_j/n)}{X_{:j}^\top X_{:j}/n}\tag{3}
 $$
 
-**Optimization / Update Rule:** Apply the coordinate update above to each nonconstant column. Here $\lambda$ is the penalty strength (alpha in the notebook). A signal within $[-\lambda,\lambda]$ gets zero weight.
+**Optimization / Update Rule:** Apply the coordinate update above to each column with positive mean square. Here $\lambda$ is the penalty strength (alpha in the notebook). A signal within $[-\lambda,\lambda]$ gets zero weight.
 
 **Worked example**
 
@@ -96,18 +96,21 @@ Divide the highlighted result by n = 2. Its magnitude is below 0.5, so the secon
 
 **Can two lasso solutions disagree about which feature matters?**
 
-Duplicate a unit-length feature twice and use response three times that feature. With penalty one, determine every optimal pair of coefficients.
+For $X=[x,x]$ with $x^\top x/n=1$, $y=3x$, zero intercept and $\lambda=1$, which pairs of coefficients minimize the objective?
 
 <details>
 <summary>Worked argument</summary>
 
-Let $x^\top x=1$, $X=[x,x]$ and $s=w_1+w_2$. A prediction depends only on $s$. The triangle inequality implies
+Write $s=w_1+w_2$. Then $Xw=sx$ and the squared error is $(3-s)^2x^\top x$. The triangle inequality gives
 
 $$
-J(w)=\tfrac12(3-s)^2+|w_1|+|w_2|\ge\tfrac12(3-s)^2+|s|.\tag{6}
+J(w)=\frac{x^\top x}{2n}(3-s)^2+|w_1|+|w_2|
+\ge \tfrac12(3-s)^2+|s|.\tag{6}
 $$
 
-The right side is minimized at $s=2$ by soft thresholding. Every nonnegative split of 2 achieves equality, including $(2,0)$ and $(1,1)$. The predictions coincide while the selected feature sets differ. Opposite signs raise the penalty without improving the fit.
+The bound is attainable for every $s$ by choosing $(s,0)$. On the positive half-line its derivative is $s-2$, so the convex bound is minimized at $s=2$. Equality then requires both coefficients to be nonnegative. All solutions are $(t,2-t)$ for $0\le t\le2$. They predict $2x$ even when they select different features.
+
+**Scale check.** Unit mean square gives $x^\top x=n$. If we change the assumption to unit length, $x^\top x=1$, the quadratic term becomes $(3-s)^2/(2n)$ and the best sum becomes $\max(3-n,0)$.
 
 </details>
 
@@ -138,7 +141,7 @@ The right side is minimized at $s=2$ by soft thresholding. Every nonnegative spl
 
 **Sanity Check:** Plot validation error and the number of nonzero slopes along an alpha grid. Compare the selected columns across folds.
 
-**Before the experiment.** Hold the column size at one. Which residual alignments survive a penalty of 0.5?
+**Before the experiment.** Take $X_{:j}^\top X_{:j}/n=1$. Which values of the partial alignment $c=X_{:j}^\top r_j/n$ survive a penalty of 0.5?
 
 **Practice:** [Open the Colab notebook](../notebooks/03_lasso_regression.ipynb). Compute the highlighted entry by hand, verify it in **Matrix check**, then try the **Quick fit** or the full validation experiment.
 
@@ -150,7 +153,7 @@ The right side is minimized at $s=2$ by soft thresholding. Every nonnegative spl
 #### Problems
 
 1. Why can we not generally solve lasso by adding a constant to the diagonal?
-2. Duplicate a unit-length feature twice and use response three times that feature. With penalty one, determine every optimal pair of coefficients.
+2. For $X=[x,x]$ with $x^\top x/n=1$, $y=3x$, zero intercept and $\lambda=1$, which pairs of coefficients minimize the objective?
 3. Construct three minimizers with different supports. Check fitted values and objectives, then try one pair with opposite signs.
 
 <details>

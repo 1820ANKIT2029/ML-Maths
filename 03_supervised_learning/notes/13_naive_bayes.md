@@ -49,7 +49,7 @@ A shape of $1$ means a scalar. Vectors are columns. $A^\top$ means the transpose
 
 **How the equations follow**
 
-Bayes' rule gives $P(c\mid x)\propto\pi_c p(x\mid c)$. The omitted denominator is common to all classes. Taking logarithms turns the product into a sum. For a message with counts $x_j$, each occurrence contributes another $\log\Theta_{cj}$.
+Bayes' rule gives $P(c\mid x)\propto\pi_c p(x\mid c)$. The omitted denominator is common to all classes. Taking logarithms turns the product into a sum. Treat length as fixed or independent of class. For a message with counts $x_j$, each occurrence contributes another $\log\Theta_{cj}$.
 
 $$
 S_{ic}=\log\pi_c+\sum_j X_{ij}\log\Theta_{cj},\qquad P_{ic}=\frac{e^{S_{ic}}}{\sum_{a=1}^K e^{S_{ia}}}.\tag{1}

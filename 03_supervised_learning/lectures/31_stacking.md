@@ -55,7 +55,7 @@ Assign each training row to an inner fold $k(i)$.
 
 For every base model fit its full pipeline on the other folds and predict the omitted rows. This fills one column of $Z$ with out-of-fold predictions. Fit the meta-model $g$ on $(Z,y)$.
 
-For a linear least squares combiner the gradient is $Z^\top(Zw-y)$, giving normal equations $Z^\top Zw=Z^\top y$.
+For a linear least squares combiner with loss $\|Zw-y\|^2/2$ and no intercept, the gradient is $Z^\top(Zw-y)$, giving normal equations $Z^\top Zw=Z^\top y$.
 
 For classification use logistic loss on the probabilities. Refit each base on all available training rows before inference.
 
@@ -91,7 +91,7 @@ $$
 
 The identity holds because every row is held out exactly once. It checks coverage but cannot detect a scaler or supervised encoder trained outside the inner split. The models that generated $P_k$ must each learn their preprocessing on their own training rows.
 
-For a logistic combiner, augment $Z$ with an intercept column. At the zero initialization the probabilities are $1/2$. In the example, the sum of the errors is zero. The two base columns have equal gradients because their difference is a constant vector, orthogonal to those errors.
+For mean binary log loss, the derivative with respect to row $i$'s logit is $(p_i-y_i)/n$. Multiplying by each input and summing gives $Z^\top(p-y)/n$ for the slopes and $\mathbf1^\top(p-y)/n$ for the intercept. For a logistic combiner, augment $Z$ with an intercept column. At the zero initialization the probabilities are $1/2$. In the example, the sum of the errors is zero. The two base columns have equal gradients because their difference is a constant vector, orthogonal to those errors.
 
 **Identifiability.** Here $Z_{:2}=Z_{:1}+0.2\mathbf1$. The augmented matrix is rank deficient. Changing $(b,a_1,a_2)$ by $t(-0.2,-1,1)$ leaves the logits unchanged. A penalty on the slopes can stabilize the weights, and held-out comparisons reveal whether the extra base model is useful.
 

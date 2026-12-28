@@ -47,7 +47,7 @@ Writing $w=\sum_i\alpha_i y_i\phi(x_i)$ eliminates the feature vector from the p
 
 For a soft margin in feature space, attach multipliers $\alpha_i\ge0$ to $1-\xi_i-y_if_i\le0$ and $\nu_i\ge0$ to $-\xi_i\le0$. Stationarity in $w,b,\xi_i$ gives $w=\sum_i\alpha_i y_i\phi_i$, $\sum_i\alpha_i y_i=0$ and $C-\alpha_i-\nu_i=0$.
 
-Substitute into the Lagrangian to obtain $\sum_i\alpha_i-\frac12\sum_{ij}\alpha_i\alpha_j y_i y_j k_{ij}$ maximized with $0\le\alpha_i\le C$ and label balance.
+The slack and intercept terms vanish by stationarity. The weight terms reduce to $\|w\|^2/2-w^\top\sum_i\alpha_i y_i\phi_i=-\|w\|^2/2$. As $w=b=0$ and every slack equal to 2 satisfy the inequalities strictly, strong duality applies to this convex program. We obtain $\sum_i\alpha_i-\frac12\sum_{ij}\alpha_i\alpha_j y_i y_j k_{ij}$ maximized with $0\le\alpha_i\le C$ and label balance.
 
 A positive semidefinite Gram matrix keeps this concave. Polynomial $(\gamma x^\top z+c)^p$ with nonnegative parameters and positive integer degree includes interactions. Sigmoid $\tanh(\gamma x^\top z+c)$ can be indefinite.
 
@@ -92,7 +92,9 @@ $$
 
 With $C=1$ the upper bound is active. Symmetry permits $b=0$. Both training margins are $15/16$, so both points incur positive hinge loss despite correct predictions. If $C>16/15$, the multipliers are interior and both margins equal one.
 
-**Kernel check.** For a valid feature map, $v^\top K v=\|\sum_i v_i\phi(x_i)\|^2\ge0$. This proves concavity after applying the label signs. A negative eigenvalue on a training Gram matrix rules out this inner-product representation for those inputs.
+**Kernel check.** For a valid feature map, $v^\top K v=\|\sum_i v_i\phi(x_i)\|^2\ge0$. This proves concavity after applying the label signs. To check the RBF directly for $\gamma\ge0$, factor out $e^{-\gamma\|x\|^2}e^{-\gamma\|z\|^2}$. The remaining exponential expands as $\sum_{p\ge0}(2\gamma)^p(x^\top z)^p/p!$. Each power is an inner product of degree-$p$ tensor powers, so every finite partial sum has a positive semidefinite Gram matrix. The quadratic forms remain nonnegative in the limit and after rescaling each feature vector by its factored exponential. The polynomial case follows from the same power argument with binomial coefficients.
+
+A negative eigenvalue on a training Gram matrix rules out this inner-product representation for those inputs.
 
 ### Trace one matrix entry
 

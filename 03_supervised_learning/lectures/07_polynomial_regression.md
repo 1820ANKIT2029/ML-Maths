@@ -96,7 +96,7 @@ $$
 [1,t,t^2,t^3](w+\alpha u)-[1,t,t^2,t^3]w=\alpha(t^3-t).\tag{8}
 $$
 
-At $t=2$ this equals $6\alpha$, which is the separation between the example curves when $\alpha$ changes by one. More generally, a query feature row gives the same prediction under every least-squares solution exactly when it is orthogonal to the null space of the design. Equivalently it belongs to the row space.
+At $t=2$ this equals $6\alpha$, which is the separation between the example curves when $\alpha$ changes by one. Any two solutions $w,w'$ satisfy $\Phi^\top\Phi(w-w')=0$ by the normal equations. Multiplying by $(w-w')^\top$ gives $\|\Phi(w-w')\|^2=0$. Conversely, adding any null vector preserves all training predictions. A query feature row gives the same prediction under every least-squares solution exactly when it is orthogonal to the null space of the design. Equivalently it belongs to the row space.
 
 **Numerical consequence.** Even with full rank, columns of high powers can become almost linearly dependent. The smallest singular values then describe directions that change training predictions very little. Standardizing the raw feature and controlling the degree reduce the effect of such directions.
 
@@ -176,7 +176,7 @@ $$
 
 ## Cost and failure modes
 
-With interactions there are $m=\binom{d+p}{p}$ columns including the constant. Dense QR uses $O(nm^2)$ time for $n\ge m$ and $O(nm)$ storage. Scale inputs and use ridge or orthogonal polynomials if powers nearly coincide. Watch unstable predictions at the edges.
+With interactions there are $m=\binom{d+p}{p}$ columns including the constant. For each monomial, add a slack exponent to its $d$ nonnegative exponents to make the total exactly $p$. Placing $d$ separators among $p+d$ slots counts these exponent tuples. Dense QR uses $O(nm^2)$ time for $n\ge m$ and $O(nm)$ storage. Scale inputs and use ridge or orthogonal polynomials if powers nearly coincide. Watch unstable predictions at the edges.
 
 ## Check your understanding
 

@@ -2,6 +2,8 @@
 
 **43 study notes · 43 full lectures · 43 Colab problem sets**
 
+[Independent problem · A sparse solver from residuals](../exercises/README.md#03-a-sparse-solver-from-residuals) · [Create a blank notebook](../tools/PRACTICE.md)
+
 **[Open the revision guide](REVISION.md)** for [matrix notation](REVISION.md#matrix-notation), [all 43 topics](REVISION.md#topic-index) and [practice questions](REVISION.md#practice-questions). The [syllabus checklist](#syllabus-checklist) links to each seven-section study note, full lecture, derivation, worked example and notebook.
 
 Start with [linear regression](notes/01_linear_regression.md), its [full lecture](lectures/01_linear_regression.md) and its [notebook](notebooks/01_linear_regression.ipynb). You will fit a delivery-time model by hand, check the arithmetic in NumPy and decide whether the model needs a fixed delay. The other lessons follow the same pattern.
@@ -43,7 +45,7 @@ Why does the second result have to be zero? Increasing the slope by a small amou
 | Project a vector onto a simpler set of predictions | [Fitting a line](lectures/01_linear_regression.md#worked-matrix-example) | [Computing tree leaf averages](lectures/25_regression_trees.md#matrix-form) and [fitting a boosting correction](lectures/33_gradient_boosting.md#matrix-form) |
 | Replace a feature-space solve by a similarity matrix | [Kernel ridge regression](lectures/22_kernel_ridge.md#matrix-form) | [Radial networks](lectures/42_rbf_network.md#matrix-form) and [random hidden features](lectures/43_elm.md#matrix-form) |
 
-For a parallel treatment of the classical methods, see Part I of Stanford's [CS229 lecture notes](https://cs229.stanford.edu/notes2022fall/main_notes.pdf). The worked examples and figures here use the notation and datasets in this module.
+For a parallel treatment of the classical methods, see the [CS229 notes in the revision guide](REVISION.md#further-reading). The worked examples and figures here use the notation and datasets in this module.
 
 ## One delivery, three different targets
 
@@ -69,7 +71,7 @@ The same trip can train all three models. A predicted mean of 22 minutes alone c
 
 ## Working in Google Colab
 
-1. Pick a notebook below. In [Google Colab](https://colab.research.google.com/), use **File → Upload notebook** and select its `.ipynb` file. A CPU runtime is sufficient. Each notebook generates its own data and has no dependency on other lessons.
+1. Pick a notebook below. Open it [locally in JupyterLab](../README.md#run-the-material) or use **File → Upload notebook** in Google Colab. A CPU runtime is sufficient. Each notebook generates its own data and has no dependency on other lessons.
 2. For a short session, run **Quick fit** at the end. For topics 34, 35, 36 and 39, run the installation cell first. The independent example uses its own data and does not set up the longer experiment.
 3. For the full lesson, start at the top. Derive the result in (a) and verify the small case and matrix product in (b). Try writing your own implementation in (c) before consulting the reference calculation. In (d), compare the validation scores with the baseline. Finish choosing settings before evaluating on the held-out test data in (e).
 4. Write three sentences about your result. What did the model learn? Which comparison supports your conclusion? Where would you expect it to fail?

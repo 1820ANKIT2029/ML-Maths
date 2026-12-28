@@ -55,7 +55,7 @@ Multiplying out $Wz=W\eta+y-p$ shows why the second equation works. It avoids di
 
 Let $W$ be the diagonal matrix of weights $v_i$. 
 
-For summed negative log likelihood the gradient is $g=X^\top(p-y)$ and Hessian $H=X^\top WX$. Minimize the local quadratic $g^\top\Delta+\Delta^\top H\Delta/2$ by solving $H\Delta=-g$. Add $Hw$ to both sides to get $Hw_{\rm new}=X^\top(WXw+y-p)$. Factoring out $W$ gives the working response $z$ in the weighted system. The weighted least squares interpretation holds when $0<p_i<1$. A penalty adds curvature and a corresponding gradient term.
+For summed negative log likelihood the gradient is $g=X^\top(p-y)$ and Hessian $H=X^\top WX$. Minimize the local quadratic $g^\top\Delta+\Delta^\top H\Delta/2$ by solving $H\Delta=-g$. Add $Hw$ to both sides to get $Hw_{\rm new}=X^\top(WXw+y-p)$. Factoring out $W$ gives the working response $z$ in the weighted system. The weighted least squares interpretation holds when $0<p_i<1$. A quadratic penalty adds curvature and a corresponding gradient term.
 
 ## Worked matrix example
 
@@ -78,7 +78,7 @@ For a single intercept and labels $(1,1,0)$ start at zero. Each probability is $
 
 ## Derive IRLS for a general mean function
 
-Let $\eta_i=x_i^\top w$, $\mu_i=g^{-1}(\eta_i)$, $s_i=d\mu_i/d\eta_i$ and $V_i=\operatorname{Var}(Y_i\mid x_i)>0$. Use a smooth link with $s_i\ne0$. In a regular exponential family the derivative of the negative log likelihood with respect to the mean is $(\mu_i-y_i)/V_i$. Multiplication by $s_i$ gives the derivative with respect to $\eta_i$.
+Let $\eta_i=x_i^\top w$, $\mu_i=g^{-1}(\eta_i)$, $s_i=d\mu_i/d\eta_i$ and $V_i=\operatorname{Var}(Y_i\mid x_i)>0$. Use a smooth link with $s_i\ne0$. Use the regular one-parameter exponential family of lesson 09 with fixed dispersion $a>0$. In natural parameter $\theta_i$ the negative log likelihood has derivative $(\mu_i-y_i)/a$, while $d\mu_i/d\theta_i=V_i/a$. Dividing these derivatives gives $(\mu_i-y_i)/V_i$ as the derivative with respect to the mean. Multiplication by $s_i$ gives the derivative with respect to $\eta_i$.
 
 Taking another derivative gives $s_i^2/V_i$ plus a term proportional to $\mu_i-y_i$. The latter has zero conditional expectation. Fisher scoring uses this expected curvature. Put
 

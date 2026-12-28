@@ -27,7 +27,7 @@ The square root preserves order, so squared distances suffice for choosing neigh
 
 ### How local is local?
 
-With $k=1$ a single mislabeled row can determine a whole region. With $k=n$ every query receives the same prediction. Intermediate values trade sensitivity to noise against the ability to follow a curved boundary. Distance weighting offers another choice.
+With $k=1$ a single mislabeled row can determine a whole region. With $k=n$, uniform weights and a fixed tie rule, every query receives the same prediction. Intermediate values trade sensitivity to noise against the ability to follow a curved boundary. Distance weighting offers another choice.
 
 $$
 \hat y(x)=\frac{\sum_{i\in N_k(x)} w_i y_i}{\sum_{i\in N_k(x)} w_i},\qquad w_i=1/d(x,x_i).\tag{2}

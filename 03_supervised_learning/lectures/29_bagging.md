@@ -117,7 +117,7 @@ $$
 E_*\left[\frac1n\sum_i C_i y_i\right]=\frac1n\sum_i y_i.\tag{8}
 $$
 
-The star denotes expectation over resampling alone. A unique maximum can be absent with probability $(1-1/n)^n$. The resampled maximum cannot exceed the original and is sometimes strictly smaller, so its average falls below the original maximum.
+The star denotes expectation over resampling alone. For $n>1$ a unique maximum can be absent with probability $(1-1/n)^n$. The resampled maximum cannot exceed the original and is sometimes strictly smaller, so its average falls below the original maximum.
 
 **Implementation problem.** Enumerate all size-three ordered resamples of 1, 2 and 9. Compare the average bootstrap mean and maximum with the original statistics.
 

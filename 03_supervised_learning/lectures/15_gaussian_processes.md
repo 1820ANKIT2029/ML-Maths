@@ -53,7 +53,7 @@ Solve $Cu=y$ and $CB=K_*$. The posterior mean becomes $K_*^\top u$ and the reduc
 
 ### Derive the posterior by removing the predictable part
 
-A zero-mean Gaussian process places a joint Gaussian on function values with covariance $K_{ij}=k(x_i,x_j)$. Add independent observation noise of variance $\sigma^2$.
+A zero-mean Gaussian process places a joint Gaussian on function values with covariance $K_{ij}=k(x_i,x_j)$. Add independent zero-mean Gaussian observation noise of variance $\sigma^2$. Assume $C=K+\sigma^2I$ is invertible, guaranteed when $\sigma^2>0$ because $K$ is positive semidefinite.
 
 For a single latent test value define $r=f_*-a^\top y$, where $a$ is a new $n$-vector of prediction weights. Its cross-covariance $\operatorname{Cov}(y,r)$ is $k_*-Ca$.
 
@@ -115,7 +115,7 @@ The zero shows that the residual is uncorrelated with y. Multiplication on the r
 
 **What is gained by measuring the same location again?**
 
-A latent function value has prior variance one. Each measurement has independent noise variance two. Derive the remaining variance after m repeated measurements at that location.
+A latent function value has prior variance one. Each measurement adds independent zero-mean Gaussian noise with variance two. Derive the remaining variance after m repeated measurements at that location.
 
 With $m$ measurements the covariance matrix is $K=\mathbf1\mathbf1^\top+2I_m$. The cross covariance of the latent value with the measurements is $\mathbf1$. Since $K\mathbf1=(m+2)\mathbf1$, conditioning gives
 

@@ -100,7 +100,7 @@ An observed left group has responses 0 and 2, a right group has 8 and 10, and on
 <details>
 <summary>Worked argument</summary>
 
-Adding a value $y$ to a group of size $m$ and mean $u$ moves its mean by $(y-u)/(m+1)$. Expanding the old and new residuals around $u$ gives
+Adding a value $y$ to a group of size $m$ and mean $u$ moves its mean by $(y-u)/(m+1)$. Write $d=(y-u)/(m+1)$. The old residuals sum to zero, so shifting their fitted mean adds $md^2$ to squared error. The new row adds $(y-u-d)^2=m^2d^2$. Summing gives
 
 $$
 \Delta\operatorname{SSE}=\frac{m}{m+1}(y-u)^2.\tag{6}

@@ -53,7 +53,7 @@ For counts, the $(i,c)$ entry of the product is $\sum_j X_{ij}\log\Theta_{cj}$. 
 
 ### Write the likelihood for each kind of feature
 
-Bayes gives posterior proportional to prior times likelihood. Conditional independence factors the likelihood for Gaussian or Bernoulli features. Gaussian terms are $-\tfrac12[\log(2\pi v_{cj})+(x_j-\mu_{cj})^2/v_{cj}]$. Bernoulli terms are $b_j\log p_{cj}+(1-b_j)\log(1-p_{cj})$ for presence flags. Multinomial counts instead assume independent token draws conditional on class and length. Their likelihood is $N!\prod_j p_{cj}^{x_j}/x_j!$ with the factorial factor common across classes, leaving $\sum_j x_j\log p_{cj}$. Smoothing adds pseudo-counts before normalization.
+Bayes gives posterior proportional to prior times likelihood. Conditional independence factors the likelihood for Gaussian or Bernoulli features. Gaussian terms are $-\tfrac12[\log(2\pi v_{cj})+(x_j-\mu_{cj})^2/v_{cj}]$. Bernoulli terms are $b_j\log p_{cj}+(1-b_j)\log(1-p_{cj})$ for presence flags. Multinomial counts instead assume independent token draws conditional on class and length. For fixed length $N=\sum_j x_j$, there are $N!/\prod_j x_j!$ token orders with these counts. Their combined likelihood is $\frac{N!}{\prod_j x_j!}\prod_j p_{cj}^{x_j}$ with the factorial factor common across classes, leaving $\sum_j x_j\log p_{cj}$. This score treats length as fixed or uninformative about class. A joint model with class-dependent lengths also adds $\log P(N\mid c)$. Smoothing adds pseudo-counts before normalization.
 
 $$
 s_c=\log\pi_c+\sum_j\log p(x_j|c),\qquad P(c|x)=e^{s_c}/\sum_k e^{s_k}\tag{5}
@@ -79,7 +79,7 @@ With equal priors, token probabilities $(.8,.2)$ versus $(.2,.8)$ and counts $(2
 
 Let $Y$ be the $n\times K$ one-hot label matrix, and let $N=Y^\top\mathbf1_n$ count documents per class. For training counts $X$, the matrix $T=Y^\top X$ has shape $K\times d$. Its entry $T_{cj}$ counts occurrences of token $j$ in class $c$.
 
-Within a class, maximize $\sum_j T_{cj}\log\theta_{cj}$ subject to $\sum_j\theta_{cj}=1$. Differentiating after adding $\nu(1-\sum_j\theta_{cj})$ gives $T_{cj}/\theta_{cj}=\nu$. Summing $T_{cj}=\nu\theta_{cj}$ over the vocabulary gives $\nu=\sum_j T_{cj}$. For additive smoothing, replace each count by $T_{cj}+a$, with $a>0$. The resulting estimators are
+For positive counts within a class, maximize $\sum_j T_{cj}\log\theta_{cj}$ subject to $\sum_j\theta_{cj}=1$. Differentiating after adding $\nu(1-\sum_j\theta_{cj})$ gives $T_{cj}/\theta_{cj}=\nu$. Summing $T_{cj}=\nu\theta_{cj}$ over the vocabulary gives $\nu=\sum_j T_{cj}$. Concavity of the log makes this a maximum. With some zero counts and positive total, assigning mass to unseen tokens only reduces the mass available to observed ones, so maximize on the observed support. With no observations the likelihood is constant. For additive smoothing, replace each count by $T_{cj}+a$, with $a>0$. The resulting estimators are
 
 $$
 \Theta^{\rm count}_{cj}=\frac{T_{cj}+a}{(T\mathbf1_d)_c+da},

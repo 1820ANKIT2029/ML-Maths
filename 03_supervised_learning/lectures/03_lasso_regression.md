@@ -9,7 +9,7 @@ Choose a sparse linear predictor. The absolute-value penalty makes a whole inter
 
 **What can make an irrelevant coefficient exactly zero?**
 
-![For a unit-size feature and penalty 0.5, lasso is flat at zero for alignments between −0.5 and 0.5. Ridge crosses zero at just one point.](../diagrams/03_lasso_regression.svg)
+![For a feature with mean square one and penalty 0.5, lasso is flat at zero for alignments between −0.5 and 0.5. Ridge crosses zero at just one point.](../diagrams/03_lasso_regression.svg)
 
 *Inside the shaded interval, moving the coefficient away from zero costs at least as much as it saves in fitting error.*
 
@@ -111,15 +111,24 @@ Divide the highlighted result by n = 2. Its magnitude is below 0.5, so the secon
 
 **Can two lasso solutions disagree about which feature matters?**
 
-Duplicate a unit-length feature twice and use response three times that feature. With penalty one, determine every optimal pair of coefficients.
+For $X=[x,x]$ with $x^\top x/n=1$, $y=3x$, zero intercept and $\lambda=1$, which pairs of coefficients minimize the objective?
 
-Let $x^\top x=1$, $X=[x,x]$ and $s=w_1+w_2$. A prediction depends only on $s$. The triangle inequality implies
+For a given coefficient sum $s=w_1+w_2$, the prediction is $sx$. The least possible penalty is $|s|$ by the triangle inequality, attained by $(s,0)$. Write $a=x^\top x/n>0$ to retain the feature scale through the calculation.
 
 $$
-J(w)=\tfrac12(3-s)^2+|w_1|+|w_2|\ge\tfrac12(3-s)^2+|s|.\tag{8}
+\min_{w_1+w_2=s}J(w)
+=\frac{\|(3-s)x\|^2}{2n}+|s|
+=\frac{a}{2}(3-s)^2+|s|.\tag{8}
 $$
 
-The right side is minimized at $s=2$ by soft thresholding. Every nonnegative split of 2 achieves equality, including $(2,0)$ and $(1,1)$. The predictions coincide while the selected feature sets differ. Opposite signs raise the penalty without improving the fit.
+For $s<0$ the derivative $a(s-3)-1$ is negative. At zero the right derivative is $1-3a$. If this is nonnegative, zero is optimal. Otherwise solve $a(s-3)+1=0$ on the positive half-line. Thus $\hat s=\max(3-1/a,0)$. All optimal pairs attain equality in the triangle inequality, giving $(t,\hat s-t)$ for $0\le t\le\hat s$.
+
+| Scaling | $a$ | Optimal sum | What happens when there are two rows? |
+|---|---|---|---|
+| Unit mean square, $x^\top x/n=1$ | $1$ | $2$ | $(2,0)$, $(1,1)$ and $(0,2)$ all predict $2x$. |
+| Unit length, $x^\top x=1$ | $1/n$ | $\max(3-n,0)$ | The optimum is $1$. The objective is $2$ at $(1,0)$ and $2.25$ at $(2,0)$. |
+
+The two normalizations change the size of the residual term relative to the fixed penalty. Repeating every data row leaves the mean-square objective unchanged unless you also rescale the feature.
 
 **Implementation problem.** Construct three minimizers with different supports. Check fitted values and objectives, then try one pair with opposite signs.
 
@@ -129,7 +138,7 @@ The right side is minimized at $s=2$ by soft thresholding. Every nonnegative spl
 
 ## Quick revision
 
-**What to remember.** The L1 penalty sets a coefficient to zero when the absolute residual alignment $|x_j^\top r/n|$ is at most the penalty.
+**What to remember.** A coordinate update returns zero when the **partial** alignment satisfies $|x_j^\top r_j/n|\le\lambda$. At a solution the **full** residual $r=y-Xw$ gives $|x_j^\top r/n|=\lambda$ for every active coefficient. An inactive coefficient can also meet that equality.
 
 **Recall.** Why can we not generally solve lasso by adding a constant to the diagonal?
 
@@ -144,7 +153,7 @@ The L1 penalty has a corner at zero. Its slope depends on the sign of each coeff
 
 ## Notebook experiment
 
-Hold the column size at one. Which residual alignments survive a penalty of 0.5?
+Take $x_j^\top x_j/n=1$. Which values of the partial alignment $c=x_j^\top r_j/n$ survive a penalty of 0.5?
 
 <details>
 <summary>How to interpret the experiment</summary>

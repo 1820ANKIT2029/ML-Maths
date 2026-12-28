@@ -104,7 +104,7 @@ $$
 J(a)-J(0)=-a\,r^\top h+\tfrac12a^2 h^\top h,\qquad a^*=\frac{r^\top h}{h^\top h}.\tag{6}
 $$
 
-If $r^\top h>0$, every $0<a<2a^*$ lowers the loss. A larger step can undo the gain. At the optimum the new residual is orthogonal to the correction. The example gives $a^*=2$.
+Differentiate in $a$ to obtain $-r^\top h+a h^\top h$. The curvature $h^\top h>0$ gives a unique minimum with $(r-a^*h)^\top h=0$. Factoring the loss change as $(h^\top h)a(a-2a^*)/2$ shows that a positive step helps exactly when $0<a<2a^*$. If $r^\top h\le0$, no positive step helps. For $r=(3,1,-1)^\top$ and $h=(1,1,0)^\top$, the best step is $4/2=2$.
 
 </details>
 

@@ -118,7 +118,7 @@ $$
 \end{aligned}\tag{9}
 $$
 
-At the normal-equation solution $A^\top r=0$, so any change costs $\|Au\|^2/2\ge0$. This proves global optimality. If $A$ has a null direction, changing the coefficients along it leaves every fitted value unchanged. The fitted vector is unique even then.
+At the normal-equation solution $A^\top r=0$, so any change costs $\|Au\|^2/2\ge0$. This proves global optimality. If $A$ has a null direction, changing the coefficients along it leaves every fitted value unchanged. The fitted vector is unique even then. To select coefficients, write a compact SVD $A=U_r\Sigma_r V_r^\top$ using only positive singular values. Expand $\theta=V_r z+v$ with $A v=0$. Orthogonality splits the squared error into $\|U_r^\top y-\Sigma_r z\|^2+\|(I-U_rU_r^\top)y\|^2$. The first term vanishes at $z=\Sigma_r^{-1}U_r^\top y$. Since $\|\theta\|^2=\|z\|^2+\|v\|^2$, taking $v=0$ uniquely minimizes coefficient norm, giving $A^+y=V_r\Sigma_r^{-1}U_r^\top y$.
 
 ### Read the geometry numerically
 

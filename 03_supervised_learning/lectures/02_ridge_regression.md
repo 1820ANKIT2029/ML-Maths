@@ -35,7 +35,7 @@ w_\lambda=\frac{\sum_i x_i y_i}{\sum_i x_i^2+\lambda}
 =w_{\rm OLS}\frac{\sum_i x_i^2}{\sum_i x_i^2+\lambda}.\tag{2}
 $$
 
-The last fraction lies between zero and one. A direction with little variation has a small sum of squares and shrinks especially strongly. The singular values $s_j$ below measure variation along independent directions of the design matrix.
+The comparison with OLS assumes $\sum_i x_i^2>0$. For $\lambda>0$ the last fraction then lies strictly between zero and one. If every centered input is zero, the ridge slope is zero and the OLS slope is unidentified. A direction with little variation has a small sum of squares and shrinks especially strongly. The singular values $s_j$ below measure variation along independent directions of the design matrix.
 
 ### Why accept training error?
 

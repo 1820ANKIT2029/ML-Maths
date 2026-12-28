@@ -73,7 +73,7 @@ The scale update is multiplicative. For a step size of 0.1 the first scale grows
 
 An ordinary step minimizes a linear approximation to loss with a penalty on Euclidean displacement. For a distribution, a unit change in log scale has a different effect from a unit change in location. For small displacements $u$, the local change in a regular parametric distribution, measured by KL divergence, is approximately $u^\top I(\theta)u/2$.
 
-For a Gaussian the exact divergence from $(\mu,\sigma)$ to $(\mu+a,\sigma e^b)$ is
+For the Gaussian case, take the expected log density ratio under the original distribution. The original squared deviation has expectation $\sigma^2$. After shifting the mean, $E[(Y-\mu-a)^2]=\sigma^2+a^2$, while the log ratio of scales is $b$. The exact divergence from $(\mu,\sigma)$ to $(\mu+a,\sigma e^b)$ is
 
 $$
 b+\tfrac12 e^{-2b}(1+a^2/\sigma^2)-\tfrac12.\tag{6}

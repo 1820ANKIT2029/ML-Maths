@@ -95,7 +95,7 @@ The second row of $T$ forms $f_*-y/3$. Its covariance with $y$ is $0.5-1.5/3=0$.
 
 **What is gained by measuring the same location again?**
 
-A latent function value has prior variance one. Each measurement has independent noise variance two. Derive the remaining variance after m repeated measurements at that location.
+A latent function value has prior variance one. Each measurement adds independent zero-mean Gaussian noise with variance two. Derive the remaining variance after m repeated measurements at that location.
 
 <details>
 <summary>Worked argument</summary>
@@ -149,7 +149,7 @@ Information increases by one half per independent reading. Latent variance tends
 #### Problems
 
 1. If the observed target doubles, does the posterior variance double?
-2. A latent function value has prior variance one. Each measurement has independent noise variance two. Derive the remaining variance after m repeated measurements at that location.
+2. A latent function value has prior variance one. Each measurement adds independent zero-mean Gaussian noise with variance two. Derive the remaining variance after m repeated measurements at that location.
 3. Build the covariance of repeated observations. Compare Gaussian conditioning against scalar precision addition for several sample sizes.
 
 <details>

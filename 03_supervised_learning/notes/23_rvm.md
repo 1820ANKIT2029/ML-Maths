@@ -68,7 +68,7 @@ $$
 
 Each $S_{jj}$ is a posterior variance. The factor $\gamma_j$ compares it with prior variance $1/\alpha_j$. The update estimates a separate shrinkage strength for each basis.
 
-**Optimization / Update Rule:** Alternate the posterior and precision updates above, guarding against vanishing denominators. A common noise update is $\beta\leftarrow(n-\sum_j\gamma_j)/\|y-\Phi\mu\|^2$. ARDRegression uses additional hyperprior terms.
+**Optimization / Update Rule:** Alternate the posterior and precision updates above, guarding against vanishing denominators. To estimate noise precision without a hyperprior, differentiate the log evidence in $\beta$. Its derivative is the posterior expectation of $n/(2\beta)-\|y-\Phi w\|^2/2$. At a finite stationary point this gives $n/\beta=\|y-\Phi\mu\|^2+\operatorname{tr}(\Phi S\Phi^\top)$. Taking the trace of $(A+\beta\Phi^\top\Phi)S=I$ yields $\beta\operatorname{tr}(\Phi S\Phi^\top)=\sum_j\gamma_j$. Substituting and using current posterior estimates gives $\beta\leftarrow(n-\sum_j\gamma_j)/\|y-\Phi\mu\|^2$ when the residual norm is positive. ARDRegression uses additional hyperprior terms.
 
 **Worked example**
 

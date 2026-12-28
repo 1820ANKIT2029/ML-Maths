@@ -100,7 +100,7 @@ The first and third products equal one. They correspond to rows 0 and 2 in the s
 
 Derive the variance of the sample mean under sampling without replacement. Compare a three-row subset of four records with three draws with replacement.
 
-For a fixed population of $n$ values with variance $v$ using divisor $n$, let $Y_i$ denote positions in a random permutation. Their sum is fixed. Exchangeability gives common pairwise covariance $c$ satisfying $0=nv+n(n-1)c$, hence $c=-v/(n-1)$. For a prefix of size $m$,
+For a fixed population of $n>1$ values with variance $v$ using divisor $n$, let $Y_i$ be the value in position $i$ of a uniform random permutation. Their sum is fixed. Exchangeability gives common pairwise covariance $c$ satisfying $0=nv+n(n-1)c$, hence $c=-v/(n-1)$. For a prefix of size $m$,
 
 $$
 \operatorname{Var}(\bar Y_m)=\frac{mv+m(m-1)c}{m^2}=\frac{v}{m}\frac{n-m}{n-1}.\tag{8}

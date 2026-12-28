@@ -67,7 +67,7 @@ $$
 \operatorname{Var}(\bar f_i)=\frac{\mathbf1_B^\top\Sigma\mathbf1_B}{B^2}=v\left(\rho+\frac{1-\rho}{B}\right)\tag{3}
 $$
 
-If $\rho$ stays positive as $B$ grows, the limiting variance is $v\rho$.
+With $v>0$ and $\rho$ fixed as $B$ grows, the limiting variance is $v\rho$. For $B>1$ the common correlation must satisfy $\rho\ge-1/(B-1)$ because $\operatorname{Var}(\sum_b f_b)=Bv[1+(B-1)\rho]\ge0$. A fixed negative correlation cannot persist as $B$ grows without bound.
 
 **Optimization / Update Rule:** Fit each tree separately. Adding tree $B$ updates the average to $\bar f_{B-1}+(f_B-\bar f_{B-1})/B$. The variance formula shows why correlated errors remain.
 

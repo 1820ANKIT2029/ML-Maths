@@ -59,7 +59,7 @@ The second gives $e^{z_k}/\sum_j e^{z_j}$.
 
 Multiply their sum by $x$ for the gradient of $w_k$. Pairwise log odds are $z_j-z_k$, so class ties lie on hyperplanes.
 
-Adding the same vector to all weights cancels from every probability. Fix a reference class or regularize to resolve this ambiguity.
+Adding the same vector to all weights cancels from every probability. Fix one class's entire parameter vector at zero to remove the common shift. An L2 penalty on slopes alone still permits a common shift in all intercepts. Constraining the intercepts to sum to zero removes that remaining shift.
 
 $$
 p_k=\exp(z_k)/\sum_j\exp(z_j),\qquad \partial\ell/\partial z_k=p_k-\mathbf1[y=k]\tag{4}

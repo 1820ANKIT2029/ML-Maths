@@ -55,7 +55,7 @@ The general GLM mean is $\mu=g^{-1}(Xw)$. Here the response is Poisson with a lo
 
 ### Derive the score from the probability model
 
-A GLM combines an exponential-family response, a linear predictor and a link. In $\log p(y|\theta)=(y\theta-b(\theta))/a(\phi)+c(y,\phi)$, differentiating normalization under the integral gives $0=E[(Y-b'(\theta))/a(\phi)]$, hence $\mu=b'(\theta)$.
+A GLM combines an exponential-family response, a linear predictor and a link. In $\log p(y|\theta)=(y\theta-b(\theta))/a(\phi)+c(y,\phi)$, differentiating normalization under the integral gives $0=E[(Y-b'(\theta))/a(\phi)]$, hence $\mu=b'(\theta)$. For a regular family with fixed support and dispersion, differentiate $E[Y]$ under the integral again. The derivative is $E[Y(Y-\mu)]/a(\phi)=\operatorname{Var}(Y)/a(\phi)$, so $\operatorname{Var}(Y)=a(\phi)b''(\theta)$. For Poisson responses $a(\phi)=1$ and $b''(\theta)=e^\theta=\mu$.
 
 For Poisson counts $p=e^{-\mu}\mu^y/y!$, so $\theta=\log\mu$, $b=e^\theta$.
 
@@ -159,7 +159,7 @@ At the same fitted mean, how does a count of zero differ from a count of eight i
 <details>
 <summary>How to interpret the experiment</summary>
 
-At a fitted mean of 4 the score derivatives are 4 and −4 for counts 0 and 8. Descent pushes the two scores in opposite directions. The exponential inverse link keeps both predicted means positive.
+At a fitted mean of 4 the derivatives of negative log likelihood with respect to the linear predictor are 4 and −4 for counts 0 and 8. Descent pushes the two scores in opposite directions. The exponential inverse link keeps both predicted means positive.
 
 </details>
 

@@ -85,11 +85,13 @@ $$
 w=\Phi^\top v,\qquad \mathbf1^\top v=0.\tag{7}
 $$
 
-Minimizing over nonnegative slacks is finite only if $\alpha_i,\alpha_i^*\le C$. Substitute the stationary weight. The terms $\|w\|^2/2-v^\top\Phi w$ become $-v^\top K v/2$ for $K=\Phi\Phi^\top$. The dual maximizes
+The slack coefficients are $C-\alpha_i$ and $C-\alpha_i^*$. Minimizing over nonnegative slacks is finite only if $\alpha_i,\alpha_i^*\le C$. Substitute the stationary weight. The terms $\|w\|^2/2-v^\top\Phi w$ become $-v^\top K v/2$ for $K=\Phi\Phi^\top$. The dual maximizes
 
 $$
 y^\top v-\epsilon\mathbf1^\top(\alpha+\alpha^*)-\tfrac12 v^\top K v.\tag{8}
 $$
+
+Both tube inequalities can be made strict with sufficiently large positive slacks. Convexity and this strict feasibility give strong duality.
 
 For $\epsilon>0$, decreasing both multipliers at one row by the same positive amount leaves $v$ unchanged and improves the objective whenever both were positive. Hence the sum penalty reduces to $\epsilon\|v\|_1$ at an optimum. The remaining constraints are $\mathbf1^\top v=0$ and $|v_i|\le C$. A query receives score $K_*v+b\mathbf1$.
 
@@ -107,7 +109,7 @@ The second residual lies on the boundary. It contributes zero to this sum even t
 
 Fit a constant to responses 1 and 5 with an unpenalized intercept. Find all optimal constants for tube widths one and three.
 
-For a constant $b$ each loss is the distance from $b$ to an interval $I_i=[y_i-\epsilon,y_i+\epsilon]$. The minimum summed distance is
+For a constant $b$ each loss is the distance from $b$ to an interval $I_i=[y_i-\epsilon,y_i+\epsilon]$. For disjoint intervals, let $u_i$ be a closest point in $I_i$ to $b$. The triangle inequality gives $|b-u_1|+|b-u_2|\ge |u_1-u_2|\ge 4-2\epsilon$. Equality holds exactly on the closed gap between the two intervals. If they overlap, both losses vanish exactly on the intersection. Thus the minimum summed distance is
 
 $$
 \min_b\sum_{i=1}^2\operatorname{dist}(b,I_i)=\max(0,4-2\epsilon).\tag{9}

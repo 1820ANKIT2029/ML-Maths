@@ -57,7 +57,7 @@ For one output, let $\beta$ denote the single column of $B$ and $y$ the single c
 
 A positive penalty gives a unique solution.
 
-For $\lambda=0$ use the minimum-norm least squares solution.
+For $\lambda=0$ use the minimum-norm least squares solution $H^+y$. The inverse expression below assumes $\lambda>0$ or full column rank.
 
 Only the readout is optimized, so representation quality depends on the random draw and feature scale.
 

@@ -56,7 +56,7 @@ $$
 J_j(v)=\tfrac12[G_{jj}+\lambda(1-\rho)]v^2-u_jv+\lambda\rho|v|+\text{constant}.\tag{1}
 $$
 
-The absolute term has a corner at zero, so $|u_j|\le\lambda\rho$ removes the feature. Otherwise the slope satisfies $[G_{jj}+\lambda(1-\rho)]v=u_j-\lambda\rho\,\mathrm{sign}(u_j)$. This explains the threshold in the numerator and the shrinkage in the denominator.
+Drop constant columns after centering so $G_{jj}>0$. When $\lambda\rho>0$, the absolute term has a corner at zero, so $|u_j|\le\lambda\rho$ removes the feature. Otherwise the slope satisfies $[G_{jj}+\lambda(1-\rho)]v=u_j-\lambda\rho\,\mathrm{sign}(u_j)$. This explains the threshold in the numerator and the shrinkage in the denominator.
 
 **Matrix form**
 
