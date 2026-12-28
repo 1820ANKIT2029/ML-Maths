@@ -48,7 +48,7 @@ $$
 (X^\top X+\lambda D)\hat\beta=X^\top y,\quad D=\operatorname{diag}(0,1,\ldots,1),\qquad \hat y_{\rm future}=X_{\rm future}\hat\beta\tag{2}
 $$
 
-Differentiate $\|y-X\beta\|_2^2+\lambda\beta^\top D\beta$. The zero in D leaves the intercept unpenalized. Use $K<P/2$ for complete pairs. For an even period the Nyquist cosine can enter alone. Discover frequencies on training data only and preserve the time origin across splits.
+The gradient of $\|y-X\beta\|_2^2+\lambda\beta^\top D\beta$ is $2X^\top(X\beta-y)+2\lambda D\beta$ because $D$ is symmetric. Set it to zero. For $n$ samples covering full cycles from time zero, distinct nonzero Fourier-grid sine and cosine columns below Nyquist are orthogonal and have squared norm $n/2$, by summing the geometric series for each nonconstant complex exponential. Thus unpenalized paired coefficients are $2/n$ times the corresponding real and negative imaginary DFT projections. The zero in D leaves the intercept unpenalized. Use $K<P/2$ for complete pairs. For an even period the Nyquist cosine can enter alone. Discover frequencies on training data only and preserve the time origin across splits.
 
 #### Worked example
 

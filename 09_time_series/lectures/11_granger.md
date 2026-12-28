@@ -33,7 +33,7 @@ $$
 F=\frac{(RSS_R-RSS_U)/r}{RSS_U/(n-k)}\tag{2}
 $$
 
-This is the usual regression statistic. Dynamic regressions generally rely on asymptotic inference with appropriate regularity conditions. Check lag order, stationarity and residual dependence. Integrated or cointegrated systems need a suitable alternative specification.
+For full-rank nested designs with $n>k$ and positive unrestricted residual sum, let $P_R,P_U$ project onto the two column spaces. Nesting gives $P_UP_R=P_R=P_RP_U$, so $P_U-P_R$ and $I-P_U$ are orthogonal projectors of ranks $r$ and $n-k$. The two sums of squares in the ratio are $\|(P_U-P_R)y\|^2$ and $\|(I-P_U)y\|^2$. Under the null with fixed designs and spherical Gaussian errors, division by the noise variance yields independent chi-squares of those ranks, giving the exact F law. Dynamic regressions generally rely on asymptotic inference with appropriate regularity conditions. Check lag order, stationarity and residual dependence. Integrated or cointegrated systems need a suitable alternative specification.
 
 ## 3. A worked example
 
@@ -84,7 +84,7 @@ Generate a lagged predictive association and compare nested training errors and 
 <details>
 <summary>Worked solution</summary>
 
-Check identical row alignment. Lower training error is automatic while test improvement is empirical.
+Check identical row alignment. Training RSS cannot increase, and the two fits can tie. Test improvement is empirical.
 
 </details>
 

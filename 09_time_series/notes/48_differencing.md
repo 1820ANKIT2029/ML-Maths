@@ -48,7 +48,7 @@ $$
 \hat y=b+L_s\hat y+\hat w,\quad (L_s)_{ij}=\mathbf1[i=j+s],\qquad \hat y=(I-L_s)^{-1}(b+\hat w)\tag{2}
 $$
 
-The horizon vectors have length H. Entry $b_i=y_{T+i-s}$ for $i\le s$ and zero thereafter. The strictly lower triangular shift makes forward substitution possible. For ordinary differences set s to one. Invert combined differences in reverse order. For adjusted data simply add the future seasonal estimate. Invert simulated paths separately to retain forecast dependence.
+The horizon vectors have length H. Entry $b_i=y_{T+i-s}$ for $i\le s$ and zero thereafter. Each power $L_s^j$ shifts by $js$ rows. For $m=\lceil H/s\rceil$ the power $L_s^m$ vanishes. Thus $(I-L_s)\sum_{j=0}^{m-1}L_s^j=I$, proving invertibility and explaining the repeated accumulation of changes. For ordinary differences set s to one. Invert combined differences in reverse order. For adjusted data simply add the future seasonal estimate. Invert simulated paths separately to retain forecast dependence.
 
 #### Worked example
 
@@ -89,7 +89,7 @@ The first entry is $(1)(2) + (0)(-1) + (0)(3)=2$. With last observed level ten, 
 <details>
 <summary>Worked solution</summary>
 
-Adding a later realized level gives a refreshed forecast. It understates uncertainty for the original issue date.
+Adding a later realized level gives a refreshed forecast. This supplies information unavailable at the original issue date and can make its forecast errors look artificially small.
 
 </details>
 

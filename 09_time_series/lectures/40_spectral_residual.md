@@ -59,7 +59,7 @@ A positive scale change also preserves phase. Hence the idealized saliency is un
 
 ## 4. Why keep the phase?
 
-A circular time shift changes phase while leaving amplitude unchanged. Discard phase and two spikes at different times become indistinguishable.
+Reindexing the DFT sum for $x'_{t}=x_{(t-r)\bmod n}$ gives $z'_k=e^{-2\pi \mathrm i kr/n}z_k$. Thus magnitudes and their smoothed log residuals stay fixed. With nonzero coefficients the reconstructed spectrum gains the same phase factors, shifting saliency by $r$. At an exact zero, assigning an arbitrary phase to a positive reconstructed magnitude can break this identity. To preserve it, keep such reconstructed coefficients zero. Discard phase and two spikes at different times become indistinguishable.
 
 ### What happens with a one-bin average?
 
@@ -84,7 +84,7 @@ Compute a retrospective saliency map for a noisy cycle and an injected spike. Co
 <details>
 <summary>Worked solution</summary>
 
-Circular frequency smoothing and retained phase make saliency shift with the input.
+For this noisy example with nonzero Fourier coefficients, retaining phase makes saliency shift with the input.
 
 </details>
 

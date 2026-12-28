@@ -41,13 +41,13 @@ $$
 P(X>u+e)\approx\frac MN(1+\xi e/\sigma)^{-1/\xi},\quad z_q=u+\frac{\sigma}{\xi}\left[\left(\frac{M}{Nq}\right)^\xi-1\right]\tag{1}
 $$
 
-Multiply the empirical chance of crossing u by the generalized Pareto survival conditional on crossing. Set the product to q and solve for e on the support $1+\xi e/\sigma>0$. Fit shape and scale by maximizing the sum of excess log densities. At zero shape the exponential model gives $\hat\sigma$ equal to the mean excess.
+Multiply the empirical chance of crossing u by the generalized Pareto survival conditional on crossing. For $\xi\ne0$ and $0<q<M/N$, raising $qN/M$ to the power $-\xi$ gives $1+\xi e/\sigma=(M/(Nq))^\xi>0$. Solving for $e$ and adding $u$ yields the alarm level. Fit shape and scale by maximizing the sum of excess log densities. At zero shape the negative log likelihood is $M\log\sigma+\sum_i e_i/\sigma$. Its derivative $(M\sigma-\sum_i e_i)/\sigma^2$ changes sign from negative to positive at the mean excess.
 
 $$
 z_q\big|_{\xi=0}=u+\sigma\log\frac{M}{Nq},\qquad r=(I-L)x,\quad L_{tj}=\frac{\mathbf1[t-w\le j<t]}w\tag{2}
 $$
 
-For DSPOT the strictly lower triangular matrix L averages the previous w accepted readings, after warmup. Apply the tail rule to residuals r and restore the local mean for raw alarms. Score first, exclude alarms from updates and refit on accepted excesses. A changing residual distribution can invalidate the nominal risk.
+The strictly lower triangular matrix $L$ averages the previous $w$ rows after warmup. For DSPOT use the previous $w$ accepted readings when scoring a candidate. After skipping alarms these need not be consecutive raw readings. The notebook isolates a frozen cutoff with a moving average of all previous readings in the window. Apply the tail rule to residuals r and restore the local mean for raw alarms. Score first, exclude alarms from updates and refit on accepted excesses. A changing residual distribution can invalidate the nominal risk.
 
 #### Worked example
 

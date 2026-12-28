@@ -62,7 +62,7 @@ No. Which variables are adjacent still changes after a permutation. Two directio
 
 ### What is the influence of the first variable on the third?
 
-With scalar fixed transition 0.5 and unit write factors, its coefficient is $0.5^2=0.25$. Moving it beside the third variable raises this to 0.5.
+In the forward scan with scalar fixed transition 0.5 and unit write factors, the coefficient is $0.5^2=0.25$. Moving it beside the third variable raises this to 0.5. In the two-direction average used in the notebook, only one direction carries that off-diagonal contribution, so these weights become 0.125 and 0.25.
 
 ## 5. Design choices and computational cost
 

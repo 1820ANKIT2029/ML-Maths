@@ -41,7 +41,7 @@ $$
 C=K+\sigma^2 I,\qquad \begin{bmatrix}y\\f_*\end{bmatrix}\sim\mathcal N\left(0,\begin{bmatrix}C&K_*\\K_*^\top&K_{**}\end{bmatrix}\right)\tag{1}
 $$
 
-Subtract $K_*^\top C^{-1}y$ from the latent future vector $f_*$. The residual cross-covariance with y is $K_*^\top-K_*^\top C^{-1}C=0$. Joint normality makes the residual independent of y. Expanding its covariance gives
+Subtract $K_*^\top C^{-1}y$ from the latent future vector $f_*$. The residual cross-covariance with y is $K_*^\top-K_*^\top C^{-1}C=0$. Joint normality makes the residual independent of y. For positive definite $C$, set $D=K_*^\top C^{-1}$. The residual covariance is $K_{**}-DK_*-K_*^\top D^\top+DCD^\top$. Since $DC=K_*^\top$, the last two terms cancel. Independence makes this the conditional covariance of $f_*$.
 
 $$
 \mu_*=K_*^\top C^{-1}y,\quad \Sigma_*=K_{**}-K_*^\top C^{-1}K_*\tag{2}

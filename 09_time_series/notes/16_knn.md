@@ -41,7 +41,7 @@ $$
 d_i=\|x-X_{i:}^\top\|_2,\qquad \hat y=Y^\top w\tag{1}
 $$
 
-Let $S$ contain the k closest eligible rows. Minimizing $\sum_i w_i\|Y_{i:}^\top-z\|^2$ over the path $z$ gives the weighted mean since the weights sum to one. A common stabilized weighting is
+Let $S$ contain the k closest eligible rows. For fixed nonnegative weights summing to one, $\sum_i w_i\|Y_{i:}^\top-z\|^2$ has gradient $2(z-Y^\top w)$ and Hessian $2I$. Its unique minimum is the weighted path. A common stabilized weighting is
 
 $$
 w_i=\frac{\mathbf1[i\in S]/(d_i+\epsilon)}{\sum_{j\in S}1/(d_j+\epsilon)}\tag{2}

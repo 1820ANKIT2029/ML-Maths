@@ -41,7 +41,7 @@ $$
 s=|y-\hat y|,\quad k=\lceil(n+1)(1-\alpha)\rceil,\quad q=s_{(k)}\tag{1}
 $$
 
-With exchangeable scores and no ties, the next score has a uniform rank among $n+1$ scores. At least k ranks fall inside the interval when $k\le n$. Ties with inclusive endpoints make the rule conservative. Use an infinite radius if $k=n+1$.
+With exchangeable scores and no ties, the next score has a uniform rank among $n+1$ scores. For $k\le n$, $|y_{\rm new}-f|\le q$ holds exactly when the new rank is at most $k$ in the absence of ties. Thus coverage equals $k/(n+1)\ge1-\alpha$. With random tie-breaking the rank is still uniform and every rank through $k$ qualifies, so inclusive endpoints can increase coverage. Use an infinite radius if $k=n+1$.
 
 $$
 [\mathrm{lower},\mathrm{upper}]=[f,f]+q\mathbf1[-1,1]\tag{2}

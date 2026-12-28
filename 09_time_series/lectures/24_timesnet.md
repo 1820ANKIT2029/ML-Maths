@@ -26,7 +26,7 @@ $$
 X_k=\sum_{t=0}^{T-1}x_te^{-2\pi\mathrm i kt/T},\quad a_k=|X_k|,\qquad p_k=\lceil T/k\rceil\tag{1}
 $$
 
-A bin k represents k cycles in T samples. Exclude the zero-frequency mean, rank useful positive frequencies and pad to complete each grid. The same temporal convolution idea becomes a two-axis operation on phase and cycle.
+A positive Fourier bin $k$ advances phase by $2\pi k/T$ per sample, giving a nominal cycle length $T/k$. This example rounds up to an integer grid width. When $k$ does not divide $T$, successive rows can drift in phase. For real input use the nonredundant bins through $\lfloor T/2\rfloor$. Exclude the zero-frequency mean, rank useful positive frequencies and pad to complete each grid. The same temporal convolution idea becomes a two-axis operation on phase and cycle.
 
 $$
 G_{ij}=x_{ip_k+j},\quad 0\le j<p_k,\qquad y=x+\sum_{k\in S}\operatorname{softmax}(a_S)_k z_k\tag{2}
@@ -48,7 +48,7 @@ The first entry is $(2)(0) + (5)(1) + (3)(0)=5$. The extracted column is 5, 6, 7
 
 ### Why use a two-dimensional grid?
 
-With period p and zero-based row i and column j, a step down preserves the phase while a step right advances local time within the row.
+With exact integer period p and zero-based row i and column j, a step down preserves the phase while a step right advances local time within the row.
 
 $$
 G_{i+1,j}-G_{i,j}=x_{t+p}-x_t,\qquad G_{i,j+1}-G_{i,j}=x_{t+1}-x_t,\quad t=ip+j\tag{4}

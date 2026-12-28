@@ -41,7 +41,7 @@ $$
 y_t=\ell_{t-1}+\epsilon_t,\qquad \ell_t=\ell_{t-1}+\alpha\epsilon_t\tag{1}
 $$
 
-ETS(A,N,N) uses additive error and no trend or seasonality. Gaussian fitting minimizes $n\log\sigma^2/2+\sum_t\epsilon_t^2/(2\sigma^2)$ up to a constant. Expand the state from origin $T$ to expose every unknown shock.
+ETS(A,N,N) uses additive error and no trend or seasonality. Gaussian fitting minimizes $n\log\sigma^2/2+\sum_t\epsilon_t^2/(2\sigma^2)$ up to a constant. Summing the state increments gives $\ell_{T+h-1}=\ell_T+\alpha\sum_{j=1}^{h-1}\epsilon_{T+j}$. Substitute this into the observation equation at $T+h$.
 
 $$
 y_{T+h}-\ell_T=\epsilon_{T+h}+\alpha\sum_{j=1}^{h-1}\epsilon_{T+j},\quad \operatorname{Var}_T(y_{T+h})=\sigma^2[1+(h-1)\alpha^2]\tag{2}
@@ -83,12 +83,12 @@ The first entry is $(1)(2) + (0)(-1) + (0)(1)=2$. The second forecast error is z
 
 ### 7. Interview / Exam One-Liners & Connections
 
-**Are forecasts at two horizons independent?**
+**Are forecast errors at two horizons independent?**
 
 <details>
 <summary>Worked solution</summary>
 
-At horizons one and two the shared shock produces covariance $\alpha\sigma^2$. Independent marginal draws would erase it.
+At horizons one and two the shared shock produces covariance $\alpha\sigma^2$. A nonzero covariance rules out independence. With $\alpha=0$ the errors are independent innovations. Independent marginal draws would erase it.
 
 </details>
 

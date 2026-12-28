@@ -88,7 +88,7 @@ The first entry is $(1)(2) + (1/2)(1)=5/2$. With zero biases the mean is 2.5. Th
 <details>
 <summary>Worked solution</summary>
 
-Increasing scale reduces the standardized residual term but increases log scale. At fixed nonzero residual e the single-example optimum is $\sigma=|e|$.
+Increasing scale reduces the standardized residual term but increases log scale. At fixed nonzero residual $e$, differentiating in $\sigma$ gives $(\sigma^2-e^2)/\sigma^3$. The unconstrained optimum is $\sigma=|e|$. For $|e|\le\epsilon$ the softplus head can only approach its infimum as the raw scale tends to $-\infty$.
 
 </details>
 

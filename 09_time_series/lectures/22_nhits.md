@@ -30,10 +30,10 @@ $$
 The network $f_l$ produces backcast $a_l$ and coefficients $b_l$. In linear interpolation the weights of two adjacent knots are $1-u$ and $u$, where $u$ is the fractional distance from the left knot. Pairing changes in predicted values with loss gradients yields
 
 $$
-\hat y_j=(1-u)b_i+ub_{i+1},\qquad \nabla_{b_l}L=U_l^\top\nabla_{\hat y}L\tag{2}
+(U_l b_l)_j=(1-u)b_{l,i}+ub_{l,i+1},\qquad \nabla_{b_l}L=U_l^\top\nabla_{\hat y}L\tag{2}
 $$
 
-The first formula is for one block. Each knot collects errors from all points it influences. Coarse pooling can suppress short spikes, so validate errors at both short and long horizons.
+Holding other block outputs fixed gives $d\hat y=U_l\,db_l$. Thus $dL=(\nabla_{\hat y}L)^\top U_l\,db_l$, giving the transpose above. Each knot collects errors from all points it influences. Coarse pooling can suppress short spikes, so validate errors at both short and long horizons.
 
 ## 3. A worked example
 

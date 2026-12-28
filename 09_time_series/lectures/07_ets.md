@@ -27,7 +27,7 @@ $$
 y_t=\ell_{t-1}+\epsilon_t,\qquad \ell_t=\ell_{t-1}+\alpha\epsilon_t\tag{1}
 $$
 
-ETS(A,N,N) uses additive error and no trend or seasonality. Gaussian fitting minimizes $n\log\sigma^2/2+\sum_t\epsilon_t^2/(2\sigma^2)$ up to a constant. Expand the state from origin $T$ to expose every unknown shock.
+ETS(A,N,N) uses additive error and no trend or seasonality. Gaussian fitting minimizes $n\log\sigma^2/2+\sum_t\epsilon_t^2/(2\sigma^2)$ up to a constant. Summing the state increments gives $\ell_{T+h-1}=\ell_T+\alpha\sum_{j=1}^{h-1}\epsilon_{T+j}$. Substitute this into the observation equation at $T+h$.
 
 $$
 y_{T+h}-\ell_T=\epsilon_{T+h}+\alpha\sum_{j=1}^{h-1}\epsilon_{T+j},\quad \operatorname{Var}_T(y_{T+h})=\sigma^2[1+(h-1)\alpha^2]\tag{2}
@@ -57,9 +57,9 @@ $$
 
 With $\alpha=0.5$ and unit variance, the error variance of two-period total demand is $1+1.25+2(0.5)=3.25$. Independent draws from the two marginals would underestimate this risk.
 
-## 4. Are forecasts at two horizons independent?
+## 4. Are forecast errors at two horizons independent?
 
-At horizons one and two the shared shock produces covariance $\alpha\sigma^2$. Independent marginal draws would erase it.
+At horizons one and two the shared shock produces covariance $\alpha\sigma^2$. A nonzero covariance rules out independence. With $\alpha=0$ the errors are independent innovations. Independent marginal draws would erase it.
 
 ### What is the three-step variance?
 
@@ -90,7 +90,7 @@ At zero-based row j the expected variance is one plus 0.25 times j.
 
 ## 7. Problem set
 
-1. Are forecasts at two horizons independent?
+1. Are forecast errors at two horizons independent?
 2. What is the three-step variance?
 3. Simulate future errors from an innovation loading matrix and compare empirical variance with theory.
 

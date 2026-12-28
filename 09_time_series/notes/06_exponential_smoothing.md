@@ -46,7 +46,7 @@ $$
 s_t=\gamma(y_t-\ell_{t-1}-b_{t-1})+(1-\gamma)s_{t-m},\quad \hat y_{t+h|t}=\ell_t+hb_t+s_{t+h-m\lceil h/m\rceil}\tag{2}
 $$
 
-Remove seasonal terms for Holt. Set the slope to zero for SES, giving $\ell_t=(1-\alpha)\ell_{t-1}+\alpha y_t$. Estimate initial states and gains from training errors. Use multiplicative seasonality only where ratios are meaningful.
+The seasonal index $t+h-m\lceil h/m\rceil$ differs from the forecast date by whole cycles and lies between $t-m+1$ and $t$. This selects the most recent observed phase even when $h$ spans several cycles. Remove seasonal terms for Holt. Set the slope to zero for SES, giving $\ell_t=(1-\alpha)\ell_{t-1}+\alpha y_t$. Estimate initial states and gains from training errors. Use multiplicative seasonality only where ratios are meaningful.
 
 #### Worked example
 

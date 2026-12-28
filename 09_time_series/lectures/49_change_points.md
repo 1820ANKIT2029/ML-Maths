@@ -27,13 +27,13 @@ $$
 C(s,t)=\min_\mu\sum_{i=s+1}^t(y_i-\mu)^2,\qquad F(0)=-\beta,\quad F(t)=\min_{0\le s<t}\{F(s)+C(s,t)+\beta\}\tag{1}
 $$
 
-The minimizing mean is the segment average. Prefix sums of values and squares give C in constant time. Store each winning s and trace backward. The initial offset avoids charging for the first segment. For unrestricted squared-error segments, if $F(s)+C(s,t)>F(t)$, splitting at t dominates s for every later end. Pruned exact linear time (PELT) segmentation removes such candidates. In ruptures use an L2 cost and unit jump to search every eligible date.
+The derivative $2(t-s)\mu-2\sum_{i=s+1}^t y_i$ vanishes at the segment mean. Substitution gives $C(s,t)=Q_t-Q_s-(S_t-S_s)^2/(t-s)$ for cumulative sums $S$ of values and $Q$ of squares. Every partition ends with exactly one segment $(s,t]$, and replacing its prefix by an optimal one cannot increase the cost. Store each winning s and trace backward. The initial offset avoids charging for the first segment. For unrestricted squared-error segments, if $F(s)+C(s,t)>F(t)$, splitting at $t$ dominates $s$ for every later end $u$. Indeed $C(s,u)\ge C(s,t)+C(t,u)$ because separate means can match a shared mean. Hence $F(s)+C(s,u)+\beta>F(t)+C(t,u)+\beta$. Pruned exact linear time (PELT) segmentation removes such candidates. In ruptures use an L2 cost and unit jump to search every eligible date.
 
 $$
 p_t=\frac{A\,\operatorname{diag}(g_t)p_{t-1}}{\mathbf1^\top A\,\operatorname{diag}(g_t)p_{t-1}},\quad A_{0r}=H(r),\qquad A_{r+1,r}=1-H(r)\tag{2}
 $$
 
-In this BOCPD convention the boundary follows the new reading. Vector $p_{t-1}$ holds posterior run probabilities, $g_t(r)$ is the predictive density of the reading under age r and other transition entries are zero. Update sufficient statistics for each surviving run. With constant hazard the reset probability is constant in this convention. Monitor mass on short runs or a collapse in the most probable age.
+In this BOCPD convention the boundary follows the new reading. Vector $p_{t-1}$ holds posterior run probabilities, $g_t(r)$ is the predictive density of the reading under age r and other transition entries are zero. Update sufficient statistics for each surviving run. Each column of $A$ sums to one. Writing $v=\operatorname{diag}(g_t)p_{t-1}$, the normalizer is $\mathbf1^\top v$. With constant hazard $a$ the reset numerator is $a\mathbf1^\top v$, so the posterior reset probability is $a$ whenever the evidence is positive. Monitor mass on short runs or a collapse in the most probable age.
 
 ## 3. A worked example
 
@@ -84,7 +84,7 @@ Implement the unpruned dynamic program as a reference for PELT. Compare segmenta
 <details>
 <summary>Worked solution</summary>
 
-The optimal number of changes cannot increase as the penalty grows. Inspect any boundary near the injected jump.
+For penalties $\beta_1<\beta_2$ and optimal segmentations with residual costs $R_i$ and change counts $m_i$, optimality gives $R_i+\beta_i m_i\le R_j+\beta_i m_j$ for each pair. Adding yields $(\beta_2-\beta_1)(m_2-m_1)\le0$, so the optimal number of changes cannot increase. Inspect any boundary near the injected jump.
 
 </details>
 

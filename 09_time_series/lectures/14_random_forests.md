@@ -58,7 +58,7 @@ Going from ten trees to 100 removes only 0.54 variance units. To improve beyond 
 
 ## 4. Can infinite trees remove bias?
 
-The ensemble approaches its expected tree prediction. Any gap between that expectation and the true conditional mean remains.
+Conditional on a fixed training set and query, independent tree randomizations with finite mean give convergence of their average to the conditional expected tree prediction by the law of large numbers. Any gap between that expectation and the true conditional mean remains.
 
 ### How large is the reduction at correlation 0.5?
 
@@ -83,7 +83,7 @@ Compare minimum leaf sizes on the same dates. Check the range of predictions for
 <details>
 <summary>Worked solution</summary>
 
-All ordinary squared-error leaf predictions should lie inside the training response range.
+Each squared-error leaf mean is a convex combination of training responses. Averaging those means preserves both the lower and upper training bounds.
 
 </details>
 

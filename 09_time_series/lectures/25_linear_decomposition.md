@@ -72,7 +72,7 @@ The shift changes the output by $cW\mathbf1_L$. Hence every row of W must sum to
 
 **Strength.** The linear map is a strong transparent benchmark.
 
-**Assumptions and limitations.** An outlier at the last observation perturbs every centered value. Avoid full-series centered smoothing.
+**Assumptions and limitations.** An outlier at the last observation shifts all earlier centered values and the level added back. The last centered value stays zero. Avoid full-series centered smoothing.
 
 **Time and space.** With a running mean, work is $O(L+HL)$ and weights use $O(HL)$ space.
 

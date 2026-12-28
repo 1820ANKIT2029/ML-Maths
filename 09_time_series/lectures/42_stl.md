@@ -49,7 +49,7 @@ The first entry is $(1/4)(2) + (1/2)(4) + (1/4)(8) + (0)(8)=9/2$. Symmetric loca
 
 ### Why do endpoint fits behave differently?
 
-Take an unweighted straight-line fit to three samples. Predict at the first time using offsets zero, one and two. The intercept row of the least-squares operator contains a negative weight.
+Take an unweighted straight-line fit to three samples. Predict at the first time using offsets zero, one and two. The columns are $(1,1,1)^\top$ and $(0,1,2)^\top$. Their Gram matrix has diagonal entries 3 and 5, off-diagonal 3 and determinant 6. The first inverse row is $(5,-3)/6$, giving weights $(5-3j)/6$ at offsets $j=0,1,2$.
 
 $$
 [1,0](X^\top X)^{-1}X^\top=[5/6,1/3,-1/6]\tag{4}

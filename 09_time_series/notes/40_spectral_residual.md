@@ -77,7 +77,7 @@ The first entry is $(1/2)(1) + (-1/2)(4) + (0)(1)=-3/2$. The central log amplitu
 
 **Experiment.** Compute a retrospective saliency map for a noisy cycle and an injected spike. Compare the map after circularly shifting the whole signal.
 
-**Sanity check.** Circular frequency smoothing and retained phase make saliency shift with the input.
+**Sanity check.** For this noisy example with nonzero Fourier coefficients, retaining phase makes saliency shift with the input.
 
 [Open the problem set](../notebooks/40_spectral_residual.ipynb)
 
@@ -88,7 +88,7 @@ The first entry is $(1/2)(1) + (-1/2)(4) + (0)(1)=-3/2$. The central log amplitu
 <details>
 <summary>Worked solution</summary>
 
-A circular time shift changes phase while leaving amplitude unchanged. Discard phase and two spikes at different times become indistinguishable.
+Reindexing the DFT sum for $x'_{t}=x_{(t-r)\bmod n}$ gives $z'_k=e^{-2\pi \mathrm i kr/n}z_k$. Thus magnitudes and their smoothed log residuals stay fixed. With nonzero coefficients the reconstructed spectrum gains the same phase factors, shifting saliency by $r$. At an exact zero, assigning an arbitrary phase to a positive reconstructed magnitude can break this identity. To preserve it, keep such reconstructed coefficients zero. Discard phase and two spikes at different times become indistinguishable.
 
 </details>
 

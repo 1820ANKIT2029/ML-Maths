@@ -46,7 +46,7 @@ $$
 \bar h=\frac{\omega}{1-\alpha-\beta},\quad E_T[h_{T+k}]=\bar h+(\alpha+\beta)^{k-1}(h_{T+1}-\bar h)\tag{2}
 $$
 
-For finite variance use $\alpha+\beta<1$. Subtract the mean from the expected recursion and iterate. Forecast standard deviation by taking the square root of the forecast variance, distinguishing this from expected standard deviation.
+For finite variance use $\alpha+\beta<1$. Since $h_t$ is known one step earlier and $E_{t-1}[z_t^2]=1$, $E_{t-1}[e_t^2]=h_t$. Thus $v_k=E_T[h_{T+k}]$ satisfies $v_1=h_{T+1}$ and $v_{k+1}-\bar h=(\alpha+\beta)(v_k-\bar h)$ by iterated expectation. Iterating gives the exponent $k-1$. Forecast standard deviation by taking the square root of the forecast variance, distinguishing this from expected standard deviation.
 
 #### Worked example
 
@@ -87,7 +87,7 @@ The first entry is $(1/10)(1) + (1/5)(6) + (7/10)(1)=2$. A squared shock of six 
 <details>
 <summary>Worked solution</summary>
 
-The new standardized shock has conditional mean zero. Multiplying it by a known past residual still gives expectation zero although its conditional second moment changes.
+For $j>0$, $E[e_t e_{t-j}]=E[e_{t-j}\sqrt{h_t}E_{t-1}(z_t)]=0$. The standardized shock has constant conditional second moment one. The residual has conditional second moment $h_t$, which can vary.
 
 </details>
 

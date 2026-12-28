@@ -58,7 +58,7 @@ $$
 \begin{bmatrix}4/5&0&1/5&0\\0&3/10&0&7/10\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\-1\\0\\1\end{bmatrix}=\begin{bmatrix}4/5\\2/5\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(4/5)(1) + (0)(-1) + (1/5)(0) + (0)(1)=4/5$. The new coordinates are 0.8 and 0.4. The second coordinate puts most of its weight on new evidence.
+The first entry is $(4/5)(1) + (0)(-1) + (1/5)(0) + (0)(1)=4/5$. Treat the old state and candidate as supplied values for this interpolation. A candidate of one is a limiting value for the tanh nonlinearity. The new coordinates are 0.8 and 0.4. The second coordinate puts most of its weight on new evidence.
 
 ### 5. Key Hyperparameters & Trade-offs
 

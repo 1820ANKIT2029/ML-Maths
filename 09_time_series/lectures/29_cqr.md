@@ -33,7 +33,7 @@ $$
 l-q\le y\le u+q,\qquad [l',u']=[l,u]+\mathbf1[-q,q]\tag{2}
 $$
 
-The original score can be negative, shrinking a conservative interval. Using a score floored at zero prevents shrinkage. Marginal coverage follows under exchangeability of the scores with the new point. Time order alone does not ensure that assumption. Check later coverage by horizon and regime.
+The original score can be negative, shrinking a conservative interval. Using a score floored at zero prevents shrinkage. For $0<\alpha<1$, assume the $n$ calibration scores and the new score are exchangeable after fitting. Break ties uniformly at random. The new rank among $n+1$ scores is uniform, and rank at most $k$ implies the new score is at most $q$. This also holds for $k=n+1$ with $q=+\infty$. Thus marginal coverage is at least $k/(n+1)\ge1-\alpha$. Including all ties can increase it. Time order alone does not ensure that assumption. Check later coverage by horizon and regime.
 
 ## 3. A worked example
 
@@ -59,7 +59,7 @@ An overly wide initial interval may shrink. For a very narrow future interval th
 
 ## 4. Can a correction decrease average width?
 
-Yes. A negative rank score reduces each width by twice its magnitude. If the endpoints reverse, the corresponding prediction set is empty.
+Yes. For $q<0$ the resulting width is $\max(0,u-l+2q)$. If the endpoints reverse, the corresponding prediction set is empty.
 
 ### What rank is used for 19 scores at 90 percent coverage?
 

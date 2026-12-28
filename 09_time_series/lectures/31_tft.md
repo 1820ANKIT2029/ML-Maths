@@ -49,7 +49,7 @@ The first entry is $(2)(1/2) + (0)(1/4) + (1)(1/4)=5/4$. The result is $(1.25,1.
 
 ### How can a feature receive a large selection weight but have little effect?
 
-Let $v_j$ be the representation of variable j and let z be the softmax-weighted average. Differentiate it with respect to selection score $a_j$, holding representations fixed.
+Let $v_j$ be the representation of variable j and let z be the softmax-weighted average. Hold the representations fixed. Differentiating the normalized exponentials gives $\partial w_i/\partial a_j=w_i(\mathbf1[i=j]-w_j)$. Multiply by $v_i$ and sum over $i$ to obtain the selection derivative.
 
 $$
 \frac{\partial z}{\partial a_j}=w_j(v_j-z)\tag{4}
@@ -63,7 +63,7 @@ If two feature rows coincide, exchanging their weight leaves the output fixed. A
 
 ### What if a feature is unavailable at prediction time?
 
-Block it before normalization. With worked weights $(0.5,0.25,0.25)$ removing feature one renormalizes the rest to $(0.5,0.5)$, giving $(0.5,2.5)$.
+Block it before normalization. If all variables are blocked, use a defined fallback because the softmax denominator would vanish. With worked weights $(0.5,0.25,0.25)$ removing feature one renormalizes the rest to $(0.5,0.5)$, giving $(0.5,2.5)$.
 
 ## 5. Design choices and computational cost
 

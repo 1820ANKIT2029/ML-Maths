@@ -28,13 +28,13 @@ $$
 \Delta y_t=d_t^\top a+\gamma y_{t-1}+\sum_{j=1}^p b_j\Delta y_{t-j}+e_t,\quad X^\top X\hat\theta=X^\top\Delta y,\quad \tau=\hat\gamma/\operatorname{se}(\hat\gamma)\tag{1}
 $$
 
-Subtracting the lagged level from an AR(1) gives $\gamma=\rho-1$ for persistence $\rho$. ADF estimates coefficients $\theta=(a,\gamma,b)$ by least squares with residuals e. Test zero against negative gamma using unit-root critical values. PP fits the unaugmented regression and corrects the statistic using short-run and long-run residual variance.
+In an AR model with coefficients $\phi_i$ at lags $1,\ldots,p+1$, substitute $y_{t-i}=y_{t-1}-\sum_{j=1}^{i-1}\Delta y_{t-j}$ and subtract $y_{t-1}$. Collecting terms gives $\gamma=\sum_i\phi_i-1$ and $b_j=-\sum_{i=j+1}^{p+1}\phi_i$. Thus $\gamma=0$ corresponds to an AR polynomial root at one. Interpreting a negative coefficient as stationary requires the remaining root conditions. ADF estimates coefficients $\theta=(a,\gamma,b)$ by least squares with residuals e. Test zero against negative gamma using unit-root critical values. PP fits the unaugmented regression and corrects the statistic using short-run and long-run residual variance.
 
 $$
 \hat v=\hat c_0+2\sum_{j=1}^{\ell}(1-j/(\ell+1))\hat c_j,\quad S_t=\sum_{i=1}^t u_i,\quad \mathrm{KPSS}=\frac{\sum_{t=1}^n S_t^2}{n^2\hat v}\tag{2}
 $$
 
-For KPSS, u contains residuals after regressing levels on deterministic terms. With autocovariances $\hat c_j=n^{-1}\sum_{t=j+1}^n u_tu_{t-j}$, bandwidth $\ell$ gives a Bartlett long-run variance estimate. Large sustained partial sums oppose stationarity. PP can use the same variance estimator on its own regression residuals. Neither failure to reject proves its null.
+ADF and PP use a unit-root null. KPSS takes stationarity around the chosen deterministic terms as its null. For KPSS, u contains residuals after regressing levels on deterministic terms. With autocovariances $\hat c_j=n^{-1}\sum_{t=j+1}^n u_tu_{t-j}$, bandwidth $\ell$ gives a Bartlett long-run variance estimate. Large sustained partial sums oppose stationarity. PP can use the same variance estimator on its own regression residuals. Neither failure to reject proves its null.
 
 ## 3. A worked example
 
@@ -46,7 +46,7 @@ $$
 \begin{bmatrix}1&0&0\\1&1&0\\1&1&1\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\1\\-2\end{bmatrix}=\begin{bmatrix}1\\2\\0\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(1)(1) + (0)(1) + (0)(-2)=1$. The partial sums are one, two and zero. Their squared sum is five. If the long-run variance estimate is two, the illustrative KPSS statistic is $5/18$. Three points cannot support meaningful asymptotic inference.
+The first entry is $(1)(1) + (0)(1) + (0)(-2)=1$. The partial sums are one, two and zero. Their squared sum is five. At bandwidth zero the long-run variance estimate is $(1^2+1^2+(-2)^2)/3=2$, giving illustrative KPSS statistic $5/18$. Three points cannot support meaningful asymptotic inference.
 
 ### Why can a very persistent stationary process confuse a test?
 

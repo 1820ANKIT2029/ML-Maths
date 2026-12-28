@@ -44,11 +44,11 @@ $$
 \begin{bmatrix}4/5&0&1/5&0\\0&3/10&0&7/10\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\-1\\0\\1\end{bmatrix}=\begin{bmatrix}4/5\\2/5\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(4/5)(1) + (0)(-1) + (1/5)(0) + (0)(1)=4/5$. The new coordinates are 0.8 and 0.4. The second coordinate puts most of its weight on new evidence.
+The first entry is $(4/5)(1) + (0)(-1) + (1/5)(0) + (0)(1)=4/5$. Treat the old state and candidate as supplied values for this interpolation. A candidate of one is a limiting value for the tanh nonlinearity. The new coordinates are 0.8 and 0.4. The second coordinate puts most of its weight on new evidence.
 
 ### How far does a gradient travel through memory?
 
-Hold gate values fixed and isolate the direct cell-state path. Chain the diagonal forget-gate Jacobians back through k steps.
+Hold gate values fixed and isolate the direct cell-state path. With gates and candidate held fixed, differentiating $f_j\odot c_{j-1}$ gives $\operatorname{diag}(f_j)$. The chain rule multiplies these diagonal matrices across the $k$ updates.
 
 $$
 \left.\frac{\partial c_t}{\partial c_{t-k}}\right|_{\rm direct}=\prod_{j=t-k+1}^t\operatorname{diag}(f_j)\tag{4}

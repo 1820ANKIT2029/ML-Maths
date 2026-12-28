@@ -47,7 +47,7 @@ $$
 L_{\rm fit}=\frac{\|\hat y-y\|^2}{2H},\qquad \nabla_W L_{\rm fit}=(\hat y-y)x^\top/H\tag{2}
 $$
 
-Each horizon supplies one error times the entire lag vector. Future covariates can also affect the global encoding, so changing one date need not alter only one output.
+Since $\partial\hat y_h/\partial W_{ij}=\mathbf1[h=i]x_j$, the derivative of the mean half-squared loss is $(\hat y_i-y_i)x_j/H$ for weight $W_{ij}$. Future covariates can also affect the global encoding, so changing one date need not alter only one output.
 
 #### Worked example
 

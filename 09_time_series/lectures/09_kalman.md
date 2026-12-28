@@ -26,13 +26,13 @@ $$
 x_t=Fx_{t-1}+w_t,\quad y_t=Hx_t+v_t,\quad m^-=Fm_{t-1},\quad P^-=FP_{t-1}F^\top+Q\tag{1}
 $$
 
-Assume independent zero-mean Gaussian noises $w_t,v_t$ with covariances $Q,R$. The innovation $e=y_t-Hm^-$ has covariance $S=HP^-H^\top+R$. Its cross-covariance with the state error is $P^-H^\top$. Orthogonality of the updated error to the innovation requires $KS=P^-H^\top$.
+Assume a Gaussian initial state independent of all noise, and mutually independent zero-mean Gaussian noises $w_t,v_t$ with covariances $Q,R$. The innovation $e=y_t-Hm^-$ has covariance $S=HP^-H^\top+R$. Its cross-covariance with the state error is $P^-H^\top$. Orthogonality of the updated error to the innovation requires $KS=P^-H^\top$.
 
 $$
 K=P^-H^\top S^{-1},\quad m_t=m^-+Ke,\qquad P_t=(I-KH)P^-\tag{2}
 $$
 
-Solve for the gain numerically. The Rauch–Tung–Striebel smoother uses $J_t=P_tF^\top(P^-_{t+1})^{-1}$ and $m_{t|T}=m_t+J_t(m_{t+1|T}-m^-_{t+1})$ backward from the final filtered state. It changes past estimates after seeing the future.
+Assuming nonsingular $S$, the corrected error $a-Ke$ for $a=x_t-m^-$ is uncorrelated with $e$, hence independent of it under joint Gaussianity. Its covariance is $P^- - KHP^- - P^-H^\top K^\top + KSK^\top=(I-KH)P^-$. Solve for the gain numerically. Given data through $t$, the cross-covariance of $x_t,x_{t+1}$ is $P_tF^\top$. Repeating the Gaussian conditioning step on $x_{t+1}$ gives a gain $J_t$ for an invertible next prior covariance. Given the next state, later observations supply no additional information about $x_t$. Averaging this conditional mean over the smoothed next state yields the Rauch–Tung–Striebel recursion with $J_t=P_tF^\top(P^-_{t+1})^{-1}$ and $m_{t|T}=m_t+J_t(m_{t+1|T}-m^-_{t+1})$ backward from the final filtered state. It changes past estimates after seeing the future.
 
 ## 3. A worked example
 

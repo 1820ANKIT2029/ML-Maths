@@ -47,7 +47,7 @@ $$
 \hat X=D_\theta(h_w,c_w),\quad s(X)=\frac{\|X-\hat X\|_F^2}{wd},\quad \theta\leftarrow\theta-\eta\nabla_\theta\frac1n\sum_{a=1}^n s(X_a)\tag{2}
 $$
 
-The squared Frobenius norm sums squared errors over all entries. Backpropagate through time with step size $\eta$ on n healthy windows. Fit channel scales on this training period. Choose the alarm quantile on later healthy windows and timestamp each score at the window end.
+The squared Frobenius norm sums squared errors over all entries. Differentiating entrywise gives $\nabla_{\hat X}s=2(\hat X-X)/(wd)$, the gradient passed into the decoder. Backpropagate through time with step size $\eta$ on n healthy windows. Fit channel scales on this training period. Choose the alarm quantile on later healthy windows and timestamp each score at the window end.
 
 #### Worked example
 

@@ -27,7 +27,7 @@ $$
 h^{(j+1)}=h^{(j)}-\tfrac12(u^{(j)}+l^{(j)}),\qquad x=\sum_{k=1}^{K}c_k+r_K\tag{1}
 $$
 
-Start with the current residual and sift until the envelope mean is near zero and counts of extrema and zero crossings differ by at most one. Accept the candidate as an IMF and subtract it from the residual. Stop when too few extrema remain. Additivity follows by telescoping the residual updates.
+Start with the current residual and sift until the envelope mean is near zero and counts of extrema and zero crossings differ by at most one. Accept the candidate as an IMF and subtract it from the residual. Stop when too few extrema remain. Starting at $r_0=x$, sum $r_{k-1}-r_k=c_k$ over $k$ to obtain $x-r_K=\sum_k c_k$.
 
 $$
 h^{(j+1)}=\left[I-\tfrac12(U_j+L_j)\right]h^{(j)},\qquad \bar c_k=\frac1B\sum_{b=1}^B c_k(x+\sigma\epsilon_b)\tag{2}
@@ -63,7 +63,7 @@ No. The residual is defined by subtraction. Inspect mode spectra, envelope symme
 
 ### What happens to independent additive noise averaged over 100 realizations?
 
-Its standard deviation falls by a factor of ten. Nonlinear mode extraction prevents assuming the same exact reduction for every IMF.
+For 100 independent noise samples of variance $\sigma^2$, the average has variance $100\sigma^2/100^2=\sigma^2/100$. Its standard deviation falls by a factor of ten. Nonlinear mode extraction prevents assuming the same exact reduction for every IMF.
 
 ## 5. Design choices and computational cost
 

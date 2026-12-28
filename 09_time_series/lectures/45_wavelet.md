@@ -26,7 +26,7 @@ $$
 \begin{bmatrix}a_k\\d_k\end{bmatrix}=H\begin{bmatrix}x_{2k}\\x_{2k+1}\end{bmatrix},\quad H=\frac1{\sqrt2}\begin{bmatrix}1&1\\1&-1\end{bmatrix},\quad H^\top H=I\tag{1}
 $$
 
-Use zero-based indexing. Adding and subtracting the two outputs and dividing by $\sqrt2$ recovers the inputs. The factor makes each row unit length. Repeat on the approximation at dyadic lengths, keeping the detail coefficients. The full transform preserves energy.
+Use zero-based indexing. Adding and subtracting the two outputs and dividing by $\sqrt2$ recovers the inputs. The factor makes each row unit length. Repeat on the approximation at dyadic lengths, keeping the detail coefficients. Every stage acts by orthonormal two-sample blocks on the selected pairs and leaves earlier details unchanged. The product is orthogonal since $(UV)^\top(UV)=V^\top U^\top UV=I$ for orthogonal factors. Hence $\|Wx\|^2=x^\top W^\top W x=\|x\|^2$.
 
 $$
 c=Wx,\qquad \|c\|_2^2=\|x\|_2^2,\qquad \hat x=W^\top\tilde c,\qquad \tilde d=\operatorname{sign}(d)\max(|d|-\lambda,0)\tag{2}

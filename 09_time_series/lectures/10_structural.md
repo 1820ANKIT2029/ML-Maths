@@ -54,7 +54,7 @@ $$
 V_h=q\sum_{j=1}^{h-1}(h-j)^2=q(h-1)h(2h-1)/6\tag{4}
 $$
 
-For horizon four the three weights are three, two and one. Their squared sum is 14. A level shock of the same variance contributes only once per step, giving $4q$ for all four level shocks.
+To evaluate the sum, telescope $(r+1)^3-r^3=3r^2+3r+1$ for $r=0,\ldots,h-1$. This gives $3\sum_r r^2=h^3-3h(h-1)/2-h$, yielding the stated expression. For horizon four the three weights are three, two and one. Their squared sum is 14. A level shock of the same variance contributes only once per step, giving $4q$ for all four level shocks.
 
 ## 4. What happens when both state disturbances vanish?
 

@@ -76,7 +76,7 @@ The first entry is $(2)(1/2) + (4)(1/2)=3$. The first forecast is three and the 
 
 **Experiment.** Compare minimum leaf sizes on the same dates. Check the range of predictions for the selected forest. Use the first 168 observations for fitting, the next 36 for selection and the final 36 for a single test. Lag features update after each actual arrives, so these are rolling one-step predictions.
 
-**Sanity check.** All ordinary squared-error leaf predictions should lie inside the training response range.
+**Sanity check.** Each squared-error leaf mean is a convex combination of training responses. Averaging those means preserves both the lower and upper training bounds.
 
 [Open the problem set](../notebooks/14_random_forests.ipynb)
 
@@ -87,7 +87,7 @@ The first entry is $(2)(1/2) + (4)(1/2)=3$. The first forecast is three and the 
 <details>
 <summary>Worked solution</summary>
 
-The ensemble approaches its expected tree prediction. Any gap between that expectation and the true conditional mean remains.
+Conditional on a fixed training set and query, independent tree randomizations with finite mean give convergence of their average to the conditional expected tree prediction by the law of large numbers. Any gap between that expectation and the true conditional mean remains.
 
 </details>
 

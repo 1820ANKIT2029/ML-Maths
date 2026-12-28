@@ -68,7 +68,7 @@ The first entry is $(1)(3) + (0)(6) + (-1)(4)=-1$. The last observation is four.
 
 **Strength.** The linear map is a strong transparent benchmark.
 
-**Assumptions and limitations.** An outlier at the last observation perturbs every centered value. Avoid full-series centered smoothing.
+**Assumptions and limitations.** An outlier at the last observation shifts all earlier centered values and the level added back. The last centered value stays zero. Avoid full-series centered smoothing.
 
 **Time and space.** With a running mean, work is $O(L+HL)$ and weights use $O(HL)$ space.
 

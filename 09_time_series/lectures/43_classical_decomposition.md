@@ -28,13 +28,13 @@ $$
 y_t=T_t+S_{j(t)}+R_t\quad\text{or}\quad y_t=T_t S_{j(t)}R_t,\qquad j(t)=1+((t-1)\bmod p)\tag{1}
 $$
 
-A full-cycle average cancels fixed zero-mean seasonal effects when the trend varies slowly. For even p average two adjacent p-term moving averages to center them on an observation. Keep rows with an available trend and form $a_t=y_t-T_t$ or $a_t=y_t/T_t$.
+In the additive model, averaging a full cycle cancels fixed seasonal effects exactly because their sum is zero. The remaining trend average approximates the local trend if it varies slowly, up to the averaged remainder. In the multiplicative model even a mean-one seasonal factor can interact with a varying trend. For even p average two adjacent p-term moving averages to center them on an observation. Keep rows with an available trend and form $a_t=y_t-T_t$ or $a_t=y_t/T_t$.
 
 $$
 b=(D^\top D)^{-1}D^\top a,\quad S_{\rm add}=b-\bar b\mathbf1,\quad S_{\rm mult}=b/\bar b\tag{2}
 $$
 
-Each row of D has a one at its phase. The diagonal of $D^\top D$ counts observations per phase, so least squares gives phase averages b. Use their mean $\bar b$ to enforce sum zero or mean one. Obtain remainders by subtraction or division, respectively. Ratios require a nonzero trend and are most natural for positive data.
+Each row of D has a one at its phase. Every phase needs a retained observation for the inverse to exist. The diagonal of $D^\top D$ counts observations per phase, so least squares gives phase averages b. Use their mean $\bar b$ to enforce sum zero or mean one. Obtain remainders by subtraction or division, respectively. For the multiplicative calculation require a nonzero trend, nonzero $\bar b$ for normalization and nonzero seasonal factors for the remainders. Positive data and trend satisfy these constraints.
 
 ## 3. A worked example
 

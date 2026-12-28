@@ -77,7 +77,7 @@ The first entry is $(1)(1/2) + (-1)(-1/2)=1$. Both channels share the same fluct
 
 **Experiment.** Hold the expected signature fixed and reverse one channel. Compare signature errors for two trailing widths to isolate the multiscale input stage.
 
-**Sanity check.** Short windows respond sooner. Long windows continue to contain reversed samples after recovery.
+**Sanity check.** Both windows first change when the first reversed sample arrives. With $r$ reversed samples in a width-$w$ window, each off-diagonal is $1-2r/w$ and the squared error is $8(r/w)^2$. Short windows grow faster and recover sooner.
 
 [Open the problem set](../notebooks/39_mscred.ipynb)
 

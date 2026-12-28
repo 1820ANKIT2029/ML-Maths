@@ -42,13 +42,13 @@ $$
 x_t=(1-B)^dy_t,\qquad x_t=c+\sum_{i=1}^p\phi_i x_{t-i}+\epsilon_t+\sum_{j=1}^q\theta_j\epsilon_{t-j}\tag{1}
 $$
 
-Conditionally on initial values, subtract predicted terms to recover innovations in time order. A Gaussian conditional fit minimizes their sum of squares for fixed variance. With one difference, one AR lag and no MA term, stack a column of ones and lagged changes into $X$, and current changes into $z$.
+Conditionally on initial values, subtract predicted terms to recover innovations in time order. For independent Gaussian innovations of fixed variance $\sigma^2$, each conditional negative log density is a constant plus $\epsilon_t^2/(2\sigma^2)$. Thus minimizing the total is least squares. With one difference, one AR lag and no MA term, stack a column of ones and lagged changes into $X$, and current changes into $z$.
 
 $$
 X^\top X\hat\beta=X^\top z,\quad\beta=(c,\phi_1)^\top,\qquad \hat y_{T+h|T}=y_T+\sum_{j=1}^h\hat x_{T+j|T}\tag{2}
 $$
 
-Differentiate $\|z-X\beta\|^2$ to obtain the normal equations. Use future innovation mean zero. The final sum inverts one difference at forecast origin $T$. For higher orders maintain intermediate differences too.
+Set the gradient $2X^\top(X\beta-z)$ to zero to obtain the normal equations. With $d=1$, telescope $y_{T+h}-y_T=\sum_{j=1}^h x_{T+j}$ and take expectations given the history at $T$, using zero conditional means for future innovations. The final sum inverts one difference at forecast origin $T$. For higher orders maintain intermediate differences too.
 
 #### Worked example
 

@@ -32,7 +32,7 @@ $$
 \widehat{\operatorname{Cov}}(y\mid x)=S+\frac1M\sum_{m=1}^M R_m\tag{2}
 $$
 
-The first term measures variation in conditional means. The second averages noise conditional on a sampled model. For coherent recurrent paths consider retaining a mask throughout a path. Validate coverage empirically on later origins.
+Let a mask $D$ give conditional mean $\mu_D$ and noise $\epsilon_D$ with $E[\epsilon_D\mid D,x]=0$. Subtracting the overall mean gives $(\mu_D-E[\mu_D\mid x])+\epsilon_D$. The cross terms vanish by conditioning on $D,x$. The first term in the estimator is the sample covariance of independently drawn conditional means. The second averages noise conditional on a sampled model. For coherent recurrent paths consider retaining a mask throughout a path. Validate coverage empirically on later origins.
 
 ## 3. A worked example
 

@@ -28,13 +28,13 @@ $$
 X_{ij}=y_{i+j-1},\quad X\in\mathbb R^{n\times w},\qquad s(x)=2^{-\frac{\sum_{b=1}^B h_b(x)}{B c(\psi)}}\tag{1}
 $$
 
-In each tree pick a varying feature and a random threshold within its observed range. Continue until isolation or a depth cap. A leaf containing m rows contributes a remaining path correction $c(m)$ equal to the expected unsuccessful search depth of a random binary search tree.
+In each tree pick a varying feature and a random threshold within its observed range. Continue until isolation or a depth cap. A leaf containing $m$ rows uses a reference search tree with $m-1$ random-order keys and $m$ external leaves. Choose one external leaf uniformly. With $c(1)=0$, a uniform root rank gives left and right leaf counts $j,m-j$ for $1\le j<m$. Weighting each subtree by its leaf fraction gives $c(m)=1+\frac{2}{m(m-1)}\sum_{j=1}^{m-1}j c(j)$. Multiply by $m(m-1)$ and subtract the preceding recurrence to obtain $c(m)-c(m-1)=2/m$ for $m\ge2$, starting with $c(2)=1$. Summing the differences gives the correction below.
 
 $$
 c(m)=2\sum_{j=1}^{m-1}\frac1j-\frac{2(m-1)}m,\quad m\ge1,\qquad \bar h=H\mathbf1_B/B\tag{2}
 $$
 
-H holds one path per row and tree. The all-ones vector averages the columns. A mean path equal to $c(\psi)$ gives score 0.5. Libraries may approximate the harmonic sum and reverse the sign. Calibrate on a later healthy block. Assign each score to the last sample in its window.
+H holds one path per row and tree. The all-ones vector averages the columns. Require subsample size $\psi\ge2$ for a positive denominator. A mean path equal to $c(\psi)$ gives score 0.5. Libraries may approximate the harmonic sum and reverse the sign. Calibrate on a later healthy block. Assign each score to the last sample in its window.
 
 ## 3. A worked example
 

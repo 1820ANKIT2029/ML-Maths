@@ -55,15 +55,15 @@ $$
 \ell=b+\tfrac12(y-m)^2e^{-2b},\qquad \frac{\partial\ell}{\partial b}=1-\frac{(y-m)^2}{\sigma^2}\tag{4}
 $$
 
-A two-standard-deviation miss yields derivative minus three. Gradient descent therefore increases the predicted scale. At a perfect mean prediction the log term pushes the scale downward, so a positive floor is useful.
+Here $b$ is a scalar log scale, separate from the head bias. For raw output $a$, the chain rule gives $\partial\ell/\partial a=(\partial\ell/\partial b)\operatorname{sigmoid}(a)/\sigma$. A two-standard-deviation miss yields log-scale derivative minus three. Gradient descent therefore increases the predicted scale. At a perfect mean prediction the log term pushes the scale downward, so a positive floor is useful.
 
 ## 4. Why does Gaussian training penalize overly wide intervals?
 
-Increasing scale reduces the standardized residual term but increases log scale. At fixed nonzero residual e the single-example optimum is $\sigma=|e|$.
+Increasing scale reduces the standardized residual term but increases log scale. At fixed nonzero residual $e$, differentiating in $\sigma$ gives $(\sigma^2-e^2)/\sigma^3$. The unconstrained optimum is $\sigma=|e|$. For $|e|\le\epsilon$ the softplus head can only approach its infimum as the raw scale tends to $-\infty$.
 
 ### What if every step ignored its preceding draw?
 
-In a scalar AR(1) model the two-step forecast variance is $(1+\phi^2)\sigma^2$. Feeding only the mean removes the $\phi^2\sigma^2$ contribution.
+Starting from a fixed state with independent innovations of variance $\sigma^2$, the scalar AR(1) error at horizon $h$ is $\sum_{j=0}^{h-1}\phi^j\epsilon_{T+h-j}$. Its variance is $\sigma^2\sum_{j=0}^{h-1}\phi^{2j}$, giving $(1+\phi^2)\sigma^2$ at two steps. Feeding only the mean removes the $\phi^2\sigma^2$ contribution.
 
 ## 5. Design choices and computational cost
 

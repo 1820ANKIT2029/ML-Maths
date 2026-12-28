@@ -84,7 +84,7 @@ Hold the expected signature fixed and reverse one channel. Compare signature err
 <details>
 <summary>Worked solution</summary>
 
-Short windows respond sooner. Long windows continue to contain reversed samples after recovery.
+Both windows first change when the first reversed sample arrives. With $r$ reversed samples in a width-$w$ window, each off-diagonal is $1-2r/w$ and the squared error is $8(r/w)^2$. Short windows grow faster and recover sooner.
 
 </details>
 

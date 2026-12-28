@@ -33,7 +33,7 @@ $$
 \hat X=D_\theta(h_w,c_w),\quad s(X)=\frac{\|X-\hat X\|_F^2}{wd},\quad \theta\leftarrow\theta-\eta\nabla_\theta\frac1n\sum_{a=1}^n s(X_a)\tag{2}
 $$
 
-The squared Frobenius norm sums squared errors over all entries. Backpropagate through time with step size $\eta$ on n healthy windows. Fit channel scales on this training period. Choose the alarm quantile on later healthy windows and timestamp each score at the window end.
+The squared Frobenius norm sums squared errors over all entries. Differentiating entrywise gives $\nabla_{\hat X}s=2(\hat X-X)/(wd)$, the gradient passed into the decoder. Backpropagate through time with step size $\eta$ on n healthy windows. Fit channel scales on this training period. Choose the alarm quantile on later healthy windows and timestamp each score at the window end.
 
 ## 3. A worked example
 
@@ -49,7 +49,7 @@ The first entry is $(1/2)(2) + (1/2)(2)=2$. In a linear bottleneck each column i
 
 ### Which departures survive a linear bottleneck?
 
-Let $v=(1,1)^\top/\sqrt2$ and $P=vv^\top$. A channel pair x can be separated into the part along v and the orthogonal residual. Since $P^2=P$, the residual is orthogonal to v.
+Let $v=(1,1)^\top/\sqrt2$ and $P=vv^\top$. A channel pair x can be separated into the part along v and the orthogonal residual. Since $v^\top v=1$, $v^\top(I-P)=0$. Also $P=P^\top=P^2$, so $(I-P)^\top(I-P)=I-P$. The residual equals $(x_1-x_2)(1,-1)^\top/2$.
 
 $$
 \|(I-P)x\|^2=x^\top(I-P)x=(x_1-x_2)^2/2\tag{4}

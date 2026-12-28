@@ -40,7 +40,7 @@ $$
 y_t=Ay_{t-1}+u_t+Mu_{t-1},\qquad u_t=y_t-Ay_{t-1}-Mu_{t-1}\tag{1}
 $$
 
-For this VARMA(1,1) convention a known shock appears once through $A$ and once through $M$ at the next date. Following the shock through subsequent zero-innovation steps gives
+For this VARMA(1,1) convention a known shock appears once through $A$ and once through $M$ at the next date. Hence $\Psi_1=A+M$. For $j\ge2$ the MA term no longer contains that shock directly, giving $\Psi_j=A\Psi_{j-1}$. Assume $u_T$ is recovered from the initialized recursion and future innovations have conditional mean zero. Then
 
 $$
 \Psi_0=I,\qquad \Psi_j=A^{j-1}(A+M)\quad(j\ge1),\qquad \hat y_{T+1|T}=Ay_T+Mu_T\tag{2}

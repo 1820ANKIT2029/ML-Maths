@@ -27,13 +27,13 @@ $$
 r=y-X\beta,\qquad \rho_\tau(u)=u(\tau-\mathbf1[u<0]),\qquad L=\frac1n\sum_i\rho_\tau(r_i)\tag{1}
 $$
 
-For prediction a, an underprediction contributes slope $-\tau$ in a. An overprediction contributes $1-\tau$. Average these slopes conditional on the features. For continuous outcomes the result equals $F(a\mid x)-\tau$, where F is the conditional distribution function.
+For prediction a, an underprediction contributes slope $-\tau$ in a. An overprediction contributes $1-\tau$. Average these slopes conditional on the features. For an integrable outcome, bounded one-sided slopes permit averaging. The left derivative is $P(Y<a\mid x)-\tau$ and the right is $P(Y\le a\mid x)-\tau$. Since the loss is convex, a minimum occurs when this interval contains zero. With no atom at $a$ the two derivatives coincide.
 
 $$
 0\in\partial_\beta L,\qquad g=\frac1nX^\top(\mathbf1[r<0]-\tau\mathbf1)\tag{2}
 $$
 
-The displayed g is one subgradient choice, including at zero. Subtract a positive step times g or solve a linear program. For atoms, valid quantiles satisfy $P(Y<a)\le\tau\le P(Y\le a)$.
+The inclusion is the optimality condition. The displayed $g$ uses the left slope at ties before multiplying by $X^\top/n$. Even at a minimizer this particular choice can be nonzero. Subtract a positive step times g or solve a linear program. For atoms, valid quantiles satisfy $P(Y<a)\le\tau\le P(Y\le a)$.
 
 ## 3. A worked example
 

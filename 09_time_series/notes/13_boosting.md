@@ -41,13 +41,13 @@ $$
 F^+=F+\eta Zw,\qquad \tilde L=\sum_i[g_i(Zw)_i+\tfrac12h_i(Zw)_i^2]+\tfrac{\lambda}{2}\|w\|^2\tag{1}
 $$
 
-A second-order expansion separates by leaf because each row selects one leaf. Differentiating for leaf $j$ gives the sum of its gradients plus its penalized curvature times $w_j$.
+Expand the loss at $F$ for a full increment $Zw$ and omit the constant. The learning rate $\eta$ shrinks that fitted increment afterward. The expansion separates by leaf because each row selects one leaf. Differentiating for leaf $j$ gives the sum of its gradients plus its penalized curvature times $w_j$.
 
 $$
 w_j=-\frac{\sum_{i:Z_{ij}=1}g_i}{\lambda+\sum_{i:Z_{ij}=1}h_i}\tag{2}
 $$
 
-For half-squared loss $g_i=F_i-y_i$ and $h_i=1$. With no penalty each leaf predicts the mean residual. XGBoost uses regularized tree objectives. LightGBM uses histogram splits and leaf-wise growth. The lab uses a small histogram booster to demonstrate this family.
+With gradient and curvature sums $G_j,H_j$, the leaf objective is $G_jw_j+(H_j+\lambda)w_j^2/2$. For $H_j+\lambda>0$ its unique minimum is $-G_j^2/[2(H_j+\lambda)]$, the value used to compare parent and child leaves. For half-squared loss $g_i=F_i-y_i$ and $h_i=1$. With no penalty each leaf predicts the mean residual. XGBoost uses regularized tree objectives. LightGBM uses histogram splits and leaf-wise growth. The lab uses a small histogram booster to demonstrate this family.
 
 #### Worked example
 

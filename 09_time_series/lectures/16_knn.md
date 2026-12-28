@@ -27,7 +27,7 @@ $$
 d_i=\|x-X_{i:}^\top\|_2,\qquad \hat y=Y^\top w\tag{1}
 $$
 
-Let $S$ contain the k closest eligible rows. Minimizing $\sum_i w_i\|Y_{i:}^\top-z\|^2$ over the path $z$ gives the weighted mean since the weights sum to one. A common stabilized weighting is
+Let $S$ contain the k closest eligible rows. For fixed nonnegative weights summing to one, $\sum_i w_i\|Y_{i:}^\top-z\|^2$ has gradient $2(z-Y^\top w)$ and Hessian $2I$. Its unique minimum is the weighted path. A common stabilized weighting is
 
 $$
 w_i=\frac{\mathbf1[i\in S]/(d_i+\epsilon)}{\sum_{j\in S}1/(d_j+\epsilon)}\tag{2}
@@ -49,13 +49,13 @@ The first entry is $(3)(3/4) + (4)(1/4)=13/4$. The first two predicted values ar
 
 ### Why do concentrated weights increase variance?
 
-Suppose neighbor outcomes have independent errors with identical variance $\sigma^2$. Squaring each weight before summation gives the variance of the weighted mean.
+At a fixed horizon condition on the selected windows and weights. Suppose the corresponding outcomes have independent errors with identical conditional variance $\sigma^2$. Squaring each weight before summation gives the variance of the weighted mean.
 
 $$
 \operatorname{Var}(\hat y)=\sigma^2\sum_i w_i^2,\qquad n_{\rm eff}=1/\sum_iw_i^2\tag{4}
 $$
 
-Weights 0.75 and 0.25 behave like 1.6 equally weighted independent observations. Overlapping historical windows can add covariance terms and further reduce the benefit of averaging.
+Equate the variance above to $\sigma^2/n_{\rm eff}$ for an equally weighted independent sample. Weights 0.75 and 0.25 behave like 1.6 equally weighted independent observations. Overlapping historical windows can add covariance terms and further reduce the benefit of averaging.
 
 ## 4. Why can the closest window be unusable?
 
