@@ -77,6 +77,10 @@ $$
 
 When every within-slice difference is zero, standardized change is zero even if the raw candidate average is higher because it received more difficult traffic. Absent overlap makes some comparisons impossible without assumptions.
 
+### Derive uncertainty for the canary gap
+
+Condition on positive group sizes $n_0,n_1$. For independent Bernoulli responses within each arm of rate $e_j$, the mean of $n_j$ observations has variance $n_je_j(1-e_j)/n_j^2$. With independent arms, subtracting the two sample rates adds their variances. Replacing the unknown rates by their estimates gives the stated approximate standard error. If a small group has zero observed errors, this substitution assigns its term zero even when its true rate may be positive.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

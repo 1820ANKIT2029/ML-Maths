@@ -106,6 +106,14 @@ $$
 
 All paths explain the same increase. Report the convention when comparing teams or dashboards. Without a common set of groups with observed rates in both windows, some counterfactual terms cannot be estimated directly.
 
+### Which risks remain identifiable without labels?
+
+Let the window contain $N>0$ cases, $O$ observed outcomes and $E$ confirmed errors. The missing $N-O$ outcomes can contain anywhere from zero to $N-O$ errors, so
+$$
+\frac EN\le R\le\frac{E+N-O}{N}.
+$$
+Both endpoints are attainable absent further assumptions. The raw observed rate needs $O>0$. Standardizing visible group rates to the true mix also needs observations for every positive-weight group and representative outcomes within each group. These bounds require neither assumption. If no labels arrive, they reduce to $[0,1]$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -78,6 +78,10 @@ $$
 
 Here R is an event-level availability indicator for that field. A missing value and a true zero must contribute differently to the count. Track the fraction of missing values alongside the feature.
 
+### Which perturbations can change a feature?
+
+Write the edit to event $j$ as $Z'=Z+e_jv^\top$, with $e_j$ the $j$th coordinate column. At fixed membership, $MZ'-MZ=(Me_j)v^\top$. For a nonempty row the corresponding change in its mean is $M_{ij}v^\top/c_i$. This tests a value edit. Changing an availability timestamp can also change $M$, and requires recomputing the denominator. For a partially observed field, a zero observed count leaves the mean undefined even if the group contains eligible events.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

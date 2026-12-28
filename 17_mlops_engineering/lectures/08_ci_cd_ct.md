@@ -77,6 +77,10 @@ $$
 
 Threshold elementwise. The identity includes the original changes. A DAG has no path longer than n minus one edges. Use graph traversal for real systems to avoid dense powers and large path counts.
 
+### Why a matrix power counts paths
+
+Let $v_k=(G^\top)^kx$. At $k=0$, $v_0=x$ counts the initial length-zero paths from changed artifacts. If $v_k$ counts length-$k$ paths to each parent, then $(v_{k+1})_j=\sum_i G_{ij}(v_k)_i$ counts every extension to child $j$ exactly once by its last edge. Summing and thresholding gives reachability. The finite truncation at $n-1$ follows because a longer path would repeat a vertex in the DAG.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

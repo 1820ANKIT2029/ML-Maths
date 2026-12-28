@@ -79,6 +79,12 @@ $$
 
 Matching current arrivals only prevents further growth. Clearing earlier backlog requires spare capacity. This helps explain why an instantaneous utilization target can leave long waits after a burst.
 
+### Recover the two ceilings
+
+Under the inverse-load approximation, moving from $n>0$ replicas at utilization $u$ to $k>0$ gives $nu/k$. Requiring $nu/k\le u^*$ gives $k\ge nu/u^*$, so round up and apply any minimum replica floor. This calculation alone does not describe startup delays.
+
+With constant surplus $s=r\mu-a>0$, induction in the backlog recurrence gives $L_t=\max(0,L_0-ts)$. The first nonnegative integer $t$ with $ts\ge L_0$ is $\lceil L_0/s\rceil$. With no surplus and positive backlog the queue cannot drain under this model.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

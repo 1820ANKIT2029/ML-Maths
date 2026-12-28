@@ -91,7 +91,7 @@ $$
 b\,t/H=1\quad\Longrightarrow\quad t=H/b\tag{4}
 $$
 
-At ten times burn a fresh 24-hour allowance lasts 2.4 hours. A rolling window can recover as earlier bad events expire, so this is a planning estimate.
+If $0<b<1$, the solution lies beyond the fixed reporting period, so that period ends with budget left. At ten times burn a fresh 24-hour allowance lasts 2.4 hours. A rolling window can recover as earlier bad events expire, so this is a planning estimate.
 
 ### 5. Key Hyperparameters & Trade-offs
 

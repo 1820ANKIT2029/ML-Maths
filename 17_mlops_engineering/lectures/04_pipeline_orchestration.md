@@ -77,6 +77,10 @@ $$
 
 For q below one, this is the mean number of attempts. At q equal to one every attempt fails. A persistent outage violates independence. Add backoff delays and publication time when estimating an end-to-end deadline.
 
+### Why the recurrence gives the critical path
+
+For a root the completion time is its own duration. Assume each parent finishes at the length of the longest path ending there. Appending the current task to the longest of those paths gives exactly the recurrence for its finish time. Induction in topological order proves the claim for every node. Unlimited workers can start each task when its last parent finishes. With limited workers the same path is still a lower bound, and $wT_w\ge\sum_j d_j$ follows because each worker can contribute at most $T_w$ units of work. Neither bound alone guarantees a feasible schedule.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

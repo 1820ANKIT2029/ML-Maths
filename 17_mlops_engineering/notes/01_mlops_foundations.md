@@ -66,7 +66,7 @@ $$
 \hat R=Ec/n,\qquad j^*=\arg\min_{j\in\mathcal F}\hat R_j\tag{2}
 $$
 
-The feasible set contains candidates meeting all mandatory service constraints. This estimates future cost when the sample is representative and actions do not change the measured label. If intervention changes outcomes, use an appropriate controlled evaluation.
+The feasible set contains candidates meeting all mandatory service constraints. If it is empty there is no minimizing candidate. Defer the choice. This estimates future cost when the sample is representative and actions do not change the measured label. If intervention changes outcomes, use an appropriate controlled evaluation.
 
 #### Worked example
 

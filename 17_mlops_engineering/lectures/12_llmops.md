@@ -79,6 +79,10 @@ $$
 
 If the definition of S requires every necessary source, the second term is zero. Diagnose whether losses come from missing sources or failure to use adequate evidence. When measuring correctness alone, an unsupported guess can be correct and the second term need not vanish.
 
+### Why failed requests still count
+
+For iid pairs of request cost $B_i$ and success indicator $S_i$ with finite mean cost $c$ and success rate $p>0$, divide numerator and denominator by the sample size. The law of large numbers gives $\bar B\to c$ and $\bar S\to p$, so their ratio tends to $c/p$. Cost can depend on success within a request. The ratio is undefined for a batch with no successes and is generally different from the mean cost among successes. In the retrieval partition, use joint probabilities directly whenever a conditioning event has probability zero.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
