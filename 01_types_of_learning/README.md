@@ -2,6 +2,8 @@
 
 **Syllabus p. 1** · Five ways to learn from delivery data
 
+[Independent problem · One route log, three questions](../exercises/README.md#01-one-route-log-three-questions)
+
 A courier has just left the depot. **Which stop will the driver visit next?** A model can learn to predict that from recorded routes. **Which stop should the driver visit next?** To answer that, we need to know how each choice affects the rest of the route.
 
 Start by asking where the feedback comes from. The same records can support several learning tasks.
