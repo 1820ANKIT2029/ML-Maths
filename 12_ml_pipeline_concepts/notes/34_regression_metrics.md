@@ -22,7 +22,7 @@ Aggregate with a loss and compare against a baseline
 
 | Method or check | How to use it |
 |---|---|
-| **MAE** | Average absolute deviations. |
+| **MAE** | Average absolute deviations. A [median](../lectures/04_missing_values.md) minimizes this loss over constant predictions. |
 | **MSE** | Average squared deviations. |
 | **RMSE** | Restore original units after averaging squares. |
 | **Median absolute error** | Describe a typical magnitude robustly. |
