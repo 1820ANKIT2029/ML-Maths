@@ -36,7 +36,14 @@ $$
 \max_{W,b}\sum_i\log\sum_h p(v_i,h)\qquad\tag{2}
 $$
 
-The factor one half prevents double counting. Flipping unit $j$ adds $b_j+\sum_kW_{jk}s_k$ to negative energy, so its conditional probability is the sigmoid of that sum. Differentiating the log normalizer gives model pair expectations. For unique edges ascend by the difference of clamped-data and model correlations. With all units observed, the first matrix is $X^\top X/n$. With hidden units average over their conditional states.
+The factor one half prevents double counting. Changing unit $j$ from zero to one adds $b_j+\sum_kW_{jk}s_k$ to negative energy. This is the conditional log odds, so the activation probability is its sigmoid. For a single free edge $w_{jk}=W_{jk}=W_{kj}$ with $j<k$, the derivative of $-E$ is $s_js_k$ because both symmetric entries change together. Differentiating $\log\sum_h e^{-E(v,h)}-\log Z$ gives
+
+$$
+\frac{\partial\log p(v)}{\partial w_{jk}}
+=E_{h\mid v}[s_js_k]-E_{p(s)}[s_js_k].
+$$
+
+Each sum is normalized by its own total when differentiating its logarithm. Bias derivatives use $s_j$ in place of $s_js_k$. With all units observed, the first pair moment averaged over rows is $X^\top X/n$. Update only the off-diagonal edges.
 
 ## 3. A two-bit counterexample
 
@@ -46,7 +53,7 @@ $$
 P_{\rm parallel}(11)=\frac16\left[\frac14+2\frac12\frac34+3\left(\frac34\right)^2\right]=\frac{43}{96}.\qquad\tag{3}
 $$
 
-The required probability is $3/6=1/2$. Updating one bit from its conditional instead preserves the joint because it leaves the other marginal unchanged and restores the correct conditional. A sequence of such updates preserves equilibrium.
+The required probability is $3/6=1/2$. Updating one bit from its conditional instead preserves the joint because it leaves the other marginal unchanged and restores the correct conditional. Indeed, at equilibrium the updated mass at $(a,b)$ after resampling the first bit is $\sum_c p(c,b)p(a\mid b)=p(b)p(a\mid b)=p(a,b)$. A sequence of such updates preserves equilibrium.
 
 ## 4. A worked example
 
@@ -74,7 +81,7 @@ For state $(1,1)$ both fields equal 2. At zero bias the energy is $-2$ and the u
 
 **Preprocessing Required:** Use bounded inputs. Bernoulli likelihoods here describe binary pixels.
 
-**Evaluation design:** Keep an independent sample for evaluation. Fit parameters on training rows only and compare the diagnostic at two training budgets. Reconstruction error is a proxy for representation quality, not a normalized likelihood.
+**Evaluation design:** Keep an independent sample for evaluation. Fit parameters on training rows only and compare the diagnostic at two training budgets. Enumerating all states here gives an exact normalizer for held-out log likelihood. The pair gap compares model moments with the training moments.
 
 **Sanity Check:** Compare model and empirical pair moments as likelihood improves.
 

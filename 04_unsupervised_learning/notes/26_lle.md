@@ -34,7 +34,9 @@ $$
 \min_{Y^\top Y=I,\ Y^\top\mathbf1=0}\|(I-W)Y\|_F^2\qquad\tag{2}
 $$
 
-Weights summing to one cancel translations. Local error is $w^\top G_iw$. Setting its derivative equal to a multiple of ones gives $w=G_i^{-1}\mathbf1/(\mathbf1^\top G_i^{-1}\mathbf1)$. Add a small diagonal for singular patches. Scatter the weights into $W$. Expanding the objective gives the bottom nonconstant eigenvectors of $(I-W)^\top(I-W)$.
+With $\mathbf1^\top w=1$, the reconstruction minus $x_i$ is $D_i^\top w$. Its squared norm plus a ridge penalty $\gamma\|w\|^2$ equals $w^\top A_iw$ for $A_i=G_i+\gamma I_k$. Take $\gamma=0$ if $G_i$ is positive definite, or $\gamma>0$ to make the solve unique on singular patches. Stationarity gives $A_iw=\alpha\mathbf1$. Solve $A_iv=\mathbf1$ and normalize $w=v/(\mathbf1^\top v)$ to satisfy the constraint. Positive ridge can sacrifice exact reconstruction.
+
+Scatter the weights into $W$. Then $M=(I-W)^\top(I-W)$ kills $\mathbf1$. In an orthonormal eigenbasis $u_j$ of $\mathbf1^\perp$, the cost is $\operatorname{tr}(Y^\top MY)=\sum_j\lambda_j\|Y^\top u_j\|^2$. The squared projection lengths lie in $[0,1]$ and sum to $r$. Putting this mass on the $r$ smallest eigenvalues gives the minimum, attained by taking those eigenvectors as columns. Extra zero modes can leave the layout ambiguous.
 
 ## 3. Why the weights can be negative
 
@@ -44,7 +46,7 @@ $$
 w_1=\frac{x_2-x}{x_2-x_1},\qquad w_2=\frac{x-x_1}{x_2-x_1}.\qquad\tag{3}
 $$
 
-For $x=3$ and neighbors 0 and 2 the weights are $-1/2$ and $3/2$. Clipping them to the probability simplex would introduce residual error. Small neighbor separation can make the weights very large, explaining the role of regularization.
+Both weights are nonnegative exactly on $[x_1,x_2]$ because the common denominator is positive. For $x=3$ and neighbors 0 and 2 the weights are $-1/2$ and $3/2$. Clipping them to the probability simplex would introduce residual error. Small neighbor separation can make the weights very large, explaining the role of regularization.
 
 ## 4. A worked example
 

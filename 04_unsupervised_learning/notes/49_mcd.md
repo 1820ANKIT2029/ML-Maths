@@ -36,7 +36,14 @@ $$
 \min_{|H|=h}\det S_H\qquad\tag{2}
 $$
 
-For fixed scatter, sorting $D_i=(x_i-\mu_H)^\top S_H^{-1}(x_i-\mu_H)$ selects the smallest total distance. Recentering the selected rows can only lower it. Hence $\operatorname{tr}(S_H^{-1}S_{\rm new})\le d$. The arithmetic-geometric mean inequality on its positive eigenvalues implies $\det S_{\rm new}\le\det S_H$. This concentration step can stop at a local minimum.
+Assume $S_H$ is positive definite. Let $G$ contain the $h$ smallest values of $D_i=(x_i-\mu_H)^\top S_H^{-1}(x_i-\mu_H)$. Their average is at most the old subset's average $\operatorname{tr}(S_H^{-1}S_H)=d$. Write $\delta=\mu_G-\mu_H$. Expanding about $\mu_G$ cancels the cross terms because the new centered rows sum to zero. Hence
+
+$$
+\operatorname{tr}(S_H^{-1}S_G)+\delta^\top S_H^{-1}\delta
+=\frac1h\sum_{i\in G}D_i\le d.
+$$
+
+The symmetric matrix $B=S_H^{-1/2}S_GS_H^{-1/2}$ has nonnegative eigenvalues with sum $\operatorname{tr}(S_H^{-1}S_G)\le d$. By the arithmetic-geometric mean inequality, $\det S_G/\det S_H=\det B\le(\operatorname{tr}B/d)^d\le1$. Thus this concentration step cannot increase the determinant. If $S_G$ is singular the bound still holds, but another inverse-based step is undefined. A fixed point need not minimize the determinant globally.
 
 ## 3. Why determinant ordering survives a change of units
 

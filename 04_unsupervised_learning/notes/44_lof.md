@@ -35,7 +35,7 @@ $$
 \operatorname{LOF}=(A l)\oslash l\qquad\tag{2}
 $$
 
-This is a scoring rule. Replacing a very short distance by the neighbor's radius limits density spikes. Entrywise division $\oslash$ compares the mean density in the neighborhood with the point's own density. Values near one indicate similar density. For a new query, freeze the reference radii and densities. Treat duplicate rows carefully.
+This is a scoring rule. Replacing a very short distance by the neighbor's radius limits density spikes. Entrywise division $\oslash$ compares the mean density in the neighborhood with the point's own density. Values near one indicate similar density. For $q$ new queries, freeze the reference radii and densities. Use a $q\times n$ weight matrix $A_*$ and compute $(A_*l_{\rm ref})\oslash l_*$ with a separate length-$q$ query density vector $l_*$. Here ties are broken to keep exactly $k$ neighbors. If ties are included instead, use the actual neighbor count in each mean. Duplicate rows can give a zero denominator.
 
 ## 3. A bound from the neighbors' radii
 

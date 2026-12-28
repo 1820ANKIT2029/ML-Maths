@@ -35,7 +35,15 @@ $$
 D_t^2(i,l)=\sum_a(P^t_{ia}-P^t_{la})^2/\pi_a\qquad\tag{2}
 $$
 
-Here $t$ counts walk steps. Diagonalize the symmetric matrix $D^{-1/2}WD^{-1/2}$ and map eigenvectors back by $D^{-1/2}$. The expansion in orthonormal walk modes makes distance the sum of $\lambda_j^{2t}(\psi_j(i)-\psi_j(l))^2$. The constant mode cancels. Retain the largest nontrivial magnitudes.
+Let $W$ be symmetric and nonnegative with positive degrees, $s=\operatorname{tr}D$, and $\Pi=D/s=\operatorname{diag}(\pi)$. Detailed balance holds since $\Pi P=W/s$ is symmetric. Diagonalize $\Pi^{1/2}P\Pi^{-1/2}=U\Lambda U^\top$ with orthogonal $U$. The right eigenvectors $\Psi=\Pi^{-1/2}U=\sqrt{s}\,D^{-1/2}U$ satisfy $\Psi^\top\Pi\Psi=I$.
+
+For integer $t\ge0$, $P^t=\Psi\Lambda^t\Psi^\top\Pi$. Thus $P^t_{ia}/\pi_a=\sum_j\lambda_j^t\psi_j(i)\psi_j(a)$. Subtract the analogous row for $l$, square and sum with weights $\pi_a$. Orthogonality removes the cross terms, giving
+
+$$
+D_t^2(i,l)=\sum_j\lambda_j^{2t}(\psi_j(i)-\psi_j(l))^2.
+$$
+
+The constant mode cancels. Retain the largest nontrivial magnitudes for a truncated map. A mode with eigenvalue $-1$ survives even at long times.
 
 ## 3. A two-state diffusion distance
 
@@ -75,7 +83,7 @@ The signed contrast shrinks by $1/2$. After three steps only $1/8$ of its origin
 
 **Evaluation design:** These are joint embeddings $Y=F(X)$. Refit on the same rows at different settings and compare local rank preservation with trustworthiness. These are in-sample diagnostics, not a forecast for unseen rows.
 
-**Sanity Check:** Compare local preservation at times 1 and 4.
+**Sanity Check:** Compare local preservation at times 1 and 5.
 
 **Question for the experiment.** Which structures fade first as diffusion time rises? Compare the plots with the trustworthiness scores.
 

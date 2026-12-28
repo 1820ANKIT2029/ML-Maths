@@ -35,14 +35,14 @@ $$
 L=\|X-\hat X\|_F^2/(2n)\qquad\tag{2}
 $$
 
-For an identity decoder the output derivative is $E=(\hat X-X)/n$. The chain rule gives $\nabla_V L=Z^\top E$ and $\nabla_W L=X^\top[(EV^\top)\odot f']$ where the derivative is evaluated at the hidden inputs. Subtract the learning rate times each gradient. For binary outputs the lab uses sigmoid probabilities and Bernoulli cross-entropy, giving the same score residual with the corresponding normalization.
+For an identity decoder the output derivative is $E=(\hat X-X)/n$. The chain rule gives $\nabla_V L=Z^\top E$ and $\nabla_W L=X^\top[(EV^\top)\odot f']$ where the derivative is evaluated at the hidden inputs. Writing $D=(EV^\top)\odot f'$, the shared biases accumulate row contributions, giving $\nabla_c L=E^\top\mathbf1$ and $\nabla_b L=D^\top\mathbf1$. Subtract the learning rate times each gradient. For binary outputs the lab instead uses per-bit Bernoulli loss $\log(1+e^t)-xt$ at logit $t$, summed over bits and averaged over rows. Its logit derivative $\sigma(t)-x$ gives the same residual formula for $E$ with $\hat X$ interpreted as probabilities.
 
 ## 3. A family of equivalent encoders
 
 Use linear layers with zero biases, so $Z=XW$ and $\hat X=ZV$. Let $A$ be any invertible square matrix in the latent space. Define $W'=WA$ and $V'=A^{-1}V$. Then
 
 $$
-Z'=ZA,\qquad XW'V'=XWAA^{-1}V'=XWV.\qquad\tag{3}
+Z'=ZA,\qquad XW'V'=XWAA^{-1}V=XWV.\qquad\tag{3}
 $$
 
 The reconstruction objective cannot distinguish these solutions. With $A$ diagonal we can stretch one latent coordinate and compress its decoder by the same factor. Distances between codes may change substantially, which matters when clustering them.

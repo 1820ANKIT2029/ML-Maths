@@ -35,7 +35,7 @@ $$
 O=\max(U,(L+R)/2),\qquad a=O\mathbf1_d\qquad\tag{2}
 $$
 
-Count reference values at most and at least the query value, divide each count by $n$, then apply negative logs. The lab floors either probability at $1/n$. Adding surprises corresponds to taking the negative log of a product. The maximum is elementwise. This PyOD-style score is a ranking statistic rather than a fitted joint probability.
+Count reference values at most and at least the query value, divide each count by $n$, then apply negative logs. The lab floors each probability at $m/n$ for minimum count $m=1$ or $6$ and uses nonconstant features so skewness is defined. The two inclusive probabilities before flooring sum to $1$ plus the fraction tied at the query. Adding surprises corresponds to taking the negative log of a product. The maximum is elementwise. This PyOD-style score is a ranking statistic rather than a fitted joint probability.
 
 ## 3. A rectangle identity for additive scores
 
@@ -57,7 +57,9 @@ $$
 \begin{bmatrix}2&1\\1/2&1/2\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\1\end{bmatrix}=\begin{bmatrix}3\\1\end{bmatrix}\qquad\tag{4}
 $$
 
-With right-skewed features, $L=(0,1)$ and $R=(2,1)$ give $U=(2,1)$. The mean-tail alternative is $(1,1)$, so the displayed first row sums to 3. The numbers are illustrative log scores.
+For two right-skewed features, suppose 1,353 and 3,679 of 10,000 reference rows lie above their respective queries with no ties. Then $R\approx(2.000,1.000)$ and $L\approx(0.145,0.459)$. Both right-tail surprises exceed their mean-tail alternatives, giving the displayed first row after rounding. The matrix uses rounded scores.
+
+The second row needs ties. Without ties the two tail probabilities sum to one, so their product is at most $1/4$. That gives $(L+R)/2\ge\log 2>1/2$. Instead, suppose each feature has 3,935 observations below the second query, 2,130 equal to it and 3,935 above it. Both inclusive tails have probability $0.6065$, so each contribution is $-\log(0.6065)\approx0.50005$.
 
 ## 5. Algorithm and assumptions
 

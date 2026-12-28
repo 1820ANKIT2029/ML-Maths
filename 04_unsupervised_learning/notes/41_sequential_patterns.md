@@ -44,7 +44,7 @@ $$
 F(i,j)=F(i-1,j)+\mathbf1[x_i=p_j]F(i-1,j-1).\qquad\tag{3}
 $$
 
-Set $F(i,0)=1$ and $F(0,j)=0$ for $j>0$. Updating $j$ in decreasing order prevents reusing a single event twice. For history support, convert each final count to a positive-count indicator before averaging.
+Set $F(i,0)=1$ and $F(0,j)=0$ for $j>0$. In a single array, decreasing $j$ keeps the entry for $j-1$ at its previous-row value until it is used. For pattern AA and a single event A, increasing $j$ would change $(1,0,0)$ first to $(1,1,0)$ and then to $(1,1,1)$, counting the same event twice. For history support, convert each final count to a positive-count indicator before averaging.
 
 ## 4. A worked example
 
@@ -96,7 +96,7 @@ The first row shows two later B events. The history ABB contains two matching po
 - Large search spaces
 - Timestamp ambiguity
 
-**Time & Space Complexity:** For projected histories of total scanned length $P$ over all prefixes, work is $O(P)$ plus output. Storing all copied suffixes can need $O(P)$ space. Matching one pattern takes $O(T)$.
+**Time & Space Complexity:** With one scan per projected history and suffix pointers, work is $O(P)$ plus output for total scanned length $P$. The notebook searches and copies a suffix for each distinct symbol. A length-$T$ row with $q$ distinct symbols can therefore take $O(Tq)$ time and copied space in a single projection step. Matching one pattern takes $O(T)$.
 
 </details>
 

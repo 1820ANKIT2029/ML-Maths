@@ -29,17 +29,17 @@ $$
 c=P^\top w\qquad\tag{1}
 $$
 
-Rows of $P$ represent distinct prefixes in the conditional tree for suffix $b$. The index $t$ selects one such row. A prefix with weight 20 has the same effect as 20 separate occurrences of that path.
+Fix one item order within the current tree. Rows of $P$ represent the paths before nodes labeled $b$ in its conditional pattern base. The formula below requires every item in $A$ to precede $b$ in this order. The index $t$ selects one such row. A prefix with weight 20 has the same effect as 20 separate occurrences of that path.
 
 $$
 \operatorname{count}(A\cup\{b\})=\sum_t w_t\prod_{j\in A}P_{tj}\qquad\tag{2}
 $$
 
-For suffix $b$, collect paths ending just before each occurrence node. Its node count $w_t$ represents every basket sharing that path and suffix. Summing the weighted masks counts each extension exactly once. Discard extensions below $s$ and rebuild a conditional tree on the eligible prefixes. Stop when no extension survives.
+For suffix $b$, collect paths ending just before each occurrence node. Its node count $w_t$ represents every basket sharing that path and suffix. Every supporting basket visits exactly one $b$ node and contains the whole extension on its prefix, so the sum counts that basket once. Every nonempty set has a unique last item in the current order, which determines its suffix branch. Discard extensions below $s$ and rebuild a conditional tree on the eligible prefixes. Stop when no extension survives.
 
 ## 3. Counting nonroot nodes
 
-For each ordered transaction $t$ let $\mathcal P(t)$ be the set of its nonempty prefixes. Each distinct prefix creates exactly one node when first inserted. Thus the node count is
+For each ordered transaction $t$ let $\mathcal P(t)$ be the set of its nonempty prefixes. Each distinct prefix creates exactly one node when first inserted. Thus the node count excluding the root is
 
 $$
 N=\left|\bigcup_t\mathcal P(t)\right|\le\sum_t |t|.\qquad\tag{3}
@@ -97,7 +97,7 @@ Prefixes AB, A and B precede the same suffix with weights 2, 1 and 3. A extends 
 - Tree overhead
 - Can still enumerate exponentially many sets
 
-**Time & Space Complexity:** For $N$ total retained occurrences and maximum length $l$, sorting and insertion cost $O(N\log(l+1))$ with $O(N)$ tree space. Recursion adds conditional tree sizes and output. Basket membership costs $O(l)$ per pattern.
+**Time & Space Complexity:** For $N$ total retained occurrences and maximum length $l$, sorting and insertion cost $O(N\log(l+1))$ with $O(N)$ tree space. This bound uses parent pointers or equivalent links. The notebook copies prefix tuples, which can add $O(Nl)$ time and storage in one tree. Recursion adds conditional tree sizes and output. Basket membership costs $O(l)$ per pattern.
 
 </details>
 

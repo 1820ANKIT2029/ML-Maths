@@ -31,7 +31,7 @@ $$
 \bar h=H\mathbf1_T/T,\qquad s(x)=2^{-\bar h(x)/c(\psi)}\qquad\tag{1}
 $$
 
-Write each corrected path as the number of splits plus an estimate of how many additional splits a non-singleton leaf still needs. $H$ stores those lengths before averaging. The normalization $c(\psi)$ uses the initial sample size of one tree.
+Write each corrected path as the number of splits plus an estimate of how many additional splits a non-singleton leaf still needs. $H$ stores those lengths before averaging. The normalization $c(\psi)$ requires an initial sample size $\psi\ge2$ since $c(1)=0$.
 
 $$
 c(m)=2\sum_{j=1}^{m-1}1/j-2(m-1)/m\qquad\tag{2}
@@ -41,13 +41,21 @@ No global loss is minimized. At a leaf of size $m$, add $c(m)$ to its depth, wit
 
 ## 3. Growth of the reference depth
 
+In an idealized tree, choose a split rank uniformly from $1,\ldots,m-1$ and follow a uniformly selected observation. For a split into sizes $j$ and $m-j$ the left branch has probability $j/m$. Averaging both branches by symmetry gives
+
+$$
+c(m)=1+\frac{2}{m(m-1)}\sum_{j=1}^{m-1}j\,c(j),\qquad m\ge2.
+$$
+
+Multiply by $m(m-1)$ and subtract this equation from its counterpart at $m+1$. The surviving summand $2mc(m)$ gives $m(m+1)(c(m+1)-c(m))=2m$. Summing from $c(1)=0$ with $c(2)=1$ recovers the harmonic formula. Actual random cuts in feature space need not have uniform split ranks.
+
 Write $H_m=\sum_{j=1}^m 1/j$. The idealized search-tree correction simplifies because $H_{m-1}=H_m-1/m$.
 
 $$
 c(m)=2H_m-2,\qquad c(m+1)-c(m)=\frac{2}{m+1}.\qquad\tag{3}
 $$
 
-Summing increments from $m$ to $2m$ gives approximately $2\log 2$ for large $m$. Doubling sample size therefore adds roughly a constant to the reference depth. This is a reference model, and the observed depth distribution still depends on the data.
+Since $1/x$ decreases, integration bounds $c(2m)-c(m)=2\sum_{j=m+1}^{2m}1/j$ between $2\log((2m+1)/(m+1))$ and $2\log 2$. Both bounds approach $2\log 2$. Doubling sample size therefore adds roughly a constant to the reference depth. This is a reference model, and the observed depth distribution still depends on the data.
 
 ## 4. A worked example
 

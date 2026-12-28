@@ -35,7 +35,7 @@ $$
 J=\|R\|_F^2/(nd),\qquad s=(R\odot R)\mathbf1_d/d\qquad\tag{2}
 $$
 
-The symbol $\odot$ denotes entrywise multiplication. Differentiating in reconstructed values gives $-2R/(nd)$. Backpropagate through the decoder and then the encoder, decreasing weights along their gradients. After training freeze both maps. Choose $\tau$ as a high quantile of normal calibration errors and flag $s_i>\tau$.
+The symbol $\odot$ denotes entrywise multiplication. Write $\widehat X=D(Z)$. Since $J=\sum_i s_i/n$, the derivative for $\widehat X_{ij}$ is $2(\widehat X_{ij}-X_{ij})/(nd)$. Collecting entries gives $-2R/(nd)$. Backpropagate through the decoder and encoder to update parameters in a descent direction. After training freeze both maps. Choose $\tau$ as a high quantile of normal calibration errors and flag $s_i>\tau$.
 
 ## 3. The blind direction of a reconstruction score
 
@@ -45,7 +45,7 @@ $$
 \hat x=uu^\top x=tu,\qquad s(x)=\frac{\|x-\hat x\|^2}{d}=\frac{\|v\|^2}{d}.\qquad\tag{3}
 $$
 
-The coordinate $t$ drops out completely. A separate density check on latent codes can catch extreme positions along a learned direction. Nonlinear decoders may also extrapolate well beyond their training range.
+The coordinate $t$ drops out completely. With $u=(1,1)^\top/\sqrt2$, the point $(100,100)$ has code $100\sqrt2$ and zero error. The point $(1,-1)$ has code zero and score $2/2=1$. A separate density check on latent codes can catch extreme positions along a learned direction. Nonlinear decoders may also extrapolate well beyond their training range.
 
 ## 4. A worked example
 

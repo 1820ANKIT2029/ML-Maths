@@ -3,7 +3,7 @@
 **56 lecture notes · 56 Colab problem sets · 56 illustrated matrix products**  
 Syllabus reference · pages 2–3
 
-[Independent problem · Two stable clusterings](../exercises/README.md#04-two-stable-clusterings) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · Two stable clusterings](../exercises/README.md#04-two-stable-clusterings) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/04.md)
 
 [Revision guide](REVISION.md) · [Notation](REVISION.md#notation) · [Checklist](#syllabus-checklist)
 

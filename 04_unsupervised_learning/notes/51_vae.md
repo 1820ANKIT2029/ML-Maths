@@ -37,7 +37,23 @@ $$
 \mathcal L_i=E_{q_\phi}[\log p_\theta(x_i\mid z)]-\tfrac12\sum_j(M_{ij}^2+e^{L_{ij}}-1-L_{ij})\qquad\tag{2}
 $$
 
-Insert $q_\phi(z\mid x)$ into the marginal likelihood integral and apply Jensen's inequality to the logarithm. This produces a lower bound consisting of expected log likelihood minus KL divergence to the prior. In one coordinate the expected posterior squared value is $M_{ij}^2+e^{L_{ij}}$. Subtracting the Gaussian entropy gives the prior KL contribution $(M_{ij}^2+e^{L_{ij}}-1-L_{ij})/2$. Moving randomness into $E$ makes derivatives through the sample possible. Minimize the negative mean bound using stochastic gradients.
+For one row write $q=q_\phi(z\mid x)$, a diagonal Gaussian with positive variances. Inserting its density and applying Jensen's inequality gives
+
+$$
+\log p_\theta(x)
+=\log E_q\!\left[\frac{p_\theta(x\mid z)p(z)}{q(z)}\right]
+\ge E_q[\log p_\theta(x\mid z)]-\operatorname{KL}(q\Vert p).
+$$
+
+The gap is $\operatorname{KL}(q\Vert p_\theta(z\mid x))$, by Bayes' rule. It vanishes when $q$ equals the true posterior. The prior KL splits into coordinates because both densities factor. With mean $m$ and log variance $l$, each contribution is
+
+$$
+E_q\!\left[\log\frac{q(z_j)}{p(z_j)}\right]
+=\tfrac12 E_q[z_j^2-l-e^{-l}(z_j-m)^2]
+=\tfrac12(m^2+e^l-1-l).
+$$
+
+Here $E_q[(z_j-m)^2]=e^l$. Moving randomness into $E$ makes derivatives through the sample possible. Minimize the negative mean bound using stochastic gradients.
 
 ## 3. A pathwise derivative in one dimension
 
@@ -47,7 +63,7 @@ $$
 \frac{\partial f}{\partial m}=z-x,\qquad \frac{\partial f}{\partial l}=\tfrac12(z-x)(z-m).\qquad\tag{3}
 $$
 
-Averaging this log-variance gradient over the noise gives $e^l/2$ since the linear noise term has zero mean. This equals the derivative of $E[f]=((m-x)^2+e^l)/2$. The KL term adds its own gradient separately.
+Averaging this log-variance gradient over the noise gives $e^l/2$ since the linear noise term has zero mean. This equals the derivative of $E[f]=((m-x)^2+e^l)/2$. For the negative bound, the prior KL adds derivatives $m$ and $(e^l-1)/2$ with respect to $m$ and $l$.
 
 ## 4. A worked example
 
@@ -112,7 +128,7 @@ For one row with mean $(1,0)$ and variances $(4,0.25)$, the noise produces code 
 <details>
 <summary>Solution to problem 1</summary>
 
-When the mean is zero and variance is one, matching the standard Gaussian prior.
+Exactly when the mean is zero and variance is one. Both $m^2$ and $e^l-1-l$ are nonnegative, and the exponential lies strictly above its tangent at zero for $l\ne0$.
 
 </details>
 

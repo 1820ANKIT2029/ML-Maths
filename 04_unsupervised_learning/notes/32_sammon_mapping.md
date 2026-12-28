@@ -38,13 +38,13 @@ Differentiating $d_{ij}$ gives $(y_i-y_j)/d_{ij}$. Collecting pair contributions
 
 ## 3. Solving analytically for scale
 
-Index distinct pairs by $p$. Let $D_p>0$ denote target lengths and $d_p$ the current lengths. Scaling coordinates by $s$ replaces each distance by $s d_p$. Differentiating the stress with normalization $C=\sum_p D_p$ gives
+Index distinct pairs by $p$. Let $D_p>0$ denote target lengths and $d_p$ the current lengths. Scaling coordinates by $s\ge0$ replaces each distance by $s d_p$. Differentiating the stress with normalization $C=\sum_p D_p$ gives
 
 $$
 E'(s)=\frac2C\left(s\sum_p d_p^2/D_p-\sum_p d_p\right),\qquad s^*=\frac{\sum_p d_p}{\sum_p d_p^2/D_p}.\qquad\tag{3}
 $$
 
-Provided some $d_p>0$ the second derivative is positive. Changing scale optimally leaves neighbor order unchanged while reducing stress whenever the original scale was suboptimal.
+If every $d_p=0$, the map stays collapsed for every scale and $E=1$. Otherwise $E''(s)=2\sum_p d_p^2/D_p\,/C>0$, so $s^*>0$ is the unique minimizing scale. Changing scale optimally leaves neighbor order unchanged while reducing stress whenever the original scale was suboptimal.
 
 ## 4. A worked example
 

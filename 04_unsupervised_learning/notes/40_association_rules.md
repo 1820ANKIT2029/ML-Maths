@@ -28,23 +28,23 @@ $$
 c_{AB}=a^\top b,\qquad s_{AB}=c_{AB}/n\qquad\tag{1}
 $$
 
-Read the arrow as a conditional statement. Support is the fraction containing both sides, confidence estimates $P(B\mid A)$ and lift compares that conditional probability with $P(B)$. The ratios require positive support on both sides.
+Read the arrow as a conditional statement. Support is the fraction containing both sides, confidence estimates $P(B\mid A)$ and lift compares that conditional probability with $P(B)$. Confidence needs $s_A>0$. Lift also needs $s_B>0$.
 
 $$
 \operatorname{conf}(A\to B)=s_{AB}/s_A,\qquad\operatorname{lift}=s_{AB}/(s_As_B)\qquad\tag{2}
 $$
 
-Stack $M=[a,b]$. The diagonal of $M^\top M$ counts each event and the off-diagonal counts their intersection. Divide joint count by the premise count for confidence. Divide again by the background rate of $B$ for lift. Independence gives lift one. Filter on support and confidence before evaluating on fresh records.
+Stack $M=[a,b]$. The diagonal of $M^\top M$ counts each event and the off-diagonal counts their intersection. Divide joint count by the premise count for confidence. Divide again by the background rate of $B$ for lift. Population independence gives population lift one. Sampling variation can move empirical lift away from one. Filter on support and confidence before evaluating on fresh records.
 
 ## 3. The baseline hidden in confidence
 
-Let $s_A,s_B$ be positive supports and $s_{AB}$ their joint support. The covariance of binary indicators equals
+Let $s_A,s_B$ be positive supports and $s_{AB}$ their joint support. For a uniformly chosen observed basket, $E[\mathbf1_A\mathbf1_B]=s_{AB}$ because the product indicates joint occurrence. Subtracting the product of the marginal means gives
 
 $$
 \operatorname{Cov}(\mathbf1_A,\mathbf1_B)=s_{AB}-s_As_B=s_As_B(\operatorname{lift}-1).\qquad\tag{3}
 $$
 
-The sign of the association depends on whether lift exceeds one. If 20 of 100 shoppers buy tea, 95 buy bread and 18 buy both, confidence is 0.9 while lift is $18/19$. A rule with a common consequent can be very confident even under independence.
+The sign of the association depends on whether lift exceeds one. If 20 of 100 shoppers buy tea, 95 buy bread and 18 buy both, confidence is 0.9 while lift is $18/19$ and covariance is $0.18-0.20(0.95)=-0.01$. A rule with a common consequent can be very confident even under independence.
 
 ## 4. A worked example
 

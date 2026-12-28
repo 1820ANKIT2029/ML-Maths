@@ -37,7 +37,7 @@ $$
 p(v,h)=e^{-E(v,h)}/Z,\qquad \max\sum_i\log\sum_h p(x_i,h)\qquad\tag{2}
 $$
 
-Flipping hidden bit $j$ changes the negative energy by $b_j+v^\top W_{:j}$. Thus the activation probability is its sigmoid $\sigma(t)=1/(1+e^{-t})$. For a batch $V$, hidden probabilities are $P=\sigma(VW+\mathbf1 b^\top)$. The average likelihood gradient is $V^\top P/n-E_{\rm model}[vh^\top]$. Contrastive divergence approximates the second term with short Gibbs chains starting at the data.
+Changing hidden bit $j$ from zero to one increases negative energy by the signed amount $b_j+v^\top W_{:j}$. Thus the activation probability is its sigmoid $\sigma(t)=1/(1+e^{-t})$. For a batch $V$, hidden probabilities are $P=\sigma(VW+\mathbf1 b^\top)$. For a fixed $v$, $\log p(v)=\log\sum_h e^{-E(v,h)}-\log Z$. Each derivative of a log sum of exponentials is a weighted average of logit derivatives, with weights proportional to their exponentials. Since $\nabla_W(-E)=vh^\top$, the first sum gives $E_{h\mid v}[vh^\top]$ and the second gives $E_{\rm model}[vh^\top]$. For $n$ rows the mean log-likelihood gradient is therefore $V^\top P/n-E_{\rm model}[vh^\top]$. Ordinary contrastive divergence approximates the second term with short Gibbs chains starting at the data. The persistent variant in the lab carries chains across updates.
 
 ## 3. Summing out the hidden layer
 
@@ -106,7 +106,7 @@ At zero hidden bias the second observation produces logits $(1,1)$, so both hidd
 ## 7. Problems
 
 1. Why can hidden units be sampled simultaneously given visible values?
-2. Derive visible free energy and show how it gives a log odds ratio between two visible vectors.
+2. Derive visible free energy and show how it gives a log probability ratio between two visible vectors.
 3. Enumerate all four hidden states for two logits and compare the log sum with the softplus formula at zero visible bias.
 
 <details>

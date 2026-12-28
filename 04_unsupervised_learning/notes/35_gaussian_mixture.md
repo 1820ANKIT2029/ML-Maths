@@ -47,15 +47,24 @@ $$
 
 With missing indicators take their conditional means under the current parameters. The only random factor in each term is $z_{ij}$, whose expectation is $R_{ij}$. Holding these weights fixed replaces a difficult logarithm of a sum with a weighted sum of logarithms. The next lecture on EM justifies this substitution.
 
-For the mean, differentiate the weighted expression. For the covariance, collect the outer products into $B_j=\sum_i R_{ij}u_{ij}u_{ij}^\top$ using the updated mean. With precision $P_j=\Sigma_j^{-1}$ the two stationarity conditions are
+For the mean, differentiate the weighted expression. For the covariance, collect the outer products into $B_j=\sum_i R_{ij}u_{ij}u_{ij}^\top$ using the updated mean. For precision $P_j=\Sigma_j^{-1}$ the covariance-dependent part is $(s_j\log\det P_j-\operatorname{tr}(P_j B_j))/2$. Using $d\log\det P_j=\operatorname{tr}(P_j^{-1}dP_j)$ gives the second of the two stationarity conditions
 
 $$
 \sum_i R_{ij}P_j(x_i-\mu_j)=0,\qquad \tfrac12(s_jP_j^{-1}-B_j)=0.\qquad\tag{4}
 $$
 
-Invertibility gives $\mu_j=\sum_iR_{ij}x_i/s_j$ and $\Sigma_j=B_j/s_j$. For the mixing proportions introduce a multiplier $\lambda$ for $\sum_j\pi_j=1$. The derivative gives $s_j/\pi_j=\lambda$. Summing the implied weights yields $\lambda=\sum_js_j=n$.
+For $s_j>0$ the weighted mean $\mu_j=\sum_iR_{ij}x_i/s_j$ maximizes the concave quadratic for every positive definite precision. When $B_j$ is positive definite, strict concavity in precision gives the unique update $\Sigma_j=B_j/s_j$. A singular scatter permits precision to diverge along a null direction. A zero-weight component has no identified mean or covariance. For the mixing proportions introduce a multiplier $\lambda$ for $\sum_j\pi_j=1$. The derivative gives $s_j/\pi_j=\lambda$. Summing the implied weights yields $\lambda=\sum_js_j=n$.
 
 There is a subtle failure here. One component can center on one observation while its variance shrinks toward zero. Its density there diverges. If the other components keep positive density elsewhere, the overall likelihood is unbounded. A covariance floor changes the fitting problem in a useful, explicit way.
+
+For fixed positive weights and centers with common covariance $\sigma^2 I$, let $a$ be a nearest center to $x_i$. Common Gaussian factors and the posterior denominator cancel, giving
+
+$$
+\log\frac{R_{ij}}{R_{ia}}=\log\frac{\pi_j}{\pi_a}
+-\frac{\|x_i-\mu_j\|^2-\|x_i-\mu_a\|^2}{2\sigma^2}.
+$$
+
+For any farther center this tends to $-\infty$. If $a$ is uniquely nearest, $R_{ia}=1/(1+\sum_{j\ne a}R_{ij}/R_{ia})\to1$. Tied nearest centers instead split the limiting mass in proportion to their weights.
 
 ## 4. A worked example
 
@@ -94,7 +103,7 @@ The first query has density 0.30. Each component contributes 0.15, so both poste
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
 |---|---|---|---|
-| Components | Number of modes | Merges populations | Singular tiny groups |
+| Components | Number of Gaussian terms | Merges populations | Singular tiny groups |
 | Variance floor | Minimum spread | Collapse | Excess smoothing |
 
 **Strengths (Pros):**

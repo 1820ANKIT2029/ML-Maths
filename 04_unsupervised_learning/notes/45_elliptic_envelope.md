@@ -35,7 +35,7 @@ $$
 s=\operatorname{diag}(R\Sigma^{-1}R^\top),\qquad \text{flag if }s_i>\tau\qquad\tag{2}
 $$
 
-A Gaussian negative log density at fixed parameters is a constant plus $s/2$. Use robust subset fitting to avoid outlier-inflated scatter. Factor $\Sigma=LL^\top$ and solve $Lu=x-\mu$. Then $s=u^\top u$. Set a high quantile of independent reference scores as the cutoff. For known Gaussian parameters $u$ is a vector of independent standard normal coordinates, so $s$ has a chi-square distribution with $d$ degrees of freedom. Estimated parameters change the calibration.
+A Gaussian negative log density at fixed parameters is a constant plus $s/2$. Use robust subset fitting to avoid outlier-inflated scatter. Factor $\Sigma=LL^\top$ and solve $Lu=x-\mu$. Then $s=u^\top u$. Set a high quantile of independent reference scores as the cutoff. If $x\sim\mathcal N(\mu,\Sigma)$ with known parameters, then $u=L^{-1}(x-\mu)$ is Gaussian with mean zero and covariance $L^{-1}\Sigma L^{-\top}=I$. Its coordinates are independent standard normals, so $s$ has a chi-square distribution with $d$ degrees of freedom. Estimated parameters change the calibration.
 
 ## 3. Invariance of the quadratic score
 
@@ -45,7 +45,7 @@ $$
 (Ar)^\top(A\Sigma A^\top)^{-1}(Ar)=r^\top A^\top A^{-\top}\Sigma^{-1}A^{-1}Ar=r^\top\Sigma^{-1}r.\qquad\tag{3}
 $$
 
-The offset cancels during centering. The score is invariant when estimates transform accordingly. Adding a fixed multiple of the identity in both coordinate systems generally breaks this equality.
+The offset cancels during centering. If $A$ is singular, a nonzero displacement in its nullspace vanishes in the transformed data and the transformed covariance has no inverse. The score is invariant when estimates transform accordingly. Adding a fixed multiple of the identity in both coordinate systems generally breaks this equality.
 
 ## 4. A worked example
 

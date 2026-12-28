@@ -35,17 +35,17 @@ $$
 F_k=\{A:|A|=k,\ \mathbf1^\top s_A/n\ge\tau\}\qquad\tag{2}
 $$
 
-The symbol $\odot$ means entrywise multiplication. For $A\subset B$, each extra indicator can only keep or lower a product, so $s_B\le s_A$ elementwise. If any immediate subset fails support, discard the candidate. The matrix $X^\top X$ gives all pair counts. Larger sets require joint occurrence checks.
+The symbol $\odot$ means entrywise multiplication. For $A\subset B$, each extra indicator can only keep or lower a product, so $s_B\le s_A$ elementwise. If any immediate subset fails support, discard the candidate. Conversely, for a frequent sorted $(k+1)$-set, deleting either of its last two items gives two frequent $k$-sets sharing the first $k-1$ items. Joining such pairs and testing every immediate subset therefore misses no frequent set. The matrix $X^\top X$ gives all pair counts. Larger sets require joint occurrence checks.
 
 ## 3. Necessary conditions and a false converse
 
-Consider baskets $AB,AC,BC$. Each pair has support $1/3$, yet $ABC$ has support zero. More generally, both $AB$ and $AC$ are subsets of transactions containing $A$. Inclusion–exclusion bounds the joint support by
+Consider baskets $AB,AC,BC$. Each pair has support $1/3$, yet $ABC$ has support zero. At threshold $\tau=1/3$ every pair passes. In general let $p_A=\mathbf1^\top s_A/n$ be a support fraction. The events of containing $AB$ and containing $AC$ intersect in the event of containing $ABC$. Their union lies inside the event of containing $A$, so $p_{AB}+p_{AC}-p_{ABC}\le p_A$. Together with nonnegativity and pairwise pruning this gives
 
 $$
-\max(0,s_{AB}+s_{AC}-s_A)\le s_{ABC}\le\min(s_{AB},s_{AC},s_{BC}),\qquad\tag{3}
+\max(0,p_{AB}+p_{AC}-p_A)\le p_{ABC}\le\min(p_{AB},p_{AC},p_{BC}).\qquad\tag{3}
 $$
 
-where $s$ denotes a fraction of baskets. For the example the lower bound is zero. Subset tests eliminate impossible candidates but a surviving candidate still needs a count.
+For the example the lower bound is $1/3+1/3-2/3=0$. Subset tests eliminate impossible candidates but a surviving candidate still needs a count.
 
 ## 4. A worked example
 

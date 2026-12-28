@@ -39,7 +39,7 @@ Intersection equals an elementwise AND. For binary values this is a product, so 
 
 ## 3. The difference set identity
 
-Let $T_A$ be identifiers for transactions containing $A$. For extension $b$ let $D_b=T_A\setminus T_b$. The surviving identifiers and exceptions partition the parent set. Hence
+Let $T_A$ be identifiers for transactions containing $A$. For extension $b$ let $D_b=T_A\setminus T_b$. The surviving identifiers and exceptions partition the parent set. For two extensions, both exception sets must use the same parent. By De Morgan's law $T_A\cap T_b\cap T_c=T_A\setminus(D_b\cup D_c)$. Taking sizes gives
 
 $$
 |T_{A\cup\{b\}}|=|T_A|-|D_b|,\qquad |T_{A\cup\{b,c\}}|=|T_A|-|D_b\cup D_c|.\qquad\tag{3}
@@ -57,7 +57,7 @@ $$
 \begin{bmatrix}1&1&0&1\\1&0&1&1\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\0\\0\\1\end{bmatrix}=\begin{bmatrix}2\\2\end{bmatrix}\qquad\tag{4}
 $$
 
-The prefix is present in rows 1 and 4. Both item lists include those records, so both intersections have size 2. With only one further matching record required, either item can extend the prefix.
+The prefix is present in rows 1 and 4. Both item lists include those records, so both intersections have size 2. Either item passes a minimum count $m=2$. No extension can reach $m=3$ because the parent itself has count two.
 
 ## 5. Algorithm and assumptions
 

@@ -22,7 +22,7 @@ Rows of $X\in\mathbb R^{n\times d}$ are observations $x_i^\top$ with $d$ feature
 | Symbol | Meaning and dimensions |
 |---|---|
 | $h$ | Positive smoothing length |
-| $K$ | Kernel integrating to one |
+| $K$ | Nonnegative kernel integrating to one |
 | $B$ | Query by training contribution matrix $q\times n$ |
 | $u_a$ | Query vector of dimension $d$ |
 
@@ -30,7 +30,7 @@ $$
 \hat p(u)=\frac1{nh^d}\sum_i K((u-x_i)/h)\qquad\tag{1}
 $$
 
-The argument $(u-x_i)/h$ measures distance from observation $i$ in bandwidth units. The dimension factor $h^d$ converts the kernel's volume back to the units of the original features. The loss shown is a validation criterion for choosing bandwidth.
+The argument $(u-x_i)/h$ measures distance from observation $i$ in bandwidth units. The dimension factor $h^d$ converts the kernel's volume back to the units of the original features. The validation score below is mean log density, which we maximize over bandwidths.
 
 $$
 L(h)=\frac1q\sum_a\log\hat p_{\rm train}(u_a)\qquad\tag{2}

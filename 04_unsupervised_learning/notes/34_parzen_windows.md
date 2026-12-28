@@ -34,7 +34,7 @@ $$
 \hat p=M\mathbf1_n/(nV)\qquad\tag{2}
 $$
 
-Each box captures empirical mass $\sum_i M_{ai}/n$. Dividing by its volume converts mass into average density. This is KDE with a rectangular kernel. For consistency at a regular point shrink $h$ while $nh^d$ grows, so the window becomes local without running out of data. Validate bandwidth on unseen queries and track zero-density cases.
+Each box captures empirical mass $\sum_i M_{ai}/n$. Dividing by its volume converts mass into average density. This is KDE with a rectangular kernel. For independent samples from a density continuous at $u$, let $p_h$ be the probability of the box around $u$. Its sample count is binomial with parameters $n,p_h$. Thus $E[\hat p(u)]=p_h/V\to p(u)$ as $h\to0$ by continuity. The variance is $p_h(1-p_h)/(nV^2)\le(p_h/V)/(nV)$, which tends to zero when $nh^d\to\infty$. Together these imply mean-square consistency. Validate bandwidth on unseen queries and track zero-density cases.
 
 ## 3. Integrating the window estimate
 
@@ -43,6 +43,8 @@ Each observation contributes height $1/(2nh)$ on an interval of width $2h$. Inte
 $$
 \int\hat p(u)\,du=\frac{1}{2nh}\sum_{i=1}^n\int_{x_i-h}^{x_i+h}1\,du=1.\qquad\tag{3}
 $$
+
+In $d$ dimensions the integral of each box indicator is $V$. Summing all $n$ contributions gives $nV/(nV)=1$, irrespective of overlap.
 
 With centers 0 and 1 and half-width 1 there are three unit segments with heights $1/4,1/2,1/4$. Individual boundary points have zero length. Outside the union the estimate is exactly zero, so one uncovered validation point can make a log score negative infinity.
 

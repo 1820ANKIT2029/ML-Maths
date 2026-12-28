@@ -29,13 +29,13 @@ $$
 B_i=Q_i^\top S_i\qquad\tag{1}
 $$
 
-For an intrinsic dimension of two, the local quadratic columns are $u^2,uv,v^2$ in tangent coordinates $u,v$. An affine coordinate has no quadratic component. The local squared energy tests exactly that property after removing lower-order columns.
+For an intrinsic dimension of two, the local quadratic columns are $u^2,uv,v^2$ in tangent coordinates $u,v$. An affine coordinate has no quadratic component. For a full-rank local design, write the quadratic columns as $H_i=F_iC_i+Q_iR_i$, where $F_i$ contains the constant and linear columns, $Q_i^\top F_i=0$, $Q_i^\top Q_i=I$ and $R_i$ is invertible. For local values $z=F_ia+H_ib$, $Q_i^\top z=R_ib$ vanishes exactly when $b=0$. Its squared norm depends on chart scaling. For arbitrary samples higher-order variation can also be orthogonal to $Q_i$.
 
 $$
 \min_{Y^\top Y=I,\ Y^\top\mathbf1=0}\sum_i\|B_iY\|_F^2\qquad\tag{2}
 $$
 
-A local Taylor expansion has constant, linear and quadratic terms. Only the quadratic part carries second derivatives. Fit tangent axes by local PCA and orthogonalize the $r(r+1)/2$ distinct quadratic monomials against the affine columns. Form $\sum_iB_i^\top B_i$ and take its bottom nonconstant eigenvectors. The lab uses the Hessian LLE neighborhood estimator.
+A local Taylor expansion has constant, linear and quadratic terms. Only the quadratic part carries second derivatives. Fit tangent axes by local PCA and orthogonalize the $r(r+1)/2$ distinct quadratic monomials against the affine columns. The energy is $\operatorname{tr}(Y^\top M Y)$ for $M=\sum_iB_i^\top B_i$. Since $B_i\mathbf1=0$, the same constrained trace argument as in LLE selects the bottom $r$ modes on $\mathbf1^\perp$. The lab uses the Hessian LLE neighborhood estimator.
 
 ## 3. A one-dimensional Hessian
 
@@ -45,7 +45,7 @@ $$
 \frac{f(s-h)-2f(s)+f(s+h)}{h^2}=f''(s)+O(h^2).\qquad\tag{3}
 $$
 
-For $f(s)=a+bs+cs^2$ the answer is exactly $2c$. On irregular neighborhoods, projecting quadratic columns away from the constant and linear columns plays the same role. Small scales also amplify measurement error through $1/h^2$.
+For $f(s)=a+bs+cs^2$ the answer is exactly $2c$. On irregular neighborhoods, projecting quadratic columns away from the constant and linear columns plays the same role. A center measurement error $\varepsilon$ contributes $-2\varepsilon/h^2$ to the estimate, so shrinking the spacing can amplify noise.
 
 ## 4. A worked example
 

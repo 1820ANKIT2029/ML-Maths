@@ -40,7 +40,7 @@ $$
 \mathcal L=E_{q(h\mid v)}[\log p_{\rm down}(v\mid h)+\log p_{\rm top}(h)-\log q(h\mid v)]\qquad\tag{2}
 $$
 
-Marginalize the top RBM over $g$ to obtain $p_{\rm top}(h)$. Multiply and divide the likelihood sum by the recognition distribution $q$ and use Jensen's inequality for the lower bound. With $q$ and the decoder fixed, the top prior term is a likelihood on inferred hidden samples. Use $Q=\sigma(XW_1+\mathbf1 b^\top)$ to sample binary training rows for the next RBM. Decode a sampled matrix $H$ with sigmoid logits $HW_1^\top+\mathbf1 a^\top$.
+Marginalize the top RBM over $g$ to obtain $p_{\rm top}(h)$. For positive recognition probabilities, write $\log p(v)=\log E_{q(h\mid v)}[p_{\rm down}(v\mid h)p_{\rm top}(h)/q(h\mid v)]$. Jensen's inequality moves the logarithm inside the expectation to give the bound. Bayes' rule gives the gap $\operatorname{KL}(q(h\mid v)\Vert p(h\mid v))$. With $q$ and the decoder fixed, the top prior term is a likelihood on inferred hidden samples. Use $Q=\sigma(XW_1+\mathbf1 b^\top)$ to sample binary training rows for the next RBM. Decode a sampled matrix $H$ with sigmoid logits $HW_1^\top+\mathbf1 a^\top$.
 
 ## 3. Which distribution should the upper layer fit?
 
@@ -50,7 +50,7 @@ $$
 \Delta=\sum_h\bar q(h)\log\frac{p_1(h)}{p_0(h)}=\operatorname{KL}(\bar q\Vert p_0)-\operatorname{KL}(\bar q\Vert p_1).\qquad\tag{3}
 $$
 
-The equality follows by adding and subtracting the log of the aggregate distribution. A prior closer in this KL direction improves the bound. Finite training of an upper RBM need not achieve that improvement, and an improved bound alone does not order the exact likelihoods.
+The equality follows by adding and subtracting the log of the aggregate distribution. A prior closer in this KL direction improves the bound. If $q$ was the exact old posterior, the old bound was tight. Then the new mean log likelihood is at least the new bound, which exceeds the old mean log likelihood whenever $\Delta>0$. With an approximate old posterior the old gap may absorb the improvement. Finite training of the upper RBM need not yield $\Delta>0$.
 
 ## 4. A worked example
 

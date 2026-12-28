@@ -35,7 +35,7 @@ $$
 \tfrac12\sum_{ij}W_{ij}\|y_i-y_j\|^2=\operatorname{tr}(Y^\top LY)\qquad\tag{2}
 $$
 
-Expand squared distances. The two norm sums each give the degree-weighted sum while cross products give $-2\operatorname{tr}(Y^\top WY)$. Enforce $Y^\top DY=I$ and $Y^\top D\mathbf1=0$ to prevent a constant collapse. Differentiating yields the generalized eigenproblem. Select the smallest nonconstant modes.
+Expand squared distances. The two norm sums each give the degree-weighted sum while cross products give $-2\operatorname{tr}(Y^\top WY)$. Enforce $Y^\top DY=I$ and $Y^\top D\mathbf1=0$ to prevent a constant collapse. For positive degrees set $Z=D^{1/2}Y$ and $A=D^{-1/2}LD^{-1/2}$. Then $Z^\top Z=I$, $Z^\top D^{1/2}\mathbf1=0$ and the cost is $\operatorname{tr}(Z^\top AZ)$. In the eigenbasis of $A$ orthogonal to $D^{1/2}\mathbf1$, each eigenvalue is weighted by its eigenvector's squared projection onto the columns of $Z$. These weights are at most one and sum to $r$, so the $r$ smallest eligible modes minimize the cost. Multiplying $Az=\lambda z$ by $D^{1/2}$ gives $Lu=\lambda Du$ for $u=D^{-1/2}z$.
 
 ## 3. From an eigenmap to a random walk
 
@@ -45,7 +45,7 @@ $$
 Lu=\lambda Du\iff D^{-1}Wu=(1-\lambda)u.\qquad\tag{3}
 $$
 
-The matrix on the left of $u$ averages over one step of a random walk. A small positive $\lambda$ means little change in one step. On a bipartite graph $\lambda=2$ gives a sign flip, which persists in magnitude without being smooth.
+The matrix on the left of $u$ averages over one step of a random walk. A small positive $\lambda$ means little change in one step. On a bipartite graph a signal taking $+1$ and $-1$ on opposite sides is averaged entirely over neighbors with the opposite sign. Hence $\lambda=2$ gives a sign flip, which persists in magnitude without being smooth.
 
 ## 4. A worked example
 
@@ -110,7 +110,7 @@ Taking the inner product of the coordinate column and the result gives energy 2,
 <details>
 <summary>Solution to problem 1</summary>
 
-Three. An indicator that is constant on one component and zero elsewhere has zero edge energy.
+Three. Each component indicator has zero energy. Conversely, zero energy forces equality across every positive-weight edge and therefore along every path. Thus the three indicators span the nullspace.
 
 </details>
 

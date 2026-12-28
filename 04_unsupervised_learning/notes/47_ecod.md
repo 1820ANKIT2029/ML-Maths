@@ -35,7 +35,7 @@ $$
 O=\max(L,R,U),\qquad a=O\mathbf1_d\qquad\tag{2}
 $$
 
-Count ranks in the training distribution with ties included. Use $U_j=L_j$ for negative skew, $R_j$ for positive skew and $L_j+R_j$ for exactly zero skew in the PyOD convention. The elementwise maximum normally selects the rarer tail. The lab fixes training ranks and floors probabilities at $1/n$ to avoid infinite scores.
+Count ranks in the training distribution with ties included. Use $U_j=L_j$ for negative skew, $R_j$ for positive skew and $L_j+R_j$ for exactly zero skew in the PyOD convention. The elementwise maximum normally selects the rarer tail. The lab fixes training ranks and floors probabilities at $m/n$ for minimum count $m=1$ or $6$. Use nonconstant features because skewness is undefined at zero variance.
 
 ## 3. When a rank argument is sufficient
 
@@ -45,7 +45,7 @@ $$
 \max(L,R,U)=\max(L,R),\qquad U\in\{L,R\}.\qquad\tag{3}
 $$
 
-Even a sign reversal leaves this contribution unchanged. When skew is exactly zero the specified rule uses $U=L+R$, so moving into or out of this special case can change the score. Rounding can also introduce ties.
+Even a sign reversal leaves this contribution unchanged. When skew is exactly zero the specified rule uses $U=L+R$, so moving into or out of this special case can change the score. For reference values $1,2,3$ and query $2$, both inclusive probabilities are $2/3$ and skewness is zero. The contribution is $2\log(3/2)$. Squaring on the positive half-line preserves both counts but makes the reference $1,4,9$ positively skewed. The contribution drops to $\log(3/2)$. Rounding can also introduce ties.
 
 ## 4. A worked example
 

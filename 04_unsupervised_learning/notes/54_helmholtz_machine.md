@@ -34,11 +34,13 @@ $$
 J_w=-E_{X,q_\phi}\log p_\theta(X,H),\quad J_s=-E_{p_\theta}\log q_\phi(H\mid X)\qquad\tag{2}
 $$
 
-Here $a,b$ are bias vectors and $\sigma$ is the logistic sigmoid applied to each conditional mean. With sampled $H$ fixed, Bernoulli cross-entropy gives the wake update $\Delta V=\eta H^\top(X-\hat X)/n$ at rate $\eta$. Generate latent rows from the prior and visible rows from the decoder. The sleep update is $\Delta W=\eta\tilde X^\top(\tilde H-\hat H)/n$. These objectives use different distributions.
+Here $a,b$ are bias vectors and $\sigma$ maps each conditional logit to a Bernoulli probability. For target $y$ and logit $t$ the negative log probability $\log(1+e^t)-yt$ has derivative $\sigma(t)-y$. In wake, draw $H$ from recognition on real rows $X$ and hold it fixed. With $\hat X=\sigma(HV+\mathbf1a^\top)$ the chain rule gives $\Delta V=\eta H^\top(X-\hat X)/n$ at rate $\eta$. For independent Bernoulli prior logits $c$, the same derivative gives $\Delta c=\eta(H^\top\mathbf1/n-\sigma(c))$.
+
+In sleep, draw $\tilde H$ from the prior and $\tilde X$ from the decoder. Now $\hat H=\sigma(\tilde XW+\mathbf1 b^\top)$, so $\Delta W=\eta\tilde X^\top(\tilde H-\hat H)/n$. Each bias update is the corresponding mean target-minus-prediction residual times $\eta$.
 
 ## 3. Decomposing the sleep loss
 
-For each generated input $x$, add and subtract the log posterior of the generative model inside the conditional cross entropy. Denote the recognition model by $q$ and the generative model by $p$.
+For each generated input $x$, add and subtract the log posterior of the generative model inside the conditional cross entropy. Denote the recognition model by $q$ and the generative model by $p$. For each pair, $-\log q(h\mid x)=-\log p(h\mid x)+\log[p(h\mid x)/q(h\mid x)]$. Averaging first over $p(h\mid x)$ and then over $p(x)$ gives
 
 $$
 J_s=E_{p(x)}\left[H(p(h\mid x))+\operatorname{KL}(p(h\mid x)\Vert q(h\mid x))\right].\qquad\tag{3}
