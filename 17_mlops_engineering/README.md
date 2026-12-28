@@ -2,6 +2,8 @@
 
 **PDF reference** pp. 30–33 · **12 topics** · **161 concept entries** · [Revision guide and worked release case](REVISION.md)
 
+[Independent problem · Rollback with delayed outcomes](../exercises/README.md#17-rollback-with-delayed-outcomes) · [Create a blank notebook](../tools/PRACTICE.md)
+
 A model wins an offline experiment. Which evidence justifies deploying it, and how would you know when to roll it back? These original lessons use the derivation and problem-set approach of [Stanford CS229](https://github.com/maxim5/cs229-2018-autumn) to connect model quality with operating decisions.
 
 ## How to study

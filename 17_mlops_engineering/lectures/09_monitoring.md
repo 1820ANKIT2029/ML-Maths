@@ -76,6 +76,36 @@ $$
 
 Even if labels are missing randomly within each group, the overall measured mean may differ from the deployed population mean. Standardizing by traffic shares helps under that assumption. Dependence on the unobserved error within a group requires additional evidence.
 
+### Does the order of attribution matter?
+
+Equation (2) changes the mix first, then the rates. An equally valid path changes the rates first. Let $\Delta w=w_1-w_0$ and $\Delta r=r_1-r_0$. Expand the current risk around the old window.
+
+$$
+\begin{aligned}
+R_1-R_0 &=(w_0+\Delta w)^\top(r_0+\Delta r)-w_0^\top r_0\\
+&=\Delta w^\top r_0+w_0^\top\Delta r
++\underbrace{\Delta w^\top\Delta r}_{\text{interaction}}.
+\end{aligned}
+$$
+
+Changing the mix first allocates the interaction to the within-group term $w_1^\top\Delta r$. Changing rates first allocates it to the mix term $\Delta w^\top r_1$. If there is no preferred order, averaging the two paths divides the interaction equally.
+
+$$
+\text{mix}=\Delta w^\top\frac{r_0+r_1}{2},
+\qquad
+\text{within}=\frac{(w_0+w_1)^\top}{2}\Delta r.\tag{6}
+$$
+
+**Check on a changed window.** Keep the shares in equation (3). Now let the remote error rate rise from $0.25$ to $0.35$ while the local rate stays at $0.05$. The current risk is $0.25(0.05)+0.75(0.35)=0.275$, an increase of 17.5 percentage points. The interaction is $0.5(0.10)=0.05$.
+
+| Attribution order | Mix (percentage points) | Within groups (percentage points) |
+|---|---:|---:|
+| Mix first | 10 | 7.5 |
+| Rates first | 15 | 2.5 |
+| Average of both | 12.5 | 5 |
+
+All paths explain the same increase. Report the convention when comparing teams or dashboards. Without a common set of groups with observed rates in both windows, some counterfactual terms cannot be estimated directly.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
@@ -124,32 +154,9 @@ A delivery model begins receiving more remote orders. Report a fixed-mix compari
 
 ## 7. Problems for review
 
-**1. Why average rates using group shares?**
-
-<details>
-<summary>Worked solution</summary>
-
-An equal average answers a different question about equally important groups.
-
-</details>
-
-**2. Can the decomposition terms have opposite signs?**
-
-<details>
-<summary>Worked solution</summary>
-
-Yes. Better within-group results may offset a harder mix.
-
-</details>
-
-**3. What if a new group had no baseline cases?**
-
-<details>
-<summary>Worked solution</summary>
-
-Its old rate is unavailable. Report the coverage gap and avoid silently imputing a comparison.
-
-</details>
+1. Construct two windows where every group's error falls yet aggregate error rises. Show both attribution orders. Which interpretation would you give a model owner and which would you give an operations team?
+2. Suppose 60 of 300 remote outcomes have matured and 21 are errors. Without an assumption about the missing outcomes, bound the final remote error rate. Can a fixed rollback threshold already be justified?
+3. Predefine a warning rule using minimum label coverage, a risk threshold and a persistence period. Simulate a mix-only change and a within-group regression with delayed labels. Compare false alarms and time to detection. Update the dashboard only with information available at each simulated time.
 
 [Open the problem set](../notebooks/09_monitoring.ipynb) · [MLOps Foundations](../notes/01_mlops_foundations.md) · [CI/CD/CT for ML](../notes/08_ci_cd_ct.md) · [Model Reliability and SRE](../notes/10_reliability_sre.md)
 
