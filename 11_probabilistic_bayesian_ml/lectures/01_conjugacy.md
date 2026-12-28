@@ -65,7 +65,7 @@ No. If the same parameter governs both batches, success and failure counts add a
 
 ### Fill in both normalizations
 
-For positive updated shapes $A=a+s,B=b+n-s$, multiplying the posterior density by $\theta$ raises its first exponent by one. Integrating gives $B(A+1,B)/B(A,B)=A/(A+B)$ by the beta-function recurrence. This is the probability of success on a conditionally independent next trial with the same parameter.
+For positive updated shapes $A=a+s,B=b+n-s$, multiplying the posterior density by $\theta$ raises its first exponent by one. Write $\mathrm{B}$ for the beta function. Integrating gives $\mathrm{B}(A+1,B)/\mathrm{B}(A,B)=A/(A+B)$ by the [beta-function recurrence](../../02_core_math_prerequisites/notes/07_statistical_inference.md#3-prior-information-map-and-prediction). This is the probability of success on a conditionally independent next trial with the same parameter.
 
 For Gaussian regression, expand twice the negative log posterior, dropping terms independent of $w$. Put $P=S_0^{-1}+X^\top X/\sigma^2$ and $h=S_0^{-1}m_0+X^\top y/\sigma^2$, with $\sigma^2>0$. Then
 

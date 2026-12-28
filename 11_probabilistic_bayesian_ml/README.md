@@ -2,7 +2,7 @@
 
 **PDF pp. 12–13** · 30 topics · 4 units · [Revision guide and notation](REVISION.md)
 
-[Independent problem · Which moments survive](../exercises/README.md#11-which-moments-survive) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · Which moments survive](../exercises/README.md#11-which-moments-survive) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/11.md)
 
 After observing a small dataset, what do we know about the model, and how uncertain should we be about the next observation? Start by solving a case with an exact answer. Then compare sampling, optimization and local approximations against that answer.
 
