@@ -61,11 +61,15 @@ $$
 \Pr\!\left(\bigcap_{j=1}^m A_j\right)=\prod_{j=1}^m\Pr(A_j\mid A_1,\ldots,A_{j-1})\tag{5}
 $$
 
-Four stages each with conditional success 0.99 give about 0.961 overall. Multiplying marginal success rates would require independence. Shared outages make that assumption unreliable.
+Four stages each with conditional success 0.99 give about 0.961 overall. Mutual independence suffices for multiplying the marginal rates. The chain rule alone gives no such guarantee. Shared outages make that assumption unreliable.
 
 **Can a cached answer be reused whenever the question string matches?**
 
 No. Check the caller's current permissions, resource scope, applicable source version and response policy. Invalidate stale entries and avoid sharing private responses across incompatible contexts.
+
+### Check the queue calculation
+
+For $0<a<\mu$, balance flow across the cut between occupancies $k$ and $k+1$. Upcrossings have rate $a\pi_k$ and downcrossings have rate $\mu\pi_{k+1}$. Thus $\pi_k=\pi_0\rho^k$. Normalizing gives $\pi_0=1-\rho$. Differentiating the geometric series for $0<\rho<1$ gives $\sum_{k\ge1}k\rho^k=\rho/(1-\rho)^2$, yielding the stated mean. Little's law here counts time in service as well as waiting.
 
 ## 5. Design choices and computational cost
 

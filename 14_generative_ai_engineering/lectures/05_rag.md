@@ -67,6 +67,24 @@ The negative logarithm contributes a factor of minus one over the answer probabi
 
 Yes. A true statement can be unsupported by the supplied sources. Evaluate factual accuracy, evidence coverage and citation support separately.
 
+### Can higher evidence recall produce fewer supported answers?
+
+Fix an evaluation set of answerable questions. Count a question as covered ($E$) when its authorized, current shortlist contains **all** facts needed for a valid answer. This is a query-level event. Retrieving one of two required facts earns partial passage recall but fails this test.
+
+Let $C$ mean the answer is correct and let $S$ mean the answer is correct **and** its citations support every required claim. Require the cited evidence to come from the shortlist. A correct guess can occur without coverage. A supported answer cannot. With $0<r=P(E)<1$, split by coverage to obtain
+
+$$
+\begin{aligned}
+P(C)&=rP(C\mid E)+(1-r)P(C\mid E^c),\\
+P(S)&=P(S\cap E)+P(S\cap E^c)\\
+    &=rP(S\mid E)+0\le r.\tag{6}
+\end{aligned}
+$$
+
+At $r=0$ or $r=1$, omit the zero-mass stratum before evaluating conditional probabilities. The product does not assume independence. For $N$ questions, $m>0$ covered, and $s$ supported successes, the empirical identity is $(m/N)(s/m)=s/N$. When $m=0$ the conditional rate is undefined and the supported success rate is zero. Track correct abstentions on unanswerable queries separately.
+
+At depth two, suppose three of four questions have both links in the shortlist and the reader succeeds on all three. The supported success rate is $0.75$. At depth three, all four have coverage, but a reader that ignores the middle passage may succeed on only one. Coverage increases to $1$ while supported success drops to $0.25$. Compare the same questions using an exhaustive reader before blaming the retriever.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
@@ -120,23 +138,9 @@ Check for both supporting IDs, exclude unauthorized and expired evidence, and ab
 
 ## 7. Problems for review
 
-**1. Why recheck authorization at every hop?**
-
-<details>
-<summary>Worked solution</summary>
-
-Permission to read one source does not imply permission to read its neighbors or summaries. Restrict each expansion and any cached result to the caller's allowed data.
-
-</details>
-
-**2. Remove the passage linking hub K to its depot. What is the correct behavior?**
-
-<details>
-<summary>Worked solution</summary>
-
-Report insufficient evidence. A related product's depot or an old restricted record cannot fill the gap.
-
-</details>
+1. Among 40 answerable queries a system covers 30, returns 24 supported answers and guesses correctly on four uncovered queries. Find the conditional supported success rate. What additional count do you need to compute exact plain accuracy?
+2. Compare two retrievers that both find 80% of the required passages for ten two-hop questions. Construct two lists of missing facts that yield different query-level coverage. Keep each required pair distinct.
+3. Add a second valid evidence chain for Atlas. Define a check that accepts either chain while still rejecting a pair made of incompatible pieces. Include one unanswerable query and specify a separate abstention metric.
 
 [Open the problem set](../notebooks/05_rag.ipynb) · [Embeddings and Semantic Search](../notes/04_semantic_search.md) · [AI Agents and Workflows](../notes/06_agents_workflows.md) · [Generative AI Evaluation](../notes/08_generative_evaluation.md)
 

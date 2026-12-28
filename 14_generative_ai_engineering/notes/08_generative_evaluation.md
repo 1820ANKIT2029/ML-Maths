@@ -60,7 +60,7 @@ $$
 u=(X_B-X_A)w,\qquad \hat\Delta=\frac{\mathbf1_n^\top u}{n}\tag{1}
 $$
 
-Orient each metric so higher is better and define the scale before inspecting test results. Taking differences first removes the shared difficulty of each case. For independent equally weighted cases, the variance of their mean is the case variance divided by n.
+Orient each metric so higher is better and define the scale before inspecting test results. Taking differences first removes the shared difficulty of each case. For $n>1$ independent identically distributed cases of finite variance with equal weights, the variance of their mean is the case variance divided by $n$.
 
 $$
 s_u^2=\frac{\sum_i(u_i-\hat\Delta)^2}{n-1},\qquad \widehat{\mathrm{SE}}(\hat\Delta)=s_u/\sqrt n,\qquad j^*=\arg\max_{j:\,g_j\ge\gamma}\bar U_j\tag{2}

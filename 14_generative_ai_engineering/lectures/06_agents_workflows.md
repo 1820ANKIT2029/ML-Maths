@@ -67,6 +67,14 @@ Keep terminal values fixed. The allowed action set is determined before maximiza
 
 No. The application must independently check identity, permissions, input constraints and required approvals before running a tool.
 
+### Account for every unfinished path
+
+For a row-stochastic transition matrix, $R\mathbf1_b=(I_m-Q)\mathbf1_m$. Therefore
+$$
+B_h\mathbf1_b=N_h(I_m-Q)\mathbf1_m=(I_m-Q^h)\mathbf1_m=\mathbf1_m-u_h.
+$$
+This holds even when some states can never reach a terminal outcome. Row $i$ of $Q^t$ gives the still-active masses after $t$ steps from $i$. Charging $c$ once per active step and adding $Q^tc$ for $0\le t<h$ gives $C_h$. A separate terminal charge would contribute $B_h c_{\rm terminal}$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -68,6 +68,10 @@ This formula uses equal case weights and at least two independent cases. Generat
 
 No. Validate both the output schema and the semantic agreement with the input. Score invalid and unsupported outputs explicitly.
 
+### What is the sampling unit?
+
+For $n>1$ iid cases with independent randomization across cases and finite variance $\sigma_D^2$, $\operatorname{Var}(\bar D)=n\sigma_D^2/n^2$. Substituting the sample variance with denominator $n-1$ yields the displayed standard error. Use shared random draws within a pair if helpful. Reusing the same random effect across different cases can introduce covariance. With fixed nonnegative case weights summing to one and independent errors of common variance, the weighted contrast instead has variance $\sigma_D^2\sum_i w_i^2$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

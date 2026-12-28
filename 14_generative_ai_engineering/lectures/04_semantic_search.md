@@ -66,6 +66,10 @@ This method needs only rank order. A higher offset reduces the advantage of the 
 
 No. It is an angle-based score. Estimate relevance probabilities with held-out judgments if a decision requires them.
 
+### Pass the gradient through normalization
+
+For query $i$, write its loss contribution before averaging as $\log\sum_j e^{S_{ij}/\tau}-S_{i,j_i}/\tau$. Differentiation gives the probability residual divided by $\tau$, and averaging supplies $1/m$. For $u=q/\|q\|$ with $q\ne0$, $d\|q\|=u^\top dq$, hence $du=(I-uu^\top)dq/\|q\|$. Multiplying an incoming gradient by this symmetric matrix removes its radial component. Zero document vectors also need exclusion or an explicit fallback.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

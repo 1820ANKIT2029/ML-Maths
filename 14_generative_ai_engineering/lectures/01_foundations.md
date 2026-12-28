@@ -68,6 +68,10 @@ A gap of two produces odds of about 7.39 at temperature one and 54.6 at temperat
 
 No. Perplexity measures predictive fit to reference tokens under a chosen tokenization. Check factual claims against evidence independently.
 
+### Which variance does scaling stabilize?
+
+For a query and a key, assume the pairs $(q_i,k_i)$ are independent across coordinates, with independent centered unit-variance components inside each pair. Then $E[q_i k_i]=0$ and $E[q_i^2k_i^2]=1$. Summing $h$ products gives variance $h$, so dividing by $\sqrt h$ gives unit variance. Learned features can violate these assumptions. For a masked row at least one finite visible logit is needed so the softmax denominator is positive. Temperature scaling assumes $\tau>0$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

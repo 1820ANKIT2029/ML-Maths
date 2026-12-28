@@ -80,7 +80,7 @@ The first entry is $(100)(0.01) + (20)(0.03)=1.6$. These are fictional rates. Th
 
 #### What retry cap reaches a reliability target?
 
-For independent retryable failures with probability q between zero and one, require failure probability at most delta. Logging both sides reverses the inequality when dividing by negative log q.
+For $0<q,\delta<1$, require failure probability at most $\delta$ under independent retries. Taking logs preserves the inequality. Dividing by $\log q<0$ reverses it.
 
 $$
 q^K\le\delta\quad\Longrightarrow\quad K\ge\left\lceil\frac{\log\delta}{\log q}\right\rceil\tag{4}

@@ -68,6 +68,15 @@ A squared-error denoiser estimates the conditional mean after conversion to clea
 
 No. It ranks compatibility. Producing visual samples requires a decoder, a generative distribution or another explicit construction.
 
+### Why the posterior has that precision
+
+Assume $0<a<1$, $\sigma^2>0$ and independent standard Gaussian noise. Up to additive constants, twice the negative log posterior at candidate $x$ is
+$$
+\frac{\|x-\mu_c\|^2}{\sigma^2}+\frac{\|x_t-\sqrt a\,x\|^2}{1-a}
+=(\sigma^{-2}+a/(1-a))\|x\|^2-2x^\top(\mu_c/\sigma^2+\sqrt a\,x_t/(1-a))+\text{constant}.
+$$
+Matching coefficients to $\|x-m\|^2/v$ gives the stated moments. Conditional squared error decomposes into conditional variance plus squared distance to $E[\epsilon\mid x_t,c]$. Substituting that optimal noise prediction into the affine inversion returns $E[x_0\mid x_t,c]$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

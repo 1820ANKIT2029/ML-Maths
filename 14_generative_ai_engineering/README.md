@@ -2,6 +2,8 @@
 
 **PDF reference** pp. 25–27 · **9 topics** · **97 concept entries** · [Revision guide and notation](REVISION.md)
 
+[Independent problem · Retrieval or unsupported generation](../exercises/README.md#14-retrieval-or-unsupported-generation) · [Create a blank notebook](../tools/PRACTICE.md)
+
 How do you build a generative application that can find evidence, explain its answer and stop when it lacks support? These original lessons follow the derivation and problem-set approach of [Stanford CS229](https://github.com/maxim5/cs229-2018-autumn).
 
 ## How to study
