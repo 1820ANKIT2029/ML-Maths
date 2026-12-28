@@ -2,7 +2,7 @@
 
 **PDF reference** pp. 29–30 · **4 topics** · **28 concept entries** · [Revision guide and notation](REVISION.md)
 
-[Independent problem · Small weights, slow inference](../exercises/README.md#16-small-weights-slow-inference) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · Small weights, slow inference](../exercises/README.md#16-small-weights-slow-inference) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/16.md)
 
 A model can fit on a device and still miss its deadline. How do you decide whether to shrink the weights, change the architecture, rewrite the graph or move the work to another processor? These original lessons follow the derivation and problem-set approach of [Stanford CS229](https://github.com/maxim5/cs229-2018-autumn).
 
