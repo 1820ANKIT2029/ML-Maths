@@ -56,7 +56,7 @@ $$
 \begin{bmatrix}2\\1\\-1\end{bmatrix}\quad\times\quad\begin{bmatrix}1&0.5&-1\end{bmatrix}=\begin{bmatrix}2&1&-2\\1&0.5&-1\\-1&-0.5&1\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(2)(1)=2$. Every output row is proportional to the first. The six entries in the factors represent nine matrix entries. For the single input $(1,2,0)$, the intermediate coordinate is four and the output is $(4,2,-4)$. A nonlinearity between the factors would change this result.
+The first entry is $(2)(1)=2$. Every output row is proportional to the first. The six entries in the factors represent nine matrix entries. For the single input $(1,2,0)$, the intermediate coordinate is four and the output is $(4,2,-4)$. A nonlinearity between the factors can change this result. For example, ReLU preserves the positive intermediate value four here but changes a negative one.
 
 #### Why can two equal weight errors have different effects?
 
@@ -66,7 +66,7 @@ $$
 \|Y-\hat Y\|_F^2=\|XE\|_F^2=\operatorname{tr}(E^\top X^\top XE).\tag{4}
 $$
 
-The trace sums the diagonal. If $X^\top X$ is proportional to the identity, weight error and output error rank candidates the same way. Otherwise an error along a frequently active input direction can matter disproportionately. Check actual task loss after compression.
+The trace sums the diagonal. If $X^\top X$ is a positive multiple of the identity, weight error and output error rank candidates the same way. Otherwise an error along a frequently active input direction can matter disproportionately. Check actual task loss after compression.
 
 ## 4. Extending the model
 
@@ -79,6 +79,22 @@ $$
 $$
 
 The captured energy is $\sum_j\sigma_j^2\|Pu_j\|^2$. Each coefficient lies in the unit interval, and their sum is at most r because P projects onto at most r dimensions. The weighted sum is largest when it assigns all available mass to the largest singular values. Choosing $P=U_rU_r^\top$ and $Z=PW$ attains the bound. Ties at the cutoff can make multiple choices optimal.
+
+### What rank fits in a serialized file?
+
+The raw count $r(d+h)$ answers a different question from the size of a file. Suppose each scalar occupies $b$ bytes and the layer budget is $B$ bytes after excluding shared preprocessing and bias. Store two arrays with a combined overhead of $H$ bytes. Assume fixed overhead over the ranks considered, no compression of the bytes and separate storage of the two factors. The singular values are already absorbed into the left factor.
+
+$$
+\begin{aligned}
+S_r&=bdr+brh+H=br(d+h)+H,\\
+S_r\le B&\iff r\le \frac{B-H}{b(d+h)},\\
+r_{\max}&=\min\!\left(d,h,\left\lfloor\frac{B-H}{b(d+h)}\right\rfloor\right).
+\end{aligned}
+$$
+
+If $r_{\max}<1$ no positive rank fits. Otherwise equation (2) shows that raising the rank from $r$ to $r+1$ decreases the optimal squared weight error by $\sigma_{r+1}^2$. The largest feasible rank therefore minimizes this error among feasible exact truncated SVDs. Rounding the factors adds error, and validation accuracy can favor a smaller rank.
+
+**Check the budget.** With $d=64$, $h=10$ and FP32 storage, each rank costs $4(64+10)=296$ bytes. Under $B=1280$, rank four uses $1184$ bytes and leaves only $96$ bytes for metadata. If two array headers total $256$ bytes, rank four takes $1440$ bytes. Rank three takes $888+256=1144$ bytes and fits. Measure each file when overhead varies with rank. A runtime that expands the factors may have a very different memory footprint.
 
 ### Pruning, quantization and shared values
 
@@ -114,6 +130,15 @@ a^*\in\arg\min_{a:\ S(a)\le B,\ t_{95}(a)\le D}\hat R_{\rm dev}(\theta_a).\tag{8
 $$
 
 B and D are byte and time budgets. NAS can search layer widths, depths and block types. A rank sweep is a smaller design search. If no feasible candidate remains, report the conflict rather than selecting on the test set.
+
+### Where the factor of temperature comes from
+
+For fixed teacher $p_T$ and student logits $z$,
+$$
+\mathrm{KL}(p_T\Vert q_T)=
+\sum_j p_{T,j}\log p_{T,j}-p_T^\top z/T+\log\sum_j e^{z_j/T}.
+$$
+The first term has zero student derivative. The other two give $(q_T-p_T)/T$. Multiplication by $T^2$ produces $T(q_T-p_T)$. For $k$ classes and fixed finite logits, expanding $e^{z_j/T}$ gives $q_{T,j}=1/k+(z_j-\bar z)/(kT)+O(T^{-2})$. The same holds for the teacher, so the rescaled gradient can retain a nonzero limit even as the two distributions approach uniformity.
 
 ## 5. Design choices and computational cost
 
@@ -155,32 +180,9 @@ A classifier has a 64 by 10 output projection. Rank eight needs 592 scalars, bar
 
 ## 7. Problems for review
 
-**1. A 100 by 100 layer retains rank 50. How many weights are saved?**
-
-<details>
-<summary>Worked solution</summary>
-
-None at equal precision. The factors require 50 times 200 entries, exactly the dense count.
-
-</details>
-
-**2. What is the relative Frobenius error in the spectrum diagram?**
-
-<details>
-<summary>Worked solution</summary>
-
-The discarded energy fraction is 0.1. Taking its square root gives about 0.316 relative norm error.
-
-</details>
-
-**3. Why keep validation separate from the final test?**
-
-<details>
-<summary>Worked solution</summary>
-
-Choosing the best of many ranks or quantizers favors candidates that happen to fit the validation cases. A final independent test estimates the selected procedure.
-
-</details>
+1. Take a $64\times10$ projection with a 1,280-byte budget and 256 bytes of headers. Use two bytes per left-factor entry and four per right-factor entry. What is the highest feasible rank? Why might it give a larger weight error than the singular-value tail predicts?
+2. For the spectrum $(6,3,2,1,0,0)$, calculate the reduction in squared error per byte for the second and third directions under equal precision. What additional information is needed to prioritize directions across layers of different shapes?
+3. Design a validation protocol for two candidates with identical stored size but different inference paths. Include a timing plan and an example where fewer scalar products could still mean a longer inference time.
 
 [Open the problem set](../notebooks/01_model_compression.ipynb) · [Efficient Architectures](../notes/02_efficient_architectures.md) · [Inference Optimization](../notes/03_inference_optimization.md) · [Hardware Acceleration](../notes/04_hardware_acceleration.md)
 

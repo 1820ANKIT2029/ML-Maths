@@ -78,7 +78,7 @@ $$
 \begin{bmatrix}2\\1\\-1\end{bmatrix}\quad\times\quad\begin{bmatrix}1&0.5&-1\end{bmatrix}=\begin{bmatrix}2&1&-2\\1&0.5&-1\\-1&-0.5&1\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(2)(1)=2$. Every output row is proportional to the first. The six entries in the factors represent nine matrix entries. For the single input $(1,2,0)$, the intermediate coordinate is four and the output is $(4,2,-4)$. A nonlinearity between the factors would change this result.
+The first entry is $(2)(1)=2$. Every output row is proportional to the first. The six entries in the factors represent nine matrix entries. For the single input $(1,2,0)$, the intermediate coordinate is four and the output is $(4,2,-4)$. A nonlinearity between the factors can change this result. For example, ReLU preserves the positive intermediate value four here but changes a negative one.
 
 #### Why can two equal weight errors have different effects?
 
@@ -88,7 +88,7 @@ $$
 \|Y-\hat Y\|_F^2=\|XE\|_F^2=\operatorname{tr}(E^\top X^\top XE).\tag{4}
 $$
 
-The trace sums the diagonal. If $X^\top X$ is proportional to the identity, weight error and output error rank candidates the same way. Otherwise an error along a frequently active input direction can matter disproportionately. Check actual task loss after compression.
+The trace sums the diagonal. If $X^\top X$ is a positive multiple of the identity, weight error and output error rank candidates the same way. Otherwise an error along a frequently active input direction can matter disproportionately. Check actual task loss after compression.
 
 ### 5. Key Hyperparameters & Trade-offs
 
