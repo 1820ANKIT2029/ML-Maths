@@ -2,7 +2,7 @@
 
 **Can you derive a model, implement it from a blank page and tell when it fails?** Use these notes as a course for a first pass and a reference when a particular model or proof needs another look.
 
-[Study order and progress](ROADMAP.md) · [Independent problems](exercises/README.md) · [Blank notebook practice](tools/PRACTICE.md) · [Model projects](projects/README.md)
+[Study order and progress](ROADMAP.md) · [Independent problems](exercises/README.md) · [Blank notebook practice](tools/PRACTICE.md) · [Model projects](projects/README.md) · [Proof audit](audit/README.md)
 
 ## Start with three deliveries
 
@@ -66,15 +66,16 @@ On macOS or Linux use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe
 
 ## Check your work
 
-Run these commands with the Python interpreter from your environment. The first two checks use the standard library. The last command executes trusted lesson code, including the project notebooks, and needs the additional lab dependencies.
+Run these commands with the Python interpreter from your environment. The first three checks use the standard library. The last command executes trusted lesson code, including the project notebooks, and needs the additional lab dependencies.
 
 ```sh
 python tools/check.py
+python tools/check_products.py
 python tools/practice.py --check
 python tools/check.py --run
 ```
 
-[The checker](tools/check.py) checks local inline links, note and notebook pairing, and Python syntax. With `--run` it executes cells in order in a fresh namespace per notebook, skips installation magics and leaves saved outputs untouched. It uses one Python process. It does not check remote links, Jupyter rendering or the validity of every proof. See the [authoring guide](TEMPLATE.md) for the independent checks to add when writing a lesson.
+[The checker](tools/check.py) checks local inline links, note and notebook pairing, audit coverage and Python syntax. With `--run` it executes cells in order in a fresh namespace per notebook, skips installation magics and leaves saved outputs untouched. It uses one Python process. The [matrix checker](tools/check_products.py) recomputes explicitly displayed numeric products with exact fractions. These checks do not verify remote links, Jupyter rendering or the validity of every proof. See the [authoring guide](TEMPLATE.md) for the independent checks to add when writing a lesson.
 
 ## AI and machine learning resources
 
