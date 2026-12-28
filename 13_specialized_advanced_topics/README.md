@@ -2,7 +2,7 @@
 
 **PDF reference** pp. 24–25 · **13 topics** · [Revision guide and notation](REVISION.md)
 
-[Independent problem · When transfer hurts](../exercises/README.md#13-when-transfer-hurts) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · When transfer hurts](../exercises/README.md#13-when-transfer-hurts) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/13.md)
 
 What changes when labels are scarce, tasks arrive one at a time, or different participants hold the data? Each lesson starts with one of these constraints and derives a learning rule from it. The notes and problem sets follow the teaching approach of [Stanford CS229](https://github.com/maxim5/cs229-2018-autumn).
 
