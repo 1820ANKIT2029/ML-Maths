@@ -6,7 +6,7 @@
 
 ## 1. Specify the sampling model
 
-Let $Y_i=1$ when the $i$th flagged delivery is late. Given a fixed parameter $p\in[0,1]$, assume the $n$ indicators are independent Bernoulli draws with the same late probability. Write $K=\sum_iY_i$ for the random count and $k$ for the realized count.
+Let $Y_i=1$ when the $i$th flagged delivery is late. Given a fixed parameter $p\in[0,1]$, assume the $n\ge1$ indicators are independent Bernoulli draws with the same late probability. Write $K=\sum_iY_i$ for the random count and $k$ for the realized count.
 
 The target $p$ is the probability of a delay **among flagged deliveries**. Sampling only alerts gives no direct estimate of delays missed by the detector. Shared storms or repeated routes can make alerts dependent. A change in operating conditions can change $p$.
 
@@ -102,6 +102,8 @@ c=\frac{\hat p+z^2/(2n)}{1+z^2/n},
 w=\frac{z}{1+z^2/n}
 \sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}.
 $$
+
+The standardized score uses $0<p<1$. At $p=0$ the count is deterministically zero and at $p=1$ it is deterministically $n$. The polynomial inequality includes these candidates exactly when the observed count agrees. Substituting $\hat p=0$ gives $[0,z^2/(n+z^2)]$. Substituting $\hat p=1$ gives $[n/(n+z^2),1]$.
 
 For $3/4$ this gives approximately $[0.301,0.954]$. A nominal 95% target need not give exactly 95% coverage, especially with four trials. The notebook checks coverage by enumerating all possible counts. A Bayesian 95% credible interval instead contains 95% of the posterior probability under the chosen model and prior.
 

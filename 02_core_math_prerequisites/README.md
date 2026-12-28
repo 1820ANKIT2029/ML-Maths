@@ -2,7 +2,7 @@
 
 **Syllabus p. 1** · [Worked examples in Python](#check-both-examples-in-python) · [Practice questions](#check-your-understanding)
 
-[11 lessons](#study-path) · [Revision](REVISION.md) · [Independent problem · A fragile sensor](../exercises/README.md#02-a-fragile-sensor)
+[11 lessons](#study-path) · [Revision](REVISION.md) · [Independent problem · A fragile sensor](../exercises/README.md#02-a-fragile-sensor) · [Proof audit](../audit/02.md)
 
 The courier in [Module 01](../01_types_of_learning/README.md#check-the-baseline) predicts four minutes for every trip. The signed errors add to zero. **Can distance still improve the prediction?** Start by checking which trips the courier overestimates. Then use the same data to fit a line.
 

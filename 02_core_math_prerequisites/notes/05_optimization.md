@@ -20,7 +20,15 @@ $$
 
 This **supporting-plane inequality** proves that a stationary point of a differentiable convex function is a global minimum. Strict convexity makes an existing minimum unique, since the midpoint of two distinct minimizers would have still lower loss. Existence needs a separate argument. For example, $e^{-x}$ is strictly convex and has no finite minimizer on $\mathbb R$.
 
-For twice continuously differentiable functions, restricting to a line $g(t)=f(x+td)$ gives $g''(t)=d^\top\nabla^2f(x+td)d$. A positive semidefinite Hessian everywhere on the domain therefore implies convexity. A zero gradient alone is inconclusive without such information. The origin of $u^2-v^2$ improves along one axis and worsens along the other.
+For twice continuously differentiable functions, restricting to a line $g(t)=f(x+td)$ gives $g''(t)=d^\top\nabla^2f(x+td)d$. A positive semidefinite Hessian everywhere on the domain implies $g''\ge0$, so $g'$ is nondecreasing. Take $d=y-x$ and $0<t<1$. The average derivative on $[0,t]$ cannot exceed its average on $[t,1]$. Hence
+
+$$
+\frac{g(t)-g(0)}{t}\le\frac{g(1)-g(t)}{1-t}.
+$$
+
+Rearranging gives $g(t)\le(1-t)g(0)+tg(1)$, exactly the convexity inequality. The endpoints give equality.
+
+A zero gradient alone is inconclusive without such information. From the origin, $u^2-v^2$ increases along the $u$ axis and decreases along the $v$ axis.
 
 ## A quadratic with two different curvatures
 

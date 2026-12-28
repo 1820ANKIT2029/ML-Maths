@@ -63,6 +63,8 @@ $$
 
 The last equality counts how long each $t$ contributes, from $s=t$ to $s=h$. Replacing $f''(w+t)$ by $f''(w)$ gives the quadratic Taylor approximation $f(w)+hf'(w)+\tfrac12 h^2 f''(w)$. If $|f'''|\le M$ along the step, the omitted term has magnitude at most $M|h|^3/6$, since the curvature can change by at most $M|t|$.
 
+For either sign of $h$, apply the same argument on $[0,1]$ to $s\mapsto f(w+sh)$. The exact gap above the tangent is $h^2\int_0^1(1-s)f''(w+sh)\,ds$. Subtracting the quadratic term leaves a bound of $M|h|^3\int_0^1s(1-s)\,ds=M|h|^3/6$.
+
 For the positive trip, $0<f''(w)\le1$ because $p(1-p)=1/4-(p-1/2)^2$. The integral therefore bounds the gap between the true loss and the tangent by $h^2/2$.
 
 | At $w=0.2$, expanding from zero | Value |

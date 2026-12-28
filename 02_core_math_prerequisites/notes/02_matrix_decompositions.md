@@ -52,7 +52,16 @@ If a residual column $u_j$ vanishes during orthogonalization, it has no new dire
 
 ## Eigenvectors reveal what the Gram matrix stretches
 
-A real symmetric matrix has an orthonormal basis of eigenvectors. The Gram matrix $G=A^\top A$ is symmetric and positive semidefinite because $x^\top Gx=\lVert Ax\rVert_2^2\ge0$. It is **positive definite** exactly when $A$ has no nonzero null vector.
+A real symmetric matrix $G$ has an orthonormal basis of eigenvectors. To see why, maximize $x^\top Gx$ on the unit sphere. A maximizer $v$ exists by continuity and compactness. For any $h$ perpendicular to $v$, perturb along the sphere. At $t=0$,
+
+$$
+0=\left.\frac{d}{dt}\frac{(v+th)^\top G(v+th)}{1+t^2\lVert h\rVert_2^2}\right|_{t=0}
+=2h^\top Gv.
+$$
+
+Thus $Gv$ is parallel to $v$. Symmetry gives $v^\top Gh=(Gv)^\top h=0$, so $G$ maps the orthogonal complement of $v$ to itself. Repeat there, reducing the dimension by one at each step until the basis is complete.
+
+The Gram matrix $G=A^\top A$ is symmetric and positive semidefinite because $x^\top Gx=\lVert Ax\rVert_2^2\ge0$. It is **positive definite** exactly when $A$ has no nonzero null vector.
 
 Solve $\det(G-\lambda I)=(2-\lambda)^2-1=0$ to find $3$ and $1$. The equation $Gv=3v$ requires equal coordinates. The equation $Gv=v$ requires opposite coordinates. Normalizing gives
 
@@ -126,7 +135,18 @@ The best $b$ is $Av$. The remaining error is smallest when $v$ maximizes the str
 
 ## Cholesky exploits positive definiteness
 
-For a symmetric positive definite matrix $G$, write $G=LL^\top$ with $L$ lower triangular and positive on the diagonal. Match the three distinct entries of our matrix.
+For a symmetric positive definite matrix $G$, write $G=LL^\top$ with $L$ lower triangular and positive on the diagonal. Why do positive pivots persist? Partition $G$ at its first entry $a>0$ and eliminate one column,
+
+$$
+G=\begin{bmatrix}a&b^\top\\ b&C\end{bmatrix}
+=\begin{bmatrix}\sqrt a\\b/\sqrt a\end{bmatrix}
+\begin{bmatrix}\sqrt a&b^\top/\sqrt a\end{bmatrix}
++\begin{bmatrix}0&0\\0&C-bb^\top/a\end{bmatrix}.
+$$
+
+For any nonzero $z$, the vector $x=(-b^\top z/a,z^\top)^\top$ cancels the first term in the quadratic form. Thus $z^\top(C-bb^\top/a)z=x^\top Gx>0$. Factor this smaller positive definite block recursively until only a positive scalar remains. Each step fixes the positive diagonal entry and the column below it, which also proves uniqueness.
+
+Match the three distinct entries of our matrix.
 
 $$
 \ell_{11}^2=2,\qquad

@@ -15,7 +15,7 @@ $$
 \frac{\|\Delta b\|_2}{\|b\|_2}.
 $$
 
-The second inequality uses $\|b\|_2\le\|A\|_2\|x\|_2$. This is a worst-case bound for changes in $b$ with $A$ fixed. The [singular values](02_matrix_decompositions.md) give $\kappa_2(A)=\sigma_{\max}/\sigma_{\min}$.
+The second inequality uses $\|b\|_2\le\|A\|_2\|x\|_2$. This is a worst-case bound for changes in $b$ with $A$ fixed. To see how the [singular values](02_matrix_decompositions.md) enter, write $A=U\Sigma V^\top$. For a unit vector $x$ the coordinates $c=V^\top x$ have squared sum one. Thus $\|Ax\|_2^2=\sum_j\sigma_j^2c_j^2\le\sigma_{\max}^2$, with equality for a leading right singular vector. Applying this argument to $A^{-1}=V\Sigma^{-1}U^\top$ gives $\|A^{-1}\|_2=1/\sigma_{\min}$. Their product is $\kappa_2(A)=\sigma_{\max}/\sigma_{\min}$.
 
 Take $A=\operatorname{diag}(1,10^{-6})$ and $b=(1,0)^\top$. The solution is $(1,0)^\top$. Adding $10^{-6}$ to the second entry of $b$ changes the solution to $(1,1)^\top$. The relative change in the solution is one. A perturbation of the same size along the first coordinate changes the solution by just $10^{-6}$.
 
@@ -62,7 +62,7 @@ $$
 \frac{g(h)-g(-h)}{2h}=g'(0)+O(h^2),\qquad g'(0)=\nabla f(w)^\top v.
 $$
 
-If each loss evaluation has absolute error at most $\epsilon$, dividing their difference by $2h$ can add up to $\epsilon/h$ error. Balancing $Ch^2+\epsilon/h$ gives $h=(\epsilon/(2C))^{1/3}$ for positive $C$. Sweep several step sizes because the constants vary. Fix random draws, use the same loss reduction on both sides, and avoid points where the derivative does not exist. A near-zero gradient needs an absolute tolerance as well as a relative one.
+If each loss evaluation has absolute error at most $\epsilon$, dividing their difference by $2h$ can add up to $\epsilon/h$ error. For positive $C,\epsilon$ and $h>0$, the derivative of $Ch^2+\epsilon/h$ is $2Ch-\epsilon/h^2$. Its sign changes from negative to positive at $h=(\epsilon/(2C))^{1/3}$, the minimizer of this bound. Sweep several step sizes because the constants vary. Fix random draws, use the same loss reduction on both sides, and avoid points where the derivative does not exist. A near-zero gradient needs an absolute tolerance as well as a relative one.
 
 ## Independent practice
 

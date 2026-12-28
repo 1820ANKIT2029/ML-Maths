@@ -48,7 +48,7 @@ $$
 
 Since $U^2\le U$, the second derivative is at most $m(1-m)\le1/4$ for $m=\mathbb E_t[U]$. Integrating twice for $t>0$ yields $K(t)\le t^2/8$.
 
-Apply Markov's inequality to the exponential of the centered sum. Independence across rows factorizes its expectation, giving
+For $V\ge0$ and $a>0$, the pointwise inequality $V\ge a\,\mathbf1[V\ge a]$ gives Markov's inequality $P(V\ge a)\le\mathbb E[V]/a$ after taking expectations. Apply it with $V=\exp(t\sum_i(U_i-\mu))$, $a=e^{tn\epsilon}$ and $\epsilon>0$. Independence across rows factorizes its expectation, giving
 
 $$
 \begin{aligned}
@@ -62,7 +62,7 @@ The exponent has derivative $-n\epsilon+nt/4$, so choose $t=4\epsilon$ to obtain
 
 ### A fixed finite class
 
-A union bound over the two tails and $M$ candidates gives
+For events $A_j$, the indicator of their union is at most the sum of their indicators. Taking expectations gives $P(\bigcup_j A_j)\le\sum_j P(A_j)$, even when the events overlap. Apply this union bound to the two tails of all $M$ candidates to obtain
 
 $$
 P\left(\max_{h\in\mathcal H}|\hat R_n(h)-R(h)|\ge\epsilon\right)

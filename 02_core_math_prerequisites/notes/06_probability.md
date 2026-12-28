@@ -100,6 +100,15 @@ $$
 f_T(t)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\left(-\frac{(t-\mu)^2}{2\sigma^2}\right).
 $$
 
+**Where does the constant come from?** Let $I=\int_{\mathbb R}e^{-u^2/2}\,du$. Square the integral and use polar coordinates in the plane. The integrand is nonnegative, and the area element is $r\,dr\,d\theta$.
+
+$$
+I^2=\int_{\mathbb R^2}e^{-(u^2+v^2)/2}\,du\,dv
+=2\pi\int_0^\infty re^{-r^2/2}\,dr=2\pi.
+$$
+
+Thus the standard density $\phi(u)=e^{-u^2/2}/\sqrt{2\pi}$ integrates to one. Symmetry gives mean zero. Since $\phi'(u)=-u\phi(u)$, integration by parts gives $\int_{\mathbb R}u^2\phi(u)\,du=[-u\phi(u)]_{-\infty}^\infty+\int_{\mathbb R}\phi(u)\,du=1$. For $T=\mu+\sigma U$ with $U$ standard normal, the mean is $\mu$ and the variance is $\sigma^2$.
+
 The density has units of inverse minutes for a duration in minutes. A single exact time has probability zero. Substitute $u=(t-\mu)/\sigma$ and $dt=\sigma\,du$ into the integral to get
 
 $$

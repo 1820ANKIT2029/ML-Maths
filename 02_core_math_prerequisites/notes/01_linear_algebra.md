@@ -57,6 +57,8 @@ A^\top(y-A\hat w)=0
 A^\top A\hat w=A^\top y.
 $$
 
+**Does a solution always exist?** Choose a basis of the column space and orthonormalize it by subtracting earlier projections and normalizing each remainder, as in [QR](02_matrix_decompositions.md). Write its vectors as $q_1,\ldots,q_r$. Set $p=\sum_j q_j(q_j^\top y)$, with the empty sum equal to zero. By construction $p$ belongs to the column space, so $p=A\hat w$ for some $\hat w$. For each basis vector, $q_i^\top p=q_i^\top y$. Hence $y-p$ is perpendicular to the whole column space and $\hat w$ satisfies the normal equations, even when $A^\top A$ is singular.
+
 The fitted vector $\hat y=A\hat w$ is the orthogonal projection of $y$ onto the column space. At any optimum, moving to any other prediction gives the exact decomposition
 
 $$
