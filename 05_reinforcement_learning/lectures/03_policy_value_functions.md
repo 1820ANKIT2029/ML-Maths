@@ -46,7 +46,7 @@ $$
 \begin{bmatrix}6&2\\1&5\end{bmatrix}\quad\times\quad\begin{bmatrix}3/4\\1/4\end{bmatrix}=\begin{bmatrix}5\\2\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(6)(3/4) + (2)(1/4)=5$. A shared policy gives values 5 and 2. In the first state the advantages are 1 and −3. In the second they are −1 and 3. The shared vector works here because both states use the same action probabilities.
+The first entry is $(6)(3/4) + (2)(1/4)=5$. Treat the table as returns for a single decision, or freeze the continuation policy. Then changing the first action probabilities leaves both rows of $Q$ fixed. A shared policy gives values 5 and 2. In the first state the advantages are 1 and −3. In the second they are −1 and 3. The shared vector works here because both states use the same action probabilities.
 
 ## 4. Does choosing only an action with positive current advantage improve the whole policy?
 
@@ -54,7 +54,7 @@ For a discounted model, any new policy with nonnegative expected old advantage i
 
 ### How much does an improved policy gain?
 
-Write $b(s)=\sum_a\pi'(a\mid s)A^\pi(s,a)$. Add and subtract $\gamma P_{\pi'}V^\pi$ in the difference of the two Bellman equations. The immediate terms reduce to $b$ and the remainder propagates future gains.
+Write $b(s)=\sum_a\pi'(a\mid s)A^\pi(s,a)$. Add and subtract $\gamma P_{\pi'}V^\pi$ in the difference of the two Bellman equations. Indeed, $b=r_{\pi'}+\gamma P_{\pi'}V^\pi-V^\pi$ by the definition of advantage. The remaining term propagates future gains. For $0\le\gamma<1$, the inverse below equals $\sum_{k\ge0}\gamma^kP_{\pi'}^k$ because multiplying the partial sum through order $K$ by $I-\gamma P_{\pi'}$ leaves $I-\gamma^{K+1}P_{\pi'}^{K+1}$, whose last term vanishes.
 
 $$
 V^{\pi'}-V^\pi=b+\gamma P_{\pi'}(V^{\pi'}-V^\pi)=(I-\gamma P_{\pi'})^{-1}b.\tag{5}
@@ -96,7 +96,7 @@ Sweep the probability of taking action one. Check the weighted advantages in bot
 <details>
 <summary>Interpret the comparison</summary>
 
-The two slopes have opposite signs. Allowing the policy to depend on the state removes the compromise.
+With first-action probability $p$, the two values are $2+4p$ and $5-4p$. Their maxima require $p=1$ and $p=0$ respectively. Allowing the policy to depend on the state removes the compromise.
 
 </details>
 

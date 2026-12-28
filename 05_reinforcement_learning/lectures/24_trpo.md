@@ -27,7 +27,7 @@ $$
 \max_s g^\top s\quad\text{subject to}\quad s^\top Fs/2\le\delta\tag{2}
 $$
 
-The average divergence over old-policy states has zero first derivative at the old policy. Its second-order expansion gives the ellipsoid. With positive definite $F$ and nonzero $g$, differentiation of the Lagrangian gives $g=\lambda Fs$. Substitution in the active constraint yields
+The average divergence over old-policy states has zero first derivative at the old policy. Its second-order expansion gives the ellipsoid. For positive definite $F$ and nonzero $g$, an interior step could move slightly along $g$ to improve, so the constraint is active. Differentiating $g^\top s-\lambda(s^\top Fs/2-\delta)$ gives $g=\lambda Fs$ with $\lambda>0$. Substitution yields $\lambda^2=g^\top F^{-1}g/(2\delta)$, hence
 
 $$
 s=\sqrt{\frac{2\delta}{g^\top F^{-1}g}}F^{-1}g.\tag{3}
@@ -49,7 +49,7 @@ The first entry is $(1)(1) + (0)(2)=1$. The direction is $(1,.5)$ and the quadra
 
 ## 4. Does a local quadratic budget bound the exact KL for every step?
 
-Only to second order. For a Bernoulli policy with probability $p$, the logit curvature is $p(1-p)$. As the logit moves toward zero from a negative value, curvature grows. A quadratic model at the start can underestimate the integrated change.
+Only to second order. For a Bernoulli policy with probability $p$, the logit curvature is $p(1-p)$. Let $D(t)$ denote KL after a logit increase $t$ and $q(t)$ the new probability. Differentiating the Bernoulli KL gives $D'(t)=q(t)-p$ and $D''(t)=q(t)(1-q(t))$. As a negative logit moves toward zero, curvature grows. Thus $D(h)=\int_0^h(h-t)D''(t)\,dt>h^2p(1-p)/2$ for a positive step ending at or before zero.
 
 ### Why is the score covariance a curvature matrix?
 

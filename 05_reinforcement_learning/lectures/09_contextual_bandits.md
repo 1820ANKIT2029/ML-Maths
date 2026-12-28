@@ -28,7 +28,7 @@ $$
 a_t=\arg\max_a[x^\top\hat w_a+c\sqrt{x^\top V_a^{-1}x}]\tag{2}
 $$
 
-Minimize $\|y_a-X_aw\|^2+\lambda\|w\|^2$. Differentiation gives the displayed solve. If the true coefficient error $e$ satisfies $e^\top V_a e\le c^2$, insert $V_a^{-1/2}V_a^{1/2}$ in $x^\top e$ and use Cauchy–Schwarz.
+Minimize $\|y_a-X_aw\|^2+\lambda\|w\|^2$. The gradient is $2(V_aw-X_a^\top y_a)$. For $\lambda>0$ and nonzero $z$, $z^\top V_a z=\lambda\|z\|^2+\|X_a z\|^2>0$, so the zero of this gradient uniquely minimizes the objective. Take $c\ge0$. If the true coefficient error $e$ satisfies $e^\top V_a e\le c^2$, insert $V_a^{-1/2}V_a^{1/2}$ in $x^\top e$ and use Cauchy–Schwarz.
 
 $$
 |x^\top e|\le c\sqrt{x^\top V_a^{-1}x}.\tag{3}
@@ -46,7 +46,7 @@ $$
 \begin{bmatrix}1&1\\1&-1\end{bmatrix}\quad\times\quad\begin{bmatrix}1/2&3/10\\2/5&-1/5\end{bmatrix}=\begin{bmatrix}9/10&1/10\\1/10&1/2\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(1)(1/2) + (1)(2/5)=9/10$. The first user prefers arm one by .6 and the second prefers arm two by .4. Each row needs its own maximum.
+The first entry is $(1)(1/2) + (1)(2/5)=9/10$. The first user prefers arm one by .8 and the second prefers arm two by .4. Each row needs its own maximum.
 
 ## 4. Why can pulling one arm many times leave its bonus large for a new user?
 
@@ -54,13 +54,13 @@ Repeated features $(1,0)$ update only the first diagonal entry. For a query $(0,
 
 ### Why does the uncertainty shrink most along the observed direction?
 
-For a chosen arm, add one row $x$ to its design. If $V$ is positive definite, multiply the expression below by $V+xx^\top$ to check that it equals the inverse.
+For a chosen arm, add one row $x$ to its design. For positive definite $V$, write $h=x^\top V^{-1}x$. Multiplying the proposed inverse on the left by $V+xx^\top$ gives $I+xx^\top V^{-1}-(1+h)xx^\top V^{-1}/(1+h)=I$.
 
 $$
 (V+xx^\top)^{-1}=V^{-1}-\frac{V^{-1}xx^\top V^{-1}}{1+x^\top V^{-1}x}.\tag{5}
 $$
 
-For a future query $u$, the reduction in squared uncertainty is $(u^\top V^{-1}x)^2/(1+x^\top V^{-1}x)$. It vanishes for orthogonal directions in this metric. This update uses quadratic work, though repeated numerical updates require care.
+For a future query $u$, the reduction in squared uncertainty is $(u^\top V^{-1}x)^2/(1+x^\top V^{-1}x)$. It vanishes for orthogonal directions in this metric. For queries with equal $u^\top V^{-1}u$, Cauchy–Schwarz bounds the numerator by $(u^\top V^{-1}u)(x^\top V^{-1}x)$, attained when $u$ is parallel to nonzero $x$. This update uses quadratic work, though repeated numerical updates require care.
 
 ## 5. From the equations to a decision
 

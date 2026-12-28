@@ -94,7 +94,7 @@ The first entry is $(-1)(-2) + (1/2)(-1) + (0)(0)=3/2$. At discount .5 the bonus
 
 ### 6. Practical Checks & Companion Notebook
 
-**Experiment.** Try three potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
+**Experiment.** Try six potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
 
 **Sanity check.** The whole path matters. The first bonus alone cannot tell you how much return changed.
 

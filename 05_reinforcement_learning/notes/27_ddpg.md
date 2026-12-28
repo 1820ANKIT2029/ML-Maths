@@ -110,7 +110,7 @@ The first entry is $(9/10)(1) + (1/10)(3)=6/5$. Mixing ten percent of the new ve
 <details>
 <summary>Worked solution</summary>
 
-With fixed online weights the gap after $k$ steps is $(1-\tau)^k$ times its original value. A small mixing fraction can retain outdated values for many updates.
+With fixed online weights $w$, subtract $w$ from both sides to obtain $\bar w_{t+1}-w=(1-\tau)(\bar w_t-w)$. Iterating, the gap after $k$ steps is $(1-\tau)^k$ times its original value. A small mixing fraction can retain outdated values for many updates.
 
 </details>
 

@@ -30,13 +30,13 @@ $$
 
 The batch uses $I$ predicted and $J$ target levels. The target action is chosen by estimated mean. For reward $r$ and terminal flag $d$, the bootstrap vanishes on termination. Huber loss is $u^2/2$ up to absolute error $\kappa$ and $\kappa(|u|-\kappa/2)$ beyond.
 
-In the absolute-loss limit an underestimate costs weight $\tau$ while an overestimate costs $1-\tau$. For continuous target CDF $F$, the derivative of expected loss in the prediction $q$ is
+For $\kappa>0$, $H_\kappa(u)/\kappa\to|u|$ as $\kappa\downarrow0$. In this absolute-loss limit an underestimate costs weight $\tau$ while an overestimate costs $1-\tau$. For an integrable target $Y$ with continuous CDF $F$, the derivative with respect to $q$ is $1-\tau$ when $Y<q$ and $-\tau$ when $Y>q$. Both slopes are bounded and ties have probability zero, so averaging gives
 
 $$
 (1-\tau)F(q)-\tau(1-F(q))=F(q)-\tau.\tag{3}
 $$
 
-Setting it to zero gives the desired quantile. Finite Huber smoothing changes the optimum slightly.
+For $0<\tau<1$ this derivative is nondecreasing and any zero minimizes the loss. With atoms, the left and right derivatives are $F(q^-)-\tau$ and $F(q)-\tau$, so optimality requires $F(q^-)\le\tau\le F(q)$. Finite Huber smoothing can shift the optimum, with the size of the shift depending on the distribution and threshold.
 
 ## 3. A worked example
 
@@ -52,7 +52,7 @@ The first entry is $(1/4)(-3) + (1/4)(1) + (1/4)(2) + (1/4)(4)=1$. The mean of f
 
 ## 4. Why does a uniformly sampled quantile recover the mean?
 
-For a continuous increasing distribution, $P(F^{-1}(U)\le x)=P(U\le F(x))=F(x)$ for uniform $U$. The sampled value therefore has the original distribution and its expectation agrees whenever integrable.
+Define $F^{-1}(u)=\inf\{x:F(x)\ge u\}$ for $0<u<1$. Monotonicity and right continuity give $F^{-1}(u)\le x$ exactly when $u\le F(x)$, even at atoms. Thus $P(F^{-1}(U)\le x)=P(U\le F(x))=F(x)$ for uniform $U$. The sampled value therefore has the original distribution and its expectation agrees whenever integrable.
 
 ### How does the quantile objective become a matrix calculation?
 

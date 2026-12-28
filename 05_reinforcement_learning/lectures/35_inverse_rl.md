@@ -28,13 +28,13 @@ $$
 \max_w\ell=w^\top\bar f_E-\log Z\tag{2}
 $$
 
-This finite maximum-entropy illustration assumes equally weighted feasible paths in a deterministic environment. A path score sums its feature rewards. Differentiating the log normalizer weights each feature by its current path probability.
+This finite maximum-entropy illustration assumes equally weighted feasible paths in a deterministic environment. A path score sums its feature rewards. Write $f_i=F_{i:}^\top$. The derivative of $\log Z$ is $\sum_i e^{f_i^\top w}f_i/Z=\bar f=F^\top p_w$. Differentiating $p_i$ gives $p_i(f_i-\bar f)$, so differentiating $\bar f$ gives $\sum_i p_i f_i(f_i-\bar f)^\top=\sum_i p_i f_i f_i^\top-\bar f\bar f^\top$.
 
 $$
 \nabla\ell=\bar f_E-F^\top p_w,\qquad \nabla^2\ell=-\operatorname{Cov}_{p_w}(f).\tag{3}
 $$
 
-The negative covariance is negative semidefinite. Matching moments yields a maximum when finite feasible weights exist. With stochastic dynamics a causal formulation must respect which outcomes the policy can influence.
+For any direction $u$, $u^\top\nabla^2\ell\,u=-\operatorname{Var}(u^\top f)\le0$. A finite moment match is therefore a global maximum. If a target mean lies on a proper face of the feature hull, strictly positive probabilities on every path cannot attain it at finite weights. With stochastic dynamics a causal formulation must respect which outcomes the policy can influence.
 
 ## 3. A worked example
 
@@ -91,12 +91,12 @@ These ratios remove the partition function. Compare the optimization output with
 
 ## 6. Experiment
 
-Fit weights to the expert feature means and track the mismatch. Test an arbitrary constant reward shift.
+Fit weights to the expert feature means and track the mismatch. Test an arbitrary constant shift to every path score.
 
 <details>
 <summary>Interpret the comparison</summary>
 
-Moment agreement alone cannot identify the reward scale or structure outside the demonstrated choices. The model here fixes temperature.
+With a fixed temperature and these features, the two path ratios determine the weights. If temperature is also free, scaling both weights and temperature by the same positive constant preserves every probability. A constant per-step reward shift gives a common path offset only for equal total step weights.
 
 </details>
 
@@ -104,7 +104,7 @@ Moment agreement alone cannot identify the reward scale or structure outside the
 
 1. Can exact feature matching prove we found the true reward?
 2. Find entry $(1,1)$ of **Expected features** by pairing the first row of **Feature transpose** with the first column of **Path probabilities**. Predict the output shape first.
-3. Fit weights to the expert feature means and track the mismatch. Test an arbitrary constant reward shift.
+3. Fit weights to the expert feature means and track the mismatch. Test an arbitrary constant shift to every path score.
 4. Can we solve for weights directly in this example? Derive the result independently and compare it with section 4.
 
 [Work through the calculations](../notebooks/35_inverse_rl.ipynb) · [Imitation Learning](../notes/36_imitation_learning.md) · [Reward Shaping & Potential-Based Shaping](../notes/05_reward_shaping.md)

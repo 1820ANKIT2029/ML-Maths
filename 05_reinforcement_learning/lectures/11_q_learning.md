@@ -28,9 +28,9 @@ $$
 Q^+=Q+\alpha[y-Q(s,a)]e_s e_a^\top\tag{2}
 $$
 
-The target is a sample of the optimal Bellman backup conditional on the current table and selected pair. Holding it fixed, differentiating half the squared error gives $Q(s,a)-y$. The outer product places the correction in just one cell.
+Condition on the current table and selected pair. If $p(r,s',d\mid s,a)$ is the transition law, the conditional mean target is $(TQ)(s,a)=\sum_{r,s',d}p(r,s',d\mid s,a)[r+\gamma(1-d)\max_b Q(s',b)]$, using an integral for continuous rewards. This is the optimal Bellman backup. Holding it fixed, differentiating half the squared error gives $Q(s,a)-y$. The outer product places the correction in just one cell.
 
-The policy producing samples may choose a different successor action. With bounded rewards, a finite stationary discounted model, infinite visits and per-pair step sizes with divergent sum and summable squares, tabular estimates converge to optimal values almost surely.
+The policy producing samples may choose a different successor action. The tabular Q-learning convergence theorem assumes a finite stationary model, bounded rewards, $0\le\gamma<1$, infinitely many visits to each pair and per-pair gains in $(0,1]$ chosen before the fresh transition with divergent sum and summable squares. Under these conditions the estimates converge to optimal values almost surely.
 
 ## 3. A worked example
 
@@ -57,6 +57,26 @@ Q^*=\begin{bmatrix}1&.9\max(2,-4)\\2&-4\end{bmatrix}=\begin{bmatrix}1&1.8\\2&-4\
 $$
 
 Once the best exit estimate is correct, each update to the continue entry multiplies its error by $1-\alpha$. With step .2, ten further visits leave $.8^{10}$ of the error. Count visits to this entry, not total episodes.
+
+### Why do diminishing gains work in the general table?
+
+For $|r|\le B$, the bound $C=\max(\|Q_0\|_\infty,B/(1-\gamma))$ holds by induction. Every target has magnitude at most $B+\gamma C\le C$ and each update is a convex combination. On visits to a fixed pair, write the target as its conditional mean plus noise $\xi_k$. The partial sums of $\alpha_k\xi_k$ form a martingale with bounded second moment for a fixed square-summable gain schedule, since the increments are orthogonal and $|\xi_k|\le2C$. The martingale convergence theorem gives almost sure convergence of the sum. For predictable random gains with almost surely summable squares, apply the same argument stopped before the cumulative sum of squared gains exceeds each integer, then let the integer increase.
+
+Starting at zero, track $z_{k+1}=(1-\alpha_k)z_k+\alpha_k\xi_k$ for this pair. Fix $m\le k$ and let $w_{i,k}=\prod_{j=i+1}^k(1-\alpha_j)$, including $w_{k,k}=1$. Unrolling gives
+
+$$
+z_{k+1}=w_{m-1,k}z_m+\sum_{i=m}^k w_{i,k}\alpha_i\xi_i.
+$$
+
+For fixed $m$, $w_{m-1,k}\le\exp(-\sum_{j=m}^k\alpha_j)\to0$. Write $S_{i,k}=\sum_{j=i}^k\alpha_j\xi_j$. Substituting $\alpha_i\xi_i=S_{i,k}-S_{i+1,k}$ rewrites the remaining sum as
+
+$$
+w_{m,k}S_{m,k}+\sum_{i=m+1}^k(w_{i,k}-w_{i-1,k})S_{i,k}.
+$$
+
+These coefficients are nonnegative and sum to $w_{k,k}=1$. Convergence of the noise series makes every tail sum $S_{i,k}$ arbitrarily small for sufficiently large $m$, so $z_k\to0$.
+
+Assemble these noise estimates into a table $Z$. Let $D=\limsup_t\|Q_t-Z_t-Q^*\|_\infty$. Subtracting the noise update at the visited pair gives $(Q_{t+1}-Z_{t+1})(s,a)=(1-\alpha_k)(Q_t-Z_t)(s,a)+\alpha_k(TQ_t)(s,a)$. Since $Z_t\to0$ and $T$ contracts by $\gamma$, eventually every such target lies within $\gamma(D+\epsilon)$ of its optimal value for any $\epsilon>0$. Every pair is revisited and the product above removes old errors. Finiteness therefore gives $D\le\gamma(D+\epsilon)$, hence $D=0$. The fixed gain in the deterministic fork illustrates a special case.
 
 ## 5. From the equations to a decision
 

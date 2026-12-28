@@ -51,7 +51,7 @@ $$
 Q_g(:,a)=P_a[r_g+\gamma(\mathbf1-D_g)\odot V_g]\tag{2}
 $$
 
-For first-hit tasks $D_g$ marks success, $V_g$ is the column of row maxima and $r_g$ is indexed by successor. Add other true terminal conditions when present. Changing the goal reuses the physical transition only when $P_a$ is goal independent.
+For first-hit tasks $D_g$ marks success, $V_g$ is the column of row maxima and $r_g$ is indexed by successor. The matrix equation applies to nonterminal source states when termination is determined by the successor and goal. For other terminal conditions use the appropriate joint law of successor and termination. In a first-hit episode drop transitions after the relabeled goal has already been reached. Changing the goal reuses the physical transition only when $P_a$ is goal independent.
 
 The displayed matrix target averages over actual transitions. Hindsight conditioning can change the sampled successor distribution under stochastic dynamics. The deterministic example avoids this selection effect.
 

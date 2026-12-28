@@ -52,13 +52,13 @@ $$
 L=\frac{\|q-y\|^2}{2B}+\frac{\alpha}{B}\sum_i\left[\log\sum_a e^{Q_{ia}}-q_i\right]\tag{2}
 $$
 
-Here $B$ is batch size, $m$ is action count, $r_i$ is logged reward, $d_i$ marks termination and $Q^-$ is a frozen critic. The second term is a discrete conservative Q-learning variant. Differentiate the log sum of exponentials for each row.
+Here $B$ is batch size, $m$ is action count, $r_i$ is logged reward, $d_i$ marks termination and $Q^-$ is a frozen critic. The second term is a discrete conservative Q-learning variant. The derivative of $\log\sum_a e^{Q_{ia}}$ with respect to $Q_{ij}$ is $e^{Q_{ij}}/\sum_a e^{Q_{ia}}$, while $\partial q_i/\partial Q_{ij}=M_{ij}$. Thus
 
 $$
 \nabla_Q L_{\rm penalty}=\frac{\alpha}{B}(\operatorname{softmax}_{\rm row}Q-M).\tag{3}
 $$
 
-An unchosen high-scoring action gets a positive derivative, so descent pushes its value down. This regularizer changes the preference for unsupported actions. It cannot recover their actual rewards.
+For $\alpha>0$, an unchosen action gets a positive penalty derivative, so descent lowers its score when the row is optimized directly. For a single state with one shared score vector, sum these row derivatives to obtain $\alpha(\operatorname{softmax}(Q_{1:})-\frac1B\sum_i M_{i:})$. This regularizer changes the preference for unsupported actions. It cannot recover their actual rewards.
 
 #### Worked example
 

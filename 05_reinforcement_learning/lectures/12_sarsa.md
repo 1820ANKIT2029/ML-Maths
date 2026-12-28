@@ -34,7 +34,7 @@ $$
 E[y\mid r,s',Q]=r+\gamma e_{s'}^\top Q\pi_{s'}.\tag{3}
 $$
 
-Replacing the sample by this expectation gives Expected SARSA. For a fixed policy it removes action-sampling variance while retaining transition noise.
+Replacing the sample by this expectation gives Expected SARSA. For a fixed policy and table, write $Z=(r,s',d)$. The variance decomposition $\operatorname{Var}(y)=\operatorname{Var}(E[y\mid Z])+E[\operatorname{Var}(y\mid Z)]$ follows by expanding around $E[y\mid Z]$, since the residual has conditional mean zero. Expected SARSA retains the first term and removes the second.
 
 ## 3. A worked example
 
@@ -54,7 +54,7 @@ For pit probability $p$, continuing has value $.9(2-6p)$. Set this equal to 1 to
 
 ### What variance does Expected SARSA remove?
 
-At the fork the successor payoff is 2 with probability .8 and −4 otherwise. The random target has mean .72 and variance given by the two-point variance formula.
+At the fork the successor payoff is 2 with probability .8 and −4 otherwise. Let $I$ indicate the good exit, so $y=.9(-4+6I)$. Since $I^2=I$, $\operatorname{Var}(I)=.8-.8^2=.8(.2)$. The random target has mean .72 and variance
 
 $$
 \operatorname{Var}(y)=.9^2(.8)(.2)(2-(-4))^2=4.6656.\tag{5}

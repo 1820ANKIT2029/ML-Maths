@@ -46,11 +46,11 @@ The first entry is $(1)(1) + (1/2)(2) + (1/4)(4)=3$. The option lasts two primit
 
 ## 4. Why is discounting by the mean duration generally inaccurate?
 
-If durations one and three are equally likely with discount .5, expected discount is $(.5+.125)/2=.3125$. Discounting the average duration two gives .25. Convexity of $\gamma^k$ in $k$ explains the direction.
+If durations one and three are equally likely with discount .5, expected discount is $(.5+.125)/2=.3125$. Discounting the average duration two gives .25. For $0<\gamma<1$, the second derivative in $k$ is $(\log\gamma)^2\gamma^k>0$. Jensen's inequality therefore gives $\gamma^{E[k]}\le E[\gamma^k]$ for a finite mean duration, strictly for nonconstant durations.
 
 ### Does the option backup remain a contraction?
 
-Assume all options take at least one primitive step and the discount lies below one. Apply the maximum-difference inequality to two high-level value vectors $u,v$.
+Assume $0\le\gamma<1$ and $k\ge1$ almost surely. With $(Tu)(s)=\max_o[r_o(s)+(P_o^\gamma u)_s]$, switching from $u$ to $v$ changes a fixed option score by at most $\sum_j(P_o^\gamma)_{sj}|u_j-v_j|\le E[\gamma^k\mid s,o]\|u-v\|_\infty$. The maximum changes by at most the largest such difference.
 
 $$
 \|Tu-Tv\|_\infty\le\max_{s,o}E[\gamma^k\mid s,o]\|u-v\|_\infty\le\gamma\|u-v\|_\infty.\tag{4}
@@ -92,7 +92,7 @@ Compare exact discounted continuation with two shortcuts across a range of disco
 <details>
 <summary>Interpret the comparison</summary>
 
-The shortcut using one step overvalues long options. Mean duration ignores duration variability.
+Using one step gives too much weight to the continuation of a long option. It overvalues positive continuations and undervalues negative ones. Mean duration ignores duration variability.
 
 </details>
 

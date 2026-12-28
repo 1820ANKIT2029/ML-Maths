@@ -51,7 +51,7 @@ $$
 a_t=\arg\max_a[x^\top\hat w_a+c\sqrt{x^\top V_a^{-1}x}]\tag{2}
 $$
 
-Minimize $\|y_a-X_aw\|^2+\lambda\|w\|^2$. Differentiation gives the displayed solve. If the true coefficient error $e$ satisfies $e^\top V_a e\le c^2$, insert $V_a^{-1/2}V_a^{1/2}$ in $x^\top e$ and use Cauchy–Schwarz.
+Minimize $\|y_a-X_aw\|^2+\lambda\|w\|^2$. The gradient is $2(V_aw-X_a^\top y_a)$. For $\lambda>0$ and nonzero $z$, $z^\top V_a z=\lambda\|z\|^2+\|X_a z\|^2>0$, so the zero of this gradient uniquely minimizes the objective. Take $c\ge0$. If the true coefficient error $e$ satisfies $e^\top V_a e\le c^2$, insert $V_a^{-1/2}V_a^{1/2}$ in $x^\top e$ and use Cauchy–Schwarz.
 
 $$
 |x^\top e|\le c\sqrt{x^\top V_a^{-1}x}.\tag{3}
@@ -69,7 +69,7 @@ $$
 \begin{bmatrix}1&1\\1&-1\end{bmatrix}\quad\times\quad\begin{bmatrix}1/2&3/10\\2/5&-1/5\end{bmatrix}=\begin{bmatrix}9/10&1/10\\1/10&1/2\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(1)(1/2) + (1)(2/5)=9/10$. The first user prefers arm one by .6 and the second prefers arm two by .4. Each row needs its own maximum.
+The first entry is $(1)(1/2) + (1)(2/5)=9/10$. The first user prefers arm one by .8 and the second prefers arm two by .4. Each row needs its own maximum.
 
 **Key assumptions.** Contexts are observed before acting. Rewards are approximately linear with well-behaved noise.
 

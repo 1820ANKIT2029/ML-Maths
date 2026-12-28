@@ -51,7 +51,7 @@ $$
 \min_q E[(R-q)^2\mid a],\qquad q^*(a)=E[R\mid a]\tag{2}
 $$
 
-Differentiate the scalar squared loss to obtain twice the gap between estimate and mean. A sample update follows its negative gradient. Using $\alpha=1/N_t(a)$ reproduces the sample average. For a constant gain unroll $k$ updates to the same arm.
+For a finite second moment, expand the expected loss as $E[R^2\mid a]-2qE[R\mid a]+q^2$. Its derivative vanishes at the conditional mean and its second derivative is 2. A sample update follows the negative gradient of half the squared loss. For pull $k$ of this arm and gain $1/k$, multiplying the update by $k$ gives $kq_k=(k-1)q_{k-1}+R_k$. Iterating leaves $kq_k=\sum_{j=1}^k R_j$. For a constant gain unroll $k$ updates to the same arm.
 
 $$
 q_k=(1-\alpha)^k q_0+\alpha\sum_{j=1}^k(1-\alpha)^{k-j}R_j.\tag{3}
@@ -109,7 +109,7 @@ The first entry is $(1/4)(0) + (1/4)(1) + (1/2)(0)=1/4$. At gain .5 the first re
 <details>
 <summary>Worked solution</summary>
 
-Solve $(1-\alpha)^k=1/2$ to get $k=\log(.5)/\log(1-\alpha)$ for a gain strictly between zero and one. Count pulls of that arm, which may be widely separated in real time.
+Solve $(1-\alpha)^k=1/2$ to get $k=\log(.5)/\log(1-\alpha)$ for a gain strictly between zero and one. Round up for the first integer count with at most half the weight. Count pulls of that arm, which may be widely separated in real time.
 
 </details>
 

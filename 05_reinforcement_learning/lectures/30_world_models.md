@@ -28,9 +28,9 @@ $$
 \min_W\|Y-XW\|_F^2\tag{2}
 $$
 
-This linear special case assumes mean-zero noise $\epsilon_t$. Setting the gradient $2X^\top(XW-Y)$ to zero gives the normal equations. A neural world model may instead train an encoder, recurrent state, stochastic transition and decoder by likelihood.
+For conditional mean prediction assume $E[\epsilon_t\mid z_t,a_t]=0$. A perturbation $D$ of $W$ changes the squared norm to first order by $2\langle XW-Y,XD\rangle_F=2\langle X^\top(XW-Y),D\rangle_F$. Thus $X^\top XW=X^\top Y$ at the minimum. Full column rank gives a unique solution. A neural world model may instead train an encoder, recurrent state, stochastic transition and decoder by likelihood.
 
-Suppose a learned transition has uniform one-step error $\eta$ and the true dynamics have Lipschitz constant $L$ in state. For identical actions, insert the true transition at the predicted state and use the triangle inequality.
+For the rollout bound compare deterministic transitions $\hat f,f$ under identical actions. Assume $\|\hat f(z,a)-f(z,a)\|\le\eta$ throughout the rollout region and that $f$ is $L$-Lipschitz in state. Insert $f(\hat z_t,a_t)$ between $\hat f(\hat z_t,a_t)$ and $f(z_t,a_t)$. The two distances are bounded by $\eta$ and $L\|\hat z_t-z_t\|$. Starting at $e_0=0$ and iterating gives
 
 $$
 e_{t+1}\le\eta+Le_t,\qquad e_H\le\eta\sum_{j=0}^{H-1}L^j\tag{3}

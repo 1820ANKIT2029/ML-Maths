@@ -69,7 +69,7 @@ $$
 \begin{bmatrix}6&2\\1&5\end{bmatrix}\quad\times\quad\begin{bmatrix}3/4\\1/4\end{bmatrix}=\begin{bmatrix}5\\2\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(6)(3/4) + (2)(1/4)=5$. A shared policy gives values 5 and 2. In the first state the advantages are 1 and −3. In the second they are −1 and 3. The shared vector works here because both states use the same action probabilities.
+The first entry is $(6)(3/4) + (2)(1/4)=5$. Treat the table as returns for a single decision, or freeze the continuation policy. Then changing the first action probabilities leaves both rows of $Q$ fixed. A shared policy gives values 5 and 2. In the first state the advantages are 1 and −3. In the second they are −1 and 3. The shared vector works here because both states use the same action probabilities.
 
 **Key assumptions.** Compare returns with the same continuation policy and consistent horizon.
 
@@ -96,7 +96,7 @@ The first entry is $(6)(3/4) + (2)(1/4)=5$. A shared policy gives values 5 and 2
 
 **Experiment.** Sweep the probability of taking action one. Check the weighted advantages in both states. Can one shared policy optimize each state?
 
-**Sanity check.** The two slopes have opposite signs. Allowing the policy to depend on the state removes the compromise.
+**Sanity check.** With first-action probability $p$, the two values are $2+4p$ and $5-4p$. Their maxima require $p=1$ and $p=0$ respectively. Allowing the policy to depend on the state removes the compromise.
 
 [Open the problem set](../notebooks/03_policy_value_functions.ipynb)
 

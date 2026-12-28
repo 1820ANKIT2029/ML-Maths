@@ -3,7 +3,7 @@
 **41 study notes · 41 lectures · 41 Colab problem sets · 82 diagrams**  
 Syllabus pages 3–4 · [Revision guide](REVISION.md) · [Notation](REVISION.md#notation) · [All topics](#syllabus-checklist)
 
-[Independent problem · What the logs cannot identify](../exercises/README.md#05-what-the-logs-cannot-identify) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · What the logs cannot identify](../exercises/README.md#05-what-the-logs-cannot-identify) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/05.md)
 
 A courier can stop and earn **one** credit or continue to a fork. The best exit earns **two**. A mistaken turn costs **four**. Before choosing, ask who controls the next turn. A perfectly greedy driver and one who takes a wrong turn one time in five should make different decisions today.
 

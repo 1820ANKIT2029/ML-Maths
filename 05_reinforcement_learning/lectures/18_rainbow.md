@@ -29,15 +29,15 @@ $$
 L=-w\sum_jm_j\log q_j\tag{2}
 $$
 
-Here $r_l$ is the reward at offset $l$ and $\gamma$ the discount. Stop accumulating at a terminal transition and remove its bootstrap term. Each column of $M$ divides one shifted atom $b_j$ between adjacent support points. The dueling streams combine before normalizing logits over atoms.
+Here $r_l$ is the reward at offset $l$ and $\gamma$ the discount. Stop accumulating at a terminal transition and remove its bootstrap term. Each column of $M$ divides one shifted atom $b_j$ between adjacent support points. For action $a$ among $m_A$ actions, combine value logits $v$ and advantage logits $h$ as $u_{aj}=v_j+h_{aj}-\sum_b h_{bj}/m_A$ before normalizing over atoms.
 
-For softmax logits $u$, differentiating $\log q_j=u_j-\log\sum_l e^{u_l}$ gives
+For the selected action, $\partial\log q_j/\partial u_i=\mathbf1[i=j]-q_i$ by differentiating $u_j-\log\sum_l e^{u_l}$. With fixed target and weight, summing against $-wm_j$ and using $\sum_jm_j=1$ gives
 
 $$
 \nabla_u L=w(q-m).\tag{3}
 $$
 
-The noisy layers affect exploration. The replay sampler changes which gradients are seen. Neither changes the projection's mass constraint.
+The gradient reaches $v$ unchanged and reaches $h_b$ multiplied by $\mathbf1[b=a]-1/m_A$. The two-action example thus uses factors $1/2$ and $-1/2$. The noisy layers affect exploration. The replay sampler changes which gradients are seen. Neither changes the projection's mass constraint.
 
 ## 3. A worked example
 

@@ -28,13 +28,13 @@ $$
 \hat g=B^{-1}\sum_{b=1}^B w_{i_b}g_{i_b}\tag{2}
 $$
 
-For $B$ independent draws with replacement, the expected batch estimate equals the expectation of one draw. At $\beta=1$ the probability cancels.
+Fix the buffer and gradients, take $\epsilon>0$, and treat the weights as constants during differentiation. For $B$ independent draws with replacement, the expected batch estimate equals the expectation of one draw. At $\beta=1$ the probability cancels.
 
 $$
 E_p[w_i g_i]=\sum_i p_i g_i/(Np_i)=\frac1N\sum_i g_i.\tag{3}
 $$
 
-This equality uses unnormalized weights. At smaller exponents a bias remains but variance can decrease.
+This equality uses unnormalized weights. For $\beta<1$ the expected update is $N^{-\beta}\sum_i p_i^{1-\beta}g_i$, generally biased for the uniform average.
 
 ## 3. A worked example
 
@@ -54,13 +54,13 @@ If a row has probability zero its gradient can never enter the estimator. A para
 
 ### Which sampling distribution minimizes gradient variance?
 
-Assume full correction, fixed gradients and independent draws. The mean is fixed, so minimize the expected squared norm of one corrected gradient. By Cauchy–Schwarz,
+Assume full correction, fixed gradients and independent draws. The mean is fixed, so minimize the expected squared norm of one corrected gradient. Apply Cauchy–Schwarz to the vectors with entries $\|g_i\|/\sqrt{p_i}$ and $\sqrt{p_i}$. Since $\sum_i p_i=1$,
 
 $$
 E\|w_i g_i\|^2=\frac1{N^2}\sum_i\frac{\|g_i\|^2}{p_i}\ge\frac1{N^2}\left(\sum_i\|g_i\|\right)^2.\tag{5}
 $$
 
-Equality holds for probabilities proportional to nonzero gradient norms. For squared loss the norm multiplies absolute TD error by the prediction Jacobian norm. Error-only sampling approximates this ideal if those norms are similar.
+If all gradients are nonzero, equality requires proportional vectors, giving $p_i=\|g_i\|/\sum_j\|g_j\|$. With both zero and nonzero gradients, strictly positive probabilities can approach this bound only as the mass on zero gradients tends to zero. If every gradient vanishes any distribution works. For squared loss the norm multiplies absolute TD error by the prediction Jacobian norm. Error-only sampling approximates this ideal if those norms are similar.
 
 ## 5. From the equations to a decision
 

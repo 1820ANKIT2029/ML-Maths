@@ -51,9 +51,9 @@ $$
 Q^+=Q+\alpha[y-Q(s,a)]e_s e_a^\top\tag{2}
 $$
 
-The target is a sample of the optimal Bellman backup conditional on the current table and selected pair. Holding it fixed, differentiating half the squared error gives $Q(s,a)-y$. The outer product places the correction in just one cell.
+Condition on the current table and selected pair. If $p(r,s',d\mid s,a)$ is the transition law, the conditional mean target is $(TQ)(s,a)=\sum_{r,s',d}p(r,s',d\mid s,a)[r+\gamma(1-d)\max_b Q(s',b)]$, using an integral for continuous rewards. This is the optimal Bellman backup. Holding it fixed, differentiating half the squared error gives $Q(s,a)-y$. The outer product places the correction in just one cell.
 
-The policy producing samples may choose a different successor action. With bounded rewards, a finite stationary discounted model, infinite visits and per-pair step sizes with divergent sum and summable squares, tabular estimates converge to optimal values almost surely.
+The policy producing samples may choose a different successor action. The tabular Q-learning convergence theorem assumes a finite stationary model, bounded rewards, $0\le\gamma<1$, infinitely many visits to each pair and per-pair gains in $(0,1]$ chosen before the fresh transition with divergent sum and summable squares. Under these conditions the estimates converge to optimal values almost surely.
 
 #### Worked example
 

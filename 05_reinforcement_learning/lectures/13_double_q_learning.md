@@ -59,7 +59,7 @@ $$
 E[B_j]=\rho E[\max(A_1,A_2)]=\rho/\sqrt{\pi}.\tag{5}
 $$
 
-The first equality uses independence of $Z$ and the selector. For the second, $A_1-A_2$ is centered normal with variance two, so its expected absolute value is $2/\sqrt{\pi}$. Decoupling helps only to the extent the evaluation errors separate.
+The first equality uses independence of $Z$ and the selector. For the second, $A_1-A_2$ is centered normal with variance two, so by symmetry its expected absolute value is $2\int_0^\infty x e^{-x^2/4}/\sqrt{4\pi}\,dx=2/\sqrt{\pi}$. Substitute $u=x^2/4$ in this integral. Decoupling helps only to the extent the evaluation errors separate.
 
 ## 5. From the equations to a decision
 

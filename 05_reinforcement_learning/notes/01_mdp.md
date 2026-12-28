@@ -99,7 +99,7 @@ The first entry is $(3/4)(4) + (1/4)(2)=7/2$. Starting charged, a three-quarter 
 
 **Experiment.** Propagate a charged cart's state distribution for twelve steps. Does it forget its initial charge? Compare both initial states.
 
-**Sanity check.** The difference contracts by a factor of one quarter per step. Both paths approach a charged fraction of two thirds.
+**Sanity check.** If $p_t$ is the charged fraction, $p_{t+1}=3p_t/4+(1-p_t)/2=1/2+p_t/4$. The fixed point solves $3p/4=1/2$, giving $p=2/3$. Subtracting it gives $p_t-2/3=(1/4)^t(p_0-2/3)$, so the gap between the two paths also is multiplied by one quarter per step.
 
 [Open the problem set](../notebooks/01_mdp.ipynb)
 

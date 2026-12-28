@@ -51,13 +51,13 @@ $$
 \hat g=B^{-1}\sum_{b=1}^B w_{i_b}g_{i_b}\tag{2}
 $$
 
-For $B$ independent draws with replacement, the expected batch estimate equals the expectation of one draw. At $\beta=1$ the probability cancels.
+Fix the buffer and gradients, take $\epsilon>0$, and treat the weights as constants during differentiation. For $B$ independent draws with replacement, the expected batch estimate equals the expectation of one draw. At $\beta=1$ the probability cancels.
 
 $$
 E_p[w_i g_i]=\sum_i p_i g_i/(Np_i)=\frac1N\sum_i g_i.\tag{3}
 $$
 
-This equality uses unnormalized weights. At smaller exponents a bias remains but variance can decrease.
+This equality uses unnormalized weights. For $\beta<1$ the expected update is $N^{-\beta}\sum_i p_i^{1-\beta}g_i$, generally biased for the uniform average.
 
 #### Worked example
 

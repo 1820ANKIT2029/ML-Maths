@@ -51,7 +51,7 @@ $$
 g_\theta=S^\top\delta/B,\quad L_\phi=\|V_\phi(X)-y\|^2/(2B)\tag{2}
 $$
 
-For $B$ transitions between batches $X,X'$, hold targets $y=r+\gamma(1-d)\odot V_\phi(X')$ fixed during regression. Stop the actor gradient through the residual. The displayed actor direction averages per-state contributions under the rollout distribution.
+For $B$ transitions between batches $X,X'$, hold targets $y=r+\gamma(1-d)\odot V_\phi(X')$ fixed during regression. Stop the actor gradient through the residual. The displayed actor direction averages per-state contributions under the rollout distribution. For the discounted start-state objective, step $t$ carries weight $\gamma^t$. Sampling from normalized discounted visits absorbs these factors up to an overall constant. Uniform rollout sampling generally weights states differently.
 
 With the exact value function, averaging over the successor at fixed state and action gives
 
@@ -59,7 +59,7 @@ $$
 E[\delta\mid s,a]=Q^\pi(s,a)-V^\pi(s).\tag{3}
 $$
 
-A critic error at the next state may depend on the action taken and introduce bias. Longer returns delay the bootstrap and usually increase variance.
+Write $e=V_\phi-V^\pi$. Substitution adds $\gamma E[(1-d)e(S')\mid s,a]-e(s)$ to this conditional mean. The current error cancels against the policy score since $\sum_a\pi(a\mid s)\nabla\log\pi(a\mid s)=0$. The successor term can vary with the chosen action and bias the estimate. Longer returns delay the bootstrap and usually increase variance.
 
 #### Worked example
 

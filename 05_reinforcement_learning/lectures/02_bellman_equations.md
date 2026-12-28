@@ -74,7 +74,7 @@ The right side vanishes uniformly over $m$, so each real coordinate converges. B
 
 Choose a greedy policy $\mu$ at $v$. Then $T_\mu v=Tv=v$, so $V^\mu=v$. Every action has expected reward plus discounted continuation at most $v_i$. Applying that inequality over $k$ successive steps under any policy bounds its expected partial return plus $\gamma^k E[v(S_k)]$ by the starting value. The last term vanishes as $k$ grows. Hence no policy can beat $\mu$.
 
-**Policy iteration** evaluates the current policy by solving (1), then chooses a policy greedy at those values. Its first backup is at least as good in every state. Nonnegative transition probabilities preserve this ordering all the way to the new fixed point. Keep the previous action on exact ties to avoid cycling among equally good choices.
+**Policy iteration** evaluates the current policy by solving (1), then chooses a policy greedy at those values. Its first backup is at least as good in every state. Nonnegative transition probabilities preserve this ordering all the way to the new fixed point. Starting from a deterministic policy, keep the previous action on exact ties. Each policy change then improves at least one state strictly on the first backup, and later backups preserve that gain. Since no policy can recur and there are finitely many deterministic policies, iteration stops at a policy whose value satisfies $TV^\pi=V^\pi$.
 
 ### What breaks without discounting?
 

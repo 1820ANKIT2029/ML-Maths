@@ -57,7 +57,7 @@ $$
 E[y\mid r,s',Q]=r+\gamma e_{s'}^\top Q\pi_{s'}.\tag{3}
 $$
 
-Replacing the sample by this expectation gives Expected SARSA. For a fixed policy it removes action-sampling variance while retaining transition noise.
+Replacing the sample by this expectation gives Expected SARSA. For a fixed policy and table, write $Z=(r,s',d)$. The variance decomposition $\operatorname{Var}(y)=\operatorname{Var}(E[y\mid Z])+E[\operatorname{Var}(y\mid Z)]$ follows by expanding around $E[y\mid Z]$, since the residual has conditional mean zero. Expected SARSA retains the first term and removes the second.
 
 #### Worked example
 

@@ -35,7 +35,7 @@ $$
 \pi_j^*=\frac{\exp(q_j/\alpha)}{\sum_k\exp(q_k/\alpha)}.\tag{3}
 $$
 
-A continuous actor optimizes a sampled analogue. A squashed Gaussian policy must include the change of variables in its log density.
+A continuous actor optimizes a sampled analogue. For a Gaussian draw $u$ with density $f$ and action $a_i=\tanh u_i$, the Jacobian is diagonal with entries $1-a_i^2$. Dividing by its determinant gives $\log\pi(a)=\log f(u)-\sum_i\log(1-a_i^2)$ in the open action cube.
 
 ## 3. A worked example
 

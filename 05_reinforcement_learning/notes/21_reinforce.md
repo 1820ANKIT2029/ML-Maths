@@ -46,16 +46,16 @@ sample trajectory
 | $\gamma,\pi_\theta$ | discount and parameterized action distribution |
 
 $$
-p_\theta(\xi)=\mu(s_0)\prod_t\pi_\theta(a_t\mid s_t)P(s_{t+1}\mid s_t,a_t)\tag{1}
+p_\theta(\xi)=\mu(s_0)\prod_t\pi_\theta(a_t\mid s_t)P(s_{t+1},r_{t+1}\mid s_t,a_t)\tag{1}
 $$
 
 $$
 J=E[G_0],\qquad \nabla J=E[S^\top w],\qquad w_t=\gamma^t(G_t-b_t)\tag{2}
 $$
 
-Assume the start distribution $\mu$ and dynamics are parameter independent. Differentiate the trajectory probability using $\nabla p=p\nabla\log p$. Taking logs turns the product into a sum. Only policy terms remain. Each row of $S$ is $\nabla\log\pi_\theta(a_t\mid s_t)^\top$.
+Take a finite trajectory including the rewards. Assume the start distribution $\mu$ and the joint reward and transition kernel are parameter independent. Use differentiable policies with fixed support and integrable returns. Differentiate the trajectory probability using $\nabla p=p\nabla\log p$. Taking logs turns the product into a sum. Only policy terms remain. Each row of $S$ is $\nabla\log\pi_\theta(a_t\mid s_t)^\top$.
 
-Conditional on the state, the expected score vanishes since summing gradients of action probabilities differentiates one. Thus any past reward or action-independent baseline multiplying this score has expectation zero. The remaining terms in $G_0$ start at time $t$, giving the factor $\gamma^t$. Ascend by adding a positive step times the sample gradient.
+Consequently $\nabla J=\sum_t E[G_0\nabla\log\pi_\theta(A_t\mid S_t)]$. Conditional on the full pre-action history $H_t$, the score has mean $\sum_a\nabla\pi_\theta(a\mid S_t)=0$. Now $G_0=\sum_{k<t}\gamma^k R_{k+1}+\gamma^t G_t$. The past sum is known given $H_t$, so its product with the score averages to zero. The same holds for $\gamma^t b_t$ when $b_t$ depends only on this history and is held fixed in the score update. Ascend by adding a positive step times the sample gradient.
 
 #### Worked example
 
@@ -107,7 +107,7 @@ The first entry is $(1/2)(3) + (-1/2)(1)=1$. A fair Bernoulli policy has logit s
 <details>
 <summary>Worked solution</summary>
 
-A baseline of 2 gives $.5(3-2)=.5$ and $-.5(1-2)=.5$. Both samples equal the exact gradient. In general minimizing the gradient second moment gives $b=E[G\|s\|^2]/E[\|s\|^2]$ for score vector $s$, by differentiating the weighted square.
+A baseline of 2 gives $.5(3-2)=.5$ and $-.5(1-2)=.5$. Both samples equal the exact gradient. For a single score vector $s$, subtracting a constant leaves the mean gradient fixed. To minimize total variance, minimize $E[(G-b)^2\|s\|^2]$. Its derivative is $2bE[\|s\|^2]-2E[G\|s\|^2]$, so $b=E[G\|s\|^2]/E[\|s\|^2]$ when these moments are finite and the denominator is positive. A zero denominator means the score vanishes almost surely.
 
 </details>
 

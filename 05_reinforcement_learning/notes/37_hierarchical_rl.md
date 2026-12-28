@@ -92,7 +92,7 @@ The first entry is $(1)(1) + (1/2)(2) + (1/4)(4)=3$. The option lasts two primit
 
 **Experiment.** Compare exact discounted continuation with two shortcuts across a range of discounts for random durations one and three.
 
-**Sanity check.** The shortcut using one step overvalues long options. Mean duration ignores duration variability.
+**Sanity check.** Using one step gives too much weight to the continuation of a long option. It overvalues positive continuations and undervalues negative ones. Mean duration ignores duration variability.
 
 [Open the problem set](../notebooks/37_hierarchical_rl.ipynb)
 
@@ -105,7 +105,7 @@ The first entry is $(1)(1) + (1/2)(2) + (1/4)(4)=3$. The option lasts two primit
 <details>
 <summary>Worked solution</summary>
 
-If durations one and three are equally likely with discount .5, expected discount is $(.5+.125)/2=.3125$. Discounting the average duration two gives .25. Convexity of $\gamma^k$ in $k$ explains the direction.
+If durations one and three are equally likely with discount .5, expected discount is $(.5+.125)/2=.3125$. Discounting the average duration two gives .25. For $0<\gamma<1$, the second derivative in $k$ is $(\log\gamma)^2\gamma^k>0$. Jensen's inequality therefore gives $\gamma^{E[k]}\le E[\gamma^k]$ for a finite mean duration, strictly for nonconstant durations.
 
 </details>
 

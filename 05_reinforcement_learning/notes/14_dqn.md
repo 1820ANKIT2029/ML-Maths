@@ -57,7 +57,7 @@ $$
 \nabla_\theta L=J^\top(q-y)/B.\tag{3}
 $$
 
-A small gradient step changes predictions to first order by $-\eta JJ^\top(q-y)/B$ for learning rate $\eta$. Off-diagonal entries explain why one example can alter a different prediction.
+For a linear head $Q_\theta(X)=XW$, the output gradient is $M\odot[(q-y)\mathbf1^\top]/B$ since each selected score is a masked row sum. Left-multiplying by $X^\top$ gives the weight gradient. More generally, use $q(\theta+\Delta\theta)\approx q(\theta)+J\Delta\theta$ with $\Delta\theta=-\eta\nabla_\theta L$. A small gradient step changes predictions to first order by $-\eta JJ^\top(q-y)/B$ for learning rate $\eta$. Off-diagonal entries explain why one example can alter a different prediction.
 
 #### Worked example
 

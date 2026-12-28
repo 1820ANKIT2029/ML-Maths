@@ -51,7 +51,7 @@ $$
 \pi_a=\frac{N_a^{1/\tau}}{\sum_bN_b^{1/\tau}},\qquad L=-\pi^\top\log p+(v-y)^2+(\hat r-r)^2\tag{2}
 $$
 
-The first equation describes MuZero. A simplified scalar loss compares prediction with search policy $\pi$, value target $y$ and observed reward $r$ at matched steps. AlphaZero omits learned reward and dynamics. For two-player games use consistent signs when backing up the opponent's value.
+The first equation describes MuZero. The outputs at $z'$ use the search and value targets for that successor, while $\hat r$ predicts the incoming reward. For the visit policy take $\tau>0$ and at least one visit. At zero temperature use a most-visited action with an explicit tie rule. A simplified scalar loss compares prediction with search policy $\pi$, value target $y$ and observed reward $r$ at matched steps. AlphaZero omits learned reward and dynamics. For two-player games use consistent signs when backing up the opponent's value.
 
 A common search score adds a prior-weighted bonus to action value $Q_a$.
 
@@ -59,7 +59,7 @@ $$
 U_a=Q_a+c\,p_a\frac{\sqrt{\sum_b N_b}}{1+N_a}.\tag{3}
 $$
 
-Here $c$ controls exploration. Visiting a child shrinks its own bonus. After search, a softmax head trained by cross entropy has logit gradient $p-\pi$, transferring the search improvement to the next policy.
+Here $c$ controls exploration and $p$ is the prior at the node being searched. At a fixed parent count, more child visits reduce the bonus. The lab uses $\sqrt{1+\sum_bN_b}$ in the numerator so the prior already matters on the first simulation. After search, a softmax head trained by cross entropy has logit gradient $p-\pi$, moving the policy toward the visit distribution. A biased search can supply a worse policy target.
 
 #### Worked example
 

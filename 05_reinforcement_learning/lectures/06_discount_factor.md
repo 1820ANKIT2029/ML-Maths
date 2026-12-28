@@ -21,7 +21,7 @@ The discount multiplies a reward by a smaller weight for every extra delay. It m
 | $r_\pi$ | expected reward column |
 
 $$
-G_0=[1,\gamma,\ldots,\gamma^{T-1}]R\tag{1}
+G_0^{(T)}=[1,\gamma,\ldots,\gamma^{T-1}]R\tag{1}
 $$
 
 $$
@@ -30,10 +30,10 @@ $$
 
 Multiply the first $T$ terms by $I-\gamma P_\pi$. All middle powers cancel, leaving $[I-(\gamma P_\pi)^T]r_\pi$ where the superscript $T$ denotes a power. A stochastic matrix cannot increase the largest absolute component, so the final term vanishes for $0\le\gamma<1$.
 
-For rewards of magnitude at most $B$, truncation after $T$ payments costs at most
+Write $G_0^{(T)}$ for the finite sum above and $G_0$ for the infinite return when it exists. For rewards of magnitude at most $B$ and $0\le\gamma<1$, the omitted payments start at delay $T$. Apply the triangle inequality and sum the geometric series to obtain
 
 $$
-|G_0-G_0^{(T)}|\le B\gamma^T/(1-\gamma).\tag{3}
+|G_0-G_0^{(T)}|\le\sum_{k=T}^\infty\gamma^k|R_{k+1}|\le B\gamma^T/(1-\gamma).\tag{3}
 $$
 
 Thus $1/(1-\gamma)$ is the total weight of unit rewards, not a strict cutoff.
@@ -48,7 +48,7 @@ $$
 \begin{bmatrix}1&4/5&16/25\end{bmatrix}\quad\times\quad\begin{bmatrix}0\\0\\6\end{bmatrix}=\begin{bmatrix}96/25\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(1)(0) + (4/5)(0) + (16/25)(6)=96/25$. At .8 the delayed value is 3.84. Four now wins. The decision reverses above $\sqrt{4/6}$.
+The first entry is $(1)(0) + (4/5)(0) + (16/25)(6)=96/25$. At .8 the delayed value is 3.84. Four now wins. Waiting wins exactly when $6\gamma^2>4$, so the threshold is $\sqrt{4/6}$. The finite comparison still makes sense at $\gamma=1$.
 
 ## 4. How should the discount change if a step now lasts half as long?
 

@@ -91,7 +91,7 @@ Subtracting the same quantity leaves every pairwise action gap unchanged. Estima
 
 ## 6. Experiment
 
-Try three potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
+Try six potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
 
 <details>
 <summary>Interpret the comparison</summary>
@@ -104,7 +104,7 @@ The whole path matters. The first bonus alone cannot tell you how much return ch
 
 1. Why can a nonzero terminal potential reverse a ranking?
 2. Find entry $(1,1)$ of **Bonuses** by pairing the first row of **Difference operator** with the first column of **Potential**. Predict the output shape first.
-3. Try three potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
+3. Try six potential scales on a two-step path. Then break the boundary condition and measure the leftover term.
 4. Do shaped action values preserve advantages? Derive the result independently and compare it with section 4.
 
 [Work through the calculations](../notebooks/05_reward_shaping.ipynb) · [Discount Factor (gamma)](../notes/06_discount_factor.md) · [Goal-Conditioned RL](../notes/41_goal_conditioned_rl.md)

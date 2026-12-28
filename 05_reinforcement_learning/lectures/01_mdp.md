@@ -99,7 +99,7 @@ Propagate a charged cart's state distribution for twelve steps. Does it forget i
 <details>
 <summary>Interpret the comparison</summary>
 
-The difference contracts by a factor of one quarter per step. Both paths approach a charged fraction of two thirds.
+If $p_t$ is the charged fraction, $p_{t+1}=3p_t/4+(1-p_t)/2=1/2+p_t/4$. The fixed point solves $3p/4=1/2$, giving $p=2/3$. Subtracting it gives $p_t-2/3=(1/4)^t(p_0-2/3)$, so the gap between the two paths also is multiplied by one quarter per step.
 
 </details>
 

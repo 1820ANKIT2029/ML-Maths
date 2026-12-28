@@ -51,11 +51,11 @@ The first entry is $(9/10)(1) + (1/10)(3)=6/5$. Mixing ten percent of the new ve
 
 ## 4. How long does the original target survive?
 
-With fixed online weights the gap after $k$ steps is $(1-\tau)^k$ times its original value. A small mixing fraction can retain outdated values for many updates.
+With fixed online weights $w$, subtract $w$ from both sides to obtain $\bar w_{t+1}-w=(1-\tau)(\bar w_t-w)$. Iterating, the gap after $k$ steps is $(1-\tau)^k$ times its original value. A small mixing fraction can retain outdated values for many updates.
 
 ### What fixed point should the scalar critic reach?
 
-For one self-looping state let $r(a)=-(a-.4)^2$ and hold the policy action $u$ fixed. The value of taking $a$ once and then using $u$ forever is
+For one self-looping state let $r(a)=-(a-.4)^2$ and hold the policy action $u$ fixed. For $0\le\gamma<1$, $V^u=r(u)+\gamma V^u$ gives $V^u=r(u)/(1-\gamma)$. Taking $a$ once and then using $u$ forever gives $r(a)+\gamma V^u$, so
 
 $$
 Q^u(a)=-(a-.4)^2-\frac{\gamma}{1-\gamma}(u-.4)^2.\tag{5}

@@ -41,7 +41,7 @@ state
 | $J_\mu$ | action by parameter Jacobian |
 | $Q^\mu$ | action value |
 | $d^\mu$ | normalized discounted state frequencies |
-| $\gamma$ | discount below one |
+| $\gamma$ | discount in $[0,1)$ |
 
 $$
 V^\mu(s)=Q^\mu(s,\mu_\theta(s))\tag{1}
@@ -51,13 +51,13 @@ $$
 \nabla_\theta J=\frac{1}{1-\gamma}E_{s\sim d^\mu}[J_\mu(s)^\top\nabla_a Q^\mu(s,a)|_{a=\mu_\theta(s)}]\tag{2}
 $$
 
-Here $J$ is expected discounted return from a fixed start law and $\gamma<1$. Differentiate the Bellman equation. The immediate dependence through the action gives a local term $g(s)$. The dependence through future decisions gives $\gamma E[\nabla V^\mu(S')]$.
+Let $\nu$ be a fixed initial distribution and $J=\nu^\top V^\mu$. Write $Q^\mu(s,a)=r(s,a)+\gamma\sum_{s'}P(s'\mid s,a)V^\mu(s')$. When differentiating $V^\mu(s)$, the action path contributes $g(s)^\top=J_\mu(s)^\top\nabla_a Q^\mu(s,a)$ at the actor action, including the action dependence of the transition law. Holding $a$ fixed leaves the future-policy path $\gamma\sum_{s'}P(s'\mid s,a)\nabla_\theta V^\mu(s')$.
 
 $$
 D=g+\gamma P_\mu D,\qquad D=\sum_{t\ge0}\gamma^tP_\mu^t g.\tag{3}
 $$
 
-Rows of $D$ and $g$ hold transposed gradients. Averaging over starting states gives the discounted visitation weights above. Replay from another policy changes the state weighting.
+Rows of $D$ and $g$ hold transposed gradients. The omitted remainder after $k$ terms is $\gamma^k P_\mu^k D$, which vanishes for bounded gradients. Left multiplication by $\nu^\top$ gives the discounted visitation row $\sum_{t\ge0}\gamma^t\nu^\top P_\mu^t=(d^\mu)^\top/(1-\gamma)$, since the total mass is $1/(1-\gamma)$. Replay from another policy changes the state weighting.
 
 #### Worked example
 
@@ -69,7 +69,7 @@ $$
 \begin{bmatrix}1&0\\0&2\end{bmatrix}\quad\times\quad\begin{bmatrix}3\\-1\end{bmatrix}=\begin{bmatrix}3\\-2\end{bmatrix}\tag{4}
 $$
 
-The first entry is $(1)(3) + (0)(-1)=3$. The second action changes twice as fast as its parameter. The parameter gradient is $(3,-2)^\top$.
+The first entry is $(1)(3) + (0)(-1)=3$. The second action changes twice as fast as its parameter. The local parameter gradient is $(3,-2)^\top$.
 
 **Key assumptions.** Assume smooth actions and bounded gradients permitting differentiation through expectations.
 
