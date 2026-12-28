@@ -3,6 +3,8 @@
 **41 study notes · 41 lectures · 41 Colab problem sets · 82 diagrams**  
 Syllabus pages 3–4 · [Revision guide](REVISION.md) · [Notation](REVISION.md#notation) · [All topics](#syllabus-checklist)
 
+[Independent problem · What the logs cannot identify](../exercises/README.md#05-what-the-logs-cannot-identify) · [Create a blank notebook](../tools/PRACTICE.md)
+
 A courier can stop and earn **one** credit or continue to a fork. The best exit earns **two**. A mistaken turn costs **four**. Before choosing, ask who controls the next turn. A perfectly greedy driver and one who takes a wrong turn one time in five should make different decisions today.
 
 Start with the [worked fork example](REVISION.md#one-fork-three-decisions), then try the [Q-learning](notebooks/11_q_learning.ipynb) and [SARSA](notebooks/12_sarsa.ipynb) problem sets. Both use the same numbers. Change the mistake probability and predict where the decisions switch.
@@ -19,13 +21,13 @@ The sequence follows the main questions in [Stanford CS229, Autumn 2018, lecture
 | How can we optimize decisions directly? | [REINFORCE](lectures/21_reinforce.md) → [Actor-critic](lectures/22_actor_critic.md) | [Check the gradient by enumeration](notebooks/21_reinforce.ipynb) |
 | What if we cannot observe the state? | [Belief updates](lectures/07_pomdp.md) → [World models](lectures/30_world_models.md) | [Interpret a sequence of noisy warnings](notebooks/07_pomdp.ipynb) |
 
-For the mathematical background see [Stanford's Reinforcement Learning and Control notes](https://cs229.stanford.edu/notes2020spring/cs229-notes12.pdf). The control lesson here derives a finite-horizon quadratic solve and a scalar regulator. A full treatment of linear quadratic Gaussian control is outside this checklist.
+The [MDP lecture](lectures/01_mdp.md) links to Stanford's Reinforcement Learning and Control notes. The control lesson here derives a finite-horizon quadratic solve and a scalar regulator. A full treatment of linear quadratic Gaussian control is outside this checklist.
 
 ## How to study a topic
 
 1. Open the study note and answer the first question in words. Trace the flow diagram before looking at the equations.
 2. In the lecture, check the dimensions in section 2. Cover the result of the matrix illustration in section 3 and multiply the highlighted row and column. Section 4 extends the example with two arguments.
-3. Upload the linked notebook to [Google Colab](https://colab.research.google.com/). Use a CPU runtime and work from top to bottom. Each problem set creates its data locally and uses NumPy and Matplotlib. Topics 14, 15, 20, 27 and 33 also use PyTorch.
+3. Open the notebook [locally in JupyterLab](../README.md#run-the-material) or upload it to Google Colab. Use a CPU runtime and work from top to bottom. Each problem set creates its data locally and uses NumPy and Matplotlib. Topics 14, 15, 20, 27 and 33 also use PyTorch.
 4. Derive the written answer in (a), check the matrix product in (b) and attempt your own implementation in (c). Predict the plot before running (d). In (e), compare the result with the prediction and try the extension.
 
 ![Policy transition matrix applied to a value column.](diagrams/matrix/02_bellman_equations.svg)
