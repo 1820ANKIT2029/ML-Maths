@@ -2,7 +2,7 @@
 
 **43 study notes · 43 full lectures · 43 Colab problem sets**
 
-[Independent problem · A sparse solver from residuals](../exercises/README.md#03-a-sparse-solver-from-residuals) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · A sparse solver from residuals](../exercises/README.md#03-a-sparse-solver-from-residuals) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/03.md)
 
 **[Open the revision guide](REVISION.md)** for [matrix notation](REVISION.md#matrix-notation), [all 43 topics](REVISION.md#topic-index) and [practice questions](REVISION.md#practice-questions). The [syllabus checklist](#syllabus-checklist) links to each seven-section study note, full lecture, derivation, worked example and notebook.
 
