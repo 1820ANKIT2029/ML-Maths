@@ -24,7 +24,7 @@ $$
 J(w)=\frac1{2n}\|y-Xw\|^2+\lambda\sum_j|w_j|,\qquad z=X^\top y/n\tag{1}
 $$
 
-If $X^\top X/n=I$, expand the square and complete it separately for each coordinate. The scalar loss is half the squared distance to z plus the absolute penalty. Its derivative changes sign across zero.
+If $X^\top X/n=I$, expand the square and complete it separately for each coordinate. The scalar loss is half the squared distance to z plus the absolute penalty. At zero the one-sided derivatives are $-z_j-\lambda$ and $-z_j+\lambda$. They straddle zero only when $|z_j|\le\lambda$.
 
 $$
 w_j^*=\operatorname{sign}(z_j)\max(|z_j|-\lambda,0)\tag{2}
@@ -61,6 +61,10 @@ Generally no. Its derivative shrinks continuously, so a separate threshold is ne
 ### Why distrust impurity importance alone?
 
 Many possible split thresholds can favor high-cardinality features. Check generalization with held-out permutation importance.
+
+### Check the sign of each candidate
+
+With $X^\top X/n=I$, dropping constants leaves $\sum_j[(w_j-z_j)^2/2+\lambda|w_j|]$. On the positive branch solve $w_j-z_j+\lambda=0$, which is feasible only for $z_j>\lambda$. On the negative branch solve $w_j-z_j-\lambda=0$, feasible only for $z_j<-\lambda$. The subgradient condition covers both equalities. Strict quadratic curvature gives a unique solution for $\lambda\ge0$.
 
 ## 5. Design choices and computational cost
 

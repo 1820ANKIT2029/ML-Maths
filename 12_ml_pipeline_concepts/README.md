@@ -2,6 +2,8 @@
 
 **PDF reference** pp. 13–24 · **49 topics** · [Revision guide and notation](REVISION.md)
 
+[Independent problem · New customers versus new rows](../exercises/README.md#12-new-customers-versus-new-rows) · [Create a blank notebook](../tools/PRACTICE.md)
+
 How do we know whether a good validation score will survive deployment? Start with the decision, trace which data each step can see, then examine how uncertainty affects the final choice.
 
 ## How to study

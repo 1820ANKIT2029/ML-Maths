@@ -63,6 +63,12 @@ A filled zero and a measured zero become distinguishable. Monitor shifts in the 
 
 A later observation cannot be used at a prediction time before its arrival.
 
+### What the two averages estimate
+
+Over $r>0$ observed values, the squared-error derivative at $a$ is $2r(a-\bar x)$ and the curvature is $2r>0$. For absolute error let $L,E,G$ count values below, equal to and above $a$. The subgradient interval is $[L-G-E,L-G+E]$. It contains zero exactly when neither side contains more than half the observations, which defines the median set.
+
+For $m>1$ proper independent imputations given the observed data, put $\bar U=\sum_j U_j/m$ and $B=\sum_j(Q_j-\bar Q)^2/(m-1)$. Under the usual compatible large-sample model, total variance gives a within-completion term estimated by $\bar U$ and a between-completion term estimated by $B$. Averaging only $m$ draws adds Monte Carlo variance estimated by $B/m$. These give Rubin's scalar pooling rule. It is an inferential approximation, not an identity for arbitrary filled datasets.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

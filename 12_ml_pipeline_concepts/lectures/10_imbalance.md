@@ -62,6 +62,10 @@ Duplicates and interpolations crossing the split can expose validation informati
 
 Precision and expected workload depend on the rate of positives in deployment.
 
+### A probability and its weighted score
+
+For positive class weights and $0<r<1$, differentiate $-w_1r\log p-w_0(1-r)\log(1-p)$. The derivative is $-w_1r/p+w_0(1-r)/(1-p)$ and the second derivative is positive. Setting the first to zero yields the stated $p_w$. At true rates zero or one the optimum is the corresponding boundary in the closed probability interval. A restricted logistic model may only approximate the pointwise optimum. For a row with label $y_i$, multiplying the loss derivative by $p_i(1-p_i)$ gives $w_{y_i}(p_i-y_i)$, then multiplying by the feature column and summing gives the gradient.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -22,7 +22,7 @@ A sensor trace combines persistent signal, isolated spikes and small fluctuation
 | $e_1$ | first coordinate vector |
 
 $$
-\hat y=Sy,\quad S_{tj}=\mathbf1[t-w<j\le t]/w,\qquad \operatorname{Cov}(\hat y)=\sigma^2SS^\top\tag{1}
+\hat y=Sy,\quad S_{tj}=\mathbf1[t-w<j\le t]/\min(t,w),\qquad \operatorname{Cov}(\hat y)=\sigma^2SS^\top\tag{1}
 $$
 
 For full windows, equal weights divide noise variance by w. Normalize truncated boundary rows separately. A polynomial smoother instead fits local powers of time offset by least squares. At the target offset zero only the intercept remains.
@@ -62,6 +62,10 @@ A linear smoother preserves them exactly when every row sums to one.
 ### Can a median be represented by one fixed matrix?
 
 No. The selected order statistic depends on input values and is generally nonlinear.
+
+### Check the first rows and the lag
+
+Take $y=f+\epsilon$ with fixed $f$ and $\operatorname{Cov}(\epsilon)=\sigma^2 I$. Then $\hat y-E[\hat y]=S\epsilon$, giving the covariance by taking the outer product and averaging. For time indices starting at one use $d_t=\min(t,w)$ available rows, each with weight $1/d_t$. Variance is $\sigma^2/d_t$. On a ramp, the average time offset is $-\sum_{k=0}^{d_t-1}k/d_t=-(d_t-1)/2$. This gives the stated lag for $t\ge w$.
 
 ## 5. Design choices and computational cost
 

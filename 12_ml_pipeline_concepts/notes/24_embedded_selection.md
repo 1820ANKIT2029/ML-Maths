@@ -53,7 +53,7 @@ $$
 J(w)=\frac1{2n}\|y-Xw\|^2+\lambda\sum_j|w_j|,\qquad z=X^\top y/n\tag{1}
 $$
 
-If $X^\top X/n=I$, expand the square and complete it separately for each coordinate. The scalar loss is half the squared distance to z plus the absolute penalty. Its derivative changes sign across zero.
+If $X^\top X/n=I$, expand the square and complete it separately for each coordinate. The scalar loss is half the squared distance to z plus the absolute penalty. At zero the one-sided derivatives are $-z_j-\lambda$ and $-z_j+\lambda$. They straddle zero only when $|z_j|\le\lambda$.
 
 $$
 w_j^*=\operatorname{sign}(z_j)\max(|z_j|-\lambda,0)\tag{2}

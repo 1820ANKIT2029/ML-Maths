@@ -60,7 +60,7 @@ No. Equal overestimates and underestimates cancel, even if every prediction miss
 
 ### What does absolute loss target?
 
-A median. Moving a prediction right increases loss on observations to its left and decreases loss on those to its right. At a median neither side has a strict majority.
+A median. Moving a prediction right increases loss on observations to its left and decreases loss on those to its right. At a median neither side has a strict majority. For ties, see the [absolute-error subgradient argument](04_missing_values.md).
 
 ## 5. Design choices and computational cost
 

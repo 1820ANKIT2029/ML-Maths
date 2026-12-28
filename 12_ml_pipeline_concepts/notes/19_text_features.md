@@ -58,7 +58,7 @@ $$
 D_{ii}=\|Z_{i:}\|_2,\qquad K=(D^{-1}Z)(D^{-1}Z)^\top\tag{2}
 $$
 
-Each entry is cosine similarity. Give empty rows a zero vector. Keep document frequencies and any learned embeddings isolated from evaluation data.
+For nonzero rows the entries are cosine similarities. For an empty row set its inverse scaling entry to zero. The resulting zero dot products are a convention because its cosine is undefined. Keep document frequencies and any learned embeddings isolated from evaluation data.
 
 #### Worked example
 
@@ -70,7 +70,7 @@ $$
 \begin{bmatrix}2&1\\1&0\end{bmatrix}\quad\times\quad\begin{bmatrix}1&0\\0&2\end{bmatrix}=\begin{bmatrix}2&2\\1&0\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(2)(1) + (1)(0)=2$. The rare term now contributes as much as two common occurrences in document one. The diagram and product illustrate separate corpora.
+The first entry is $(2)(1) + (1)(0)=2$. The chosen weight two makes the rare term contribute as much as two common occurrences in document one. Fitting the displayed smoothed IDF to just these two rows instead gives $1+\log(3/2)$ for that term. The diagram and product illustrate separate corpora.
 
 ### 5. Key Hyperparameters & Trade-offs
 
@@ -99,7 +99,7 @@ The first entry is $(2)(1) + (1)(0)=2$. The rare term now contributes as much as
 <details>
 <summary>Worked solution</summary>
 
-Repeating a word within one document increases its count but adds only one to its document frequency.
+Repeating a word already present in a document increases its count but leaves its document frequency unchanged.
 
 </details>
 

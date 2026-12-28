@@ -55,7 +55,7 @@ $$
 (X^\top X+\lambda I_d)\hat w=X^\top y,\qquad \hat w=(X^\top X+\lambda I_d)^{-1}X^\top y\tag{2}
 $$
 
-Solve the linear system numerically. The inverse expresses the analytic result. Recover an unpenalized intercept from training means. Using mean squared error instead of the sum changes the penalty scale by a factor of n.
+Solve the linear system numerically. The inverse expresses the analytic result. Recover an unpenalized intercept from training means. Changing half the sum to half the mean requires dividing the penalty coefficient by $n$.
 
 #### Worked example
 

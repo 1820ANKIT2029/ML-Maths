@@ -63,6 +63,10 @@ It is linear in the fitted coefficients and generally nonlinear in the raw input
 
 It can reduce collinearity and makes lower-order effects refer to a meaningful reference value.
 
+### When does the fit identify every coefficient?
+
+For $D$ symmetric positive semidefinite and $\lambda\ge0$, the gradient is $2\Phi^\top(\Phi w-y)+2\lambda Dw$. At $\lambda>0$ the quadratic form of the normal matrix is $\|\Phi v\|^2+\lambda v^\top Dv$. It vanishes precisely on $\ker\Phi\cap\ker D$. Uniqueness therefore requires this intersection to contain only zero. If only the intercept is unpenalized and there is at least one row, the nonzero constant column satisfies this requirement.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

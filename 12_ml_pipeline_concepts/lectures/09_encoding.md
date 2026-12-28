@@ -63,6 +63,10 @@ A linear model treats codes as ordered distances, even when the labels are unrel
 
 With an intercept, indicators for all exhaustive categories sum to that intercept. Dropping a reference removes this linear dependence.
 
+### Why the category means decouple
+
+For one-hot rows, $G^\top G=\operatorname{diag}(c)$. With fixed fold mean $\mu$ and $\alpha\ge0$, minimize $\|y-Gm\|^2+\alpha\|m-\mu\mathbf1\|^2$. Setting the gradient to zero gives $(G^\top G+\alpha I)m=G^\top y+\alpha\mu\mathbf1$. The inverse requires $c_g+\alpha>0$ for every column. With a zero count and zero penalty there is no identified category estimate. Use a training-only fallback.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

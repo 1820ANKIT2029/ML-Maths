@@ -62,6 +62,10 @@ A tenfold change is often more informative than a fixed additive step. Every dec
 
 Review the search bounds and consider a wider development search before any final assessment.
 
+### Where the rounding comes from
+
+For a positive scalar range $a<b$ and $U$ uniform on $[0,1]$, the transformation gives $H=a(b/a)^U$. Using base ten or natural logs yields the same settings if the inverse uses the matching base. For $m$ independent trials, $(1-q)^m\le\delta$ is equivalent to $m\log(1-q)\le\log\delta$. Dividing by the negative log reverses the inequality. The first integer satisfying it is the stated ceiling.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

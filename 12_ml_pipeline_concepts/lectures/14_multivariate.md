@@ -62,6 +62,10 @@ Only under additional conditions such as joint Gaussianity. Inspect nonlinear pa
 
 Each covariance can use a different set of observations, so the resulting matrix may fail positive semidefiniteness.
 
+### Where the cross terms go
+
+Let $\mu_X(g)=E[X\mid g]$ and $e_X=X-\mu_X(g)$, with analogous quantities for $Y$. In the centered product, $E[e_X(\mu_Y(g)-E[Y])]=0$ by conditioning on $g$. The other mixed term vanishes for the same reason. The remaining terms are $E[e_X e_Y]=E[\operatorname{Cov}(X,Y\mid g)]$ and the covariance of the conditional means. For an empirical population, weight each group by its frequency and use population divisors throughout.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -49,7 +49,7 @@ A three-point trailing average turns one spike into three smaller deviations. A 
 | $e_1$ | first coordinate vector |
 
 $$
-\hat y=Sy,\quad S_{tj}=\mathbf1[t-w<j\le t]/w,\qquad \operatorname{Cov}(\hat y)=\sigma^2SS^\top\tag{1}
+\hat y=Sy,\quad S_{tj}=\mathbf1[t-w<j\le t]/\min(t,w),\qquad \operatorname{Cov}(\hat y)=\sigma^2SS^\top\tag{1}
 $$
 
 For full windows, equal weights divide noise variance by w. Normalize truncated boundary rows separately. A polynomial smoother instead fits local powers of time offset by least squares. At the target offset zero only the intercept remains.

@@ -24,7 +24,7 @@ $$
 N=U^\top V,\qquad s_i=\frac{b_i-a_i}{\max(a_i,b_i)}\tag{1}
 $$
 
-A value near one means neighbors in the same cluster are much closer on average. Set singleton and zero-denominator silhouettes to zero. With reference labels, count pairs together in both partitions by choosing two observations from each overlap cell.
+A value near one means neighbors in the same cluster are much closer on average. Use at least two nonempty clusters so a neighboring cluster exists. Set singleton and zero-denominator silhouettes to zero. The usual sample silhouette score requires fewer clusters than observations, and the pair-based Rand formula below requires at least two observations. With reference labels, count pairs together in both partitions by choosing two observations from each overlap cell.
 
 $$
 T=\sum_{j,l}\binom{N_{jl}}{2},\qquad \mathrm{FM}=\frac{T}{\sqrt{\left(\sum_j\binom{N_{j+}}2\right)\left(\sum_l\binom{N_{+l}}2\right)}}\tag{2}

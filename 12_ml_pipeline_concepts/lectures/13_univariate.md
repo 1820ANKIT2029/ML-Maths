@@ -62,6 +62,14 @@ Their response to tail observations differs. A gap motivates inspecting the dist
 
 No. Binning can create apparent modes. Check different widths and relevant groups.
 
+### Why one degree of freedom is lost
+
+For $n>1$, $J^2=J$ because $\mathbf1^\top\mathbf1=n$, so $x^\top Jx=\|Jx\|^2$. If the common population mean is $\mu$ and variance is $\sigma^2$, expand
+$$
+\sum_i(x_i-\bar x)^2=\sum_i(x_i-\mu)^2-n(\bar x-\mu)^2.
+$$
+Independence gives $\operatorname{Var}(\bar x)=\sigma^2/n$. Taking expectations leaves $n\sigma^2-\sigma^2=(n-1)\sigma^2$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

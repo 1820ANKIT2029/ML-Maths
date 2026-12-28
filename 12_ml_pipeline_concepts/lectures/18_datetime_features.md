@@ -62,6 +62,10 @@ The same hour on successive days has identical phase. A trend separates their lo
 
 A daylight-saving clock change can skip an hour. Calendar and elapsed-time features answer different questions.
 
+### Recover the phase
+
+For $P>0$ and $A=\sqrt{a^2+b^2}>0$, take $\delta=\operatorname{atan2}(b,a)$. Then $A\cos(\omega t-\delta)=a\cos(\omega t)+b\sin(\omega t)$. If $A=0$ all phases describe the same zero effect. A single sine and cosine represent one frequency. A general periodic pattern may require additional harmonics.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

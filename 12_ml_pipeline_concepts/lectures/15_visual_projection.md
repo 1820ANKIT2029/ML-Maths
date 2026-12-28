@@ -61,6 +61,14 @@ They can suggest it. Verify on independent rows using a classifier and a metric 
 
 Multiplying a direction and its coordinates by minus one preserves reconstruction. Near-tied eigenvalues can also rotate the subspace.
 
+### Why no other rank-$k$ matrix can do better
+
+Let $P$ project orthogonally onto the row space of any rank-at-most-$k$ competitor $B$. The rows of $X(I-P)$ are perpendicular to those of $XP-B$, so
+$$
+\|X-B\|_F^2=\|X(I-P)\|_F^2+\|XP-B\|_F^2.
+$$
+The captured energy $\|XP\|_F^2=\sum_j\sigma_j^2\|Pv_j\|^2$ uses weights in $[0,1]$ with sum at most $\operatorname{tr}(P)\le k$. Moving weight to larger squared singular values can only increase the sum. Thus the first $k$ directions maximize it. Taking $B=XV_kV_k^\top$ attains the bound, and subtracting captured from total energy gives the tail sum.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

@@ -30,7 +30,7 @@ $$
 (X^\top X+\lambda I_d)\hat w=X^\top y,\qquad \hat w=(X^\top X+\lambda I_d)^{-1}X^\top y\tag{2}
 $$
 
-Solve the linear system numerically. The inverse expresses the analytic result. Recover an unpenalized intercept from training means. Using mean squared error instead of the sum changes the penalty scale by a factor of n.
+Solve the linear system numerically. The inverse expresses the analytic result. Recover an unpenalized intercept from training means. Changing half the sum to half the mean requires dividing the penalty coefficient by $n$.
 
 ## 3. A worked example
 
@@ -61,6 +61,10 @@ Changing the target origin should shift the fitted baseline without changing slo
 ### When does a Gaussian prior reproduce ridge?
 
 Independent Gaussian errors with variance $\sigma^2$ and a zero-mean isotropic Gaussian coefficient prior with variance $\tau^2$ give a posterior mode with $\lambda=\sigma^2/\tau^2$ under the sum convention.
+
+### Compare the same penalty across conventions
+
+The negative log posterior, up to constants, is $\|y-Xw\|^2/(2\sigma^2)+\|w\|^2/(2\tau^2)$. Multiplying by $\sigma^2$ gives the sum convention. Dividing that objective by $n$ gives a half-mean data loss with penalty coefficient $\lambda/n$ multiplying $\|w\|^2/2$. For plain MSE and the same penalty form, multiply that entire half-mean objective by two. The coefficient becomes $2\lambda/n$.
 
 ## 5. Design choices and computational cost
 

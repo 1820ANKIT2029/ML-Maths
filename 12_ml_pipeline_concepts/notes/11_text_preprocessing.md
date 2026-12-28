@@ -61,7 +61,7 @@ $$
 r_{\rm OOV}=1-\frac{\mathbf1^\top X\mathbf1}{T}\tag{2}
 $$
 
-This ratio assumes one indicator per retained or unknown unigram position and positive T. Fit vocabulary cutoffs on training documents. For pretrained encoders preserve their tokenizer and special-token conventions.
+This ratio requires positive $T$, one document per position, one active vocabulary entry per known token and an all-zero row of $H$ for each ignored token. Thus the numerator counts known positions. An explicit unknown-token column must be excluded from this count. Fit vocabulary cutoffs on training documents. For pretrained encoders preserve their tokenizer and special-token conventions.
 
 #### Worked example
 

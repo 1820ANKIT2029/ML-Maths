@@ -51,7 +51,7 @@ $$
 d=L\begin{bmatrix}1\\-1\end{bmatrix},\qquad T=\frac{\sqrt n\,\bar d}{s_d}\tag{1}
 $$
 
-Independent Gaussian differences with mean zero give a t reference law with n minus one degrees of freedom for nonzero variance. An alternative exact null treats each pair as exchangeable between models. Enumerate all sign flips.
+Independent identically distributed Gaussian differences with mean zero give a t reference law with n minus one degrees of freedom for nonzero variance. An alternative exact null requires joint invariance under arbitrary within-pair swaps, as with independent exchangeable pairs. Enumerate all sign flips.
 
 $$
 v=Sd/n,\qquad p=2^{-n}\sum_{j=1}^{2^n}\mathbf1[|v_j|\ge|\bar d|]\tag{2}

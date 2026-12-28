@@ -62,6 +62,10 @@ No. Independent fair bits each have zero marginal information about their XOR ev
 
 With many null columns some chance associations look strong. Adjust tests or validate the entire selection procedure.
 
+### When is the test statistic finite?
+
+For $n>2$ and nonconstant columns, let $z$ and $u$ be the centered unit feature and response. The fitted centered response is $z(z^\top u)=rz$. Its squared norm is $r^2$, leaving $1-r^2$ by orthogonality. A slope uses one degree of freedom and fitting an intercept and slope leaves $n-2$ for residuals. The ratio is $r^2/[(1-r^2)/(n-2)]$. At $|r|=1$ the residual mean square vanishes, as in the first worked column. The ratio has no finite value there. A classical null $F_{1,n-2}$ test assumes a fixed design and independent, homoskedastic Gaussian errors with positive variance.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

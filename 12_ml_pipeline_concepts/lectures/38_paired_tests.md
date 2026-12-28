@@ -24,7 +24,7 @@ $$
 d=L\begin{bmatrix}1\\-1\end{bmatrix},\qquad T=\frac{\sqrt n\,\bar d}{s_d}\tag{1}
 $$
 
-Independent Gaussian differences with mean zero give a t reference law with n minus one degrees of freedom for nonzero variance. An alternative exact null treats each pair as exchangeable between models. Enumerate all sign flips.
+Independent identically distributed Gaussian differences with mean zero give a t reference law with n minus one degrees of freedom for nonzero variance. An alternative exact null requires joint invariance under arbitrary within-pair swaps, as with independent exchangeable pairs. Enumerate all sign flips.
 
 $$
 v=Sd/n,\qquad p=2^{-n}\sum_{j=1}^{2^n}\mathbf1[|v_j|\ge|\bar d|]\tag{2}
@@ -61,6 +61,12 @@ No. Demonstrating practical equivalence needs a prespecified tolerance and suffi
 ### How should repeated observations per patient be handled?
 
 Pair at the patient level or resample whole patients. Row swaps would invent independent evidence.
+
+### Which symmetry justifies the reference distribution?
+
+For $n>1$ iid $N(0,\sigma^2)$ differences with $\sigma>0$, rotate $d/\sigma$ so its first coordinate points along $\mathbf1/\sqrt n$. This coordinate is $\sqrt n\bar d/\sigma$, a standard normal. The squared length in the remaining independent coordinates is $(n-1)s_d^2/\sigma^2\sim\chi^2_{n-1}$. Their standardized ratio has the stated $t$ law.
+
+The sign enumeration instead requires that the joint null law be unchanged by every allowed flip. For a counterexample take $d=(Z,Z)$ with $Z=\pm1$ equally likely. Each difference alone is symmetric but flipping only one creates a pair that is impossible under the null. For independent identically distributed binary pairs, equal marginal errors give equal probabilities of the two discordant outcomes after canceling the shared error probability. Conditioning on the discordance count then gives the binomial law.
 
 ## 5. Design choices and computational cost
 

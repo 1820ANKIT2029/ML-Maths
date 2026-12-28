@@ -46,7 +46,7 @@ The first entry is $(9/10)(-1) + (1)(1)=1/10$. The first two settings have equal
 
 ### What happens to the best possible training error in nested classes?
 
-If every function in a small class also belongs to the larger class, the old optimum remains feasible.
+Each candidate in the smaller class is feasible in the larger one. The larger infimum is at most each such loss and hence at most their infimum, even if no optimum is attained.
 
 $$
 \mathcal H_1\subseteq\mathcal H_2\ \Longrightarrow\ \inf_{h\in\mathcal H_2}\hat R(h)\le\inf_{h\in\mathcal H_1}\hat R(h)\tag{4}

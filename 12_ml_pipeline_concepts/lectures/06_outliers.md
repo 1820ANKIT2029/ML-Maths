@@ -62,6 +62,10 @@ An extreme observation inflates the standard deviation used to judge itself.
 
 A detector may select exactly the events that matter for the prediction task.
 
+### Two scales and one projection
+
+If $S=LL^\top\succ0$ and $z$ is a displacement column, then $z^\top S^{-1}z=\|L^{-1}z\|^2$. For a standard normal variable, $P(|Z|\le c)=2\Phi(c)-1$. Setting this to $1/2$ gives $c=\Phi^{-1}(0.75)\approx0.67449$, the population median absolute deviation at unit scale. Use this constant with an unscaled MAD. For clipping, $(t-x)^2$ decreases up to $x$ and increases after it, so the minimum on $[l,u]$ is $x$ if feasible and otherwise the nearer endpoint.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

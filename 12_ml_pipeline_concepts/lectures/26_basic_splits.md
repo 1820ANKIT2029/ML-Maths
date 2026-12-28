@@ -62,6 +62,15 @@ Preserve approximate class proportions when independent rows allow shuffling. Ch
 
 When deployment targets a new site or group, hold out entire units.
 
+### Why the divisor is the test size
+
+Condition on the frozen predictor. For test losses $L_i$ with finite variance, expand
+$$
+\operatorname{Var}(\hat R_E\mid f)=
+\frac{\sum_i\operatorname{Var}(L_i\mid f)+2\sum_{i<j}\operatorname{Cov}(L_i,L_j\mid f)}{m^2}.
+$$
+Independent identically distributed test cases reduce this to $\sigma_\ell^2/m$. Copying every case twice leaves the test mean unchanged, so it cannot halve its variance. The covariance terms account for that dependence. For a binary loss $p(1-p)=1/4-(p-1/2)^2$ gives the worst case.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

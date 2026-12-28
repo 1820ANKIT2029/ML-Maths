@@ -53,7 +53,7 @@ $$
 s(p)=8p-2(1-p)=10p-2\tag{4}
 $$
 
-For risks 0.3 and 0.6 the savings are one and four. Choose the second if cases do not interact.
+For risks 0.3 and 0.6 the savings are one and four. With additive costs and at most one alert, choose the second. If all savings are negative, send none. The probability threshold assumes nonnegative costs with positive sum. Equality is a tie, and two zero costs make every action optimal.
 
 ## 4. Why can accuracy prefer a worse policy?
 

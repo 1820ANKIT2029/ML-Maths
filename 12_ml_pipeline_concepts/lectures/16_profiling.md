@@ -62,6 +62,10 @@ Recomputing quantile bins independently can force similar counts despite a large
 
 An apparently stable distribution can be caused by a stalled import replaying old rows.
 
+### Why the upper bound is one bit
+
+Both KL terms in JS are nonnegative. Whenever $p_j>0$, $m_j\ge p_j/2$, hence $\log(p_j/m_j)\le\log2$. Average over $p$ and repeat for $q$. The upper bound is attained for disjoint supports. At the lower bound, both KL terms vanish, forcing $p=q=m$.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |

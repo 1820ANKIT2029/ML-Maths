@@ -62,6 +62,17 @@ Weight fitting and structure choice are different levels of optimization. A fina
 
 The same positive factor multiplies numerator and denominator. Probabilities stay fixed and the logit gradients sum to zero.
 
+### Recover the indirect gradient
+
+For $Z=\sum_j e^{\alpha_j}$, the quotient rule gives $\partial_l p_j=(I_{jl} e^{\alpha_j} Z-e^{\alpha_j}e^{\alpha_l})/Z^2=p_j(I_{jl}-p_l)$. That covers the direct effect.
+
+Assume a smooth interior branch of inner optima, twice differentiable training loss and nonsingular weight Hessian $H$. Put $B=\partial_\alpha(\nabla_W L_{\rm train})$. Differentiating the stationarity condition gives $H\,dW^*/d\alpha+B=0$. Thus
+$$
+\nabla_\alpha^{\rm total} L_{\rm val}
+=\partial_\alpha L_{\rm val}-B^\top H^{-\top}\nabla_W L_{\rm val}.
+$$
+This identity concerns that local solution branch. A singular Hessian or a switch between optima can invalidate the differentiation.
+
 ## 5. Design choices and computational cost
 
 | Hyperparameter | What it controls | Effect when too low | Effect when too high |
