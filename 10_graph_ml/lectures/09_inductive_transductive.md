@@ -25,7 +25,7 @@ $$
 M=D^{-1}AX,\qquad H=\sigma([X\;M]W)\tag{1}
 $$
 
-Set an isolated vertex's mean to zero. Horizontal concatenation keeps self and neighbor features distinct. The shared weights have the same shape for every graph size. For transductive node classification the full graph may be visible with validation and test labels hidden. An inductive split excludes future nodes and incident edges during training.
+Read $D^{-1}$ as the diagonal of reciprocals on positive degrees and zero elsewhere, giving an isolated vertex mean zero. Horizontal concatenation keeps self and neighbor features distinct. The shared weights have the same shape for every graph size. For transductive node classification the full graph may be visible with validation and test labels hidden. An inductive split excludes future nodes and incident edges during training.
 
 $$
 L=-\frac1{|T|}\sum_{i\in T}\log P_{i,y_i},\qquad P=\operatorname{softmax}_{\rm row}(HV)\tag{2}
@@ -43,7 +43,7 @@ $$
 \begin{bmatrix}2&4\\4&2\\6&3\end{bmatrix}\quad\times\quad\begin{bmatrix}1/2\\1/2\end{bmatrix}=\begin{bmatrix}3\\3\\9/2\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(2)(1/2) + (4)(1/2)=3$. The last row represents a new student with feature six and neighbors of mean three. The frozen map returns 4.5 without adding a parameter.
+The first entry is $(2)(1/2) + (4)(1/2)=3$. Use the identity activation. The first two rows use the original two-node graph. The last row represents a new student with feature six connected to both original students, giving a neighbor mean of three. This stacks two training outputs with one inference output. Recomputing every row on the expanded undirected graph would also change the first two means to five and four. The frozen map returns 4.5 without adding a parameter.
 
 ### How much can a hidden test label mask fail to hide?
 
@@ -73,7 +73,7 @@ New IDs have no trained vectors. Supply transferable features or a separate infe
 
 **Assumptions and limitations.** An unseen feature schema or changed edge semantics can invalidate transfer. Use training-only feature statistics.
 
-**Time and space.** One sampled layer for b seeds and k neighbors costs $O(bkp+bpd)$ time and $O(bkp+pd)$ storage before sharing repeated samples.
+**Time and space.** One sampled layer for b seeds and k neighbors costs $O(bkp+bpd)$ time and $O(bkp+pd+bd)$ storage before sharing repeated samples.
 
 ## 6. Experiment
 

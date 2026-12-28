@@ -52,7 +52,7 @@ $$
 M'=QMP^\top,\quad F'=PFP^\top,\quad M'PL=QML,\quad F'PL=PFL\tag{4}
 $$
 
-The messages only change position. Averaging all final votes removes that permutation. This assumes compatible initial states and no index-specific information.
+Suppose states at one round are $PL$ and $QC$ in the renamed graph. Rowwise shared maps give $M'f(PL)=QMf(L)$, so the updated clause states are $QC'$. The return message is then $(M')^\top g(QC')=PM^\top g(C')$. Concatenating with $F'PL=PFL$ and applying the shared update gives $PL'$. This proves equivariance by induction from compatible initial states. Averaging the final votes removes the permutation because $\mathbf1^\top P=\mathbf1^\top$.
 
 ## 4. Does complement messaging enforce consistent decisions?
 
@@ -81,7 +81,7 @@ Inspect all four assignments of the two-variable example. Compare the true count
 <details>
 <summary>Worked solution</summary>
 
-Exactly one assignment satisfies both original clauses and none satisfies the extra contradictory unit clause.
+Exactly one assignment satisfies both original clauses. Adding the unit clause x leaves no assignment that satisfies all three.
 
 </details>
 

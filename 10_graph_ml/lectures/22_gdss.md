@@ -31,7 +31,25 @@ $$
 L=E\sum_{Y\in\{X,A\}}\lambda_Y(t)\|s_{\theta,Y}(X_t,A_t,t)+\epsilon_Y/b_{Y,t}\|^2,\quad dY=[f_Y-g_Y^2s_{\theta,Y}]dt+g_Yd\bar W_Y\tag{2}
 $$
 
-Positive weights $\lambda_Y$ balance noise levels. Squared regression learns the conditional expectation of the target given the noisy pair, which gives the marginal score. In the reverse equation time decreases and $\bar W$ supplies reverse noise. Reflect independent edge coordinates to maintain symmetry and keep self-edges excluded.
+Positive weights $\lambda_Y$ balance noise levels. Write $u=(X_t,A_t)$ and let $k_t(u\mid c)$ be the independent Gaussian corruption kernel given the clean graph $c$. Differentiating $p_t(u)=\int k_t(u\mid c)\,dP_0(c)$ under the integral and dividing by $p_t(u)>0$ gives
+
+$$
+\nabla_Y\log p_t(u)=\int \nabla_Y\log k_t(u\mid c)\,\frac{k_t(u\mid c)}{p_t(u)}\,dP_0(c)
+=E[-\epsilon_Y/b_{Y,t}\mid u,t].
+$$
+
+At fixed $u,t$, expanding the squared loss around this conditional mean gives the squared deviation from the mean plus a constant. The cross term vanishes because the centered target has zero conditional expectation. Thus the population minimizer is the partial score of the joint noisy density. In the reverse equation time decreases and $\bar W$ supplies reverse noise. Reflect independent edge coordinates to maintain symmetry and keep self-edges excluded.
+
+### Reverse time and the score sign
+
+Assume a smooth positive density, independent additive noises with time-only scales and regular drifts for diffusion time reversal. In the forward Fokker–Planck equation the probability current in coordinate block $Y$ is $J_Y=f_Yp_t-\tfrac12g_Y^2\nabla_Y p_t$. Reversing paths reverses the net flux. With the increasing reverse clock $\tau=T-t$, the drift $b_Y$ thus satisfies
+
+$$
+b_Yp_t-\tfrac12g_Y^2\nabla_Yp_t=-J_Y,
+\qquad b_Y=-f_Y+g_Y^2\nabla_Y\log p_t.
+$$
+
+For a reverse step of size $h>0$, the drift increment is $b_Yh$ and the noise has covariance $g_Y^2hI$. Writing $dt=-h$ gives the drift in equation (2) with the learned score substituted. The notebook holds a Gaussian score fixed and drops the noise to isolate this sign.
 
 ## 3. A worked example
 
@@ -43,7 +61,7 @@ $$
 \begin{bmatrix}-2&1\\1&-2\end{bmatrix}\quad\times\quad\begin{bmatrix}1\\0\end{bmatrix}=\begin{bmatrix}-2\\1\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(-2)(1) + (1)(0)=-2$. For a centered Gaussian feature-edge pair with this negative inverse covariance, the score is (-2,1). Even though the edge coordinate is zero, the correlated feature shifts its score.
+The first entry is $(-2)(1) + (1)(0)=-2$. For a centered Gaussian feature-edge pair with this negative inverse covariance, the score is (-2,1). Even though the edge coordinate is zero, the correlated feature shifts its score. Inverting the precision gives covariance $\tfrac13\left[\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\right]$. Thus each marginal has variance $2/3$ and score $-3y/2$. Simply deleting the off-diagonals of the precision would give the wrong marginal variance.
 
 ### Why does Gaussian denoising predict a score?
 

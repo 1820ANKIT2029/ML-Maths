@@ -25,13 +25,26 @@ $$
 S_K=\sum_{k=1}^K w_kA^k,\quad S_{\rm Katz}=(I-\beta A)^{-1}-I,\qquad \min_{U,V}\|S-UV^\top\|_F^2\tag{1}
 $$
 
-Powers of A count walks for unweighted edges. AROPE combines finite orders. HOPE can factor an asymmetric proximity such as Katz, the infinite geometric sum with $\beta\rho(A)<1$ for spectral radius $\rho$. Separate source and target factors allow direction. Truncated singular value decomposition solves the unconstrained rank-d approximation.
+Powers of A count walks for unweighted edges. AROPE combines finite orders. HOPE can factor an asymmetric proximity such as Katz, the infinite geometric sum with $\beta\rho(A)<1$ for spectral radius $\rho$. Separate source and target factors allow direction. Truncated singular value decomposition solves the unconstrained rank-at-most-$d$ approximation.
+
+### Why truncating is optimal
+
+Let $S=\sum_i s_i a_i b_i^\top$ with $s_1\ge s_2\ge\cdots\ge0$ and orthonormal singular vectors. For any candidate $X=UV^\top$, let $\Pi$ project orthogonally onto its column space. Orthogonal residuals give
+
+$$
+\|S-X\|_F^2=\|(I-\Pi)S\|_F^2+\|\Pi S-X\|_F^2
+\ge \sum_i s_i^2(1-\|\Pi a_i\|^2).
+$$
+
+Each $\|\Pi a_i\|^2$ lies in $[0,1]$ and their sum is at most $\operatorname{rank}(\Pi)\le d$. Allocating this budget to the largest $s_i^2$ gives a lower bound $\sum_{i>d}s_i^2$ on the error. The first $d$ singular terms attain the bound, with factor columns $\sqrt{s_i}a_i$ and $\sqrt{s_i}b_i$.
+
+### A shared table for VERSE
 
 $$
 Q=\operatorname{softmax}_{\rm row}(ZZ^\top),\quad L=\sum_i\mathrm{KL}(P_i\|Q_i),\qquad \nabla_ZL=[(Q-P)+(Q-P)^\top]Z\tag{2}
 $$
 
-VERSE starts with a specified similarity distribution P and learns a shared embedding table Z. The gradient shown is for complete normalized rows with equal weights. The two terms arise because Z appears twice. Practical training samples examples and noise. A symmetric logit matrix constrains which directional preferences the model can fit.
+VERSE starts with a specified similarity distribution P and learns a shared embedding table Z. The gradient shown is for complete normalized rows with equal weights. For logits $M=ZZ^\top$, the derivative of the row cross-entropy with respect to $M$ is $E=Q-P$. Varying $Z$ gives $dM=dZ\,Z^\top+Z\,dZ^\top$. In $\operatorname{tr}(E^\top dM)$ the two terms contribute $EZ$ and $E^\top Z$ to the gradient. Practical training samples examples and noise. A symmetric logit matrix constrains which directional preferences the model can fit.
 
 ## 3. A worked example
 

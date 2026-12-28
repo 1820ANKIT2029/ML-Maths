@@ -41,13 +41,13 @@ $$
 D(h,r,t)=\|P_rh+r-P_rt\|_2,\quad P_r=\begin{cases}I&\text{TransE}\\I-w_rw_r^\top&\text{TransH}\\M_r&\text{TransR}\end{cases}\tag{1}
 $$
 
-TransE and TransH use $k=d$. In TransH subtract the component along the normal, then translate within the hyperplane. TransR learns a full map $M_r$ into relation space. Lower distance means a better match. Construct a negative triple by replacing the head or tail and checking training positives.
+TransE and TransH use $k=d$. For TransH, $P_rw_r=0$ and $P_r^2=P_r$ follow from $w_r^\top w_r=1$. To translate within the hyperplane take $w_r^\top r=0$. TransR learns a full map $M_r$ into relation space. Lower distance means a better match. Construct a negative triple by replacing the head or tail and checking training positives.
 
 $$
 L=\sum_{(a,b)}[\gamma+D(a)-D(b)]_+,\qquad \nabla_hD=P_r^\top e/\|e\|_2,\quad e=P_r(h-t)+r\tag{2}
 $$
 
-Here a is positive, b is corrupted and the bracket clips below zero. The gradient holds for a nonzero residual. Active pairs push positive distances down and negative distances up. Apply norm constraints and keep TransH normals normalized. If ranking by similarity, negate D.
+Here a is positive, b is corrupted and the bracket clips below zero. For $e\ne0$, differentiating $D^2=e^\top e$ at fixed relation gives $2D\,dD=2e^\top P_r(dh-dt)$. This yields the displayed gradient and its negative for the tail. At $e=0$, zero is a valid subgradient of the norm. On an active pair subtract the negative triple's distance gradient from the positive triple's, combining all contributions to shared parameters. Apply norm constraints and keep TransH normals normalized. If ranking by similarity, negate D.
 
 #### Worked example
 

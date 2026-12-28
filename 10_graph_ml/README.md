@@ -2,7 +2,7 @@
 
 **PDF pp. 11–12** · 28 topics · 5 units · [Revision guide and notation](REVISION.md)
 
-[Independent problem · Hidden edges in a walk](../exercises/README.md#10-hidden-edges-in-a-walk) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · Hidden edges in a walk](../exercises/README.md#10-hidden-edges-in-a-walk) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/10.md)
 
 Start with a question about a graph. Are you predicting something about a vertex, a pair of vertices or the whole network? Which edges are you allowed to see? The answers determine the matrix you build, the loss you minimize and the way you test the result.
 

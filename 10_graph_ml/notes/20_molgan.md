@@ -42,13 +42,13 @@ $$
 (X,A)=G_\theta(z),\quad A_{ij:}=\operatorname{softmax}(l_{ij:}),\quad l_{ij:}=l_{ji:},\quad H'=\sigma\left(XW_0+\sum_{r\in\mathcal B} A_{::r}XW_r\right)\tag{1}
 $$
 
-Logits l score edge types. Tie both directions, sample once per unordered pair and exclude self-edges. The critic can combine relation-specific messages using matrices $W_r$ over present types $\mathcal B$, then pool nodes invariantly. The self term uses $W_0$. Mask padding before aggregation.
+The softmax applies to distinct active nodes. Tie both directions, sample once per unordered pair and set diagonal and padded pairs to the absence category with probability one. The critic can combine relation-specific messages using matrices $W_r$ over present types $\mathcal B$, then pool nodes invariantly. The self term uses $W_0$. Mask padding before aggregation.
 
 $$
 L_G=-E_z[\lambda D_\phi(G_\theta(z))+(1-\lambda)R_\psi(G_\theta(z))]\tag{2}
 $$
 
-A Wasserstein critic favors real graphs over generated ones with a gradient penalty to control its slope. Fit the reward network to measured rewards. During generator steps hold both networks fixed and differentiate through a continuous relaxation or straight-through approximation. Hard sampling alone breaks that derivative.
+A Wasserstein critic favors real graphs over generated ones with a gradient penalty to control its slope. Fit the reward network to measured rewards. For a differentiable relaxed graph $g=G_\theta(z)$, fix both networks during generator steps. The chain rule gives a per-draw gradient $-J_\theta G_\theta(z)^\top[\lambda\nabla_gD_\phi(g)+(1-\lambda)\nabla_gR_\psi(g)]$ with graph entries flattened. A hard category choice is locally constant for fixed noise away from ties. A straight-through estimator uses a surrogate derivative for that choice and can be biased.
 
 #### Worked example
 

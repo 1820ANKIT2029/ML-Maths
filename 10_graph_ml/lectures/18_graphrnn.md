@@ -31,7 +31,7 @@ $$
 A^\pi=L+L^\top,\qquad \mathcal L=-\sum_{i>j}\left[s_{ij}\log p_{ij}+(1-s_{ij})\log(1-p_{ij})\right]\tag{2}
 $$
 
-L is the strict lower triangle. Each sigmoid logit has loss derivative $p_{ij}-s_{ij}$. Backpropagate through both recurrences. Breadth-first orderings limit long backward connections on many graphs and reduce the number of orderings seen in training. One ordered likelihood is only one contribution to the probability of an unlabeled graph.
+L is the strict lower triangle. Each sigmoid logit has loss derivative $p_{ij}-s_{ij}$. Backpropagate through both recurrences. Breadth-first orderings limit long backward connections on many graphs and reduce the number of orderings seen in training. For an unlabeled graph sum the model probabilities over its **distinct** ordered adjacency matrices. Permutations that preserve the adjacency produce identical outcomes. For example, the three-node path has six vertex orders but only three matrices, one per position of the middle vertex. Counting every order would double the mass.
 
 ## 3. A worked example
 
@@ -71,7 +71,7 @@ Its final row connects to every older vertex. A small backward window cannot rep
 
 **Strength.** Can condition one new edge on preceding edge outcomes.
 
-**Assumptions and limitations.** The ordering changes the learning problem. A zero row can also mean an isolated node, so a stop rule must be explicit.
+**Assumptions and limitations.** The ordering changes the learning problem. A zero row means no edges to earlier nodes. Later nodes may still attach, so a stop rule must be explicit.
 
 **Time and space.** Full generation uses $O(N^2)$ bit decisions and adjacency space. A backward width w reduces the bit count to $O(Nw)$.
 

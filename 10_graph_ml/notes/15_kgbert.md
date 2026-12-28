@@ -47,7 +47,7 @@ $$
 s=w^\top h+b,\quad p=\sigma(s),\quad L_{\rm cls}=-y\log p-(1-y)\log(1-p),\qquad \nabla_w L_{\rm cls}=(p-y)h\tag{2}
 $$
 
-This binary logit is equivalent to a two-class softmax logit difference. Fine-tune the head and encoder on observed facts and sampled corruptions. For candidate ranking, re-encode each complete triple. Remove text that directly reveals a held-out answer when evaluating structural inference.
+For two logits $u_1,u_0$, dividing by $e^{u_1}$ gives $p=1/(1+e^{u_0-u_1})=\sigma(u_1-u_0)$. Thus set $s=u_1-u_0$. Substitution gives $L_{\rm cls}=\log(1+e^s)-ys$, whose derivative is $p-y$. Multiplying by $\partial s/\partial w=h$ gives the weight gradient, and the encoder receives $(p-y)w$. Fine-tune the head and encoder on observed facts and sampled corruptions. For candidate ranking, re-encode each complete triple. Remove text that directly reveals a held-out answer when evaluating structural inference.
 
 #### Worked example
 

@@ -47,7 +47,7 @@ $$
 q_{k\mid j,i}=\frac{\bar Q_{t-1}[i,k]Q_t[k,j]}{\bar Q_t[i,j]},\qquad p_\theta(k\mid G_t)=\sum_i\hat p_i(G_t)q_{k\mid j,i}\tag{2}
 $$
 
-The numerator is the joint probability of visiting k then j from i. Normalize by the total probability of j, considering only initial states with positive support for that observation. At inference mix these posteriors according to the predicted clean labels. Sample the previous graph and repeat.
+The numerator is the joint probability of visiting k then j from i. Normalize by the total probability of j, considering only initial states with positive support for that observation. Take $\bar Q_0=I$. For fixed $j$, mask impossible initial classes and renormalize the predicted clean weights on the supported set. If no class has positive weight there, the mixture is undefined. The supported conditional rows each sum to one by matrix multiplication, so their weighted mixture is normalized. This computes a one-coordinate reverse distribution. Sampling coordinates independently from such mixtures can lose dependencies in the full reverse posterior.
 
 #### Worked example
 
@@ -88,7 +88,7 @@ The first entry is $(4/5)(4/5) + (1/5)(1/5)=17/25$. The two-step probability of 
 <details>
 <summary>Worked solution</summary>
 
-No. The limiting category proportions depend on the transition kernel. Symmetric binary noise approaches equal proportions.
+No. The limiting category proportions depend on the transition kernel. For a constant binary flip probability $0<f<1$, the mass $p$ on the first state updates to $f+(1-2f)p$. The gap from one half contracts by the factor $|1-2f|$. At $f=0$ nothing changes and at $f=1$ the states alternate.
 
 </details>
 

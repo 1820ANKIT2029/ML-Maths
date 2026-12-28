@@ -47,7 +47,7 @@ $$
 Q=\operatorname{softmax}_{\rm row}(ZZ^\top),\quad L=\sum_i\mathrm{KL}(P_i\|Q_i),\qquad \nabla_ZL=[(Q-P)+(Q-P)^\top]Z\tag{2}
 $$
 
-VERSE starts with a specified similarity distribution P and learns a shared embedding table Z. The gradient shown is for complete normalized rows with equal weights. The two terms arise because Z appears twice. Practical training samples examples and noise. A symmetric logit matrix constrains which directional preferences the model can fit.
+VERSE starts with a specified similarity distribution P and learns a shared embedding table Z. The gradient shown is for complete normalized rows with equal weights. For logits $M=ZZ^\top$, the derivative of the row cross-entropy with respect to $M$ is $E=Q-P$. Varying $Z$ gives $dM=dZ\,Z^\top+Z\,dZ^\top$. In $\operatorname{tr}(E^\top dM)$ the two terms contribute $EZ$ and $E^\top Z$ to the gradient. Practical training samples examples and noise. A symmetric logit matrix constrains which directional preferences the model can fit.
 
 #### Worked example
 

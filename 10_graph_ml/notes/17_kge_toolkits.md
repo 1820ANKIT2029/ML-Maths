@@ -48,7 +48,7 @@ $$
 r_q=1+\sum_{i\notin F\cup\{g\}}\left(\mathbf1[s_i>s_g]+\tfrac12\mathbf1[s_i=s_g]\right),\qquad \mathrm{MRR}=\frac1N\sum_{q=1}^N\frac1{r_q}\tag{2}
 $$
 
-Midrank assigns half credit to each tied competitor. Hits at K averages the indicator that rank is at most K. Filter other known facts only in evaluation with the appropriate split-specific fact set. Use validation for model selection. Record head and tail results, random seeds and negative sampler settings.
+With $a$ higher-scoring competitors and $b$ tied competitors, the gold candidate occupies a position from $a+1$ through $a+b+1$. Their arithmetic mean is $a+1+b/2$. Use that midrank before taking the reciprocal. Averaging the reciprocals of the possible positions would give a different metric. Hits at K averages the indicator that rank is at most K. Filter other known facts only in evaluation with the appropriate split-specific fact set. Use validation for model selection. Record head and tail results, random seeds and negative sampler settings.
 
 #### Worked example
 

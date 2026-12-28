@@ -18,7 +18,7 @@ A node updates its representation by collecting messages. Imagine students excha
 | $N(i)$ | neighbors sending to node i |
 | $e_{ji}$ | edge attributes |
 | $M,U$ | message and update functions |
-| $A$ | undirected adjacency without loops |
+| $A$ | binary undirected adjacency without loops |
 | $W$ | shared feature projection |
 
 $$
@@ -28,10 +28,10 @@ $$
 A message passing neural network (MPNN) specifies M and U. The graph convolutional network (GCN) on the right uses $\tilde A=A+I$, row degrees $\tilde D$ and activation $\sigma$. Each edge has weight $1/\sqrt{\tilde d_i\tilde d_j}$. GraphSAGE can concatenate the center with a sampled neighbor mean. GIN applies a multilayer network to $(1+\epsilon)h_i+\sum_j h_j$, where the sum is over neighbors and $\epsilon$ sets the self-weight.
 
 $$
-\alpha_{ij}=\frac{\exp(s_{ij})}{\sum_{k\in N(i)}\exp(s_{ik})},\qquad h'_i=\sigma\left(\sum_{j\in N(i)}\alpha_{ij}Wh_j\right)\tag{2}
+\alpha_{ij}=\frac{\exp(s_{ij})}{\sum_{k\in N(i)}\exp(s_{ik})},\qquad h'_i=\sigma\left(\sum_{j\in N(i)}\alpha_{ij}W^\top h_j\right)\tag{2}
 $$
 
-Graph attention (GAT) learns scores $s_{ij}$ from projected endpoints. GATv2 moves the nonlinearity before the final scoring vector so neighbor ranking can depend on the query. Temporal Graph Networks update memory in event order. Graph Transformers can attend globally. Graphormer adds structural and distance information. GPS combines local message passing and global attention. Train through the task loss by backpropagation.
+The matrix convention $H W$ makes the projected column $W^\top h_j$. Attention requires a nonempty neighborhood, which a self-loop can supply. Graph attention (GAT) learns scores $s_{ij}$ from projected endpoints. GATv2 moves the nonlinearity before the final scoring vector so neighbor ranking can depend on the query. Temporal Graph Networks update memory in event order. Graph Transformers can attend globally. Graphormer adds structural and distance information. GPS combines local message passing and global attention. Train through the task loss by backpropagation.
 
 #### Architecture guide
 
@@ -61,7 +61,7 @@ The first entry is $(1/5)(1) + (1/2)(2) + (3/10)(3)=21/10$. The first receiver g
 
 ### Why does relabeling commute with graph convolution?
 
-Let P permute node rows, S be the normalized adjacency and f be one GCN layer. Under relabeling S becomes $PSP^\top$.
+Let P permute node rows, S be the normalized adjacency and f be one GCN layer. After relabeling, the loop-augmented adjacency becomes $P\tilde A P^\top$. Its row sums are $P\tilde A\mathbf1$, so the inverse square-root degree matrix becomes $P\tilde D^{-1/2}P^\top$. Multiplying the three relabeled factors gives $PSP^\top$.
 
 $$
 f(PSP^\top,PH)=\sigma(PSP^\top PHW)=P\sigma(SHW)\tag{4}
@@ -96,7 +96,7 @@ Implement symmetric GCN normalization and test a permutation. Inspect repeated p
 <details>
 <summary>Worked solution</summary>
 
-The relabeling error should vanish. Repeated linear propagation suppresses differences between the two endpoints. Only labelled rows should contribute to the training gradient.
+The relabeling error should vanish. On the three-node path, both endpoints give the middle node weight $1/\sqrt6$ and themselves weight $1/2$. Subtracting the endpoint updates cancels the middle feature and halves the difference at every linear step. Only labelled rows contribute directly to the loss. Unlabelled neighbors can still influence the gradient through the aggregated features.
 
 </details>
 

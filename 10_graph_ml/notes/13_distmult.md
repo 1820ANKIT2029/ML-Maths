@@ -59,7 +59,7 @@ $$
 \begin{bmatrix}1&2\\2&1\\0&3\end{bmatrix}\quad\times\quad\begin{bmatrix}2\\-1\end{bmatrix}=\begin{bmatrix}0\\3\\-3\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(1)(2) + (2)(-1)=0$. For head (1,1) and relation (2,-1), the scores are zero, three and minus three. Positive first-coordinate agreement helps while the second coordinate is penalized.
+The first entry is $(1)(2) + (2)(-1)=0$. For a separate query head (1,1) and relation (2,-1), the scores are zero, three and minus three. Positive first-coordinate agreement helps while the second coordinate is penalized.
 
 ### 5. Key Hyperparameters & Trade-offs
 

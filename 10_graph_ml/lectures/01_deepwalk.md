@@ -86,7 +86,7 @@ $$
 -\frac{c_j}{q_j}+a=0,\quad \sum_jq_j=1\quad\Rightarrow\quad a=m,\quad q_j=c_j/m\tag{4}
 $$
 
-For counts 3, 1 and 2 the fitted probabilities are one half, one sixth and one third. If the row total is positive, a category with zero count gets zero probability at the unrestricted optimum. A softmax with finite logits can only approach such a boundary solution. Shared low-dimensional embeddings further constrain which rows can be matched simultaneously.
+Any mass on a zero-count category could be moved to a positive-count category to strictly reduce the loss. On the remaining simplex the Hessian is diagonal with entries $c_j/q_j^2>0$, so the stationary point is the unique minimum. For counts 3, 1 and 2 the fitted probabilities are one half, one sixth and one third. A softmax with finite logits can only approach such a boundary solution. Shared low-dimensional embeddings further constrain which rows can be matched simultaneously.
 
 ## 4. Why are there two embedding tables?
 

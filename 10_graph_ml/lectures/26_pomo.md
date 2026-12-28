@@ -53,7 +53,15 @@ $$
 R_k-\bar R=\frac{K-1}{K}(R_k-\bar R_{-k})\tag{4}
 $$
 
-For three starts the full-mean signal is two thirds of the leave-one-out signal. Its sign is unchanged. The exact identity holds whenever K exceeds one.
+For three starts the full-mean signal is two thirds of the leave-one-out signal. Its sign is unchanged. The exact identity holds whenever $K>1$.
+
+To justify the expected update, condition on the instance and fixed starts. For each normalized continuation law with parameter-independent support, $E[g_k]=\nabla_\theta\sum_\pi p_{\theta,k}(\pi)=0$. If continuations are independent under this conditioning, $E[\bar R_{-k}g_k]=E[\bar R_{-k}]E[g_k]=0$. For rewards with no direct parameter dependence, $E[R_kg_k]=\nabla_\theta E[R_k]$. Therefore
+
+$$
+E\left[\frac1K\sum_k a_kg_k\right]=\frac{K-1}{K}\nabla_\theta\left(\frac1K\sum_k E[R_k]\right).
+$$
+
+Coupled draws can invalidate the zero cross terms even though the sample identity still holds.
 
 ## 4. Why is one start insufficient for this baseline?
 

@@ -47,7 +47,7 @@ $$
 L=-\frac1{|\mathcal T|}\sum_{a\in\mathcal T}\sum_c Y_{ac}\log P_{ac},\qquad \nabla_{W_g}L=(S_{\mathcal T}H)^\top(P_{\mathcal T}-Y_{\mathcal T})/|\mathcal T|\tag{2}
 $$
 
-For graph classification take rows indexed by training graphs. Softmax and cross-entropy give the class residual, then multiply by transposed pooled features. Backpropagate into H. Split by entity, edge or graph according to deployment and exclude reverse copies of held-out undirected links.
+For training graphs let $F=S_{\mathcal T}H$ and $Z=FW_g$. Each row loss before averaging is $\log\sum_c e^{Z_{ac}}-\sum_cY_{ac}Z_{ac}$. Thus $\nabla_Z L=E=(P_{\mathcal T}-Y_{\mathcal T})/|\mathcal T|$. Since $dZ=S_{\mathcal T}\,dH\,W_g+F\,dW_g$, the classifier receives $F^\top E$ and the encoder receives $S_{\mathcal T}^\top E W_g^\top$. Split by entity, edge or graph according to deployment and exclude reverse copies of held-out undirected links.
 
 #### Worked example
 

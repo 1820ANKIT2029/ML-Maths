@@ -48,7 +48,7 @@ $$
 \nabla_\theta E[L]=E\left[(L-b)\sum_t\nabla_\theta\log p_{\theta,t}(\pi_t)\right]\tag{2}
 $$
 
-Differentiate the route probability and use $\nabla p=p\nabla\log p$. A baseline independent of the sampled actions given the instance has zero expected score contribution. Descending this estimate reinforces below-baseline cost routes. A greedy rollout policy can provide b.
+Fix the instance and assume costs and hard feasibility rules are independent of $\theta$. For a feasible route the chain rule gives $p_\theta(\pi)=\prod_t p_{\theta,t}(\pi_t\mid\pi_{<t})$. Differentiate $\sum_\pi L(\pi)p_\theta(\pi)$ over the fixed finite support. Each term becomes $L(\pi)p_\theta(\pi)\sum_t\nabla_\theta\log p_{\theta,t}(\pi_t\mid\pi_{<t})$. A baseline independent of the sampled actions given the instance has zero expected score contribution. Descending this estimate reinforces below-baseline cost routes. A greedy rollout policy can provide b.
 
 #### Worked example
 

@@ -43,7 +43,7 @@ $$
 \begin{bmatrix}1&2\\2&1\\0&3\end{bmatrix}\quad\times\quad\begin{bmatrix}2\\-1\end{bmatrix}=\begin{bmatrix}0\\3\\-3\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(1)(2) + (2)(-1)=0$. For head (1,1) and relation (2,-1), the scores are zero, three and minus three. Positive first-coordinate agreement helps while the second coordinate is penalized.
+The first entry is $(1)(2) + (2)(-1)=0$. For a separate query head (1,1) and relation (2,-1), the scores are zero, three and minus three. Positive first-coordinate agreement helps while the second coordinate is penalized.
 
 ### What happens when opposite labels share the same score?
 
@@ -53,7 +53,7 @@ $$
 L(s)=2\log(1+e^s)-s,\qquad L'(s)=2\sigma(s)-1\tag{4}
 $$
 
-The optimum is zero score, giving probability one half to both. Increasing dimension alone cannot remove this conflict.
+Because $L''(s)=2\sigma(s)(1-\sigma(s))>0$ for finite $s$, the stationary point $\sigma(s)=1/2$ is the unique minimizing score $s=0$. Both directions receive probability one half. Increasing dimension alone cannot remove this conflict.
 
 ## 4. Can a second inverse relation fix the symmetry of the first?
 

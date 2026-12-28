@@ -76,7 +76,7 @@ The first entry is $(1)(0) + (0)(1) + (1)(1) + (0)(0)=1$. Literal order is x, it
 
 **Experiment.** Inspect all four assignments of the two-variable example. Compare the true counts with a round of simple incidence aggregation and complement exchange.
 
-**Sanity check.** Exactly one assignment satisfies both original clauses and none satisfies the extra contradictory unit clause.
+**Sanity check.** Exactly one assignment satisfies both original clauses. Adding the unit clause x leaves no assignment that satisfies all three.
 
 [Open the problem set](../notebooks/28_gnn_sat.ipynb)
 

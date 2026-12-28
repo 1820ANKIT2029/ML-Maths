@@ -32,7 +32,7 @@ $$
 r_q=1+\sum_{i\notin F\cup\{g\}}\left(\mathbf1[s_i>s_g]+\tfrac12\mathbf1[s_i=s_g]\right),\qquad \mathrm{MRR}=\frac1N\sum_{q=1}^N\frac1{r_q}\tag{2}
 $$
 
-Midrank assigns half credit to each tied competitor. Hits at K averages the indicator that rank is at most K. Filter other known facts only in evaluation with the appropriate split-specific fact set. Use validation for model selection. Record head and tail results, random seeds and negative sampler settings.
+With $a$ higher-scoring competitors and $b$ tied competitors, the gold candidate occupies a position from $a+1$ through $a+b+1$. Their arithmetic mean is $a+1+b/2$. Use that midrank before taking the reciprocal. Averaging the reciprocals of the possible positions would give a different metric. Hits at K averages the indicator that rank is at most K. Filter other known facts only in evaluation with the appropriate split-specific fact set. Use validation for model selection. Record head and tail results, random seeds and negative sampler settings.
 
 ## 3. A worked example
 
@@ -46,7 +46,7 @@ $$
 
 The first entry is $(2)(1) + (0)(0) + (4)(0)=2$. The first row becomes (2,4,0). Applying the same permutation twice restores the input. An ID that is in range as both an entity and a relation can hide a column-order bug.
 
-### How much can one filtered tie change MRR?
+### How does filtering a higher-scoring fact affect a tied rank?
 
 The gold score is 0.8. One other true fact scores 0.9, an unknown competitor scores 0.8 and another scores 0.7. Use average tie ranks.
 

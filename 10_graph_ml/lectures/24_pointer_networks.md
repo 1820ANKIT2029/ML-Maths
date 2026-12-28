@@ -31,7 +31,7 @@ $$
 p(\pi\mid H)=\prod_t p_t[\pi_t],\quad L=-\sum_t\log p_t[\pi_t^*],\qquad \nabla_{u_t}L_t=p_t-e_{\pi_t^*}\tag{2}
 $$
 
-Here $\pi^*$ is a demonstrated sequence and e a one-hot column. Teacher forcing uses correct earlier choices during training. Backpropagate the token losses through the decoder. At inference update masks using actual selections. One ordering can be only one of several equivalent solutions.
+Each factor conditions on the previous selections. Use a fixed length, a deterministic stopping rule or include the probability of an explicit stop action. For a demonstration $\pi^*$, teacher forcing supplies the true prefix. Given its feasible set $F_t$ and target $c=\pi_t^*\in F_t$, the loss is $-u_{tc}+\log\sum_{i\in F_t}\exp(u_{ti})$. Differentiating gives the displayed probability minus the one-hot column $e_c$, with zero derivative outside $F_t$. A masked target has infinite loss. Backpropagate the token losses through the decoder. At inference update masks using actual selections. One ordering can be only one of several equivalent solutions.
 
 ## 3. A worked example
 
@@ -43,7 +43,7 @@ $$
 \begin{bmatrix}1&0\\0&1\\0&0\end{bmatrix}\quad\times\quad\begin{bmatrix}2\\1\end{bmatrix}=\begin{bmatrix}2\\1\\0\end{bmatrix}\tag{3}
 $$
 
-The first entry is $(1)(2) + (0)(1)=2$. The three scores are two, one and zero. After excluding the first position, the remaining probabilities are $e/(e+1)$ and $1/(e+1)$, approximately 0.731 and 0.269.
+The first entry is $(1)(2) + (0)(1)=2$. The three scores are two, one and zero. The factors illustrate linear scoring. For an exact finite $\tanh$ realization, halve the first matrix and double the score weights. Entries zero and one half are attained at preactivations zero and $\tfrac12\log 3$. After excluding the first position, the remaining probabilities are $e/(e+1)$ and $1/(e+1)$, approximately 0.731 and 0.269.
 
 ### How much loss does a masked pointer incur?
 
@@ -73,7 +73,7 @@ It enforces distinct visits. The final route still needs a closing edge, and fea
 
 **Assumptions and limitations.** Greedy choices can be suboptimal. Standard sequence encoders can depend on the input ordering.
 
-**Time and space.** With cached projections and width d, attention for n selections costs $O(n^2d)$ and one step stores $O(nd)$ encoder states plus logits.
+**Time and space.** With cached input projections and width d, scoring n positions at n steps costs $O(n^2d)$ plus $O(nd^2)$ for dense query projections and one step stores $O(nd)$ encoder states plus logits.
 
 ## 6. Experiment
 

@@ -31,7 +31,9 @@ $$
 s=\gamma-D,\quad p_j=\frac{\exp(\alpha s_j^-)}{\sum_k\exp(\alpha s_k^-)},\quad L=-\log\sigma(s^+)-\sum_jp_j\log\sigma(-s_j^-)\tag{2}
 $$
 
-Positive score $s^+$ should be large. Hard negative scores $s_j^-$ receive larger weights as temperature parameter $\alpha$ increases. Hold these sampling weights fixed for the gradient step and update entity coordinates and phases. Parameterizing by phase enforces unit modulus.
+Positive score $s^+$ should be large. For two negatives, $p_j/p_k=\exp(\alpha(s_j^- - s_k^-))$. Increasing the inverse temperature $\alpha\ge0$ increases the relative weight of the higher score. Hold the sampling weights fixed during differentiation. The positive score derivative is $\sigma(s^+)-1$ and the negative derivatives are $p_j\sigma(s_j^-)$.
+
+For a single triple write $z_j=h_jr_j$ and $e_j=z_j-t_j$. Since $\partial z_j/\partial\theta_j=\mathrm i z_j$, differentiating $D^2=\sum_j\overline e_je_j$ gives $\partial s/\partial\theta_j=-\operatorname{Re}(\overline e_j\,\mathrm i z_j)/D$ for $D>0$. At an exact match one may use the zero subgradient of the norm. Parameterizing by phase enforces unit modulus.
 
 ## 3. A worked example
 

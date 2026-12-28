@@ -25,13 +25,15 @@ $$
 D'=D+\pi\mathbf1^\top+\mathbf1\pi^\top,\qquad C'(T)=\sum_{(i,j)\in T}D'_{ij}=C(T)+\sum_i d_i(T)\pi_i\tag{1}
 $$
 
-Here C sums original edge costs. Every tour has degree two at each city, so every complete tour gets the same offset. Partial exchanges and relaxed structures can have other degrees. A minimum one-tree consists of a minimum spanning tree excluding one root, plus two distinct edges touching the root.
+Here C sums original edge costs. Every tour has degree two at each city, so every complete tour gets the same offset. Partial exchanges and relaxed structures can have other degrees. For a fixed root, a minimum one-tree uses a minimum spanning tree on the other vertices plus the two cheapest distinct incident root edges, all under adjusted costs. These choices minimize separate additive terms.
 
 $$
 B(\pi)=\min_{T\in\mathcal T_1}C'(T)-2\mathbf1^\top\pi,\qquad g_i=d_i(T_{\min})-2\tag{2}
 $$
 
-The one-tree family $\mathcal T_1$ contains all tours, so B is a lower bound. The minimizing tree supplies a supergradient g for ascent on this concave bound. NeuroLKH learns penalties with a degree-based training signal and learns edge scores from reference tours. Candidate lists prioritize high scores during search. Always check connectivity as well as degrees.
+Deleting the root of a tour leaves a spanning path, so the full one-tree family $\mathcal T_1$ contains every tour. The correction exactly cancels the penalty on tours. Thus $B(\pi)$ is at most the optimal tour cost. Minimizing over a restricted candidate list may lose this guarantee.
+
+Each corrected one-tree cost $C(T)+(d(T)-2\mathbf1)^\top\pi$ is affine in $\pi$. Their pointwise minimum is concave. For any minimizing tree at $\pi$, evaluating that same tree at $\pi+\delta$ bounds the new minimum above by $B(\pi)+g^\top\delta$. This is the supergradient inequality, including at ties. NeuroLKH learns penalties with a degree-based training signal and learns edge scores from reference tours. Candidate lists prioritize high scores during search. Always check connectivity as well as degrees.
 
 ## 3. A worked example
 
@@ -47,7 +49,7 @@ The first entry is $(1)(1) + (1)(-2) + (0)(0) + (0)(3)=-1$. The four edge adjust
 
 ### Why increase a penalty at a high-degree city?
 
-Fix a minimizing one-tree and perturb the penalty of a city of degree four by a small positive amount x. Its adjusted cost increases by four x and the correction subtracts two x.
+In a separate instance with at least five cities, fix a minimizing one-tree and perturb the penalty of a city of degree four by a small positive amount x. Its adjusted cost increases by four x and the correction subtracts two x.
 
 $$
 \Delta[C'(T)-2\mathbf1^\top\pi]=4x-2x=2x\tag{4}

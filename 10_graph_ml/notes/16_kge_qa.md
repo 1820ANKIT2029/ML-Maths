@@ -47,7 +47,7 @@ $$
 L=\sum_i[\log(1+e^{s_i})-y_i s_i],\qquad \nabla_q L=\operatorname{diag}(h)E^\top(\sigma(s)-y)\quad\text{for real vectors}\tag{2}
 $$
 
-Independent binary targets permit multiple true answers. In the real case the chain rule sends residuals through E and then scales each coordinate by h. Update the question encoder using these gradients. Decide whether to freeze graph embeddings. Evaluate entity linking separately from answer ranking.
+Independent binary targets permit multiple true answers. In the real case $s=E\operatorname{diag}(h)q$. The logit derivative is $\sigma(s)-y$, so multiplying by the transposed linear map gives the stated gradient. For complex vectors let $M=\overline E\operatorname{diag}(h)$. Expanding $\operatorname{Re}(Mq)$ gives $(\operatorname{Re} M)\operatorname{Re} q-(\operatorname{Im} M)\operatorname{Im} q$. Apply the transposes of those two signed matrices to the same residual to learn both parts of the question. Update the question encoder using these gradients. Decide whether to freeze graph embeddings. Evaluate entity linking separately from answer ranking.
 
 #### Worked example
 

@@ -47,7 +47,9 @@ $$
 \tfrac12\sum_{ij}A_{ij}\|z_i-z_j\|^2=\operatorname{tr}(Z^\top LZ),\qquad \nabla_Z\operatorname{tr}(Z^\top LZ)=2LZ\tag{2}
 $$
 
-Each row of LZ sums differences from neighbors. A gradient step subtracts a multiple of these differences. Combine that gradient with the decoder gradient and propagate through f. A constant embedding has zero smoothness cost but generally cannot reconstruct distinct rows.
+The self-norm terms give $\sum_i D_{ii}\|z_i\|^2$ and the cross term is $-\sum_{ij}A_{ij}z_i^\top z_j$. These are the two traces for $D$ and $-A$. Differentiating the two occurrences of $Z$ gives $(L+L^\top)Z=2LZ$. Each row of $LZ$ sums weighted differences from neighbors.
+
+For the notebook decoder $\hat A=ZV$ and $\lambda=0$, let $R=2B\odot B\odot(\hat A-A)$. Since $d\hat A=dZ\,V+Z\,dV$, the gradients are $RV^\top+2\alpha LZ$ for the codes and $Z^\top R$ for the decoder weights. Backpropagate the code gradient through the encoder. A constant embedding has zero smoothness cost but generally cannot reconstruct distinct rows.
 
 #### Worked example
 

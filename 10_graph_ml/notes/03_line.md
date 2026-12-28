@@ -47,7 +47,9 @@ $$
 \sum_i d_i\,\mathrm{KL}(P_i\|Q_i)=L_2+\sum_{ij}W_{ij}\log P_{ij},\qquad \nabla_U L_2=(\operatorname{diag}(d)Q-W)V\tag{2}
 $$
 
-The extra term is independent of the parameters, with zero-count terms omitted. The gradient compares predicted and actual counts. Sampling edges proportional to weight and taking equal-sized updates avoids a single heavy edge causing a huge step. Directed contexts use distinct tables.
+For $d_i>0$, expand $d_iP_{ij}\log(P_{ij}/Q_{ij})$ using $d_iP_{ij}=W_{ij}$. The first log term is constant and zero counts contribute zero. With $s_{ij}=u_i^\top v_j$, the row loss is $-\sum_jW_{ij}s_{ij}+d_i\log\sum_k e^{s_{ik}}$. Its logit derivative is $d_iQ_{ij}-W_{ij}$, also zero for empty rows. Multiplying by the context table gives the source gradient.
+
+Sample $(i,j)$ with probability $W_{ij}/T$ where $T=\sum_{ij} W_{ij}>0$. The expected gradient of $-\log Q_{ij}$ is $\nabla L_2/T$. Weighting that step by $W_{ij}$ again would count the weight twice.
 
 #### Worked example
 

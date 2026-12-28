@@ -41,7 +41,7 @@ $$
 P=D^{-1}A,\qquad (P^r)_{ij}=\Pr(X_r=j\mid X_0=i),\qquad S=\frac1w\sum_{r=1}^w P^r\tag{1}
 $$
 
-Normalize each nonempty adjacency row. Summing over intermediate vertices gives the matrix product for two steps. The matrix S describes a uniformly chosen forward offset in a full window. Finite walks, random windows and using both directions can change the empirical counts C. Restart or skip walks at isolated vertices.
+Normalize each nonempty adjacency row. Summing over intermediate vertices gives the matrix product for two steps. The matrix S describes a uniformly chosen forward offset in a full window. Finite walks, random windows and using both directions can change the empirical counts C. Use nonnegative weights and positive row sums for $D^{-1}A$. Add self-loops at sinks before forming $D$ if the walk should stay there.
 
 $$
 Q=\operatorname{softmax}_{\rm row}(UV^\top),\quad L=-\sum_{ij}C_{ij}\log Q_{ij},\qquad \nabla_U L=[\operatorname{diag}(C\mathbf1)Q-C]V\tag{2}

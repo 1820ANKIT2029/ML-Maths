@@ -53,7 +53,7 @@ $$
 r_k=\frac{\pi_kp_k(b)}{\sum_j\pi_jp_j(b)},\qquad \frac{\partial(-\log p(b))}{\partial a_k}=\pi_k-r_k\tag{4}
 $$
 
-Here a denotes softmax mixture logits. For two present edges in the example the first responsibility is $0.36/0.37$. A minimizing step increases its logit.
+Here $a$ denotes softmax mixture logits. Holding the component likelihoods fixed, write $-\log p(b)=\log\sum_j e^{a_j}-\log\sum_j e^{a_j}p_j(b)$. The two log-sum derivatives give $\pi_k$ and $r_k$ respectively. For a component edge logit $u_{ke}$ with $P_{ke}=\sigma(u_{ke})$, the same derivative gives $-r_k\,\partial\log p_k(b)/\partial u_{ke}=r_k(P_{ke}-x_e)$. For two present edges in the example the first responsibility is $0.36/0.37$. A minimizing step increases its logit.
 
 ## 4. Why not draw a new component for every edge?
 
