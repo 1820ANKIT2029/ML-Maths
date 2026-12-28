@@ -2,7 +2,7 @@
 
 **PDF reference** pp. 27–29 · **8 topics** · **111 concept entries** · [Revision guide and notation](REVISION.md)
 
-[Independent problem · The price of a rank constraint](../exercises/README.md#15-the-price-of-a-rank-constraint) · [Create a blank notebook](../tools/PRACTICE.md)
+[Independent problem · The price of a rank constraint](../exercises/README.md#15-the-price-of-a-rank-constraint) · [Create a blank notebook](../tools/PRACTICE.md) · [Proof audit](../audit/15.md)
 
 How does a sequence of tokens become a prediction, a training signal and eventually a response delivered under a deadline? This module follows that path from a single attention head to an operating service. The original lessons and exercises follow the derivation-first approach of [Stanford CS229](https://github.com/maxim5/cs229-2018-autumn).
 
