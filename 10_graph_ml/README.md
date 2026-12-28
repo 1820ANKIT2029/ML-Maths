@@ -2,6 +2,8 @@
 
 **PDF pp. 11–12** · 28 topics · 5 units · [Revision guide and notation](REVISION.md)
 
+[Independent problem · Hidden edges in a walk](../exercises/README.md#10-hidden-edges-in-a-walk) · [Create a blank notebook](../tools/PRACTICE.md)
+
 Start with a question about a graph. Are you predicting something about a vertex, a pair of vertices or the whole network? Which edges are you allowed to see? The answers determine the matrix you build, the loss you minimize and the way you test the result.
 
 ## How to study
@@ -20,7 +22,7 @@ The lessons are original, inspired by the [CS229 lecture and problem-set format]
 - **Generation** · [GraphRNN](notes/18_graphrnn.md) → [GRAN](notes/19_gran.md) → [Continuous diffusion](notes/22_gdss.md) → [Discrete diffusion](notes/23_digress.md)
 - **Optimization** · [Pointers](notes/24_pointer_networks.md) → [Routing constraints](notes/25_attention_vrp.md) → [POMO](notes/26_pomo.md) → [NeuroLKH](notes/27_neurolkh.md)
 
-**Syllabus wording.** Entry 1f lists “OPE” without an expansion. The lesson retains this label and treats [HOPE](https://www.kdd.org/kdd2016/papers/files/rfp0184-ouA.pdf) and [AROPE](https://www.kdd.org/kdd2018/accepted-papers/view/arbitrary-order-proximity-preserved-network-embedding) as possible higher-order proximity topics alongside [VERSE](https://arxiv.org/abs/1803.04742).
+**Syllabus wording.** Entry 1f lists “OPE” without an expansion. The [proximity lecture](lectures/06_proximity_verse.md) retains this label and treats HOPE and AROPE as possible higher-order proximity topics alongside VERSE. Its reading list links to all three papers.
 
 ## Further study
 
