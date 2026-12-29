@@ -1,0 +1,81 @@
+---
+id: unsupervised-learning-algorithms.clustering.partition-based-clustering.clarans
+title: CLARANS
+description: Objective function · Graph formulation · Algorithm
+status: draft
+comparison:
+  Needs K: Yes
+  Noise handling: Robust representatives
+  Scalability: Moderate
+collections:
+  - algorithms
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Clustering Large Applications based upon RANdomized Search**
+
+A randomized local-search algorithm for the K-Medoids objective.
+
+## Objective function
+
+$$
+J(M)=\sum_{i=1}^{n}\min_{m\in M}d(x_i,m)
+$$
+
+subject to
+
+$$
+M\subseteq X,\quad |M|=K
+$$
+
+## Graph formulation
+
+Define a search graph $G=(V,E)$.
+
+Each vertex represents a possible set of medoids:
+
+$$
+V=\{M\subseteq X:|M|=K\}
+$$
+
+Total number of vertices:
+
+$$
+|V|=\binom{n}{K}
+$$
+
+Two vertices are adjacent if they differ by exactly one medoid:
+
+$$
+|M_1\cap M_2|=K-1
+$$
+
+Number of neighbors of each vertex:
+
+$$
+\deg(M)=K(n-K)
+$$
+
+Illustrative randomized search through medoid configurations. Green edges indicate accepted cost-reducing swaps.
+
+<Diagram file="unsupervised-clarans-search" label="CLARANS search" />
+
+## Algorithm
+
+1. Select a random initial medoid configuration.
+2. Sample a random neighboring configuration $M'$.
+3. If $J(M')<J(M)$, move to $M'$ and reset the failed-neighbor counter.
+4. Stop the local search after `maxneighbor` unsuccessful trials.
+5. Repeat for `numlocal` random starts.
+6. Return the best configuration discovered.
+
+## Comparison with PAM
+
+PAM systematically examines candidate swaps. CLARANS samples candidate swaps randomly.
+
+If $S$ swaps are evaluated, the cost can be approximately $O(Sn)$ with suitable cached nearest and second-nearest medoid distances and constant-time distance lookup.
+
+**Trade-off:** Better scalability through randomized exploration, at the cost of weaker local-optimality guarantees.

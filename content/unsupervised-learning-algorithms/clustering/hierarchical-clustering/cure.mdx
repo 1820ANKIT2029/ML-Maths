@@ -1,0 +1,97 @@
+---
+id: unsupervised-learning-algorithms.clustering.hierarchical-clustering.cure
+title: CURE
+description: Representative selection · Representative shrinkage · Inter-cluster distance
+status: draft
+comparison:
+  Needs K: Usually
+  Noise handling: Outlier handling
+  Scalability: Moderate
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Clustering Using REpresentatives**
+
+Uses multiple representative observations per cluster instead of a single centroid.
+
+This allows better representation of non-spherical clusters.
+
+## Representative selection
+
+For cluster $C$:
+
+$$
+\mu_C=\frac1{|C|}\sum_{x\in C}x
+$$
+
+Select $c$ well-scattered representative observations.
+
+The first representative can be selected as
+
+$$
+r_1=\arg\max_{x\in C}\|x-\mu_C\|
+$$
+
+Subsequent representatives:
+
+$$
+r_j=\arg\max_{x\in C}
+\min_{1\leq l<j}\|x-r_l\|
+$$
+
+## Representative shrinkage
+
+Shrink every representative toward the centroid:
+
+<Equation id="result-1" name="Representative shrinkage" model="CURE" tex={String.raw`
+\boxed{
+r_j'=(1-\alpha)r_j+\alpha\mu_C
+}
+`.trim()} />
+
+where
+
+$$
+\alpha\in[0,1]
+$$
+
+**CURE representative shrinkage**
+
+Circles show observations. Crosses mark the five representatives after shrinkage.
+
+<Lab kind="shrink" />
+
+At α = 0, representatives remain unchanged. At α = 1, every representative collapses to the centroid.
+
+## Inter-cluster distance
+
+For representative sets $R_A'$ and $R_B'$:
+
+<Equation id="result-2" name="Inter-cluster distance" model="CURE" tex={String.raw`
+\boxed{
+D(A,B)=
+\min_{\substack{r_i\in R_A'\\r_j\in R_B'}}
+\|r_i-r_j\|_2
+}
+`.trim()} />
+
+At each iteration, merge the closest pair of clusters and recompute their representatives.
+
+## Scalability
+
+CURE uses random sampling and partitioning to reduce the number of observations processed during hierarchical merging.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Representatives | Multiple shrunk points |
+| Cluster shapes | Irregular and non-spherical |
+| Outlier resistance | Improved through shrinkage and outlier handling |
+| Parameters | $K,c,\alpha$ |
+| Limitation | More complex and expensive than centroid-based methods |

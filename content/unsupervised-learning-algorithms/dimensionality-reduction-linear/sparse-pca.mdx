@@ -1,0 +1,140 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.sparse-pca
+title: Sparse PCA
+description: Motivation · Cardinality-constrained formulation · L1-regularized formulation
+status: draft
+comparison:
+  Information preserved or extracted: Variance with sparse loadings
+  Main assumption or constraint: Important components involve relatively few features
+collections: []
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 4.1 Motivation
+
+Standard PCA components are often dense:
+
+$$
+w_j=
+\begin{bmatrix}
+w_{1j}&w_{2j}&\cdots&w_{dj}
+\end{bmatrix}^{\top}
+$$
+
+Every original feature may contribute to every principal component, reducing interpretability.
+
+Sparse PCA encourages many loadings to become zero.
+
+<Diagram file="unsupervised-sparse-loadings" label="Sparse loadings" />
+
+Illustrative loading matrices. Sparse PCA uses fewer original features per component, improving interpretability.
+
+## 4.2 Cardinality-constrained formulation
+
+<Equation id="result-1" name="Cardinality-constrained formulation" model="Sparse PCA" tex={String.raw`
+\boxed{
+\max_w w^\top Sw
+}
+`.trim()} />
+
+subject to
+
+$$
+\|w\|_2=1,\qquad \|w\|_0\leq s
+$$
+
+where
+
+$$
+\|w\|_0=\sum_{j=1}^{d}\mathbb1(w_j\neq0)
+$$
+
+counts nonzero entries.
+
+This is a combinatorial, generally NP-hard optimization problem.
+
+## 4.3 L1-regularized formulation
+
+A continuous relaxation uses an $L_1$ penalty:
+
+<Equation id="result-2" name="L1-regularized formulation" model="Sparse PCA" tex={String.raw`
+\boxed{
+\max_{\|w\|_2=1}
+w^\top Sw-\lambda\|w\|_1
+}
+`.trim()} />
+
+where
+
+$$
+\|w\|_1=\sum_{j=1}^{d}|w_j|
+$$
+
+Increasing $\lambda$ generally encourages greater sparsity.
+
+## 4.4 Matrix factorization formulation
+
+A common sparse coding formulation is
+
+<Equation id="result-3" name="Matrix factorization formulation" model="Sparse PCA" tex={String.raw`
+\boxed{
+\min_{U,V}
+\frac12\|X_c-UV^\top\|_F^2
++\lambda\|V\|_1
+}
+`.trim()} />
+
+subject to
+
+$$
+\|U_{:j}\|_2\leq1
+$$
+
+where
+
+$$
+U\in\mathbb R^{n\times k},
+\qquad V\in\mathbb R^{d\times k}
+$$
+
+The norm constraint prevents arbitrary rescaling between the two factors.
+
+## 4.5 Soft-thresholding operator
+
+Sparse optimization frequently uses the proximal operator of the $L_1$ norm:
+
+$$
+\operatorname{prox}_{\lambda|\cdot|}(z)
+=\arg\min_w
+\left[\frac12(w-z)^2+\lambda|w|\right]
+$$
+
+Its solution is
+
+<Equation id="result-4" name="Soft-thresholding operator" model="Sparse PCA" tex={String.raw`
+\boxed{
+S_\lambda(z)=
+\operatorname{sgn}(z)\max(|z|-\lambda,0)
+}
+`.trim()} />
+
+$y=\operatorname{sign}(x)\max(|x|-a,0)$
+
+$y=x$
+
+$a=1$
+
+Values with magnitude below the threshold become exactly zero.
+
+## 4.6 Sparse PCA vs PCA
+
+| Property | PCA | Sparse PCA |
+|--------|--------|--------|
+| Loadings | Usually dense | Sparse |
+| Interpretability | Lower | Higher |
+| Optimization | Eigenvalue problem | Regularized optimization |
+| Orthogonality | Guaranteed | Not generally guaranteed |
+| Explained variance | Optimal for orthogonal rank-$k$ projection | Trades variance for sparsity |

@@ -1,0 +1,99 @@
+---
+id: unsupervised-learning-algorithms.clustering.partition-based-clustering.mini-batch-k-means
+title: Mini-batch K-Means
+description: Full objective · Mini-batch objective · Incremental centroid update
+status: draft
+comparison:
+  Needs K: Yes
+  Noise handling: No
+  Scalability: Very high
+collections: []
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+A stochastic approximation of K-Means designed for large datasets.
+
+## Full objective
+
+$$
+J(\mu)=\frac1n\sum_{i=1}^{n}
+\min_k\|x_i-\mu_k\|_2^2
+$$
+
+Instead of processing all $n$ observations, sample a mini-batch
+
+$$
+B_t\subseteq X,\qquad |B_t|=b\ll n
+$$
+
+## Mini-batch objective
+
+$$
+\hat J_t(\mu)=\frac1b
+\sum_{x_i\in B_t}\min_k\|x_i-\mu_k\|^2
+$$
+
+For uniform random sampling:
+
+$$
+\mathbb E[\hat J_t(\mu)]=J(\mu)
+$$
+
+## Incremental centroid update
+
+For a sampled observation assigned to cluster $k$:
+
+$$
+v_k\leftarrow v_k+1
+$$
+
+$$
+\eta_k=\frac1{v_k}
+$$
+
+<Equation id="result-1" name="Incremental centroid update" model="Mini-batch K-Means" tex={String.raw`
+\boxed{
+\mu_k\leftarrow
+(1-\eta_k)\mu_k+\eta_kx_i
+}
+`.trim()} />
+
+Equivalently:
+
+$$
+\mu_k\leftarrow\mu_k+\eta_k(x_i-\mu_k)
+$$
+
+This is a running mean of observations assigned to that centroid during the updates.
+
+## Connection to stochastic gradient descent
+
+For a fixed assignment:
+
+$$
+\ell(\mu_k;x_i)=\frac12\|x_i-\mu_k\|^2
+$$
+
+$$
+\nabla_{\mu_k}\ell=\mu_k-x_i
+$$
+
+SGD update:
+
+$$
+\mu_k\leftarrow\mu_k-\eta_k\nabla\ell
+$$
+
+which gives the same incremental update.
+
+| Property | K-Means | Mini-batch K-Means |
+|--------|--------|--------|
+| Observations per iteration | $n$ | $b$ |
+| Time per iteration | $O(nKd)$ | $O(bKd)$ |
+| Update | Deterministic given data and centroids | Stochastic |
+| Objective decrease | Monotonic | Not necessarily monotonic |
+| Large-scale data | Expensive | Suitable |
+| Solution | Local optimum/stable partition | Approximate solution |

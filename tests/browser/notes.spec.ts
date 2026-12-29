@@ -48,7 +48,7 @@ test.describe("supplied revision notes", () => {
         count++;
       }
     }
-    expect(count).toBeGreaterThanOrEqual(13);
+    expect(count).toBeGreaterThanOrEqual(35);
     expect(errors).toEqual([]);
   });
   test("topic figures, section links and revision tasks", async ({ page }) => {

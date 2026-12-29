@@ -1,0 +1,143 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining.apriori-algorithm
+title: Apriori Algorithm
+description: Definition · Mathematical formulation · Candidate generation
+status: draft
+comparison:
+  Fundamental mathematical idea: Downward closure property, combinatorial search
+  Data: Transactions
+  Representation: Horizontal
+  Search: BFS
+  Main operation: Candidate counting
+  Candidate generation: Explicit
+  Database scans: Multiple
+  Order-aware: No
+collections: []
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 1.1 Definition
+
+Apriori discovers frequent itemsets through level-wise, breadth-first traversal of the itemset lattice using the anti-monotonicity of support.
+
+## 1.2 Mathematical formulation
+
+Define
+
+$$
+L_k=
+\{X\subseteq\mathcal I:|X|=k,\ s(X)\geq\theta\}.
+$$
+
+The objective is to construct
+
+$$
+\mathcal F_\theta=\bigcup_{k=1}^{m}L_k.
+$$
+
+Instead of enumerating all subsets, Apriori generates candidate itemsets from previously discovered frequent itemsets.
+
+## 1.3 Candidate generation
+
+### Join step
+
+$$
+C_k^{\text{join}}=
+\{X\cup Y:X,Y\in L_{k-1},\
+|X\cup Y|=k\}.
+$$
+
+### Prune step
+
+Remove any candidate containing an infrequent subset:
+
+$$
+C_k=
+\left\{
+Z\in C_k^{\text{join}}:
+\forall X\subset Z,\ |X|=k-1,\ X\in L_{k-1}
+\right\}.
+$$
+
+### Support filtering
+
+$$
+L_k=\{X\in C_k:s(X)\geq\theta\}.
+$$
+
+## 1.4 Algorithm
+
+```text
+L1 = frequent individual items
+k = 2
+
+while L(k-1) is not empty:
+    Ck = join L(k-1) with itself
+    Remove candidates having infrequent subsets
+
+    Scan database and calculate support of Ck
+
+    Lk = candidates satisfying minimum support
+    k = k + 1
+
+return union of all Lk
+```
+
+## 1.5 Worked example
+
+Let
+
+$$
+\theta=0.6,\qquad \sigma_{\min}=3.
+$$
+
+**Level 1 — Frequent singletons**
+
+Join and prune
+
+**Level 2 — Frequent pairs**
+
+Join and prune
+
+**Level 3 — Candidate triple**
+
+ABC: 2 — rejected
+
+Support = 40%, below 60%
+
+The final frequent itemsets are
+
+$$
+\mathcal F_{0.6}=\{A,B,C,AB,AC,BC\}.
+$$
+
+## 1.6 Complexity
+
+Let $C_k$ denote the candidate set at level $k$.
+
+A straightforward implementation requires approximately
+
+$$
+O\left(n\sum_k k|C_k|\right)
+$$
+
+time for support counting.
+
+Worst-case candidate space:
+
+$$
+O(2^m).
+$$
+
+The algorithm may require one database scan per explored itemset size.
+
+## 1.7 Properties
+
+**Advantages:** simple, interpretable, complete frequent itemset discovery and mathematically justified pruning.
+
+**Limitations:** candidate explosion, repeated database scans and poor performance on dense datasets with low support thresholds.
+
+**Core mathematical concepts:** power sets, subset lattices, anti-monotonic functions, combinatorial optimization and breadth-first search.

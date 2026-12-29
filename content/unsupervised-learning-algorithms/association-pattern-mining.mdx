@@ -1,0 +1,710 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining
+title: Association & pattern mining
+description: Association and pattern mining is a branch of unsupervised learning and knowledge discovery concerned with identifying frequently occurring structures, dependencies, co-occurrences and sequential relationships in data.
+status: draft
+collections:
+  - experiments
+  - algorithms
+  - projects
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+Unlike clustering, which discovers groups of observations, association mining discovers relationships among items, attributes or events.
+
+| Algorithm | Fundamental mathematical idea |
+|--------|--------|
+| Apriori | Downward closure property, combinatorial search |
+| FP-Growth | Prefix-tree compression, recursive decomposition |
+| Eclat | Set intersection, depth-first search |
+| Association Rule Learning | Conditional probability, statistical dependence |
+| Sequential Pattern Mining | Ordered subsequences, partial ordering |
+
+---
+
+## 0. Mathematical foundations
+
+### 0.1 Transaction database
+
+Let the universe of items be
+
+$$
+\mathcal I=\{i_1,i_2,\ldots,i_m\}.
+$$
+
+A transaction is a subset of the item universe:
+
+$$
+T_j\subseteq\mathcal I.
+$$
+
+A transaction database consists of $n$ transactions:
+
+$$
+\mathcal D=(T_1,T_2,\ldots,T_n).
+$$
+
+Consider the following running example.
+
+| Transaction | Items |
+|--------|--------|
+| $T_1$ | A, B, C |
+| $T_2$ | A, C |
+| $T_3$ | A, B |
+| $T_4$ | B, C |
+| $T_5$ | A, B, C |
+
+An itemset is any subset $X\subseteq\mathcal I$.
+
+The search space is the power set:
+
+$$
+|\mathcal P(\mathcal I)|=2^m.
+$$
+
+Therefore, exhaustive enumeration becomes exponentially expensive as the number of items increases.
+
+### 0.2 Binary matrix representation
+
+A transaction database can equivalently be represented as
+
+$$
+M\in\{0,1\}^{n\times m},
+$$
+
+where
+
+$$
+M_{ji}=\mathbf 1[i\in T_j].
+$$
+
+For our example,
+
+$$
+M=
+\begin{bmatrix}
+1&1&1\\
+1&0&1\\
+1&1&0\\
+0&1&1\\
+1&1&1
+\end{bmatrix}.
+$$
+
+The pairwise co-occurrence matrix is
+
+$$
+C=M^\top M
+=
+\begin{bmatrix}
+4&3&3\\
+3&4&3\\
+3&3&4
+\end{bmatrix}.
+$$
+
+- Diagonal elements represent individual item frequencies.
+- Off-diagonal elements represent pairwise co-occurrence frequencies.
+
+For higher-order itemsets,
+
+$$
+\sigma(X)=\sum_{j=1}^{n}\prod_{i\in X}M_{ji}.
+$$
+
+This connects pattern mining with binary linear algebra and higher-order interactions.
+
+### 0.3 Support
+
+The support count of an itemset is
+
+<Equation id="result-1" name="Support" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+\sigma(X)=\sum_{j=1}^{n}\mathbf 1[X\subseteq T_j]
+}
+`.trim()} />
+
+Relative support is
+
+<Equation id="result-2" name="Support" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+s(X)=\frac{\sigma(X)}{n}
+}
+`.trim()} />
+
+Support is an empirical probability:
+
+$$
+s(X)=\widehat P(X\subseteq T).
+$$
+
+For example,
+
+$$
+s(\{A,B\})=\frac35=0.6.
+$$
+
+An itemset is frequent if
+
+$$
+s(X)\geq\theta,
+$$
+
+where $\theta$ is the minimum support threshold.
+
+The frequent itemset mining problem is
+
+<Equation id="result-3" name="Support" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+\mathcal F_\theta=
+\{X\subseteq\mathcal I:s(X)\geq\theta\}
+}
+`.trim()} />
+
+### 0.4 Downward closure property
+
+Also called the **Apriori property** or anti-monotonicity of support.
+
+If
+
+$$
+X\subseteq Y,
+$$
+
+then
+
+<Equation id="result-4" name="Downward closure property" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{s(Y)\leq s(X)}
+`.trim()} />
+
+#### Proof
+
+Since every transaction containing $Y$ must contain $X$,
+
+$$
+\{T:Y\subseteq T\}
+\subseteq
+\{T:X\subseteq T\}.
+$$
+
+Taking cardinalities,
+
+$$
+\sigma(Y)\leq\sigma(X).
+$$
+
+Dividing by $n$ completes the proof.
+
+Consequently:
+
+- Every subset of a frequent itemset is frequent.
+- Every superset of an infrequent itemset is infrequent.
+
+### Interactive itemset lattice
+
+Explore how minimum support prunes the exponential search space.
+
+<Lab kind="support" />
+
+This property is the central mathematical foundation of frequent pattern mining.
+
+---
+
+## Mining algorithms
+
+- <Topic id="unsupervised-learning-algorithms.association-pattern-mining.apriori-algorithm">Apriori Algorithm</Topic>
+- <Topic id="unsupervised-learning-algorithms.association-pattern-mining.fp-growth">FP-Growth</Topic>
+- <Topic id="unsupervised-learning-algorithms.association-pattern-mining.eclat">Eclat</Topic>
+- <Topic id="unsupervised-learning-algorithms.association-pattern-mining.association-rule-learning">Association Rule Learning</Topic>
+- <Topic id="unsupervised-learning-algorithms.association-pattern-mining.sequential-pattern-mining">Sequential Pattern Mining</Topic>
+
+## 6. Advanced pattern representations
+
+Frequent pattern mining can produce enormous numbers of redundant patterns.
+
+### 6.1 Closed frequent itemsets
+
+An itemset $X$ is closed if no proper superset has identical support:
+
+<Equation id="result-5" name="Closed frequent itemsets" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+\nexists Y\supsetneq X:\sigma(Y)=\sigma(X)
+}
+`.trim()} />
+
+Define the closure operator for a supported itemset:
+
+$$
+\operatorname{cl}(X)=
+\bigcap_{T:X\subseteq T}T.
+$$
+
+Its fundamental properties are
+
+$$
+X\subseteq\operatorname{cl}(X)
+$$
+
+\(extensivity),
+
+$$
+X\subseteq Y
+\implies
+\operatorname{cl}(X)\subseteq\operatorname{cl}(Y)
+$$
+
+\(monotonicity), and
+
+$$
+\operatorname{cl}(\operatorname{cl}(X))
+=\operatorname{cl}(X)
+$$
+
+\(idempotence).
+
+Furthermore,
+
+$$
+\sigma(X)=\sigma(\operatorname{cl}(X)).
+$$
+
+Closed frequent itemsets provide a condensed representation from which the supports of all frequent itemsets can be recovered.
+
+Algorithms include CHARM and CLOSET.
+
+### 6.2 Maximal frequent itemsets
+
+An itemset $X$ is maximal frequent if
+
+$$
+s(X)\geq\theta
+$$
+
+and
+
+$$
+\nexists Y\supsetneq X:s(Y)\geq\theta.
+$$
+
+The relationship is
+
+<Equation id="result-6" name="Maximal frequent itemsets" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+\mathcal F_{\text{maximal}}
+\subseteq
+\mathcal F_{\text{closed}}
+\subseteq
+\mathcal F_{\text{frequent}}
+}
+`.trim()} />
+
+<Diagram file="unsupervised-closed-and-maximal-frequent-itemsets" label="Closed and maximal frequent itemsets" />
+
+Maximal patterns offer greater compression, but generally do not preserve exact support information for their subsets.
+
+### 6.3 High-utility itemset mining
+
+Frequency does not necessarily correspond to usefulness.
+
+Let $q(i,T)$ denote the quantity of item $i$ in transaction $T$, and $p_i$ its unit utility.
+
+$$
+u(i,T)=q(i,T)p_i.
+$$
+
+Itemset utility is
+
+$$
+u(X,T)=\sum_{i\in X}u(i,T).
+$$
+
+Total utility:
+
+$$
+U(X)=\sum_{T:X\subseteq T}u(X,T).
+$$
+
+The objective becomes
+
+$$
+\mathcal H_\theta=\{X:U(X)\geq\theta\}.
+$$
+
+Unlike support, utility is not generally anti-monotonic.
+
+For nonnegative item utilities, define transaction-weighted utility:
+
+$$
+TWU(X)=
+\sum_{T:X\subseteq T}u(T,T).
+$$
+
+Then
+
+$$
+U(X)\leq TWU(X)
+$$
+
+and
+
+$$
+X\subseteq Y\implies TWU(Y)\leq TWU(X).
+$$
+
+This provides an anti-monotonic upper bound for pruning.
+
+The important general lesson is that **even when an objective is not anti-monotonic, an anti-monotonic upper bound may make efficient search possible.**
+
+---
+
+## 7. Algorithm comparison
+
+| Property | Apriori | FP-Growth | Eclat | PrefixSpan |
+|--------|--------|--------|--------|--------|
+| Data | Transactions | Transactions | Transactions | Sequences |
+| Representation | Horizontal | Prefix tree | Vertical | Projected database |
+| Search | BFS | Recursive DFS | DFS | Recursive DFS |
+| Main operation | Candidate counting | Conditional projection | Intersection | Prefix projection |
+| Candidate generation | Explicit | Avoids level-wise generation | Extension-based | Extension-based |
+| Database scans | Multiple | Usually two for construction | Initial conversion | Recursive projected scans |
+| Order-aware | No | No | No | Yes |
+| Worst-case enumeration | Exponential | Exponential | Exponential | Exponential |
+
+#### Algorithm selection
+
+| Dataset characteristic | Suitable starting point |
+|--------|--------|
+| Small, sparse dataset | Apriori |
+| Large database with shared prefixes | FP-Growth |
+| Efficient bitset representation available | Eclat |
+| Clickstreams or event sequences | PrefixSpan |
+| Vertical temporal event representation | SPADE |
+| Excessive redundant patterns | Closed itemset mining |
+| Profit or importance matters | High-utility mining |
+
+These are practical starting points, not universal performance guarantees.
+
+---
+
+## 8. Evaluation of discovered patterns
+
+Pattern mining generally does not have a single prediction loss like supervised learning.
+
+Evaluation depends on the statistical reliability, usefulness and computational cost of discovered patterns.
+
+### 8.1 Pattern stability
+
+Mine frequent patterns from two bootstrap samples:
+
+$$
+\mathcal F^{(1)},\mathcal F^{(2)}.
+$$
+
+Measure their similarity:
+
+$$
+J=
+\frac{|\mathcal F^{(1)}\cap\mathcal F^{(2)}|}
+{|\mathcal F^{(1)}\cup\mathcal F^{(2)}|}.
+$$
+
+### 8.2 Out-of-sample generalization
+
+For a discovered rule $X\Rightarrow Y$, evaluate
+
+$$
+\Delta_{\text{conf}}=
+|\operatorname{conf}_{train}
+-\operatorname{conf}_{test}|.
+$$
+
+A small difference suggests that the estimated association is more stable across datasets.
+
+### 8.3 Support uncertainty
+
+For independent, identically distributed transactions,
+
+$$
+\widehat s(X)=\frac1n\sum_{j=1}^{n}Z_j,
+$$
+
+where
+
+$$
+Z_j\sim\operatorname{Bernoulli}(p_X).
+$$
+
+Then
+
+$$
+\mathbb E[\widehat s(X)]=p_X,
+$$
+
+$$
+\operatorname{Var}(\widehat s(X))
+=\frac{p_X(1-p_X)}n.
+$$
+
+Hoeffding's inequality gives
+
+$$
+P(|\widehat s(X)-p_X|\geq\epsilon)
+\leq2e^{-2n\epsilon^2}.
+$$
+
+Using a union bound over $M$ candidate patterns,
+
+$$
+P\left(
+\max_X|\widehat s(X)-p_X|\geq\epsilon
+\right)
+\leq2Me^{-2n\epsilon^2}.
+$$
+
+To obtain uniform accuracy with probability at least $1-\delta$, it is sufficient that
+
+<Equation id="result-7" name="Support uncertainty" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+n\geq\frac{\log(2M/\delta)}{2\epsilon^2}
+}
+`.trim()} />
+
+For all nonempty itemsets, $M=2^m-1$.
+
+This connects pattern mining with statistical learning theory and uniform convergence.
+
+### Uniform support estimation — sample complexity
+
+<Lab kind="samples" />
+
+Conservative theoretical bound for simultaneous support estimation over all nonempty itemsets, not a minimum necessary sample size.
+
+---
+
+## 9. Reusable mathematical concepts
+
+These concepts are more fundamental than the individual algorithms. Understanding them allows you to construct new pattern mining methods rather than merely implement existing ones.
+
+| Mathematical concept | Role in pattern mining | Other applications |
+|--------|--------|--------|
+| Power set | Candidate search space | Feature selection, combinatorial optimization |
+| Partial order | Subset and subsequence relationships | Scheduling, order theory |
+| Lattice theory | Itemset organization | Formal concept analysis |
+| Anti-monotonicity | Search-space pruning | Branch and bound |
+| Set intersection | Support computation | Information retrieval, databases |
+| Prefix trees | Structural compression | NLP, autocomplete |
+| Conditional probability | Rule confidence | Bayesian models |
+| Covariance | Association strength | Statistics, PCA |
+| Mutual information | Dependence measurement | Feature selection, representation learning |
+| Closure operators | Redundancy elimination | Abstract algebra, database theory |
+| Upper bounds | Pruning non-monotonic objectives | Optimization, A\* search |
+| Concentration inequalities | Statistical reliability | PAC learning |
+| Temporal joins | Sequential pattern discovery | Event processing, time-series analysis |
+
+---
+
+## 10. Designing your own pattern mining model
+
+### Example: Time-decayed weighted frequent pattern mining
+
+Rather than treating all transactions equally, suppose recent transactions are more relevant than historical transactions.
+
+This is an example of deriving a model by modifying the mathematical assumptions of existing algorithms, not a claim of a novel research contribution.
+
+#### Step 1: Identify the limitation
+
+Ordinary support assumes equal transaction importance:
+
+$$
+s(X)=\frac1n\sum_{j=1}^{n}\mathbf 1[X\subseteq T_j].
+$$
+
+This ignores temporal changes in behaviour.
+
+#### Step 2: Introduce exponential decay
+
+Let $t_j$ be the transaction timestamp and $t_0$ the current reference time.
+
+Define
+
+$$
+w_j=e^{-\lambda(t_0-t_j)},\qquad \lambda\geq0.
+$$
+
+Normalize the weights:
+
+$$
+p_j=\frac{w_j}{\sum_{k=1}^{n}w_k}.
+$$
+
+Then
+
+$$
+\sum_jp_j=1.
+$$
+
+#### Step 3: Define a new support function
+
+<Equation id="result-8" name="Step 3: Define a new support function" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+s_\lambda(X)=
+\frac{
+\sum_{j=1}^{n}w_j\mathbf 1[X\subseteq T_j]
+}{
+\sum_{j=1}^{n}w_j
+}
+}
+`.trim()} />
+
+### Exponential time-decay weighting
+
+<Lab kind="decay" />
+
+#### Step 4: Prove that pruning remains valid
+
+If $X\subseteq Y$, then
+
+$$
+\mathbf 1[Y\subseteq T_j]
+\leq
+\mathbf 1[X\subseteq T_j].
+$$
+
+Since $w_j\geq0$,
+
+$$
+w_j\mathbf 1[Y\subseteq T_j]
+\leq
+w_j\mathbf 1[X\subseteq T_j].
+$$
+
+Summing and normalizing,
+
+<Equation id="result-9" name="Step 4: Prove that pruning remains valid" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{s_\lambda(Y)\leq s_\lambda(X)}
+`.trim()} />
+
+Therefore, weighted support preserves the Apriori property.
+
+#### Step 5: Define weighted association rules
+
+$$
+\operatorname{conf}_\lambda(X\Rightarrow Y)
+=
+\frac{s_\lambda(X\cup Y)}{s_\lambda(X)}.
+$$
+
+$$
+\operatorname{lift}_\lambda(X\Rightarrow Y)
+=
+\frac{s_\lambda(X\cup Y)}
+{s_\lambda(X)s_\lambda(Y)}.
+$$
+
+#### Step 6: Analyze statistical trade-offs
+
+Increasing $\lambda$ makes the model more responsive to recent behaviour, but reduces the effective sample size.
+
+For normalized weights,
+
+<Equation id="result-10" name="Step 6: Analyze statistical trade-offs" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+n_{\text{eff}}=
+\frac1{\sum_jp_j^2}
+=
+\frac{(\sum_jw_j)^2}{\sum_jw_j^2}
+}
+`.trim()} />
+
+Under independent Bernoulli observations with a common probability $p$,
+
+$$
+\operatorname{Var}(\widehat s_\lambda)
+=
+\frac{p(1-p)}{n_{\text{eff}}}.
+$$
+
+Thus the decay parameter introduces an adaptation-versus-variance trade-off.
+
+#### Step 7: Recover the original model
+
+When
+
+$$
+\lambda=0,
+$$
+
+all weights equal one, so
+
+$$
+s_0(X)=s(X).
+$$
+
+Ordinary frequent pattern mining is a special case of the weighted model.
+
+This is a reusable model-development process:
+
+<Equation id="result-11" name="Step 7: Recover the original model" model="Association &amp; pattern mining" tex={String.raw`
+\boxed{
+\begin{gathered}
+\text{Identify limitation}\\
+\downarrow\\
+\text{Modify mathematical assumptions}\\
+\downarrow\\
+\text{Define new objective}\\
+\downarrow\\
+\text{Prove useful properties}\\
+\downarrow\\
+\text{Derive efficient algorithm}\\
+\downarrow\\
+\text{Evaluate statistical trade-offs}
+\end{gathered}
+}
+`.trim()} />
+
+---
+
+## 11. Mathematical implementation projects
+
+For your ML reference library, implement these algorithms from scratch before comparing them with existing libraries.
+
+| Project | Implementation | Mathematical focus |
+|--------|--------|--------|
+| Market basket analysis | Apriori | Subset lattice and anti-monotonicity |
+| Compressed transaction miner | FP-Growth | Prefix-tree compression |
+| High-performance pattern miner | Eclat using bitsets | Boolean algebra and population count |
+| Statistical rule discovery engine | Association rules with significance tests | Probability and hypothesis testing |
+| User clickstream analysis | PrefixSpan | Ordered subsequences |
+| Temporal event correlation | SPADE | Temporal joins |
+| Redundancy-free pattern miner | Closed itemset mining | Closure operators |
+| Adaptive recommendation engine | Time-decayed weighted mining | Weighted probability and effective sample size |
+
+For each implementation, verify correctness against brute-force enumeration on small datasets. Then benchmark execution time, peak memory, number of explored candidates and pattern stability on larger datasets.
+
+---
+
+## 12. Quick mathematical revision sheet
+
+| Concept | Key equation |
+|--------|--------|
+| Support | $s(X)=\sigma(X)/n$ |
+| Downward closure | $X\subseteq Y\Rightarrow s(Y)\leq s(X)$ |
+| Apriori | $L_k=\{X\in C_k:s(X)\geq\theta\}$ |
+| FP-Growth | $\sigma(X\cup a)=\sum_{(P,c)\in\mathcal B_a}c\mathbf1[X\subseteq P]$ |
+| Eclat | $\tau(X\cup Y)=\tau(X)\cap\tau(Y)$ |
+| Confidence | $P(Y\mid X)$ |
+| Lift | $\frac{P(X\cap Y)}{P(X)P(Y)}$ |
+| Leverage | $P(X\cap Y)-P(X)P(Y)$ |
+| Conviction | $\frac{1-P(Y)}{1-P(Y\mid X)}$ |
+| PMI | $\log(\operatorname{lift})$ |
+| Sequential support | $\frac1n\sum_i\mathbf1[P\preceq S_i]$ |
+| Closure | $\operatorname{cl}(X)=\bigcap_{T\supseteq X}T$ |
+| Weighted support | $\frac{\sum_jw_j\mathbf1[X\subseteq T_j]}{\sum_jw_j}$ |
+| Effective sample size | $\frac{(\sum_jw_j)^2}{\sum_jw_j^2}$ |
+
+**Fundamental takeaway:** Association and pattern mining can be understood as constrained combinatorial search over partially ordered structures, guided by empirical probability measures and mathematical properties that permit efficient pruning.
+
+Apriori, FP-Growth and Eclat solve essentially the same frequent itemset discovery problem using different representations and computational strategies. Association rule learning introduces statistical dependence, while sequential pattern mining generalizes unordered subset discovery to ordered subsequence discovery.

@@ -1,0 +1,133 @@
+---
+id: unsupervised-learning-algorithms.clustering.hierarchical-clustering.birch
+title: BIRCH
+description: Clustering Feature (CF) · CF additivity theorem · Centroid
+status: draft
+comparison:
+  Needs K: Optional
+  Noise handling: Limited
+  Scalability: Very high
+collections:
+  - algorithms
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Balanced Iterative Reducing and Clustering using Hierarchies**
+
+Designed for large datasets using compact, incrementally maintained cluster summaries.
+
+## Clustering Feature (CF)
+
+For a cluster $C=\{x_1,\ldots,x_N\}$:
+
+<Equation id="result-1" name="Clustering Feature (CF)" model="BIRCH" tex={String.raw`
+\boxed{CF=(N,LS,SS)}
+`.trim()} />
+
+where
+
+$$
+N=|C|
+$$
+
+$$
+LS=\sum_{i=1}^{N}x_i
+$$
+
+$$
+SS=\sum_{i=1}^{N}\|x_i\|_2^2
+$$
+
+The entire cluster is summarized using $d+2$ scalar values.
+
+## CF additivity theorem
+
+For two disjoint clusters:
+
+$$
+CF_1+CF_2=
+(N_1+N_2,LS_1+LS_2,SS_1+SS_2)
+$$
+
+This property allows efficient incremental aggregation without retaining all original observations.
+
+## Centroid
+
+<Equation id="result-2" name="Centroid" model="BIRCH" tex={String.raw`
+\boxed{\mu=\frac{LS}{N}}
+`.trim()} />
+
+## Radius
+
+Root mean squared distance from the centroid:
+
+$$
+R=\sqrt{\frac1N\sum_{i=1}^{N}\|x_i-\mu\|^2}
+$$
+
+Using CF statistics:
+
+<Equation id="result-3" name="Radius" model="BIRCH" tex={String.raw`
+\boxed{
+R=\sqrt{\frac{SS}{N}
+-\left\|\frac{LS}{N}\right\|^2}
+}
+`.trim()} />
+
+## Diameter
+
+Root mean squared pairwise distance:
+
+$$
+D=\sqrt{
+\frac{\sum_{i\neq j}\|x_i-x_j\|^2}
+{N(N-1)}
+}
+$$
+
+Simplifying for $N>1$:
+
+<Equation id="result-4" name="Diameter" model="BIRCH" tex={String.raw`
+\boxed{
+D=\sqrt{\frac{2NSS-2\|LS\|^2}{N(N-1)}}
+}
+`.trim()} />
+
+## Within-cluster sum of squares
+
+<Equation id="result-5" name="Within-cluster sum of squares" model="BIRCH" tex={String.raw`
+\boxed{
+SSE=SS-\frac{\|LS\|^2}{N}
+}
+`.trim()} />
+
+## CF Tree
+
+<Diagram file="unsupervised-birch-clustering-feature-tree" label="BIRCH clustering feature tree" />
+
+Parameters:
+
+- $B$: maximum branching factor of internal nodes.
+- $L$: maximum number of entries in a leaf.
+- $T$: maximum permitted radius or diameter of a leaf subcluster.
+
+## Algorithm
+
+Insert observations incrementally by descending through the closest CF entries. Absorb an observation into the closest leaf subcluster if the updated radius or diameter satisfies the threshold. Otherwise, create a new entry and split overflowing nodes as necessary.
+
+After constructing the CF tree, optionally perform global clustering on the compressed leaf subclusters.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Time | Often approximately linear in $n$ for fixed tree parameters and bounded depth |
+| Memory | Depends on CF tree size |
+| Online processing | Supported |
+| Suitable for | Large numerical datasets |
+| Limitations | Order sensitivity, threshold sensitivity, preference for compact clusters |
+
+**Core mathematical idea:** Maintain sufficient statistics for centroid, variance and squared-distance calculations instead of storing every observation.

@@ -1,0 +1,137 @@
+---
+id: unsupervised-learning-algorithms.clustering.density-based-clustering.dbscan
+title: DBSCAN
+description: Parameters · Types of observations · Direct density reachability
+status: draft
+comparison:
+  Needs K: No
+  Noise handling: Explicit
+  Scalability: High with suitable indexing
+collections:
+  - experiments
+  - algorithms
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Density-Based Spatial Clustering of Applications with Noise**
+
+## Parameters
+
+$$
+\varepsilon>0
+$$
+
+Neighborhood radius.
+
+$$
+MinPts\in\mathbb N
+$$
+
+Minimum number of observations required for a dense neighborhood, including the observation itself.
+
+## Types of observations
+
+**Core point**
+
+$$
+|N_\varepsilon(x)|\geq MinPts
+$$
+
+**Border point**
+
+$$
+|N_\varepsilon(x)|<MinPts
+$$
+
+but $x$ belongs to the neighborhood of at least one core point.
+
+**Noise point**
+
+Neither a core point nor a border point.
+
+**Interactive DBSCAN neighborhoods**
+
+Inspect point 5 in the dense region, point 11 at the edge, or point 21 in isolation. The dashed circle shows the selected neighborhood.
+
+<Lab kind="density" />
+
+## Direct density reachability
+
+Point $q$ is directly density-reachable from $p$ if
+
+$$
+q\in N_\varepsilon(p)
+$$
+
+and
+
+$$
+|N_\varepsilon(p)|\geq MinPts
+$$
+
+This relationship is not necessarily symmetric.
+
+## Density reachability
+
+Point $q$ is density-reachable from $p$ if there exists a sequence
+
+$$
+p=p_1,p_2,\ldots,p_m=q
+$$
+
+such that $p_{i+1}$ is directly density-reachable from $p_i$.
+
+## Density connectivity
+
+Points $p$ and $q$ are density-connected if there exists a point $o$ such that both are density-reachable from $o$.
+
+## Graph-theoretic interpretation
+
+Construct a graph containing only core points:
+
+$$
+G=(V,E)
+$$
+
+$$
+V=\{x_i:|N_\varepsilon(x_i)|\geq MinPts\}
+$$
+
+$$
+E=\{(p,q)\in V^2:d(p,q)\leq\varepsilon\}
+$$
+
+Clusters correspond to connected components of the core graph, augmented with their neighboring border points.
+
+A border point adjacent to multiple components may be assigned differently depending on processing order.
+
+## Algorithm
+
+1. Select an unvisited observation.
+2. Compute its $\varepsilon$\-neighborhood.
+3. If it is a core point, initiate or expand a cluster.
+4. Recursively explore neighboring core points.
+5. Include reachable border points.
+6. Repeat until every observation is processed.
+
+## Choosing $\varepsilon$
+
+Use a sorted $k$\-distance plot, with $k$ chosen consistently with the `MinPts` convention.
+
+<Diagram file="unsupervised-sorted-distances-and-elbow" label="Sorted distances and elbow" />
+
+Illustrative k-distance plot. The elbow is a heuristic for separating dense neighborhoods from sparse regions.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Typical indexed time | $O(n\log n)$ under favorable conditions |
+| Worst-case time | $O(n^2)$ |
+| Requires $K$ | No |
+| Cluster shapes | Arbitrary |
+| Noise detection | Explicit |
+| Major limitation | Clusters with varying densities |

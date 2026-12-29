@@ -1,0 +1,234 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.linear-discriminant-analysis-lda
+title: Linear Discriminant Analysis (LDA)
+description: Definition · Scatter matrices · Fisher's discriminant criterion
+status: draft
+comparison:
+  Information preserved or extracted: Class separability
+  Main assumption or constraint: Class separation is useful in a linear subspace
+collections:
+  - derivations
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 7.1 Definition
+
+LDA finds linear projections that maximize separation between labeled classes.
+
+Unlike PCA, it is supervised.
+
+Given
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+where
+
+$$
+y_i\in\{1,\ldots,C\}
+$$
+
+find directions that maximize between-class scatter while minimizing within-class scatter.
+
+<div className="diagram-grid">
+<Diagram file="unsupervised-within-class-variation" label="PCA — Maximum overall variance may overlap classes." />
+<Diagram file="unsupervised-class-separation" label="LDA — Maximum class separation uses label information." />
+</div>
+
+## 7.2 Scatter matrices
+
+Class mean:
+
+$$
+\mu_c=\frac1{n_c}
+\sum_{x_i\in C_c}x_i
+$$
+
+Global mean:
+
+$$
+\mu=\frac1n\sum_{i=1}^{n}x_i
+$$
+
+Within-class scatter:
+
+<Equation id="result-1" name="Scatter matrices" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+S_W=\sum_{c=1}^{C}\sum_{x_i\in C_c}
+(x_i-\mu_c)(x_i-\mu_c)^\top
+}
+`.trim()} />
+
+Between-class scatter:
+
+<Equation id="result-2" name="Scatter matrices" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+S_B=\sum_{c=1}^{C}
+n_c(\mu_c-\mu)(\mu_c-\mu)^\top
+}
+`.trim()} />
+
+Total scatter:
+
+$$
+S_T=\sum_{i=1}^{n}
+(x_i-\mu)(x_i-\mu)^\top
+$$
+
+Scatter decomposition:
+
+<Equation id="result-3" name="Scatter matrices" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{S_T=S_W+S_B}
+`.trim()} />
+
+## 7.3 Fisher's discriminant criterion
+
+For a projection direction $w$:
+
+<Equation id="result-4" name="Fisher's discriminant criterion" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+J(w)=\frac{w^\top S_Bw}
+{w^\top S_Ww}
+}
+`.trim()} />
+
+Maximize between-class separation relative to within-class variation.
+
+## 7.4 Mathematical derivation
+
+Impose the normalization
+
+$$
+w^\top S_Ww=1
+$$
+
+Construct the Lagrangian:
+
+$$
+\mathcal L=
+w^\top S_Bw-\lambda(w^\top S_Ww-1)
+$$
+
+Differentiate:
+
+$$
+2S_Bw-2\lambda S_Ww=0
+$$
+
+Therefore,
+
+<Equation id="result-5" name="Mathematical derivation" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+S_Bw=\lambda S_Ww
+}
+`.trim()} />
+
+This is a generalized eigenvalue problem.
+
+If $S_W$ is invertible:
+
+<Equation id="result-6" name="Mathematical derivation" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+S_W^{-1}S_Bw=\lambda w
+}
+`.trim()} />
+
+## 7.5 Binary-class LDA
+
+For two classes,
+
+$$
+S_B=
+\frac{n_1n_2}{n}
+(\mu_1-\mu_2)(\mu_1-\mu_2)^\top
+$$
+
+Ignoring the positive constant:
+
+$$
+J(w)\propto
+\frac{[w^\top(\mu_1-\mu_2)]^2}
+{w^\top S_Ww}
+$$
+
+The optimal direction is
+
+<Equation id="result-7" name="Binary-class LDA" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+w^*\propto S_W^{-1}(\mu_1-\mu_2)
+}
+`.trim()} />
+
+## 7.6 Multiclass LDA
+
+The matrix optimization problem is
+
+$$
+\max_{W^\top S_WW=I_k}
+\operatorname{tr}(W^\top S_BW)
+$$
+
+Since
+
+$$
+\operatorname{rank}(S_B)\leq C-1
+$$
+
+the maximum number of informative discriminant directions is
+
+<Equation id="result-8" name="Multiclass LDA" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{k\leq\min(d,C-1)}
+`.trim()} />
+
+For binary classification, LDA produces at most one discriminant dimension.
+
+## 7.7 Connection to Gaussian classification
+
+Assume
+
+$$
+x\mid y=c\sim\mathcal N(\mu_c,\Sigma)
+$$
+
+with a common covariance matrix and class prior $\pi_c$.
+
+Using Bayes' theorem, the discriminant function is
+
+<Equation id="result-9" name="Connection to Gaussian classification" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+\delta_c(x)=
+x^\top\Sigma^{-1}\mu_c
+-\frac12\mu_c^\top\Sigma^{-1}\mu_c
++\log\pi_c
+}
+`.trim()} />
+
+Classification:
+
+$$
+\hat y=\arg\max_c\delta_c(x)
+$$
+
+Decision boundaries are linear because the quadratic terms cancel between classes.
+
+The Gaussian assumption is relevant to the probabilistic classifier; Fisher's projection criterion itself does not require Gaussian data.
+
+## 7.8 Regularized LDA
+
+When $S_W$ is singular or poorly conditioned, use
+
+$$
+S_W^{(\gamma)}=S_W+\gamma I
+$$
+
+Then solve
+
+$$
+S_Bw=\lambda(S_W+\gamma I)w
+$$
+
+This is especially useful when $d\gg n$.

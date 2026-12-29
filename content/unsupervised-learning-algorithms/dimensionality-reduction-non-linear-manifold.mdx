@@ -1,0 +1,1070 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold
+title: Dimensionality reduction — non-linear / manifold
+description: Nonlinear dimensionality reduction attempts to discover low-dimensional structures embedded in high-dimensional spaces, even when these structures cannot be represented by a linear subspace.
+status: draft
+collections:
+  - experiments
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+Unlike PCA, which learns a linear projection, manifold learning algorithms attempt to preserve intrinsic geometry, local neighborhoods, geodesic distances, topology, or probability distributions.
+
+---
+
+## 1. Mathematical Foundations
+
+### 1.1 Manifold hypothesis
+
+Suppose the observed data belongs to a high-dimensional space:
+
+$$
+X=\{x_1,x_2,\ldots,x_n\},
+\qquad x_i\in\mathbb R^D
+$$
+
+However, the observations lie approximately on a lower-dimensional manifold:
+
+$$
+\mathcal M\subseteq\mathbb R^D
+$$
+
+where
+
+$$
+\dim(\mathcal M)=d\ll D
+$$
+
+Assume an underlying generative mapping:
+
+$$
+g:\mathcal Z\subseteq\mathbb R^d
+\rightarrow\mathbb R^D
+$$
+
+such that
+
+$$
+x_i=g(z_i)+\varepsilon_i
+$$
+
+The objective is to recover the intrinsic coordinates:
+
+<Equation id="result-1" name="Manifold hypothesis" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+f:\mathcal M\rightarrow\mathbb R^d
+}
+`.trim()} />
+
+$$
+z_i=f(x_i)
+$$
+
+Ideally, the mapping preserves the relevant geometric or topological properties of the manifold.
+
+### 1.2 Linear subspace vs nonlinear manifold
+
+**Linear subspace**
+
+<Diagram file="unsupervised-linear-subspace" label="Linear subspace" />
+
+PCA can recover the underlying one-dimensional direction.
+
+**Nonlinear manifold**
+
+<Diagram file="unsupervised-nonlinear-manifold" label="Nonlinear manifold" />
+
+Intrinsic dimension is one, but no straight line captures the structure.
+
+### 1.3 Intrinsic and extrinsic dimensions
+
+Consider a helix:
+
+$$
+g(t)=
+\begin{bmatrix}
+\cos t\\
+\sin t\\
+t
+\end{bmatrix}
+$$
+
+Although
+
+$$
+g(t)\in\mathbb R^3
+$$
+
+only one independent parameter is required.
+
+Therefore,
+
+<Equation id="result-2" name="Intrinsic and extrinsic dimensions" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+d_{\text{intrinsic}}=1,\qquad
+D_{\text{extrinsic}}=3
+}
+`.trim()} />
+
+Manifold learning attempts to recover the intrinsic representation.
+
+### 1.4 Euclidean vs geodesic distance
+
+Euclidean distance:
+
+$$
+d_E(x_i,x_j)=\|x_i-x_j\|_2
+$$
+
+Geodesic distance is the length of the shortest path constrained to the manifold:
+
+<Equation id="result-3" name="Euclidean vs geodesic distance" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+d_{\mathcal M}(x_i,x_j)
+=
+\inf_{\gamma}
+\int_0^1\|\gamma'(t)\|_2\,dt
+}
+`.trim()} />
+
+subject to
+
+$$
+\gamma(0)=x_i,\qquad
+\gamma(1)=x_j,\qquad
+\gamma(t)\in\mathcal M
+$$
+
+<Diagram file="unsupervised-geodesic-distance" label="Geodesic distance" />
+
+━ Euclidean distance ━ Geodesic distance
+
+Points that are close in ambient space may be far apart along the manifold.
+
+### 1.5 Neighborhood graphs
+
+Most manifold learning algorithms construct a graph:
+
+$$
+G=(V,E)
+$$
+
+where
+
+$$
+V=\{x_1,\ldots,x_n\}
+$$
+
+Two common graph construction methods are:
+
+**K-nearest neighbor graph**
+
+$$
+(i,j)\in E
+\iff x_j\in\mathcal N_k(x_i)
+$$
+
+**Epsilon-neighborhood graph**
+
+$$
+(i,j)\in E
+\iff \|x_i-x_j\|\leq\varepsilon
+$$
+
+A common similarity weight is the heat kernel:
+
+$$
+W_{ij}=
+\begin{cases}
+\exp\left(-\frac{\|x_i-x_j\|^2}{2\sigma^2}\right),
+& (i,j)\in E\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+The degree matrix is
+
+$$
+D_{ii}=\sum_jW_{ij}
+$$
+
+The graph Laplacian is
+
+<Equation id="result-4" name="Neighborhood graphs" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{L=D-W}
+`.trim()} />
+
+For a symmetric, non-negative weight matrix:
+
+$$
+L=L^\top,\qquad L\succeq0
+$$
+
+An important identity used throughout manifold learning is
+
+<Equation id="result-5" name="Neighborhood graphs" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\operatorname{tr}(Z^\top LZ)
+=
+\frac12\sum_{i,j}W_{ij}\|z_i-z_j\|^2
+}
+`.trim()} />
+
+This connects graph theory, spectral decomposition and geometric optimization.
+
+### 1.6 Fundamental comparison
+
+| Algorithm | Mathematical structure preserved |
+|--------|--------|
+| t-SNE | Neighborhood probability distributions |
+| UMAP | Fuzzy neighborhood graph |
+| Isomap | Global geodesic distances |
+| LLE | Local linear reconstruction weights |
+| Laplacian Eigenmaps | Graph-local smoothness |
+| LTSA | Local tangent-space coordinates |
+
+---
+
+## Dimensionality reduction — non-linear / manifold
+
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.t-sne-t-distributed-stochastic-neighbor-embedding">t-SNE (t-Distributed Stochastic Neighbor Embedding)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.umap-uniform-manifold-approximation-and-projection">UMAP (Uniform Manifold Approximation and Projection)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.isomap">Isomap</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.locally-linear-embedding-lle">Locally Linear Embedding (LLE)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.laplacian-eigenmaps">Laplacian Eigenmaps</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.ltsa-local-tangent-space-alignment">LTSA (Local Tangent Space Alignment)</Topic>
+
+## 8. Unified Mathematical Framework
+
+The six algorithms can be divided into three mathematical families.
+
+**Nonlinear manifold learning**
+
+<Diagram file="unsupervised-manifold-alignment" label="Manifold alignment" />
+
+**Probabilistic**
+
+---
+
+t-SNE
+
+UMAP
+
+Divergence minimization
+
+**Metric**
+
+---
+
+Isomap
+
+Geodesic distances and MDS
+
+**Spectral / local**
+
+---
+
+LLE
+
+Laplacian Eigenmaps
+
+LTSA
+
+Quadratic energy minimization
+
+### 8.1 Probability-based embedding
+
+Define high-dimensional similarities:
+
+$$
+P_{ij}=s_X(x_i,x_j)
+$$
+
+Define low-dimensional similarities:
+
+$$
+Q_{ij}=s_Y(y_i,y_j)
+$$
+
+Optimize
+
+<Equation id="result-6" name="Probability-based embedding" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\min_Y D(P,Q)
+}
+`.trim()} />
+
+Different choices of similarities and divergences produce t-SNE and UMAP.
+
+### 8.2 Distance-based embedding
+
+Construct intrinsic distances:
+
+$$
+D_{ij}=d_{\mathcal M}(x_i,x_j)
+$$
+
+Find coordinates that approximately preserve these distances.
+
+<Equation id="result-7" name="Distance-based embedding" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\min_Y
+\sum_{i<j}
+\ell(D_{ij},\|y_i-y_j\|)
+}
+`.trim()} />
+
+Isomap uses classical MDS on the estimated geodesic distances, minimizing the corresponding Gram-matrix strain.
+
+### 8.3 Spectral embedding
+
+Construct a positive semidefinite structural matrix $M$.
+
+Solve
+
+<Equation id="result-8" name="Spectral embedding" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\min_Y\operatorname{tr}(Y^\top MY)
+}
+`.trim()} />
+
+subject to
+
+$$
+Y^\top CY=I
+$$
+
+and suitable centering constraints.
+
+The Lagrangian is
+
+$$
+\mathcal L=
+\operatorname{tr}(Y^\top MY)
+-\operatorname{tr}
+\left[\Lambda(Y^\top CY-I)\right]
+$$
+
+Differentiating:
+
+$$
+2MY-2CY\Lambda=0
+$$
+
+Therefore,
+
+<Equation id="result-9" name="Spectral embedding" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+MY=CY\Lambda
+}
+`.trim()} />
+
+Different structural matrices produce different manifold learning algorithms.
+
+| Algorithm | Structural matrix $M$ | Constraint matrix $C$ |
+|--------|--------|--------|
+| LLE | $(I-W)^\top(I-W)$ | $I$ |
+| Laplacian Eigenmaps | $D-W$ | $D$ |
+| LTSA | Global alignment matrix $B$ | $I$ |
+
+This is one of the most important reusable mathematical patterns in manifold learning.
+
+---
+
+## 9. Comprehensive Algorithm Comparison
+
+### 9.1 Objective functions
+
+| Algorithm | Fundamental objective |
+|--------|--------|
+| t-SNE | $\min D_{\mathrm{KL}}(P\Vert Q)$ |
+| UMAP | $\min\sum_{i<j}D_{\mathrm{KL}}(\operatorname{Bern}(p_{ij})\Vert \operatorname{Bern}(q_{ij}))$ |
+| Isomap | $\min\Vert B-YY^\top\Vert _F^2$ |
+| LLE | $\min\Vert (I-W)Y\Vert _F^2$ |
+| Laplacian Eigenmaps | $\min\operatorname{tr}(Y^\top LY)$ |
+| LTSA | $\min\operatorname{tr}(TBT^\top)$ |
+
+### 9.2 Geometric preservation
+
+| Algorithm | Local structure | Global structure | Primary relationship |
+|--------|--------|--------|--------|
+| t-SNE | Strong emphasis | Limited | Neighbor probabilities |
+| UMAP | Strong emphasis | Some coarse structure | Fuzzy connectivity |
+| Isomap | Indirectly | Primary objective | Geodesic distances |
+| LLE | Primary objective | Indirectly | Reconstruction weights |
+| Laplacian Eigenmaps | Primary objective | Low-frequency graph structure | Graph similarity |
+| LTSA | Primary objective | Through alignment | Tangent coordinates |
+
+These are qualitative descriptions of the objectives, not universal performance guarantees.
+
+### 9.3 Optimization comparison
+
+| Algorithm | Optimization technique | Nonconvex embedding optimization |
+|--------|--------|--------|
+| t-SNE | Gradient descent | Yes |
+| UMAP | Stochastic gradient descent | Yes |
+| Isomap | Eigendecomposition | Spectral solution |
+| LLE | Least squares + eigendecomposition | Spectral solution |
+| Laplacian Eigenmaps | Generalized eigendecomposition | Spectral solution |
+| LTSA | Local SVD + eigendecomposition | Spectral solution |
+
+### 9.4 Computational complexity
+
+Let
+
+$$
+n=\text{number of observations}
+$$
+
+$$
+D=\text{ambient dimension}
+$$
+
+$$
+d=\text{intrinsic dimension}
+$$
+
+$$
+k=\text{neighborhood size}
+$$
+
+| Algorithm | Major computational bottleneck |
+|--------|--------|
+| Exact t-SNE | $O(n^2)$ pairwise interactions per iteration |
+| Barnes–Hut t-SNE | Approximately $O(n\log n)$ per iteration |
+| UMAP | Approximate nearest neighbors and sampled edge optimization |
+| Isomap | All-pairs shortest paths and dense eigendecomposition |
+| LLE | $O(n(Dk^2+k^3))$ local weight estimation plus eigensolver |
+| Laplacian Eigenmaps | Sparse graph construction and eigensolver |
+| LTSA | Local SVDs and global sparse eigensolver |
+
+Nearest-neighbor graph construction itself can require
+
+$$
+O(n^2D)
+$$
+
+using brute-force pairwise distances.
+
+Approximate nearest-neighbor methods can reduce this cost, depending on the data distribution and implementation.
+
+---
+
+## 10. Evaluation Metrics
+
+Nonlinear dimensionality reduction should not be evaluated exclusively using reconstruction error because many manifold learning algorithms do not define an explicit decoder.
+
+### 10.1 Trustworthiness
+
+Trustworthiness penalizes false neighbors introduced in the embedding.
+
+Let $U_k(i)$ contain observations that are among the $k$ nearest neighbors of $y_i$, but not of $x_i$.
+
+Let $r_X(i,j)$ denote the rank of $x_j$ relative to $x_i$.
+
+<Equation id="result-10" name="Trustworthiness" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+T(k)=
+1-
+\frac{2}{nk(2n-3k-1)}
+\sum_i\sum_{j\in U_k(i)}
+(r_X(i,j)-k)
+}
+`.trim()} />
+
+For the usual valid neighborhood range $k<n/2$:
+
+$$
+0\leq T(k)\leq1
+$$
+
+Higher is better.
+
+### 10.2 Continuity
+
+Continuity penalizes original neighbors that disappear from the embedding.
+
+Let $V_k(i)$ contain original-space neighbors missing from the embedded neighborhood.
+
+<Equation id="result-11" name="Continuity" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+C(k)=
+1-
+\frac{2}{nk(2n-3k-1)}
+\sum_i\sum_{j\in V_k(i)}
+(r_Y(i,j)-k)
+}
+`.trim()} />
+
+**Trustworthiness**
+
+<Diagram file="unsupervised-false-neighbors" label="False neighbors" />
+
+Are the new neighbors genuine original neighbors?
+
+**Continuity**
+
+<Diagram file="unsupervised-lost-neighbors" label="Lost neighbors" />
+
+Did genuine original neighbors remain nearby?
+
+### 10.3 Neighborhood preservation
+
+Define the fraction of retained neighbors:
+
+<Equation id="result-12" name="Neighborhood preservation" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+NP(k)=
+\frac1{nk}
+\sum_{i=1}^{n}
+|\mathcal N_k^X(i)\cap\mathcal N_k^Y(i)|
+}
+`.trim()} />
+
+Alternatively, use the Jaccard similarity:
+
+$$
+J_i=
+\frac{
+|\mathcal N_k^X(i)\cap\mathcal N_k^Y(i)|
+}{
+|\mathcal N_k^X(i)\cup\mathcal N_k^Y(i)|
+}
+$$
+
+### 10.4 Geodesic distance stress
+
+Useful for Isomap:
+
+<Equation id="result-13" name="Geodesic distance stress" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+S=
+\sqrt{
+\frac{
+\sum_{i<j}
+(d_G(i,j)-\|y_i-y_j\|)^2
+}{
+\sum_{i<j}d_G(i,j)^2
+}
+}
+}
+`.trim()} />
+
+Lower values indicate better geodesic distance preservation.
+
+### 10.5 Residual variance
+
+Let
+
+$$
+D_G=\text{geodesic distance matrix}
+$$
+
+$$
+D_Y=\text{embedding distance matrix}
+$$
+
+Then
+
+<Equation id="result-14" name="Residual variance" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+RV=1-\operatorname{Corr}(D_G,D_Y)^2
+}
+`.trim()} />
+
+where the correlation is computed over corresponding off-diagonal distance entries.
+
+### 10.6 Local reconstruction error
+
+Useful for LLE:
+
+<Equation id="result-15" name="Local reconstruction error" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+RE_{\mathrm{LLE}}
+=
+\|(I-W)Y\|_F^2
+}
+`.trim()} />
+
+### 10.7 Graph smoothness
+
+Useful for Laplacian Eigenmaps:
+
+<Equation id="result-16" name="Graph smoothness" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+E_{\mathrm{graph}}
+=
+\operatorname{tr}(Y^\top LY)
+}
+`.trim()} />
+
+Embedding normalization must be held fixed when comparing these energies, otherwise shrinking all coordinates artificially reduces the error.
+
+---
+
+## 11. Important Mathematical Failure Modes
+
+### 11.1 Neighborhood size selection
+
+If $k$ is too small, the graph may become disconnected.
+
+If $k$ is too large, edges may connect points that are distant along the manifold, destroying local geometry.
+
+<div className="diagram-grid">
+<Diagram file="unsupervised-small-neighborhood" label="Small neighborhood" />
+<Diagram file="unsupervised-local-connectivity" label="Intermediate neighborhood size" />
+<Diagram file="unsupervised-large-neighborhood" label="Large neighborhood" />
+</div>
+
+### 11.2 Curse of dimensionality
+
+For certain high-dimensional distributions, pairwise distances concentrate.
+
+For example, let
+
+$$
+x,y\sim\mathcal N(0,I_D)
+$$
+
+independently.
+
+Then
+
+$$
+x-y\sim\mathcal N(0,2I_D)
+$$
+
+and
+
+$$
+\frac{\|x-y\|^2}{2}\sim\chi_D^2
+$$
+
+Therefore,
+
+$$
+\mathbb E[\|x-y\|^2]=2D
+$$
+
+$$
+\operatorname{Var}(\|x-y\|^2)=8D
+$$
+
+The relative standard deviation is
+
+<Equation id="result-17" name="Curse of dimensionality" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\frac{\sqrt{8D}}{2D}
+=
+\sqrt{\frac2D}
+}
+`.trim()} />
+
+As $D\rightarrow\infty$, relative distance variation decreases.
+
+This can make nearest-neighbor estimation unreliable in high-dimensional noisy data.
+
+### 11.3 Disconnected graphs
+
+For an undirected graph, the multiplicity of the zero eigenvalue of the unnormalized Laplacian equals the number of connected components:
+
+<Equation id="result-18" name="Disconnected graphs" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\dim\ker(L)=
+\text{number of connected components}
+}
+`.trim()} />
+
+Disconnected graphs introduce multiple trivial eigenvectors and prevent unique relative positioning of disconnected components.
+
+### 11.4 Curvature and local approximation
+
+Local linearization satisfies
+
+$$
+g(\tau+\Delta\tau)
+=
+g(\tau)+J_g(\tau)\Delta\tau
++O(\|\Delta\tau\|^2)
+$$
+
+Large neighborhoods increase the second-order approximation error.
+
+Small neighborhoods reduce curvature error but may contain insufficient observations to estimate a stable tangent space.
+
+This creates a bias-variance tradeoff in neighborhood selection.
+
+### 11.5 Topological obstruction
+
+Not every $d$\-dimensional manifold admits a globally continuous, injective representation in $\mathbb R^d$.
+
+For example,
+
+$$
+S^1=
+\{(\cos\theta,\sin\theta):\theta\in[0,2\pi)\}
+$$
+
+has intrinsic dimension one, but cannot be continuously and injectively embedded into the real line.
+
+Consequently, recovering intrinsic dimension does not guarantee that a distortion-free global embedding of that dimension exists.
+
+This is a fundamental limitation of manifold learning, not merely an optimization problem.
+
+---
+
+## 12. Designing Your Own Manifold Learning Models
+
+To develop new models, identify the mathematical structure that should remain invariant after dimensionality reduction.
+
+A generalized objective can be written as
+
+<Equation id="result-19" name="12. Designing Your Own Manifold Learning Models" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\begin{aligned}
+\min_Y\quad&
+\alpha\mathcal L_{\mathrm{probability}}(Y)\\
+&+\beta\mathcal L_{\mathrm{distance}}(Y)\\
+&+\gamma\mathcal L_{\mathrm{graph}}(Y)\\
+&+\delta\mathcal L_{\mathrm{reconstruction}}(Y)\\
+&+\eta\mathcal L_{\mathrm{tangent}}(Y)
+\end{aligned}
+}
+`.trim()} />
+
+Different terms preserve different properties.
+
+| Term | Mathematical interpretation |
+|--------|--------|
+| Probability loss | Neighborhood distributions |
+| Distance loss | Metric structure |
+| Graph loss | Local smoothness |
+| Reconstruction loss | Affine neighborhood relationships |
+| Tangent loss | Local differential geometry |
+
+### 12.1 Example — Hybrid LLE and Laplacian Eigenmaps
+
+Suppose we want to preserve both local reconstruction relationships and graph similarity.
+
+LLE objective:
+
+$$
+\mathcal L_1(Y)
+=
+\|(I-W_R)Y\|_F^2
+$$
+
+Laplacian Eigenmaps objective:
+
+$$
+\mathcal L_2(Y)
+=
+\operatorname{tr}(Y^\top LY)
+$$
+
+Define
+
+<Equation id="result-20" name="Example — Hybrid LLE and Laplacian Eigenmaps" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\mathcal L(Y)
+=
+\alpha\mathcal L_1(Y)
++
+\beta\mathcal L_2(Y)
+}
+`.trim()} />
+
+where
+
+$$
+\alpha,\beta\geq0
+$$
+
+Expanding:
+
+$$
+\begin{aligned}
+\mathcal L(Y)
+={}&
+\alpha\operatorname{tr}
+\left[Y^\top(I-W_R)^\top(I-W_R)Y\right]\\
+&+\beta\operatorname{tr}(Y^\top LY)
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\mathcal L(Y)
+=
+\operatorname{tr}(Y^\top MY)
+$$
+
+where
+
+<Equation id="result-21" name="Example — Hybrid LLE and Laplacian Eigenmaps" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+M=
+\alpha(I-W_R)^\top(I-W_R)
++\beta L
+}
+`.trim()} />
+
+Both matrices are positive semidefinite, so
+
+$$
+M\succeq0
+$$
+
+Under the common constraints
+
+$$
+Y^\top Y=I,\qquad
+Y^\top\mathbf1=0
+$$
+
+the solution is given by the smallest nontrivial eigenvectors of $M$.
+
+Special cases:
+
+$$
+\beta=0
+\implies\text{LLE}
+$$
+
+$$
+\alpha=0
+\implies\text{unnormalized Laplacian embedding}
+$$
+
+Notice that changing the structural matrix changes the geometry being preserved without changing the fundamental spectral optimization procedure.
+
+This is an illustrative model derivation, not a claim of research novelty.
+
+### 12.2 Parametric manifold learning
+
+Classical manifold algorithms often optimize a separate coordinate for every training observation:
+
+$$
+Y=\{y_1,\ldots,y_n\}
+$$
+
+This does not automatically provide a mapping for unseen observations.
+
+Instead, define a parameterized encoder:
+
+<Equation id="result-22" name="Parametric manifold learning" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+y_i=f_\theta(x_i)
+}
+`.trim()} />
+
+Substitute it into the original objective.
+
+For parametric t-SNE:
+
+$$
+q_{ij}(\theta)=
+\frac{
+(1+\|f_\theta(x_i)-f_\theta(x_j)\|^2)^{-1}
+}{
+\sum_{k\neq l}
+(1+\|f_\theta(x_k)-f_\theta(x_l)\|^2)^{-1}
+}
+$$
+
+Then
+
+$$
+\min_\theta D_{\mathrm{KL}}(P\|Q_\theta)
+$$
+
+Using the chain rule:
+
+<Equation id="result-23" name="Parametric manifold learning" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\nabla_\theta\mathcal L
+=
+\sum_i
+J_\theta f_\theta(x_i)^\top
+\nabla_{y_i}\mathcal L
+}
+`.trim()} />
+
+This converts a transductive embedding algorithm into a learned function that can map unseen observations.
+
+The same mathematical idea extends to parametric UMAP and graph-regularized neural encoders.
+
+---
+
+## 13. Reusable Mathematical Concepts
+
+| Mathematical concept | Applications |
+|--------|--------|
+| Manifolds and intrinsic dimensions | All manifold learning |
+| Metric spaces | Isomap, neighborhood graphs |
+| Geodesics | Isomap |
+| Differential geometry | LTSA, UMAP |
+| Jacobian and Taylor expansion | Tangent-space estimation |
+| Shannon entropy | t-SNE perplexity |
+| KL divergence | t-SNE, UMAP |
+| Bernoulli cross-entropy | UMAP |
+| Heavy-tailed distributions | t-SNE, UMAP |
+| Fuzzy set theory | UMAP |
+| Negative sampling | UMAP, representation learning |
+| Shortest-path algorithms | Isomap |
+| Double centering | Classical MDS, Isomap |
+| Gram matrices | MDS, LLE |
+| Constrained least squares | LLE |
+| Affine invariance | LLE |
+| Graph Laplacian | Laplacian Eigenmaps |
+| Dirichlet energy | Spectral learning |
+| Laplace–Beltrami operator | Continuous manifold geometry |
+| Local PCA and SVD | LTSA |
+| Orthogonal projectors | LTSA |
+| Moore–Penrose pseudoinverse | LTSA |
+| Generalized eigenvalue problems | Spectral embeddings |
+| Concentration of measure | High-dimensional geometry |
+
+---
+
+## 14. Mathematical Implementation Projects
+
+Implement these algorithms from scratch using NumPy and SciPy before relying on library implementations.
+
+| Project | Mathematical focus |
+|--------|--------|
+| Exact t-SNE from scratch | Entropy, KL divergence, analytical gradients |
+| Perplexity solver | Binary search and probability distributions |
+| UMAP fuzzy graph construction | Adaptive metrics and fuzzy union |
+| UMAP optimizer | Cross-entropy and negative sampling |
+| Swiss-roll unfolding with Isomap | Shortest paths and geodesic distances |
+| Classical MDS implementation | Double centering and eigendecomposition |
+| LLE from scratch | Constrained least squares |
+| Laplacian Eigenmaps | Graph Laplacian and spectral decomposition |
+| Graph signal visualizer | Eigenvectors and Dirichlet energy |
+| LTSA from scratch | Local PCA, projectors and tangent alignment |
+| Hybrid spectral embedding | Custom structural matrix construction |
+| Parametric manifold encoder | Chain rule and neural optimization |
+| Manifold benchmark suite | Trustworthiness, continuity and stress |
+
+### 14.1 Recommended synthetic datasets
+
+**Swiss roll**
+
+<Diagram file="unsupervised-swiss-roll" label="Swiss roll" />
+
+Geodesic preservation
+
+**Two moons**
+
+<Diagram file="unsupervised-two-moons" label="Two moons" />
+
+Local connectivity
+
+**Concentric circles**
+
+<Diagram file="unsupervised-concentric-circles" label="Concentric circles" />
+
+Nonlinear separation
+
+**Helix**
+
+<Diagram file="unsupervised-helix" label="Helix" />
+
+Intrinsic dimension
+
+**Sphere**
+
+<Diagram file="unsupervised-sphere" label="Sphere" />
+
+Topological obstruction
+
+**Gaussian mixtures**
+
+<Diagram file="unsupervised-gaussian-mixtures" label="Gaussian mixtures" />
+
+Cluster visualization
+
+---
+
+## 15. Recommended Mathematical Learning Order
+
+1. **Classical Multidimensional Scaling**
+   
+   Gram matrices, squared distances, double centering and spectral decomposition.
+2. **Isomap**
+   
+   Neighborhood graphs, shortest paths and geodesic geometry.
+3. **Laplacian Eigenmaps**
+   
+   Graph Laplacians, quadratic forms and generalized eigenvalue problems.
+4. **Locally Linear Embedding**
+   
+   Affine reconstruction, constrained optimization and spectral alignment.
+5. **Local Tangent Space Alignment**
+   
+   Differential geometry, Jacobians, local PCA and tangent-space alignment.
+6. **t-SNE**
+   
+   Probability distributions, information theory, heavy-tailed kernels and gradient optimization.
+7. **UMAP**
+   
+   Adaptive local metrics, fuzzy topology, cross-entropy and stochastic graph optimization.
+
+This order is chosen according to mathematical dependencies rather than algorithm popularity.
+
+---
+
+## 16. Final Revision Cheat Sheet
+
+| Algorithm | Core mathematical equation |
+|--------|--------|
+| t-SNE | $p_{j\vert i}\propto e^{-\Vert x_i-x_j\Vert ^2/2\sigma_i^2}$ |
+| t-SNE low-dimensional similarity | $q_{ij}\propto(1+\Vert y_i-y_j\Vert ^2)^{-1}$ |
+| t-SNE loss | $D_{\mathrm{KL}}(P\Vert Q)$ |
+| t-SNE gradient | $4\sum_j\frac{(p_{ij}-q_{ij})(y_i-y_j)}{1+\Vert y_i-y_j\Vert ^2}$ |
+| UMAP fuzzy union | $p_{ij}=p_{j\vert i}+p_{i\vert j}-p_{j\vert i}p_{i\vert j}$ |
+| UMAP similarity | $q_{ij}=(1+a\Vert y_i-y_j\Vert ^{2b})^{-1}$ |
+| UMAP loss | Fuzzy binary cross-entropy |
+| Isomap geodesic | $d_G(i,j)=\min_\pi\sum_{e\in\pi}w_e$ |
+| Isomap Gram matrix | $B=-\frac12HD_G^{\circ2}H$ |
+| Isomap embedding | $Y=V_d\Lambda_d^{1/2}$ |
+| LLE weights | $w_i=\frac{C_i^{-1}\mathbf1}{\mathbf1^\top C_i^{-1}\mathbf1}$ |
+| LLE matrix | $M=(I-W)^\top(I-W)$ |
+| Graph Laplacian | $L=D-W$ |
+| Laplacian Eigenmaps | $Ly=\lambda Dy$ |
+| LTSA local coordinates | $\Theta_i=Q_i^\top X_iH_k$ |
+| LTSA local projector | $P_i=I-G_iG_i^\top$ |
+| LTSA alignment matrix | $B=\sum_iS_iP_iS_i^\top$ |
+| Spectral embedding | $MY=CY\Lambda$ |
+
+### Fundamental mathematical perspectives
+
+<Equation id="result-24" name="Fundamental mathematical perspectives" model="Dimensionality reduction — non-linear / manifold" tex={String.raw`
+\boxed{
+\begin{aligned}
+\text{t-SNE}&\longrightarrow
+\text{Information theory}\\[3pt]
+\text{UMAP}&\longrightarrow
+\text{Fuzzy topology}\\[3pt]
+\text{Isomap}&\longrightarrow
+\text{Metric geometry}\\[3pt]
+\text{LLE}&\longrightarrow
+\text{Local affine geometry}\\[3pt]
+\text{Laplacian Eigenmaps}&\longrightarrow
+\text{Spectral graph theory}\\[3pt]
+\text{LTSA}&\longrightarrow
+\text{Differential geometry}
+\end{aligned}
+}
+`.trim()} />
+
+The central insight is that **dimensionality reduction is a problem of deciding which mathematical structure to preserve under a mapping**.
+
+Once you can formulate that structure as a probability distribution, metric, graph energy, reconstruction constraint or tangent-space relationship, you can derive an objective function and investigate new representation-learning algorithms rather than simply applying existing ones.

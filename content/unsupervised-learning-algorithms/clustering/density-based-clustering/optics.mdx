@@ -1,0 +1,109 @@
+---
+id: unsupervised-learning-algorithms.clustering.density-based-clustering.optics
+title: OPTICS
+description: Parameters · Core distance · Reachability distance
+status: draft
+comparison:
+  Needs K: No
+  Noise handling: Through extraction
+  Scalability: Implementation-dependent
+collections:
+  - experiments
+  - algorithms
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Ordering Points To Identify the Clustering Structure**
+
+Rather than immediately producing a single partition, OPTICS generates an ordering of observations that captures density-based clustering structure over a range of neighborhood radii.
+
+## Parameters
+
+$$
+\varepsilon_{\max},\quad MinPts
+$$
+
+The maximum neighborhood radius can be infinite in some implementations.
+
+## Core distance
+
+$$
+\operatorname{coreDist}(p)=
+\begin{cases}
+d_k(p),&|N_{\varepsilon_{\max}}(p)|\geq k\\
+\text{undefined},&\text{otherwise}
+\end{cases}
+$$
+
+where $k=MinPts$, using a consistent neighbor-counting convention.
+
+## Reachability distance
+
+The reachability distance of $q$ from a core point $p$ is
+
+<Equation id="result-1" name="Reachability distance" model="OPTICS" tex={String.raw`
+\boxed{
+\operatorname{reachDist}(q\mid p)=
+\max\{\operatorname{coreDist}(p),d(p,q)\}
+}
+`.trim()} />
+
+If $p$ is not a core point, the reachability distance is undefined.
+
+Unlike HDBSCAN mutual reachability distance, OPTICS reachability distance is generally asymmetric:
+
+$$
+\operatorname{reachDist}(q\mid p)
+\neq\operatorname{reachDist}(p\mid q)
+$$
+
+## Reachability update
+
+When processing a core point $p$, update the reachability of each unprocessed neighbor $q$:
+
+$$
+R(q)\leftarrow
+\min\left(R(q),
+\max\{c_k(p),d(p,q)\}\right)
+$$
+
+A priority queue processes observations with the smallest current reachability distance first.
+
+## Algorithm
+
+1. Select an unprocessed observation.
+2. Compute its neighborhood and core distance.
+3. Add the observation to the output ordering.
+4. Update the reachability distances of unprocessed neighbors.
+5. Process the next observation with minimum reachability distance.
+6. Repeat until all observations have been ordered.
+
+## Reachability plot
+
+**OPTICS reachability plot**
+
+<Lab kind="reach" />
+
+Valleys indicate dense regions. Peaks indicate transitions between regions. This illustrative threshold highlights candidate cluster interiors; exact DBSCAN-style extraction also uses core distances.
+
+## Cluster extraction
+
+Two common approaches are:
+
+**DBSCAN-style extraction:** Choose a reachability threshold and use core distances to determine cluster starts and noise.
+
+**Xi extraction:** Identify significant relative steepness changes in the reachability plot, controlled by parameter $\xi$.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Output | Ordering, core distances, reachability distances |
+| Requires $K$ | No |
+| Variable density | Supported through hierarchical extraction |
+| Indexed complexity | Often $O(n\log n)$ under favorable conditions |
+| Worst-case complexity | $O(n^2)$ |
+| Advantage | Reveals multiscale density structure |

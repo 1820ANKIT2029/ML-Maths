@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { UnsupervisedLab } from "./UnsupervisedLab";
 import {
   controls,
   majority,
@@ -354,6 +355,8 @@ function Result({
         />
       );
     }
+    default:
+      return <UnsupervisedLab kind={kind} values={[a, b, c, d]} />;
   }
 }
 export function Lab({ kind }: { kind: string }) {
@@ -396,15 +399,32 @@ export function Lab({ kind }: { kind: string }) {
               aria-label={name}
               type="range"
               min={min}
-              max={max}
+              max={
+                kind === "compress" && i === 2
+                  ? Math.min(max, values[0], values[1])
+                  : max
+              }
               step={step || 1}
               value={values[i]}
-              onChange={(e) =>
-                update(values.map((v, j) => (j === i ? +e.target.value : v)))
-              }
+              onChange={(e) => {
+                const next = values.map((v, j) =>
+                  j === i ? +e.target.value : v,
+                );
+                if (kind === "compress") next[2] = Math.min(...next);
+                update(next);
+              }}
             />
           </label>
         ),
+      )}
+      {kind === "centroids" && (
+        <button
+          className="btn"
+          disabled={values[0] >= 8}
+          onClick={() => update([values[0] + 1])}
+        >
+          Next iteration
+        </button>
       )}
       <div className="lab-result" aria-live="polite">
         <Result kind={kind} values={values} radius={radius} />

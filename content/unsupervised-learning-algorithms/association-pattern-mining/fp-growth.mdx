@@ -1,0 +1,168 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining.fp-growth
+title: FP-Growth
+description: FP-Growth (Frequent Pattern Growth) · Definition · Mathematical intuition · FP-Tree construction
+status: draft
+comparison:
+  Fundamental mathematical idea: Prefix-tree compression, recursive decomposition
+  Data: Transactions
+  Representation: Prefix tree
+  Search: Recursive DFS
+  Main operation: Conditional projection
+  Candidate generation: Avoids level-wise generation
+  Database scans: Usually two for construction
+  Order-aware: No
+collections: []
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 2.1 Definition
+
+FP-Growth discovers frequent itemsets without explicitly generating candidate itemsets level by level.
+
+It compresses the database into a **Frequent Pattern Tree (FP-Tree)** and recursively mines conditional pattern bases.
+
+## 2.2 Mathematical intuition
+
+Transactions frequently share common subsets.
+
+After imposing a global item ordering, transactions become ordered paths:
+
+$$
+T_j\longrightarrow(i_{j_1},i_{j_2},\ldots,i_{j_k}).
+$$
+
+Common prefixes can be represented by a single path with aggregated counts.
+
+Let $p$ be an ordered prefix. Its node count is
+
+$$
+c(p)=\sum_{j=1}^{n}
+\mathbf 1[p\text{ is a prefix of }T_j'].
+$$
+
+Here $T_j'$ is the filtered and globally ordered transaction.
+
+## 2.3 FP-Tree construction
+
+Using the same database, all three items have support count 4. Break ties using
+
+$$
+A\prec B\prec C.
+$$
+
+## FP-Tree representation
+
+<Diagram file="unsupervised-fp-tree" label="FP-tree" />
+
+Transactions ABC, AC, AB, BC, ABC are compressed into six non-root nodes.
+
+---
+
+| FP-Tree compression | Count |
+|---|---|
+| Original item occurrences | 12 |
+| FP-Tree item nodes | 6 |
+
+## 2.4 Conditional pattern base
+
+For an item $a$, its conditional pattern base consists of the weighted prefix paths leading to occurrences of $a$.
+
+$$
+\mathcal B_a=\{(P_v,c_v):\operatorname{label}(v)=a\}.
+$$
+
+For any valid prefix itemset $X$,
+
+<Equation id="result-1" name="Conditional pattern base" model="FP-Growth" tex={String.raw`
+\boxed{
+\sigma(X\cup\{a\})
+=
+\sum_{(P,c)\in\mathcal B_a}
+c\,\mathbf 1[X\subseteq P]
+}
+`.trim()} />
+
+This equation allows support counting in a smaller projected database.
+
+For item $C$:
+
+| Prefix path | Count |
+|--------|--------|
+| AB | 2 |
+| A | 1 |
+| B | 1 |
+
+Therefore,
+
+$$
+\sigma(AC)=2+1=3,
+$$
+
+$$
+\sigma(BC)=2+1=3,
+$$
+
+$$
+\sigma(ABC)=2.
+$$
+
+At minimum support count 3, $AC$ and $BC$ are frequent, but $ABC$ is not.
+
+## 2.5 Recursive decomposition
+
+Let $\alpha$ denote the current suffix pattern.
+
+The recursive search constructs
+
+$$
+\beta=\alpha\cup\{a\}
+$$
+
+and mines the conditional FP-Tree corresponding to $\beta$.
+
+The original large problem is decomposed into smaller conditional frequent pattern mining problems.
+
+## 2.6 Algorithm
+
+```text
+Scan database and calculate item frequencies
+Remove infrequent items
+Sort items by descending frequency
+
+Construct FP-Tree
+
+FP-Growth(tree, suffix):
+    For each item in reverse frequency order:
+        Generate new pattern
+        Construct conditional pattern base
+        Construct conditional FP-Tree
+        Recursively mine conditional tree
+```
+
+## 2.7 Complexity
+
+Let
+
+$$
+N=\sum_{j=1}^{n}|T_j|
+$$
+
+be the total number of item occurrences.
+
+FP-Tree construction is approximately $O(N)$ after transaction ordering, with additional sorting costs.
+
+Tree storage is
+
+$$
+O(N)
+$$
+
+in the worst case, but can be substantially smaller when transactions share prefixes.
+
+The mining phase remains exponential in the worst case because the number of frequent patterns can itself be exponential.
+
+**Core mathematical concepts:** prefix trees, weighted counting, recursive decomposition, conditional databases and lossless structural compression.

@@ -1,0 +1,364 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining.sequential-pattern-mining
+title: Sequential Pattern Mining
+description: Sequential Pattern Mining · Subsequences · Sequential support
+status: draft
+comparison:
+  Fundamental mathematical idea: Ordered subsequences, partial ordering
+  Data: Sequences
+  Representation: Projected database
+  Search: Recursive DFS
+  Main operation: Prefix projection
+  Candidate generation: Extension-based
+  Database scans: Recursive projected scans
+  Order-aware: Yes
+collections: []
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 5.1 Definition
+
+Sequential pattern mining discovers frequently occurring ordered subsequences in a sequence database.
+
+Ordinary association mining ignores order:
+
+$$
+\{A,B,C\}.
+$$
+
+Sequential mining preserves order:
+
+$$
+\langle A,B,C\rangle.
+$$
+
+The two sequences
+
+$$
+\langle A,B\rangle
+\quad\text{and}\quad
+\langle B,A\rangle
+$$
+
+are different patterns.
+
+## 5.2 Mathematical representation
+
+A sequence is an ordered list of nonempty itemsets:
+
+$$
+S=\langle X_1,X_2,\ldots,X_l\rangle,
+$$
+
+where
+
+$$
+X_i\subseteq\mathcal I.
+$$
+
+A sequence database is
+
+$$
+\mathcal D_S=(S_1,S_2,\ldots,S_n).
+$$
+
+For example,
+
+$$
+S=\langle\{A,B\},\{C\},\{D,E\}\rangle.
+$$
+
+Items inside an itemset occur together, while different itemsets have an ordering.
+
+## 5.3 Subsequence relation
+
+Let
+
+$$
+P=\langle P_1,\ldots,P_k\rangle
+$$
+
+and
+
+$$
+S=\langle S_1,\ldots,S_l\rangle.
+$$
+
+$P$ is a subsequence of $S$, denoted $P\preceq S$, if there exist indices
+
+$$
+1\leq j_1<j_2<\cdots<j_k\leq l
+$$
+
+such that
+
+$$
+P_i\subseteq S_{j_i}
+\quad\forall i.
+$$
+
+## Subsequence matching
+
+<Diagram file="unsupervised-subsequence-alignment" label="Subsequence alignment" />
+
+$$
+\langle A,C,D\rangle\preceq\langle A,B,C,A,D,C\rangle
+$$
+
+Matched indices: 1, 3, 5. Events need not be consecutive unless a gap constraint is imposed.
+
+## 5.4 Sequential support
+
+<Equation id="result-1" name="Sequential support" model="Sequential Pattern Mining" tex={String.raw`
+\boxed{
+\sigma(P)=\sum_{i=1}^{n}\mathbf 1[P\preceq S_i]
+}
+`.trim()} />
+
+$$
+s(P)=\frac{\sigma(P)}{n}.
+$$
+
+Each sequence contributes at most one to the support count, regardless of how many times the pattern occurs inside it.
+
+The objective is
+
+<Equation id="result-2" name="Sequential support" model="Sequential Pattern Mining" tex={String.raw`
+\boxed{
+\mathcal F_\theta=
+\{P:s(P)\geq\theta\}
+}
+`.trim()} />
+
+## 5.5 Sequential downward closure
+
+If
+
+$$
+P\preceq Q,
+$$
+
+then
+
+<Equation id="result-3" name="Sequential downward closure" model="Sequential Pattern Mining" tex={String.raw`
+\boxed{s(Q)\leq s(P)}
+`.trim()} />
+
+because subsequence containment is transitive:
+
+$$
+P\preceq Q\preceq S
+\implies P\preceq S.
+$$
+
+This generalizes the Apriori property from unordered sets to ordered sequences.
+
+## 5.6 Worked example
+
+| Sequence ID | Sequence |
+|--------|--------|
+| $S_1$ | A → B → C |
+| $S_2$ | A → C |
+| $S_3$ | B → A → C |
+| $S_4$ | A → B → D |
+| $S_5$ | A → B → C |
+
+| Sequential pattern | Support |
+|--------|--------|
+| A | 100% |
+| B | 80% |
+| C | 80% |
+| A → B | 60% |
+| A → C | 80% |
+| B → A | 20% |
+| B → C | 60% |
+| A → B → C | 40% |
+
+At minimum support 60%, the pattern $A\rightarrow B$ is frequent, while $B\rightarrow A$ is not.
+
+This difference cannot be discovered through ordinary unordered itemset mining.
+
+## 5.7 Major sequential mining algorithms
+
+### A. GSP — Generalized Sequential Pattern
+
+GSP extends Apriori to sequence databases.
+
+Define
+
+$$
+L_k=\{P:|P|=k,\ s(P)\geq\theta\},
+$$
+
+where $|P|$ counts item occurrences across the sequence.
+
+Generate candidate sequences from frequent shorter sequences:
+
+$$
+C_{k+1}=\operatorname{Join}(L_k,L_k).
+$$
+
+Prune candidates having infrequent required subsequences.
+
+Then
+
+$$
+L_{k+1}=\{P\in C_{k+1}:s(P)\geq\theta\}.
+$$
+
+GSP uses breadth-first search and repeated database scans.
+
+### B. PrefixSpan — Prefix-projected Sequential Pattern Mining
+
+PrefixSpan avoids explicit level-wise candidate generation by recursively projecting the database onto prefixes.
+
+For simple sequences of individual items, let
+
+$$
+S=\langle A,B,C,D\rangle,\qquad
+P=\langle A,B\rangle.
+$$
+
+The postfix after matching $P$ is
+
+$$
+S/P=\langle C,D\rangle.
+$$
+
+The projected database is
+
+$$
+\mathcal D_P=
+\{(i,S_i/P):P\preceq S_i\}.
+$$
+
+For a valid extension $a$,
+
+$$
+\sigma(P\cdot a)
+=
+\left|
+\{i:a\text{ occurs in the projected suffix of }S_i\}
+\right|.
+$$
+
+For sequences containing multi-item itemsets, projection additionally preserves partial itemsets and distinguishes:
+
+- **I-extension:** add an item to the last itemset.
+- **S-extension:** append a new itemset.
+
+## PrefixSpan recursive projection
+
+**Original database**
+
+ABC, AC, BAC, ABD, ABC
+
+Project on prefix A
+
+**A-projected database**
+
+BC, C, C, BD, BC
+
+Extend with B
+
+**Prefix AB**
+
+C, D, C
+
+Support: 3/5
+
+Extend with C
+
+**Prefix AC**
+
+Four empty suffixes
+
+Support: 4/5
+
+PrefixSpan is conceptually related to FP-Growth: both recursively mine projected databases.
+
+### C. SPADE — Sequential Pattern Discovery using Equivalence Classes
+
+SPADE uses a vertical representation similar to Eclat.
+
+For a single item $a$, define
+
+$$
+L(a)=\{(sid,eid):a\text{ occurs at event }eid
+\text{ in sequence }sid\}.
+$$
+
+For an ordered pattern $a\rightarrow b$,
+
+$$
+L(a\rightarrow b)=
+\{(s,t_b):
+(s,t_a)\in L(a),\
+(s,t_b)\in L(b),\
+t_a<t_b\}.
+$$
+
+Support counts distinct sequence IDs:
+
+$$
+\sigma(P)=
+|\{s:\exists t,\ (s,t)\in L(P)\}|.
+$$
+
+Unlike ordinary Eclat, SPADE requires temporal joins rather than simple set intersections.
+
+## 5.8 Temporal constraints
+
+Real-world sequences often include timestamps.
+
+Let matched events occur at times
+
+$$
+t_1<t_2<\cdots<t_k.
+$$
+
+Minimum gap:
+
+$$
+t_{i+1}-t_i\geq g_{\min}.
+$$
+
+Maximum gap:
+
+$$
+t_{i+1}-t_i\leq g_{\max}.
+$$
+
+Maximum pattern duration:
+
+$$
+t_k-t_1\leq W.
+$$
+
+These constraints allow discovery of patterns such as purchasing an item within seven days of viewing an advertisement.
+
+**Important:** some temporal constraints, particularly maximum-gap constraints, can invalidate ordinary downward closure under arbitrary subsequence deletion. The pruning strategy must be adapted accordingly.
+
+## 5.9 Sequential mining versus Markov models
+
+| Sequential pattern mining | Markov models |
+|--------|--------|
+| Discovers frequent subsequences | Models transition probabilities |
+| Primarily descriptive | Generative or predictive |
+| Can capture nonconsecutive events | Standard first-order models use consecutive states |
+| Support-based | Likelihood-based |
+| No fixed memory assumption required | Often assumes finite-order dependence |
+
+A first-order Markov model assumes
+
+$$
+P(X_{t+1}\mid X_1,\ldots,X_t)
+=P(X_{t+1}\mid X_t).
+$$
+
+Sequential pattern mining does not inherently require this assumption.
+
+**Core mathematical concepts:** ordered sets, subsequence relations, partial orders, temporal joins, recursive projection and constrained combinatorial search.

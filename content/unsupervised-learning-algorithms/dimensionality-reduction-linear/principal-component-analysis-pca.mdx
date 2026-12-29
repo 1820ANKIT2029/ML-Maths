@@ -1,0 +1,252 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.principal-component-analysis-pca
+title: Principal Component Analysis (PCA)
+description: Definition · Maximum variance formulation · Mathematical derivation
+status: draft
+comparison:
+  Information preserved or extracted: Maximum variance
+  Main assumption or constraint: Important structure corresponds to high variance
+collections:
+  - experiments
+  - derivations
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 2.1 Definition
+
+PCA finds orthogonal directions along which the projected data has maximum variance.
+
+The resulting features are called **principal components**.
+
+## 2.2 Maximum variance formulation
+
+Let
+
+$$
+w\in\mathbb R^d,\qquad \|w\|_2=1
+$$
+
+The projected observations are
+
+$$
+z=X_cw
+$$
+
+Their sample variance is
+
+$$
+\begin{aligned}
+\operatorname{Var}(z)
+&=\frac1{n-1}z^\top z\\
+&=\frac1{n-1}w^\top X_c^\top X_cw\\
+&=w^\top Sw
+\end{aligned}
+$$
+
+Therefore,
+
+<Equation id="result-1" name="Maximum variance formulation" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+\max_w w^\top Sw
+\quad\text{subject to}\quad w^\top w=1
+}
+`.trim()} />
+
+This is the maximization of the Rayleigh quotient.
+
+## 2.3 Mathematical derivation
+
+Construct the Lagrangian:
+
+$$
+\mathcal L(w,\lambda)
+=w^\top Sw-\lambda(w^\top w-1)
+$$
+
+Differentiate with respect to $w$:
+
+$$
+\nabla_w\mathcal L=2Sw-2\lambda w
+$$
+
+Setting the gradient to zero:
+
+<Equation id="result-2" name="Mathematical derivation" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{Sw=\lambda w}
+`.trim()} />
+
+Thus, stationary directions are eigenvectors of the covariance matrix.
+
+Multiplying by $w^\top$:
+
+$$
+w^\top Sw=\lambda w^\top w=\lambda
+$$
+
+Hence, the variance along an eigenvector equals its eigenvalue.
+
+The first principal component is
+
+<Equation id="result-3" name="Mathematical derivation" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+w_1=\operatorname{eigvec}_{\max}(S)
+}
+`.trim()} />
+
+## 2.4 Multiple principal components
+
+Let
+
+$$
+W=[w_1,w_2,\ldots,w_k]
+$$
+
+The optimization problem becomes
+
+<Equation id="result-4" name="Multiple principal components" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+\max_{W^\top W=I_k}
+\operatorname{tr}(W^\top SW)
+}
+`.trim()} />
+
+The solution consists of the eigenvectors associated with the $k$ largest eigenvalues:
+
+$$
+\lambda_1\geq\lambda_2\geq\cdots\geq\lambda_d\geq0
+$$
+
+$$
+W_k=[w_1,\ldots,w_k]
+$$
+
+Transformation:
+
+$$
+Z=X_cW_k
+$$
+
+Reconstruction:
+
+<Equation id="result-5" name="Multiple principal components" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+\hat X=ZW_k^\top+\mathbf1\mu^\top
+}
+`.trim()} />
+
+## 2.5 Interactive geometric interpretation
+
+**Finding the maximum variance direction**
+
+<Lab kind="projection" />
+
+Rotate the projection direction. Maximizing projected variance simultaneously minimizes squared orthogonal reconstruction error.
+
+## 2.6 Minimum reconstruction error formulation
+
+PCA can equivalently be derived from
+
+$$
+\min_{W^\top W=I_k}
+\|X_c-X_cWW^\top\|_F^2
+$$
+
+Since $WW^\top$ is an orthogonal projection matrix,
+
+$$
+\begin{aligned}
+\|X_c-X_cWW^\top\|_F^2
+={}&\operatorname{tr}(X_c^\top X_c)\\
+&-\operatorname{tr}(W^\top X_c^\top X_cW)
+\end{aligned}
+$$
+
+The first term is constant. Therefore,
+
+<Equation id="result-6" name="Minimum reconstruction error formulation" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+\text{Minimum reconstruction error}
+\iff
+\text{Maximum projected variance}
+}
+`.trim()} />
+
+The optimal reconstruction error is
+
+<Equation id="result-7" name="Minimum reconstruction error formulation" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+\|X_c-\hat X_c\|_F^2
+=(n-1)\sum_{j=k+1}^{d}\lambda_j
+}
+`.trim()} />
+
+## 2.7 Explained variance ratio
+
+For the $j$\-th component:
+
+$$
+EVR_j=\frac{\lambda_j}{\sum_{i=1}^{d}\lambda_i}
+$$
+
+Cumulative explained variance:
+
+$$
+CEVR(k)=
+\frac{\sum_{j=1}^{k}\lambda_j}
+{\sum_{j=1}^{d}\lambda_j}
+$$
+
+Choose the smallest $k$ satisfying
+
+$$
+CEVR(k)\geq\tau
+$$
+
+where $\tau$ is a desired threshold, such as $0.95$.
+
+**Scree plot and explained variance**
+
+<Lab kind="spectrum" />
+
+Illustrative eigenvalue spectrum. Bars show individual explained variance; the green line shows cumulative explained variance.
+
+## 2.8 PCA whitening
+
+The covariance of projected observations is
+
+$$
+\operatorname{Cov}(Z)=W_k^\top SW_k=\Lambda_k
+$$
+
+To obtain unit variance along every retained component:
+
+<Equation id="result-8" name="PCA whitening" model="Principal Component Analysis (PCA)" tex={String.raw`
+\boxed{
+Z_{\text{white}}=X_cW_k\Lambda_k^{-1/2}
+}
+`.trim()} />
+
+For positive retained eigenvalues:
+
+$$
+\operatorname{Cov}(Z_{\text{white}})=I_k
+$$
+
+Whitening produces uncorrelated, unit-variance components. It does not generally guarantee statistical independence.
+
+## 2.9 Properties
+
+| Property | Description |
+|--------|--------|
+| Learning type | Unsupervised |
+| Transformation | Linear |
+| Components | Orthogonal |
+| Projected features | Uncorrelated |
+| Covariance computation | $O(nd^2)$ |
+| Full eigendecomposition | $O(d^3)$ |
+| Outlier sensitivity | High |
+| Scale sensitivity | High |
+| Limitation | Cannot capture general nonlinear manifolds |

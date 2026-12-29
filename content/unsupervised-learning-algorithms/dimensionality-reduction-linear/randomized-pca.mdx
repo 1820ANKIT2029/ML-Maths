@@ -1,0 +1,161 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.randomized-pca
+title: Randomized PCA
+description: Definition · Randomized range finder · Orthonormalization
+status: draft
+comparison:
+  Information preserved or extracted: Approximate dominant subspace
+  Main assumption or constraint: Independent, typically non-Gaussian latent sources
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 6.1 Definition
+
+Randomized PCA approximates the dominant principal subspace using randomized numerical linear algebra.
+
+Instead of computing the complete SVD, it identifies a small subspace containing most of the matrix's energy.
+
+Let
+
+$$
+A=X_c\in\mathbb R^{n\times d}
+$$
+
+Desired rank:
+
+$$
+k\ll\min(n,d)
+$$
+
+## 6.2 Randomized range finder
+
+Choose an oversampling parameter $p$:
+
+$$
+\ell=k+p
+$$
+
+Generate a Gaussian random matrix:
+
+$$
+\Omega\in\mathbb R^{d\times\ell},
+\qquad \Omega_{ij}\sim\mathcal N(0,1)
+$$
+
+Compute
+
+$$
+Y=A\Omega
+$$
+
+The columns of $Y$ approximately capture the dominant column space of $A$.
+
+## 6.3 Orthonormalization
+
+Apply QR decomposition:
+
+$$
+Y=QR
+$$
+
+where
+
+$$
+Q^\top Q=I_\ell
+$$
+
+The low-dimensional approximation is
+
+$$
+A\approx QQ^\top A
+$$
+
+## 6.4 Small matrix decomposition
+
+Construct
+
+$$
+B=Q^\top A
+\in\mathbb R^{\ell\times d}
+$$
+
+Compute the SVD of $B$:
+
+$$
+B=\tilde U\Sigma V^\top
+$$
+
+Recover the approximate left singular vectors:
+
+$$
+U=Q\tilde U
+$$
+
+Therefore,
+
+<Equation id="result-1" name="Small matrix decomposition" model="Randomized PCA" tex={String.raw`
+\boxed{
+A\approx U_k\Sigma_kV_k^\top
+}
+`.trim()} />
+
+The columns of $V_k$ approximate the principal directions.
+
+## 6.5 Power iterations
+
+If singular values decay slowly, improve approximation quality using
+
+<Equation id="result-2" name="Power iterations" model="Randomized PCA" tex={String.raw`
+\boxed{
+Y=(AA^\top)^qA\Omega
+}
+`.trim()} />
+
+Suppose $A$ has singular values $\sigma_i$. Then the transformed matrix has singular values
+
+$$
+\sigma_i^{2q+1}
+$$
+
+The relative dominance becomes
+
+$$
+\frac{\sigma_i^{2q+1}}{\sigma_j^{2q+1}}
+=
+\left(\frac{\sigma_i}{\sigma_j}\right)^{2q+1}
+$$
+
+Thus, power iterations amplify the separation between dominant and weaker singular directions.
+
+In practice, intermediate orthonormalization improves numerical stability.
+
+**Effect of power iterations**
+
+<Lab kind="power" />
+
+Normalized illustrative singular values. Power iterations suppress weaker directions relative to the dominant direction.
+
+## 6.6 Complexity
+
+For $\ell=k+p$, the approximate dense computational cost is
+
+$$
+O((q+1)nd\ell+(n+d)\ell^2)
+$$
+
+When $\ell\ll\min(n,d)$, this can be substantially cheaper than a full decomposition.
+
+| Property | Description |
+|--------|--------|
+| Learning objective | Same as PCA |
+| Optimization | Randomized approximate SVD |
+| Parameters | Rank, oversampling, power iterations |
+| Advantage | Fast low-rank approximation |
+| Limitation | Approximation error and randomness |
+
+**Important distinction:** Randomized PCA uses random projections internally to estimate an optimal subspace. Random Projection itself uses the random subspace as the final representation.

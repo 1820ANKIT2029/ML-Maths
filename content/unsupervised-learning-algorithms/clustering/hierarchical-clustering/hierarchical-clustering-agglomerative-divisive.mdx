@@ -1,0 +1,236 @@
+---
+id: unsupervised-learning-algorithms.clustering.hierarchical-clustering.hierarchical-clustering-agglomerative-divisive
+title: Hierarchical Clustering (Agglomerative, Divisive)
+description: Linkage methods · Derivation of Ward's linkage · Lance–Williams recurrence
+status: draft
+comparison:
+  Needs K: Agglomerative — No · Divisive — No
+  Noise handling: Agglomerative — No · Divisive — No
+  Scalability: Agglomerative — Low · Divisive — Method-dependent
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 3.1 Agglomerative Hierarchical Clustering
+
+Bottom-up approach.
+
+At every iteration, merge the two closest clusters:
+
+<Equation id="result-1" name="Agglomerative Hierarchical Clustering" model="Hierarchical Clustering (Agglomerative, Divisive)" tex={String.raw`
+\boxed{
+(A^*,B^*)=\arg\min_{A\neq B}D(A,B)
+}
+`.trim()} />
+
+The definition of inter-cluster distance $D$ determines the algorithm.
+
+### Linkage methods
+
+**Single linkage**
+
+$$
+D(A,B)=\min_{x\in A,y\in B}d(x,y)
+$$
+
+Measures the closest pair of observations.
+
+**Complete linkage**
+
+$$
+D(A,B)=\max_{x\in A,y\in B}d(x,y)
+$$
+
+Measures the farthest pair of observations.
+
+**Average linkage**
+
+$$
+D(A,B)=\frac1{|A||B|}
+\sum_{x\in A}\sum_{y\in B}d(x,y)
+$$
+
+Measures average pairwise distance.
+
+**Centroid linkage**
+
+$$
+D(A,B)=\|\mu_A-\mu_B\|_2
+$$
+
+Measures distance between cluster means.
+
+**Ward's linkage**
+
+Selects the merge that minimizes the increase in within-cluster sum of squares.
+
+$$
+D_{\text{Ward}}(A,B)
+=WCSS(A\cup B)-WCSS(A)-WCSS(B)
+$$
+
+<Equation id="result-2" name="Linkage methods" model="Hierarchical Clustering (Agglomerative, Divisive)" tex={String.raw`
+\boxed{
+D_{\text{Ward}}(A,B)=
+\frac{|A||B|}{|A|+|B|}
+\|\mu_A-\mu_B\|_2^2
+}
+`.trim()} />
+
+Some implementations report a scaled square root of this merge cost.
+
+**Inter-cluster linkage comparison**
+
+<Lab kind="linkage" />
+
+### Derivation of Ward's linkage
+
+For any cluster $C$:
+
+$$
+SSE(C)=\sum_{x\in C}\|x-\mu_C\|^2
+$$
+
+Let $a=|A|$ and $b=|B|$.
+
+The merged centroid is
+
+$$
+\mu_{AB}=\frac{a\mu_A+b\mu_B}{a+b}
+$$
+
+Using the variance decomposition identity:
+
+$$
+SSE(A\cup B)=SSE(A)+SSE(B)
+$$
+
+$$
++a\|\mu_A-\mu_{AB}\|^2
++b\|\mu_B-\mu_{AB}\|^2
+$$
+
+Substituting the merged centroid gives
+
+$$
+\Delta SSE=
+\frac{ab}{a+b}\|\mu_A-\mu_B\|^2
+$$
+
+Ward's method therefore greedily optimizes the same within-cluster variance criterion used by K-Means.
+
+### Lance–Williams recurrence
+
+Many linkage methods can be expressed using a common recurrence:
+
+$$
+\begin{aligned}
+D(A\cup B,C)={}&
+\alpha_A D(A,C)+\alpha_B D(B,C)\\
+&+\beta D(A,B)\\
+&+\gamma|D(A,C)-D(B,C)|
+\end{aligned}
+$$
+
+| Linkage | $\alpha_A$ | $\alpha_B$ | $\beta$ | $\gamma$ |
+|--------|--------|--------|--------|--------|
+| Single | $1/2$ | $1/2$ | $0$ | $-1/2$ |
+| Complete | $1/2$ | $1/2$ | $0$ | $1/2$ |
+| Average | $a/(a+b)$ | $b/(a+b)$ | $0$ | $0$ |
+| Centroid\* | $a/(a+b)$ | $b/(a+b)$ | $-ab/(a+b)^2$ | $0$ |
+
+*Centroid recurrence uses squared Euclidean distances.*
+
+This recurrence avoids recomputing every pairwise observation distance after each merge.
+
+### Dendrogram
+
+**Hierarchical cluster extraction**
+
+<Lab kind="cut" />
+
+Cutting the dendrogram at different heights produces different flat partitions without rebuilding the hierarchy.
+
+### Properties
+
+| Property | Description |
+|--------|--------|
+| Naive time complexity | $O(n^3)$ |
+| Optimized implementations | Often $O(n^2)$ for common linkages |
+| Typical space complexity | $O(n^2)$ |
+| Requires $K$ beforehand | No |
+| Limitation | Greedy merges are irreversible |
+
+---
+
+## 3.2 Divisive Hierarchical Clustering
+
+Top-down approach.
+
+Start with a single cluster:
+
+$$
+\mathcal C^{(0)}=\{X\}
+$$
+
+At each iteration, select a cluster and split it into two or more subclusters.
+
+A possible binary splitting objective is
+
+$$
+\min_{\substack{A\cup B=C\\A\cap B=\varnothing}}
+\left[SSE(A)+SSE(B)\right]
+$$
+
+Equivalently, maximize the reduction:
+
+$$
+\Delta=SSE(C)-SSE(A)-SSE(B)
+$$
+
+### Bisecting K-Means
+
+A practical divisive algorithm:
+
+1. Start with all observations in one cluster.
+2. Select a cluster, commonly the one with the largest SSE.
+3. Apply K-Means with $K=2$.
+4. Replace the original cluster with its two subclusters.
+5. Repeat until the stopping criterion is satisfied.
+
+### DIANA — Divisive Analysis
+
+Define the average dissimilarity of observation $x$ to cluster $C$:
+
+$$
+\bar d(x,C)=\frac1{|C|}
+\sum_{y\in C}d(x,y)
+$$
+
+Choose an initial splinter observation with the highest average dissimilarity to the other observations.
+
+For an observation $x$ remaining in the original group $R$, calculate
+
+$$
+\Delta(x)=
+\bar d(x,R\setminus\{x\})
+-\bar d(x,S)
+$$
+
+where $S$ is the splinter group.
+
+Move the observation with the largest positive $\Delta(x)$ into $S$. Continue until no positive improvement remains.
+
+### Agglomerative vs Divisive
+
+| Property | Agglomerative | Divisive |
+|--------|--------|--------|
+| Direction | Bottom-up | Top-down |
+| Initial clusters | $n$ | $1$ |
+| Operation | Merge | Split |
+| Perspective | Local relationships first | Global structure first |
+| Typical usage | More common | Less common |

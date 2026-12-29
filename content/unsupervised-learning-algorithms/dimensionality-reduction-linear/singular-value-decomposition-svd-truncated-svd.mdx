@@ -1,0 +1,274 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.singular-value-decomposition-svd-truncated-svd
+title: Singular Value Decomposition (SVD / Truncated SVD)
+description: Singular Value Decomposition (SVD) · Definition · Connection to eigendecomposition · Rank-one decomposition
+status: draft
+comparison:
+  Information preserved or extracted: Optimal low-rank approximation
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 11.1 Definition
+
+Every real matrix
+
+$$
+A\in\mathbb R^{n\times d}
+$$
+
+of rank $r$ admits a compact singular value decomposition.
+
+Decomposes a matrix into singular vectors and values and explores its low-rank approximations.
+
+Initial values:
+- rank: 2
+
+where
+
+$$
+U\in\mathbb R^{n\times r},
+\qquad V\in\mathbb R^{d\times r}
+$$
+
+$$
+\Sigma=\operatorname{diag}
+(\sigma_1,\sigma_2,\ldots,\sigma_r)
+$$
+
+with
+
+$$
+\sigma_1\geq\sigma_2\geq\cdots\geq\sigma_r>0
+$$
+
+and
+
+$$
+U^\top U=I_r,\qquad V^\top V=I_r
+$$
+
+## 11.2 Connection to eigendecomposition
+
+$$
+A^\top A=V\Sigma^2V^\top
+$$
+
+Therefore,
+
+<Equation id="result-1" name="Connection to eigendecomposition" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+A^\top Av_i=\sigma_i^2v_i
+}
+`.trim()} />
+
+Similarly,
+
+$$
+AA^\top=U\Sigma^2U^\top
+$$
+
+<Equation id="result-2" name="Connection to eigendecomposition" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+AA^\top u_i=\sigma_i^2u_i
+}
+`.trim()} />
+
+The left and right singular vectors satisfy
+
+$$
+Av_i=\sigma_iu_i
+$$
+
+$$
+A^\top u_i=\sigma_iv_i
+$$
+
+## 11.3 Rank-one decomposition
+
+A matrix can be expressed as a sum of rank-one matrices:
+
+<Equation id="result-3" name="Rank-one decomposition" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+A=\sum_{i=1}^{r}\sigma_iu_iv_i^\top
+}
+`.trim()} />
+
+Each singular triplet contributes a rank-one structural component.
+
+## 11.4 Truncated SVD
+
+Retain only the largest $k$ singular values:
+
+<Equation id="result-4" name="Truncated SVD" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+A_k=U_k\Sigma_kV_k^\top
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+A_k=\sum_{i=1}^{k}\sigma_iu_iv_i^\top
+$$
+
+Reduced representation:
+
+<Equation id="result-5" name="Truncated SVD" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+Z=AV_k=U_k\Sigma_k
+}
+`.trim()} />
+
+## 11.5 Eckart–Young–Mirsky theorem
+
+Among all matrices of rank at most $k$, truncated SVD gives an optimal approximation under the Frobenius and spectral norms.
+
+<Equation id="result-6" name="Eckart–Young–Mirsky theorem" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+A_k\in\arg\min_{\operatorname{rank}(B)\leq k}
+\|A-B\|_F
+}
+`.trim()} />
+
+The minimum squared Frobenius error is
+
+<Equation id="result-7" name="Eckart–Young–Mirsky theorem" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+\|A-A_k\|_F^2=
+\sum_{j=k+1}^{r}\sigma_j^2
+}
+`.trim()} />
+
+The spectral norm error is
+
+<Equation id="result-8" name="Eckart–Young–Mirsky theorem" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+\|A-A_k\|_2=\sigma_{k+1}
+}
+`.trim()} />
+
+for $k<r$.
+
+This theorem provides the mathematical foundation for optimal linear low-rank compression.
+
+## 11.6 Connection between PCA and SVD
+
+Let the centered data matrix have SVD
+
+$$
+X_c=U\Sigma V^\top
+$$
+
+The sample covariance is
+
+$$
+S=\frac1{n-1}X_c^\top X_c
+$$
+
+Substitution gives
+
+$$
+S=V\frac{\Sigma^2}{n-1}V^\top
+$$
+
+Hence,
+
+<Equation id="result-9" name="Connection between PCA and SVD" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+\lambda_j=\frac{\sigma_j^2}{n-1}
+}
+`.trim()} />
+
+and
+
+<Equation id="result-10" name="Connection between PCA and SVD" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+W_{\mathrm{PCA}}=V_k
+}
+`.trim()} />
+
+PCA scores:
+
+$$
+Z=X_cV_k=U_k\Sigma_k
+$$
+
+Therefore, PCA can be computed directly using SVD without explicitly constructing the covariance matrix.
+
+## 11.7 PCA vs Truncated SVD
+
+| Property | PCA | Truncated SVD |
+|--------|--------|--------|
+| Input centering | Required in classical PCA | Not required |
+| Objective | Variance preservation | Low-rank matrix approximation |
+| Sparse data | Centering may destroy sparsity | Can preserve sparse input |
+| Components | Right singular vectors of centered data | Right singular vectors of supplied data |
+| Applications | Statistical analysis | Compression, LSA, retrieval |
+
+## 11.8 Storage compression
+
+Original matrix storage:
+
+$$
+nd
+$$
+
+Rank-$k$ SVD storage:
+
+$$
+nk+k+dk=k(n+d+1)
+$$
+
+Compression ratio:
+
+<Equation id="result-11" name="Storage compression" model="Singular Value Decomposition (SVD / Truncated SVD)" tex={String.raw`
+\boxed{
+CR=\frac{nd}{k(n+d+1)}
+}
+`.trim()} />
+
+**SVD compression calculator**
+
+<Lab kind="compress" />
+
+Assumes equal storage per scalar and excludes metadata. Reconstruction quality depends on the discarded singular values.
+
+## 11.9 Additional mathematical connections
+
+Moore–Penrose pseudoinverse:
+
+$$
+A^+=V\Sigma^{-1}U^\top
+$$
+
+Matrix rank:
+
+$$
+\operatorname{rank}(A)=
+|\{i:\sigma_i>0\}|
+$$
+
+Frobenius norm:
+
+$$
+\|A\|_F^2=\sum_i\sigma_i^2
+$$
+
+Spectral norm:
+
+$$
+\|A\|_2=\sigma_1
+$$
+
+Condition number on the nonzero singular subspace:
+
+$$
+\kappa(A)=\frac{\sigma_1}{\sigma_r}
+$$
+
+SVD is fundamental to dimensionality reduction, numerical optimization, least squares, inverse problems and matrix regularization.

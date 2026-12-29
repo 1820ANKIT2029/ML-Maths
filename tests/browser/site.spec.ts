@@ -80,6 +80,16 @@ test("long topic labels and history on a narrow phone", async ({ page }) => {
   await page.goto("./library/ml-pipeline-concepts/");
   await page.locator(".list-row").nth(2).click();
   await expect(page.locator("h1")).toContainText("Data validation");
+  // The article title is static. Reading history is saved during hydration.
+  await page.waitForFunction(() => {
+    const key = "ml:" + location.pathname.split("/library/")[0] + ":reading";
+    const topic = location.pathname
+      .split("/library/")[1]
+      .split("/")
+      .filter(Boolean)
+      .join(".");
+    return JSON.parse(localStorage.getItem(key) || "{}").history?.[0] === topic;
+  });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);

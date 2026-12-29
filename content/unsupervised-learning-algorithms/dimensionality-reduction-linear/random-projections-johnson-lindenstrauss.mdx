@@ -1,0 +1,212 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.random-projections-johnson-lindenstrauss
+title: Random Projections (Johnson-Lindenstrauss)
+description: Random Projections · Definition · Johnson–Lindenstrauss lemma · Gaussian Random Projection
+status: draft
+comparison:
+  Information preserved or extracted: Pairwise distances approximately
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 12.1 Definition
+
+Random Projection reduces dimensionality using a randomly generated linear transformation rather than learning optimal directions from data.
+
+Let
+
+$$
+R\in\mathbb R^{k\times d}
+$$
+
+Then
+
+<Equation id="result-1" name="Definition" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{z=Rx}
+`.trim()} />
+
+For the complete row-oriented dataset:
+
+$$
+Z=XR^\top
+$$
+
+The primary objective is approximate preservation of pairwise Euclidean distances.
+
+## 12.2 Johnson–Lindenstrauss lemma
+
+For any set of $n$ points
+
+$$
+X=\{x_1,\ldots,x_n\}\subset\mathbb R^d
+$$
+
+and distortion parameter
+
+$$
+0<\varepsilon<1
+$$
+
+there exists a mapping into
+
+<Equation id="result-2" name="Johnson–Lindenstrauss lemma" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{
+k=O\left(\frac{\log n}{\varepsilon^2}\right)
+}
+`.trim()} />
+
+dimensions such that for every pair $x_i,x_j$,
+
+<Equation id="result-3" name="Johnson–Lindenstrauss lemma" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{
+\begin{aligned}
+(1-\varepsilon)\|x_i-x_j\|^2
+&\leq\|Rx_i-Rx_j\|^2\\
+&\leq(1+\varepsilon)\|x_i-x_j\|^2
+\end{aligned}
+}
+`.trim()} />
+
+The required dimension depends logarithmically on the number of observations rather than directly on the original feature dimension.
+
+## 12.3 Gaussian Random Projection
+
+Choose
+
+$$
+R_{ij}\sim\mathcal N\left(0,\frac1k\right)
+$$
+
+independently.
+
+For a fixed vector $x$,
+
+$$
+(Rx)_i=\sum_{j=1}^{d}R_{ij}x_j
+$$
+
+Its variance is
+
+$$
+\operatorname{Var}((Rx)_i)
+=\frac1k\|x\|^2
+$$
+
+Therefore,
+
+$$
+\begin{aligned}
+\mathbb E[\|Rx\|^2]
+&=\sum_{i=1}^{k}\mathbb E[(Rx)_i^2]\\
+&=k\frac{\|x\|^2}{k}
+\end{aligned}
+$$
+
+Thus,
+
+<Equation id="result-4" name="Gaussian Random Projection" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{
+\mathbb E[\|Rx\|^2]=\|x\|^2
+}
+`.trim()} />
+
+Random Projection preserves squared norms in expectation.
+
+## 12.4 Concentration of measure
+
+For Gaussian projections and fixed nonzero $x$,
+
+<Equation id="result-5" name="Concentration of measure" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{
+\frac{k\|Rx\|^2}{\|x\|^2}
+\sim\chi_k^2
+}
+`.trim()} />
+
+A concentration bound is
+
+$$
+\Pr\left(
+\left|\frac{\|Rx\|^2}{\|x\|^2}-1\right|
+>\varepsilon
+\right)
+$$
+
+$$
+\leq
+2\exp\left[
+-k\left(\frac{\varepsilon^2}{4}
+-\frac{\varepsilon^3}{6}\right)
+\right]
+$$
+
+Applying the union bound over all
+
+$$
+\binom n2
+$$
+
+pairwise difference vectors yields the Johnson–Lindenstrauss dimensionality guarantee.
+
+A sufficient dimension for failure probability at most $\delta$ is
+
+<Equation id="result-6" name="Concentration of measure" model="Random Projections (Johnson-Lindenstrauss)" tex={String.raw`
+\boxed{
+k\geq
+\frac{\log(n(n-1)/\delta)}
+{\varepsilon^2/4-\varepsilon^3/6}
+}
+`.trim()} />
+
+**Johnson–Lindenstrauss dimension calculator**
+
+<Lab kind="dimension" />
+
+This is a conservative sufficient bound, not the exact minimum dimension required in practice.
+
+## 12.5 Sparse Random Projection
+
+A sparse projection matrix can be generated using
+
+$$
+R_{ij}=\sqrt{\frac{s}{k}}
+\begin{cases}
++1,&\text{probability }1/(2s)\\
+0,&\text{probability }1-1/s\\
+-1,&\text{probability }1/(2s)
+\end{cases}
+$$
+
+Then
+
+$$
+\mathbb E[R_{ij}]=0
+$$
+
+$$
+\operatorname{Var}(R_{ij})=\frac1k
+$$
+
+The expected number of nonzero entries is
+
+$$
+\mathbb E[\operatorname{nnz}(R)]
+=\frac{kd}{s}
+$$
+
+Sparse projection matrices reduce storage and multiplication costs. Strong distance-preservation guarantees require appropriate choices of sparsity and projection dimension.
+
+## 12.6 Properties
+
+| Property | Description |
+|--------|--------|
+| Training | No data-dependent optimization |
+| Dense transformation | $O(ndk)$ |
+| Preserves | Pairwise distances approximately |
+| Components | Random, not necessarily orthogonal |
+| Advantage | Fast and scalable |
+| Limitation | No variance optimality or interpretable loadings |

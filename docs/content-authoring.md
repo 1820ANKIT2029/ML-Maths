@@ -45,6 +45,8 @@ The optional `Experiment` block accepts a validated `data` object. Provide `titl
 
 For a new visualization type, add a Zod schema and an MDX adapter in `components/academic.tsx`. Keep a readable caption and render controls in a lazy module following `ArticleTools.tsx` and `Chart.tsx`. Include keyboard controls, labels, reset and an equivalent data view. Test with isolated fixtures.
 
+The unsupervised learning examples use the same `Lab` component. Their controls are in `lib/examples.ts`, the supplied observations are in `lib/unsupervised-data.json`, and the calculations and charts live in `components/UnsupervisedLab.tsx`. Source chapter numbering continues across the topic pages. Keep the taxonomy notes with their chapter overviews.
+
 ## Review
 
 For the imported revision notes, local diagrams live under `public/figures/`. Use `<Diagram file="learning-signals" label="Learning signals" />` with the SVG filename stem and an accessible caption. The build verifies that the image exists. Use `<Lab kind="shrinkage" />` for a parameterized example. The allowed names, original inputs and numerical helpers live in `lib/examples.ts`. The interactive controls in `components/Lab.tsx` load on demand. The `data-task` attribute on each revision checkbox needs a unique stable value across the library. Checkbox selections stay in local storage.

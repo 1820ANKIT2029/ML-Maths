@@ -1,0 +1,296 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining.association-rule-learning
+title: Association Rule Learning
+description: Definition · Support · Confidence
+status: draft
+comparison:
+  Fundamental mathematical idea: Conditional probability, statistical dependence
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 4.1 Definition
+
+An association rule is an implication of the form
+
+<Equation id="result-1" name="Definition" model="Association Rule Learning" tex={String.raw`
+\boxed{X\Rightarrow Y}
+`.trim()} />
+
+where
+
+$$
+X,Y\subseteq\mathcal I,\quad
+X\cap Y=\varnothing,\quad
+X,Y\neq\varnothing.
+$$
+
+$X$ is the antecedent and $Y$ is the consequent.
+
+Unlike logical implication, association rules describe **statistical relationships**, not guaranteed outcomes or causal relationships.
+
+Apriori, FP-Growth and Eclat can all be used to discover itemsets from which association rules are generated.
+
+## 4.2 Support
+
+<Equation id="result-2" name="Support" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\operatorname{support}(X\Rightarrow Y)
+=P(X\cap Y)
+}
+`.trim()} />
+
+In this probability notation, $X$ and $Y$ denote the events that a transaction contains their respective itemsets.
+
+Equivalently,
+
+$$
+\operatorname{support}(X\Rightarrow Y)
+=s(X\cup Y).
+$$
+
+## 4.3 Confidence
+
+<Equation id="result-3" name="Confidence" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\operatorname{confidence}(X\Rightarrow Y)
+=\frac{s(X\cup Y)}{s(X)}
+=P(Y\mid X)
+}
+`.trim()} />
+
+Confidence measures the empirical conditional probability of $Y$ given $X$.
+
+It is directional:
+
+$$
+P(Y\mid X)\neq P(X\mid Y)
+$$
+
+in general.
+
+## 4.4 Lift
+
+Confidence alone ignores the baseline frequency of the consequent.
+
+<Equation id="result-4" name="Lift" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\operatorname{lift}(X\Rightarrow Y)
+=\frac{P(Y\mid X)}{P(Y)}
+=\frac{P(X\cap Y)}{P(X)P(Y)}
+}
+`.trim()} />
+
+| Lift | Interpretation |
+|--------|--------|
+| $>1$ | Positive association |
+| $=1$ | Statistical independence |
+| $<1$ | Negative association |
+
+Lift is symmetric:
+
+$$
+\operatorname{lift}(X\Rightarrow Y)
+=
+\operatorname{lift}(Y\Rightarrow X).
+$$
+
+## 4.5 Leverage
+
+<Equation id="result-5" name="Leverage" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\operatorname{leverage}(X,Y)
+=P(X\cap Y)-P(X)P(Y)
+}
+`.trim()} />
+
+Let
+
+$$
+U=\mathbf 1[X\subseteq T],\qquad
+V=\mathbf 1[Y\subseteq T].
+$$
+
+Then
+
+$$
+\operatorname{leverage}(X,Y)
+=\operatorname{Cov}(U,V).
+$$
+
+Thus leverage is precisely the covariance between two binary event indicators.
+
+## 4.6 Conviction
+
+<Equation id="result-6" name="Conviction" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\operatorname{conviction}(X\Rightarrow Y)
+=
+\frac{1-P(Y)}{1-P(Y\mid X)}
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+\operatorname{conviction}
+=
+\frac{P(X)P(\neg Y)}
+{P(X\cap\neg Y)}.
+$$
+
+Conviction compares the expected frequency of rule violations under independence with the observed frequency.
+
+Unlike lift, conviction is directional.
+
+## 4.7 Other interestingness measures
+
+| Measure | Formula |
+|--------|--------|
+| Jaccard | $\frac{P(X\cap Y)}{P(X)+P(Y)-P(X\cap Y)}$ |
+| Cosine | $\frac{P(X\cap Y)}{\sqrt{P(X)P(Y)}}$ |
+| Kulczynski | $\frac12[P(Y\mid X)+P(X\mid Y)]$ |
+| Added value | $P(Y\mid X)-P(Y)$ |
+| PMI | $\log\frac{P(X\cap Y)}{P(X)P(Y)}$ |
+
+Pointwise mutual information is directly related to lift:
+
+<Equation id="result-7" name="Other interestingness measures" model="Association Rule Learning" tex={String.raw`
+\boxed{\operatorname{PMI}(X,Y)=\log(\operatorname{lift}(X,Y))}
+`.trim()} />
+
+This connects association mining to information theory, NLP and representation learning.
+
+## 4.8 Interactive association rule calculator
+
+### Explore statistical dependence
+
+Change the four cells of a binary contingency table.
+
+<Lab kind="rules" />
+
+## 4.9 Rule generation
+
+Given a frequent itemset $F$, enumerate its nonempty proper subsets:
+
+$$
+X\subsetneq F,\quad X\neq\varnothing.
+$$
+
+Construct
+
+$$
+X\Rightarrow F\setminus X.
+$$
+
+For an itemset of size $k$, the number of possible rules is
+
+<Equation id="result-8" name="Rule generation" model="Association Rule Learning" tex={String.raw`
+\boxed{2^k-2}
+`.trim()} />
+
+A rule is retained if
+
+$$
+\operatorname{confidence}(X\Rightarrow Y)\geq\gamma.
+$$
+
+Additional constraints can be imposed:
+
+$$
+\operatorname{lift}(X\Rightarrow Y)\geq\lambda.
+$$
+
+## 4.10 Confidence-based pruning
+
+For a fixed frequent itemset $F$, let
+
+$$
+Y_1\subseteq Y_2\subsetneq F.
+$$
+
+Then
+
+$$
+F\setminus Y_2\subseteq F\setminus Y_1.
+$$
+
+By anti-monotonicity,
+
+$$
+s(F\setminus Y_2)\geq s(F\setminus Y_1).
+$$
+
+Therefore,
+
+$$
+\frac{s(F)}{s(F\setminus Y_2)}
+\leq
+\frac{s(F)}{s(F\setminus Y_1)}.
+$$
+
+Hence, confidence cannot increase when the consequent is enlarged while the union of antecedent and consequent remains fixed.
+
+This enables pruning during rule generation.
+
+## 4.11 Statistical significance
+
+High lift does not necessarily imply a reliable association, especially for rare items.
+
+Construct a contingency table:
+
+$$
+\begin{array}{c|cc}
+&Y&\neg Y\\\hline
+X&a&b\\
+\neg X&c&d
+\end{array}
+$$
+
+Under independence, expected counts are
+
+$$
+E_{ij}=
+\frac{(\text{row total}_i)(\text{column total}_j)}{n}.
+$$
+
+Pearson's chi-square statistic is
+
+<Equation id="result-9" name="Statistical significance" model="Association Rule Learning" tex={String.raw`
+\boxed{
+\chi^2=\sum_{i,j}
+\frac{(O_{ij}-E_{ij})^2}{E_{ij}}
+}
+`.trim()} />
+
+For a nondegenerate $2\times2$ table,
+
+$$
+\chi^2=
+\frac{n(ad-bc)^2}
+{(a+b)(c+d)(a+c)(b+d)}.
+$$
+
+The phi correlation coefficient is
+
+$$
+\phi=
+\frac{ad-bc}
+{\sqrt{(a+b)(c+d)(a+c)(b+d)}}.
+$$
+
+Consequently,
+
+<Equation id="result-10" name="Statistical significance" model="Association Rule Learning" tex={String.raw`
+\boxed{\chi^2=n\phi^2}
+`.trim()} />
+
+Other important tools include Fisher's exact test, false discovery rate correction and bootstrap confidence intervals.
+
+Multiple hypothesis correction is particularly important because pattern mining may test millions of candidate relationships.
+
+**Core mathematical concepts:** conditional probability, Bayes' theorem, covariance, information theory, hypothesis testing and statistical independence.

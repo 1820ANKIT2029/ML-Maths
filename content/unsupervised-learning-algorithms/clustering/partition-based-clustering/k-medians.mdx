@@ -1,0 +1,103 @@
+---
+id: unsupervised-learning-algorithms.clustering.partition-based-clustering.k-medians
+title: K-Medians
+description: Definition · Objective function · Assignment step
+status: draft
+comparison:
+  Needs K: Yes
+  Noise handling: Robust representatives
+  Scalability: High
+collections:
+  - experiments
+  - derivations
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## Definition
+
+Partitions data using Manhattan distance and coordinate-wise median representatives.
+
+## Objective function
+
+<Equation id="result-1" name="Objective function" model="K-Medians" tex={String.raw`
+\boxed{
+J=\sum_{k=1}^{K}\sum_{x_i\in C_k}
+\|x_i-m_k\|_1
+}
+`.trim()} />
+
+Expanding:
+
+$$
+J=\sum_{k=1}^{K}\sum_{x_i\in C_k}
+\sum_{j=1}^{d}|x_{ij}-m_{kj}|
+$$
+
+## Assignment step
+
+$$
+c_i=\arg\min_k\|x_i-m_k\|_1
+$$
+
+## Update step
+
+$$
+m_{kj}=\operatorname{median}
+\{x_{ij}:x_i\in C_k\}
+$$
+
+## Mathematical derivation
+
+For one dimension:
+
+$$
+f(m)=\sum_{i=1}^{n}|x_i-m|
+$$
+
+The subgradient is
+
+$$
+\partial f(m)=
+\sum_{i=1}^{n}\operatorname{sgn}(m-x_i)
+$$
+
+where the subgradient of the absolute value at zero is $[-1,1]$.
+
+At the minimum:
+
+$$
+0\in\partial f(m)
+$$
+
+This occurs when at least half the observations lie on each side, including equality.
+
+Therefore,
+
+<Equation id="result-2" name="Mathematical derivation" model="K-Medians" tex={String.raw`
+\boxed{m^*=\operatorname{median}(X)}
+`.trim()} />
+
+For an even number of observations, every point between the two middle observations minimizes the objective.
+
+## Mean vs Median vs Medoid
+
+**Effect of an outlier on cluster representatives**
+
+<Lab kind="outlier" />
+
+The medoid coincides with the median in this one-dimensional example using absolute distance. This need not hold in higher dimensions.
+
+| Algorithm | Loss | Representative |
+|--------|--------|--------|
+| K-Means | Squared Euclidean | Arithmetic mean |
+| K-Medians | Manhattan | Coordinate-wise median |
+| K-Medoids | General dissimilarity | Observed data point |
+
+Important distinction: minimizing unsquared Euclidean distance produces the **geometric median**, not the arithmetic mean or coordinate-wise median.
+
+$$
+m^*=\arg\min_m\sum_i\|x_i-m\|_2
+$$

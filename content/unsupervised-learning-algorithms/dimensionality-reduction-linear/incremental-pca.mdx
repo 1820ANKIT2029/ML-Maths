@@ -1,0 +1,158 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.incremental-pca
+title: Incremental PCA
+description: Definition · Incremental mean · Incremental covariance
+status: draft
+comparison:
+  Information preserved or extracted: Variance through incremental updates
+  Main assumption or constraint: Shared latent factors plus unique Gaussian noise
+collections: []
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 5.1 Definition
+
+Incremental PCA approximates PCA by processing data in batches rather than loading the entire dataset into memory.
+
+Given batches
+
+$$
+X^{(1)},X^{(2)},\ldots,X^{(T)}
+$$
+
+maintain the running mean, sample count and dominant principal components.
+
+## 5.2 Incremental mean
+
+Suppose $n$ observations have mean $\mu_n$, and a new batch of $m$ observations has mean $\mu_B$.
+
+The combined mean is
+
+<Equation id="result-1" name="Incremental mean" model="Incremental PCA" tex={String.raw`
+\boxed{
+\mu_{n+m}=
+\frac{n\mu_n+m\mu_B}{n+m}
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+\mu_{n+m}=
+\mu_n+\frac{m}{n+m}(\mu_B-\mu_n)
+$$
+
+## 5.3 Incremental covariance
+
+Define the unnormalized scatter matrix:
+
+$$
+M_n=\sum_{i=1}^{n}
+(x_i-\mu_n)(x_i-\mu_n)^\top
+$$
+
+For the new batch:
+
+$$
+M_B=\sum_{x_i\in B}
+(x_i-\mu_B)(x_i-\mu_B)^\top
+$$
+
+Let
+
+$$
+\delta=\mu_B-\mu_n
+$$
+
+The combined scatter matrix is
+
+<Equation id="result-2" name="Incremental covariance" model="Incremental PCA" tex={String.raw`
+\boxed{
+M_{n+m}=M_n+M_B+
+\frac{nm}{n+m}\delta\delta^\top
+}
+`.trim()} />
+
+The updated covariance is
+
+$$
+S_{n+m}=\frac{M_{n+m}}{n+m-1}
+$$
+
+This update is exact if the complete scatter matrix is retained.
+
+## 5.4 Incremental SVD formulation
+
+Suppose the previous centered data has approximate decomposition
+
+$$
+X_{\text{old},c}\approx U_k\Sigma_kV_k^\top
+$$
+
+For a new batch $B$, construct
+
+$$
+A=
+\begin{bmatrix}
+\Sigma_kV_k^\top\\
+B-\mathbf1_m\mu_B^\top\\
+\sqrt{\frac{nm}{n+m}}
+(\mu_n-\mu_B)^\top
+\end{bmatrix}
+$$
+
+Then compute a truncated SVD of $A$.
+
+The new right singular vectors provide updated principal directions.
+
+<Diagram file="unsupervised-incremental-update" label="Incremental update" />
+
+Each batch updates a compact representation of the previously observed data.
+
+## 5.5 Connection to Oja's learning rule
+
+An alternative online PCA algorithm updates the first principal component using individual centered observations.
+
+Let
+
+$$
+y_t=w_t^\top x_t
+$$
+
+Oja's update:
+
+<Equation id="result-3" name="Connection to Oja's learning rule" model="Incremental PCA" tex={String.raw`
+\boxed{
+w_{t+1}=w_t+\eta_ty_t(x_t-y_tw_t)
+}
+`.trim()} />
+
+Its expected update is
+
+$$
+\mathbb E[\Delta w]
+=\eta\left[Sw-(w^\top Sw)w\right]
+$$
+
+At a unit-norm stationary point:
+
+$$
+Sw=(w^\top Sw)w
+$$
+
+which is the covariance eigenvector equation.
+
+Under suitable conditions, Oja's rule converges toward the dominant principal direction.
+
+## 5.6 Properties
+
+| Property | Description |
+|--------|--------|
+| Processing | Batch-wise or streaming |
+| Working memory | Approximately $O((m+k)d)$ for batch SVD |
+| Per-batch SVD | $O((m+k)d\min(m+k,d))$ for a dense full SVD |
+| Advantage | Out-of-core processing |
+| Limitation | Truncation errors and batch-order sensitivity |

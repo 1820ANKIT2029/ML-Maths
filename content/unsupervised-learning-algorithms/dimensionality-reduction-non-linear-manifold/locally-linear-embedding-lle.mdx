@@ -1,0 +1,334 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.locally-linear-embedding-lle
+title: Locally Linear Embedding (LLE)
+description: LLE — Locally Linear Embedding · Definition · Step 1 — Find neighbors · Step 2 — Compute reconstruction weights
+status: draft
+comparison:
+  Optimization technique: Least squares + eigendecomposition
+  Nonconvex embedding optimization: Spectral solution
+  Local structure: Primary objective
+  Global structure: Indirectly
+  Primary relationship: Reconstruction weights
+collections:
+  - derivations
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 5.1 Definition
+
+LLE assumes that a nonlinear manifold can be approximated by locally linear neighborhoods.
+
+Instead of preserving distances, it preserves the coefficients used to reconstruct each observation from its neighbors.
+
+<Diagram file="unsupervised-local-reconstruction" label="Local reconstruction" />
+
+A globally curved manifold can be approximated locally using linear combinations of nearby observations.
+
+## 5.2 Step 1 — Find neighbors
+
+For every observation:
+
+$$
+\mathcal N_k(x_i)
+=
+\{x_{i_1},\ldots,x_{i_k}\}
+$$
+
+## 5.3 Step 2 — Compute reconstruction weights
+
+Approximate each observation by an affine combination of its neighbors:
+
+$$
+x_i\approx
+\sum_{j\in\mathcal N_k(x_i)}w_{ij}x_j
+$$
+
+Solve
+
+<Equation id="result-1" name="Step 2 — Compute reconstruction weights" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+\min_W
+\sum_{i=1}^{n}
+\left\|
+x_i-\sum_jw_{ij}x_j
+\right\|^2
+}
+`.trim()} />
+
+subject to
+
+$$
+\sum_jw_{ij}=1
+$$
+
+and
+
+$$
+w_{ij}=0
+\quad\text{if }j\notin\mathcal N_k(x_i)
+$$
+
+The weights may be negative.
+
+The sum-to-one constraint ensures translation invariance.
+
+## 5.4 Local covariance matrix
+
+For observation $x_i$, define neighbor difference vectors:
+
+$$
+z_{ij}=x_i-x_j
+$$
+
+Because the weights sum to one,
+
+$$
+x_i-\sum_jw_{ij}x_j
+=
+\sum_jw_{ij}(x_i-x_j)
+$$
+
+Define the local Gram matrix:
+
+<Equation id="result-2" name="Local covariance matrix" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+C_i(j,l)=
+(x_i-x_j)^\top(x_i-x_l)
+}
+`.trim()} />
+
+Then the local reconstruction error becomes
+
+$$
+E_i=w_i^\top C_iw_i
+$$
+
+where
+
+$$
+w_i\in\mathbb R^k
+$$
+
+## 5.5 Closed-form weight derivation
+
+Solve
+
+$$
+\min_{w_i}w_i^\top C_iw_i
+$$
+
+subject to
+
+$$
+\mathbf1^\top w_i=1
+$$
+
+Construct the Lagrangian:
+
+$$
+\mathcal L=
+w_i^\top C_iw_i
+-\lambda(\mathbf1^\top w_i-1)
+$$
+
+Differentiating:
+
+$$
+2C_iw_i-\lambda\mathbf1=0
+$$
+
+Therefore,
+
+$$
+w_i=\frac{\lambda}{2}C_i^{-1}\mathbf1
+$$
+
+Applying the constraint:
+
+$$
+\frac{\lambda}{2}
+\mathbf1^\top C_i^{-1}\mathbf1=1
+$$
+
+Thus,
+
+<Equation id="result-3" name="Closed-form weight derivation" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+w_i=
+\frac{C_i^{-1}\mathbf1}
+{\mathbf1^\top C_i^{-1}\mathbf1}
+}
+`.trim()} />
+
+If $C_i$ is singular, use regularization:
+
+$$
+C_i\leftarrow
+C_i+\varepsilon\operatorname{tr}(C_i)I
+$$
+
+or another positive diagonal regularizer.
+
+## 5.6 Invariance properties
+
+Consider a transformation:
+
+$$
+x_j'=sRx_j+t
+$$
+
+where $R$ is orthogonal and $s\neq0$.
+
+Then
+
+$$
+x_i'-\sum_jw_{ij}x_j'
+=
+sR\left(x_i-\sum_jw_{ij}x_j\right)
+$$
+
+Therefore,
+
+$$
+E_i'=s^2E_i
+$$
+
+The optimal reconstruction weights remain unchanged under translation, rotation and uniform scaling of the neighborhood.
+
+## 5.7 Step 3 — Compute the embedding
+
+Preserve the learned weights in the lower-dimensional space:
+
+$$
+y_i\approx\sum_jw_{ij}y_j
+$$
+
+The objective becomes
+
+<Equation id="result-4" name="Step 3 — Compute the embedding" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+\min_Y
+\sum_i
+\left\|
+y_i-\sum_jw_{ij}y_j
+\right\|^2
+}
+`.trim()} />
+
+Using matrix notation:
+
+$$
+\mathcal L(Y)=\|Y-WY\|_F^2
+$$
+
+$$
+=\|(I-W)Y\|_F^2
+$$
+
+Hence,
+
+$$
+\mathcal L(Y)=
+\operatorname{tr}(Y^\top MY)
+$$
+
+where
+
+<Equation id="result-5" name="Step 3 — Compute the embedding" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+M=(I-W)^\top(I-W)
+}
+`.trim()} />
+
+## 5.8 Constraints
+
+Without constraints, the trivial solution
+
+$$
+Y=0
+$$
+
+minimizes the objective.
+
+Impose
+
+$$
+Y^\top\mathbf1=0
+$$
+
+and
+
+$$
+Y^\top Y=I_d
+$$
+
+Thus,
+
+<Equation id="result-6" name="Constraints" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+\min_Y\operatorname{tr}(Y^\top MY)
+}
+`.trim()} />
+
+subject to centered, orthonormal embedding coordinates.
+
+## 5.9 Spectral solution
+
+Since
+
+$$
+W\mathbf1=\mathbf1
+$$
+
+we have
+
+$$
+(I-W)\mathbf1=0
+$$
+
+Therefore,
+
+$$
+M\mathbf1=0
+$$
+
+The constant vector is a trivial eigenvector associated with eigenvalue zero.
+
+Compute
+
+$$
+Mv_j=\lambda_jv_j
+$$
+
+where
+
+$$
+0=\lambda_1\leq\lambda_2\leq\cdots
+$$
+
+Assuming a connected, nondegenerate neighborhood structure, the embedding is
+
+<Equation id="result-7" name="Spectral solution" model="Locally Linear Embedding (LLE)" tex={String.raw`
+\boxed{
+Y=[v_2,v_3,\ldots,v_{d+1}]
+}
+`.trim()} />
+
+The eigenvectors associated with the smallest nontrivial eigenvalues minimize reconstruction inconsistency.
+
+## 5.10 Properties
+
+| Property | Description |
+|--------|--------|
+| Structure preserved | Local affine reconstruction |
+| Local optimization | Constrained least squares |
+| Global optimization | Sparse eigenvalue problem |
+| Local weight computation | Approximately $O(n(Dk^2+k^3))$ |
+| Main parameter | Number of neighbors |
+| Advantage | No iterative global gradient descent |
+| Limitation | Sensitive to neighborhood quality and noise |
+
+**Core idea:** Learn local geometric relationships in high dimensions and enforce the same relationships in low dimensions.

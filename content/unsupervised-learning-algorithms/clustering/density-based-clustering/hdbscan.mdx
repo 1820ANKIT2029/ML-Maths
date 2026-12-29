@@ -1,0 +1,150 @@
+---
+id: unsupervised-learning-algorithms.clustering.density-based-clustering.hdbscan
+title: HDBSCAN
+description: Core distance · Mutual reachability distance · Minimum spanning tree
+status: draft
+comparison:
+  Needs K: No
+  Noise handling: Explicit
+  Scalability: Moderate to high
+collections: []
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Hierarchical Density-Based Spatial Clustering of Applications with Noise**
+
+Extends density-based clustering by constructing a hierarchy across multiple density levels and extracting persistent clusters.
+
+## Core distance
+
+For an observation $x$:
+
+<Equation id="result-1" name="Core distance" model="HDBSCAN" tex={String.raw`
+\boxed{
+c_k(x)=d(x,x_{(k)})
+}
+`.trim()} />
+
+where $x_{(k)}$ is the $k$\-th nearest neighbor under the chosen counting convention.
+
+The core distance estimates the radius required to obtain a sufficiently dense neighborhood.
+
+Small core distance implies high local density.
+
+## Mutual reachability distance
+
+<Equation id="result-2" name="Mutual reachability distance" model="HDBSCAN" tex={String.raw`
+\boxed{
+d_{\mathrm{mreach},k}(a,b)=
+\max\{c_k(a),c_k(b),d(a,b)\}
+}
+`.trim()} />
+
+This transformation increases distances involving observations in sparse regions.
+
+<Diagram file="unsupervised-core-distances" label="Core distances" />
+
+Mutual reachability accounts for both geometric separation and local neighborhood density.
+
+## Minimum spanning tree
+
+Construct a weighted graph:
+
+$$
+G=(X,E,w)
+$$
+
+with
+
+$$
+w(a,b)=d_{\mathrm{mreach},k}(a,b)
+$$
+
+Compute its minimum spanning tree:
+
+$$
+T^*=\arg\min_{T\in\mathcal T(G)}
+\sum_{e\in T}w(e)
+$$
+
+The MST preserves the connectivity information needed to construct the single-linkage hierarchy in mutual reachability space.
+
+## Density parameter
+
+Define
+
+$$
+\lambda=\frac1\varepsilon
+$$
+
+Larger $\lambda$ corresponds to a higher density threshold.
+
+Removing MST edges as the threshold increases produces a hierarchy of connected components.
+
+## Condensed cluster tree
+
+Discard branches smaller than `min_cluster_size`, treating observations leaving those branches as falling out of the parent cluster.
+
+## Cluster stability
+
+For cluster $C$:
+
+<Equation id="result-3" name="Cluster stability" model="HDBSCAN" tex={String.raw`
+\boxed{
+S(C)=\sum_{x_i\in C}
+\left(\lambda_i-\lambda_{\mathrm{birth}}(C)\right)
+}
+`.trim()} />
+
+where $\lambda_i$ is the density level at which $x_i$ leaves cluster $C$.
+
+An equivalent interpretation is
+
+$$
+S(C)=
+\int_{\lambda_{\mathrm{birth}}}^{\lambda_{\mathrm{death}}}
+|C(\lambda)|\,d\lambda
+$$
+
+Cluster stability measures persistence across density levels, weighted by the number of surviving observations.
+
+<Diagram file="unsupervised-condensed-hierarchy" label="Condensed hierarchy" />
+
+Illustrative condensed hierarchy. Persistent, wide branches have greater stability than short-lived, small branches.
+
+## Cluster extraction
+
+The Excess of Mass (EOM) method selects a non-overlapping collection of clusters maximizing total stability:
+
+$$
+\max_{\mathcal C_{\mathrm{selected}}}
+\sum_{C\in\mathcal C_{\mathrm{selected}}}S(C)
+$$
+
+subject to not selecting both a cluster and one of its descendants.
+
+A simplified recursive decision is
+
+$$
+F(C)=\max\left(
+S(C),\sum_{D\in children(C)}F(D)
+\right)
+$$
+
+## Important parameters
+
+| Parameter | Meaning |
+|--------|--------|
+| `min_cluster_size` | Smallest meaningful cluster |
+| `min_samples` | Density estimation conservativeness |
+| `cluster_selection_method` | EOM or leaf-based extraction |
+| `cluster_selection_epsilon` | Additional distance-based extraction control |
+
+## Properties
+
+HDBSCAN does not require a single global $\varepsilon$ to define the final clustering. It supports varying-density clusters, explicit noise detection and membership-strength estimates.
+
+Its main limitation is increased computational and conceptual complexity compared with DBSCAN.

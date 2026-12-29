@@ -6,6 +6,61 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  centroids: [["Iteration", 0, 0, 8]],
+  outlier: [["Outlier position", 30, 5, 50]],
+  linkage: [["Linkage (1 single, 2 complete, 3 average, 4 centroid)", 1, 1, 4]],
+  cut: [["Cut height", 4, 0, 10, 0.5]],
+  shrink: [["Shrinkage α", 0.3, 0, 1, 0.05]],
+  density: [
+    ["Neighborhood radius ε", 14, 5, 30],
+    ["MinPts", 4, 3, 6],
+    ["Inspect point", 5, 1, 24],
+  ],
+  reach: [["Extraction threshold ε", 5, 1, 10, 0.2]],
+  silhouette: [
+    ["Intra-cluster distance", 2, 0.5, 10, 0.5],
+    ["Nearest other cluster distance", 7, 0.5, 10, 0.5],
+  ],
+  projection: [["Projection angle θ (degrees)", 30, -90, 90]],
+  spectrum: [["Retained components", 3, 1, 7]],
+  power: [["Power iterations", 1, 0, 5]],
+  compress: [
+    ["Rows", 1000, 1, 100000],
+    ["Columns", 800, 1, 100000],
+    ["Retained rank", 50, 1, 500],
+  ],
+  dimension: [
+    ["Observation count", 10000, 2, 1000000],
+    ["Original dimensions", 100000, 1, 1000000],
+    ["Squared-distance distortion ε", 0.3, 0.05, 0.9, 0.05],
+  ],
+  bandwidth: [["Gaussian bandwidth σ", 1, 0.1, 5, 0.1]],
+  union: [
+    ["Membership j given i", 0.7, 0, 1, 0.05],
+    ["Membership i given j", 0.4, 0, 1, 0.05],
+  ],
+  membership: [
+    ["Parameter a", 1.6, 0.1, 5, 0.1],
+    ["Parameter b", 0.9, 0.2, 3, 0.1],
+  ],
+  mode: [["Eigenmode index", 1, 0, 13]],
+  support: [["Minimum support", 0.6, 0.2, 1, 0.2]],
+  intersection: [
+    ["First item (1 A, 2 B, 3 C)", 1, 1, 3],
+    ["Second item (1 A, 2 B, 3 C)", 2, 1, 3],
+  ],
+  rules: [
+    ["X and Y", 30, 0, 100],
+    ["X only", 10, 0, 100],
+    ["Y only", 20, 0, 100],
+    ["Neither", 40, 0, 100],
+  ],
+  samples: [
+    ["Distinct items", 50, 5, 500, 5],
+    ["Maximum error", 0.05, 0.01, 0.2, 0.01],
+    ["Confidence", 0.95, 0.8, 0.99, 0.01],
+  ],
+  decay: [["Half-life (days)", 15, 1, 60]],
   shrinkage: [
     ["Regularization λ", 1, 0, 5, 0.1],
     ["Unregularized coefficient z", 2, -3, 3, 0.1],

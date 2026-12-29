@@ -1,0 +1,342 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.laplacian-eigenmaps
+title: Laplacian Eigenmaps
+description: Definition · Step 1 — Construct similarity graph · Graph Laplacian variants
+status: draft
+comparison:
+  Optimization technique: Generalized eigendecomposition
+  Nonconvex embedding optimization: Spectral solution
+  Local structure: Primary objective
+  Global structure: Low-frequency graph structure
+  Primary relationship: Graph similarity
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 6.1 Definition
+
+Laplacian Eigenmaps constructs a weighted neighborhood graph and finds a low-dimensional embedding that varies smoothly over the graph.
+
+Nearby observations with high similarity should remain nearby in the embedding.
+
+Its mathematical foundations are spectral graph theory and the Laplace–Beltrami operator.
+
+## 6.2 Step 1 — Construct similarity graph
+
+Define a symmetric weight matrix:
+
+$$
+W_{ij}=
+\begin{cases}
+\exp\left(-\frac{\|x_i-x_j\|^2}{t}\right),
+&(i,j)\in E\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+Alternatively, binary weights can be used:
+
+$$
+W_{ij}=
+\begin{cases}
+1,&(i,j)\in E\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+Degree matrix:
+
+$$
+D_{ii}=\sum_jW_{ij}
+$$
+
+Graph Laplacian:
+
+<Equation id="result-1" name="Step 1 — Construct similarity graph" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{L=D-W}
+`.trim()} />
+
+## 6.3 Graph Laplacian variants
+
+Unnormalized Laplacian:
+
+$$
+L=D-W
+$$
+
+Symmetric normalized Laplacian:
+
+<Equation id="result-2" name="Graph Laplacian variants" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+L_{\mathrm{sym}}
+=
+I-D^{-1/2}WD^{-1/2}
+}
+`.trim()} />
+
+Random-walk Laplacian:
+
+<Equation id="result-3" name="Graph Laplacian variants" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+L_{\mathrm{rw}}
+=
+I-D^{-1}W
+}
+`.trim()} />
+
+These normalized forms assume positive degrees.
+
+## 6.4 Objective function
+
+For a one-dimensional embedding $y$:
+
+<Equation id="result-4" name="Objective function" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+\min_y
+\frac12\sum_{i,j}
+W_{ij}(y_i-y_j)^2
+}
+`.trim()} />
+
+Large weights strongly penalize separation between similar observations.
+
+## 6.5 Derivation of graph Laplacian energy
+
+Expand:
+
+$$
+\begin{aligned}
+\frac12\sum_{i,j}W_{ij}(y_i-y_j)^2
+={}&
+\frac12\sum_{i,j}W_{ij}y_i^2\\
+&+\frac12\sum_{i,j}W_{ij}y_j^2\\
+&-\sum_{i,j}W_{ij}y_iy_j
+\end{aligned}
+$$
+
+Using symmetry:
+
+$$
+=\sum_iD_{ii}y_i^2-\sum_{i,j}W_{ij}y_iy_j
+$$
+
+Therefore,
+
+<Equation id="result-5" name="Derivation of graph Laplacian energy" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+\frac12\sum_{i,j}W_{ij}(y_i-y_j)^2
+=y^\top Ly
+}
+`.trim()} />
+
+For multidimensional embeddings:
+
+<Equation id="result-6" name="Derivation of graph Laplacian energy" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+\mathcal L(Y)=
+\operatorname{tr}(Y^\top LY)
+}
+`.trim()} />
+
+## 6.6 Constraints and generalized eigenvalue problem
+
+Impose
+
+$$
+y^\top Dy=1
+$$
+
+and
+
+$$
+y^\top D\mathbf1=0
+$$
+
+The first constraint prevents collapse, and the second removes the trivial constant eigenvector.
+
+Construct the Lagrangian:
+
+$$
+\mathcal L(y,\lambda)
+=
+y^\top Ly-\lambda(y^\top Dy-1)
+$$
+
+Differentiate:
+
+$$
+2Ly-2\lambda Dy=0
+$$
+
+Hence,
+
+<Equation id="result-7" name="Constraints and generalized eigenvalue problem" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+Ly=\lambda Dy
+}
+`.trim()} />
+
+For $d$ embedding dimensions:
+
+$$
+\min_{Y^\top DY=I}
+\operatorname{tr}(Y^\top LY)
+$$
+
+with
+
+$$
+Y^\top D\mathbf1=0
+$$
+
+The solution consists of the smallest nontrivial generalized eigenvectors.
+
+## 6.7 Equivalent normalized formulation
+
+Let
+
+$$
+u=D^{1/2}y
+$$
+
+Then
+
+$$
+y=D^{-1/2}u
+$$
+
+Substituting:
+
+$$
+LD^{-1/2}u
+=
+\lambda D^{1/2}u
+$$
+
+Multiplying by $D^{-1/2}$:
+
+$$
+D^{-1/2}LD^{-1/2}u=\lambda u
+$$
+
+Therefore,
+
+<Equation id="result-8" name="Equivalent normalized formulation" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+L_{\mathrm{sym}}u=\lambda u
+}
+`.trim()} />
+
+The embedding coordinates are recovered using
+
+$$
+y=D^{-1/2}u
+$$
+
+## 6.8 Spectral interpretation
+
+The graph Laplacian acts on a function $f:V\rightarrow\mathbb R$ as
+
+$$
+(Lf)_i=
+\sum_jW_{ij}(f_i-f_j)
+$$
+
+Its quadratic form measures variation across graph edges.
+
+For a normalized eigenvector $v_j$:
+
+$$
+v_j^\top Lv_j=\lambda_j
+$$
+
+Small eigenvalues correspond to slowly varying graph signals.
+
+Large eigenvalues correspond to rapidly varying graph signals.
+
+**Graph eigenvectors as smooth signals**
+
+<Lab kind="mode" />
+
+Low-frequency eigenmodes change slowly between neighboring vertices. The constant mode has zero energy.
+
+## 6.9 Connection to the Laplace–Beltrami operator
+
+The continuous analogue of the graph Laplacian is the Laplace–Beltrami operator on a Riemannian manifold.
+
+For a smooth function $f$,
+
+$$
+\Delta_{\mathcal M}f
+=
+\operatorname{div}_{\mathcal M}
+(\nabla_{\mathcal M}f)
+$$
+
+In local coordinates with metric tensor $g$:
+
+<Equation id="result-9" name="Connection to the Laplace–Beltrami operator" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+\Delta_{\mathcal M}f
+=
+\frac1{\sqrt{|g|}}
+\sum_{a,b}
+\frac{\partial}{\partial u^a}
+\left(
+\sqrt{|g|}g^{ab}
+\frac{\partial f}{\partial u^b}
+\right)
+}
+`.trim()} />
+
+Under suitable sampling, scaling and normalization conditions, graph Laplacians approximate continuous manifold differential operators.
+
+The corresponding continuous energy is
+
+<Equation id="result-10" name="Connection to the Laplace–Beltrami operator" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{
+\mathcal E(f)=
+\int_{\mathcal M}
+\|\nabla_{\mathcal M}f\|^2\,dV
+}
+`.trim()} />
+
+Minimizing this energy under appropriate constraints leads to eigenfunctions of the negative Laplace–Beltrami operator:
+
+$$
+-\Delta_{\mathcal M}f=\lambda f
+$$
+
+This explains why low-frequency graph eigenvectors can recover meaningful manifold coordinates.
+
+## 6.10 Connection to spectral clustering
+
+Both Laplacian Eigenmaps and spectral clustering solve graph Laplacian eigenvalue problems.
+
+<Equation id="result-11" name="Connection to spectral clustering" model="Laplacian Eigenmaps" tex={String.raw`
+\boxed{Ly=\lambda Dy}
+`.trim()} />
+
+The difference is in how the eigenvectors are used.
+
+| Laplacian Eigenmaps | Spectral clustering |
+|--------|--------|
+| Eigenvectors become continuous coordinates | Eigenvectors are used to identify discrete groups |
+| Dimensionality reduction | Clustering |
+| Preserves local graph geometry | Approximates graph partitioning objectives |
+
+## 6.11 Properties
+
+| Property | Description |
+|--------|--------|
+| Mathematical foundation | Spectral graph theory |
+| Objective | Graph Dirichlet energy minimization |
+| Optimization | Generalized eigenvalue problem |
+| Structure preserved | Local similarity |
+| Graph storage | Approximately $O(nk)$ for sparse graphs |
+| Main parameters | Neighborhood size, graph weights |
+| Limitation | Disconnected graphs and density sensitivity |

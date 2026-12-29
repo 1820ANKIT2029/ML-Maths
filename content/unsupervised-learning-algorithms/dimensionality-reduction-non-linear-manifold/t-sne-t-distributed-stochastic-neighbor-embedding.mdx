@@ -1,0 +1,360 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.t-sne-t-distributed-stochastic-neighbor-embedding
+title: t-SNE (t-Distributed Stochastic Neighbor Embedding)
+description: t-SNE — t-Distributed Stochastic Neighbor Embedding · Definition · High-dimensional conditional probabilities · Perplexity
+status: draft
+comparison:
+  Optimization technique: Gradient descent
+  Nonconvex embedding optimization: Yes
+  Local structure: Strong emphasis
+  Global structure: Limited
+  Primary relationship: Neighbor probabilities
+collections:
+  - experiments
+  - derivations
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 2.1 Definition
+
+t-SNE converts high-dimensional similarities into probability distributions and finds a low-dimensional embedding whose similarity distribution approximates the original distribution.
+
+It is primarily used for visualization in two or three dimensions.
+
+## 2.2 High-dimensional conditional probabilities
+
+Given two observations $x_i,x_j$, define
+
+<Equation id="result-1" name="High-dimensional conditional probabilities" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+p_{j|i}=
+\frac{
+\exp(-\|x_i-x_j\|^2/2\sigma_i^2)
+}{
+\sum_{k\neq i}
+\exp(-\|x_i-x_k\|^2/2\sigma_i^2)
+}
+}
+`.trim()} />
+
+where
+
+$$
+p_{i|i}=0
+$$
+
+and
+
+$$
+\sum_{j\neq i}p_{j|i}=1
+$$
+
+Interpretation:
+
+$$
+p_{j|i}
+=
+\text{probability of selecting }x_j
+\text{ as a neighbor of }x_i
+$$
+
+Each observation has its own bandwidth $\sigma_i$, allowing the algorithm to adapt to local density.
+
+## 2.3 Perplexity
+
+The entropy of the conditional distribution is
+
+$$
+H(P_i)=
+-\sum_jp_{j|i}\log_2p_{j|i}
+$$
+
+Perplexity is defined as
+
+<Equation id="result-2" name="Perplexity" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+\operatorname{Perp}(P_i)=2^{H(P_i)}
+}
+`.trim()} />
+
+Equivalently, using natural logarithms:
+
+$$
+\operatorname{Perp}(P_i)=
+\exp\left(-\sum_jp_{j|i}\ln p_{j|i}\right)
+$$
+
+Perplexity approximately represents the effective number of neighbors.
+
+For a uniform distribution over $m$ neighbors:
+
+$$
+p_j=\frac1m
+$$
+
+$$
+H(P_i)=\log_2m
+$$
+
+Therefore,
+
+<Equation id="result-3" name="Perplexity" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{\operatorname{Perp}(P_i)=m}
+`.trim()} />
+
+The bandwidth $\sigma_i$ is usually determined through binary search to match a user-specified perplexity.
+
+**Bandwidth and perplexity**
+
+<Lab kind="bandwidth" />
+
+Increasing the bandwidth spreads probability mass across more neighbors, increasing perplexity.
+
+## 2.4 Symmetric joint probabilities
+
+The conditional probabilities are symmetrized:
+
+<Equation id="result-4" name="Symmetric joint probabilities" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+p_{ij}=\frac{p_{j|i}+p_{i|j}}{2n}
+}
+`.trim()} />
+
+Properties:
+
+$$
+p_{ij}=p_{ji}
+$$
+
+$$
+p_{ii}=0
+$$
+
+$$
+\sum_{i,j}p_{ij}=1
+$$
+
+## 2.5 Low-dimensional probabilities
+
+Let
+
+$$
+Y=\{y_1,\ldots,y_n\},
+\qquad y_i\in\mathbb R^d
+$$
+
+Instead of a Gaussian distribution, t-SNE uses a Student's t-distribution with one degree of freedom, corresponding to a Cauchy distribution.
+
+<Equation id="result-5" name="Low-dimensional probabilities" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+q_{ij}=
+\frac{(1+\|y_i-y_j\|^2)^{-1}}
+{\sum_{k\neq l}(1+\|y_k-y_l\|^2)^{-1}}
+}
+`.trim()} />
+
+with
+
+$$
+q_{ii}=0
+$$
+
+## 2.6 Crowding problem
+
+In high-dimensional spaces, the volume of a ball grows as
+
+$$
+V_D(r)=
+\frac{\pi^{D/2}}{\Gamma(D/2+1)}r^D
+$$
+
+When many moderately distant observations are embedded into two dimensions, insufficient space may be available to preserve their relative distances.
+
+The heavy-tailed Student's t-distribution helps alleviate this problem.
+
+<Diagram file="unsupervised-tail-behavior" label="Tail behavior" />
+
+━ Gaussian kernel ━ Student's t kernel
+
+Unnormalized similarity kernels. The heavier tails allow moderately dissimilar points to be placed farther apart.
+
+Gaussian similarity decays exponentially:
+
+$$
+K_G(r)=e^{-r^2/2}
+$$
+
+Student's t similarity decays polynomially:
+
+$$
+K_T(r)=\frac1{1+r^2}
+$$
+
+As $r\rightarrow\infty$,
+
+$$
+K_T(r)=O(r^{-2})
+$$
+
+## 2.7 Objective function
+
+t-SNE minimizes the Kullback–Leibler divergence:
+
+<Equation id="result-6" name="Objective function" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+\mathcal L(Y)=
+D_{\mathrm{KL}}(P\|Q)
+=
+\sum_{i\neq j}p_{ij}
+\log\frac{p_{ij}}{q_{ij}}
+}
+`.trim()} />
+
+Since $P$ is fixed,
+
+$$
+\mathcal L(Y)=
+-\sum_{i,j}p_{ij}\log q_{ij}
++\text{constant}
+$$
+
+Let
+
+$$
+a_{ij}=(1+\|y_i-y_j\|^2)^{-1}
+$$
+
+and
+
+$$
+A=\sum_{k\neq l}a_{kl}
+$$
+
+Then
+
+$$
+q_{ij}=\frac{a_{ij}}A
+$$
+
+Substituting:
+
+<Equation id="result-7" name="Objective function" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+\mathcal L(Y)=
+\sum_{i\neq j}p_{ij}
+\log(1+\|y_i-y_j\|^2)
++\log A+C
+}
+`.trim()} />
+
+The first term encourages neighboring observations to remain close. The normalization term produces repulsion.
+
+## 2.8 Gradient derivation
+
+Since
+
+$$
+\nabla_{y_i}\log(1+\|y_i-y_j\|^2)
+=
+\frac{2(y_i-y_j)}
+{1+\|y_i-y_j\|^2}
+$$
+
+and both ordered pairs $(i,j)$ and $(j,i)$ contribute, differentiation gives
+
+<Equation id="result-8" name="Gradient derivation" model="t-SNE (t-Distributed Stochastic Neighbor Embedding)" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial y_i}
+=
+4\sum_{j\neq i}
+(p_{ij}-q_{ij})
+\frac{y_i-y_j}
+{1+\|y_i-y_j\|^2}
+}
+`.trim()} />
+
+Separate the gradient into attractive and repulsive terms:
+
+$$
+\nabla_{y_i}\mathcal L
+=
+F_i^{\mathrm{attr}}-F_i^{\mathrm{rep}}
+$$
+
+where
+
+$$
+F_i^{\mathrm{attr}}
+=
+4\sum_jp_{ij}a_{ij}(y_i-y_j)
+$$
+
+$$
+F_i^{\mathrm{rep}}
+=
+4\sum_jq_{ij}a_{ij}(y_i-y_j)
+$$
+
+Gradient descent moves points in the opposite direction of this gradient.
+
+<Diagram file="unsupervised-attractive-and-repulsive-forces" label="Attractive and repulsive forces" />
+
+The embedding emerges from balancing attractive and repulsive interactions between observations.
+
+## 2.9 Asymmetry of KL divergence
+
+$$
+D_{\mathrm{KL}}(P\|Q)
+\neq D_{\mathrm{KL}}(Q\|P)
+$$
+
+If $p_{ij}$ is large but $q_{ij}$ is very small, the loss becomes large.
+
+If $p_{ij}$ is nearly zero, the corresponding direct KL contribution is small.
+
+Therefore, t-SNE strongly penalizes missing important neighbors, making it particularly effective at preserving local neighborhoods.
+
+However, global distances between clusters may be unreliable.
+
+## 2.10 Optimization algorithm
+
+Gradient descent with momentum:
+
+$$
+v^{(t+1)}
+=
+\alpha_tv^{(t)}
+-\eta_t\nabla_Y\mathcal L
+$$
+
+$$
+Y^{(t+1)}=Y^{(t)}+v^{(t+1)}
+$$
+
+Early exaggeration temporarily replaces
+
+$$
+p_{ij}\rightarrow\beta p_{ij}
+$$
+
+in the attractive gradient term, where $\beta>1$.
+
+This increases attraction among high-similarity observations during the initial optimization phase.
+
+## 2.11 Complexity and properties
+
+| Property | Description |
+|--------|--------|
+| Exact time complexity | $O(n^2)$ per iteration |
+| Exact space complexity | $O(n^2)$ |
+| Barnes–Hut approximation | Approximately $O(n\log n)$ per iteration |
+| Objective | Nonconvex KL minimization |
+| Main parameters | Perplexity, learning rate, iterations |
+| Out-of-sample mapping | Not native to classical t-SNE |
+| Local structure | Strong emphasis |
+| Global geometry | Not reliably preserved |
+
+**Important:** Cluster size, inter-cluster distance and apparent cluster separation in t-SNE plots should not automatically be interpreted as properties of the original data.

@@ -1,0 +1,388 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.ltsa-local-tangent-space-alignment
+title: LTSA (Local Tangent Space Alignment)
+description: LTSA — Local Tangent Space Alignment · Definition · Tangent space · Step 1 — Local neighborhood matrix
+status: draft
+comparison:
+  Optimization technique: Local SVD + eigendecomposition
+  Nonconvex embedding optimization: Spectral solution
+  Local structure: Primary objective
+  Global structure: Through alignment
+  Primary relationship: Tangent coordinates
+collections: []
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 7.1 Definition
+
+LTSA estimates the local tangent space of a manifold around every observation and aligns these tangent spaces to construct global low-dimensional coordinates.
+
+It combines differential geometry, local PCA and spectral optimization.
+
+## 7.2 Tangent space
+
+Let a manifold be parameterized by
+
+$$
+g:\mathbb R^d\rightarrow\mathbb R^D
+$$
+
+At intrinsic coordinate $\tau_i$,
+
+$$
+x_i=g(\tau_i)
+$$
+
+Using a first-order Taylor expansion:
+
+$$
+g(\tau_i+\Delta\tau)
+=
+g(\tau_i)+J_g(\tau_i)\Delta\tau
++O(\|\Delta\tau\|^2)
+$$
+
+where
+
+$$
+J_g(\tau_i)\in\mathbb R^{D\times d}
+$$
+
+is the Jacobian.
+
+The tangent space is
+
+<Diagram file="unsupervised-local-tangent-space" label="Local tangent space" />
+
+<Equation id="result-1" name="Tangent space" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+T_{x_i}\mathcal M
+=
+\operatorname{col}(J_g(\tau_i))
+}
+`.trim()} />
+
+A tangent plane provides a first-order linear approximation of a smooth manifold near a point.
+
+## 7.3 Step 1 — Local neighborhood matrix
+
+For each observation, construct a neighborhood of $k$ points, including the center.
+
+Use column-oriented notation for this section:
+
+$$
+X_i=
+[x_{i_1},x_{i_2},\ldots,x_{i_k}]
+\in\mathbb R^{D\times k}
+$$
+
+Local mean:
+
+$$
+\bar x_i=\frac1kX_i\mathbf1
+$$
+
+Local centering matrix:
+
+$$
+H_k=I_k-\frac1k\mathbf1\mathbf1^\top
+$$
+
+Centered neighborhood:
+
+$$
+\tilde X_i=X_iH_k
+$$
+
+## 7.4 Step 2 — Estimate tangent space using local PCA
+
+Solve
+
+<Equation id="result-2" name="Step 2 — Estimate tangent space using local PCA" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+\min_{Q_i^\top Q_i=I_d}
+\|\tilde X_i-Q_iQ_i^\top\tilde X_i\|_F^2
+}
+`.trim()} />
+
+where
+
+$$
+Q_i\in\mathbb R^{D\times d}
+$$
+
+Compute the SVD:
+
+$$
+\tilde X_i=U_i\Sigma_iV_i^\top
+$$
+
+The estimated tangent basis is
+
+<Equation id="result-3" name="Step 2 — Estimate tangent space using local PCA" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+Q_i=U_i[:,1:d]
+}
+`.trim()} />
+
+Local tangent coordinates:
+
+<Equation id="result-4" name="Step 2 — Estimate tangent space using local PCA" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+\Theta_i=Q_i^\top\tilde X_i
+}
+`.trim()} />
+
+where
+
+$$
+\Theta_i\in\mathbb R^{d\times k}
+$$
+
+Thus,
+
+$$
+X_i\approx
+\bar x_i\mathbf1^\top+Q_i\Theta_i
+$$
+
+## 7.5 Step 3 — Align local tangent coordinates
+
+Let the unknown global coordinates be
+
+$$
+T=[\tau_1,\ldots,\tau_n]
+\in\mathbb R^{d\times n}
+$$
+
+Let
+
+$$
+T_i=[\tau_{i_1},\ldots,\tau_{i_k}]
+$$
+
+be the global coordinates of the $i$\-th neighborhood.
+
+Assume an affine alignment between local tangent coordinates and global coordinates:
+
+$$
+T_i\approx
+\bar\tau_i\mathbf1^\top+A_i\Theta_i
+$$
+
+where
+
+$$
+A_i\in\mathbb R^{d\times d}
+$$
+
+The optimization problem is
+
+<Equation id="result-5" name="Step 3 — Align local tangent coordinates" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+\min_{T,\{A_i\}}
+\sum_i
+\|T_iH_k-A_i\Theta_i\|_F^2
+}
+`.trim()} />
+
+## 7.6 Eliminate local alignment matrices
+
+For fixed global coordinates, solve
+
+$$
+\min_{A_i}
+\|T_iH_k-A_i\Theta_i\|_F^2
+$$
+
+The least-squares solution is
+
+<Equation id="result-6" name="Eliminate local alignment matrices" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+A_i^*=T_iH_k\Theta_i^+
+}
+`.trim()} />
+
+where $\Theta_i^+$ is the Moore–Penrose pseudoinverse.
+
+Substituting:
+
+$$
+E_i=
+T_iH_k(I-\Theta_i^+\Theta_i)
+$$
+
+Define the local residual projector:
+
+$$
+P_i=
+H_k(I-\Theta_i^+\Theta_i)
+$$
+
+Because the tangent coordinates are centered,
+
+$$
+\Theta_i\mathbf1=0
+$$
+
+we can simplify:
+
+<Equation id="result-7" name="Eliminate local alignment matrices" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+P_i=
+I-\frac1k\mathbf1\mathbf1^\top
+-\Theta_i^+\Theta_i
+}
+`.trim()} />
+
+Assuming the estimated tangent coordinates have rank $d$, define
+
+$$
+G_i=
+\begin{bmatrix}
+\frac1{\sqrt{k}}\mathbf1 & V_{i,d}
+\end{bmatrix}
+$$
+
+where $V_{i,d}$ contains the leading right singular vectors of the centered neighborhood.
+
+Then
+
+$$
+G_i^\top G_i=I_{d+1}
+$$
+
+and
+
+<Equation id="result-8" name="Eliminate local alignment matrices" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+P_i=I-G_iG_i^\top
+}
+`.trim()} />
+
+## 7.7 Step 4 — Construct global alignment matrix
+
+Let
+
+$$
+S_i\in\mathbb R^{n\times k}
+$$
+
+be a neighborhood selection matrix satisfying
+
+$$
+T_i=TS_i
+$$
+
+Then
+
+$$
+\mathcal L(T)
+=
+\sum_i\|TS_iP_i\|_F^2
+$$
+
+Since $P_i$ is a symmetric orthogonal projector,
+
+$$
+P_iP_i^\top=P_i
+$$
+
+Therefore,
+
+$$
+\mathcal L(T)
+=
+\operatorname{tr}(TBT^\top)
+$$
+
+where
+
+<Equation id="result-9" name="Step 4 — Construct global alignment matrix" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+B=\sum_iS_iP_iS_i^\top
+}
+`.trim()} />
+
+is the global alignment matrix.
+
+## 7.8 Step 5 — Spectral optimization
+
+Solve
+
+<Equation id="result-10" name="Step 5 — Spectral optimization" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+\min_T\operatorname{tr}(TBT^\top)
+}
+`.trim()} />
+
+subject to
+
+$$
+TT^\top=I_d
+$$
+
+and
+
+$$
+T\mathbf1=0
+$$
+
+Because
+
+$$
+P_i\mathbf1=0
+$$
+
+the alignment matrix satisfies
+
+$$
+B\mathbf1=0
+$$
+
+Compute
+
+$$
+Bv_j=\lambda_jv_j
+$$
+
+Under a suitable connected, nondegenerate alignment structure, the embedding is formed from the smallest nontrivial eigenvectors:
+
+<Equation id="result-11" name="Step 5 — Spectral optimization" model="LTSA (Local Tangent Space Alignment)" tex={String.raw`
+\boxed{
+T=
+[v_2,v_3,\ldots,v_{d+1}]^\top
+}
+`.trim()} />
+
+## 7.9 Geometric interpretation
+
+<Diagram file="unsupervised-aligned-coordinates" label="Aligned coordinates" />
+
+Overlapping local tangent coordinate systems are aligned to recover a consistent global representation.
+
+## 7.10 LTSA vs LLE
+
+| Property | LLE | LTSA |
+|--------|--------|--------|
+| Local structure | Reconstruction weights | Tangent-space basis |
+| Local mathematics | Constrained least squares | Local PCA and SVD |
+| Global matrix | $(I-W)^\top(I-W)$ | $\sum_iS_iP_iS_i^\top$ |
+| Global optimization | Eigendecomposition | Eigendecomposition |
+| Geometry | Local affine relationships | First-order differential structure |
+| Sensitivity | Neighborhood weights | Tangent estimation and intrinsic dimension |
+
+## 7.11 Properties
+
+| Property | Description |
+|--------|--------|
+| Mathematical foundation | Differential geometry |
+| Local computation | PCA/SVD |
+| Global computation | Sparse spectral decomposition |
+| Local dense SVD cost | $O(Dk\min(D,k))$ per neighborhood |
+| Main parameters | Neighborhood size, intrinsic dimension |
+| Advantage | Explicit tangent-space modeling |
+| Limitation | Sensitive to noise, curvature and poor sampling |

@@ -1,0 +1,162 @@
+---
+id: unsupervised-learning-algorithms.clustering.partition-based-clustering.k-means-clustering
+title: K-Means Clustering
+description: Definition · Objective function · Optimization — Lloyd's algorithm
+status: draft
+comparison:
+  Needs K: Yes
+  Noise handling: No
+  Scalability: High
+collections:
+  - experiments
+  - derivations
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## Definition
+
+Partitions observations into $K$ clusters represented by their arithmetic means (centroids).
+
+## Objective function
+
+Within-cluster sum of squares (WCSS):
+
+<Equation id="result-1" name="Objective function" model="K-Means Clustering" tex={String.raw`
+\boxed{
+J=\sum_{k=1}^{K}\sum_{x_i\in C_k}
+\|x_i-\mu_k\|_2^2
+}
+`.trim()} />
+
+Using assignment variables:
+
+$$
+r_{ik}\in\{0,1\},\qquad
+\sum_{k=1}^{K}r_{ik}=1
+$$
+
+$$
+\min_{R,\mu}
+\sum_{i=1}^{n}\sum_{k=1}^{K}
+r_{ik}\|x_i-\mu_k\|_2^2
+$$
+
+## Optimization — Lloyd's algorithm
+
+**Step 1: Initialization**
+
+Choose $K$ initial centroids.
+
+**Step 2: Assignment**
+
+Keeping centroids fixed:
+
+$$
+c_i=\arg\min_k\|x_i-\mu_k\|_2^2
+$$
+
+**Step 3: Centroid update**
+
+Keeping assignments fixed:
+
+$$
+\mu_k=\frac{1}{|C_k|}
+\sum_{x_i\in C_k}x_i
+$$
+
+**Step 4:** Repeat until assignments stabilize or the objective improvement becomes negligible.
+
+**Interactive K-Means optimization**
+
+<Lab kind="centroids" />
+
+Each iteration alternates between nearest-centroid assignment and centroid recomputation. Crosses represent centroids.
+
+## Mathematical derivation of centroid
+
+For a fixed cluster $C_k$:
+
+$$
+J_k(\mu)=\sum_{x_i\in C_k}
+(x_i-\mu)^\top(x_i-\mu)
+$$
+
+Differentiate:
+
+$$
+\nabla_\mu J_k
+=2|C_k|\mu-2\sum_{x_i\in C_k}x_i
+$$
+
+Setting the gradient to zero:
+
+<Equation id="result-2" name="Mathematical derivation of centroid" model="K-Means Clustering" tex={String.raw`
+\boxed{
+\mu^*=\frac{1}{|C_k|}\sum_{x_i\in C_k}x_i
+}
+`.trim()} />
+
+The Hessian is
+
+$$
+\nabla_\mu^2J_k=2|C_k|I_d\succ0
+$$
+
+Therefore, the arithmetic mean is the unique minimizer for a nonempty cluster.
+
+## Convergence
+
+Each assignment and update step cannot increase the objective:
+
+$$
+J^{(t+1)}\leq J^{(t)}
+$$
+
+Since $J\geq0$, objective values converge. With standard tie handling, Lloyd's algorithm reaches a stable partition, but not necessarily the global optimum.
+
+## Geometric interpretation
+
+The decision boundary between two centroids satisfies
+
+$$
+\|x-\mu_i\|^2=\|x-\mu_j\|^2
+$$
+
+Expanding:
+
+$$
+2(\mu_j-\mu_i)^\top x
+=\|\mu_j\|^2-\|\mu_i\|^2
+$$
+
+Thus, cluster boundaries are hyperplanes, producing convex Voronoi cells.
+
+## K-Means++ initialization
+
+Define the distance to the nearest selected centroid:
+
+$$
+D(x)=\min_{\mu\in M}\|x-\mu\|_2
+$$
+
+Choose the next centroid with probability
+
+$$
+P(x_i)=\frac{D(x_i)^2}{\sum_jD(x_j)^2}
+$$
+
+This encourages well-separated initial centroids.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Time complexity | $O(TnKd)$ |
+| Optimization | Alternating minimization |
+| Cluster shape | Best for compact, roughly spherical clusters |
+| Outlier sensitivity | High |
+| Requires $K$ | Yes |
+| Global optimum | Not guaranteed |

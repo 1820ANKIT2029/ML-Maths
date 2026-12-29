@@ -1,0 +1,82 @@
+---
+id: unsupervised-learning-algorithms.clustering.partition-based-clustering.k-medoids-pam
+title: K-Medoids (PAM)
+description: Definition · Objective function · PAM — Partitioning Around Medoids
+status: draft
+comparison:
+  Needs K: Yes
+  Noise handling: Robust representatives
+  Scalability: Low
+collections: []
+references:
+  - id: notes
+    label: Unsupervised Learning — Clustering
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## Definition
+
+Similar to K-Means, but each cluster representative must be an actual observation from the dataset.
+
+$$
+m_k\in X
+$$
+
+## Objective function
+
+<Equation id="result-1" name="Objective function" model="K-Medoids (PAM)" tex={String.raw`
+\boxed{
+\min_{\substack{M\subseteq X\\|M|=K}}
+\sum_{i=1}^{n}\min_{m\in M}d(x_i,m)
+}
+`.trim()} />
+
+Unlike K-Means, K-Medoids can operate on arbitrary pairwise dissimilarities.
+
+For a fixed cluster:
+
+$$
+m_k^*=\arg\min_{m\in C_k}
+\sum_{x_i\in C_k}d(x_i,m)
+$$
+
+## PAM — Partitioning Around Medoids
+
+PAM consists of two phases:
+
+- **BUILD:** Select initial medoids greedily.
+- **SWAP:** Exchange a medoid with a non-medoid if the exchange reduces total cost.
+
+For a proposed swap $m\rightarrow h$:
+
+$$
+M'=(M\setminus\{m\})\cup\{h\}
+$$
+
+$$
+\Delta J=
+\sum_{i=1}^{n}
+\left[
+\min_{q\in M'}d(x_i,q)
+-\min_{q\in M}d(x_i,q)
+\right]
+$$
+
+Accept the swap if
+
+$$
+\Delta J<0
+$$
+
+Terminate when no improving swap exists.
+
+## Key properties
+
+| Property | Description |
+|--------|--------|
+| Representative | Actual data point |
+| Classical PAM swap pass | $O(K(n-K)^2)$, with cached distances and nearest-medoid information |
+| Distance matrix space | $O(n^2)$, if precomputed |
+| Outlier sensitivity | Generally lower than K-Means |
+| Requires $K$ | Yes |
+| Limitation | Expensive for large datasets |

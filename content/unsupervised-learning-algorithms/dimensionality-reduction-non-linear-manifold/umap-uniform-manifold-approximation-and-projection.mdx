@@ -1,0 +1,350 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.umap-uniform-manifold-approximation-and-projection
+title: UMAP (Uniform Manifold Approximation and Projection)
+description: UMAP — Uniform Manifold Approximation and Projection · Definition · Manifold assumptions · Local connectivity
+status: draft
+comparison:
+  Optimization technique: Stochastic gradient descent
+  Nonconvex embedding optimization: Yes
+  Local structure: Strong emphasis
+  Global structure: Some coarse structure
+  Primary relationship: Fuzzy connectivity
+collections:
+  - experiments
+  - derivations
+references:
+  - id: notes
+    label: Dimensionality Reduction — Nonlinear / Manifold Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 3.1 Definition
+
+UMAP constructs a fuzzy topological representation of high-dimensional data and optimizes a low-dimensional representation with a similar fuzzy neighborhood structure.
+
+Its mathematical foundations include:
+
+- Riemannian geometry.
+- Algebraic topology.
+- Fuzzy simplicial sets.
+- Graph theory.
+- Stochastic optimization.
+
+## 3.2 Manifold assumptions
+
+UMAP is motivated by assumptions that the data is sampled from a Riemannian manifold, the sampling can be treated as approximately uniform under an appropriate local metric, and the metric is locally approximately constant.
+
+Rather than using one global distance scale, UMAP constructs locally adaptive neighborhood relationships.
+
+## 3.3 Local connectivity
+
+For each observation $x_i$, construct its $k$\-nearest neighbor set:
+
+$$
+\mathcal N_k(x_i)
+$$
+
+In a simplified formulation, define
+
+$$
+\rho_i=
+\min_{j\in\mathcal N_k(x_i)}
+\{d(x_i,x_j):d(x_i,x_j)>0\}
+$$
+
+The local connectivity parameter $\rho_i$ ensures that at least the nearest non-identical neighbor receives full membership strength.
+
+## 3.4 Local distance normalization
+
+Define directed fuzzy membership:
+
+<Equation id="result-1" name="Local distance normalization" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+p_{j|i}
+=
+\exp\left(
+-\frac{\max(0,d(x_i,x_j)-\rho_i)}
+{\sigma_i}
+\right)
+}
+`.trim()} />
+
+for $j\in\mathcal N_k(x_i)$, and zero otherwise.
+
+The local scale $\sigma_i$ is approximately determined by
+
+<Equation id="result-2" name="Local distance normalization" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\sum_{j\in\mathcal N_k(x_i)}
+\exp\left(
+-\frac{\max(0,d(x_i,x_j)-\rho_i)}
+{\sigma_i}
+\right)
+=
+\log_2k
+}
+`.trim()} />
+
+This adapts neighborhood connectivity to variations in sampling density.
+
+## 3.5 Fuzzy union
+
+Directed memberships need not be symmetric:
+
+$$
+p_{j|i}\neq p_{i|j}
+$$
+
+UMAP combines them using a probabilistic fuzzy union:
+
+<Equation id="result-3" name="Fuzzy union" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+p_{ij}
+=
+p_{j|i}+p_{i|j}-p_{j|i}p_{i|j}
+}
+`.trim()} />
+
+This follows from the probabilistic union operation:
+
+$$
+P(A\cup B)=P(A)+P(B)-P(A)P(B)
+$$
+
+under an independence-style combination rule.
+
+Consequently,
+
+$$
+0\leq p_{ij}\leq1
+$$
+
+Unlike t-SNE, these memberships are not globally normalized to sum to one.
+
+**Fuzzy graph symmetrization**
+
+<Lab kind="union" />
+
+## 3.6 Low-dimensional fuzzy membership
+
+For embedded observations $y_i,y_j$, define
+
+<Equation id="result-4" name="Low-dimensional fuzzy membership" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+q_{ij}=
+\frac1{1+a\|y_i-y_j\|^{2b}}
+}
+`.trim()} />
+
+where $a,b>0$ control the shape of the similarity curve.
+
+The parameters are fitted using the desired minimum distance and spread.
+
+**Low-dimensional membership function**
+
+<Lab kind="membership" />
+
+## 3.7 Objective function
+
+UMAP minimizes the fuzzy-set cross-entropy:
+
+<Equation id="result-5" name="Objective function" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\mathcal L=
+\sum_{i<j}
+\left[
+p_{ij}\log\frac{p_{ij}}{q_{ij}}
++
+(1-p_{ij})
+\log\frac{1-p_{ij}}{1-q_{ij}}
+\right]
+}
+`.trim()} />
+
+Ignoring terms independent of the embedding:
+
+<Equation id="result-6" name="Objective function" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\mathcal L=
+-\sum_{i<j}
+\left[
+p_{ij}\log q_{ij}
++
+(1-p_{ij})\log(1-q_{ij})
+\right]
++C
+}
+`.trim()} />
+
+This is equivalent to summing binary cross-entropy losses over pairwise fuzzy memberships.
+
+The attractive term is
+
+$$
+\mathcal L_{\mathrm{attr}}
+=-\sum_{i<j}p_{ij}\log q_{ij}
+$$
+
+The repulsive term is
+
+$$
+\mathcal L_{\mathrm{rep}}
+=-\sum_{i<j}(1-p_{ij})\log(1-q_{ij})
+$$
+
+## 3.8 Gradient derivation
+
+Define
+
+$$
+r_{ij}=\|y_i-y_j\|^2
+$$
+
+Then
+
+$$
+q_{ij}=(1+ar_{ij}^{b})^{-1}
+$$
+
+For one pair,
+
+$$
+\ell_{ij}
+=
+-p_{ij}\log q_{ij}
+-(1-p_{ij})\log(1-q_{ij})
+$$
+
+Differentiate:
+
+$$
+\frac{\partial\ell_{ij}}{\partial q_{ij}}
+=
+\frac{q_{ij}-p_{ij}}
+{q_{ij}(1-q_{ij})}
+$$
+
+Also,
+
+$$
+\frac{\partial q_{ij}}{\partial r_{ij}}
+=
+-\frac{ab r_{ij}^{b-1}}
+{(1+ar_{ij}^b)^2}
+$$
+
+and
+
+$$
+\nabla_{y_i}r_{ij}=2(y_i-y_j)
+$$
+
+Combining these expressions:
+
+<Equation id="result-7" name="Gradient derivation" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\nabla_{y_i}\ell_{ij}
+=
+\frac{2b(p_{ij}-q_{ij})}
+{r_{ij}}
+(y_i-y_j)
+}
+`.trim()} />
+
+for $r_{ij}>0$.
+
+The attractive gradient is
+
+<Equation id="result-8" name="Gradient derivation" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\nabla_{y_i}\ell_{\mathrm{attr}}
+=
+\frac{2abp_{ij}r_{ij}^{b-1}}
+{1+ar_{ij}^{b}}
+(y_i-y_j)
+}
+`.trim()} />
+
+The repulsive gradient is
+
+<Equation id="result-9" name="Gradient derivation" model="UMAP (Uniform Manifold Approximation and Projection)" tex={String.raw`
+\boxed{
+\nabla_{y_i}\ell_{\mathrm{rep}}
+=
+-\frac{2b(1-p_{ij})}
+{r_{ij}(1+ar_{ij}^{b})}
+(y_i-y_j)
+}
+`.trim()} />
+
+Practical implementations stabilize gradients near zero distances and approximate the repulsive objective through negative sampling.
+
+## 3.9 Negative sampling
+
+Computing every pairwise interaction requires
+
+$$
+O(n^2)
+$$
+
+operations.
+
+UMAP instead samples positive graph edges and a limited number of negative observations.
+
+For a positive edge $(i,j)$, a simplified sampled objective is
+
+$$
+\tilde{\ell}_{ij}
+=
+-\log q_{ij}
+-\sum_{l=1}^{m}\log(1-q_{ik_l})
+$$
+
+where
+
+$$
+k_l\sim P_{\mathrm{negative}}
+$$
+
+This makes optimization scalable on sparse neighborhood graphs.
+
+The practical negative-sampling objective is an approximation and is not identical to evaluating the complete fuzzy cross-entropy.
+
+## 3.10 Spectral initialization
+
+UMAP commonly initializes the embedding using eigenvectors of a normalized graph Laplacian:
+
+$$
+L_{\mathrm{sym}}
+=
+I-D^{-1/2}WD^{-1/2}
+$$
+
+The nontrivial eigenvectors provide an initial representation that captures coarse graph structure.
+
+Subsequent stochastic optimization refines this representation.
+
+## 3.11 Hyperparameters
+
+| Parameter | Mathematical effect |
+|--------|--------|
+| `n_neighbors` | Neighborhood graph scale |
+| `min_dist` | Shape of low-dimensional membership curve |
+| `spread` | Overall embedding distance scale |
+| `n_components` | Embedding dimension |
+| `metric` | Input-space distance function |
+| `negative_sample_rate` | Number of sampled repulsive interactions |
+| `repulsion_strength` | Relative strength of repulsion |
+
+## 3.12 t-SNE vs UMAP
+
+| Property | t-SNE | UMAP |
+|--------|--------|--------|
+| High-dimensional representation | Joint probability distribution | Fuzzy graph |
+| Normalization | Global | Local memberships |
+| Objective | KL divergence | Fuzzy cross-entropy |
+| Low-dimensional kernel | Student's t | Parameterized heavy-tailed kernel |
+| Optimization | Attractive/repulsive gradient descent | Edge sampling and negative sampling |
+| Neighborhood scale | Perplexity | Number of neighbors |
+| Out-of-sample transform | Not native | Supported by common implementations |
+| Global structure | Limited | Often better retained, but not guaranteed |

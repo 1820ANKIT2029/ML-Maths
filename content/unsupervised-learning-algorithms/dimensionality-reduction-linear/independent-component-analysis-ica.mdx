@@ -1,0 +1,252 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear.independent-component-analysis-ica
+title: Independent Component Analysis (ICA)
+description: Definition · Generative model · Independence vs uncorrelatedness
+status: draft
+comparison:
+  Information preserved or extracted: Statistical independence
+  Main assumption or constraint: Approximate distance preservation is sufficient
+collections: []
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 9.1 Definition
+
+ICA decomposes observed mixtures into statistically independent latent sources.
+
+The classical example is blind source separation.
+
+## 9.2 Generative model
+
+<Equation id="result-1" name="Generative model" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{x=As}
+`.trim()} />
+
+where
+
+$$
+x\in\mathbb R^d,\quad
+s\in\mathbb R^k,\quad
+A\in\mathbb R^{d\times k}
+$$
+
+The objective is to estimate an unmixing matrix
+
+$$
+W\in\mathbb R^{k\times d}
+$$
+
+such that
+
+<Equation id="result-2" name="Generative model" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{\hat s=Wx}
+`.trim()} />
+
+The estimated sources should be as statistically independent as possible.
+
+<Diagram file="unsupervised-source-separation" label="Source separation" />
+
+Illustrative blind source separation: two independent-source models generate mixed observations, and ICA estimates the original components up to scaling and permutation.
+
+## 9.3 Independence vs uncorrelatedness
+
+Uncorrelatedness requires
+
+$$
+\operatorname{Cov}(s_i,s_j)=0
+$$
+
+Independence requires
+
+<Equation id="result-3" name="Independence vs uncorrelatedness" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+p(s_1,\ldots,s_k)=\prod_{j=1}^{k}p(s_j)
+}
+`.trim()} />
+
+Independence implies uncorrelatedness when the required moments exist.
+
+The converse is generally false.
+
+PCA removes second-order correlations. ICA attempts to remove higher-order statistical dependencies.
+
+## 9.4 Mutual information objective
+
+Mutual information among components is
+
+$$
+I(s_1,\ldots,s_k)=
+D_{\mathrm{KL}}
+\left(
+p(s)\middle\|\prod_jp(s_j)
+\right)
+$$
+
+Equivalently,
+
+<Equation id="result-4" name="Mutual information objective" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+I(s_1,\ldots,s_k)=
+\sum_{j=1}^{k}H(s_j)-H(s)
+}
+`.trim()} />
+
+ICA seeks
+
+$$
+\min_W I(Wx)
+$$
+
+where $H$ denotes differential entropy for continuous variables.
+
+## 9.5 Non-Gaussianity
+
+Under classical ICA assumptions, mixtures of independent sources tend to be more Gaussian than the original non-Gaussian sources.
+
+This motivates maximizing non-Gaussianity.
+
+### Kurtosis
+
+<Equation id="result-5" name="Kurtosis" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+\operatorname{kurt}(y)=
+\frac{\mathbb E[(y-\mu)^4]}
+{\operatorname{Var}(y)^2}-3
+}
+`.trim()} />
+
+For standardized variables:
+
+$$
+\operatorname{kurt}(y)=\mathbb E[y^4]-3
+$$
+
+Gaussian variables have zero excess kurtosis, although zero excess kurtosis alone does not imply Gaussianity.
+
+### Negentropy
+
+<Equation id="result-6" name="Negentropy" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+J(y)=H(y_G)-H(y)
+}
+`.trim()} />
+
+where $y_G$ is a Gaussian variable with the same variance as $y$.
+
+Since the Gaussian maximizes entropy for a fixed variance,
+
+$$
+J(y)\geq0
+$$
+
+An approximation is
+
+$$
+J(y)\approx
+c\left[\mathbb E[G(y)]-\mathbb E[G(v)]\right]^2
+$$
+
+where
+
+$$
+v\sim\mathcal N(0,1)
+$$
+
+and $G$ is a suitable nonquadratic function.
+
+## 9.6 FastICA
+
+First center and whiten the data:
+
+$$
+z=\Lambda_k^{-1/2}U_k^\top(x-\mu)
+$$
+
+so that
+
+$$
+\operatorname{Cov}(z)=I_k
+$$
+
+Seek a unit vector $w$ maximizing non-Gaussianity of
+
+$$
+y=w^\top z
+$$
+
+The FastICA fixed-point update is
+
+<Equation id="result-7" name="FastICA" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+w_{\mathrm{new}}=
+\mathbb E[z\,g(w^\top z)]
+-\mathbb E[g'(w^\top z)]w
+}
+`.trim()} />
+
+Normalize:
+
+$$
+w_{\mathrm{new}}\leftarrow
+\frac{w_{\mathrm{new}}}{\|w_{\mathrm{new}}\|}
+$$
+
+A common choice is
+
+$$
+g(u)=\tanh(u)
+$$
+
+$$
+g'(u)=1-\tanh^2(u)
+$$
+
+For multiple components, use orthogonalization or symmetric decorrelation:
+
+$$
+W\leftarrow(WW^\top)^{-1/2}W
+$$
+
+## 9.7 Maximum likelihood formulation
+
+For the square, invertible ICA model:
+
+$$
+s=Wx
+$$
+
+By the change-of-variables theorem,
+
+$$
+p_x(x)=|\det W|\prod_{j=1}^{d}p_j(w_j^\top x)
+$$
+
+Log-likelihood:
+
+<Equation id="result-8" name="Maximum likelihood formulation" model="Independent Component Analysis (ICA)" tex={String.raw`
+\boxed{
+\ell(W)=
+n\log|\det W|
++\sum_{i=1}^{n}\sum_{j=1}^{d}
+\log p_j(w_j^\top x_i)
+}
+`.trim()} />
+
+## 9.8 Identifiability conditions
+
+Classical noiseless linear ICA generally requires independent sources, a full-column-rank mixing matrix, and at most one Gaussian source.
+
+ICA cannot uniquely determine source ordering or source scale:
+
+$$
+As=(AP^{-1}D^{-1})(DPs)
+$$
+
+where $P$ is a permutation matrix and $D$ is an invertible diagonal matrix.
+
+Thus, recovered components are identifiable only up to permutation and scaling under the classical assumptions.
+
+ICA does not necessarily reduce dimensionality; it can also be used as a full-dimensional transformation.

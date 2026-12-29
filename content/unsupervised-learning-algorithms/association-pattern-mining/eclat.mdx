@@ -1,0 +1,167 @@
+---
+id: unsupervised-learning-algorithms.association-pattern-mining.eclat
+title: Eclat
+description: Eclat · Vertical representation · TID-set intersection
+status: draft
+comparison:
+  Fundamental mathematical idea: Set intersection, depth-first search
+  Data: Transactions
+  Representation: Vertical
+  Search: DFS
+  Main operation: Intersection
+  Candidate generation: Extension-based
+  Database scans: Initial conversion
+  Order-aware: No
+collections:
+  - experiments
+references:
+  - id: notes
+    label: Association & Pattern Mining — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+## 3.1 Definition
+
+Eclat (Equivalence Class Transformation) discovers frequent itemsets using a vertical database representation and transaction-ID set intersections.
+
+Instead of storing transactions as sets of items, it stores items as sets of transactions.
+
+## 3.2 Vertical representation
+
+Define the transaction-ID set of an itemset $X$:
+
+<Equation id="result-1" name="Vertical representation" model="Eclat" tex={String.raw`
+\boxed{
+\tau(X)=\{j:X\subseteq T_j\}
+}
+`.trim()} />
+
+Support becomes
+
+$$
+\sigma(X)=|\tau(X)|.
+$$
+
+For two itemsets $X,Y$,
+
+<Equation id="result-2" name="Vertical representation" model="Eclat" tex={String.raw`
+\boxed{
+\tau(X\cup Y)=\tau(X)\cap\tau(Y)
+}
+`.trim()} />
+
+### Proof
+
+$$
+\begin{aligned}
+j\in\tau(X\cup Y)
+&\iff X\cup Y\subseteq T_j\\
+&\iff X\subseteq T_j\land Y\subseteq T_j\\
+&\iff j\in\tau(X)\cap\tau(Y).
+\end{aligned}
+$$
+
+Hence,
+
+$$
+\sigma(X\cup Y)=|\tau(X)\cap\tau(Y)|.
+$$
+
+This is the fundamental mathematical identity behind Eclat.
+
+## 3.3 Worked example
+
+| Itemset | Transaction-ID set | Support count |
+|--------|--------|--------|
+| A | $\{1,2,3,5\}$ | 4 |
+| B | $\{1,3,4,5\}$ | 4 |
+| C | $\{1,2,4,5\}$ | 4 |
+| AB | $\{1,3,5\}$ | 3 |
+| AC | $\{1,2,5\}$ | 3 |
+| BC | $\{1,4,5\}$ | 3 |
+| ABC | $\{1,5\}$ | 2 |
+
+## Interactive TID-set intersection
+
+<Lab kind="intersection" />
+
+## 3.4 Depth-first search
+
+Eclat partitions the search space into equivalence classes based on common prefixes.
+
+For a prefix $P$,
+
+$$
+[P]=\{P\cup X:X\text{ is an admissible extension}\}.
+$$
+
+<Diagram file="unsupervised-eclat-search-tree" label="Eclat search tree" />
+
+Depth-first traversal: A → AB → ABC (pruned) → AC → B → BC → C.
+
+## 3.5 Bitset optimization
+
+Represent each TID-set as a binary vector:
+
+$$
+b_X\in\{0,1\}^n.
+$$
+
+Then
+
+$$
+b_{X\cup Y}=b_X\land b_Y.
+$$
+
+Support can be computed using population count:
+
+<Equation id="result-3" name="Bitset optimization" model="Eclat" tex={String.raw`
+\boxed{
+\sigma(X\cup Y)=
+\operatorname{popcount}(b_X\land b_Y)
+}
+`.trim()} />
+
+For machine word size $w$, each bitset intersection costs
+
+$$
+O\left(\left\lceil\frac nw\right\rceil\right).
+$$
+
+This makes Eclat particularly suitable for bit-parallel implementations.
+
+## 3.6 Diffset optimization
+
+Instead of storing complete transaction sets, store differences relative to a parent pattern $P$.
+
+$$
+\Delta_P(X)=\tau(P)\setminus\tau(X).
+$$
+
+Then
+
+$$
+\sigma(X)=\sigma(P)-|\Delta_P(X)|.
+$$
+
+For two extensions $X,Y$ of $P$,
+
+$$
+\tau(X)\setminus\tau(X\cup Y)
+=
+\Delta_P(Y)\setminus\Delta_P(X).
+$$
+
+Diffsets can reduce memory usage when extended itemsets retain most transactions of their parent.
+
+## 3.7 Complexity
+
+For $q$ explored intersections, a bitset implementation requires approximately
+
+$$
+O\left(q\left\lceil\frac nw\right\rceil\right).
+$$
+
+Worst-case pattern enumeration remains exponential.
+
+**Core mathematical concepts:** set algebra, Boolean algebra, bitwise operations, equivalence classes, depth-first search and cardinality computation.

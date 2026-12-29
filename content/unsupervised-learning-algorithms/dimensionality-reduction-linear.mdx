@@ -1,0 +1,561 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-linear
+title: Dimensionality reduction — linear
+description: Dimensionality reduction transforms high-dimensional data into a lower-dimensional representation while preserving important information, such as variance, distances, statistical dependencies, latent factors, or discriminative structure.
+status: draft
+collections:
+  - experiments
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: Dimensionality Reduction — Linear Methods
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+**Taxonomy correction:** Kernel PCA is nonlinear in the original input space, although it performs linear PCA in an implicit feature space. LDA is a supervised dimensionality reduction method because it requires class labels. Both are included here to preserve your topic list.
+
+---
+
+## 1. Mathematical Foundations
+
+### 1.1 Problem formulation
+
+Given a dataset
+
+$$
+X=\begin{bmatrix}
+x_1^\top\\
+x_2^\top\\
+\vdots\\
+x_n^\top
+\end{bmatrix}\in\mathbb R^{n\times d}
+$$
+
+where $n$ is the number of observations and $d$ is the number of features.
+
+Find a mapping
+
+$$
+f:\mathbb R^d\rightarrow\mathbb R^k,
+\qquad k<d
+$$
+
+such that
+
+$$
+z_i=f(x_i)
+$$
+
+For linear dimensionality reduction:
+
+<Equation id="result-1" name="Problem formulation" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{Z=XW}
+`.trim()} />
+
+where
+
+$$
+W\in\mathbb R^{d\times k},
+\qquad Z\in\mathbb R^{n\times k}
+$$
+
+A general encoder-decoder formulation is
+
+$$
+z_i=W^\top x_i,\qquad
+\hat x_i=Vz_i
+$$
+
+where
+
+$$
+W,V\in\mathbb R^{d\times k}
+$$
+
+A possible optimization objective is
+
+<Equation id="result-2" name="Problem formulation" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+\min_{W,V}\sum_{i=1}^{n}
+\|x_i-VW^\top x_i\|_2^2
+}
+`.trim()} />
+
+Different dimensionality reduction algorithms arise by changing the objective function, constraints, or statistical assumptions.
+
+### 1.2 Geometric interpretation
+
+● Original observations ● Projected observations
+
+<Diagram file="unsupervised-subspace-projection" label="Subspace projection" />
+
+Reducing two-dimensional observations to a one-dimensional subspace. Dashed lines represent reconstruction errors.
+
+### 1.3 Mathematical objectives
+
+| Algorithm | Information preserved or extracted |
+|--------|--------|
+| PCA | Maximum variance |
+| Kernel PCA | Nonlinear feature-space variance |
+| Sparse PCA | Variance with sparse loadings |
+| Incremental PCA | Variance through incremental updates |
+| Randomized PCA | Approximate dominant subspace |
+| LDA | Class separability |
+| Factor Analysis | Shared latent covariance |
+| ICA | Statistical independence |
+| NMF | Non-negative additive structure |
+| SVD | Optimal low-rank approximation |
+| Random Projections | Pairwise distances approximately |
+
+### 1.4 Centering and covariance
+
+Mean vector:
+
+$$
+\mu=\frac1n\sum_{i=1}^{n}x_i
+$$
+
+Centered data:
+
+$$
+X_c=X-\mathbf1\mu^\top
+$$
+
+Sample covariance matrix:
+
+<Equation id="result-3" name="Centering and covariance" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+S=\frac1{n-1}X_c^\top X_c
+}
+`.trim()} />
+
+Properties:
+
+$$
+S=S^\top,\qquad S\succeq0
+$$
+
+Therefore, covariance matrices have real, non-negative eigenvalues and admit an orthonormal eigenbasis.
+
+---
+
+## Dimensionality reduction — linear
+
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.principal-component-analysis-pca">Principal Component Analysis (PCA)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.kernel-pca">Kernel PCA</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.sparse-pca">Sparse PCA</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.incremental-pca">Incremental PCA</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.randomized-pca">Randomized PCA</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.linear-discriminant-analysis-lda">Linear Discriminant Analysis (LDA)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.factor-analysis">Factor Analysis</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.independent-component-analysis-ica">Independent Component Analysis (ICA)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.non-negative-matrix-factorization-nmf">Non-negative Matrix Factorization (NMF)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.singular-value-decomposition-svd-truncated-svd">Singular Value Decomposition (SVD / Truncated SVD)</Topic>
+- <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-linear.random-projections-johnson-lindenstrauss">Random Projections (Johnson-Lindenstrauss)</Topic>
+
+## 13. Unified Mathematical Comparison
+
+### 13.1 Objective functions
+
+| Algorithm | Fundamental mathematical objective |
+|--------|--------|
+| PCA | $\max_{W^\top W=I}\operatorname{tr}(W^\top SW)$ |
+| Kernel PCA | PCA in feature Hilbert space |
+| Sparse PCA | $\max w^\top Sw-\lambda\Vert w\Vert _1$ |
+| Incremental PCA | Approximate PCA using sequential updates |
+| Randomized PCA | Approximate dominant singular subspace |
+| LDA | $\max\frac{w^\top S_Bw}{w^\top S_Ww}$ |
+| Factor Analysis | Maximize latent Gaussian likelihood |
+| ICA | Minimize mutual information |
+| NMF | $\min_{W,H\geq0}\Vert X-WH\Vert _F^2$ |
+| Truncated SVD | $\min_{\operatorname{rank}(B)\leq k}\Vert X-B\Vert _F^2$ |
+| Random Projection | Approximately preserve pairwise distances |
+
+### 13.2 Statistical assumptions
+
+| Algorithm | Main assumption or constraint |
+|--------|--------|
+| PCA | Important structure corresponds to high variance |
+| Kernel PCA | A suitable kernel captures meaningful geometry |
+| Sparse PCA | Important components involve relatively few features |
+| Factor Analysis | Shared latent factors plus unique Gaussian noise |
+| ICA | Independent, typically non-Gaussian latent sources |
+| LDA | Class separation is useful in a linear subspace |
+| NMF | Observations admit additive non-negative representations |
+| Random Projection | Approximate distance preservation is sufficient |
+
+### 13.3 PCA vs LDA vs ICA vs Factor Analysis
+
+These four methods are especially important because they define different meanings of a useful representation.
+
+**PCA — Variance**
+
+<Diagram file="unsupervised-pca-variance" label="PCA variance" />
+
+$\max w^\top Sw$
+
+Find directions of greatest variation.
+
+**LDA — Separation**
+
+<Diagram file="unsupervised-lda-separation" label="LDA separation" />
+
+$\max\frac{w^\top S_Bw}{w^\top S_Ww}$
+
+Find directions separating labeled classes.
+
+**ICA — Independence**
+
+<Diagram file="unsupervised-ica-independence" label="ICA independence" />
+
+$\min I(Wx)$
+
+Recover statistically independent sources.
+
+**FA — Latent covariance**
+
+<Diagram file="unsupervised-factor-covariance" label="Factor covariance" />
+
+$\Sigma=WW^\top+\Psi$
+
+Explain correlations through hidden factors.
+
+| Property | PCA | LDA | ICA | FA |
+|--------|--------|--------|--------|--------|
+| Supervised | No | Yes | No | No |
+| Orthogonal directions | Yes | Under scatter metric | Not generally | Not generally |
+| Uncorrelated latent outputs | Yes | Under appropriate metric | Ideally independent | Prior is independent |
+| Explicit noise model | No | Classifier-dependent | Classical ICA: no | Yes |
+| Main statistics | Second-order | Class scatter | Higher-order | Covariance |
+| Maximum informative dimension | Data rank | $C-1$ | Number of identifiable sources | Chosen latent rank |
+
+---
+
+## 14. Evaluation Metrics
+
+### 14.1 Reconstruction error
+
+$$
+RE=\|X-\hat X\|_F^2
+$$
+
+Mean squared reconstruction error:
+
+$$
+MSE=\frac1{nd}\|X-\hat X\|_F^2
+$$
+
+Relative reconstruction error:
+
+$$
+RRE=\frac{\|X-\hat X\|_F}{\|X\|_F}
+$$
+
+Lower is better.
+
+### 14.2 Explained variance
+
+$$
+EVR(k)=
+\frac{\sum_{j=1}^{k}\lambda_j}
+{\sum_{j=1}^{d}\lambda_j}
+$$
+
+For centered SVD:
+
+$$
+EVR(k)=
+\frac{\sum_{j=1}^{k}\sigma_j^2}
+{\sum_{j=1}^{r}\sigma_j^2}
+$$
+
+### 14.3 Distance distortion
+
+For a pair of distinct observations:
+
+$$
+D_{ij}=
+\frac{\|z_i-z_j\|^2}
+{\|x_i-x_j\|^2}
+$$
+
+Ideal preservation:
+
+$$
+D_{ij}=1
+$$
+
+Average relative distortion:
+
+$$
+\frac1{\binom n2}
+\sum_{i<j}|D_{ij}-1|
+$$
+
+assuming distinct input observations.
+
+### 14.4 Neighborhood preservation
+
+Trustworthiness measures whether neighbors in the reduced representation were also neighbors in the original space.
+
+$$
+T(k)=1-
+\frac{2}{nk(2n-3k-1)}
+\sum_{i=1}^{n}
+\sum_{j\in U_k(i)}(r(i,j)-k)
+$$
+
+where $U_k(i)$ contains false neighbors introduced by dimensionality reduction, and $r(i,j)$ is the original-space neighbor rank.
+
+Higher trustworthiness is better.
+
+### 14.5 Subspace error
+
+Given two orthonormal bases $W_1,W_2$:
+
+$$
+E_{\mathrm{subspace}}=
+\|W_1W_1^\top-W_2W_2^\top\|_F
+$$
+
+Principal angles satisfy
+
+$$
+\cos\theta_i=\sigma_i(W_1^\top W_2)
+$$
+
+For equal-dimensional subspaces:
+
+$$
+E_{\mathrm{subspace}}^2=
+2\sum_{i=1}^{k}\sin^2\theta_i
+$$
+
+This metric is useful for evaluating approximate PCA algorithms such as Randomized PCA and Incremental PCA.
+
+---
+
+## 15. Reusable Mathematical Concepts
+
+These are the mathematical building blocks to extract from the algorithms rather than treating each algorithm as an isolated technique.
+
+| Concept | Where it appears |
+|--------|--------|
+| Vector spaces and orthogonal projections | PCA, SVD |
+| Rayleigh quotient | PCA, LDA |
+| Lagrange multipliers | PCA, LDA |
+| Eigenvalue decomposition | PCA, Kernel PCA |
+| Generalized eigenvalue problem | LDA |
+| Positive semidefinite matrices | Covariance, kernels |
+| Reproducing kernel Hilbert spaces | Kernel PCA |
+| Matrix centering | PCA, Kernel PCA |
+| Proximal optimization | Sparse PCA |
+| Cardinality constraints | Sparse PCA |
+| Incremental sufficient statistics | Incremental PCA |
+| Stochastic approximation | Oja's rule |
+| QR decomposition | Randomized PCA |
+| Power iteration | Randomized PCA |
+| Gaussian conditioning | Factor Analysis |
+| Expectation–Maximization | Factor Analysis |
+| Information theory | ICA |
+| Higher-order moments | ICA |
+| Fixed-point iteration | FastICA |
+| KKT conditions | NMF |
+| Alternating optimization | NMF |
+| Convex cones | NMF |
+| Low-rank approximation theorem | SVD |
+| Concentration inequalities | Random Projections |
+| Union bound | Johnson–Lindenstrauss lemma |
+
+---
+
+## 16. Designing Your Own Dimensionality Reduction Models
+
+Instead of memorizing the eleven algorithms, consider a generalized representation-learning problem.
+
+Define an encoder:
+
+$$
+z=f_\theta(x)
+$$
+
+and a decoder:
+
+$$
+\hat x=g_\phi(z)
+$$
+
+A generalized objective is
+
+<Equation id="result-4" name="16. Designing Your Own Dimensionality Reduction Models" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+\begin{aligned}
+\min_{\theta,\phi}\quad&
+\sum_{i=1}^{n}
+\mathcal L(x_i,g_\phi(f_\theta(x_i)))\\
+&+\lambda_1\Omega_{\mathrm{sparsity}}\\
+&+\lambda_2\Omega_{\mathrm{geometry}}\\
+&+\lambda_3\Omega_{\mathrm{independence}}\\
+&+\lambda_4\Omega_{\mathrm{structure}}
+\end{aligned}
+}
+`.trim()} />
+
+Different choices lead to different representation-learning models.
+
+| Mathematical modification | Resulting model |
+|--------|--------|
+| Linear encoder and decoder, squared loss, orthonormal basis | PCA |
+| Sparse loading constraint | Sparse PCA |
+| Kernel-induced feature mapping | Kernel PCA |
+| Non-negative factors | NMF |
+| Gaussian latent variables and noise | Factor Analysis |
+| Independent non-Gaussian sources | ICA |
+| Class-separation criterion | LDA |
+| Nonlinear encoder and decoder | Autoencoder |
+
+### 16.1 Example: Graph-regularized dimensionality reduction
+
+Suppose you want to preserve both global variance and local neighborhood structure.
+
+Construct a similarity matrix:
+
+$$
+A_{ij}=
+\exp\left(-\frac{\|x_i-x_j\|^2}{2\sigma^2}\right)
+$$
+
+Define the degree matrix:
+
+$$
+D_{ii}=\sum_jA_{ij}
+$$
+
+Graph Laplacian:
+
+$$
+L=D-A
+$$
+
+Let
+
+$$
+Z=X_cW
+$$
+
+The neighborhood preservation penalty is
+
+$$
+\frac12\sum_{ij}A_{ij}\|z_i-z_j\|^2
+$$
+
+Using the graph Laplacian identity:
+
+$$
+\frac12\sum_{ij}A_{ij}\|z_i-z_j\|^2
+=\operatorname{tr}(Z^\top LZ)
+$$
+
+Therefore, define a new objective combining PCA and neighborhood preservation:
+
+<Equation id="result-5" name="Example: Graph-regularized dimensionality reduction" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+\max_{W^\top W=I}
+\operatorname{tr}(W^\top SW)
+-\gamma\operatorname{tr}(W^\top X_c^\top LX_cW)
+}
+`.trim()} />
+
+Combining terms:
+
+$$
+\max_{W^\top W=I}
+\operatorname{tr}
+\left[
+W^\top(S-\gamma X_c^\top LX_c)W
+\right]
+$$
+
+The solution is given by the dominant eigenvectors of
+
+<Equation id="result-6" name="Example: Graph-regularized dimensionality reduction" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+M=S-\gamma X_c^\top LX_c
+}
+`.trim()} />
+
+This model balances global variance preservation against local smoothness.
+
+When
+
+$$
+\gamma=0
+$$
+
+it reduces to classical PCA.
+
+This illustrates how mathematical concepts from spectral graph theory and PCA can be combined to derive a different dimensionality reduction objective. It is an illustrative derivation, not a claim of research novelty.
+
+---
+
+## 17. Mathematical Implementation Projects
+
+| Project | Mathematical focus |
+|--------|--------|
+| PCA from scratch | Covariance, eigenvectors, Rayleigh quotient |
+| PCA image compression | Reconstruction and variance decomposition |
+| Kernel PCA on concentric rings | Kernel matrices and feature spaces |
+| Sparse PCA for feature selection | L1 regularization and proximal methods |
+| Incremental PCA for streaming data | Online statistics and incremental SVD |
+| Randomized PCA benchmark | QR, random matrices and power iterations |
+| LDA for labeled embeddings | Generalized eigenvalue problems |
+| Factor Analysis using EM | Latent variables and Gaussian conditioning |
+| ICA audio source separation | Independence, entropy and FastICA |
+| NMF topic modeling | Non-negative constrained optimization |
+| Truncated SVD search engine | Latent semantic analysis |
+| Random Projection experiment | Concentration of measure and JL lemma |
+| Graph-regularized PCA | Spectral graph theory and custom objectives |
+
+---
+
+## 18. Final Revision Cheat Sheet
+
+| Algorithm | Core mathematical equation |
+|--------|--------|
+| PCA | $Sw=\lambda w$ |
+| Kernel PCA | $K_c\alpha=n\lambda\alpha$ |
+| Sparse PCA | $\max w^\top Sw-\lambda\Vert w\Vert _1$ |
+| Incremental PCA | $M'=M_n+M_B+\frac{nm}{n+m}\delta\delta^\top$ |
+| Randomized PCA | $Y=(AA^\top)^qA\Omega$ |
+| LDA | $S_Bw=\lambda S_Ww$ |
+| Factor Analysis | $\Sigma=WW^\top+\Psi$ |
+| ICA | $x=As,\ \hat s=Wx$ |
+| NMF | $X\approx WH,\ W,H\geq0$ |
+| SVD | $A=U\Sigma V^\top$ |
+| Truncated SVD | $A_k=\sum_{j=1}^{k}\sigma_ju_jv_j^\top$ |
+| Random Projection | $z=Rx$ |
+| JL lemma | $k=O(\varepsilon^{-2}\log n)$ |
+
+### Fundamental mathematical perspectives
+
+<Equation id="result-7" name="Fundamental mathematical perspectives" model="Dimensionality reduction — linear" tex={String.raw`
+\boxed{
+\begin{aligned}
+\text{PCA, SVD}&\longrightarrow
+\text{Spectral decomposition}\\
+\text{Sparse PCA, NMF}&\longrightarrow
+\text{Constrained optimization}\\
+\text{Factor Analysis}&\longrightarrow
+\text{Probabilistic latent variables}\\
+\text{ICA}&\longrightarrow
+\text{Information theory}\\
+\text{LDA}&\longrightarrow
+\text{Discriminative optimization}\\
+\text{Random Projections}&\longrightarrow
+\text{High-dimensional probability}
+\end{aligned}
+}
+`.trim()} />
+
+For developing your own ML models, the most valuable progression is to master **PCA and SVD first**, followed by constrained matrix factorization, probabilistic latent-variable models, information-theoretic objectives and randomized numerical linear algebra. These mathematical foundations extend far beyond dimensionality reduction.
