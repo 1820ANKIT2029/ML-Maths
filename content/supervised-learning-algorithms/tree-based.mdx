@@ -1,0 +1,50 @@
+---
+id: supervised-learning-algorithms.tree-based
+title: Tree-based
+description: Recursive partitioning methods that divide the input space into axis-aligned regions and fit simple local predictions within each leaf.
+status: draft
+collections:
+  - derivations
+---
+
+To predict with a tree, start at the root and follow one branch at each test. The tests along that path describe a region of the feature space. Every observation that reaches the same leaf receives the same prediction.
+
+For a tree with numeric threshold tests, the leaves divide $\mathcal X\subseteq\mathbb R^d$ into disjoint axis-aligned regions $R_1,R_2,\ldots,R_T$. Each region has a prediction $w_j$.
+
+<Equation id="tree-partition-model" name="Piecewise-constant tree model" model="Tree-based" tex={String.raw`
+\boxed{
+h(\mathbf x)=\sum_{j=1}^{T}w_j\,\mathbb 1(\mathbf x\in R_j)
+}
+`.trim()} />
+
+Each internal node tests a single feature $x_m$ against a split threshold $t$, routing observations to left and right child regions:
+
+$$
+R_L(m,t)=\{\mathbf x\in R: x_m\le t\},
+\qquad
+R_R(m,t)=\{\mathbf x\in R: x_m>t\}
+$$
+
+Splits are chosen greedily to maximize an impurity reduction criterion:
+
+$$
+\Delta I(m,t)=I(R)-\frac{|R_L|}{|R|}I(R_L)-\frac{|R_R|}{|R|}I(R_R)
+$$
+
+Here $|R|$ counts training observations in the region. Weighting by child size keeps a small, pure leaf from dominating the score when most observations still fall in an impure leaf.
+
+For classification, $I$ can measure how mixed the classes are using Gini impurity or entropy. For squared-error regression, $I$ is the variance of the targets in the node. In both cases the tree compares the children with the prediction it could make by stopping at the parent.
+
+## Key characteristics
+
+- **Non-parametric and nonlinear**: axis-aligned partitions capture feature interactions and threshold effects without manual basis expansions.
+- **Feature scale**: strictly increasing transformations preserve the candidate partitions in an exhaustive search over ordered feature values.
+- **Bias–variance trade-off**: deep unpruned trees have low bias and high variance; pruning and randomized ensembling mitigate overfitting.
+- **Foundation for ensembles**: trees serve as the primary base learners in Random Forests, Extra Trees, and gradient boosting methods.
+
+## Topics in this section
+
+1. <Topic id="supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart">Decision Trees (ID3, C4.5, CART)</Topic> — classification and regression splitting criteria.
+2. <Topic id="supervised-learning-algorithms.tree-based.regression-trees">Regression Trees</Topic> — variance reduction, optimal leaf values under squared/absolute loss, and piecewise-constant approximation.
+3. <Topic id="supervised-learning-algorithms.tree-based.pruning-techniques">Pruning Techniques</Topic> — pre-pruning stopping rules and post-pruning cost-complexity pruning.
+4. <Topic id="supervised-learning-algorithms.tree-based.extra-trees-extremely-randomized-trees">Extra Trees (Extremely Randomized Trees)</Topic> — randomized threshold selection to reduce variance and training cost.

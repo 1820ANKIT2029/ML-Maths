@@ -1,0 +1,89 @@
+---
+id: supervised-learning-algorithms.tree-based.pruning-techniques
+title: Pruning Techniques
+description: Methods for controlling decision tree complexity and reducing overfitting through pre-pruning stopping rules and post-pruning cost-complexity optimization.
+status: draft
+prerequisites:
+  - supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+collections:
+  - algorithms
+  - derivations
+---
+
+A split can reduce training error by isolating a single unusual observation. If that observation reflects noise, the extra branch may hurt predictions on new data. **Pre-pruning** limits which branches can grow. **Post-pruning** evaluates whether to keep a branch after seeing the splits below it.
+
+## 1. Pre-pruning (early stopping)
+
+Pre-pruning halts recursive splitting before a node is expanded further by enforcing heuristic constraints:
+
+| Constraint | Effect |
+| --- | --- |
+| Maximum depth (`max_depth`) | Bounds the longest root-to-leaf path and maximum interaction order |
+| Minimum samples to split (`min_samples_split`) | Prevents splitting small nodes dominated by noise |
+| Minimum samples per leaf (`min_samples_leaf`) | Ensures every prediction averages over enough observations |
+| Minimum impurity decrease (`min_impurity_decrease`) | Splits only when $\frac{n_t}{n}\Delta I\ge\gamma_{\min}$ |
+| Maximum leaf nodes (`max_leaf_nodes`) | Directly caps the total number of terminal regions |
+
+**Limitation (horizon effect):** pre-pruning can stop too early when a single split yields little immediate gain, even though a subsequent split on its child would produce a strong separation.
+
+## 2. Post-pruning
+
+Post-pruning first grows a large (or full) tree $T_0$ and then collapses subtrees back into leaves to improve generalization.
+
+### Minimal cost-complexity pruning (weakest-link pruning)
+
+Used in CART, cost-complexity pruning defines a penalized objective over subtrees $T\subseteq T_0$ with $|T|$ terminal leaves:
+
+<Equation id="cost-complexity-objective" name="Cost-complexity objective" model="Pruning Techniques" tex={String.raw`
+\boxed{
+R_\alpha(T)=R(T)+\alpha|T|
+}
+`.trim()} />
+
+where:
+
+- $R(T)=\sum_{t\in\widetilde T}\frac{n_t}{n}r(t)$ is the total weighted empirical risk (misclassification rate, Gini/entropy impurity, or MSE) across the leaf set $\widetilde T$.
+- $|T|$ is the number of leaves in subtree $T$.
+- $\alpha\ge 0$ is the complexity penalty controlling the bias–variance trade-off.
+
+For any internal node $t$ and the subtree $T_t$ rooted at $t$:
+
+- Keeping $T_t$ incurs cost $R_\alpha(T_t)=R(T_t)+\alpha|T_t|$.
+- Collapsing $T_t$ into a single leaf $t$ incurs cost $R_\alpha(\{t\})=R(t)+\alpha$.
+
+Here $R(t)=\frac{n_t}{n}r(t)$ is the weighted risk of using one leaf for the entire branch. Collapsing costs no more than keeping the branch when $R_\alpha(\{t\})\le R_\alpha(T_t)$. The two costs coincide at the **effective alpha** of node $t$.
+
+<Equation id="effective-alpha" name="Effective cost-complexity parameter" model="Pruning Techniques" tex={String.raw`
+\boxed{
+\alpha_{\mathrm{eff}}(t)=\frac{R(t)-R(T_t)}{|T_t|-1}
+}
+`.trim()} />
+
+Since $R(t)\ge R(T_t)$ and $|T_t|\ge 2$, $\alpha_{\mathrm{eff}}(t)\ge 0$ measures the average impurity reduction gained per extra leaf in $T_t$.
+
+For a branch with two leaves, collapsing removes one leaf from the total. The effective alpha is then exactly the increase in weighted training risk. Below that threshold the split earns its place. Above it the saving in complexity outweighs the increase in risk.
+
+### Weakest-link algorithm
+
+1. Start with the fully grown tree $T_0$ and set $\alpha_0=0$.
+2. Compute $\alpha_{\mathrm{eff}}(t)$ for every internal node $t$.
+3. Collapse the internal node(s) with the smallest $\alpha_{\mathrm{eff}}(t)$ (the "weakest link").
+4. Repeat until only the root node remains, generating a nested sequence of optimal subtrees:
+   $$
+   T_0\supset T_1\supset T_2\supset\cdots\supset\{t_{\text{root}}\}
+   $$
+   with increasing thresholds $0=\alpha_0<\alpha_1<\cdots<\alpha_K$.
+5. Select the optimal $\alpha^*$ via cross-validation on held-out data.
+
+### Reduced-error pruning
+
+Using a separate validation set, iteratively evaluate replacing each internal node with a leaf predicting the majority class (or mean target). Accept the replacement if validation error does not increase. This is simple and direct but reduces the data available for tree growing.
+
+## Pre-pruning vs post-pruning
+
+| Property | Pre-pruning | Post-pruning |
+| --- | --- | --- |
+| Computation | Faster (stops tree growth early) | Slower (grows full tree before pruning) |
+| Risk of missing interactions | Higher (horizon effect) | Lower (explores deeper splits first) |
+| Hyperparameter tuning | Multiple interacting thresholds | Single scalar $\alpha$ in cost-complexity pruning |
+| Nested optimality | Not guaranteed | Guaranteed for cost-complexity pruning sequence |

@@ -1,0 +1,86 @@
+---
+id: supervised-learning-algorithms.tree-based.extra-trees-extremely-randomized-trees
+title: Extra Trees (Extremely Randomized Trees)
+description: Ensemble of randomized decision trees that draws candidate split thresholds at random to further decorrelate trees and reduce variance.
+status: draft
+prerequisites:
+  - supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.random-forests
+collections:
+  - algorithms
+  - derivations
+---
+
+**Extra Trees** (Extremely Randomized Trees) is a tree-based ensemble method that introduces stronger randomization during node splitting than Random Forests. Instead of searching for the optimal split threshold among all observed values for each candidate feature, Extra Trees draws candidate thresholds **uniformly at random** and picks the best among those random cuts.
+
+## Splitting procedure
+
+At an internal node $R$ with observations $\{(\mathbf x_i,y_i)\}_{i\in R}$:
+
+1. Sample a random subset of $K$ candidate features $\{m_1,\ldots,m_K\}\subseteq\{1,\ldots,d\}$ without replacement.
+2. For each feature $m_j$ (assumed non-constant in $R$):
+   - Compute its range $[a_{m_j},b_{m_j}]$ within node $R$:
+     $$
+     a_{m_j}=\min_{i\in R}x_{i,m_j},\qquad b_{m_j}=\max_{i\in R}x_{i,m_j}
+     $$
+   - Draw a single random threshold uniformly:
+     $$
+     t_j\sim\operatorname{Uniform}(a_{m_j},b_{m_j})
+     $$
+3. Evaluate the impurity reduction $\Delta I(m_j,t_j)$ for each candidate pair $(m_j,t_j)$.
+4. Select the split maximizing impurity reduction:
+
+<Equation id="extra-trees-split" name="Extra Trees randomized split selection" model="Extra Trees (Extremely Randomized Trees)" tex={String.raw`
+\boxed{
+j^*=\arg\max_{j\in\{1,\ldots,K\}}\Delta I(m_j,t_j),
+\qquad (m^*,t^*)=(m_{j^*},t_{j^*})
+}
+`.trim()} />
+
+Repeat recursively until the node satisfies a stopping criterion (for example, $|R|<n_{\min}$ or all targets are constant).
+
+With $K=1$, the node has only one proposed cut. If it is valid and passes the stopping rules, it wins automatically. With several candidates, the targets influence which random cut wins through the impurity score.
+
+## Ensemble prediction
+
+For an ensemble of $M$ trees $\{h_1,\ldots,h_M\}$:
+
+- **Regression** (average prediction):
+  $$
+  \hat f(\mathbf x)=\frac{1}{M}\sum_{m=1}^{M}h_m(\mathbf x)
+  $$
+- **Classification** (majority vote or averaged class probabilities):
+  $$
+  \hat y(\mathbf x)=\arg\max_k\frac{1}{M}\sum_{m=1}^{M}\hat p_m(Y=k\mid\mathbf x)
+  $$
+
+## Why randomization reduces variance
+
+For an ensemble of $M$ identically distributed trees each with variance $\sigma^2$ and pairwise correlation $\rho$, the variance of their average is:
+
+<Equation id="ensemble-variance-extra-trees" name="Ensemble variance under correlation" model="Extra Trees (Extremely Randomized Trees)" tex={String.raw`
+\boxed{
+\operatorname{Var}\!\left(\frac{1}{M}\sum_{m=1}^{M}h_m(\mathbf x)\right)
+=\rho\sigma^2+\frac{1-\rho}{M}\sigma^2
+}
+`.trim()} />
+
+If $\rho=1$, averaging leaves the variance unchanged. If $\rho=0$, averaging divides it by $M$. Random thresholds can reduce correlation by giving trees different ways to partition the same observations. Each tree may have higher bias because it considers fewer cuts. Using the **full training set** for each tree can help offset that increase.
+
+## Extra Trees vs Random Forests
+
+| Property | Random Forests | Extra Trees |
+| --- | --- | --- |
+| Training sample per tree | Bootstrap sample (default) | Full dataset (default) |
+| Feature subset per split | Random subset of size $K$ | Random subset of size $K$ |
+| Split threshold selection | Optimal threshold over observed values | Random threshold drawn in $[a_m,b_m]$ |
+| Training speed | Slower (sorts/scans thresholds) | Faster (evaluates $K$ random cuts) |
+| Bias–variance profile | Lower individual-tree bias, higher $\rho$ | Slightly higher individual-tree bias, lower $\rho$ |
+| Decision boundary smoothness | Piecewise step-like | Often smoother after averaging random cuts |
+
+## Key hyperparameters
+
+- $M$ (`n_estimators`): number of trees; increasing $M$ reduces the $\frac{1-\rho}{M}\sigma^2$ variance term.
+- $K$ (`max_features`): number of random features tested per split; smaller $K$ lowers $\rho$ at the cost of higher bias.
+- $n_{\min}$ (`min_samples_split`): minimum observations required to split a node; controls tree depth and smoothing.

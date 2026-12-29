@@ -1,0 +1,102 @@
+---
+id: supervised-learning-algorithms.tree-based.regression-trees
+title: Regression Trees
+description: Piecewise-constant regression via recursive binary splitting minimizing squared or absolute residual error within each leaf region.
+status: draft
+prerequisites:
+  - supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+collections:
+  - algorithms
+  - derivations
+---
+
+A regression tree models a continuous target $y\in\mathbb R$ by partitioning the input space into $T$ disjoint regions $R_1,\ldots,R_T$ and assigning a constant prediction $c_j$ to each region:
+
+<Equation id="regression-tree-model" name="Regression tree prediction" model="Regression Trees" tex={String.raw`
+\boxed{
+\hat f(\mathbf x)=\sum_{j=1}^{T}c_j\,\mathbb 1(\mathbf x\in R_j)
+}
+`.trim()} />
+
+## Optimal leaf values
+
+Under **squared-error loss** (MSE / SSE), the optimal constant in region $R_j$ satisfies
+
+$$
+\frac{\partial}{\partial c_j}\sum_{i:\mathbf x_i\in R_j}(y_i-c_j)^2
+=-2\sum_{i:\mathbf x_i\in R_j}(y_i-c_j)=0
+$$
+
+yielding the sample mean of targets in that leaf:
+
+<Equation id="optimal-mse-leaf" name="Optimal leaf value under squared loss" model="Regression Trees" tex={String.raw`
+\boxed{
+c_j^*=\frac{1}{|R_j|}\sum_{i:\mathbf x_i\in R_j}y_i=\bar y_{R_j}
+}
+`.trim()} />
+
+Under **absolute-error loss** (MAE), the minimizer is the sample median of the targets in $R_j$:
+
+$$
+c_j^*=\operatorname{median}\{y_i:\mathbf x_i\in R_j\}
+$$
+
+## Splitting criterion (variance reduction)
+
+Finding the globally optimal binary partition is computationally intractable for large datasets, so regression trees use a greedy top-down procedure (CART). At a node $R$, choose feature $m$ and threshold $t$ to minimize the sum of child residual sums of squares:
+
+<Equation id="regression-split-objective" name="Greedy split objective" model="Regression Trees" tex={String.raw`
+\boxed{
+(m^*,t^*)=\arg\min_{m,t}\left[
+\sum_{i:\mathbf x_i\in R_L(m,t)}(y_i-\bar y_L)^2
++\sum_{i:\mathbf x_i\in R_R(m,t)}(y_i-\bar y_R)^2
+\right]
+}
+`.trim()} />
+
+Equivalently, this maximizes the reduction in empirical variance:
+
+$$
+\Delta\operatorname{Var}(m,t)
+=\operatorname{Var}(R)-\frac{|R_L|}{|R|}\operatorname{Var}(R_L)-\frac{|R_R|}{|R|}\operatorname{Var}(R_R)
+$$
+
+Notice that the total sum of squares splits into within-child and between-child components:
+
+$$
+\sum_{i\in R}(y_i-\bar y)^2
+=\sum_{i\in R_L}(y_i-\bar y_L)^2
++\sum_{i\in R_R}(y_i-\bar y_R)^2
++\frac{|R_L|\,|R_R|}{|R|}(\bar y_L-\bar y_R)^2
+$$
+
+So minimizing within-child SSE is equivalent to maximizing the weighted squared difference between the two child means.
+
+### Reading the split score
+
+If $\bar y_L=\bar y_R$, the last term vanishes. Both children would predict the parent mean, so the split saves no squared error even if the children have different variances.
+
+For the same gap between child means, a balanced split saves more squared error than one that isolates a single observation. This follows from the product $|R_L|\,|R_R|$, which is largest when the fixed number of observations is divided as evenly as possible.
+
+## Algorithm
+
+1. Start with all training observations in the root node $R$.
+2. Stop splitting if a stopping condition is met (maximum depth, minimum samples per node/leaf, or zero variance).
+3. For each feature $m\in\{1,\ldots,d\}$ and candidate threshold $t$, compute the split loss.
+4. Partition $R$ into $R_L(m^*,t^*)$ and $R_R(m^*,t^*)$ using the best split.
+5. Recurse on $R_L$ and $R_R$. Assign each leaf its optimal constant $c_j^*$.
+
+## Computational complexity
+
+With $n$ training observations, $d$ features, and sorting at each node, exact split search costs roughly $O(d\,n\log n)$ at the root and $O(d\,n\log^2 n)$ for a balanced tree of depth $O(\log n)$. Prediction for a single observation takes $O(\text{depth})$ comparisons.
+
+## Strengths and limitations
+
+| Strengths | Limitations |
+| --- | --- |
+| Captures nonlinear relationships and feature interactions | Piecewise-constant predictions create step discontinuities |
+| No feature scaling required | High variance: small data changes can alter the tree structure |
+| Handles mixed numerical and encoded categorical inputs | Cannot extrapolate beyond the range of training target values |
+| Directly interpretable decision paths at shallow depths | Greedy splits can miss globally optimal partitions |
+
+To control overfitting, regression trees are typically combined with <Topic id="supervised-learning-algorithms.tree-based.pruning-techniques">Pruning Techniques</Topic> or used as base learners in ensembles such as Random Forests, <Topic id="supervised-learning-algorithms.tree-based.extra-trees-extremely-randomized-trees">Extra Trees (Extremely Randomized Trees)</Topic>, and gradient boosting.

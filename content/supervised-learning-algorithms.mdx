@@ -1,0 +1,56 @@
+---
+id: supervised-learning-algorithms
+title: Supervised Learning Algorithms
+description: Overview of the seven supervised learning algorithm families covering linear, instance-based, probabilistic, kernel, tree-based, ensemble, and classical neural models.
+status: draft
+related:
+  - types-of-learning.supervised-learning
+---
+
+Supervised learning algorithms learn a mapping $f:\mathcal X\to\mathcal Y$ from labeled observations
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^{n},
+\qquad \mathbf x_i\in\mathbb R^d
+$$
+
+One common way to fit this mapping is to minimize regularized empirical risk.
+
+<Equation id="empirical-risk" name="Empirical risk minimization" model="Supervised Learning Algorithms" tex={String.raw`
+\boxed{
+\hat f=\arg\min_{f\in\mathcal F}
+\left[\frac{1}{n}\sum_{i=1}^{n}\ell(f(\mathbf x_i),y_i)+\Omega(f)\right]
+}
+`.trim()} />
+
+The loss $\ell$ measures prediction error on each observation. The penalty $\Omega(f)$ controls model complexity.
+
+## Start with the prediction
+
+For **regression**, ask how much a large error should count. Squared loss gives large errors more weight, so a regression tree predicts the mean in each leaf. Absolute loss gives a median instead.
+
+For **classification**, the target is a class label. A tree can use the class proportions in a leaf to estimate probabilities and predict the most frequent class. Cross-entropy evaluates the probability assigned to the observed class.
+
+The training objective measures fit to the labeled examples used to learn the model. To compare families, evaluate them on the same held-out observations with a metric suited to the prediction task.
+
+## Algorithm families
+
+1. <Topic id="supervised-learning-algorithms.linear-models">Linear models</Topic> — linear, polynomial, regularized, logistic, softmax, Bayesian linear regression, GLMs, and IRLS.
+2. <Topic id="supervised-learning-algorithms.instance-based">Instance-based</Topic> — local non-parametric methods using distances between stored observations (KNN, Radius Neighbors).
+3. <Topic id="supervised-learning-algorithms.probabilistic-bayesian">Probabilistic / Bayesian</Topic> — generative and Bayesian models including Naive Bayes, Gaussian Processes, discriminant analysis, and graphical models.
+4. <Topic id="supervised-learning-algorithms.kernel-methods">Kernel methods</Topic> — maximum-margin and reproducing-kernel models (SVM, Kernel SVM, SVR, Kernel Ridge Regression, RVM).
+5. <Topic id="supervised-learning-algorithms.tree-based">Tree-based</Topic> — recursive axis-aligned partitioning methods (Decision Trees, Regression Trees, Pruning Techniques, Extra Trees).
+6. <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking">Ensemble methods (Bagging, Boosting, Stacking)</Topic> — variance- and bias-reducing combinations of base learners.
+7. <Topic id="supervised-learning-algorithms.neural-networks-classical">Neural networks (classical)</Topic> — Perceptron, MLP, RBF networks, and Extreme Learning Machines.
+
+## Comparison across paradigms
+
+| Family | Inductive bias | Typical strength | Primary trade-off |
+| --- | --- | --- | --- |
+| Linear models | Additive linear combination of features | Fast, interpretable, convex | Limited expressiveness without feature engineering |
+| Instance-based | Local smoothness under a chosen metric | No explicit training phase | High inference cost and sensitivity to dimensionality |
+| Probabilistic / Bayesian | Explicit distributional assumptions | Uncertainty quantification | Sensitivity to model misspecification |
+| Kernel methods | Smoothness in a feature space induced by $k(x,x')$ | Strong margin generalization | Scaling with dataset size $n$ |
+| Tree-based | Axis-aligned piecewise constant regions | Handles nonlinearities and mixed features | High variance without pruning or ensembling |
+| Ensemble methods | Aggregation of diverse base learners | Strong predictive accuracy | Higher compute and reduced interpretability |
+| Classical neural networks | Composed affine and nonlinear layers | Flexible function approximation | Non-convex optimization and hyperparameter tuning |
