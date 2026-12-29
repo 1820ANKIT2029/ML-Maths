@@ -1,0 +1,124 @@
+---
+id: deep-learning.core-building-blocks.forward-propagation-backpropagation
+title: "Forward propagation, Backpropagation"
+description: "Evaluate composed differentiable functions and compute parameter gradients via the chain rule."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+## 4.1 Forward propagation
+
+Given $a^{(0)}=x$,
+
+$$
+z^{(l)}=W^{(l)}a^{(l-1)}+b^{(l)}
+$$
+
+$$
+a^{(l)}=\phi^{(l)}(z^{(l)})
+$$
+
+Repeat for $l=1,\ldots,L$.
+
+Final prediction:
+
+$$
+\hat y=a^{(L)}
+$$
+
+Compute loss:
+
+$$
+\mathcal L=\ell(\hat y,y)
+$$
+
+## 4.2 Backpropagation
+
+Backpropagation is an efficient application of the chain rule over a computational graph.
+
+Define the error signal:
+
+$$
+\delta^{(l)}=
+\frac{\partial\mathcal L}{\partial z^{(l)}}
+$$
+
+For elementwise activations, the output-layer error is
+
+$$
+\delta^{(L)}=
+\nabla_{a^{(L)}}\mathcal L
+\odot\phi'^{(L)}(z^{(L)})
+$$
+
+For hidden layers,
+
+<Equation id="result-1" name="4.2 Backpropagation" model="Forward propagation, Backpropagation" tex={String.raw`
+\boxed{
+\delta^{(l)}=
+\left((W^{(l+1)})^T\delta^{(l+1)}\right)
+\odot\phi'^{(l)}(z^{(l)})
+}
+`.trim()} />
+
+Weight gradients:
+
+<Equation id="result-2" name="4.2 Backpropagation" model="Forward propagation, Backpropagation" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial W^{(l)}}
+=
+\delta^{(l)}(a^{(l-1)})^T
+}
+`.trim()} />
+
+Bias gradients:
+
+<Equation id="result-3" name="4.2 Backpropagation" model="Forward propagation, Backpropagation" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial b^{(l)}}
+=\delta^{(l)}
+}
+`.trim()} />
+
+### Computational graph
+
+$x$
+$z=Wx+b$
+$a=\phi(z)$
+$\mathcal L$
+
+<Diagram file="dl-s0-04" label="Forward and backward propagation graph" />
+
+From the chain rule,
+
+$$
+\frac{\partial\mathcal L}{\partial w}
+=
+\frac{\partial\mathcal L}{\partial a}
+\frac{\partial a}{\partial z}
+\frac{\partial z}{\partial w}
+$$
+
+### Vanishing and exploding gradients
+
+For a deep network,
+
+$$
+\frac{\partial a^{(L)}}{\partial a^{(0)}}
+=
+J^{(L)}J^{(L-1)}\cdots J^{(1)}
+$$
+
+where $J^{(l)}$ is the Jacobian of layer $l$.
+
+Repeated multiplication of Jacobians can cause gradients to:
+
+- Vanish when their magnitudes repeatedly shrink.
+- Explode when their magnitudes repeatedly grow.
+
+This motivates careful weight initialization, normalization, residual connections and gradient clipping.

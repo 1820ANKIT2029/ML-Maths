@@ -1,0 +1,161 @@
+---
+id: deep-learning.attention-transformers
+title: "Attention & transformers"
+description: "Transformers are neural architectures that model relationships between elements of a sequence using attention mechanisms, rather than relying primarily on recurrent state transitions or fixed local convolutional kernels."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Transformers are neural architectures that model relationships between elements of a sequence using attention mechanisms, rather than relying primarily on recurrent state transitions or fixed local convolutional kernels.
+
+The fundamental idea is to construct context-dependent representations:
+
+$$
+z_i=\sum_{j=1}^{N}\alpha_{ij}v_j
+$$
+
+where $\alpha_{ij}$ determines how much information position $i$ receives from position $j$.
+
+---
+
+## 7. Unified architectural comparison
+
+<Diagram file="dl-s3-15" label="Encoder-only Transformer architecture" />
+Encoder-only
+Understanding
+<Diagram file="dl-s3-16" label="Decoder-only Transformer architecture" />
+Decoder-only
+Generation
+<Diagram file="dl-s3-17" label="Encoder-decoder Transformer architecture" />
+Encoder-decoder
+Conditional generation
+
+| Property | Encoder-only | Decoder-only | Encoder-decoder |
+| --- | --- | --- | --- |
+| Self-attention | Bidirectional | Causal | Bidirectional encoder, causal decoder |
+| Cross-attention | No | No in standard text-only design | Yes |
+| Typical objective | MLM or RTD | Next-token prediction | Conditional generation |
+| Output | Contextual representations | Generated sequence | Generated target sequence |
+| Example | BERT | GPT, LLaMA | T5, BART |
+| Applications | Retrieval, classification | Text and code generation | Translation, summarization |
+
+---
+
+## 8. Transformer computational complexity
+
+Let:
+
+- $N$: Sequence length.
+- $d$: Model dimension.
+- $f$: FFN intermediate dimension.
+- $L$: Number of layers.
+- $w$: Local attention window.
+- $r$: Kernel feature dimension.
+
+| Component | Time complexity |
+| --- | --- |
+| Q, K, V and output projections | $O(Nd^2)$ |
+| Dense attention | $O(N^2d)$ |
+| Feed-forward network | $O(Ndf)$ |
+| Local sparse attention | $O(Nwd)$ |
+| Linear attention | $O(Nrd)$ |
+| Dense Transformer stack | $O(L(Nd^2+N^2d+Ndf))$ |
+| Single-token cached decoding | $O(L(d^2+Nd+df))$ |
+
+ChartDense attentionLocal attention (window 256)25665.5K65.5K512262.1K131.1K10241M262.1K20484.2M524.3K409616.8M1M819267.1M2.1M
+
+Illustrative attention-pair counts, excluding projection costs and hardware effects.
+
+### Parameter calculation
+
+For a standard dense Transformer block with MHA:
+
+$$
+P_{\text{attention}}\approx4d^2
+$$
+
+For a standard two-projection FFN:
+
+$$
+P_{\text{FFN}}\approx2df
+$$
+
+Total for $L$ Transformer layers:
+
+$$
+P_{\text{blocks}}\approx L(4d^2+2df)
+$$
+
+Including token embeddings of vocabulary size $V$, assuming tied input and output embeddings:
+
+$$
+P_{\text{model}}\approx
+Vd+L(4d^2+2df)
+$$
+
+This approximation excludes normalization parameters, biases, additional positional parameters and architecture-specific components.
+
+---
+
+## 9. Reusable architectural design principles
+
+| Problem | Mathematical or computational solution | Example |
+| --- | --- | --- |
+| Long-range dependency modeling | Content-dependent weighted aggregation | Self-attention |
+| Multiple relationship types | Independent projection subspaces | MHA |
+| Missing sequence order | Positional information | RoPE, ALiBi |
+| Quadratic attention cost | Restricted connectivity | Sparse attention |
+| GPU memory bottleneck | IO-aware tiling | FlashAttention |
+| Pairwise similarity computation | Kernel factorization | Performer |
+| KV cache memory | Shared or compressed KV representations | GQA, MLA |
+| Cache fragmentation | Block-based memory allocation | PagedAttention |
+| Deep network optimization | Normalization and residual paths | Pre-Norm, RMSNorm |
+| Nonlinear feature transformation | Position-wise gated networks | SwiGLU |
+| Limited parameter capacity | Conditional computation | MoE |
+| Label scarcity | Self-supervised token prediction | BERT, GPT |
+| Conditional sequence generation | Encoder-decoder cross-attention | T5 |
+
+## 10. Practical learning projects
+
+| Level | Project | Concepts developed |
+| --- | --- | --- |
+| 1 | Implement scaled dot-product attention using NumPy | Linear algebra, softmax |
+| 2 | Derive attention gradients manually | Matrix calculus |
+| 3 | Implement multi-head and causal attention | Tensor manipulation |
+| 4 | Implement sinusoidal encoding, RoPE and ALiBi | Positional representation |
+| 5 | Implement a complete Transformer from scratch | Architectural composition |
+| 6 | Train a miniature BERT | Masked language modeling |
+| 7 | Train a miniature GPT | Autoregressive modeling |
+| 8 | Implement KV caching, MQA and GQA | Inference optimization |
+| 9 | Implement tiled online softmax | FlashAttention foundations |
+| 10 | Implement linear and sparse attention | Computational complexity |
+| 11 | Build a miniature sparse MoE Transformer | Routing and conditional computation |
+| 12 | Build a simplified paged KV cache allocator | LLM serving and memory management |
+| 13 | Design your own Transformer architecture | Independent model development |
+
+For your ML reference library, projects 9 and 12 are especially valuable because they connect machine learning with your background in operating systems, memory management and distributed systems.
+
+## 11. Recommended learning order
+
+1. Attention as differentiable information retrieval.
+2. Scaled dot-product attention and its gradients.
+3. Multi-head, self, cross and causal attention.
+4. Positional representations.
+5. Normalization, FFNs and residual connections.
+6. Original encoder-decoder Transformer.
+7. Encoder-only models and pretraining objectives.
+8. Decoder-only models and autoregressive generation.
+9. KV caching, GQA and MQA.
+10. Sparse and linear attention.
+11. FlashAttention and GPU memory hierarchy.
+12. PagedAttention and inference serving.
+13. Mixture of Experts and expert parallelism.
+14. Independent architecture design.
+
+Mastery objective: Given a sequence-modeling problem, independently derive its probability factorization, attention mechanism, positional representation, training objective and parameterization. Analyze computational and memory complexity, then design an architecture that balances representational capacity, training stability and inference efficiency.

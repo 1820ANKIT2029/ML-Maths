@@ -1,0 +1,83 @@
+---
+id: deep-learning.recurrent-networks.recurrent-neural-networks-rnn-vanilla-rnn
+title: "Recurrent Neural Networks (RNN) / Vanilla RNN"
+description: "Hidden-state recurrence, parameter sharing across time, and sequence input-output configurations."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+## Mathematical formulation
+
+Given an input sequence:
+
+$$
+X=(x_1,x_2,\ldots,x_T),\qquad x_t\in\mathbb R^d
+$$
+
+Hidden state update:
+
+$$
+h_t=\tanh(W_{xh}x_t+W_{hh}h_{t-1}+b_h)
+$$
+
+Output:
+
+$$
+\hat y_t=g(W_{hy}h_t+b_y)
+$$
+
+where:
+
+| Parameter | Dimensions | Purpose |
+| --- | --- | --- |
+| $W_{xh}$ | $m\times d$ | Input transformation |
+| $W_{hh}$ | $m\times m$ | Recurrent transformation |
+| $W_{hy}$ | $k\times m$ | Output transformation |
+| $h_t$ | $m$ | Hidden state |
+| $x_t$ | $d$ | Current input |
+| $\hat y_t$ | $k$ | Prediction |
+
+## Parameter sharing
+
+The same parameters are used at every time step:
+
+$$
+\theta_1=\theta_2=\cdots=\theta_T=\theta
+$$
+
+Consequently, parameter count does not increase with sequence length.
+
+$$
+P=md+m^2+km+m+k
+$$
+
+## Input-output configurations
+
+<Diagram file="dl-s2-00" label="RNN input-output sequence configurations" />
+
+● Input
+
+● Hidden state
+
+● Output
+
+| Configuration | Example application |
+| --- | --- |
+| One-to-one | Standard classification |
+| One-to-many | Image captioning |
+| Many-to-one | Sentiment classification |
+| Synchronized many-to-many | Sequence labeling |
+| Asynchronized many-to-many | Machine translation |
+
+## Limitations
+
+- Vanishing and exploding gradients.
+- Difficulty learning long-term dependencies.
+- Sequential computation limits parallelization.
+- Fixed-dimensional hidden state can become an information bottleneck.

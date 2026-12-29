@@ -1,0 +1,68 @@
+---
+id: deep-learning.convolutional-networks-cnns.padding-stride
+title: "Padding & Stride"
+description: "Output dimension formulas, padding types, stride, dilation, and receptive field calculation."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+- Padding ($P$): Extends the input boundary.
+- Stride ($S$): Controls kernel movement.
+- Dilation ($D$): Controls spacing between kernel elements.
+
+Output height:
+
+$$
+H_{\text{out}}=
+\left\lfloor
+\frac{H_{\text{in}}+2P-D(K-1)-1}{S}
+\right\rfloor+1
+$$
+
+Similarly for output width.
+
+## Interactive convolution calculator
+
+Input size
+32 × 32
+Kernel size
+1×1
+3×3
+5×5
+7×7
+Padding
+Stride
+Dilation
+---
+Output dimensions
+## 32 × 32
+Effective kernel
+## 3 × 3
+
+| Padding type | Purpose |
+| --- | --- |
+| Valid | No padding |
+| Same | Preserves spatial dimensions for stride 1 |
+| Zero | Adds zeros around boundaries |
+| Reflection | Reflects boundary values |
+| Replication | Repeats boundary values |
+
+## Receptive field calculation
+
+For layer $l$:
+
+$$
+j_l=j_{l-1}s_l
+$$
+
+$$
+r_l=r_{l-1}+(k_l-1)d_lj_{l-1}
+$$
+
+where $j_0=r_0=1$, and $j_l$ is the effective jump between adjacent features.

@@ -1,0 +1,66 @@
+---
+id: deep-learning.convolutional-networks-cnns.loss-functions-vision
+title: "Loss Functions (Vision)"
+description: "Cross-entropy, binary cross-entropy, Dice, IoU, and Focal losses for computer vision."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+## 5.1 Cross-entropy loss
+
+Used for mutually exclusive multiclass classification.
+
+$$
+\mathcal L=-\sum_{c=1}^{C}y_c\log p_c
+$$
+
+## 5.2 Binary cross-entropy
+
+Used for binary or multilabel classification and binary segmentation.
+
+$$
+\mathcal L=-[y\log p+(1-y)\log(1-p)]
+$$
+
+## 5.3 Dice loss
+
+Measures overlap between predicted and ground-truth regions.
+
+$$
+\mathcal L_{\text{Dice}}
+=1-\frac{2\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+$$
+
+Useful when foreground classes are small relative to the background.
+
+## 5.4 IoU loss
+
+$$
+\mathcal L_{\text{IoU}}
+=1-\frac{\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i-\sum_i p_iy_i+\epsilon}
+$$
+
+Directly optimizes a differentiable approximation of region overlap.
+
+## 5.5 Focal loss
+
+Reduces the influence of easy examples.
+
+$$
+\mathcal L_{\text{Focal}}
+=-\alpha_t(1-p_t)^\gamma\log p_t
+$$
+
+- $\alpha_t$: Class-dependent weighting.
+- $\gamma$: Focusing parameter.
+- $p_t$: Predicted probability of the correct class.
+
+ChartCross-entropyFocal loss (γ = 2, α = 1)0.12.31.90.21.610.31.20.60.40.90.30.50.70.20.60.50.10.70.400.80.200.90.10100

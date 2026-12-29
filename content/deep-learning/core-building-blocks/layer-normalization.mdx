@@ -1,0 +1,51 @@
+---
+id: deep-learning.core-building-blocks.layer-normalization
+title: "Layer Normalization"
+description: "Normalize features within each individual example independently of batch size."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Layer Normalization computes statistics over the features of an individual example rather than over the batch.
+
+Given $x\in\mathbb R^d$,
+
+$$
+\mu=\frac1d\sum_{j=1}^{d}x_j
+$$
+
+$$
+\sigma^2=\frac1d\sum_{j=1}^{d}(x_j-\mu)^2
+$$
+
+<Equation id="result-1" name="Layer Normalization" model="Layer Normalization" tex={String.raw`
+\boxed{
+y_j=\gamma_j
+\frac{x_j-\mu}{\sqrt{\sigma^2+\epsilon}}
++\beta_j
+}
+`.trim()} />
+
+## Batch Normalization vs Layer Normalization
+
+Batch Normalization
+<Diagram file="dl-s0-06" label="Batch Normalization across examples" />
+Normalize across examples for each feature.
+Layer Normalization
+<Diagram file="dl-s0-07" label="Layer Normalization within a single example" />
+Normalize across features for each example.
+
+| Property | BatchNorm | LayerNorm |
+| --- | --- | --- |
+| Normalization axis | Batch, and spatial axes for typical CNN usage | Feature dimensions |
+| Batch size dependent | Yes | No |
+| Running statistics | Usually required | Not required |
+| Training/inference behavior | Different | Same |
+| Typical usage | CNNs | Transformers, RNNs |
+
+In a Transformer, LayerNorm is typically applied independently to each token over its hidden representation.

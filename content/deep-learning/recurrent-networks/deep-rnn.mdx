@@ -1,0 +1,57 @@
+---
+id: deep-learning.recurrent-networks.deep-rnn
+title: "Deep RNN"
+description: "Stacked hierarchical recurrent layers for learning multi-scale temporal features."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Deep RNNs introduce multiple recurrent layers to learn hierarchical temporal representations.
+
+For layer $l$:
+
+$$
+h_t^{(l)}=
+f_l\left(
+W^{(l)}h_t^{(l-1)}
++U^{(l)}h_{t-1}^{(l)}
++b^{(l)}
+\right)
+$$
+
+where:
+
+$$
+h_t^{(0)}=x_t
+$$
+
+A deep recurrent network has two computational dimensions:
+
+- Temporal depth: Recurrence across time.
+- Architectural depth: Stacking recurrent layers.
+
+## Common architectures
+
+| Architecture | Description |
+| --- | --- |
+| Stacked RNN | Multiple vanilla recurrent layers |
+| Stacked LSTM | Multiple LSTM layers |
+| Stacked GRU | Multiple GRU layers |
+| Deep BiLSTM | Multiple bidirectional LSTM layers |
+| Residual RNN | Skip connections between recurrent layers |
+
+Residual layer update:
+
+$$
+h_t^{(l)}
+=F_l(h_t^{(l-1)},h_{t-1}^{(l)})
++h_t^{(l-1)}
+$$
+
+assuming compatible feature dimensions or a suitable projection.

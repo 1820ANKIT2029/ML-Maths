@@ -1,0 +1,87 @@
+---
+id: deep-learning.core-building-blocks.artificial-neural-networks-ann
+title: "Artificial Neural Networks (ANN)"
+description: "Parameterized function formed by composing affine and nonlinear transformations."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+An ANN is a parameterized function formed by composing affine and nonlinear transformations.
+
+## Mathematical formulation
+
+### Single neuron
+
+$$
+z=w^Tx+b
+$$
+
+$$
+a=\phi(z)
+$$
+
+Where:
+
+- $x\in\mathbb R^d$: input vector
+- $w\in\mathbb R^d$: weight vector
+- $b\in\mathbb R$: bias
+- $\phi$: activation function
+- $a$: neuron output
+
+<Diagram file="dl-s0-01" label="Single neuron computation" />
+
+### Neural network layer
+
+For layer $l$,
+
+$$
+z^{(l)}=W^{(l)}a^{(l-1)}+b^{(l)}
+$$
+
+$$
+a^{(l)}=\phi^{(l)}(z^{(l)})
+$$
+
+If the previous layer has $n_{l-1}$ neurons and the current layer has $n_l$ neurons,
+
+$$
+W^{(l)}\in\mathbb R^{n_l\times n_{l-1}}
+$$
+
+### Deep neural network
+
+$$
+f_\theta(x)=
+f_L\circ f_{L-1}\circ\cdots\circ f_1(x)
+$$
+
+where
+
+$$
+f_l(a)=\phi^{(l)}(W^{(l)}a+b^{(l)})
+$$
+
+### Number of trainable parameters
+
+$$
+P=\sum_{l=1}^{L}(n_{l-1}+1)n_l
+$$
+
+### Fundamental intuition
+
+Without nonlinear activation functions, multiple affine layers collapse into a single affine transformation:
+
+$$
+W_2(W_1x+b_1)+b_2
+=
+W'x+b'
+$$
+
+Therefore, depth alone does not produce nonlinear expressiveness.
+
+The universal approximation theorem establishes that sufficiently wide neural networks with suitable activation functions can approximate continuous functions on compact domains. It does not guarantee efficient training or generalization.

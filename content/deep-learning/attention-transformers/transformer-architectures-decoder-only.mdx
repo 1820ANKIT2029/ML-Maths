@@ -1,0 +1,148 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only
+title: "Transformer Architectures — Decoder-Only"
+description: "GPT family, LLaMA, Mistral 7B, Mixtral, DeepSeek, and related decoder-only families."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Decoder-only architectures model the joint probability of a sequence autoregressively.
+
+$$
+p_\theta(x_1,\ldots,x_T)=
+\prod_{t=1}^{T}
+p_\theta(x_t\mid x_{<t})
+$$
+
+Training objective:
+
+$$
+\mathcal L_{\text{CLM}}
+=-\sum_{t=1}^{T}
+\log p_\theta(x_t\mid x_{<t})
+$$
+
+## 5.1 GPT family
+
+| Model | Fundamental contribution |
+| --- | --- |
+| GPT | Generative pretraining followed by task-specific fine-tuning |
+| GPT-2 | Large-scale autoregressive pretraining and zero-shot transfer |
+| GPT-3 | Scaling and in-context few-shot learning |
+| GPT-4 | Multimodal general-purpose language model with improved capabilities |
+
+Important correction: GPT-4's detailed internal architecture has not been publicly disclosed. Its characterization as a sparse MoE architecture remains an unconfirmed inference, not an established architectural fact. cdn.openai.com
+
+## 5.2 LLaMA family
+
+| Model | Main features |
+| --- | --- |
+| LLaMA | RMSNorm, RoPE, SwiGLU and efficient dense Transformers |
+| LLaMA-2 | Improved training, longer context and GQA in larger variants |
+| LLaMA-3 | Improved tokenizer, substantially expanded training data and GQA across the original model sizes |
+
+LLaMA-3 continues the relatively standard decoder-only architecture while improving model training and inference efficiency. ai.meta.com
+
+## 5.3 Mistral 7B
+
+Introduces an efficient dense decoder-only architecture combining:
+
+- Grouped-query attention.
+- Sliding-window attention in the original architecture.
+- Efficient autoregressive inference.
+
+arxiv.org
+
+## 5.4 Mixtral
+
+A sparse mixture-of-experts decoder architecture.
+
+The original Mixtral 8×7B model contains:
+
+- Eight FFN experts per MoE layer.
+- Top-2 expert selection for each token.
+- Approximately 47 billion total parameters.
+- Approximately 13 billion active parameters per token.
+
+arxiv.org
+
+## 5.5 Other decoder-only model families
+
+| Family | Model | Major architectural or training contribution |
+| --- | --- | --- |
+| Falcon | Falcon | Efficient decoder architecture and shared KV attention variants |
+| Phi | Phi-2 | High-quality, curated training data for compact models |
+| Phi | Phi-3 | Expanded training and compact long-context models |
+| Phi | Phi-4 | Data-centric training focused on reasoning |
+| Gemma | Gemma | Lightweight decoder-only model family |
+| Gemma | Gemma 2 | Interleaved local-global attention, GQA and distillation |
+| PaLM | PaLM | Large-scale dense autoregressive modeling using distributed training |
+| PaLM | PaLM-2 | Improved multilingual, coding and reasoning training |
+| Qwen | Qwen | Decoder-only multilingual and code-oriented models |
+| Qwen | Qwen2 | Dense and MoE model variants |
+| Command | Command R | Retrieval-augmented generation and tool use |
+| Command | Command R+ | More complex grounded generation and multi-step tool use |
+
+The Phi-4 report emphasizes improved training data and curriculum rather than a radically new architecture. Gemma 2 introduces specific attention and distillation improvements, while Qwen2 includes both dense and sparse model variants. microsoft.com+4
+
+## 5.6 DeepSeek family
+
+| Model | Fundamental contribution |
+| --- | --- |
+| DeepSeek LLM | Large-scale dense autoregressive language modeling |
+| DeepSeek-V2 | Multi-head Latent Attention and DeepSeekMoE |
+| DeepSeek-V3 | Improved efficient MoE training, routing and multi-token prediction |
+
+### Multi-head Latent Attention (MLA)
+
+MLA compresses key-value representations into a lower-dimensional latent space.
+
+In simplified form:
+
+$$
+c_t^{KV}=W^{DKV}h_t
+$$
+
+$$
+k_t=W^{UK}c_t^{KV}
+$$
+
+$$
+v_t=W^{UV}c_t^{KV}
+$$
+
+Instead of caching complete independent key and value vectors for every head, the model caches compressed representations along with the required positional components.
+
+### DeepSeekMoE
+
+Combines shared experts with selectively activated routed experts.
+
+$$
+y=
+\sum_{i\in S_{\text{shared}}}E_i(x)
++
+\sum_{j\in S_{\text{routed}}}g_j(x)E_j(x)
+$$
+
+Sparse model parameter utilization
+Mixtral 8×7B
+27.7% active
+13B active
+47B total
+DeepSeek-V2
+8.9% active
+21B active
+236B total
+DeepSeek-V3
+5.5% active
+37B active
+671B total
+Bars show active parameters as a percentage of each model's reported total parameters, not relative computational throughput.
+
+arxiv.org+2

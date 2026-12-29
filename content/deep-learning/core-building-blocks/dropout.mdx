@@ -1,0 +1,63 @@
+---
+id: deep-learning.core-building-blocks.dropout
+title: "Dropout"
+description: "Stochastic regularization that randomly masks neuron activations during training."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Dropout is a stochastic regularization technique that randomly removes activations during training.
+
+Given activation vector $h$,
+
+$$
+m_i\sim\operatorname{Bernoulli}(1-p)
+$$
+
+where $p$ is the dropout probability.
+
+Inverted dropout:
+
+<Equation id="result-1" name="Dropout" model="Dropout" tex={String.raw`
+\boxed{
+\tilde h=\frac{m\odot h}{1-p}
+}
+`.trim()} />
+
+Expected activation:
+
+$$
+\mathbb E[\tilde h]=h
+$$
+
+Variance:
+
+$$
+\operatorname{Var}(\tilde h_i\mid h_i)
+=
+\frac{p}{1-p}h_i^2
+$$
+
+During inference, dropout is disabled.
+
+Dropout probability
+### 30%
+<Diagram file="dl-s0-08" label="Dropout masking during training" />
+6 of 8 activations retained
+
+### Intuition
+
+By randomly removing activations, dropout discourages excessive dependency between neurons and encourages robust feature learning.
+
+### Variants
+
+- Standard Dropout
+- Spatial Dropout
+- Attention Dropout
+- DropConnect — randomly removes weights
+- Stochastic Depth — randomly skips residual transformations

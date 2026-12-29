@@ -1,0 +1,98 @@
+---
+id: deep-learning.recurrent-networks.neural-turing-machines-ntm
+title: "Neural Turing Machines (NTM)"
+description: "External differentiable memory with content-based and location-based addressing."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Neural Turing Machines extend neural networks with an external differentiable memory that can be read from and written to by a neural controller.
+
+An ordinary RNN stores information inside a fixed-dimensional hidden state. An NTM separates computation from memory storage.
+
+## Architecture
+
+- Neural controller (feedforward or recurrent).
+- External memory matrix.
+- Differentiable read heads.
+- Differentiable write heads.
+
+## External memory
+
+$$
+M_t\in\mathbb R^{N\times D}
+$$
+
+where:
+
+- $N$: Number of memory locations.
+- $D$: Width of each memory vector.
+
+## Read operation
+
+A read head generates a normalized weighting:
+
+$$
+w_t^r\in\Delta^{N-1}
+$$
+
+The read vector is:
+
+$$
+r_t=\sum_{i=1}^{N}w_t^r(i)M_t(i)
+$$
+
+## Write operation
+
+Writing is divided into erase and add operations.
+
+Erase:
+
+$$
+\tilde M_t(i)=M_{t-1}(i)\odot
+[1-w_t^w(i)e_t]
+$$
+
+Add:
+
+$$
+M_t(i)=\tilde M_t(i)+w_t^w(i)a_t
+$$
+
+where $e_t$ is the erase vector and $a_t$ is the add vector.
+
+## Content-based addressing
+
+A controller-generated key is compared with stored memory using cosine similarity:
+
+$$
+K(k,M_i)=
+\frac{k^\top M_i}{\|k\|\|M_i\|}
+$$
+
+$$
+w_i^c=
+\frac{\exp(\beta K(k,M_i))}
+{\sum_j\exp(\beta K(k,M_j))}
+$$
+
+where $\beta$ determines addressing sharpness.
+
+## Location-based addressing
+
+NTMs also use differentiable mechanisms for interpolating, shifting and sharpening memory access weights.
+
+## Applications
+
+- Sequence copying.
+- Associative recall.
+- Learning simple sorting procedures.
+- Algorithmic task learning.
+
+An NTM learns memory manipulation from examples rather than executing explicitly programmed instructions.

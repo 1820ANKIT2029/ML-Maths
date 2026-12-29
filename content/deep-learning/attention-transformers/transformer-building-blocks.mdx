@@ -1,0 +1,251 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks
+title: "Transformer Building Blocks"
+description: "LayerNorm, RMSNorm, FFN, SwiGLU/FFN activations, residual paths, KV cache, and MoE routing."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A Transformer block combines operations for information exchange, nonlinear transformation and stable optimization.
+
+Post-normalization
+<Diagram file="dl-s3-13" label="Post-Norm Transformer block" />
+Original Transformer design
+Pre-normalization
+<Diagram file="dl-s3-14" label="Pre-Norm Transformer block" />
+Common modern LLM design
+
+## 3.1 Layer normalization
+
+Normalizes the feature dimensions independently for each token.
+
+$$
+\mu=\frac1d\sum_i x_i
+$$
+
+$$
+\sigma^2=\frac1d\sum_i(x_i-\mu)^2
+$$
+
+$$
+\operatorname{LayerNorm}(x)=
+\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
+$$
+
+Unlike batch normalization, it does not depend on the statistics of other examples in a batch.
+
+## 3.2 RMSNorm
+
+Root Mean Square Normalization removes mean centering and normalizes using the root mean square.
+
+$$
+\operatorname{RMS}(x)=
+\sqrt{\frac1d\sum_i x_i^2+\epsilon}
+$$
+
+$$
+\operatorname{RMSNorm}(x)=
+\gamma\odot\frac{x}{\operatorname{RMS}(x)}
+$$
+
+| Property | LayerNorm | RMSNorm |
+| --- | --- | --- |
+| Mean centering | Yes | No |
+| Scale normalization | Yes | Yes |
+| Typical affine parameters | Scale and bias | Scale |
+| Computational overhead | Higher | Lower |
+
+## 3.3 Feed-forward networks (FFN)
+
+Attention mixes information across tokens. The FFN independently transforms the feature representation of each token.
+
+$$
+\operatorname{FFN}(x)=
+W_2\phi(W_1x+b_1)+b_2
+$$
+
+with:
+
+$$
+W_1\in\mathbb R^{d_{\text{ff}}\times d_{\text{model}}}
+$$
+
+$$
+W_2\in\mathbb R^{d_{\text{model}}\times d_{\text{ff}}}
+$$
+
+Typically, the FFN expands the representation into a higher-dimensional space before projecting it back.
+
+Parameter count, excluding biases:
+
+$$
+P_{\text{FFN}}=2d_{\text{model}}d_{\text{ff}}
+$$
+
+## 3.4 Activation functions in FFN
+
+| Activation | Mathematical expression |
+| --- | --- |
+| ReLU | $\max(0,x)$ |
+| GELU | $x\Phi(x)$ |
+| SiLU / Swish | $x\sigma(x)$ |
+| GLU | $a\odot\sigma(b)$ |
+| GeGLU | $a\odot\operatorname{GELU}(b)$ |
+| SwiGLU | $a\odot\operatorname{SiLU}(b)$ |
+
+ChartReLUGELUSiLU-30-0-0.1-2.50-0-0.2-20-0-0.2-1.50-0.1-0.3-10-0.2-0.3-0.50-0.2-0.200000.50.50.30.3110.80.71.51.51.41.22221.82.52.52.52.33332.9
+
+### SwiGLU feed-forward network
+
+Widely used in modern decoder-only models.
+
+$$
+\operatorname{FFN}_{\text{SwiGLU}}(x)=
+W_o\left(
+\operatorname{SiLU}(W_gx)\odot W_ux
+\right)
+$$
+
+Unlike an ordinary FFN, SwiGLU introduces a multiplicative gating mechanism using separate projections.
+
+## 3.5 Residual connections
+
+Residual connections preserve an identity pathway between layers.
+
+$$
+y=x+F(x)
+$$
+
+$$
+\frac{\partial y}{\partial x}
+=I+\frac{\partial F}{\partial x}
+$$
+
+Post-normalization:
+
+$$
+y=\operatorname{Norm}(x+F(x))
+$$
+
+Pre-normalization:
+
+$$
+y=x+F(\operatorname{Norm}(x))
+$$
+
+Pre-normalization generally simplifies optimization of deep Transformer stacks by preserving a direct residual gradient pathway.
+
+## 3.6 KV cache
+
+During autoregressive generation, previously computed keys and values can be reused.
+
+At decoding step $t$:
+
+$$
+K_{1:t}=[K_{1:t-1};k_t]
+$$
+
+$$
+V_{1:t}=[V_{1:t-1};v_t]
+$$
+
+$$
+z_t=
+\operatorname{softmax}
+\left(
+\frac{q_tK_{1:t}^{\top}}{\sqrt{d_k}}
+\right)V_{1:t}
+$$
+
+This avoids recomputing the representations of previous tokens.
+
+### Prefill vs decoding
+
+| Phase | Operation | Typical bottleneck |
+| --- | --- | --- |
+| Prefill | Process all prompt tokens | Computation |
+| Decode | Generate one new token per sequence using cached KV | Memory bandwidth |
+
+### KV cache memory formula
+
+Assuming standard equal-sized K and V heads:
+
+$$
+M_{\text{KV}}=
+2BLNh_{\text{KV}}d_hb
+$$
+
+where:
+
+- $B$: Batch size.
+- $L$: Number of Transformer layers.
+- $N$: Sequence length.
+- $h_{\text{KV}}$: Number of KV heads.
+- $d_h$: Head dimension.
+- $b$: Bytes per element.
+
+## Interactive KV cache calculator
+
+Batch size
+Transformer layers
+Sequence length
+KV heads
+1 (MQA)
+8 (GQA)
+32 (MHA)
+Cache data type
+FP32
+FP16/BF16
+8-bit
+---
+Estimated KV cache size
+## 0.500 GiB
+Assumes a head dimension of 128. Excludes model weights, activations, allocator overhead and quantization metadata.
+
+## 3.7 Mixture of Experts (MoE) routing
+
+MoE replaces a single dense FFN with multiple expert networks and a learnable router that selects experts for each token.
+
+Router probabilities:
+
+$$
+p(x)=\operatorname{softmax}(W_rx)
+$$
+
+Expert selection:
+
+$$
+S(x)=\operatorname{TopK}(p(x),k)
+$$
+
+Output:
+
+$$
+y=\sum_{i\in S(x)}\tilde p_i(x)E_i(x)
+$$
+
+where $\tilde p_i$ denotes the selected expert weights, normalized when required by the routing formulation.
+
+A common auxiliary load-balancing objective is:
+
+$$
+\mathcal L_{\text{balance}}
+=E\sum_{i=1}^{E}f_iP_i
+$$
+
+where $f_i$ is the fraction of routed assignments to expert $i$, and $P_i$ is its mean router probability.
+
+## Important distinctions
+
+- Total parameters: All expert and shared parameters.
+- Active parameters: Parameters used when processing a particular token.
+- Expert parallelism: Distributing experts across accelerators.
+- Load imbalance: Different experts receiving unequal numbers of tokens.
+
+MoE increases parameter capacity without proportionally increasing arithmetic per token. However, weight storage, inter-device communication and routing overhead remain important constraints.

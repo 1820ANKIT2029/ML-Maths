@@ -1,0 +1,90 @@
+---
+id: deep-learning.core-building-blocks
+title: "Core building blocks"
+description: "Deep learning constructs complex functions by composing multiple differentiable transformations and learning their parameters through numerical optimization."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Deep learning constructs complex functions by composing multiple differentiable transformations and learning their parameters through numerical optimization.
+
+Given a dataset $\mathcal D=\{(x_i,y_i)\}_{i=1}^{N}$, the fundamental learning problem is
+
+<Equation id="result-1" name="Core building blocks" model="Core building blocks" tex={String.raw`
+\boxed{
+\theta^*=\arg\min_\theta
+\frac{1}{N}\sum_{i=1}^{N}
+\mathcal L(f_\theta(x_i),y_i)
+}
+`.trim()} />
+
+where $f_\theta$ is a neural network, $\theta$ represents its trainable parameters, and $\mathcal L$ measures prediction error.
+
+### 1. Overview
+
+<Diagram file="dl-s0-00" label="Deep neural network architecture overview" />
+
+| Building block | Mathematical purpose |
+| --- | --- |
+| ANN | Parameterized function approximation |
+| Activation functions | Nonlinear transformations |
+| Loss functions | Quantify prediction error |
+| Forward propagation | Evaluate composed functions |
+| Backpropagation | Compute gradients using the chain rule |
+| Optimizers | Minimize the objective function |
+| Batch Normalization | Normalize across training examples |
+| Layer Normalization | Normalize features within an example |
+| Dropout | Stochastic regularization |
+| Weight initialization | Control initial signal and gradient variance |
+| Residual connections | Improve signal and gradient propagation |
+
+---
+
+## 11. How All Building Blocks Work Together
+
+A representative deep learning training pipeline:
+
+Input data and mini-batch sampling
+
+Neural network
+
+$z=Wa+b$
+
+Normalization
+
+$a=\phi(z)$
+
+Dropout / residual connection
+
+Prediction and loss
+
+$\mathcal L(f_\theta(x),y)$
+
+Backpropagation
+
+$g_t=\nabla_\theta\mathcal L$
+
+Optimizer
+
+$\theta_{t+1}=\operatorname{Update}(\theta_t,g_t)$
+
+Repeat for subsequent mini-batches and epochs. Exact layer ordering depends on the architecture.
+
+## 12. Mathematical Learning Projects
+
+To develop independent model-building ability, implement these projects using NumPy before relying on PyTorch or TensorFlow abstractions.
+
+| Project | Mathematical concepts |
+| --- | --- |
+| Perceptron and XOR classifier | Linear separability, nonlinear transformations |
+| ANN from scratch | Matrix calculus, function composition |
+| Automatic differentiation engine | Computational graphs, reverse-mode differentiation |
+| Activation function benchmark | Derivatives, saturation, gradient propagation |
+| Loss function benchmark | Maximum likelihood, robustness |
+| Optimizer comparison | Numerical |

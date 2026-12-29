@@ -1,0 +1,83 @@
+---
+id: deep-learning.recurrent-networks.echo-state-networks-esn
+title: "Echo State Networks (ESN)"
+description: "Reservoir computing with fixed nonlinear recurrent dynamics and trainable linear readout."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Echo State Networks belong to reservoir computing, where a fixed recurrent dynamical system transforms sequential inputs into rich temporal representations.
+
+Only the output readout is typically trained.
+
+## Architecture
+
+1. Input layer.
+2. Fixed nonlinear recurrent reservoir.
+3. Trainable output readout.
+
+## Reservoir dynamics
+
+$$
+h_t=(1-\alpha)h_{t-1}
++\alpha\tanh(W_{\text{in}}x_t+W_rh_{t-1}+b)
+$$
+
+where $\alpha$ is the leaking rate.
+
+Output:
+
+$$
+\hat y_t=W_{\text{out}}[x_t;h_t]
+$$
+
+## Readout training
+
+Given a collected reservoir-state matrix $H$ and target matrix $Y$, train using ridge regression:
+
+$$
+W_{\text{out}}^*=
+\arg\min_W
+\|Y-WH\|_F^2+\lambda\|W\|_F^2
+$$
+
+Closed-form solution:
+
+$$
+W_{\text{out}}^*
+=YH^\top(HH^\top+\lambda I)^{-1}
+$$
+
+## Echo state property
+
+The reservoir should progressively forget its initial state while retaining information about the input history.
+
+For two initial states receiving identical inputs:
+
+$$
+\lim_{t\to\infty}
+\|h_t-h'_t\|=0
+$$
+
+The reservoir's spectral radius is an important design parameter:
+
+$$
+\rho(W_r)=\max_i|\lambda_i(W_r)|
+$$
+
+Scaling the spectral radius below one is a common heuristic, but is not a universally sufficient condition for the echo state property in nonlinear ESNs.
+
+## Advantages and limitations
+
+| Advantages | Limitations |
+| --- | --- |
+| No full recurrent backpropagation required | Reservoir hyperparameters matter |
+| Fast readout training | Reservoir features are not task-optimized |
+| Useful for temporal dynamical systems | Limited adaptive memory control |
+| Simple training objective | May require large reservoirs |

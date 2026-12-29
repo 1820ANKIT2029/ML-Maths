@@ -1,0 +1,104 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-decoder
+title: "Transformer Architectures — Encoder-Decoder"
+description: "Original Transformer (Vaswani et al., 2017), T5, BART, and multilingual encoder-decoder models."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Encoder-decoder models learn conditional sequence generation.
+
+The encoder processes the source sequence:
+
+$$
+H=\operatorname{Encoder}(X)
+$$
+
+The decoder generates the target sequence conditioned on the encoder representation:
+
+$$
+p_\theta(Y\mid X)=
+\prod_{t=1}^{T}
+p_\theta(y_t\mid y_{<t},H)
+$$
+
+## 6.1 Original Transformer (Vaswani et al., 2017)
+
+Encoder block:
+
+$$
+H'=\operatorname{Norm}
+(H+\operatorname{SelfAttention}(H))
+$$
+
+$$
+H_{\text{out}}=\operatorname{Norm}
+(H'+\operatorname{FFN}(H'))
+$$
+
+Decoder block:
+
+1. Masked causal self-attention.
+2. Cross-attention over encoder outputs.
+3. Position-wise feed-forward network.
+4. Residual connections and normalization.
+
+## 6.2 T5
+
+Text-to-Text Transfer Transformer
+
+Expresses different NLP tasks in a common conditional generation format.
+
+$$
+\text{Input text}\longrightarrow\text{Output text}
+$$
+
+Uses span-corruption pretraining:
+
+- Consecutive input tokens are replaced with sentinel tokens.
+- The decoder reconstructs the missing spans.
+
+$$
+\mathcal L=
+-\sum_t\log p_\theta(y_t\mid y_{<t},X_{\text{corrupted}})
+$$
+
+| Variant | Contribution |
+| --- | --- |
+| T5 | Unified text-to-text learning |
+| T5v1.1 | Revised architecture and pretraining recipe, including gated GELU FFNs |
+| Flan-T5 | Instruction fine-tuning across diverse tasks |
+
+## 6.3 BART
+
+Bidirectional and Auto-Regressive Transformers
+
+Combines a bidirectional encoder with an autoregressive decoder.
+
+BART learns to reconstruct original text from corrupted inputs:
+
+$$
+\tilde X\sim q(\tilde X\mid X)
+$$
+
+$$
+\mathcal L_{\text{BART}}
+=-\log p_\theta(X\mid\tilde X)
+$$
+
+Corruption strategies include token masking, deletion, text infilling and sentence permutation.
+
+## 6.4 Multilingual encoder-decoder models
+
+| Model | Approach |
+| --- | --- |
+| mT5 | Multilingual text-to-text span-corruption learning |
+| mBART | Multilingual denoising sequence-to-sequence pretraining |
+
+Both are designed for multilingual transfer, translation and conditional generation.

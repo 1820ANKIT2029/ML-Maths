@@ -1,0 +1,76 @@
+---
+id: deep-learning.recurrent-networks.gated-recurrent-units-gru
+title: "Gated Recurrent Units (GRU)"
+description: "Simplified gated state interpolation using update and reset gates."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+GRU simplifies LSTM by combining the memory and hidden states into a single state and using two gates.
+
+## Mathematical formulation
+
+Update gate
+
+$$
+z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
+$$
+
+Reset gate
+
+$$
+r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
+$$
+
+Candidate hidden state
+
+$$
+\tilde h_t=
+\tanh(W_hx_t+U_h(r_t\odot h_{t-1})+b_h)
+$$
+
+Hidden state update
+
+$$
+h_t=(1-z_t)\odot h_{t-1}
++z_t\odot\tilde h_t
+$$
+
+Some GRU formulations reverse the interpretation of the update gate, while preserving the same fundamental interpolation mechanism.
+
+## Mathematical intuition
+
+GRU performs a learnable interpolation:
+
+$$
+h_t=(1-z_t)\odot h_{t-1}
++z_t\odot\tilde h_t
+$$
+
+The state transition can adaptively balance memory retention against new information.
+
+## Parameter complexity
+
+$$
+P_{\text{GRU}}=3m(d+m+1)
+$$
+
+## RNN vs LSTM vs GRU
+
+ChartRecurrent parametersVanilla RNN49.3KGRU147.8KLSTM197.1K
+
+Example with input dimension 256, hidden dimension 128, one bias per transformation and no output layer.
+
+| Property | RNN | LSTM | GRU |
+| --- | --- | --- | --- |
+| Hidden states | 1 | 2 | 1 |
+| Gates | 0 | 3 | 2 |
+| Long-term memory | Limited | Improved | Improved |
+| Parameter count | Low | High | Intermediate |
+| State update | Nonlinear replacement | Gated additive | Gated interpolation |

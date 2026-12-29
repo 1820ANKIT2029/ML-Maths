@@ -1,0 +1,86 @@
+---
+id: deep-learning.core-building-blocks.residual-connections-skip-connections
+title: "Residual Connections (Skip Connections)"
+description: "Learn residual transformations relative to the input to provide direct gradient pathways."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Residual connections allow the network to learn a transformation relative to its input rather than learning the entire mapping directly.
+
+## Mathematical formulation
+
+Instead of
+
+$$
+y=H(x)
+$$
+
+define
+
+$$
+F(x)=H(x)-x
+$$
+
+Therefore,
+
+<Equation id="result-1" name="Mathematical formulation" model="Residual Connections (Skip Connections)" tex={String.raw`
+\boxed{y=x+F(x)}
+`.trim()} />
+
+<Diagram file="dl-s0-09" label="Residual skip connection block" />
+
+## Gradient propagation
+
+$$
+\frac{\partial y}{\partial x}
+=
+I+\frac{\partial F(x)}{\partial x}
+$$
+
+Therefore,
+
+$$
+\nabla_x\mathcal L=
+\left(I+J_F(x)\right)^T
+\nabla_y\mathcal L
+$$
+
+The identity term provides a direct gradient pathway that does not depend exclusively on the residual transformation.
+
+For multiple residual blocks,
+
+$$
+x_{l+1}=x_l+F_l(x_l)
+$$
+
+$$
+x_L=x_0+\sum_{l=0}^{L-1}F_l(x_l)
+$$
+
+Residual connections improve the trainability of deep architectures but do not mathematically guarantee the elimination of vanishing or exploding gradients.
+
+### Projection shortcut
+
+When dimensions differ,
+
+$$
+y=F(x)+W_sx
+$$
+
+where $W_s$ projects the input into the required output dimension.
+
+### Applications
+
+- ResNet
+- Transformers
+- U-Net variants
+- Diffusion models
+- Deep reinforcement learning networks
+
+Note that some architectures, such as standard U-Net, also use concatenation-based skip connections rather than addition.

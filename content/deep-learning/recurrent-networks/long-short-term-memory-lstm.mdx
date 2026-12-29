@@ -1,0 +1,115 @@
+---
+id: deep-learning.recurrent-networks.long-short-term-memory-lstm
+title: "Long Short-Term Memory (LSTM)"
+description: "Persistent cell state and learnable forget, input, and output gates for long-term dependencies."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+LSTM addresses long-term dependency problems by introducing a persistent cell state and learnable gates.
+
+## Internal states
+
+- $h_t$: Hidden state — exposed representation.
+- $c_t$: Cell state — persistent internal memory.
+
+## Mathematical formulation
+
+Let:
+
+$$
+z_t=[h_{t-1};x_t]
+$$
+
+Forget gate — what to retain
+
+$$
+f_t=\sigma(W_fz_t+b_f)
+$$
+
+Input gate — what to write
+
+$$
+i_t=\sigma(W_iz_t+b_i)
+$$
+
+Candidate memory
+
+$$
+\tilde c_t=\tanh(W_cz_t+b_c)
+$$
+
+Cell state update
+
+$$
+c_t=f_t\odot c_{t-1}
++i_t\odot\tilde c_t
+$$
+
+Output gate — what to expose
+
+$$
+o_t=\sigma(W_oz_t+b_o)
+$$
+
+Hidden state
+
+$$
+h_t=o_t\odot\tanh(c_t)
+$$
+
+## Intuition behind the gates
+
+| Gate | Near 0 | Near 1 |
+| --- | --- | --- |
+| Forget | Discard previous memory | Retain previous memory |
+| Input | Reject candidate memory | Write candidate memory |
+| Output | Hide cell information | Expose cell information |
+
+## Interactive LSTM memory update
+
+Previous memory
+Forget gate
+Input gate
+Candidate memory
+Output gate
+---
+$$
+c_t=(0.90)(0.80)+(0.30)(-0.50)
+$$
+Updated cell state
+## 0.570
+Hidden state
+## 0.361
+Scalar demonstration of the element-wise LSTM update.
+
+## Why LSTM improves gradient propagation
+
+Along the direct cell-state pathway:
+
+$$
+\left.
+\frac{\partial c_t}{\partial c_{t-1}}
+\right|_{\text{direct path}}
+=\operatorname{diag}(f_t)
+$$
+
+If the forget gate remains close to one, information and gradients can persist across many time steps.
+
+The complete derivative also includes dependencies through the hidden state and gates.
+
+## Parameter complexity
+
+For input dimension $d$ and hidden dimension $m$:
+
+$$
+P_{\text{LSTM}}=4m(d+m+1)
+$$
+
+Excluding the output layer and using one combined bias per gate.

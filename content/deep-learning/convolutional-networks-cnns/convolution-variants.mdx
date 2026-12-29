@@ -1,0 +1,87 @@
+---
+id: deep-learning.convolutional-networks-cnns.convolution-variants
+title: "Convolution Variants"
+description: "Standard, 1×1, depthwise separable, dilated (atrous), and grouped convolutions."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+## 2.1 Standard convolution
+
+Deep learning libraries generally implement cross-correlation rather than mathematically flipped convolution.
+
+$$
+Y_{i,j,o}=b_o+
+\sum_{u=0}^{K_h-1}
+\sum_{v=0}^{K_w-1}
+\sum_{c=1}^{C_{\text{in}}}
+W_{u,v,c,o}X_{i+u,j+v,c}
+$$
+
+Number of trainable parameters, excluding bias:
+
+$$
+P=K_hK_wC_{\text{in}}C_{\text{out}}
+$$
+
+## 2.2 Convolution comparison
+
+1×1 convolution
+
+Mixes channel information independently at each spatial position.
+
+$$
+P=C_{\text{in}}C_{\text{out}}
+$$
+
+Used for channel projection and bottlenecks.
+
+---
+
+Depthwise separable convolution
+
+Spatial filtering per channel followed by pointwise channel mixing.
+
+$$
+P=K^2C_{\text{in}}+C_{\text{in}}C_{\text{out}}
+$$
+
+Used in MobileNet.
+
+---
+
+Dilated convolution
+
+Expands the receptive field without increasing kernel parameters.
+
+$$
+K_{\text{eff}}=d(K-1)+1
+$$
+
+Used in DeepLab.
+
+---
+
+Grouped convolution
+
+Divides channels into $G$ independently processed groups.
+
+$$
+P=\frac{K^2C_{\text{in}}C_{\text{out}}}{G}
+$$
+
+Used in ResNeXt and ShuffleNet.
+
+## Parameter comparison
+
+For a 3×3 kernel, 64 input channels and 128 output channels, excluding biases:
+
+ChartParametersStandard73.7KGrouped (G=4)18.4KDepthwise separable8.8K1×18.2K
+
+The operations are not representationally equivalent: fewer parameters impose different connectivity constraints.

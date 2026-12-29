@@ -1,0 +1,96 @@
+---
+id: deep-learning.recurrent-networks.differentiable-neural-computers-dnc
+title: "Differentiable Neural Computers (DNC)"
+description: "Structured external memory with dynamic memory allocation and temporal linkage."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+DNC extends the NTM architecture with more sophisticated memory allocation, access and temporal linking mechanisms.
+
+## Fundamental improvements over NTM
+
+1. Dynamic memory allocation: Finds memory locations available for writing.
+2. Memory usage tracking: Tracks how much memory is occupied.
+3. Temporal linkage: Maintains relationships between successive write operations.
+4. Content-based retrieval: Retrieves information using similarity.
+5. Directed traversal: Allows forward and backward traversal through write order.
+
+## External memory update
+
+For a single write head:
+
+$$
+M_t=
+M_{t-1}\odot
+(\mathbf1-w_t^we_t^\top)
++w_t^wa_t^\top
+$$
+
+## Dynamic memory allocation
+
+DNC maintains a usage vector:
+
+$$
+u_t\in[0,1]^N
+$$
+
+Low-usage memory locations can be selected for new information.
+
+The write weighting combines content-based addressing and allocation-based addressing:
+
+$$
+w_t^w=g_t^w
+\left[g_t^aa_t+(1-g_t^a)c_t^w\right]
+$$
+
+where:
+
+- $g_t^w$: Write gate.
+- $g_t^a$: Allocation gate.
+- $a_t$: Allocation weighting.
+- $c_t^w$: Content-based write weighting.
+
+## Temporal memory linkage
+
+DNC maintains a link matrix:
+
+$$
+L_t\in\mathbb R^{N\times N}
+$$
+
+The matrix represents temporal relationships between memory writes.
+
+Forward traversal:
+
+$$
+f_t=L_tw_{t-1}^r
+$$
+
+Backward traversal:
+
+$$
+b_t=L_t^\top w_{t-1}^r
+$$
+
+The read head can combine content-based retrieval with forward and backward temporal traversal.
+
+## NTM vs DNC
+
+| Property | NTM | DNC |
+| --- | --- | --- |
+| External differentiable memory | Yes | Yes |
+| Content addressing | Yes | Yes |
+| Location shifting | Yes | Not the primary mechanism |
+| Dynamic memory allocation | No explicit mechanism | Yes |
+| Memory usage tracking | No explicit mechanism | Yes |
+| Temporal linkage matrix | No | Yes |
+| Memory management complexity | Lower | Higher |
+
+Applications include relational reasoning, algorithmic learning, graph traversal and structured memory tasks.

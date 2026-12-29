@@ -1,0 +1,94 @@
+---
+id: deep-learning.attention-transformers.positional-encoding-sinusoidal-rope-alibi
+title: "Positional Encoding (Sinusoidal, RoPE, ALiBi)"
+description: "Sinusoidal positional encoding, Rotary Positional Embedding (RoPE), and ALiBi linear biases."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Self-attention without positional information is permutation-equivariant. Positional mechanisms allow the model to distinguish token order and relative distances.
+
+## 2.1 Sinusoidal positional encoding
+
+Introduced by the original Transformer.
+
+$$
+PE(p,2i)=
+\sin\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+$$
+PE(p,2i+1)=
+\cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+The positional representation is added to the token embedding:
+
+$$
+z_p=x_p+PE(p)
+$$
+
+<Diagram file="dl-s3-11" label="Sinusoidal positional encoding heatmap" />
+■ Negative
+■ Positive
+Different embedding dimensions encode different sinusoidal frequencies.
+
+## 2.2 Rotary Positional Embedding (RoPE)
+
+RoPE encodes position by rotating query and key vectors in two-dimensional subspaces.
+
+For each feature pair:
+
+$$
+R(p,\theta)=
+\begin{bmatrix}
+\cos(p\theta)&-\sin(p\theta)\\
+\sin(p\theta)&\cos(p\theta)
+\end{bmatrix}
+$$
+
+$$
+q_p'=R(p)q_p,\qquad k_j'=R(j)k_j
+$$
+
+The rotated dot product satisfies:
+
+$$
+(q_p')^\top k_j'
+=q_p^\top R(j-p)k_j
+$$
+
+Thus the attention score naturally incorporates relative position.
+
+<Diagram file="dl-s3-12" label="Rotary Positional Embedding (RoPE) rotation" />
+Token position
+Illustration of one feature pair with rotation frequency 0.4 radians per position.
+
+## 2.3 ALiBi — Attention with Linear Biases
+
+ALiBi introduces a distance-dependent bias directly into the attention logits.
+
+For causal attention:
+
+$$
+s_{ij}^{(h)}=
+\frac{q_i^\top k_j}{\sqrt{d_k}}
+-m_h(i-j),\quad j\le i
+$$
+
+Each attention head uses a different slope $m_h$.
+
+Distant past tokens receive a larger distance penalty, while their content similarity can still make them important.
+
+| Mechanism | Where position is introduced |
+| --- | --- |
+| Sinusoidal | Input token embeddings |
+| Learned absolute | Trainable position embeddings |
+| RoPE | Query and key rotations |
+| ALiBi | Attention logits |

@@ -1,0 +1,155 @@
+---
+id: deep-learning.recurrent-networks
+title: "Recurrent networks"
+description: "Recurrent neural networks are designed to model sequential data, temporal dependencies, and state evolution by maintaining an internal representation of previously observed inputs."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Recurrent neural networks are designed to model sequential data, temporal dependencies, and state evolution by maintaining an internal representation of previously observed inputs.
+
+Unlike feedforward networks, recurrent networks introduce a hidden state that evolves over time.
+
+$$
+h_t=f_\theta(x_t,h_{t-1})
+$$
+
+Applications include time-series forecasting, natural language processing, speech recognition, dynamical system modeling and sequential decision-making.
+
+---
+
+## 10. Unified mathematical perspective
+
+All recurrent architectures can be understood as learnable discrete-time dynamical systems.
+
+$$
+s_t=F_\theta(s_{t-1},x_t)
+$$
+
+$$
+y_t=G_\theta(s_t)
+$$
+
+The fundamental difference is how each architecture represents, updates and retrieves its state.
+
+| Model | State representation | State update mechanism |
+| --- | --- | --- |
+| Vanilla RNN | $h_t$ | Nonlinear recurrent transformation |
+| LSTM | $(h_t,c_t)$ | Gated persistent memory |
+| GRU | $h_t$ | Gated interpolation |
+| Bidirectional RNN | $(\overrightarrow h_t,\overleftarrow h_t)$ | Forward and backward recurrence |
+| Deep RNN | $(h_t^{(1)},\ldots,h_t^{(L)})$ | Hierarchical recurrence |
+| ESN | Fixed reservoir state | Driven nonlinear dynamics |
+| NTM | Controller state and memory | Differentiable read/write |
+| DNC | Controller, memory and metadata | Dynamic allocation and temporal linking |
+
+### Architectural progression
+
+Vanilla RNN
+
+Hidden-state recurrence
+
+LSTM / GRU
+
+Learnable memory retention
+
+Bidirectional / Deep RNN
+
+Additional context and representational depth
+
+NTM
+
+External addressable memory
+
+DNC
+
+Structured, dynamically managed memory
+
+Alternative paradigm — ESN
+
+Fixed recurrent reservoir dynamics with a trainable readout.
+
+This is a conceptual progression of capabilities, not a strict chronological lineage.
+
+---
+
+## 11. Computational complexity
+
+Let:
+
+- $T$: Sequence length.
+- $d$: Input dimension.
+- $m$: Hidden dimension.
+- $L$: Number of recurrent layers.
+- $N$: External memory locations.
+- $D$: External memory width.
+
+| Model | Approximate per-sequence forward complexity |
+| --- | --- |
+| Vanilla RNN | $O(Tm(d+m))$ |
+| LSTM | $O(4Tm(d+m))$ |
+| GRU | $O(3Tm(d+m))$ |
+| Bidirectional RNN | $O(2Tm(d+m))$ |
+| Stacked RNN | $O(T(md+Lm^2))$ |
+| ESN | $O(Tm(d+m))$ for a dense reservoir |
+| NTM | Controller cost $+O(TND)$ |
+| DNC | Controller cost $+O(T(ND+N^2))$ |
+
+The NTM and DNC expressions assume a fixed number of memory heads; DNC also incurs memory-allocation operations. Sequential recurrence creates an $O(T)$ dependency chain even when individual matrix operations are parallelized.
+
+---
+
+## 12. Reusable architectural design principles
+
+| Problem | Mathematical solution | Architecture |
+| --- | --- | --- |
+| Model temporal dependencies | Recurrent state transition | RNN |
+| Learn sequential credit assignment | Temporal chain rule | BPTT |
+| Preserve long-term information | Gated additive memory | LSTM |
+| Simplify memory management | Gated state interpolation | GRU |
+| Use future and past context | Opposing directional recurrences | BiRNN |
+| Learn hierarchical temporal features | Composed recurrent transformations | Deep RNN |
+| Avoid expensive recurrent training | Fixed nonlinear reservoir | ESN |
+| Overcome fixed internal memory | Differentiable external memory | NTM |
+| Manage complex memory relationships | Allocation and temporal linking | DNC |
+
+---
+
+## 13. Practical learning projects
+
+| Level | Project | Concepts developed |
+| --- | --- | --- |
+| 1 | Implement Vanilla RNN using NumPy | Recurrence and parameter sharing |
+| 2 | Derive and implement BPTT | Matrix calculus and temporal gradients |
+| 3 | Learn a delayed sequence-copying task | Long-term dependency analysis |
+| 4 | Implement LSTM from scratch | Gated memory and gradient propagation |
+| 5 | Implement GRU from scratch | Adaptive state interpolation |
+| 6 | Build a BiLSTM sequence labeler | Contextual feature extraction |
+| 7 | Build a multivariate time-series forecaster | Temporal regression and stacked RNNs |
+| 8 | Predict a chaotic dynamical system using ESN | Reservoir computing and ridge regression |
+| 9 | Implement an NTM for sequence copying | Differentiable memory access |
+| 10 | Implement a simplified DNC | Memory allocation and temporal relationships |
+| 11 | Design a custom recurrent memory cell | Independent mathematical model design |
+
+## 14. Recommended learning order
+
+1. Discrete-time dynamical systems.
+2. Vanilla RNN forward propagation.
+3. Backpropagation Through Time.
+4. Jacobian products and gradient stability.
+5. LSTM gated memory.
+6. GRU state interpolation.
+7. Bidirectional and stacked recurrence.
+8. Reservoir computing and ESN.
+9. Differentiable external memory.
+10. NTM read/write operations.
+11. DNC memory allocation and temporal linkage.
+12. Independent recurrent architecture design.
+
+Mastery objective: Given a sequential learning problem, independently define its state space, derive its transition function, formulate a training objective, analyze temporal gradient propagation, and design an appropriate memory mechanism without being restricted to existing RNN architectures.

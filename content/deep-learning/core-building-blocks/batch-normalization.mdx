@@ -1,0 +1,59 @@
+---
+id: deep-learning.core-building-blocks.batch-normalization
+title: "Batch Normalization"
+description: "Normalize activations across mini-batch training examples with learnable scale and shift."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Batch Normalization normalizes intermediate activations using statistics computed from a mini-batch.
+
+For one feature over a batch of size $m$,
+
+$$
+\mu_B=\frac1m\sum_{i=1}^{m}x_i
+$$
+
+$$
+\sigma_B^2=\frac1m\sum_{i=1}^{m}(x_i-\mu_B)^2
+$$
+
+Normalize:
+
+$$
+\hat x_i=
+\frac{x_i-\mu_B}{\sqrt{\sigma_B^2+\epsilon}}
+$$
+
+Apply learnable affine transformation:
+
+<Equation id="result-1" name="Batch Normalization" model="Batch Normalization" tex={String.raw`
+\boxed{y_i=\gamma\hat x_i+\beta}
+`.trim()} />
+
+where $\gamma$ and $\beta$ are trainable parameters.
+
+### Training vs inference
+
+- Training: Uses current mini-batch statistics and updates running statistics.
+- Inference: Uses stored running mean and variance in standard Batch Normalization.
+
+### Purpose
+
+- Improves optimization stability.
+- Controls activation scale.
+- Often permits larger learning rates.
+- Introduces some stochastic regularization through batch statistics.
+
+### Limitations
+
+- Sensitive to very small batch sizes.
+- Introduces dependencies between examples during training.
+- Requires different training and inference behavior.
+
+Frequently used in CNN architectures.

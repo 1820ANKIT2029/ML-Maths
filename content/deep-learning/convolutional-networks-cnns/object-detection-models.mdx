@@ -1,0 +1,84 @@
+---
+id: deep-learning.convolutional-networks-cnns.object-detection-models
+title: "Object Detection Models"
+description: "Two-stage detectors, one-stage detectors, and Feature Pyramid Networks (FPN)."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Object detection predicts object classes and their spatial locations.
+
+$$
+f_\theta(X)=\{(b_i,c_i,s_i)\}_{i=1}^{N}
+$$
+
+where $b_i$ is the bounding box, $c_i$ is the class and $s_i$ is the confidence score.
+
+A general detection objective is:
+
+$$
+\mathcal L=
+\lambda_{\text{cls}}\mathcal L_{\text{cls}}
++\lambda_{\text{box}}\mathcal L_{\text{box}}
++\lambda_{\text{obj}}\mathcal L_{\text{obj}}
+$$
+
+The exact terms depend on the detector.
+
+## 10.1 Two-stage detectors
+
+Stage 1 — Region proposals
+
+Identify candidate object regions
+
+Stage 2 — Classification and regression
+
+Predict classes and refine bounding boxes
+
+| Model | Innovation |
+| --- | --- |
+| R-CNN | CNN feature extraction for individual region proposals |
+| Fast R-CNN | Shared image feature extraction and RoI pooling |
+| Faster R-CNN | Learnable Region Proposal Network (RPN) |
+
+## 10.2 One-stage detectors
+
+Predict object classes and bounding boxes directly from feature maps without a separate proposal-refinement stage.
+
+| Model | Innovation |
+| --- | --- |
+| YOLO | Unified, single-stage object detection |
+| SSD | Multi-scale prediction using default boxes |
+| RetinaNet | Focal loss for foreground-background imbalance |
+
+### YOLO evolution
+
+| Version | Major contribution |
+| --- | --- |
+| YOLOv1 | Unified grid-based detection |
+| YOLOv2 | Anchor boxes, improved training and multi-scale input |
+| YOLOv3 | Multi-scale predictions with Darknet-53 |
+| YOLOv4 | CSP backbone and improved training techniques |
+| YOLOv5 | Practical PyTorch-based detection family |
+| YOLOv6 | Hardware-efficient industrial detection |
+| YOLOv7 | Efficient layer aggregation and training improvements |
+| YOLOv8 | Anchor-free prediction and decoupled detection heads |
+
+These versions represent several related development lineages rather than a single continuously maintained architecture.
+
+## 10.3 Feature Pyramid Networks (FPN)
+
+Combines high-resolution spatial features with low-resolution semantic features.
+
+$$
+P_l=\operatorname{Conv}_{1\times1}(C_l)
++\operatorname{Upsample}(P_{l+1})
+$$
+
+Useful for detecting objects at different scales.

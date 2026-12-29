@@ -1,0 +1,146 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only
+title: "Transformer Architectures — Encoder-Only"
+description: "BERT, RoBERTa, ALBERT, ELECTRA, DeBERTa, and ModernBERT."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Encoder-only models produce contextualized representations by allowing tokens to attend bidirectionally to the input sequence.
+
+$$
+H=\operatorname{Encoder}_\theta(X)
+$$
+
+## 4.1 BERT
+
+Bidirectional Encoder Representations from Transformers
+
+Introduces bidirectional Transformer pretraining using Masked Language Modeling (MLM) and Next Sentence Prediction (NSP).
+
+MLM objective:
+
+$$
+\mathcal L_{\text{MLM}}=
+-\sum_{i\in M}
+\log p_\theta(x_i\mid X_{\text{corrupted}})
+$$
+
+Original BERT objective:
+
+$$
+\mathcal L=
+\mathcal L_{\text{MLM}}+
+\mathcal L_{\text{NSP}}
+$$
+
+Applications include classification, question answering, named entity recognition and feature extraction.
+
+## 4.2 RoBERTa
+
+Improves BERT primarily through a stronger pretraining recipe rather than a fundamentally different architecture.
+
+- Dynamic masking.
+- More training data and computation.
+- Removal of NSP.
+- Improved training configuration.
+
+## 4.3 ALBERT
+
+Reduces parameter requirements through factorized embedding parameterization and cross-layer parameter sharing.
+
+Instead of:
+
+$$
+W_E\in\mathbb R^{V\times d}
+$$
+
+uses:
+
+$$
+W_E=E_1E_2
+$$
+
+where:
+
+$$
+E_1\in\mathbb R^{V\times e},
+\quad
+E_2\in\mathbb R^{e\times d}
+$$
+
+Parameter reduction:
+
+$$
+Vd\rightarrow Ve+ed
+$$
+
+Also replaces NSP with Sentence Order Prediction (SOP).
+
+## 4.4 ELECTRA
+
+Uses Replaced Token Detection (RTD) instead of relying entirely on masked-token prediction.
+
+A generator predicts replacements for masked tokens. A discriminator determines whether each token is original or replaced.
+
+$$
+\mathcal L_{\text{RTD}}=
+-\sum_i
+\left[
+y_i\log D_i+(1-y_i)\log(1-D_i)
+\right]
+$$
+
+The discriminator receives a learning signal at every token position, improving training sample efficiency.
+
+## 4.5 DeBERTa
+
+Decoding-enhanced BERT with Disentangled Attention
+
+Separates content and relative-position representations in the attention calculation.
+
+A simplified attention score is:
+
+$$
+s_{ij}=
+(q_i^c)^\top k_j^c+
+(q_i^c)^\top k_{i-j}^r+
+(q_{j-i}^r)^\top k_j^c
+$$
+
+| Version | Main contribution |
+| --- | --- |
+| DeBERTa v1 | Disentangled attention and enhanced mask decoding |
+| DeBERTa v2 | Architecture and vocabulary refinements |
+| DeBERTa v3 | Replaced token detection and gradient-disentangled embedding sharing |
+
+DeBERTa v3 combines its encoder architecture with ELECTRA-style pretraining. arxiv.org
+
+## 4.6 ModernBERT
+
+Modernizes bidirectional encoder architectures using:
+
+- Rotary positional embeddings.
+- GeGLU feed-forward layers.
+- Alternating local and global attention.
+- Padding removal and efficient attention kernels.
+- Native context length of 8,192 tokens in the original released models.
+
+It is optimized for classification, retrieval and representation learning rather than autoregressive text generation. aclanthology.org+1
+
+## Encoder-only comparison
+
+| Model | Fundamental improvement |
+| --- | --- |
+| BERT | Bidirectional MLM pretraining |
+| RoBERTa | Improved training recipe |
+| ALBERT | Parameter sharing and factorization |
+| ELECTRA | Token replacement detection |
+| DeBERTa | Disentangled positional attention |
+| ModernBERT | Efficient, long-context modern encoder design |

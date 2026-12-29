@@ -1,0 +1,371 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms
+title: "Attention Mechanisms"
+description: "Scaled dot-product, MHA/MQA/GQA, self/cross/causal attention, sparse attention, FlashAttention, linear attention, and PagedAttention."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Attention and Transformers"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Attention can be viewed as learnable, content-dependent information retrieval.
+
+Given a sequence representation:
+
+$$
+X\in\mathbb R^{N\times d_{\text{model}}}
+$$
+
+construct three projections:
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+- Query (Q): What information is being requested?
+- Key (K): What information does each position provide?
+- Value (V): What information should be retrieved?
+
+## 1.1 Scaled dot-product attention
+
+<Equation id="result-1" name="1.1 Scaled dot-product attention" model="Attention Mechanisms" tex={String.raw`
+\boxed{
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+}
+`.trim()} />
+
+For individual positions:
+
+$$
+s_{ij}=\frac{q_i^\top k_j}{\sqrt{d_k}}
+$$
+
+$$
+\alpha_{ij}=
+\frac{\exp(s_{ij})}
+{\sum_{l=1}^{N}\exp(s_{il})}
+$$
+
+$$
+z_i=\sum_{j=1}^{N}\alpha_{ij}v_j
+$$
+
+## Why divide by $\sqrt{d_k}$?
+
+Assuming independent, zero-mean, unit-variance query and key components:
+
+$$
+q^\top k=\sum_{r=1}^{d_k}q_rk_r
+$$
+
+$$
+\operatorname{Var}(q^\top k)=d_k
+$$
+
+Therefore:
+
+$$
+\operatorname{Var}
+\left(\frac{q^\top k}{\sqrt{d_k}}\right)=1
+$$
+
+Scaling prevents attention logits from becoming excessively large as the embedding dimension increases, reducing unwanted softmax saturation.
+
+## Interactive attention calculation
+
+Consider three key vectors:
+
+$$
+k_1=(1,0),\quad k_2=(0,1),\quad k_3=(-1,-1)
+$$
+
+Query component $q_1$
+Query component $q_2$
+---
+Attention distribution
+Key 1
+53.4%
+Key 2
+37.5%
+Key 3
+9.1%
+Changing the query changes which values receive greater attention.
+
+## Computational complexity
+
+For sequence length $N$ and representation dimension $d$:
+
+- Attention computation: $O(N^2d)$.
+- Standard materialized attention matrix: $O(N^2)$ memory.
+- Linear projections: approximately $O(Nd^2)$.
+
+---
+
+## 1.2 Multi-head attention (MHA)
+
+Instead of learning a single attention distribution, multi-head attention learns multiple independent representational subspaces.
+
+$$
+\operatorname{head}_i=
+\operatorname{Attention}
+(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+$$
+\operatorname{MHA}(Q,K,V)
+=
+\operatorname{Concat}
+(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O
+$$
+
+Typically:
+
+$$
+d_k=d_v=\frac{d_{\text{model}}}{h}
+$$
+
+Different heads can learn different relationships, such as positional dependencies, syntactic structure or semantic associations.
+
+### MHA, MQA and GQA
+
+<Diagram file="dl-s3-00" label="Multi-head attention (MHA) KV heads" />
+MHA
+One KV head per query head.
+<Diagram file="dl-s3-01" label="Grouped-query attention (GQA) KV heads" />
+GQA
+Groups of query heads share KV heads.
+<Diagram file="dl-s3-02" label="Multi-query attention (MQA) KV heads" />
+MQA
+All query heads share one KV head.
+
+| Mechanism | KV heads | Trade-off |
+| --- | --- | --- |
+| Multi-head attention | $h$ | Independent head representations |
+| Grouped-query attention | $g$ | Balances head diversity and KV cache size |
+| Multi-query attention | 1 | Minimizes KV cache requirements |
+
+## 1.3 Self-attention and cross-attention
+
+Self-attention
+
+Queries, keys and values originate from the same sequence.
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+Cross-attention
+
+Queries come from one sequence and keys and values from another.
+
+$$
+Q=XW_Q,\quad K=YW_K,\quad V=YW_V
+$$
+
+Used in encoder-decoder models, multimodal systems and conditional generation.
+
+Masked causal attention
+
+Prevents a position from attending to future tokens.
+
+$$
+A=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)
+$$
+
+$$
+M_{ij}=
+\begin{cases}
+0 & j\le i\\
+-\infty & j>i
+\end{cases}
+$$
+
+<Diagram file="dl-s3-03" label="Bidirectional self-attention mask" />
+Bidirectional self-attention
+All input tokens
+<Diagram file="dl-s3-04" label="Causal self-attention mask" />
+Causal self-attention
+Past and current tokens
+
+## 1.4 Sparse attention
+
+Sparse attention restricts the set of positions that each token can attend to.
+
+$$
+z_i=
+\sum_{j\in\mathcal N(i)}
+\alpha_{ij}v_j
+$$
+
+where $\mathcal N(i)$ represents the allowed attention neighborhood.
+
+<Diagram file="dl-s3-05" label="Dense attention connectivity matrix" />
+Dense
+<Diagram file="dl-s3-06" label="Local sliding-window sparse attention matrix" />
+Sliding window
+<Diagram file="dl-s3-07" label="Strided sparse attention matrix" />
+Local + global
+<Diagram file="dl-s3-08" label="Sparse attention pattern" />
+Strided
+<Diagram file="dl-s3-09" label="Sparse attention pattern" />
+Block sparse
+<Diagram file="dl-s3-10" label="FlashAttention tiled computation" />
+Random sparse
+
+| Pattern | Main idea | Attention complexity |
+| --- | --- | --- |
+| Dense | Every token attends to every token | $O(N^2d)$ |
+| Sliding window | Attend to nearby tokens | $O(Nwd)$ |
+| Local + global | Local windows and selected global tokens | $O(N(w+g)d)$ |
+| Block sparse | Attend to selected token blocks | Depends on block connectivity |
+| Random sparse | Attend to selected random positions | $O(Nrd)$ |
+
+Here $w$, $g$ and $r$ denote window size, global-token count and random-neighbor count respectively.
+
+Examples include Longformer, BigBird and sliding-window architectures.
+
+## 1.5 FlashAttention — v1, v2 and v3
+
+FlashAttention is a hardware-aware method for computing standard attention without materializing the entire $N\times N$ attention matrix in GPU memory.
+
+It primarily optimizes memory movement and execution, not the mathematical attention mechanism.
+
+### Online softmax
+
+For a row of attention scores, maintain a running maximum $m$, normalization factor $l$, and weighted sum $o$.
+
+When a new block of scores $s$ arrives:
+
+$$
+m'=\max(m,\max(s))
+$$
+
+$$
+l'=e^{m-m'}l+\sum_j e^{s_j-m'}
+$$
+
+$$
+o'=e^{m-m'}o+\sum_j e^{s_j-m'}v_j
+$$
+
+Final normalized output:
+
+$$
+z=\frac{o}{l}
+$$
+
+This makes it possible to process attention in blocks without storing the complete score matrix.
+
+| Version | Fundamental innovation |
+| --- | --- |
+| FlashAttention v1 | IO-aware tiling and fused attention computation |
+| FlashAttention v2 | Better GPU parallelism and work partitioning |
+| FlashAttention v3 | Asynchronous computation, improved Hopper GPU utilization and low-precision execution |
+
+FlashAttention v1 and v2 compute non-approximated attention up to numerical precision; v3 additionally supports low-precision modes. Dense attention still requires quadratic arithmetic in sequence length. proceedings.neurips.cc+2
+
+## 1.6 Linear attention and kernel approximations
+
+Linear attention replaces or approximates softmax attention with a factorized similarity function.
+
+Suppose:
+
+$$
+\operatorname{sim}(q,k)=\phi(q)^\top\phi(k)
+$$
+
+Then normalized attention becomes:
+
+$$
+z_i=
+\frac{\sum_j\phi(q_i)^\top\phi(k_j)v_j}
+{\sum_j\phi(q_i)^\top\phi(k_j)}
+$$
+
+Using associativity:
+
+$$
+z_i=
+\frac{
+\phi(q_i)^\top
+\left(\sum_j\phi(k_j)v_j^\top\right)
+}{
+\phi(q_i)^\top
+\left(\sum_j\phi(k_j)\right)
+}
+$$
+
+The key-value statistics are computed before applying each query, avoiding explicit pairwise attention computation.
+
+For feature dimension $r$ and value dimension $d_v$:
+
+$$
+\text{Time complexity}=O(Nrd_v)
+$$
+
+This is linear with respect to sequence length when feature dimensions are fixed.
+
+### Performer
+
+Approximates the exponential softmax kernel using positive random features:
+
+$$
+\exp\left(\frac{q^\top k}{\sqrt{d_k}}\right)
+\approx
+\phi(q)^\top\phi(k)
+$$
+
+Uses FAVOR+ random-feature techniques to approximate full attention. arxiv.org
+
+### cosFormer
+
+Uses nonnegative feature transformations and cosine-based positional reweighting:
+
+$$
+K(q_i,k_j)=
+\operatorname{ReLU}(q_i)^\top
+\operatorname{ReLU}(k_j)
+\cos\left(\frac{\pi(i-j)}{2M}\right)
+$$
+
+where $M$ is an appropriate sequence-length bound.
+
+The trigonometric identity for the cosine of a difference permits factorization into position-dependent features. Unlike Performer, cosFormer constructs an alternative attention mechanism instead of directly approximating softmax. arxiv.org
+
+## 1.7 PagedAttention and KV cache management
+
+PagedAttention uses ideas from virtual memory and paging in operating systems to manage the key-value caches of autoregressive language models.
+
+Instead of requiring each sequence's KV cache to occupy contiguous memory, the cache is divided into fixed-sized blocks.
+
+$$
+\text{Logical block ID}
+\longrightarrow
+\text{Physical cache block ID}
+$$
+
+Benefits include:
+
+- Reduced memory fragmentation.
+- Dynamic cache allocation.
+- Cache sharing between requests with common prefixes.
+- Higher serving throughput through more efficient batching.
+
+PagedAttention improves memory management without inherently changing the attention weights or reducing the number of query-key comparisons. arxiv.org
+
+## Attention optimization comparison
+
+| Method | What it changes | Main purpose |
+| --- | --- | --- |
+| Sparse attention | Token connectivity | Reduce pairwise computation |
+| FlashAttention | GPU execution algorithm | Reduce memory traffic |
+| Linear attention | Similarity kernel computation | Reduce sequence-length complexity |
+| GQA / MQA | Number of KV heads | Reduce KV cache size |
+| PagedAttention | KV cache allocation | Reduce memory fragmentation |

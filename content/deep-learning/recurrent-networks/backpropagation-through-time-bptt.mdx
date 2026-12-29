@@ -1,0 +1,125 @@
+---
+id: deep-learning.recurrent-networks.backpropagation-through-time-bptt
+title: "Backpropagation Through Time (BPTT)"
+description: "Unfolded temporal gradient recursion, Jacobian products, and vanishing/exploding gradients."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Recurrent Neural Networks (RNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+BPTT is the application of backpropagation to a recurrent computational graph unfolded across time.
+
+## Objective function
+
+$$
+\mathcal L(\theta)=\sum_{t=1}^{T}
+\ell(y_t,\hat y_t)
+$$
+
+Define:
+
+$$
+a_t=W_{xh}x_t+W_{hh}h_{t-1}+b_h
+$$
+
+$$
+h_t=\tanh(a_t)
+$$
+
+Since every hidden state depends on earlier hidden states:
+
+$$
+\frac{\partial h_t}{\partial h_k}
+=
+\prod_{j=k+1}^{t}
+\frac{\partial h_j}{\partial h_{j-1}}
+$$
+
+The local recurrent Jacobian is:
+
+$$
+J_t=
+\operatorname{diag}(1-h_t^2)W_{hh}
+$$
+
+## Gradient recursion
+
+Let:
+
+$$
+\delta_t=\frac{\partial\mathcal L}{\partial a_t}
+$$
+
+Then:
+
+$$
+\delta_t=
+\left(
+\frac{\partial\ell_t}{\partial h_t}
++W_{hh}^{\top}\delta_{t+1}
+\right)\odot(1-h_t^2)
+$$
+
+Parameter gradients:
+
+$$
+\frac{\partial\mathcal L}{\partial W_{hh}}
+=\sum_{t=1}^{T}\delta_th_{t-1}^{\top}
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial W_{xh}}
+=\sum_{t=1}^{T}\delta_tx_t^{\top}
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial b_h}
+=\sum_{t=1}^{T}\delta_t
+$$
+
+## Vanishing and exploding gradients
+
+Repeated Jacobian multiplication may cause gradients to decay or grow exponentially.
+
+In a simplified scalar model:
+
+$$
+\left|\frac{\partial h_t}{\partial h_k}\right|
+\approx a^{t-k}
+$$
+
+- $a<1$: Vanishing gradient.
+- $a>1$: Exploding gradient.
+- $a=1$: Constant gradient magnitude.
+
+Local gradient multiplier
+## 0.80
+<Diagram file="dl-s2-01" label="Vanishing gradient magnitude over 30 time steps" />
+After 30 steps
+## 0.001238
+Gradient behavior
+## Vanishing
+Simplified scalar illustration. Actual RNN gradients depend on products of state-dependent Jacobian matrices.
+
+## Solutions
+
+| Technique | Purpose |
+| --- | --- |
+| Gradient clipping | Controls exploding gradients |
+| Truncated BPTT | Reduces computational and memory requirements |
+| Orthogonal initialization | Improves initial gradient propagation |
+| LSTM / GRU | Provides gated pathways for information and gradients |
+| Residual connections | Improves gradient flow through stacked layers |
+
+Gradient norm clipping:
+
+$$
+g\leftarrow g\min\left(1,\frac{\tau}{\|g\|_2}\right)
+$$
+
+Truncated BPTT limits gradient propagation to a fixed number of time steps, trading long-range credit assignment for computational efficiency.

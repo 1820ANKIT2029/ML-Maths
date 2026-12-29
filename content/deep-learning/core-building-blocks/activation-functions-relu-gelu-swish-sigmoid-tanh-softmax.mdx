@@ -1,0 +1,203 @@
+---
+id: deep-learning.core-building-blocks.activation-functions-relu-gelu-swish-sigmoid-tanh-softmax
+title: "Activation Functions (ReLU, GELU, Swish, Sigmoid, Tanh, softmax)"
+description: "Activation functions introduce nonlinearity and influence gradient propagation, numerical stability, and representational capacity."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Activation functions introduce nonlinearity and influence gradient propagation, numerical stability and representational capacity.
+
+<Diagram file="dl-s0-02" label="Activation functions comparison" />
+ReLU
+GELU
+Swish
+Sigmoid
+Tanh
+
+## 2.1 ReLU — Rectified Linear Unit
+
+$$
+\phi(x)=\max(0,x)
+$$
+
+Derivative:
+
+$$
+\phi'(x)=
+\begin{cases}
+0 & x<0\\
+1 & x>0
+\end{cases}
+$$
+
+The derivative is undefined at zero; implementations commonly use zero.
+
+- Computationally inexpensive
+- Non-saturating for positive inputs
+- Produces sparse activations
+- Can suffer from the dying ReLU problem
+
+## 2.2 GELU — Gaussian Error Linear Unit
+
+$$
+\phi(x)=x\Phi(x)
+$$
+
+where $\Phi(x)$ is the standard normal cumulative distribution function.
+
+$$
+\Phi(x)=\frac12
+\left(1+\operatorname{erf}
+\left(\frac{x}{\sqrt2}\right)\right)
+$$
+
+Common approximation:
+
+$$
+\operatorname{GELU}(x)\approx
+\frac{x}{2}\left[
+1+\tanh\left(
+\sqrt{\frac{2}{\pi}}
+(x+0.044715x^3)
+\right)\right]
+$$
+
+Derivative:
+
+$$
+\phi'(x)=\Phi(x)+x\varphi(x)
+$$
+
+where $\varphi(x)$ is the standard normal probability density function.
+
+GELU smoothly weights inputs rather than applying a hard threshold. It is widely used in Transformer architectures.
+
+## 2.3 Swish / SiLU
+
+$$
+\phi(x)=x\sigma(\beta x)
+$$
+
+For $\beta=1$, this is SiLU.
+
+Derivative:
+
+$$
+\phi'(x)=
+\sigma(\beta x)+
+\beta x\sigma(\beta x)(1-\sigma(\beta x))
+$$
+
+- Smooth and non-monotonic
+- Allows small negative outputs
+- Used in modern CNNs and gated neural network architectures
+
+## 2.4 Sigmoid
+
+$$
+\sigma(x)=\frac{1}{1+e^{-x}}
+$$
+
+Derivative:
+
+$$
+\sigma'(x)=\sigma(x)(1-\sigma(x))
+$$
+
+Range:
+
+$$
+\sigma(x)\in(0,1)
+$$
+
+Primarily used for binary classification probabilities and gates in recurrent neural networks.
+
+Disadvantage: saturation causes vanishing gradients.
+
+## 2.5 Tanh
+
+$$
+\tanh(x)=\frac{e^x-e^{-x}}{e^x+e^{-x}}
+$$
+
+Derivative:
+
+$$
+\phi'(x)=1-\tanh^2(x)
+$$
+
+Range:
+
+$$
+\tanh(x)\in(-1,1)
+$$
+
+Unlike sigmoid, its output is zero-centered, but it still suffers from saturation.
+
+## 2.6 Softmax
+
+Softmax transforms a vector of logits into a categorical probability distribution.
+
+$$
+p_i=\frac{e^{z_i}}{\sum_{j=1}^{K}e^{z_j}}
+$$
+
+$$
+p_i>0,\qquad \sum_{i=1}^{K}p_i=1
+$$
+
+Its Jacobian is
+
+<Equation id="result-1" name="2.6 Softmax" model="Activation Functions (ReLU, GELU, Swish, Sigmoid, Tanh, softmax)" tex={String.raw`
+\boxed{
+\frac{\partial p_i}{\partial z_j}
+=p_i(\delta_{ij}-p_j)
+}
+`.trim()} />
+
+For numerical stability,
+
+$$
+p_i=
+\frac{e^{z_i-m}}
+{\sum_j e^{z_j-m}},
+\qquad m=\max_j z_j
+$$
+
+### Interactive softmax
+Class A
+2.0
+Class B
+1.0
+Class C
+-1.0
+Temperature
+1.0
+---
+Class A
+70.5%
+Class B
+25.9%
+Class C
+3.5%
+$$
+p_i=\frac{\exp(z_i/T)}{\sum_j\exp(z_j/T)}
+$$
+Lower temperatures produce sharper distributions; higher temperatures produce softer distributions.
+
+### Activation comparison
+
+| Function | Range | Common application |
+| --- | --- | --- |
+| ReLU | $[0,\infty)$ | MLP, CNN |
+| GELU | Approximately $[-0.17,\infty)$ | Transformers |
+| Swish ($\beta=1$) | Approximately $[-0.28,\infty)$ | Modern deep networks |
+| Sigmoid | $(0,1)$ | Binary classification, gates |
+| Tanh | $(-1,1)$ | RNN hidden states |
+| Softmax | Probability simplex | Multiclass classification |

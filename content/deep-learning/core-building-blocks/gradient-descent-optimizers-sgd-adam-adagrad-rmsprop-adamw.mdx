@@ -1,0 +1,170 @@
+---
+id: deep-learning.core-building-blocks.gradient-descent-optimizers-sgd-adam-adagrad-rmsprop-adamw
+title: "Gradient Descent (Optimizers) (SGD, Adam, AdaGrad, RMSProp, AdamW)"
+description: "First-order and adaptive moment optimization algorithms for minimizing deep learning objectives."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The general optimization problem is
+
+$$
+\theta^*=\arg\min_\theta\mathcal J(\theta)
+$$
+
+with gradient
+
+$$
+g_t=\nabla_\theta\mathcal J(\theta_t)
+$$
+
+## 5.1 Gradient Descent
+
+<Equation id="result-1" name="5.1 Gradient Descent" model="Gradient Descent (Optimizers) (SGD, Adam, AdaGrad, RMSProp, AdamW)" tex={String.raw`
+\boxed{\theta_{t+1}=\theta_t-\eta g_t}
+`.trim()} />
+
+where $\eta$ is the learning rate.
+
+| Variant | Gradient computed using |
+| --- | --- |
+| Batch gradient descent | Entire dataset |
+| Stochastic gradient descent | One example |
+| Mini-batch gradient descent | Small batch of examples |
+
+In deep learning, SGD commonly refers to mini-batch SGD.
+
+## 5.2 SGD with Momentum
+
+$$
+v_t=\beta v_{t-1}+g_t
+$$
+
+$$
+\theta_{t+1}=\theta_t-\eta v_t
+$$
+
+Momentum accumulates previous gradients to reduce oscillations and accelerate movement along consistent descent directions.
+
+## 5.3 AdaGrad
+
+$$
+r_t=r_{t-1}+g_t^2
+$$
+
+$$
+\theta_{t+1}
+=
+\theta_t-\frac{\eta}{\sqrt{r_t}+\epsilon}g_t
+$$
+
+Each parameter receives an adaptive learning rate.
+
+Limitation: the accumulator grows continuously, potentially causing learning rates to become excessively small.
+
+## 5.4 RMSProp
+
+$$
+r_t=\beta r_{t-1}+(1-\beta)g_t^2
+$$
+
+$$
+\theta_{t+1}
+=
+\theta_t-\frac{\eta}{\sqrt{r_t}+\epsilon}g_t
+$$
+
+Replaces AdaGrad's cumulative sum with an exponential moving average.
+
+## 5.5 Adam — Adaptive Moment Estimation
+
+First moment:
+
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
+$$
+
+Second raw moment:
+
+$$
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
+$$
+
+Bias correction:
+
+$$
+\hat m_t=\frac{m_t}{1-\beta_1^t},
+\qquad
+\hat v_t=\frac{v_t}{1-\beta_2^t}
+$$
+
+Parameter update:
+
+<Equation id="result-2" name="5.5 Adam — Adaptive Moment Estimation" model="Gradient Descent (Optimizers) (SGD, Adam, AdaGrad, RMSProp, AdamW)" tex={String.raw`
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta
+\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}
+}
+`.trim()} />
+
+Common starting hyperparameters:
+
+$$
+\beta_1=0.9,\quad\beta_2=0.999,
+\quad\epsilon=10^{-8}
+$$
+
+## 5.6 AdamW
+
+AdamW decouples weight decay from adaptive gradient updates.
+
+<Equation id="result-3" name="5.6 AdamW" model="Gradient Descent (Optimizers) (SGD, Adam, AdaGrad, RMSProp, AdamW)" tex={String.raw`
+\boxed{
+\theta_{t+1}
+=
+(1-\eta\lambda)\theta_t
+-\eta\frac{\hat m_t}
+{\sqrt{\hat v_t}+\epsilon}
+}
+`.trim()} />
+
+Unlike adding an L2 penalty directly to Adam's gradients, decoupled weight decay shrinks parameters independently of adaptive gradient scaling.
+
+Used extensively in training modern Transformers.
+
+### Interactive optimization
+
+$$
+f(x,y)=x^2+6y^2
+$$
+<Diagram file="dl-s0-05" label="Gradient descent trajectory on loss surface" />
+Learning rate
+0.060
+Iterations
+25
+---
+Initial loss
+## 30.25
+Current loss
+## 0.01047
+Illustrative deterministic optimization on a quadratic objective. Compare trajectories and sensitivity to learning rate.
+
+### Optimizer comparison
+
+| Optimizer | Momentum | Adaptive rate | Extra memory |
+| --- | --- | --- | --- |
+| SGD | No | No | None |
+| Momentum SGD | Yes | No | $O(P)$ |
+| AdaGrad | No | Yes | $O(P)$ |
+| RMSProp | Optional | Yes | $O(P)$ |
+| Adam | Yes | Yes | $O(P)$ |
+| AdamW | Yes | Yes | $O(P)$ |
+
+Here, $P$ is the number of trainable parameters.

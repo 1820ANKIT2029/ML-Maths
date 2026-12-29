@@ -1,0 +1,86 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn
+title: "Modern CNN"
+description: "Vision Transformer (ViT), Swin Transformer, ConvNeXt, CLIP, and Masked Autoencoders (MAE)."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ViT, Swin Transformer, CLIP and MAE should be categorized under modern computer vision, rather than strictly under CNN architectures.
+
+## 12.1 Vision Transformer (ViT)
+
+Divides an image into patches and processes them as a sequence of tokens.
+
+$$
+N=\frac{HW}{P^2}
+$$
+
+Patch embedding:
+
+$$
+z_i=x_iE+e_i^{\text{pos}}
+$$
+
+Self-attention:
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+## 12.2 Swin Transformer
+
+Uses hierarchical feature maps and shifted window-based self-attention.
+
+This reduces the computational cost of global attention and enables information exchange between neighboring windows.
+
+## 12.3 ConvNeXt
+
+A pure CNN incorporating modern design choices:
+
+- Large-kernel depthwise convolution.
+- Inverted bottlenecks.
+- Layer normalization.
+- GELU activation.
+- Hierarchical feature extraction.
+
+## 12.4 CLIP — contrastive language-image pretraining
+
+Learns a shared embedding space for images and text.
+
+$$
+u_i=\frac{f_{\text{image}}(x_i)}
+{\|f_{\text{image}}(x_i)\|}
+$$
+
+$$
+v_i=\frac{f_{\text{text}}(t_i)}
+{\|f_{\text{text}}(t_i)\|}
+$$
+
+$$
+s_{ij}=\frac{u_i^\top v_j}{\tau}
+$$
+
+Training maximizes similarity between matching image-text pairs relative to nonmatching pairs.
+
+## 12.5 MAE — masked autoencoder
+
+Learns image representations by reconstructing masked patches from visible patches.
+
+$$
+\mathcal L_{\text{MAE}}=
+\frac1{|M|}
+\sum_{i\in M}\|\hat x_i-x_i\|_2^2
+$$
+
+CLIP — contrastive multimodal learning
+MAE — self-supervised reconstruction

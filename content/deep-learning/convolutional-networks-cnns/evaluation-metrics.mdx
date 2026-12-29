@@ -1,0 +1,76 @@
+---
+id: deep-learning.convolutional-networks-cnns.evaluation-metrics
+title: "Evaluation Metrics"
+description: "Classification metrics, IoU, Dice score, and mean Average Precision (mAP)."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Convolutional Neural Networks (CNNs)"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+## 13.1 Classification metrics
+
+| Metric | Formula |
+| --- | --- |
+| Accuracy | $\frac{TP+TN}{TP+TN+FP+FN}$ |
+| Precision | $\frac{TP}{TP+FP}$ |
+| Recall | $\frac{TP}{TP+FN}$ |
+| F1-score | $\frac{2TP}{2TP+FP+FN}$ |
+
+## 13.2 Intersection over Union (IoU)
+
+Also known as the Jaccard index.
+
+$$
+\operatorname{IoU}(A,B)=
+\frac{|A\cap B|}{|A\cup B|}
+$$
+
+<Diagram file="dl-s1-00" label="Intersection over Union (IoU) overlap" />
+IoU measures the intersection relative to the total union area.
+
+## 13.3 Dice score
+
+$$
+\operatorname{Dice}(A,B)=
+\frac{2|A\cap B|}{|A|+|B|}
+$$
+
+Relationship between Dice and IoU for the same nonempty binary regions:
+
+$$
+\operatorname{Dice}=
+\frac{2\operatorname{IoU}}{1+\operatorname{IoU}}
+$$
+
+## 13.4 Mean Average Precision (mAP)
+
+Average Precision summarizes the precision-recall curve for a class.
+
+$$
+AP_c=\int_0^1P_c(r)\,dr
+$$
+
+$$
+mAP=\frac1C\sum_{c=1}^{C}AP_c
+$$
+
+Practical implementations use specified interpolation and averaging protocols.
+
+- mAP@50: IoU threshold of 0.5.
+- mAP@75: IoU threshold of 0.75.
+- mAP@50:95: Average over IoU thresholds from 0.50 to 0.95 in steps of 0.05.
+
+## Metric selection
+
+| Task | Important metrics |
+| --- | --- |
+| Image classification | Accuracy, precision, recall, F1 |
+| Object detection | IoU, AP, mAP |
+| Semantic segmentation | Pixel accuracy, mIoU, Dice |
+| Instance segmentation | Mask AP, IoU |
+| Lightweight inference | Latency, FLOPs, memory, parameters |

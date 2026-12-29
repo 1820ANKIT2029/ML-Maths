@@ -1,0 +1,124 @@
+---
+id: deep-learning.core-building-blocks.weight-initialization-xavier-he
+title: "Weight Initialization (Xavier, He)"
+description: "Control initial signal and gradient variance across deep layers using Xavier/Glorot and He/Kaiming initialization."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Deep Learning — Core Building Blocks"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Weight initialization determines the initial distribution of network parameters.
+
+Poor initialization can cause:
+
+- Vanishing gradients
+- Exploding gradients
+- Saturated activation functions
+- Slow or unstable convergence
+
+## 9.1 Mathematical foundation
+
+Consider a linear neuron:
+
+$$
+z=\sum_{i=1}^{n_{\text{in}}}w_ix_i
+$$
+
+Under suitable independence and zero-mean assumptions,
+
+$$
+\operatorname{Var}(z)
+=
+n_{\text{in}}\operatorname{Var}(w)
+\operatorname{Var}(x)
+$$
+
+To preserve variance approximately across layers,
+
+$$
+\operatorname{Var}(w)\approx\frac1{n_{\text{in}}}
+$$
+
+Different activation functions motivate different initialization scales.
+
+## 9.2 Xavier (Glorot) Initialization
+
+Balances forward and backward variance propagation.
+
+### Normal distribution
+
+$$
+W_{ij}\sim
+\mathcal N\left(
+0,\frac{2}{n_{\text{in}}+n_{\text{out}}}
+\right)
+$$
+
+### Uniform distribution
+
+$$
+W_{ij}\sim
+\mathcal U\left(
+-\sqrt{\frac6{n_{\text{in}}+n_{\text{out}}}},
+\sqrt{\frac6{n_{\text{in}}+n_{\text{out}}}}
+\right)
+$$
+
+Suitable for linear and tanh-like activations.
+
+## 9.3 He (Kaiming) Initialization
+
+Designed for ReLU-like activations.
+
+For approximately symmetric preactivation distributions,
+
+$$
+\mathbb E[\operatorname{ReLU}(z)^2]
+=\frac12\mathbb E[z^2]
+$$
+
+He initialization compensates for this reduction in second moment.
+
+### Normal distribution
+
+<Equation id="result-1" name="Normal distribution" model="Weight Initialization (Xavier, He)" tex={String.raw`
+\boxed{
+W_{ij}\sim
+\mathcal N\left(0,\frac2{n_{\text{in}}}\right)
+}
+`.trim()} />
+
+### Uniform distribution
+
+$$
+W_{ij}\sim
+\mathcal U\left(
+-\sqrt{\frac6{n_{\text{in}}}},
+\sqrt{\frac6{n_{\text{in}}}}
+\right)
+$$
+
+### Generalization for Leaky ReLU
+
+For negative slope $a$,
+
+$$
+\operatorname{Var}(W)
+=
+\frac{2}{(1+a^2)n_{\text{in}}}
+$$
+
+### Comparison
+
+| Initialization | Weight variance | Suitable activation |
+| --- | --- | --- |
+| Naive random | Arbitrary | Generally unreliable |
+| Xavier | $\frac{2}{n_{\text{in}}+n_{\text{out}}}$ | Tanh, linear |
+| He | $\frac{2}{n_{\text{in}}}$ | ReLU |
+| LeCun | $\frac{1}{n_{\text{in}}}$ | SELU under its intended conditions |
+
+Initializing all hidden neurons with identical zero weights prevents symmetry breaking. Biases, however, can commonly be initialized to zero.
