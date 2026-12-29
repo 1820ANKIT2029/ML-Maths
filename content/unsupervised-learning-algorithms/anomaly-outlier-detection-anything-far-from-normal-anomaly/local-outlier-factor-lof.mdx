@@ -1,0 +1,28 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.local-outlier-factor-lof
+title: "Local Outlier Factor (LOF)"
+description: "Compare local reachability density with the densities of neighboring observations."
+status: draft
+---
+
+A sparse cluster can be perfectly ordinary within its own neighborhood. Local Outlier Factor compares a point with its immediate neighbors so that different clusters can have different typical densities.
+
+## Reachability density
+
+Let $d_k(o)$ be the distance from neighbor $o$ to its own $k$th nearest neighbor. Use it as a floor for very small distances.
+
+$$
+r_k(x,o)=\max\{d_k(o),d(x,o)\},\qquad
+\mathrm{lrd}_k(x)=\left(\frac{\sum_{o\in N_k(x)}r_k(x,o)}{|N_k(x)|}\right)^{-1}
+$$
+
+## Density ratio
+
+<Equation id="local-outlier-factor" name="Local outlier factor" model="Local Outlier Factor (LOF)" tex={String.raw`
+\boxed{
+\mathrm{LOF}_k(x)=\frac1{|N_k(x)|}
+\sum_{o\in N_k(x)}\frac{\mathrm{lrd}_k(o)}{\mathrm{lrd}_k(x)}
+}
+`.trim()} />
+
+A score near one means comparable densities. A score around two means the neighbors are twice as dense on average. Increasing $k$ can bring another cluster into the comparison, changing what counts as local.

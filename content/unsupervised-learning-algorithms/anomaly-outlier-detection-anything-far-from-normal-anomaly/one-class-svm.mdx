@@ -1,0 +1,27 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.one-class-svm
+title: "One-Class SVM"
+description: "Estimate a boundary around typical observations in a kernel feature space."
+status: draft
+---
+
+One-Class SVM learns a region from reference examples without requiring labeled anomalies. It seeks a separating hyperplane between mapped observations $\phi(x_i)$ and the origin.
+
+<Equation id="one-class-objective" name="One-class objective" model="One-Class SVM" tex={String.raw`
+\boxed{
+\min_{w,\rho,\xi}\ \tfrac12\|w\|^2+
+\frac{1}{\nu n}\sum_i\xi_i-\rho
+}
+`.trim()} />
+
+The constraints are $w^\top\phi(x_i)\ge\rho-\xi_i$ and $\xi_i\ge0$. Slack allows observations to fall outside the boundary.
+
+## Reading the decision function
+
+$$
+f(x)=\sum_i\alpha_i K(x_i,x)-\rho
+$$
+
+A negative value places the point outside the learned region. The magnitude is a decision score, not a probability.
+
+With an RBF kernel, large $\gamma$ makes each observation influential over a smaller neighborhood. Scale the features before tuning this width. The parameter $\nu$ controls the cost of violations and does not specify the future anomaly rate.

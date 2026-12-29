@@ -1,0 +1,36 @@
+---
+id: unsupervised-learning-algorithms.density-estimation.gaussian-mixture-density
+title: "Gaussian Mixture Density"
+description: "Use weighted Gaussian components to model multiple peaks in one population."
+status: draft
+references:
+  - id: mixture
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+  - id: world
+    label: Reinforcement Learning — Model-Based Methods
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+A single mean can fall in a sparse region between two groups. A Gaussian mixture lets each component have its own center and spread while describing the whole sample with one density.
+
+<Equation id="gaussian-mixture-density" name="Gaussian mixture density" model="Gaussian Mixture Density" tex={String.raw`
+\boxed{
+p(x)=\sum_{k=1}^K\pi_k\mathcal N(x\mid\mu_k,\Sigma_k),
+\qquad \pi_k\ge0,\quad\sum_k\pi_k=1
+}
+`.trim()} />
+
+## Component weight and responsibility
+
+The weight $\pi_k$ is the probability of choosing component $k$ before seeing a point. After observing $x$, its responsibility becomes
+
+$$
+r_k(x)=\frac{\pi_k\mathcal N(x\mid\mu_k,\Sigma_k)}{p(x)}.
+$$
+
+A small component can have high responsibility near its center. In an overlap region several components can share responsibility.
+
+## Fitting the mixture
+
+The <Topic id="unsupervised-learning-algorithms.generative-models.em-algorithm">EM Algorithm</Topic> alternates between computing responsibilities and fitting weighted component parameters. Monitor covariance estimates during fitting. A component that collapses onto a single sample can inflate the training likelihood while giving a poor estimate elsewhere.

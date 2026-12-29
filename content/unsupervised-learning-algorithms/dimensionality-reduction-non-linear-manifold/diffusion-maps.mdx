@@ -1,0 +1,30 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.diffusion-maps
+title: "Diffusion Maps"
+description: "Represent observations by how a random walk spreads through their neighborhoods."
+status: draft
+---
+
+Two points can be close in a straight line yet lie on different folds of a surface. Diffusion maps compare the neighborhoods a random walk can reach from each point.
+
+## From affinities to transitions
+
+Choose a scale $\epsilon>0$ and build symmetric weights $W_{ij}=\exp(-\|x_i-x_j\|^2/\epsilon)$. Normalize each row to obtain transition probabilities.
+
+$$
+P_{ij}=\frac{W_{ij}}{\sum_k W_{ik}}
+$$
+
+Row $i$ of $P^t$ gives the distribution after $t$ steps starting at $i$. Similar rows indicate that the two walks spread through much the same part of the data.
+
+## Diffusion coordinates
+
+For right eigenvectors $P\psi_k=\lambda_k\psi_k$, omit the constant eigenvector of a connected graph and use
+
+<Equation id="diffusion-coordinates" name="Diffusion coordinates" model="Diffusion Maps" tex={String.raw`
+\boxed{
+\Phi_t(i)=(\lambda_1^t\psi_1(i),\ldots,\lambda_d^t\psi_d(i)).
+}
+`.trim()} />
+
+Increasing $t$ suppresses rapidly decaying directions. If the walk has nearly mixed, even distant starting points become hard to distinguish. Check the neighborhood scale before interpreting a separation as a gap in the data.

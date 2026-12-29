@@ -1,0 +1,25 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.sammon-mapping
+title: "Sammon Mapping"
+description: "Fit an embedding that gives errors on short distances more weight."
+status: draft
+---
+
+Sammon mapping places points in a low-dimensional space by comparing each embedded distance $\delta_{ij}=\|y_i-y_j\|$ with its original distance $d_{ij}$.
+
+## Weighted stress
+
+<Equation id="sammon-stress" name="Sammon stress" model="Sammon Mapping" tex={String.raw`
+\boxed{
+E(Y)=\frac{1}{\sum_{i<j}d_{ij}}
+\sum_{i<j}\frac{(d_{ij}-\delta_{ij})^2}{d_{ij}}
+}
+`.trim()} />
+
+For the same absolute error, a pair originally one unit apart contributes ten times as much to the sum as a pair ten units apart. This weighting favors local detail while still considering distant pairs.
+
+## Fitting and interpretation
+
+Start with an initial layout, adjust the coordinates to reduce stress and check which pairs remain distorted. The objective is nonconvex, so different starting layouts can produce different solutions.
+
+Identical observations have $d_{ij}=0$ and make the weight undefined. Handle duplicates before evaluating the objective. Computing all pairwise terms also makes each full evaluation quadratic in the number of observations.

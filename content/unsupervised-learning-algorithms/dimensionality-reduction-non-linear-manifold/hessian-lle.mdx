@@ -1,0 +1,30 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.hessian-lle
+title: "Hessian LLE"
+description: "Recover intrinsic coordinates by finding functions with little curvature in local tangent coordinates."
+status: draft
+references:
+  - id: hessian
+    label: Hessian Eigenmaps
+    url: https://davedonoho.stanford.edu/wp-content/uploads/2025/03/HessianEigenmaps.pdf
+---
+
+Hessian LLE looks for coordinates that are locally affine along a manifold. A linear function plus a constant has zero second derivatives. This gives a way to search for flat coordinates even when the surface bends in the observed space.
+
+## Estimating curvature
+
+1. Center each neighborhood and use its leading singular vectors to estimate a local tangent space.
+2. Express neighbors in tangent coordinates $u$. Fit constant, linear and quadratic terms to a candidate coordinate function $f$.
+3. Use the quadratic terms to estimate the local Hessian $H_i(f)$. Seek functions with small total curvature.
+
+<Equation id="local-hessian-energy" name="Local Hessian energy" model="Hessian LLE" tex={String.raw`
+\boxed{
+\mathcal E(f)=\sum_i\|H_i(f)\|_F^2
+}
+`.trim()} />
+
+The resulting quadratic form leads to an eigenvalue problem. Discard the constant solution and retain independent low-energy coordinates.
+
+## Choosing neighborhoods
+
+A quadratic fit in $d$ dimensions has $1+d+d(d+1)/2$ coefficients. Too few independent samples leave the fit undetermined. Too large a neighborhood makes a single tangent plane a poor description of the surface.

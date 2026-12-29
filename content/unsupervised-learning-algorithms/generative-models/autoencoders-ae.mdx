@@ -1,0 +1,30 @@
+---
+id: unsupervised-learning-algorithms.generative-models.autoencoders-ae
+title: "Autoencoders (AE)"
+description: "Learn a compact code by reconstructing observations through an encoder and decoder."
+status: draft
+references:
+  - id: types
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+An encoder maps an input to a code $z=f_\theta(x)$. The decoder uses that code to reconstruct the input as $\hat x=g_\phi(z)$. Each training observation supplies its own reconstruction target.
+
+<Equation id="reconstruction-objective" name="Reconstruction objective" model="Autoencoders (AE)" tex={String.raw`
+\boxed{
+\min_{\theta,\phi}\sum_{i=1}^n
+\|x_i-g_\phi(f_\theta(x_i))\|^2
+}
+`.trim()} />
+
+## What the bottleneck does
+
+A narrow code restricts the information the decoder receives. For centered data, a linear autoencoder with a smaller hidden dimension and squared error can recover the principal subspace at an optimum. The coordinates within that subspace need not be the principal axes.
+
+## Reconstruction and generation
+
+Decoding a training code tests reconstruction. Decoding an arbitrary point is different because training may never have placed a code nearby. To generate plausible new observations, one also needs a way to sample plausible codes.

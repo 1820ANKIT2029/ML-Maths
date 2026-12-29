@@ -1,0 +1,30 @@
+---
+id: unsupervised-learning-algorithms.generative-models.restricted-boltzmann-machines-rbm
+title: "Restricted Boltzmann Machines (RBM)"
+description: "Use a bipartite energy model to make hidden and visible conditional distributions factorize."
+status: draft
+---
+
+A restricted Boltzmann machine connects visible units $v$ to hidden units $h$. There are no edges within either layer. For binary units, a common energy is
+
+<Equation id="restricted-boltzmann-energy" name="Restricted Boltzmann energy" model="Restricted Boltzmann Machines (RBM)" tex={String.raw`
+\boxed{
+E(v,h)=-a^\top v-b^\top h-v^\top Wh.
+}
+`.trim()} />
+
+Low-energy configurations receive more probability under $p(v,h)\propto e^{-E(v,h)}$.
+
+## Why restrict the connections?
+
+Given $v$, the hidden units are conditionally independent. Each has activation probability
+
+$$
+P(h_j=1\mid v)=\sigma\left(b_j+\sum_i W_{ij}v_i\right).
+$$
+
+The same argument works in reverse for visible units given the hidden layer. Alternating the two conditional draws gives block Gibbs sampling.
+
+## Fitting the weights
+
+Learning compares visible-hidden correlations under the data with those under the model. Contrastive divergence approximates the model contribution with a short sampling chain initialized at the data. Short chains reduce computation but can give biased updates.

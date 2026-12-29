@@ -1,0 +1,38 @@
+---
+id: unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.mds-multidimensional-scaling
+title: "MDS (Multidimensional Scaling)"
+description: "Recover centered coordinates from pairwise distances by double centering and eigendecomposition."
+status: draft
+references:
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+Classical multidimensional scaling starts with pairwise distances $d_{ij}$. It recovers a set of coordinates whose inner products approximate those implied by the distances. The original features need not be available.
+
+## From distances to inner products
+
+Set $\Delta_{ij}=d_{ij}^2$ and $H=I-\frac1n\mathbf1\mathbf1^\top$. Expanding a squared distance gives
+
+$$
+\|y_i-y_j\|^2=y_i^\top y_i+y_j^\top y_j-2y_i^\top y_j.
+$$
+
+Centering the rows and columns removes both individual norm terms. The centered Gram matrix remains.
+
+$$
+B=-\tfrac12 H\Delta H
+$$
+
+## Recovering coordinates
+
+Write $B=V\Lambda V^\top$. Keep the $d$ largest positive eigenvalues and their eigenvectors. Each row of $Y=V_d\Lambda_d^{1/2}$ is one embedded point.
+
+<Equation id="classical-mds-strain" name="Classical MDS strain" model="MDS (Multidimensional Scaling)" tex={String.raw`
+\boxed{
+\min_{Y\in\mathbb R^{n\times d}}\|B-YY^\top\|_F^2
+}
+`.trim()} />
+
+This objective is called **strain**. A large negative eigenvalue indicates that no real Euclidean coordinates reproduce the entire distance matrix exactly. <Topic id="unsupervised-learning-algorithms.dimensionality-reduction-non-linear-manifold.isomap">Isomap</Topic> applies this construction to shortest-path distances on a neighborhood graph.

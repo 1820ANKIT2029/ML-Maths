@@ -1,0 +1,28 @@
+---
+id: unsupervised-learning-algorithms.generative-models.helmholtz-machines
+title: "Helmholtz Machines"
+description: "Train a recognition network and a generative network through alternating wake and sleep phases."
+status: draft
+---
+
+A Helmholtz machine uses two directed networks. The generative network $p_\theta(x,z)$ describes how latent causes produce observations. The recognition network $q_\phi(z\mid x)$ estimates the causes of an observation.
+
+## Wake phase
+
+Start with real data $x$. Draw hidden states from the recognition network, then update the generative network to increase their joint log probability.
+
+<Equation id="wake-phase" name="Wake phase" model="Helmholtz Machines" tex={String.raw`
+\boxed{
+z\sim q_\phi(z\mid x),\qquad \text{increase }\log p_\theta(x,z)
+}
+`.trim()} />
+
+## Sleep phase
+
+Generate a hidden state and observation together. The sampled state supplies a known target for the recognition network.
+
+$$
+(x,z)\sim p_\theta(x,z),\qquad \text{increase }\log q_\phi(z\mid x)
+$$
+
+The two phases train on different distributions. If the generator rarely produces an important kind of real observation, the recognition network gets little sleep-phase practice inferring its causes.

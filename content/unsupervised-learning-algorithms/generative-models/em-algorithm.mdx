@@ -1,0 +1,43 @@
+---
+id: unsupervised-learning-algorithms.generative-models.em-algorithm
+title: "EM Algorithm"
+description: "Fit models with unobserved variables by alternating posterior expectations and parameter updates."
+status: draft
+references:
+  - id: mixture
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+Expectation–maximization is useful when fitting a model would be easier if we knew a missing variable. In a Gaussian mixture, that variable is the component that generated each observation.
+
+## E-step
+
+With the current parameters, compute each component's responsibility for each point.
+
+<Equation id="component-responsibilities" name="Component responsibilities" model="EM Algorithm" tex={String.raw`
+\boxed{
+r_{ik}=\frac{\pi_k\mathcal N(x_i\mid\mu_k,\Sigma_k)}
+{\sum_j\pi_j\mathcal N(x_i\mid\mu_j,\Sigma_j)}
+}
+`.trim()} />
+
+The responsibilities sum to one across components. A point in an overlap region can contribute to several components.
+
+## M-step
+
+Hold the responsibilities fixed. With $N_k=\sum_i r_{ik}$, the updated weights and means are
+
+$$
+\pi_k^{\mathrm{new}}=\frac{N_k}{n},\qquad
+\mu_k^{\mathrm{new}}=\frac{\sum_i r_{ik}x_i}{N_k}.
+$$
+
+Update each covariance using the same weights and the new mean. Repeat until the log likelihood stabilizes. Different initializations can converge to different solutions.
+
+## Continuous latent variables
+
+In factor analysis the E-step instead computes $\mathbb E[z_i\mid x_i]$ and $\mathbb E[z_i z_i^\top\mid x_i]$. These moments supply the information needed to update the loadings and noise variances.

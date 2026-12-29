@@ -1,0 +1,22 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.isolation-forest
+title: "Isolation Forest"
+description: "Detect isolated observations using the depth at which random tree partitions separate them."
+status: draft
+---
+
+Imagine one point far beyond a dense group on a number line. Many random cuts separate that point immediately. Separating a point inside the group usually takes several more cuts.
+
+## Isolation paths
+
+Each tree starts with a subsample of size $\psi$. At a node, choose a varying feature and draw a threshold between its minimum and maximum. Continue until isolation or a stopping rule. Adjust the path length for observations remaining together in a terminal node.
+
+<Equation id="isolation-score" name="Isolation score" model="Isolation Forest" tex={String.raw`
+\boxed{
+s(x)=2^{-\mathbb E[h(x)]/c(\psi)}
+}
+`.trim()} />
+
+Here $h(x)$ is the adjusted path length and $c(\psi)$ is the reference mean path length for a random search tree of that size. A path equal to the reference gives $s=0.5$. Shorter paths give larger scores.
+
+A rare but compact subgroup may also be easy to isolate. Inspect which populations the subsamples represent before treating the score as an alarm.

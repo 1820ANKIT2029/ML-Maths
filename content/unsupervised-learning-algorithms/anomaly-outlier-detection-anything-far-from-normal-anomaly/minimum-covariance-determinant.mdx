@@ -1,0 +1,24 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.minimum-covariance-determinant
+title: "Minimum Covariance Determinant"
+description: "Fit robust multivariate location and scatter by finding a compact subset of observations."
+status: draft
+---
+
+An extreme point can pull the sample mean toward itself and inflate the covariance in the same direction. Both effects can make the point look less unusual when measured against those estimates.
+
+## Selecting a subset
+
+For a subset $H$ of size $h$, compute its mean $\mu_H$ and covariance $\Sigma_H$. The minimum covariance determinant criterion is
+
+<Equation id="minimum-determinant-subset" name="Minimum determinant subset" model="Minimum Covariance Determinant" tex={String.raw`
+\boxed{
+H^*=\arg\min_{H:\,|H|=h}\det(\Sigma_H).
+}
+`.trim()} />
+
+The volume of a fixed-radius covariance ellipsoid is proportional to $\sqrt{\det\Sigma_H}$. Minimizing the determinant therefore favors a compact core. Robust distances from this core can guide a reweighted covariance estimate.
+
+## Choosing the subset size
+
+A smaller subset can exclude more contamination but uses less information. In $d$ dimensions at least $d+1$ affinely independent points are necessary for full rank. Collinear features can make the covariance singular even with many observations.

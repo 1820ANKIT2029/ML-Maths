@@ -1,0 +1,28 @@
+---
+id: unsupervised-learning-algorithms.generative-models.deep-belief-networks-dbn
+title: "Deep Belief Networks (DBN)"
+description: "Combine a top-level undirected model with directed conditional layers for generation."
+status: draft
+references:
+  - id: dbn
+    label: Deep belief networks — Scholarpedia
+    url: https://www.scholarpedia.org/article/Deep_belief_networks
+---
+
+A deep belief network builds a hierarchy of latent variables. In the classical architecture, the top two layers form a restricted Boltzmann machine. Directed connections below them generate progressively more detailed representations.
+
+## Reading the joint distribution
+
+For visible data $v$ and three hidden layers, a factorization is
+
+<Equation id="deep-belief-network-factorization" name="Deep belief network factorization" model="Deep Belief Networks (DBN)" tex={String.raw`
+\boxed{
+p(v,h_1,h_2,h_3)=p(h_2,h_3)\,p(h_1\mid h_2)\,p(v\mid h_1).
+}
+`.trim()} />
+
+To generate a sample, run alternating updates in the top pair, sample $h_1$ given $h_2$ and finally sample $v$.
+
+## Layerwise learning
+
+Train the first restricted Boltzmann machine on observations. Use its hidden representations as input to the next layer and repeat. This gives an initialization for further training. An upward pass can estimate hidden features, although those estimates need not equal the exact posterior of the full network.

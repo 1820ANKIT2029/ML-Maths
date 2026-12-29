@@ -1,0 +1,28 @@
+---
+id: unsupervised-learning-algorithms.generative-models.boltzmann-machine
+title: "Boltzmann Machine"
+description: "Relate binary configurations, symmetric interactions and the normalization cost of an energy model."
+status: draft
+---
+
+A Boltzmann machine assigns an energy to each joint configuration $s$ of visible and hidden binary units. With symmetric weights and zero diagonal, write
+
+<Equation id="boltzmann-energy" name="Boltzmann energy" model="Boltzmann Machine" tex={String.raw`
+\boxed{
+E(s)=-b^\top s-\tfrac12s^\top Ws.
+}
+`.trim()} />
+
+The factor $1/2$ counts each interaction once. A positive weight lowers the energy when both connected units are active.
+
+## From energy to probability
+
+$$
+p(s)=\frac{e^{-E(s)}}{Z},\qquad Z=\sum_{s'}e^{-E(s')}
+$$
+
+The normalizer cancels when comparing two configurations. Computing it directly for $m$ binary units requires summing over $2^m$ states.
+
+## Sampling and learning
+
+A single unit can be sampled given its neighbors using a sigmoid of its total input. Repeated updates approximate draws from the joint model. Learning requires estimates of model correlations, so slow movement between high-probability regions can distort the update. Restricting connections to visible-hidden pairs permits parallel updates within each layer.

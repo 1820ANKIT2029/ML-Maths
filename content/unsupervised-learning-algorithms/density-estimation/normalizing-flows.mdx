@@ -1,0 +1,23 @@
+---
+id: unsupervised-learning-algorithms.density-estimation.normalizing-flows
+title: "Normalizing Flows"
+description: "Track density through an invertible transformation using its Jacobian determinant."
+status: draft
+---
+
+A normalizing flow starts with a simple random variable $z\sim p_Z$ and generates $x=f(z)$. To score an observation, invert the transformation and account for how much it expanded or compressed local volume.
+
+<Equation id="change-of-variables" name="Change of variables" model="Normalizing Flows" tex={String.raw`
+\boxed{
+\log p_X(x)=\log p_Z(f^{-1}(x))+
+\log|\det J_{f^{-1}}(x)|
+}
+`.trim()} />
+
+## A one-dimensional check
+
+If $x=2z$, the same probability mass occupies twice the width. The inverse derivative is $1/2$, so $p_X(x)=p_Z(x/2)/2$. Omitting the derivative would double the total mass.
+
+## Composing transformations
+
+When several invertible layers are composed, their log absolute determinants add. A useful layer must balance flexibility with the cost of inversion and determinant evaluation. An ordinary flow also preserves dimension, which limits the use of narrow bottlenecks.

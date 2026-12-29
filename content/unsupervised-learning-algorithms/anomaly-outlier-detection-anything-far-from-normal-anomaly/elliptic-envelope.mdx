@@ -1,0 +1,24 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.elliptic-envelope
+title: "Elliptic Envelope"
+description: "Use robust Mahalanobis distance to flag observations outside an elliptical reference region."
+status: draft
+---
+
+When two measurements normally rise together, a high value of one paired with a low value of the other can be unusual even if each value is ordinary on its own.
+
+## Measuring distance along the data cloud
+
+Estimate a robust center $\hat\mu$ and covariance $\hat\Sigma$. Compute the squared Mahalanobis distance
+
+<Equation id="squared-mahalanobis-distance" name="Squared Mahalanobis distance" model="Elliptic Envelope" tex={String.raw`
+\boxed{
+D^2(x)=(x-\hat\mu)^\top\hat\Sigma^{-1}(x-\hat\mu).
+}
+`.trim()} />
+
+Movement along a high-variance direction contributes less than an equal displacement across a narrow direction. A cutoff $D^2(x)\le c$ defines the accepted ellipsoid.
+
+## When the envelope misleads
+
+Robust covariance estimation limits how far a few extreme points can stretch the ellipse. It still assumes a single elliptical population. For two separated groups, the ellipse can accept nearly empty space between them.

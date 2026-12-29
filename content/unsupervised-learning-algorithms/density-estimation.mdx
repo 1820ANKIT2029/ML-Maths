@@ -1,0 +1,31 @@
+---
+id: unsupervised-learning-algorithms.density-estimation
+title: "Density estimation"
+description: "Estimate where observations concentrate and compare models using held-out log likelihood."
+status: draft
+references:
+  - id: types
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+A density $p(x)$ describes how probability is distributed over a continuous space. The probability of a region $A$ is $\int_A p(x)\,dx$. A narrow peak can have height greater than one while the total area remains one.
+
+## Fitting a density
+
+For independent samples, maximum likelihood chooses
+
+<Equation id="maximum-log-likelihood" name="Maximum log likelihood" model="Density estimation" tex={String.raw`
+\boxed{
+\theta^*=\arg\max_\theta\sum_{i=1}^n\log p_\theta(x_i).
+}
+`.trim()} />
+
+A model can score well on its training data by placing a narrow peak around every observation. Compare average log likelihood on held-out data in the same coordinates to see whether those peaks generalize.
+
+## Where does the shape come from?
+
+- <Topic id="unsupervised-learning-algorithms.density-estimation.kernel-density-estimation-kde">Kernel Density Estimation (KDE)</Topic> places a smooth contribution at each observation.
+- <Topic id="unsupervised-learning-algorithms.density-estimation.parzen-windows">Parzen Windows</Topic> estimates local mass by counting or weighting nearby observations.
+- <Topic id="unsupervised-learning-algorithms.density-estimation.gaussian-mixture-density">Gaussian Mixture Density</Topic> fits a finite set of weighted components.
+- <Topic id="unsupervised-learning-algorithms.density-estimation.normalizing-flows">Normalizing Flows</Topic> transforms a simple density through invertible maps.

@@ -1,0 +1,33 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly
+title: "Anomaly / outlier detection (Anything far from normal = anomaly)"
+description: "Choose a reference population and interpret isolation, local density, tail and reconstruction scores."
+status: draft
+references:
+  - id: types
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
+---
+
+An anomaly is unusual relative to a reference population. A transaction may be ordinary across all customers yet unusual for one account. Decide which comparison matters before choosing a score.
+
+## What counts as unusual?
+
+A density model gives the score $s(x)=-\log p_\theta(x)$. Low density yields a large score. Other methods ask different questions.
+
+| Method | Question |
+| --- | --- |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.isolation-forest">Isolation Forest</Topic> | How quickly can random cuts isolate the point? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.one-class-svm">One-Class SVM</Topic> | Is the point outside a learned boundary? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.local-outlier-factor-lof">Local Outlier Factor (LOF)</Topic> | Is its neighborhood sparse compared with nearby neighborhoods? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.elliptic-envelope">Elliptic Envelope</Topic> | How far is it from the center after accounting for covariance? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.copod">COPOD</Topic> and <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.ecod">ECOD</Topic> | Which features fall in extreme tails? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.autoencoder-based-anomaly-detection">AutoEncoder-based Anomaly Detection</Topic> | How poorly does a learned representation reconstruct it? |
+| <Topic id="unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.minimum-covariance-determinant">Minimum Covariance Determinant</Topic> | Which observations define a robust center and spread? |
+
+## From a score to a decision
+
+Check which direction means more unusual. Choose a threshold using a representative reference period and the cost of false alarms. A high score can flag a failure, a data error or an uncommon but legitimate case. The score alone cannot distinguish these explanations.

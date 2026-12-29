@@ -1,0 +1,22 @@
+---
+id: unsupervised-learning-algorithms.density-estimation.kernel-density-estimation-kde
+title: "Kernel Density Estimation (KDE)"
+description: "Smooth a sample into a density and interpret the effect of bandwidth."
+status: draft
+---
+
+Place a kernel centered at each observation, then average the contributions. For a nonnegative kernel $K$ that integrates to one, the estimate in $d$ dimensions is
+
+<Equation id="kernel-density-estimate" name="Kernel density estimate" model="Kernel Density Estimation (KDE)" tex={String.raw`
+\boxed{
+\hat p_h(x)=\frac{1}{nh^d}\sum_{i=1}^n K\left(\frac{x-x_i}{h}\right).
+}
+`.trim()} />
+
+The factor $h^{-d}$ keeps each scaled kernel's integral equal to one. With a Gaussian kernel, nearby observations contribute more than distant ones.
+
+## Bandwidth controls detail
+
+A small $h$ separates nearby peaks but can make individual samples look like distinct groups. A large $h$ merges peaks and can hide real structure.
+
+One way to compare bandwidths is to leave each observation out when scoring it. This prevents a point from earning a high density solely from its own kernel. Scale features deliberately because a shared bandwidth acts in the units of the input coordinates.

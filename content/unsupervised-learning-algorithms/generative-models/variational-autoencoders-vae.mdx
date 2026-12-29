@@ -1,0 +1,32 @@
+---
+id: unsupervised-learning-algorithms.generative-models.variational-autoencoders-vae
+title: "Variational Autoencoders (VAE)"
+description: "Balance reconstruction likelihood and a latent prior using the evidence lower bound."
+status: draft
+references:
+  - id: world
+    label: Reinforcement Learning — Model-Based Methods
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+A variational autoencoder learns a distribution of plausible codes for each observation $o$. A common encoder outputs the mean and diagonal variance of a Gaussian.
+
+$$
+q_\phi(z\mid o)=\mathcal N(\mu_\phi(o),\operatorname{diag}(\sigma_\phi^2(o)))
+$$
+
+## Sampling during training
+
+Draw $\epsilon\sim\mathcal N(0,I)$ and set $z=\mu_\phi(o)+\sigma_\phi(o)\odot\epsilon$. This separates the random draw from the learned transformation so gradients can pass through the mean and scale.
+
+## Evidence lower bound
+
+<Equation id="evidence-lower-bound" name="Evidence lower bound" model="Variational Autoencoders (VAE)" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{ELBO}}=
+\mathbb E_{q_\phi(z\mid o)}[\log p_\psi(o\mid z)]
+-D_{\mathrm{KL}}(q_\phi(z\mid o)\|p(z))
+}
+`.trim()} />
+
+Maximizing the first term rewards codes that explain the observation. The second term penalizes divergence from the prior. For reconstruction, draw from the encoder given an input. For generation, draw from the prior and pass the sample to the decoder.

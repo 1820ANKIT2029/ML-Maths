@@ -1,0 +1,27 @@
+---
+id: unsupervised-learning-algorithms.anomaly-outlier-detection-anything-far-from-normal-anomaly.autoencoder-based-anomaly-detection
+title: "AutoEncoder-based Anomaly Detection"
+description: "Turn reconstruction residuals into anomaly scores using a reference set of typical observations."
+status: draft
+references:
+  - id: types
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+Train an encoder $f_\theta$ and decoder $g_\phi$ on representative examples of normal behavior. Score a new observation by how much its reconstruction differs from the input.
+
+<Equation id="reconstruction-score" name="Reconstruction score" model="AutoEncoder-based Anomaly Detection" tex={String.raw`
+\boxed{
+\hat x=g_\phi(f_\theta(x)),\qquad
+s(x)=\sum_j(x_j-\hat x_j)^2
+}
+`.trim()} />
+
+## Reading the residual
+
+A large score can come from one large residual or many small ones. Examine the squared residuals by feature. If features use different units, choose scaling or weights before training so one measurement does not dominate by construction.
+
+## Setting a threshold
+
+Use a separate sample of normal observations to estimate the upper tail of reconstruction errors. Check whether the threshold behaves consistently across normal operating conditions. A model with enough capacity to copy unfamiliar inputs can give anomalies low scores.
