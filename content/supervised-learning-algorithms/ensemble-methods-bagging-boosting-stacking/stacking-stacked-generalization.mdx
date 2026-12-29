@@ -1,0 +1,114 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.stacking-stacked-generalization
+title: Stacking (Stacked Generalization)
+description: Stacking — Stacked Generalization
+status: draft
+aliases:
+  - Stacking
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.voting-classifiers
+comparison:
+  Base learning: Multiple levels
+  Main mathematical idea: Learned aggregation using OOF predictions
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Stacking learns a meta-model that combines the predictions of multiple base models.
+
+## 6.1 Mathematical architecture
+
+Level-0 models:
+
+$$
+h_1,h_2,\ldots,h_M
+$$
+
+Construct meta-features:
+
+$$
+\mathbf z_i=
+[h_1(\mathbf x_i),\ldots,h_M(\mathbf x_i)]^\top
+$$
+
+Train a level-1 meta-learner:
+
+<Equation id="stacked-prediction" name="Stacked prediction" model="Stacking (Stacked Generalization)" tex={String.raw`
+\boxed{
+F(\mathbf x)=
+g(h_1(\mathbf x),\ldots,h_M(\mathbf x))
+}
+`.trim()} />
+
+For a linear meta-learner:
+
+$$
+F(\mathbf x)=b+\sum_{m=1}^M\alpha_mh_m(\mathbf x)
+$$
+
+## 6.2 Out-of-fold (OOF) predictions
+
+Training the meta-learner on in-sample predictions can cause overfitting and leakage.
+
+Partition the training data into $K$ folds:
+
+$$
+\mathcal D=\bigcup_{k=1}^K\mathcal D_k
+$$
+
+Train each base model on all folds except $k$:
+
+$$
+h_m^{(-k)}
+=\mathcal A_m(\mathcal D\setminus\mathcal D_k)
+$$
+
+For observation $i\in\mathcal D_k$,
+
+<Equation id="out-of-fold-predictions" name="Out-of-fold predictions" model="Stacking (Stacked Generalization)" tex={String.raw`
+\boxed{
+Z_{im}=h_m^{(-k)}(\mathbf x_i)
+}
+`.trim()} />
+
+The OOF feature matrix is
+
+$$
+Z\in\mathbb R^{n\times M}
+$$
+
+For multiclass stacking, probability outputs may produce multiple columns per base classifier.
+
+Train the meta-learner:
+
+<Equation id="meta-learner-objective" name="Meta-learner objective" model="Stacking (Stacked Generalization)" tex={String.raw`
+\boxed{
+g^*=\arg\min_g
+\sum_{i=1}^n\mathcal L(y_i,g(\mathbf z_i))
+}
+`.trim()} />
+
+Original training dataset
+
+Random Forest · SVM · Neural Network
+
+OOF prediction matrix $Z$
+
+Meta-learner
+
+Logistic Regression / Ridge / GBM
+
+Final prediction
+
+After generating OOF predictions, base models are typically retrained on the full training dataset for inference.
+
+## Voting vs Stacking
+
+| Voting | Stacking |
+|--------|--------|
+| Fixed aggregation rule | Learned aggregation rule |
+| Simple averaging or majority | Meta-model |
+| No additional training required for unweighted voting | Additional training |
+| Lower complexity | More expressive |

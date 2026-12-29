@@ -1,0 +1,90 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.voting-classifiers
+title: Voting Classifiers
+description: Hard voting · Soft voting · Majority voting theorem
+status: draft
+aliases:
+  - Voting
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.stacking-stacked-generalization
+comparison:
+  Base learning: Independent models
+  Main mathematical idea: Probability or label aggregation
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+---
+
+Voting combines predictions from multiple classifiers, which may belong to different model families.
+
+## 5.1 Hard voting
+
+<Equation id="hard-voting" name="Hard voting" model="Voting Classifiers" tex={String.raw`
+\boxed{
+\hat y=\arg\max_k
+\sum_{m=1}^M
+\mathbb1(h_m(\mathbf x)=k)
+}
+`.trim()} />
+
+Weighted hard voting:
+
+$$
+\hat y=\arg\max_k
+\sum_{m=1}^M
+\alpha_m\mathbb1(h_m(\mathbf x)=k)
+$$
+
+## 5.2 Soft voting
+
+Let
+
+$$
+p_{mk}(\mathbf x)=P_m(Y=k\mid\mathbf x)
+$$
+
+Then
+
+<Equation id="soft-voting" name="Soft voting" model="Voting Classifiers" tex={String.raw`
+\boxed{
+p_k^{ensemble}=
+\sum_{m=1}^M\alpha_m p_{mk}(\mathbf x)
+}
+`.trim()} />
+
+where
+
+$$
+\alpha_m\geq0,\qquad \sum_m\alpha_m=1
+$$
+
+Prediction:
+
+$$
+\hat y=\arg\max_k p_k^{ensemble}
+$$
+
+Soft voting works best when base-model probability estimates are reasonably calibrated.
+
+## 5.3 Majority voting theorem
+
+Suppose $M$ is odd and each classifier independently predicts correctly with probability $p>0.5$.
+
+Then majority-vote accuracy is
+
+<Equation id="majority-vote-probability" name="Majority-vote probability" model="Voting Classifiers" tex={String.raw`
+\boxed{
+P(\text{correct majority})=
+\sum_{j=(M+1)/2}^M
+\binom Mj p^j(1-p)^{M-j}
+}
+`.trim()} />
+
+As $M\rightarrow\infty$, this probability approaches $1$.
+
+The independence assumption is critical; correlated errors reduce the benefit.
+
+<Lab kind="vote" />

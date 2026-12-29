@@ -1,0 +1,127 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.lightgbm
+title: LightGBM
+description: Leaf-wise tree growth · Gradient-based One-Side Sampling (GOSS) · Exclusive Feature Bundling (EFB)
+status: draft
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.histogram-based-gradient-boosting
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Histogram and leaf-wise optimization
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+LightGBM combines histogram-based boosting with strategies for efficient tree growth, sampling and sparse feature handling.
+
+## 11.1 Leaf-wise tree growth
+
+Traditional depth-wise growth expands nodes at the same depth before proceeding.
+
+LightGBM typically selects the leaf providing the highest objective improvement:
+
+<Equation id="leaf-wise-split" name="Leaf-wise split" model="LightGBM" tex={String.raw`
+\boxed{
+j^*=\arg\max_{j\in\text{current leaves}}
+\operatorname{Gain}(j)
+}
+`.trim()} />
+
+<Diagram file="level-wise-growth" label="Level-wise growth" />
+
+**Level-wise**
+
+Expand nodes by depth
+
+<Diagram file="leaf-wise-growth" label="Leaf-wise growth" />
+
+**Leaf-wise**
+
+Expand the highest-gain leaf
+
+Leaf-wise growth can achieve a large loss reduction for a fixed number of leaves but may create unbalanced trees and overfit small datasets.
+
+## 11.2 Gradient-based One-Side Sampling (GOSS)
+
+GOSS preferentially retains observations with large absolute gradients.
+
+Define:
+
+- $A$: observations having the largest $|g_i|$.
+- $B$: random sample of the remaining observations.
+- $q$: sampling probability among the remaining observations.
+
+An importance-weighted gradient sum is
+
+<Equation id="goss-gradient-estimate" name="GOSS gradient estimate" model="LightGBM" tex={String.raw`
+\boxed{
+\widetilde G=
+\sum_{i\in A}g_i+
+\frac1q\sum_{i\in B}g_i
+}
+`.trim()} />
+
+Similarly,
+
+$$
+\widetilde H=
+\sum_{i\in A}h_i+
+\frac1q\sum_{i\in B}h_i
+$$
+
+The gradient-sum estimator is unbiased under uniform sampling of the remaining observations.
+
+For the common notation in which the largest $an$ observations are kept and $bn$ observations are sampled from the remainder:
+
+$$
+q=\frac b{1-a}
+$$
+
+giving the correction factor
+
+<Equation id="goss-correction" name="GOSS correction" model="LightGBM" tex={String.raw`
+\boxed{\frac{1-a}{b}}
+`.trim()} />
+
+GOSS reduces the number of observations used for split estimation while retaining important high-gradient observations. The resulting nonlinear gain estimate is still an approximation.
+
+## 11.3 Exclusive Feature Bundling (EFB)
+
+Sparse features that rarely take nonzero values simultaneously can be bundled into a single feature.
+
+For perfectly mutually exclusive features:
+
+$$
+x_jx_k=0
+$$
+
+for every observation.
+
+By assigning non-overlapping bin ranges to nonzero feature values, a bundle can encode which original feature was active.
+
+Example:
+
+| Observation | Feature A | Feature B | Bundled code |
+|--------|--------|--------|--------|
+| 1 | 2 | 0 | 2 |
+| 2 | 0 | 3 | 13 |
+| 3 | 1 | 0 | 1 |
+| 4 | 0 | 0 | 0 |
+
+Here, feature B's nonzero bin indices receive an offset of 10.
+
+EFB resembles a graph-coloring problem, where features that conflict cannot easily be assigned to the same bundle.
+
+## 11.4 Main regularization parameters
+
+- Number of leaves.
+- Maximum depth.
+- Minimum observations per leaf.
+- Minimum Hessian sum per leaf.
+- Feature and sample fractions.
+- L1 and L2 penalties.
+- Learning rate.
+
+LightGBM's core objective remains gradient-boosted tree optimization; its distinguishing ideas concern efficient implementation and growth strategy.

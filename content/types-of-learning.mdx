@@ -1,0 +1,102 @@
+---
+id: types-of-learning
+title: Types of learning
+description: The fundamental difference between types of learning is where the learning signal comes from, what mathematical objective is optimized, and what information is available to the learner.
+status: draft
+related: []
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+collections:
+  - experiments
+---
+
+## 0. Unified Mathematical Framework
+
+Almost every machine learning problem can be expressed as an optimization problem:
+
+<Equation id="learning-objective" name="Learning objective" model="Types of learning" tex={String.raw`
+\boxed{\theta^*=\arg\min_{\theta\in\Theta}\mathcal J(\theta;\mathcal D)}
+`.trim()} />
+
+Where:
+
+- $\mathcal D$: Available data or experience.
+- $\Theta$: Parameter space.
+- $\theta$: Model parameters.
+- $\mathcal J$: Objective function.
+- $\theta^*$: Optimal model parameters.
+
+Different learning paradigms define the data, objective function and learning signal differently.
+
+<Diagram file="learning-signals" label="Learning signals" />
+
+## Types of learning
+
+- <Topic id="types-of-learning.supervised-learning">1. Supervised Learning</Topic>
+- <Topic id="types-of-learning.unsupervised-learning">2. Unsupervised Learning</Topic>
+- <Topic id="types-of-learning.reinforcement-learning">3. Reinforcement Learning</Topic>
+- <Topic id="types-of-learning.semi-supervised-learning">4. Semi-supervised Learning</Topic>
+- <Topic id="types-of-learning.self-supervised-learning">5. Self-supervised Learning</Topic>
+
+## 6. Comprehensive Comparison
+
+| Property | Supervised | Unsupervised | Reinforcement | Semi-supervised | Self-supervised |
+|--------|--------|--------|--------|--------|--------|
+| External labels | Yes | No | Not required | Partial | Not required |
+| Learning signal | Targets | Data structure | Rewards | Targets + structure | Constructed targets |
+| Data | $(x,y)$ | $x$ | Trajectories | $(x,y),u$ | $x$ |
+| Primary objective | Prediction | Structure discovery | Expected return | Prediction | Representation or prediction |
+| Environment interaction | Not required | Not required | Online or recorded | Not required | Not required |
+| Main challenge | Generalization | Identifiability | Credit assignment | Structural assumptions | Representation quality |
+| Mathematical foundation | Statistical learning | Statistics and geometry | Stochastic control | Statistical learning and geometry | Probability and information theory |
+
+### Unified objective comparison
+
+| Learning paradigm | Representative objective |
+|--------|--------|
+| Supervised | $\min_\theta\mathbb E[\ell(f_\theta(X),Y)]$ |
+| Unsupervised | $\max_\theta\mathbb E[\log p_\theta(X)]$ for density estimation |
+| Reinforcement | $\max_\pi\mathbb E_\pi[G_0]$ |
+| Semi-supervised | $\min_\theta(\mathcal L_L+\lambda\mathcal L_U)$ |
+| Self-supervised | $\min_\theta\mathbb E[\ell(f_\theta(T_1(X)),T_2(X))]$ |
+
+## 7. Mathematical Experiments
+
+For developing independent mathematical reasoning and model-building ability, implement each learning paradigm from scratch rather than only using existing libraries.
+
+| Paradigm | Project | Mathematical concepts |
+|--------|--------|--------|
+| Supervised | Derive a regression and classification model | Empirical risk, gradients, Bayes decision theory |
+| Unsupervised | Discover latent clusters in synthetic data | Distance metrics, eigenvectors, likelihood |
+| Reinforcement | Solve a GridWorld MDP | Bellman equations, Markov chains |
+| Semi-supervised | Classification with 5% labeled data | Graph Laplacian, smoothness, regularization |
+| Self-supervised | Learn embeddings from corrupted observations | Mutual information, contrastive loss, representation geometry |
+
+## 8. Recommended Mathematical Learning Order
+
+1. **Mathematical foundations** — Linear algebra, probability, statistics, calculus, optimization
+2. **Supervised learning** — Risk minimization, generalization, decision theory
+3. **Unsupervised learning** — Latent variables, geometry, density estimation
+4. **Semi-supervised learning** — Manifold assumptions, graph theory, regularization
+5. **Self-supervised learning** — Information theory, invariance, representation learning
+6. **Reinforcement learning** — Stochastic processes, dynamic programming, optimal control
+
+## 9. Research Perspective
+
+To understand any learning paradigm or invent a new model, ask the following questions:
+
+1. **Information:** What information is available to the learner?
+2. **Assumptions:** What assumptions are made about the data-generating process?
+3. **Representation:** What function space or hypothesis space is being considered?
+4. **Objective:** What mathematical quantity should be optimized?
+5. **Optimization:** How can the optimum be computed efficiently?
+6. **Identifiability:** Is the desired solution uniquely recoverable?
+7. **Generalization:** Why should the learned solution work on unseen observations?
+8. **Limitations:** Under what conditions does the learning method fail?
+9. **Innovation:** Can changing the assumptions, objective, representation or optimization procedure produce a better model?
+
+These five learning paradigms are not mutually exclusive. A modern system may combine self-supervised pretraining, supervised fine-tuning, semi-supervised adaptation and reinforcement learning.
+
+**The central idea is that machine learning models are mathematical solutions to learning problems defined by available information, assumptions and optimization objectives.**

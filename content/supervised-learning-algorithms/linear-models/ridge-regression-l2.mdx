@@ -1,0 +1,96 @@
+---
+id: supervised-learning-algorithms.linear-models.ridge-regression-l2
+title: Ridge Regression (L2)
+description: Ridge Regression — L2 Regularization
+status: draft
+aliases:
+  - Ridge
+related:
+  - supervised-learning-algorithms.linear-models.bayesian-linear-regression
+comparison:
+  Loss / estimation: Squared error
+  Regularization: L2
+  Closed form: Yes
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+## Objective
+
+<Equation id="ridge-objective" name="Ridge objective" model="Ridge Regression (L2)" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+\frac12\|\mathbf y-X\mathbf w\|_2^2+
+\frac{\lambda}{2}\|\mathbf w\|_2^2
+}
+`.trim()} />
+
+where
+
+$$
+\|\mathbf w\|_2^2=\sum_{j=1}^d w_j^2
+$$
+
+## Gradient
+
+$$
+\nabla J=X^\top(X\mathbf w-\mathbf y)+\lambda\mathbf w
+$$
+
+## Closed-form solution
+
+$$
+(X^\top X+\lambda I)\mathbf w=X^\top\mathbf y
+$$
+
+<Equation id="ridge-solution" name="Ridge solution" model="Ridge Regression (L2)" tex={String.raw`
+\boxed{
+\mathbf w_{\text{ridge}}=
+(X^\top X+\lambda I)^{-1}X^\top\mathbf y
+}
+`.trim()} />
+
+For $\lambda>0$, the penalized matrix is positive definite when all parameters are regularized.
+
+## Eigenvalue interpretation
+
+Using singular value decomposition,
+
+$$
+X=U\Sigma V^\top
+$$
+
+<Equation id="ridge-shrinkage" name="Ridge shrinkage" model="Ridge Regression (L2)" tex={String.raw`
+\boxed{
+\mathbf w_{\text{ridge}}
+=
+V\operatorname{diag}
+\left(\frac{s_j}{s_j^2+\lambda}\right)
+U^\top\mathbf y
+}
+`.trim()} />
+
+Ridge suppresses directions corresponding to small singular values, reducing instability.
+
+## Properties
+
+- Shrinks coefficients toward zero.
+- Usually does not produce exactly zero coefficients.
+- Reduces variance at the cost of introducing bias.
+- Handles multicollinearity.
+
+## Bayesian interpretation
+
+$$
+w_j\sim\mathcal N(0,\tau^2)
+$$
+
+Ridge is MAP estimation with a Gaussian prior, where
+
+$$
+\lambda=\frac{\sigma^2}{\tau^2}
+$$

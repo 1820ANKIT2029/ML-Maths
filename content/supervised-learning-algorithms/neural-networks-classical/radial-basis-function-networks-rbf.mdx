@@ -1,0 +1,276 @@
+---
+id: supervised-learning-algorithms.neural-networks-classical.radial-basis-function-networks-rbf
+title: Radial Basis Function Networks (RBF)
+description: Radial Basis Function Networks (RBF Networks)
+status: draft
+related:
+  - supervised-learning-algorithms.kernel-methods.kernel-ridge-regression
+comparison:
+  Decision function: Nonlinear
+  Hidden layers: Usually one
+  Hidden features: Distance-based
+  Hidden parameters: Selected or trained
+  Output learning: Least squares or gradient-based
+  Closed-form output solution: Yes, for fixed bases and squared loss
+  Main limitation: Center and width selection
+references:
+  - id: notes
+    label: Supervised Learning — Classical Neural Networks
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - derivations
+  - algorithms
+---
+
+An RBF Network uses localized basis functions instead of ordinary affine transformations followed by activations.
+
+## 3.1 Architecture
+
+<Diagram file="rbf-architecture" label="RBF architecture" />
+
+The output of a hidden neuron depends on the distance between the input and a center $\mathbf c_j$.
+
+## 3.2 Gaussian radial basis function
+
+<Equation id="gaussian-basis" name="Gaussian basis" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\phi_j(\mathbf x)=
+\exp\left(
+-\frac{\|\mathbf x-\mathbf c_j\|_2^2}
+{2\sigma_j^2}
+\right)
+}
+`.trim()} />
+
+where
+
+- $\mathbf c_j\in\mathbb R^d$: center.
+- $\sigma_j>0$: width.
+
+Maximum activation:
+
+$$
+\phi_j(\mathbf c_j)=1
+$$
+
+As the distance increases,
+
+$$
+\phi_j(\mathbf x)\rightarrow0
+$$
+
+## 3.3 Network prediction
+
+For $M$ radial basis neurons:
+
+<Equation id="rbf-prediction" name="RBF prediction" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+b+\sum_{j=1}^M w_j\phi_j(\mathbf x)
+}
+`.trim()} />
+
+Define the feature vector
+
+$$
+\boldsymbol\phi(\mathbf x)=
+[\phi_1(\mathbf x),\ldots,\phi_M(\mathbf x)]^\top
+$$
+
+Then
+
+$$
+f(\mathbf x)=\mathbf w^\top\boldsymbol\phi(\mathbf x)+b
+$$
+
+An RBF Network is nonlinear in the input but linear in the output weights.
+
+## 3.4 Localized feature representation
+
+<Lab kind="basis" />
+
+Small widths create highly localized features. Large widths increase overlap and produce broader responses.
+
+## 3.5 Training procedure
+
+### Stage 1 — Estimate centers
+
+Centers can be selected using K-Means clustering:
+
+<Equation id="center-selection" name="Center selection" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\min_{\mathbf c_1,\ldots,\mathbf c_M}
+\sum_{i=1}^n
+\min_j\|\mathbf x_i-\mathbf c_j\|_2^2
+}
+`.trim()} />
+
+The cluster centroids become radial basis centers.
+
+Other approaches include random selection of training observations or supervised center learning.
+
+### Stage 2 — Estimate widths
+
+One possible local width estimate is
+
+$$
+\sigma_j^2=
+\frac1{|C_j|}
+\sum_{i\in C_j}
+\|\mathbf x_i-\mathbf c_j\|_2^2
+$$
+
+In practice, a positive floor or another width-selection strategy may be needed to avoid zero widths.
+
+Widths may also be chosen using cross-validation or distances between centers.
+
+### Stage 3 — Construct the hidden feature matrix
+
+<Equation id="basis-matrix" name="Basis matrix" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\Phi_{ij}=
+\exp\left(
+-\frac{\|\mathbf x_i-\mathbf c_j\|^2}
+{2\sigma_j^2}
+\right)
+}
+`.trim()} />
+
+$$
+\Phi\in\mathbb R^{n\times M}
+$$
+
+An intercept column can be added separately.
+
+### Stage 4 — Learn output weights
+
+Least-squares objective:
+
+$$
+J(\mathbf w)=
+\frac12\|\mathbf y-\Phi\mathbf w\|_2^2
+$$
+
+Gradient:
+
+$$
+\nabla J=\Phi^\top(\Phi\mathbf w-\mathbf y)
+$$
+
+Closed-form solution when the matrix is invertible:
+
+<Equation id="least-squares-weights" name="Least-squares weights" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\mathbf w^*=
+(\Phi^\top\Phi)^{-1}\Phi^\top\mathbf y
+}
+`.trim()} />
+
+General minimum-norm solution:
+
+<Equation id="minimum-norm-weights" name="Minimum-norm weights" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{\mathbf w^*=\Phi^+\mathbf y}
+`.trim()} />
+
+With L2 regularization:
+
+<Equation id="regularized-weights" name="Regularized weights" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\mathbf w^*=
+(\Phi^\top\Phi+\lambda I)^{-1}
+\Phi^\top\mathbf y
+}
+`.trim()} />
+
+## 3.6 End-to-end supervised training
+
+Instead of fixing centers and widths, all parameters can be optimized jointly using gradients.
+
+For one Gaussian basis function:
+
+<Equation id="center-derivative" name="Center derivative" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\frac{\partial\phi_j}{\partial\mathbf c_j}
+=
+\boxed{
+\phi_j(\mathbf x)
+\frac{\mathbf x-\mathbf c_j}{\sigma_j^2}
+}
+`.trim()} />
+
+Width derivative:
+
+<Equation id="width-derivative" name="Width derivative" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\frac{\partial\phi_j}{\partial\sigma_j}
+=
+\phi_j(\mathbf x)
+\frac{\|\mathbf x-\mathbf c_j\|^2}{\sigma_j^3}
+}
+`.trim()} />
+
+Given squared loss,
+
+$$
+\mathcal L=\frac12(y-f(\mathbf x))^2
+$$
+
+the center gradient is
+
+<Equation id="center-gradient" name="Center gradient" model="Radial Basis Function Networks (RBF)" tex={String.raw`
+\boxed{
+\nabla_{\mathbf c_j}\mathcal L=
+(f(\mathbf x)-y)w_j\phi_j(\mathbf x)
+\frac{\mathbf x-\mathbf c_j}{\sigma_j^2}
+}
+`.trim()} />
+
+A log-width parameterization can enforce positive widths.
+
+## 3.7 Connection to kernel methods
+
+For a common width $\sigma$,
+
+$$
+\phi_j(\mathbf x)
+=
+k_{\text{RBF}}(\mathbf x,\mathbf c_j)
+$$
+
+Therefore,
+
+$$
+f(\mathbf x)=
+\sum_{j=1}^Mw_jk(\mathbf x,\mathbf c_j)+b
+$$
+
+The representation resembles Kernel Ridge Regression, SVR and RVM.
+
+However, ordinary RBF Networks and KRR do not generally learn the same coefficients.
+
+If $M=n$, the centers are all training observations and $\Phi=K$:
+
+\- Regularized RBF Network:
+
+$$
+\mathbf w=(K^2+\lambda I)^{-1}K\mathbf y
+$$
+
+\- Kernel Ridge Regression:
+
+$$
+\boldsymbol\alpha=(K+\lambda I)^{-1}\mathbf y
+$$
+
+The difference arises from their regularization:
+
+$$
+\Omega_{\text{RBFN}}=\|\mathbf w\|_2^2
+$$
+
+$$
+\Omega_{\text{KRR}}
+=\boldsymbol\alpha^\top K\boldsymbol\alpha
+$$
+
+This distinction is important when mathematically comparing explicit RBF feature models and RKHS models.

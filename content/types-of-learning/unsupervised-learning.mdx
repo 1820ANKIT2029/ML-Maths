@@ -1,0 +1,135 @@
+---
+id: types-of-learning.unsupervised-learning
+title: Unsupervised Learning
+description: Definition · Mathematical formulation · Geometric intuition
+status: draft
+comparison:
+  External labels: No
+  Learning signal: Data structure
+  Primary objective: Structure discovery
+  Environment interaction: Not required
+  Main challenge: Identifiability
+  Mathematical foundation: Statistics and geometry
+  Data: x
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+## Definition
+
+Discover meaningful structures, representations or probability distributions from observations without externally supplied target labels.
+
+## Mathematical formulation
+
+Given:
+
+$$
+\mathcal D=\{x_i\}_{i=1}^{n},
+\qquad x_i\sim P_X
+$$
+
+We seek a model describing some property of the unknown distribution $P_X$.
+
+Unlike supervised learning, there is no single universal unsupervised learning objective.
+
+$$
+\theta^*=\arg\min_\theta\mathcal J(\theta;\mathcal D)
+$$
+
+The objective depends on the structure we want to discover.
+
+## Geometric intuition
+
+<div className="diagram-grid">
+<Diagram file="original-data" label="Original data" />
+<Diagram file="discovered-clusters" label="Discovered clusters" />
+</div>
+
+## Major categories and objectives
+
+### A. Clustering
+
+Partition observations into groups based on a similarity criterion.
+
+For K-means:
+
+<Equation id="k-means-objective" name="K-means objective" model="Unsupervised Learning" tex={String.raw`
+\boxed{
+\min_{\mu_1,\ldots,\mu_K}
+\sum_{i=1}^{n}\min_{1\leq k\leq K}
+\|x_i-\mu_k\|_2^2
+}
+`.trim()} />
+
+### B. Dimensionality reduction
+
+Find a lower-dimensional representation:
+
+$$
+f:\mathbb R^d\rightarrow\mathbb R^k,
+\qquad k<d
+$$
+
+For PCA, with centered observations:
+
+<Equation id="principal-component-objective" name="Principal component objective" model="Unsupervised Learning" tex={String.raw`
+\boxed{
+\max_{W^\top W=I_k}
+\operatorname{Tr}(W^\top\Sigma W)
+}
+`.trim()} />
+
+Where $\Sigma$ is the covariance matrix.
+
+### C. Density estimation
+
+Estimate the underlying probability distribution.
+
+<Equation id="maximum-likelihood" name="Maximum likelihood" model="Unsupervised Learning" tex={String.raw`
+\boxed{
+\theta^*=\arg\max_\theta
+\sum_{i=1}^{n}\log p_\theta(x_i)
+}
+`.trim()} />
+
+### D. Representation learning
+
+Learn a meaningful latent representation:
+
+$$
+z=f_\theta(x)
+$$
+
+For a reconstruction-based autoencoder:
+
+$$
+\min_{\theta,\phi}
+\sum_{i=1}^{n}
+\|x_i-g_\phi(f_\theta(x_i))\|^2
+$$
+
+### E. Anomaly detection
+
+Identify observations that are inconsistent with learned normal structure.
+
+A density-based anomaly score is:
+
+$$
+s(x)=-\log p_\theta(x)
+$$
+
+## Fundamental mathematical insight
+
+Unsupervised learning depends on assumptions about data structure, such as similarity, smoothness, low-dimensional manifolds, statistical independence or latent variables.
+
+**Without inductive assumptions, meaningful structure is generally not uniquely identifiable.**
+
+## Representative models
+
+K-means, DBSCAN, Hierarchical Clustering, Gaussian Mixture Models, PCA, ICA, t-SNE, UMAP, Autoencoders and Isolation Forests.
+
+## Limitations
+
+Ambiguous evaluation, sensitivity to assumptions, non-identifiability and difficulty interpreting discovered structures.

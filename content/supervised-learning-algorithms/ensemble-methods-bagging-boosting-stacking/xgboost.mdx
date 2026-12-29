@@ -1,0 +1,225 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.xgboost
+title: XGBoost
+description: XGBoost — Extreme Gradient Boosting
+status: draft
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.gradient-boosting-machines-gbm
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Regularized Taylor approximation
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - derivations
+---
+
+XGBoost is a regularized tree-boosting framework that uses first-order and second-order loss information.
+
+## 9.1 Additive model
+
+<Equation id="additive-model" name="Additive model" model="XGBoost" tex={String.raw`
+\boxed{
+\hat y_i=\sum_{t=1}^Mf_t(\mathbf x_i)
+}
+`.trim()} />
+
+Each tree is represented by
+
+$$
+f_t(\mathbf x)=w_{q(\mathbf x)}
+$$
+
+where $q(\mathbf x)$ assigns an input to one of $T$ leaves.
+
+## 9.2 Regularized objective
+
+<Equation id="regularized-objective" name="Regularized objective" model="XGBoost" tex={String.raw`
+\boxed{
+\mathcal J=
+\sum_{i=1}^n
+\mathcal L(y_i,\hat y_i)
++\sum_{t=1}^M\Omega(f_t)
+}
+`.trim()} />
+
+A standard tree regularizer is
+
+<Equation id="tree-penalty" name="Tree penalty" model="XGBoost" tex={String.raw`
+\boxed{
+\Omega(f)=
+\gamma T+\frac{\lambda}{2}\sum_{j=1}^T w_j^2
+}
+`.trim()} />
+
+- $\gamma$: complexity penalty per leaf.
+- $\lambda$: L2 regularization on leaf values.
+
+## 9.3 Second-order Taylor approximation
+
+At iteration $t$:
+
+$$
+\hat y_i^{(t)}=
+\hat y_i^{(t-1)}+f_t(\mathbf x_i)
+$$
+
+Define
+
+$$
+g_i=
+\frac{\partial\mathcal L(y_i,\hat y_i)}
+{\partial\hat y_i^{(t-1)}}
+$$
+
+$$
+h_i=
+\frac{\partial^2\mathcal L(y_i,\hat y_i)}
+{\partial(\hat y_i^{(t-1)})^2}
+$$
+
+Then
+
+$$
+\mathcal J^{(t)}
+\approx
+\sum_i
+\left[
+g_if_t(\mathbf x_i)+
+\frac12h_if_t^2(\mathbf x_i)
+\right]
++\Omega(f_t)+C
+$$
+
+## 9.4 Optimal leaf weights
+
+Let $I_j$ be the observations assigned to leaf $j$.
+
+Define
+
+$$
+G_j=\sum_{i\in I_j}g_i,
+\qquad
+H_j=\sum_{i\in I_j}h_i
+$$
+
+The objective becomes
+
+$$
+\mathcal J^{(t)}
+\approx
+\sum_{j=1}^T
+\left[
+G_jw_j+
+\frac12(H_j+\lambda)w_j^2
+\right]
++\gamma T
+$$
+
+Differentiate:
+
+$$
+G_j+(H_j+\lambda)w_j=0
+$$
+
+Therefore,
+
+<Equation id="optimal-leaf-weight" name="Optimal leaf weight" model="XGBoost" tex={String.raw`
+\boxed{
+w_j^*=-\frac{G_j}{H_j+\lambda}
+}
+`.trim()} />
+
+The optimal tree objective is
+
+<Equation id="optimal-tree-objective" name="Optimal tree objective" model="XGBoost" tex={String.raw`
+\boxed{
+\mathcal J^*(q)=
+-\frac12
+\sum_{j=1}^T\frac{G_j^2}{H_j+\lambda}
++\gamma T
+}
+`.trim()} />
+
+assuming positive denominators.
+
+## 9.5 Split gain
+
+Suppose a node is divided into left and right children.
+
+$$
+G_P=G_L+G_R,\qquad H_P=H_L+H_R
+$$
+
+The objective improvement is
+
+<Equation id="split-gain" name="Split gain" model="XGBoost" tex={String.raw`
+\boxed{
+\operatorname{Gain}=
+\frac12
+\left[
+\frac{G_L^2}{H_L+\lambda}
++\frac{G_R^2}{H_R+\lambda}
+-\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}
+\right]-\gamma
+}
+`.trim()} />
+
+<Diagram file="split-gain" label="Split gain" />
+
+Splits are chosen to maximize this regularized gain.
+
+## 9.6 Interactive split-gain calculation
+
+Assume Hessian sums Hₗ = Hᵣ = 5.
+
+<Lab kind="gain" />
+
+## 9.7 L1 regularization
+
+Add an L1 penalty:
+
+$$
+\Omega(f)=\gamma T+
+\frac{\lambda}{2}\sum_jw_j^2+
+\alpha\sum_j|w_j|
+$$
+
+The optimal leaf weight becomes
+
+<Equation id="l1-leaf-weight" name="L1 leaf weight" model="XGBoost" tex={String.raw`
+\boxed{
+w_j^*=
+-\frac{S_\alpha(G_j)}{H_j+\lambda}
+}
+`.trim()} />
+
+where the soft-thresholding operator is
+
+$$
+S_\alpha(z)=
+\operatorname{sign}(z)\max(|z|-\alpha,0)
+$$
+
+This connects XGBoost leaf optimization directly to Lasso and Elastic Net regression.
+
+## 9.8 Common gradients and Hessians
+
+| Loss | Gradient $g_i$ | Hessian $h_i$ |
+|--------|--------|--------|
+| Squared error | $\hat y_i-y_i$ | $1$ |
+| Binary cross-entropy | $p_i-y_i$ | $p_i(1-p_i)$ |
+| Poisson | $e^{F_i}-y_i$ | $e^{F_i}$ |
+
+### Connection to Newton's method
+
+Without regularization, for a single observation,
+
+$$
+\Delta_i=-\frac{g_i}{h_i}
+$$
+
+XGBoost learns a piecewise-constant approximation to these Newton updates, aggregated over tree leaves.

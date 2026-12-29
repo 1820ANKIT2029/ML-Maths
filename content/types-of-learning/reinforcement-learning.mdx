@@ -1,0 +1,126 @@
+---
+id: types-of-learning.reinforcement-learning
+title: Reinforcement Learning
+description: Definition · Mathematical formulation · Agent-environment interaction
+status: draft
+comparison:
+  External labels: Not required
+  Learning signal: Rewards
+  Data: Trajectories
+  Primary objective: Expected return
+  Environment interaction: Online or recorded
+  Main challenge: Credit assignment
+  Mathematical foundation: Stochastic control
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+## Definition
+
+Learn a decision-making strategy through interaction with an environment to maximize expected cumulative reward.
+
+Unlike supervised learning, actions may influence future observations and rewards.
+
+## Mathematical formulation
+
+A standard reinforcement learning problem is modeled as a Markov Decision Process (MDP).
+
+<Equation id="markov-decision-process" name="Markov decision process" model="Reinforcement Learning" tex={String.raw`
+\boxed{\mathcal M=(\mathcal S,\mathcal A,P,R,\gamma)}
+`.trim()} />
+
+| Symbol | Meaning |
+|--------|--------|
+| $\mathcal S$ | State space |
+| $\mathcal A$ | Action space |
+| $P(s'\mid s,a)$ | Transition probability |
+| $R(s,a)$ | Expected immediate reward |
+| $\gamma$ | Discount factor |
+
+## Agent-environment interaction
+
+<Diagram file="agent-and-environment" label="Agent and environment" />
+
+A trajectory is represented by:
+
+$$
+\tau=(s_0,a_0,r_1,s_1,a_1,r_2,\ldots)
+$$
+
+A policy determines the action distribution:
+
+$$
+\pi_\theta(a\mid s)=P_\theta(A=a\mid S=s)
+$$
+
+## Optimization objective
+
+The discounted return is:
+
+$$
+G_t=\sum_{k=0}^{\infty}\gamma^k r_{t+k+1}
+$$
+
+The optimal policy satisfies:
+
+<Equation id="expected-return" name="Expected return" model="Reinforcement Learning" tex={String.raw`
+\boxed{
+\pi^*=\arg\max_\pi
+\mathbb E_{\tau\sim P_\pi}
+\left[\sum_{t=0}^{\infty}\gamma^t r_{t+1}\right]
+}
+`.trim()} />
+
+## Value functions
+
+State-value function:
+
+$$
+V^\pi(s)=\mathbb E_\pi[G_t\mid S_t=s]
+$$
+
+Action-value function:
+
+$$
+Q^\pi(s,a)=
+\mathbb E_\pi[G_t\mid S_t=s,A_t=a]
+$$
+
+## Bellman optimality equation
+
+<Equation id="bellman-optimality-equation" name="Bellman optimality equation" model="Reinforcement Learning" tex={String.raw`
+\boxed{
+Q^*(s,a)=
+R(s,a)+
+\gamma\sum_{s'}P(s'\mid s,a)
+\max_{a'}Q^*(s',a')
+}
+`.trim()} />
+
+The optimal policy can be recovered from:
+
+$$
+\pi^*(s)\in\arg\max_a Q^*(s,a)
+$$
+
+## Fundamental mathematical insight
+
+Reinforcement learning combines statistical learning, stochastic processes, dynamic programming, optimization and optimal control.
+
+Its distinguishing challenge is **sequential credit assignment**: determining how earlier decisions contribute to future rewards.
+
+## Representative models
+
+| Category | Algorithms |
+|--------|--------|
+| Value-based | Q-Learning, SARSA, DQN |
+| Policy-based | REINFORCE, TRPO, PPO |
+| Actor-critic | A2C, A3C, SAC, TD3 |
+| Model-based | Dyna-Q, MuZero |
+| Planning | Value Iteration, Policy Iteration |
+
+## Limitations
+
+Sample inefficiency, exploration-exploitation trade-off, sparse rewards, unstable optimization and reward misspecification.

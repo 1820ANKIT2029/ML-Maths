@@ -1,0 +1,125 @@
+export type Control = [
+  label: string,
+  initial: number,
+  min: number,
+  max: number,
+  step?: number,
+];
+export const controls: Record<string, Control[]> = {
+  shrinkage: [
+    ["Regularization λ", 1, 0, 5, 0.1],
+    ["Unregularized coefficient z", 2, -3, 3, 0.1],
+    ["Elastic Net mixing α", 0.5, 0, 1, 0.05],
+  ],
+  neighbors: [
+    ["Query position", 163, 25, 275],
+    ["K", 5, 1, 15, 2],
+    ["Radius", 55, 5, 120],
+  ],
+  process: [
+    ["Length scale ℓ", 0.85, 0.15, 2.5, 0.05],
+    ["Observation noise σ", 0.15, 0.02, 0.8, 0.01],
+  ],
+  loss: [["Epsilon ε", 0.7, 0, 1.5, 0.05]],
+  gamma: [["Gamma γ", 0.8, 0.05, 5, 0.05]],
+  variance: [
+    ["Pairwise correlation ρ", 0.2, 0, 1, 0.01],
+    ["Number of learners M", 20, 1, 100],
+  ],
+  vote: [
+    ["Individual classifier accuracy", 0.6, 0.3, 0.9, 0.01],
+    ["Number of classifiers", 11, 1, 101, 2],
+  ],
+  boost: [
+    ["Learning rate η", 0.5, 0.1, 1, 0.05],
+    ["Iteration", 0, 0, 5],
+  ],
+  gain: [
+    ["Left gradient sum", -6, -10, 10, 0.5],
+    ["Right gradient sum", 4, -10, 10, 0.5],
+    ["L2 penalty λ", 1, 0, 10, 0.5],
+    ["Leaf penalty γ", 0.5, 0, 5, 0.1],
+  ],
+  normal: [
+    ["Predicted mean μ", 0, -2, 2, 0.1],
+    ["Predicted standard deviation σ", 1, 0.2, 2.5, 0.1],
+  ],
+  parameters: [
+    ["Input features", 10, 1, 100],
+    ["Neurons per hidden layer", 32, 2, 128, 2],
+    ["Hidden layers", 2, 1, 8],
+    ["Output neurons", 3, 1, 20],
+  ],
+  gradient: [["Gradient multiplier per layer", 0.8, 0.5, 1.5, 0.01]],
+  basis: [["Basis width σ", 0.7, 0.15, 2, 0.05]],
+};
+export function majority(p: number, n: number) {
+  let total = 0,
+    choose = 1;
+  for (let i = 0; i <= n; i++) {
+    if (i > n / 2) total += choose * p ** i * (1 - p) ** (n - i);
+    choose = (choose * (n - i)) / (i + 1);
+  }
+  return total;
+}
+export const targets = [4, 2, 5, 8, 6];
+const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+export function stump(rate: number, steps: number) {
+  let f = targets.map(() => mean(targets));
+  for (let m = 0; m < steps; m++) {
+    const r = targets.map((y, i) => y - f[i]);
+    let best = Infinity,
+      next = f;
+    for (let split = 1; split < r.length; split++) {
+      const left = mean(r.slice(0, split)),
+        right = mean(r.slice(split));
+      const fit = r.map((_, i) => (i < split ? left : right));
+      const error = mean(r.map((v, i) => (v - fit[i]) ** 2));
+      if (error < best) {
+        best = error;
+        next = f.map((v, i) => v + rate * fit[i]);
+      }
+    }
+    f = next;
+  }
+  return { f, error: mean(targets.map((y, i) => (y - f[i]) ** 2)) };
+}
+export const observations = [
+  [-2, -0.65],
+  [-1.45, -1.05],
+  [-0.5, -0.4],
+  [0.45, 0.6],
+  [1.2, 0.9],
+  [1.8, 0.35],
+];
+export function posterior(scale: number, noise: number) {
+  const kernel = (a: number, b: number) =>
+    Math.exp(-((a - b) ** 2) / (2 * scale ** 2));
+  const L: number[][] = observations.map(() => []);
+  // Cholesky factor of K + (noise² + jitter) I.
+  for (let i = 0; i < L.length; i++)
+    for (let j = 0; j <= i; j++) {
+      let s =
+        kernel(observations[i][0], observations[j][0]) +
+        (i === j ? noise ** 2 + 1e-8 : 0);
+      for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      L[i][j] = i === j ? Math.sqrt(s) : s / L[j][j];
+    }
+  const forward = (rhs: number[]) => {
+    const y: number[] = [];
+    L.forEach((row, i) => {
+      let s = rhs[i];
+      for (let j = 0; j < i; j++) s -= row[j] * y[j];
+      y.push(s / row[i]);
+    });
+    return y;
+  };
+  const y = forward(observations.map((p) => p[1]));
+  return (x: number) => {
+    const k = forward(observations.map((p) => kernel(x, p[0])));
+    return {
+      mean: k.reduce((s, v, i) => s + v * y[i], 0),
+      sd: Math.sqrt(Math.max(0, 1 - k.reduce((s, v) => s + v * v, 0))),
+    };
+  };
+}

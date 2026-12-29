@@ -1,0 +1,78 @@
+---
+id: supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+title: Decision Trees (ID3, C4.5, CART)
+description: Decision Tree — Mathematical prerequisite
+status: draft
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Most modern ensemble methods use decision trees as base learners.
+
+A regression tree partitions the input space into disjoint regions:
+
+$$
+R_1,R_2,\ldots,R_T
+$$
+
+and predicts
+
+<Equation id="tree-prediction" name="Tree prediction" model="Decision Trees (ID3, C4.5, CART)" tex={String.raw`
+\boxed{
+h(\mathbf x)=
+\sum_{j=1}^T w_j\mathbb1(\mathbf x\in R_j)
+}
+`.trim()} />
+
+## Classification splitting criteria
+
+Suppose $p_k$ denotes the proportion of class $k$ in a node.
+
+### Gini impurity
+
+<Equation id="gini-impurity" name="Gini impurity" model="Decision Trees (ID3, C4.5, CART)" tex={String.raw`
+\boxed{G=1-\sum_{k=1}^Kp_k^2}
+`.trim()} />
+
+### Entropy
+
+<Equation id="entropy" name="Entropy" model="Decision Trees (ID3, C4.5, CART)" tex={String.raw`
+\boxed{H=-\sum_{k=1}^Kp_k\log p_k}
+`.trim()} />
+
+### Information gain
+
+<Equation id="impurity-reduction" name="Impurity reduction" model="Decision Trees (ID3, C4.5, CART)" tex={String.raw`
+\boxed{
+\Delta I=
+I(P)-\frac{n_L}{n_P}I(L)
+-\frac{n_R}{n_P}I(R)
+}
+`.trim()} />
+
+The optimal split maximizes impurity reduction.
+
+## Regression splitting criterion
+
+For a region $R$, the optimal constant under squared loss is
+
+$$
+w_R^*=\arg\min_w
+\sum_{i:\mathbf x_i\in R}(y_i-w)^2
+$$
+
+<Equation id="optimal-leaf-value" name="Optimal leaf value" model="Decision Trees (ID3, C4.5, CART)" tex={String.raw`
+\boxed{
+w_R^*=\frac1{|R|}
+\sum_{i:\mathbf x_i\in R}y_i
+}
+`.trim()} />
+
+The optimal split minimizes
+
+$$
+\sum_{i\in R_L}(y_i-\bar y_L)^2+
+\sum_{i\in R_R}(y_i-\bar y_R)^2
+$$

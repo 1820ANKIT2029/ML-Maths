@@ -1,0 +1,193 @@
+---
+id: supervised-learning-algorithms.kernel-methods.kernel-svm-rbf-polynomial-sigmoid
+title: Kernel SVM (RBF, Polynomial, Sigmoid)
+description: Kernel SVM
+status: draft
+aliases:
+  - Kernel SVM
+related:
+  - supervised-learning-algorithms.kernel-methods.support-vector-machines-svm
+comparison:
+  Task: Nonlinear classification
+  Learning method: Kernelized quadratic programming
+  Sparse: Yes
+references:
+  - id: notes
+    label: Supervised Learning — Kernel Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+---
+
+Kernel SVM replaces the linear inner product in the SVM dual with a kernel function.
+
+## 3.1 Dual formulation
+
+<Equation id="kernel-svm-dual" name="Kernel SVM dual" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+\begin{aligned}
+\max_{\boldsymbol\alpha}\quad&
+\sum_i\alpha_i-
+\frac12\sum_{i,j}
+\alpha_i\alpha_jy_iy_j
+k(\mathbf x_i,\mathbf x_j)\\
+\text{subject to}\quad&
+0\leq\alpha_i\leq C\\
+&\sum_i\alpha_i y_i=0
+\end{aligned}
+}
+`.trim()} />
+
+### Decision function
+
+<Equation id="kernel-decision-function" name="Kernel decision function" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+\sum_{i\in SV}
+\alpha_i y_i k(\mathbf x_i,\mathbf x)+b
+}
+`.trim()} />
+
+$$
+\hat y=\operatorname{sign}(f(\mathbf x))
+$$
+
+For a support vector $\mathbf x_s$ with $0<\alpha_s<C$,
+
+<Equation id="support-vector-intercept" name="Support-vector intercept" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+b=y_s-\sum_i
+\alpha_i y_i k(\mathbf x_i,\mathbf x_s)
+}
+`.trim()} />
+
+## 3.2 Linear kernel
+
+<Equation id="linear-kernel" name="Linear kernel" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{k(\mathbf x,\mathbf z)=\mathbf x^\top\mathbf z}
+`.trim()} />
+
+Equivalent to ordinary linear SVM.
+
+## 3.3 Polynomial kernel
+
+<Equation id="polynomial-kernel" name="Polynomial kernel" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+k(\mathbf x,\mathbf z)=
+(\gamma\mathbf x^\top\mathbf z+c)^p
+}
+`.trim()} />
+
+where $p$ is a positive integer and $\gamma,c\geq0$ are sufficient conditions for positive semidefiniteness.
+
+- $p$: polynomial degree.
+- $c$: controls the contribution of lower-order terms.
+- $\gamma$: scales the inner product.
+
+A homogeneous polynomial kernel ($c=0$\) of degree $p$ implicitly represents
+
+$$
+\binom{d+p-1}{p}
+$$
+
+monomials.
+
+For an inhomogeneous polynomial kernel with positive $c$ and $\gamma$, the feature-space dimensionality is
+
+$$
+\binom{d+p}{p}
+$$
+
+## 3.4 RBF kernel
+
+Also called the Gaussian kernel.
+
+<Equation id="rbf-kernel" name="RBF kernel" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+k(\mathbf x,\mathbf z)=
+\exp(-\gamma\|\mathbf x-\mathbf z\|_2^2)
+}
+`.trim()} />
+
+where
+
+$$
+\gamma=\frac1{2\ell^2}
+$$
+
+### Infinite-dimensional representation
+
+$$
+\begin{aligned}
+k(\mathbf x,\mathbf z)
+&=e^{-\gamma\|\mathbf x\|^2}
+e^{-\gamma\|\mathbf z\|^2}
+e^{2\gamma\mathbf x^\top\mathbf z}\\
+&=e^{-\gamma\|\mathbf x\|^2}
+e^{-\gamma\|\mathbf z\|^2}
+\sum_{m=0}^{\infty}
+\frac{(2\gamma\mathbf x^\top\mathbf z)^m}{m!}
+\end{aligned}
+$$
+
+The infinite expansion explains why RBF corresponds to an infinite-dimensional feature mapping.
+
+### Role of $\gamma$
+
+<Lab kind="gamma" />
+
+- Small $\gamma$: broad influence, smoother decision boundaries.
+- Large $\gamma$: narrow influence, potentially more complex boundaries.
+
+## 3.5 Sigmoid kernel
+
+<Equation id="sigmoid-kernel" name="Sigmoid kernel" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{
+k(\mathbf x,\mathbf z)=
+\tanh(\gamma\mathbf x^\top\mathbf z+c)
+}
+`.trim()} />
+
+Related to neural-network activation functions.
+
+Unlike the RBF and standard polynomial kernels, the sigmoid function is **not guaranteed to produce a positive-semidefinite Gram matrix** for arbitrary parameters and inputs.
+
+Consequently, the standard convex SVM formulation may not apply when the resulting kernel is indefinite.
+
+## 3.6 Kernel comparison
+
+<div className="diagram-grid">
+<Diagram file="linear" label="Linear" />
+<Diagram file="polynomial" label="Polynomial" />
+<Diagram file="rbf" label="RBF" />
+<Diagram file="sigmoid" label="Sigmoid" />
+</div>
+
+Illustrative boundary shapes; actual boundaries depend on training data and learned coefficients.
+
+## 3.7 Multiclass SVM
+
+Standard SVM is binary. Multiclass extensions include:
+
+### One-vs-rest
+
+Train $K$ classifiers:
+
+$$
+f_k(\mathbf x)=
+\sum_i\alpha_{ki}y_{ki}k(\mathbf x_i,\mathbf x)+b_k
+$$
+
+$$
+\hat y=\arg\max_k f_k(\mathbf x)
+$$
+
+### One-vs-one
+
+Train
+
+<Equation id="one-vs-one-classifiers" name="One-vs-one classifiers" model="Kernel SVM (RBF, Polynomial, Sigmoid)" tex={String.raw`
+\boxed{\frac{K(K-1)}2}
+`.trim()} />
+
+binary classifiers and predict using pairwise voting.

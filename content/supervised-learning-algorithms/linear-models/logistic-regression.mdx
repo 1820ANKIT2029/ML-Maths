@@ -1,0 +1,115 @@
+---
+id: supervised-learning-algorithms.linear-models.logistic-regression
+title: Logistic Regression
+description: Probabilistic model · Sigmoid function · Log-odds interpretation
+status: draft
+aliases:
+  - Logistic
+related:
+  - supervised-learning-algorithms.probabilistic-bayesian.linear-discriminant-analysis-lda
+comparison:
+  Loss / estimation: Binary cross-entropy
+  Regularization: Optional
+  Closed form: No
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Binary classification with $y_i\in\{0,1\}$.
+
+## Probabilistic model
+
+$$
+Y\mid\mathbf x\sim\operatorname{Bernoulli}(p)
+$$
+
+$$
+p=P(Y=1\mid\mathbf x)=\sigma(\mathbf w^\top\mathbf x)
+$$
+
+## Sigmoid function
+
+<Equation id="sigmoid-function" name="Sigmoid function" model="Logistic Regression" tex={String.raw`
+\boxed{\sigma(z)=\frac1{1+e^{-z}}}
+`.trim()} />
+
+$$
+\sigma'(z)=\sigma(z)(1-\sigma(z))
+$$
+
+<Diagram file="sigmoid-function" label="Sigmoid function" />
+
+## Log-odds interpretation
+
+<Equation id="log-odds" name="Log odds" model="Logistic Regression" tex={String.raw`
+\boxed{
+\log\left(\frac{p}{1-p}\right)=
+\mathbf w^\top\mathbf x
+}
+`.trim()} />
+
+A unit increase in $x_j$ multiplies the odds by $e^{w_j}$, holding other features constant.
+
+## Maximum likelihood estimation
+
+$$
+L(\mathbf w)=\prod_{i=1}^n
+p_i^{y_i}(1-p_i)^{1-y_i}
+$$
+
+Negative log-likelihood (binary cross-entropy):
+
+<Equation id="binary-cross-entropy" name="Binary cross-entropy" model="Logistic Regression" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+-\sum_{i=1}^{n}
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
+}
+`.trim()} />
+
+Equivalent form:
+
+$$
+J(\mathbf w)=\sum_{i=1}^n
+[\log(1+e^{\eta_i})-y_i\eta_i]
+$$
+
+## Gradient
+
+<Equation id="logistic-gradient" name="Logistic gradient" model="Logistic Regression" tex={String.raw`
+\boxed{\nabla J=X^\top(\mathbf p-\mathbf y)}
+`.trim()} />
+
+## Hessian
+
+<Equation id="logistic-hessian" name="Logistic Hessian" model="Logistic Regression" tex={String.raw`
+\boxed{\nabla^2J=X^\top RX}
+`.trim()} />
+
+where
+
+$$
+R=\operatorname{diag}
+(p_i(1-p_i))
+$$
+
+The Hessian is positive semidefinite; therefore, the loss is convex.
+
+## Decision boundary
+
+For a classification threshold of $0.5$:
+
+$$
+\mathbf w^\top\mathbf x+b=0
+$$
+
+## Optimization
+
+- Gradient descent
+- Newton–Raphson
+- IRLS
+- L-BFGS
+
+There is no general closed-form solution. With perfectly separable data, the unregularized maximum likelihood estimate may not be finite.

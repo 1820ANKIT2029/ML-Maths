@@ -1,0 +1,180 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.adaboost
+title: AdaBoost
+description: AdaBoost — Adaptive Boosting
+status: draft
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Exponential loss
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+  - algorithms
+---
+
+AdaBoost sequentially trains weak classifiers while increasing the importance of incorrectly classified observations.
+
+Assume
+
+$$
+y_i,h_m(\mathbf x_i)\in\{-1,+1\}
+$$
+
+## 7.1 Initialization
+
+$$
+D_1(i)=\frac1n
+$$
+
+where $D_m(i)$ is the normalized weight of observation $i$ at iteration $m$.
+
+## 7.2 Weighted classification error
+
+<Equation id="weighted-error" name="Weighted error" model="AdaBoost" tex={String.raw`
+\boxed{
+\varepsilon_m=
+\sum_{i=1}^n
+D_m(i)\mathbb1(y_i\ne h_m(\mathbf x_i))
+}
+`.trim()} />
+
+The weak learner should have error below $0.5$.
+
+## 7.3 Learner weight
+
+<Equation id="learner-weight" name="Learner weight" model="AdaBoost" tex={String.raw`
+\boxed{
+\alpha_m=
+\frac12\log\left(
+\frac{1-\varepsilon_m}{\varepsilon_m}
+\right)
+}
+`.trim()} />
+
+## 7.4 Update observation weights
+
+<Equation id="observation-weight-update" name="Observation weight update" model="AdaBoost" tex={String.raw`
+\boxed{
+D_{m+1}(i)=
+\frac{D_m(i)e^{-\alpha_m y_i h_m(\mathbf x_i)}}{Z_m}
+}
+`.trim()} />
+
+where $Z_m$ normalizes the weights:
+
+$$
+Z_m=\sum_i D_m(i)e^{-\alpha_m y_i h_m(\mathbf x_i)}
+$$
+
+For correctly classified observations:
+
+$$
+D_{m+1}(i)\propto D_m(i)e^{-\alpha_m}
+$$
+
+For incorrectly classified observations:
+
+$$
+D_{m+1}(i)\propto D_m(i)e^{+\alpha_m}
+$$
+
+<Diagram file="adaboost-sample-weights" label="AdaBoost sample weights" />
+
+Larger points represent observations receiving higher training weights after classification errors.
+
+## 7.5 Final classifier
+
+<Equation id="boosted-score" name="Boosted score" model="AdaBoost" tex={String.raw`
+\boxed{
+F_M(\mathbf x)=
+\sum_{m=1}^M\alpha_mh_m(\mathbf x)
+}
+`.trim()} />
+
+$$
+\hat y=\operatorname{sign}(F_M(\mathbf x))
+$$
+
+## 7.6 Derivation from exponential loss
+
+AdaBoost minimizes
+
+<Equation id="exponential-objective" name="Exponential objective" model="AdaBoost" tex={String.raw`
+\boxed{
+J(F)=\sum_{i=1}^n e^{-y_iF(\mathbf x_i)}
+}
+`.trim()} />
+
+At iteration $m$,
+
+$$
+F_m=F_{m-1}+\alpha h_m
+$$
+
+Define
+
+$$
+D_m(i)\propto e^{-y_iF_{m-1}(\mathbf x_i)}
+$$
+
+Then the stagewise objective is proportional to
+
+$$
+J(\alpha)=
+(1-\varepsilon_m)e^{-\alpha}
++\varepsilon_m e^\alpha
+$$
+
+Differentiate:
+
+$$
+\frac{dJ}{d\alpha}
+=-(1-\varepsilon_m)e^{-\alpha}
++\varepsilon_m e^\alpha
+$$
+
+Setting the derivative to zero gives
+
+<Equation id="exponential-loss-step" name="Exponential loss step" model="AdaBoost" tex={String.raw`
+\boxed{
+\alpha_m=
+\frac12\log\frac{1-\varepsilon_m}{\varepsilon_m}
+}
+`.trim()} />
+
+## 7.7 Training error bound
+
+For the standard binary AdaBoost setting:
+
+<Equation id="training-error-bound" name="Training error bound" model="AdaBoost" tex={String.raw`
+\boxed{
+\frac1n\sum_i
+\mathbb1(y_iF_M(\mathbf x_i)\leq0)
+\leq
+\prod_{m=1}^M
+2\sqrt{\varepsilon_m(1-\varepsilon_m)}
+}
+`.trim()} />
+
+If
+
+$$
+\varepsilon_m=\frac12-\gamma_m
+$$
+
+then
+
+<Equation id="exponential-error-bound" name="Exponential error bound" model="AdaBoost" tex={String.raw`
+\boxed{
+E_{\text{train}}
+\leq
+\exp\left(-2\sum_{m=1}^M\gamma_m^2\right)
+}
+`.trim()} />
+
+Thus weak learners performing slightly better than random classification can collectively achieve low training error.
+
+**Limitation:** Exponential loss can make AdaBoost sensitive to mislabeled observations and outliers.

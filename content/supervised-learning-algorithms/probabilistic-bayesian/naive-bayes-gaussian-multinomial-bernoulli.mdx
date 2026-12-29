@@ -1,0 +1,261 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian.naive-bayes-gaussian-multinomial-bernoulli
+title: Naive Bayes (Gaussian, Multinomial, Bernoulli)
+description: Naive Bayes
+status: draft
+aliases:
+  - Gaussian NB
+  - Multinomial NB
+  - Bernoulli NB
+comparison:
+  Main mathematical concept: Gaussian NB — Independent Gaussian features · Multinomial NB — Multinomial likelihood · Bernoulli NB — Bernoulli likelihood
+  Decision boundary: Gaussian NB — Generally quadratic · Multinomial NB — Linear · Bernoulli NB — Linear
+  Learning method: Gaussian NB — MLE/MAP · Multinomial NB — Count estimation · Bernoulli NB — Count estimation
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+## 4.1 Conditional independence assumption
+
+$$
+X_i\perp X_j\mid Y
+$$
+
+More precisely, the features are assumed to be mutually independent conditional on the class:
+
+<Equation id="conditional-independence" name="Conditional independence" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+p(\mathbf x\mid Y=k)=
+\prod_{j=1}^dp(x_j\mid Y=k)
+}
+`.trim()} />
+
+<Diagram file="naive-bayes-conditional-independence" label="Naive Bayes conditional independence" />
+
+Features may be marginally dependent but are assumed independent given Y.
+
+### Discriminant function
+
+<Equation id="naive-bayes-score" name="Naive Bayes score" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k+
+\sum_{j=1}^d\log p(x_j\mid Y=k)
+}
+`.trim()} />
+
+### Class prior estimation
+
+$$
+\hat\pi_k=\frac{n_k}{n}
+$$
+
+---
+
+## 4.2 Gaussian Naive Bayes
+
+Used for continuous numerical features.
+
+### Likelihood
+
+$$
+X_j\mid Y=k\sim
+\mathcal N(\mu_{kj},\sigma_{kj}^2)
+$$
+
+$$
+p(x_j\mid Y=k)=
+\frac1{\sqrt{2\pi\sigma_{kj}^2}}
+\exp\left(
+-\frac{(x_j-\mu_{kj})^2}{2\sigma_{kj}^2}
+\right)
+$$
+
+### Maximum likelihood estimates
+
+<Equation id="gaussian-mean-estimate" name="Gaussian mean estimate" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\hat\mu_{kj}=
+\frac1{n_k}\sum_{i:y_i=k}x_{ij}
+}
+`.trim()} />
+
+<Equation id="gaussian-variance-estimate" name="Gaussian variance estimate" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\hat\sigma_{kj}^2=
+\frac1{n_k}\sum_{i:y_i=k}
+(x_{ij}-\hat\mu_{kj})^2
+}
+`.trim()} />
+
+### Discriminant function
+
+<Equation id="gaussian-discriminant" name="Gaussian discriminant" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k-\frac12
+\sum_{j=1}^d
+\left[
+\log(2\pi\sigma_{kj}^2)
++\frac{(x_j-\mu_{kj})^2}{\sigma_{kj}^2}
+\right]
+}
+`.trim()} />
+
+### Covariance interpretation
+
+Gaussian Naive Bayes is equivalent to a Gaussian class-conditional model with diagonal covariance:
+
+$$
+\Sigma_k=
+\operatorname{diag}(
+\sigma_{k1}^2,\ldots,\sigma_{kd}^2)
+$$
+
+---
+
+## 4.3 Multinomial Naive Bayes
+
+Used for count features, particularly word frequencies.
+
+Let
+
+$$
+\mathbf x=(x_1,\ldots,x_d),
+\qquad
+N=\sum_{j=1}^dx_j
+$$
+
+### Likelihood
+
+$$
+\mathbf X\mid Y=k,N\sim
+\operatorname{Multinomial}(N,\boldsymbol\theta_k)
+$$
+
+$$
+p(\mathbf x\mid Y=k,N)=
+\frac{N!}{\prod_jx_j!}
+\prod_{j=1}^d\theta_{kj}^{x_j}
+$$
+
+where
+
+$$
+\theta_{kj}\geq0,\qquad
+\sum_{j=1}^d\theta_{kj}=1
+$$
+
+### Parameter estimation
+
+With additive smoothing:
+
+<Equation id="multinomial-smoothing" name="Multinomial smoothing" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\hat\theta_{kj}=
+\frac{\sum_{i:y_i=k}x_{ij}+\alpha}
+{\sum_{\ell=1}^d\sum_{i:y_i=k}x_{i\ell}+d\alpha}
+}
+`.trim()} />
+
+- $\alpha=1$: Laplace smoothing.
+- $\alpha>0$: Lidstone smoothing.
+
+### Discriminant function
+
+Ignoring class-independent terms:
+
+<Equation id="multinomial-discriminant" name="Multinomial discriminant" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k+\sum_{j=1}^dx_j\log\theta_{kj}
+}
+`.trim()} />
+
+**Important:** Multinomial Naive Bayes produces a linear decision boundary in the count-feature space.
+
+### Bayesian interpretation
+
+A conjugate prior is
+
+$$
+\boldsymbol\theta_k\sim
+\operatorname{Dirichlet}(\boldsymbol\alpha)
+$$
+
+The smoothed estimate above is the posterior mean for a symmetric Dirichlet prior.
+
+---
+
+## 4.4 Bernoulli Naive Bayes
+
+Used for binary features:
+
+$$
+x_j\in\{0,1\}
+$$
+
+### Likelihood
+
+$$
+X_j\mid Y=k\sim\operatorname{Bernoulli}(\theta_{kj})
+$$
+
+$$
+p(\mathbf x\mid Y=k)=
+\prod_{j=1}^d
+\theta_{kj}^{x_j}(1-\theta_{kj})^{1-x_j}
+$$
+
+### Parameter estimation
+
+<Equation id="bernoulli-smoothing" name="Bernoulli smoothing" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\hat\theta_{kj}=
+\frac{\sum_{i:y_i=k}x_{ij}+\alpha}
+{n_k+2\alpha}
+}
+`.trim()} />
+
+### Discriminant function
+
+<Equation id="bernoulli-discriminant" name="Bernoulli discriminant" model="Naive Bayes (Gaussian, Multinomial, Bernoulli)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k+
+\sum_{j=1}^d
+\left[
+x_j\log\theta_{kj}
++(1-x_j)\log(1-\theta_{kj})
+\right]
+}
+`.trim()} />
+
+Rearranging:
+
+$$
+\delta_k(\mathbf x)=
+b_k+
+\sum_{j=1}^dx_j
+\log\frac{\theta_{kj}}{1-\theta_{kj}}
+$$
+
+Thus Bernoulli Naive Bayes also has linear discriminant functions.
+
+### Bayesian interpretation
+
+$$
+\theta_{kj}\sim\operatorname{Beta}(\alpha,\beta)
+$$
+
+The Beta distribution is conjugate to the Bernoulli likelihood.
+
+## Naive Bayes comparison
+
+| Variant | Distribution | Feature type |
+|--------|--------|--------|
+| Gaussian | Normal | Continuous |
+| Multinomial | Multinomial | Counts |
+| Bernoulli | Bernoulli | Binary |

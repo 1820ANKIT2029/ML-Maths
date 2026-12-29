@@ -1,0 +1,56 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.pasting
+title: Pasting
+description: Prediction
+status: draft
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.bagging-bootstrap-aggregating
+comparison:
+  Base learning: Parallel
+  Main mathematical idea: Subsampling without replacement
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Pasting is similar to bagging, except sampling is performed **without replacement**.
+
+For each learner:
+
+$$
+\mathcal D_m\subseteq\mathcal D,
+\qquad |\mathcal D_m|=s
+$$
+
+where $s<n$.
+
+## Prediction
+
+<Equation id="pasting-average" name="Pasting average" model="Pasting" tex={String.raw`
+\boxed{
+F(\mathbf x)=\frac1M\sum_{m=1}^Mh_m(\mathbf x)
+}
+`.trim()} />
+
+Probability that a particular observation is included:
+
+$$
+P(i\in\mathcal D_m)=\frac sn
+$$
+
+Probability of exclusion:
+
+$$
+P(i\notin\mathcal D_m)=1-\frac sn
+$$
+
+**Bagging** · A, C, C, E, A
+
+Repeated observations permitted
+
+**Pasting** · A, C, D, E, F
+
+No repetition within a sample
+
+Useful when the dataset is large and training on random subsets is computationally cheaper.

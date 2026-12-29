@@ -1,0 +1,121 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.catboost
+title: CatBoost
+description: CatBoost — Categorical Boosting
+status: draft
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Ordered statistics and boosting
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+CatBoost addresses categorical features and prediction shift using permutation-based learning strategies.
+
+## 12.1 Target encoding
+
+For a categorical feature $x_j=c$, a simple target statistic is
+
+$$
+TS(c)=
+\frac{\sum_{i:x_{ij}=c}y_i}
+{\sum_{i:x_{ij}=c}1}
+$$
+
+However, calculating this statistic using an observation's own target can introduce target leakage.
+
+## 12.2 Ordered target statistics
+
+Choose a random permutation
+
+$$
+\pi=(\pi_1,\ldots,\pi_n)
+$$
+
+For observation $\pi_p$, calculate its encoding using only earlier observations in the permutation:
+
+<Equation id="ordered-target-statistic" name="Ordered target statistic" model="CatBoost" tex={String.raw`
+\boxed{
+TS_{\pi_p,j}=
+\frac{
+\sum_{q<p}
+\mathbb1(x_{\pi_q,j}=x_{\pi_p,j})y_{\pi_q}
++aP
+}{
+\sum_{q<p}
+\mathbb1(x_{\pi_q,j}=x_{\pi_p,j})
++a
+}
+}
+`.trim()} />
+
+where
+
+- $P$: prior target statistic.
+- $a>0$: smoothing strength.
+
+### Example
+
+For a categorical feature with prior $P=0.5$ and $a=1$:
+
+| Order | Category | Target | Ordered encoding |
+|--------|--------|--------|--------|
+| 1 | A | 1 | 0.500 |
+| 2 | B | 0 | 0.500 |
+| 3 | A | 1 | 0.750 |
+| 4 | A | 0 | 0.833 |
+| 5 | B | 1 | 0.250 |
+
+The target of the current observation is excluded from its own encoding.
+
+This is a simplified binary-target statistic; CatBoost also supports more elaborate categorical statistics and feature combinations.
+
+## 12.3 Ordered boosting
+
+Standard boosting calculates gradients using model predictions at training observations:
+
+$$
+g_i=
+\frac{\partial\mathcal L(y_i,F(\mathbf x_i))}
+{\partial F(\mathbf x_i)}
+$$
+
+Since $F$ has already learned from observation $i$, this may introduce prediction shift.
+
+Conceptually, ordered boosting evaluates each observation using a model trained on preceding observations in a permutation:
+
+<Equation id="ordered-gradient" name="Ordered gradient" model="CatBoost" tex={String.raw`
+\boxed{
+g_{\pi_p}=
+\left.
+\frac{\partial\mathcal L(y_{\pi_p},s)}
+{\partial s}
+\right|_{s=F^{(<p)}(\mathbf x_{\pi_p})}
+}
+`.trim()} />
+
+This reduces dependence between a training observation's target and the model used to generate its gradient.
+
+## 12.4 Symmetric / oblivious trees
+
+CatBoost commonly uses symmetric trees, where all nodes at a given depth share the same splitting rule.
+
+<Diagram file="symmetric-tree" label="Symmetric tree" />
+
+A complete symmetric tree of depth $D$ has
+
+<Equation id="symmetric-tree-size" name="Symmetric tree size" model="CatBoost" tex={String.raw`
+\boxed{2^D\text{ leaves}}
+`.trim()} />
+
+The leaf index can be computed from binary split decisions:
+
+$$
+q(\mathbf x)=
+\sum_{j=0}^{D-1}
+2^j\mathbb1(x_{s_j}>t_j)
+$$
+
+This structure enables efficient prediction and provides structural regularization.

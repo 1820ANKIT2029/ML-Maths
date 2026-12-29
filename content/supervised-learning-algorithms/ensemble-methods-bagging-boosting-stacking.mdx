@@ -1,0 +1,268 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking
+title: Ensemble methods (Bagging, Boosting, Stacking)
+description: Ensemble learning combines multiple base learners to construct a more accurate, stable or expressive predictive model.
+status: draft
+related:
+  - supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+---
+
+## 0. Unified mathematical framework
+
+Given the training dataset
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^n
+$$
+
+Let $h_1,h_2,\ldots,h_M$ be $M$ base learners.
+
+A general ensemble can be represented as
+
+<Equation id="ensemble-prediction" name="Ensemble prediction" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{
+F(\mathbf x)=
+G(h_1(\mathbf x),\ldots,h_M(\mathbf x))
+}
+`.trim()} />
+
+For an additive ensemble:
+
+<Equation id="weighted-sum" name="Weighted sum" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{
+F(\mathbf x)=\sum_{m=1}^M\alpha_mh_m(\mathbf x)
+}
+`.trim()} />
+
+The learning strategy determines how the base learners $h_m$, weights $\alpha_m$, and aggregation function $G$ are constructed.
+
+<Diagram file="bagging" label="Bagging" />
+
+**Bagging**
+
+Parallel learning, variance reduction
+
+<Diagram file="boosting" label="Boosting" />
+
+**Boosting**
+
+Sequential error correction
+
+<Diagram file="stacking" label="Stacking" />
+
+**Stacking**
+
+Learn how to combine predictions
+
+### 0.1 Why ensembles work — bias and variance
+
+For squared-error regression:
+
+<Equation id="bias-variance-decomposition" name="Bias–variance decomposition" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{
+\mathbb E[(Y-\hat f(\mathbf x))^2]
+=
+\operatorname{Bias}^2(\hat f)
++\operatorname{Var}(\hat f)
++\sigma^2
+}
+`.trim()} />
+
+Suppose $M$ base learners have identical prediction variance $\sigma_h^2$ and pairwise correlation $\rho$.
+
+Define
+
+$$
+F_M(\mathbf x)=\frac1M\sum_{m=1}^Mh_m(\mathbf x)
+$$
+
+Then
+
+$$
+\begin{aligned}
+\operatorname{Var}(F_M)
+&=\frac1{M^2}
+\sum_{i=1}^M\sum_{j=1}^M
+\operatorname{Cov}(h_i,h_j)\\
+&=\frac1{M^2}
+[M\sigma_h^2+M(M-1)\rho\sigma_h^2]
+\end{aligned}
+$$
+
+Therefore,
+
+<Equation id="variance-of-the-average" name="Variance of the average" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{
+\operatorname{Var}(F_M)=
+\sigma_h^2\left(\rho+\frac{1-\rho}{M}\right)
+}
+`.trim()} />
+
+As $M\rightarrow\infty$,
+
+$$
+\operatorname{Var}(F_M)\rightarrow\rho\sigma_h^2
+$$
+
+**Important:** Ensemble diversity is as important as the number of learners.
+
+<Lab kind="variance" />
+
+---
+
+<Topic id="supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart">1. Decision Tree — Mathematical prerequisite</Topic>
+
+## Part I — Bagging-based ensembles
+
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.bagging-bootstrap-aggregating">Bagging (Bootstrap Aggregating)</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.pasting">Pasting</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.random-forests">Random Forests</Topic>
+
+## Part II — Prediction aggregation
+
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.voting-classifiers">Voting Classifiers</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.stacking-stacked-generalization">Stacking (Stacked Generalization)</Topic>
+
+## Part III — Boosting-based ensembles
+
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.adaboost">AdaBoost</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.gradient-boosting-machines-gbm">Gradient Boosting Machines (GBM)</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.xgboost">XGBoost</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.histogram-based-gradient-boosting">Histogram-based Gradient Boosting</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.lightgbm">LightGBM</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.catboost">CatBoost</Topic>
+- <Topic id="supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.ngboost-natural-gradient-boosting">NGBoost (Natural Gradient Boosting)</Topic>
+
+## 14. Unifying boosting through optimization
+
+The central principle behind boosting is stagewise additive function optimization.
+
+<Equation id="additive-boosting-step" name="Additive boosting step" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{
+F_m=F_{m-1}+\eta h_m
+}
+`.trim()} />
+
+Different algorithms select the update $h_m$ differently.
+
+| Algorithm | Optimization principle |
+|--------|--------|
+| AdaBoost | Stagewise exponential-loss minimization |
+| GBM | Functional gradient descent |
+| XGBoost | Regularized second-order optimization |
+| LightGBM | Efficient histogram-based boosting |
+| CatBoost | Ordered gradient estimation and categorical statistics |
+| Histogram GB | Discretized split optimization |
+| NGBoost | Natural gradient descent over distributions |
+
+### 14.1 Gradient vs Newton vs natural gradient
+
+#### Gradient descent
+
+<Equation id="gradient-step" name="Gradient step" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{\Delta\theta=-\eta g}
+`.trim()} />
+
+Uses the local slope.
+
+#### Newton's method
+
+<Equation id="newton-step" name="Newton step" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{\Delta\theta=-\eta H^{-1}g}
+`.trim()} />
+
+Uses the curvature of the objective.
+
+#### Natural gradient descent
+
+<Equation id="natural-gradient-step" name="Natural gradient step" model="Ensemble methods (Bagging, Boosting, Stacking)" tex={String.raw`
+\boxed{\Delta\theta=-\eta I^{-1}g}
+`.trim()} />
+
+Uses the geometry induced by the statistical model.
+
+| Method | Preconditioning matrix |
+|--------|--------|
+| Gradient descent | Identity |
+| Newton's method | Hessian |
+| Natural gradient | Fisher information |
+
+A key distinction is that the Hessian measures objective curvature, while Fisher information measures local distinguishability between probability distributions.
+
+---
+
+## 15. Consolidated revision table
+
+| Model | Base learning | Main mathematical idea |
+|--------|--------|--------|
+| Bagging | Parallel | Bootstrap expectation |
+| Pasting | Parallel | Subsampling without replacement |
+| Random Forest | Parallel trees | Variance and correlation reduction |
+| Voting | Independent models | Probability or label aggregation |
+| Stacking | Multiple levels | Learned aggregation using OOF predictions |
+| AdaBoost | Sequential | Exponential loss |
+| GBM | Sequential | Functional gradient descent |
+| XGBoost | Sequential | Regularized Taylor approximation |
+| LightGBM | Sequential | Histogram and leaf-wise optimization |
+| CatBoost | Sequential | Ordered statistics and boosting |
+| Histogram GB | Sequential | Binned split statistics |
+| NGBoost | Sequential | Natural gradient and proper scoring rules |
+
+### Bagging vs Boosting vs Stacking
+
+| Property | Bagging | Boosting | Stacking |
+|--------|--------|--------|--------|
+| Training | Independent | Sequential | Multi-level |
+| Primary purpose | Reduce variance | Improve predictive fit | Exploit complementary models |
+| Base learners | Usually homogeneous | Usually homogeneous | Often heterogeneous |
+| Aggregation | Averaging/voting | Additive weighted sum | Learned meta-function |
+| Parallelization | Easy | Limited across iterations | Base learners can be parallel |
+| Example | Random Forest | XGBoost | OOF model ensemble |
+
+## 16. Mathematical mastery checklist
+
+<div className="revision-tasks">
+<label><input type="checkbox" data-task="3-0" /> Derive the ensemble variance formula with correlated learners.</label>
+<label><input type="checkbox" data-task="3-1" /> Prove the 63.2% unique-sample bootstrap result.</label>
+<label><input type="checkbox" data-task="3-2" /> Derive Gini impurity and information gain.</label>
+<label><input type="checkbox" data-task="3-3" /> Explain Random Forest through bias, variance and correlation.</label>
+<label><input type="checkbox" data-task="3-4" /> Derive majority-voting accuracy using the binomial distribution.</label>
+<label><input type="checkbox" data-task="3-5" /> Construct a leakage-free out-of-fold stacking matrix.</label>
+<label><input type="checkbox" data-task="3-6" /> Derive AdaBoost's learner weight from exponential loss.</label>
+<label><input type="checkbox" data-task="3-7" /> Derive gradient boosting using functional gradient descent.</label>
+<label><input type="checkbox" data-task="3-8" /> Calculate pseudo-residuals for Gaussian, Bernoulli and Poisson losses.</label>
+<label><input type="checkbox" data-task="3-9" /> Derive XGBoost's optimal leaf weights and split-gain equation.</label>
+<label><input type="checkbox" data-task="3-10" /> Implement histogram-based split search and histogram subtraction.</label>
+<label><input type="checkbox" data-task="3-11" /> Derive the GOSS sampling correction factor.</label>
+<label><input type="checkbox" data-task="3-12" /> Compute CatBoost ordered target statistics manually.</label>
+<label><input type="checkbox" data-task="3-13" /> Derive the natural gradient from a local KL-divergence constraint.</label>
+<label><input type="checkbox" data-task="3-14" /> Derive the Fisher information matrix for a Gaussian distribution.</label>
+<label><input type="checkbox" data-task="3-15" /> Implement a basic probabilistic gradient boosting model from scratch.</label>
+</div>
+
+## 17. Core mathematical concepts
+
+| Mathematical concept | Application |
+|--------|--------|
+| Covariance and correlation | Bagging and Random Forest |
+| Bootstrap statistics | Bagging |
+| Information theory | Decision tree splitting |
+| Binomial probability | Majority voting |
+| Cross-validation | Stacking |
+| Exponential loss | AdaBoost |
+| Functional optimization | Gradient Boosting |
+| Taylor approximation | XGBoost |
+| Importance sampling | GOSS |
+| Graph coloring | Exclusive Feature Bundling |
+| Bayesian-style smoothing | Ordered target statistics |
+| Fisher information geometry | NGBoost |
+| KL divergence | Natural gradient |
+| Proper scoring rules | Distributional prediction |
+
+**Central idea:** Bagging exploits model diversity, boosting performs iterative optimization in function space, and stacking learns the optimal combination of existing predictors. Modern gradient boosting algorithms share the same underlying mathematical framework but differ in regularization, approximation, sampling, tree construction and statistical estimation strategies.

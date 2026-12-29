@@ -1,0 +1,104 @@
+import { resources, href, base, origin, type Tool } from "@/lib/site";
+import { authored, index } from "@/lib/library";
+import { Recent } from "@/components/Personal";
+import { Compare, Formulas, Graph } from "@/components/Tools";
+import Finder from "@/components/Finder";
+type Props = { params: Promise<{ tool: Tool }> };
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return Object.keys(resources).map((tool) => ({ tool }));
+}
+export async function generateMetadata({ params }: Props) {
+  const { tool } = await params,
+    title = resources[tool];
+  return {
+    title,
+    description: title + " in the Machine Learning Reference Library.",
+    ...(origin
+      ? { alternates: { canonical: origin + base + "/" + tool + "/" } }
+      : {}),
+  };
+}
+function Content({ tool }: { tool: Tool }) {
+  if (tool === "bookmarks" || tool === "history") return <Recent mode={tool} />;
+  if (tool === "search") return <Finder page />;
+  if (tool === "formulas")
+    return (
+      <Formulas
+        formulas={authored.flatMap((a) =>
+          a.formulas.map((f) => ({
+            ...f,
+            category: index.get(f.topic.split(".")[0])!.title,
+            source: a.meta.title,
+          })),
+        )}
+      />
+    );
+  if (tool === "compare")
+    return (
+      <Compare
+        models={authored.flatMap(({ meta: m }) =>
+          m.comparison
+            ? [{ id: m.id, title: m.title, fields: m.comparison }]
+            : [],
+        )}
+      />
+    );
+  if (tool === "graph")
+    return (
+      <Graph
+        edges={authored.flatMap(({ meta: m }) =>
+          [
+            ...m.related.map((id) => ({ type: "related", id })),
+            ...m.prerequisites.map((id) => ({ type: "prerequisite", id })),
+            ...m.relationships,
+          ].map((r) => ({
+            from: m.id,
+            label: m.title,
+            to: r.id,
+            target: index.get(r.id)!.title,
+            type: r.type,
+          })),
+        )}
+      />
+    );
+  const rows =
+    tool === "references"
+      ? authored.flatMap(({ meta: m }) =>
+          m.references.map((r) => (
+            <a
+              key={m.id + r.id}
+              href={href(m.id) + "#ref-" + r.id}
+              className="list-row"
+            >
+              {r.label} · {m.title}
+            </a>
+          )),
+        )
+      : authored
+          .filter(({ meta }) => meta.collections.includes(tool))
+          .map(({ meta: m }) => (
+            <a className="list-row" href={href(m.id)} key={m.id}>
+              {m.title}
+            </a>
+          ));
+  return rows.length ? (
+    rows
+  ) : (
+    <p className="notice">
+      Content pending. No articles have been added to this collection yet.
+    </p>
+  );
+}
+export default async function Resource({ params }: Props) {
+  const { tool } = await params;
+  return (
+    <div className="tool">
+      <nav className="crumbs">
+        <a href={base + "/"}>Library</a> / {resources[tool]}
+      </nav>
+      <h1>{resources[tool]}</h1>
+      <Content tool={tool} />
+    </div>
+  );
+}

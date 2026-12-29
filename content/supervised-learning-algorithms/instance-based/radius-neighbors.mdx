@@ -1,0 +1,84 @@
+---
+id: supervised-learning-algorithms.instance-based.radius-neighbors
+title: Radius Neighbors
+description: Neighborhood · Classification · Regression
+status: draft
+related:
+  - supervised-learning-algorithms.instance-based.k-nearest-neighbors-knn
+comparison:
+  Main mathematical concept: Fixed-distance neighborhood
+  Decision boundary: Nonlinear
+  Learning method: Store observations
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Unlike KNN, which fixes the number of neighbors, Radius Neighbors fixes the maximum distance.
+
+## Neighborhood
+
+<Equation id="radius-neighborhood" name="Radius neighborhood" model="Radius Neighbors" tex={String.raw`
+\boxed{
+\mathcal N_r(\mathbf x)=
+\{i:d(\mathbf x,\mathbf x_i)\leq r\}
+}
+`.trim()} />
+
+### Classification
+
+$$
+\hat P(Y=c\mid\mathbf x)=
+\frac{\sum_{i\in\mathcal N_r(\mathbf x)}
+\mathbb1(y_i=c)}
+{|\mathcal N_r(\mathbf x)|}
+$$
+
+### Regression
+
+<Equation id="radius-regression" name="Radius regression" model="Radius Neighbors" tex={String.raw`
+\boxed{
+\hat f(\mathbf x)=
+\frac1{|\mathcal N_r(\mathbf x)|}
+\sum_{i\in\mathcal N_r(\mathbf x)}y_i
+}
+`.trim()} />
+
+If no observations fall within the radius, prediction is undefined unless a fallback strategy is specified.
+
+<Diagram file="knn-neighborhood" label="KNN neighborhood" />
+
+**KNN**
+
+Fixed neighbor count, adaptive radius
+
+<Diagram file="radius-neighborhood" label="Radius neighborhood" />
+
+**Radius Neighbors**
+
+Fixed radius, adaptive neighbor count
+
+## Connection to kernel regression
+
+The Nadaraya–Watson kernel estimator is
+
+<Equation id="kernel-regression" name="Kernel regression" model="Radius Neighbors" tex={String.raw`
+\boxed{
+\hat f(\mathbf x)=
+\frac{\sum_{i=1}^n
+K\left(\frac{d(\mathbf x,\mathbf x_i)}h\right)y_i}
+{\sum_{i=1}^n
+K\left(\frac{d(\mathbf x,\mathbf x_i)}h\right)}
+}
+`.trim()} />
+
+Using the uniform kernel
+
+$$
+K(u)=\mathbb1(|u|\leq1)
+$$
+
+with $h=r$ gives Radius Neighbors regression.
+
+KNN can similarly be interpreted as kernel regression with an adaptive bandwidth.

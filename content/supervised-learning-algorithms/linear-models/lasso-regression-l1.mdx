@@ -1,0 +1,103 @@
+---
+id: supervised-learning-algorithms.linear-models.lasso-regression-l1
+title: Lasso Regression (L1)
+description: Lasso Regression — L1 Regularization
+status: draft
+aliases:
+  - Lasso
+comparison:
+  Loss / estimation: Squared error
+  Regularization: L1
+  Closed form: Generally no
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+**LASSO:** Least Absolute Shrinkage and Selection Operator.
+
+## Objective
+
+<Equation id="lasso-objective" name="Lasso objective" model="Lasso Regression (L1)" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+\frac12\|\mathbf y-X\mathbf w\|_2^2
++\lambda\|\mathbf w\|_1
+}
+`.trim()} />
+
+$$
+\|\mathbf w\|_1=\sum_{j=1}^{d}|w_j|
+$$
+
+## Subgradient
+
+$$
+\partial |w_j|=
+\begin{cases}
+1 & w_j>0\\
+[-1,1] & w_j=0\\
+-1 & w_j<0
+\end{cases}
+$$
+
+Optimality condition:
+
+<Equation id="lasso-optimality-condition" name="Lasso optimality condition" model="Lasso Regression (L1)" tex={String.raw`
+\boxed{
+0\in X^\top(X\mathbf w-\mathbf y)
++\lambda\partial\|\mathbf w\|_1
+}
+`.trim()} />
+
+No general closed-form solution exists.
+
+## Soft-thresholding operator
+
+<Equation id="soft-thresholding" name="Soft thresholding" model="Lasso Regression (L1)" tex={String.raw`
+\boxed{
+S_\lambda(z)=
+\operatorname{sign}(z)\max(|z|-\lambda,0)
+}
+`.trim()} />
+
+With orthonormal features, $X^\top X=I$:
+
+$$
+\hat w_j=S_\lambda(\mathbf x_j^\top\mathbf y)
+$$
+
+## Coordinate descent update
+
+Let
+
+$$
+\mathbf r_j=\mathbf y-\sum_{k\ne j}\mathbf x_k w_k
+$$
+
+Then
+
+<Equation id="lasso-coordinate-update" name="Lasso coordinate update" model="Lasso Regression (L1)" tex={String.raw`
+\boxed{
+w_j\leftarrow
+\frac{S_\lambda(\mathbf x_j^\top\mathbf r_j)}
+{\|\mathbf x_j\|_2^2}
+}
+`.trim()} />
+
+## Properties
+
+- Produces sparse parameter vectors.
+- Performs automatic feature selection.
+- May select only one among strongly correlated features.
+
+## Bayesian interpretation
+
+Lasso corresponds to MAP estimation with independent Laplace priors:
+
+$$
+p(w_j)=\frac1{2a}\exp\left(-\frac{|w_j|}{a}\right)
+$$

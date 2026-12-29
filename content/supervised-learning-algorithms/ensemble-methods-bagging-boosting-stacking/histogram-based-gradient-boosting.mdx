@@ -1,0 +1,94 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.histogram-based-gradient-boosting
+title: Histogram-based Gradient Boosting
+description: Feature binning · Gradient histograms · Histogram subtraction
+status: draft
+aliases:
+  - Histogram GB
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Binned split statistics
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Histogram-based boosting accelerates tree split selection by discretizing continuous features.
+
+## 10.1 Feature binning
+
+Convert each continuous feature into $B$ discrete bins:
+
+$$
+x_{ij}\longrightarrow b_{ij}\in\{1,\ldots,B\}
+$$
+
+<Diagram file="histogram-binning" label="Histogram binning" />
+
+## 10.2 Gradient histograms
+
+For feature $j$, bin $b$:
+
+<Equation id="gradient-histogram" name="Gradient histogram" model="Histogram-based Gradient Boosting" tex={String.raw`
+\boxed{
+G_{jb}=
+\sum_{i:b_{ij}=b}g_i
+}
+`.trim()} />
+
+<Equation id="hessian-histogram" name="Hessian histogram" model="Histogram-based Gradient Boosting" tex={String.raw`
+\boxed{
+H_{jb}=
+\sum_{i:b_{ij}=b}h_i
+}
+`.trim()} />
+
+For a candidate split after bin $s$,
+
+$$
+G_L(s)=\sum_{b=1}^sG_{jb}
+$$
+
+$$
+H_L(s)=\sum_{b=1}^sH_{jb}
+$$
+
+$$
+G_R=G_P-G_L,\qquad H_R=H_P-H_L
+$$
+
+Evaluate each candidate with the same second-order split-gain formula.
+
+## 10.3 Histogram subtraction
+
+Since
+
+$$
+\operatorname{Hist}(P)=
+\operatorname{Hist}(L)+\operatorname{Hist}(R)
+$$
+
+we can compute
+
+<Equation id="histogram-subtraction" name="Histogram subtraction" model="Histogram-based Gradient Boosting" tex={String.raw`
+\boxed{
+\operatorname{Hist}(R)=
+\operatorname{Hist}(P)-\operatorname{Hist}(L)
+}
+`.trim()} />
+
+Only one child histogram needs to be built directly.
+
+## 10.4 Complexity
+
+For a node containing $n_t$ observations and $d$ features:
+
+- Histogram construction: approximately $O(n_td)$.
+- Split search: $O(Bd)$.
+
+An exact sorted-feature scan may require $O(n_td)$ candidate evaluation after sorting.
+
+Since typically $B\ll n_t$, histogram methods reduce split-search cost, memory usage and communication overhead.
+
+Histogram-based boosting is an implementation strategy used by several modern boosting frameworks.

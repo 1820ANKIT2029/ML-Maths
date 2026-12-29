@@ -1,0 +1,83 @@
+---
+id: supervised-learning-algorithms.linear-models.polynomial-regression
+title: Polynomial Regression
+description: Feature transformation · Model · Objective and solution
+status: draft
+aliases:
+  - Polynomial
+comparison:
+  Loss / estimation: Squared error
+  Regularization: Optional
+  Closed form: Yes
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Polynomial regression is nonlinear in the input but linear in the parameters.
+
+## Feature transformation
+
+$$
+\phi(x)=
+[1,x,x^2,\ldots,x^m]^\top
+$$
+
+## Model
+
+<Equation id="polynomial-prediction" name="Polynomial prediction" model="Polynomial Regression" tex={String.raw`
+\boxed{
+f(x)=\sum_{j=0}^mw_jx^j
+=\mathbf w^\top\phi(x)
+}
+`.trim()} />
+
+Define the transformed design matrix:
+
+$$
+\Phi=
+\begin{bmatrix}
+1&x_1&x_1^2&\cdots&x_1^m\\
+1&x_2&x_2^2&\cdots&x_2^m\\
+\vdots&\vdots&\vdots&\ddots&\vdots\\
+1&x_n&x_n^2&\cdots&x_n^m
+\end{bmatrix}
+$$
+
+## Objective and solution
+
+$$
+J(\mathbf w)=\frac12\|\mathbf y-\Phi\mathbf w\|_2^2
+$$
+
+<Equation id="polynomial-least-squares" name="Polynomial least squares" model="Polynomial Regression" tex={String.raw`
+\boxed{
+\hat{\mathbf w}=(\Phi^\top\Phi)^{-1}\Phi^\top\mathbf y
+}
+`.trim()} />
+
+## Multivariate polynomial features
+
+For two variables and degree $2$:
+
+$$
+\phi(\mathbf x)=
+[1,x_1,x_2,x_1^2,x_1x_2,x_2^2]^\top
+$$
+
+For $d$ variables and degree at most $m$:
+
+<Equation id="number-of-features" name="Number of features" model="Polynomial Regression" tex={String.raw`
+\boxed{\text{Number of features}=\binom{d+m}{m}}
+`.trim()} />
+
+## Model complexity
+
+<div className="diagram-grid">
+<Diagram file="underfitting" label="Underfitting" />
+<Diagram file="appropriate-fit" label="Appropriate fit" />
+<Diagram file="overfitting" label="Overfitting" />
+</div>
+
+High-degree polynomial features may cause overfitting and numerical instability. Ridge regularization is commonly used.

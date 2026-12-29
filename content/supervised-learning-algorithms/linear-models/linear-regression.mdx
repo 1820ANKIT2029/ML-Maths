@@ -1,0 +1,101 @@
+---
+id: supervised-learning-algorithms.linear-models.linear-regression
+title: Linear Regression
+description: Model · Objective — Ordinary Least Squares (OLS) · Gradient and Hessian
+status: draft
+aliases:
+  - Linear
+comparison:
+  Loss / estimation: Squared error
+  Regularization: None
+  Closed form: Yes
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+## Model
+
+$$
+y_i=\mathbf w^\top\mathbf x_i+\epsilon_i,
+\qquad
+\epsilon_i\sim\mathcal N(0,\sigma^2)
+$$
+
+$$
+\hat{\mathbf y}=X\mathbf w
+$$
+
+## Objective — Ordinary Least Squares (OLS)
+
+$$
+J(\mathbf w)=\frac{1}{2n}
+\|\mathbf y-X\mathbf w\|_2^2
+$$
+
+## Gradient and Hessian
+
+$$
+\nabla J(\mathbf w)=
+\frac1n X^\top(X\mathbf w-\mathbf y)
+$$
+
+$$
+\nabla^2J(\mathbf w)=\frac1nX^\top X\succeq0
+$$
+
+Therefore, the objective is convex.
+
+## Closed-form solution
+
+$$
+\nabla J(\mathbf w)=0
+$$
+
+$$
+X^\top X\mathbf w=X^\top\mathbf y
+$$
+
+<Equation id="ordinary-least-squares" name="Ordinary least squares" model="Linear Regression" tex={String.raw`
+\boxed{
+\mathbf w^*=(X^\top X)^{-1}X^\top\mathbf y
+}
+`.trim()} />
+
+If $X^\top X$ is singular, the minimum-norm least-squares solution is
+
+<Equation id="minimum-norm-least-squares" name="Minimum-norm least squares" model="Linear Regression" tex={String.raw`
+\boxed{\mathbf w^*=X^+\mathbf y}
+`.trim()} />
+
+where $X^+$ is the Moore–Penrose pseudoinverse.
+
+## Geometric interpretation
+
+<Diagram file="ols-projection-and-orthogonal-residual" label="OLS projection and orthogonal residual" />
+
+OLS projects $\mathbf y$ onto the column space of $X$.
+
+<Equation id="residual-orthogonality" name="Residual orthogonality" model="Linear Regression" tex={String.raw`
+\boxed{X^\top(\mathbf y-X\hat{\mathbf w})=0}
+`.trim()} />
+
+The residual is orthogonal to every column of $X$.
+
+## Statistical properties
+
+Under zero-mean, homoscedastic, uncorrelated errors conditional on $X$, assuming full column rank:
+
+$$
+\mathbb E[\hat{\mathbf w}\mid X]=\mathbf w
+$$
+
+$$
+\operatorname{Cov}(\hat{\mathbf w}\mid X)
+=\sigma^2(X^\top X)^{-1}
+$$
+
+**Limitation:** Multicollinearity can make parameter estimation unstable.

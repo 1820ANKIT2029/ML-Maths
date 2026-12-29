@@ -1,0 +1,212 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian.linear-discriminant-analysis-lda
+title: Linear Discriminant Analysis (LDA)
+description: Model assumptions · Discriminant derivation · Binary decision boundary
+status: draft
+aliases:
+  - LDA
+related:
+  - supervised-learning-algorithms.linear-models.logistic-regression
+  - supervised-learning-algorithms.probabilistic-bayesian.quadratic-discriminant-analysis-qda
+comparison:
+  Main mathematical concept: Shared Gaussian covariance
+  Decision boundary: Linear
+  Learning method: MLE
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+A generative classifier assuming class-conditional multivariate Gaussian distributions with shared covariance.
+
+## 7.1 Model assumptions
+
+<Equation id="shared-covariance-model" name="Shared covariance model" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+\mathbf X\mid Y=k\sim\mathcal N(\boldsymbol\mu_k,\Sigma)
+}
+`.trim()} />
+
+All classes have different means but the same covariance matrix.
+
+$$
+P(Y=k)=\pi_k
+$$
+
+## 7.2 Discriminant derivation
+
+From the multivariate Gaussian:
+
+$$
+p(\mathbf x\mid Y=k)=
+\frac{
+e^{-\frac12(\mathbf x-\boldsymbol\mu_k)^\top
+\Sigma^{-1}(\mathbf x-\boldsymbol\mu_k)}
+}
+{(2\pi)^{d/2}|\Sigma|^{1/2}}
+$$
+
+Taking logarithms:
+
+$$
+\delta_k(\mathbf x)=
+-\frac12(\mathbf x-\boldsymbol\mu_k)^\top
+\Sigma^{-1}(\mathbf x-\boldsymbol\mu_k)
++\log\pi_k+C
+$$
+
+Expand the quadratic term and remove class-independent terms.
+
+<Equation id="linear-discriminant" name="Linear discriminant" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\mathbf x^\top\Sigma^{-1}\boldsymbol\mu_k
+-\frac12\boldsymbol\mu_k^\top
+\Sigma^{-1}\boldsymbol\mu_k+\log\pi_k
+}
+`.trim()} />
+
+This is linear in $\mathbf x$:
+
+$$
+\delta_k(\mathbf x)=
+\mathbf w_k^\top\mathbf x+b_k
+$$
+
+where
+
+$$
+\mathbf w_k=\Sigma^{-1}\boldsymbol\mu_k
+$$
+
+$$
+b_k=-\frac12\boldsymbol\mu_k^\top
+\Sigma^{-1}\boldsymbol\mu_k+\log\pi_k
+$$
+
+## 7.3 Binary decision boundary
+
+For classes $0$ and $1$:
+
+$$
+\delta_1(\mathbf x)-\delta_0(\mathbf x)=0
+$$
+
+<Equation id="binary-boundary" name="Binary boundary" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{\mathbf w^\top\mathbf x+b=0}
+`.trim()} />
+
+where
+
+$$
+\mathbf w=\Sigma^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_0)
+$$
+
+## 7.4 Parameter estimation
+
+Class means:
+
+$$
+\hat{\boldsymbol\mu}_k=
+\frac1{n_k}\sum_{i:y_i=k}\mathbf x_i
+$$
+
+Pooled within-class covariance (MLE):
+
+<Equation id="pooled-covariance" name="Pooled covariance" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+\hat\Sigma=
+\frac1n\sum_{k=1}^K
+\sum_{i:y_i=k}
+(\mathbf x_i-\hat{\boldsymbol\mu}_k)
+(\mathbf x_i-\hat{\boldsymbol\mu}_k)^\top
+}
+`.trim()} />
+
+The unbiased pooled covariance estimator uses $n-K$ instead of $n$.
+
+## 7.5 LDA as dimensionality reduction — Fisher's criterion
+
+Define within-class scatter:
+
+$$
+S_W=\sum_{k=1}^K\sum_{i:y_i=k}
+(\mathbf x_i-\boldsymbol\mu_k)
+(\mathbf x_i-\boldsymbol\mu_k)^\top
+$$
+
+Between-class scatter:
+
+$$
+S_B=\sum_{k=1}^Kn_k
+(\boldsymbol\mu_k-\boldsymbol\mu)
+(\boldsymbol\mu_k-\boldsymbol\mu)^\top
+$$
+
+Fisher's objective:
+
+<Equation id="fisher-criterion" name="Fisher criterion" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+\frac{\mathbf w^\top S_B\mathbf w}
+{\mathbf w^\top S_W\mathbf w}
+}
+`.trim()} />
+
+Maximizing this generalized Rayleigh quotient yields
+
+<Equation id="generalized-eigenproblem" name="Generalized eigenproblem" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{S_B\mathbf w=\lambda S_W\mathbf w}
+`.trim()} />
+
+For binary classification:
+
+<Equation id="fisher-direction" name="Fisher direction" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{
+\mathbf w^*\propto
+S_W^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_0)
+}
+`.trim()} />
+
+<Diagram file="fisher-discriminant-projection" label="Fisher discriminant projection" />
+
+Since
+
+$$
+\operatorname{rank}(S_B)\leq K-1
+$$
+
+the maximum number of discriminant dimensions is
+
+<Equation id="discriminant-dimension" name="Discriminant dimension" model="Linear Discriminant Analysis (LDA)" tex={String.raw`
+\boxed{d'=\min(d,K-1)}
+`.trim()} />
+
+## 7.6 Connection to Logistic Regression
+
+For two classes, LDA produces
+
+$$
+\log\frac{P(Y=1\mid\mathbf x)}
+{P(Y=0\mid\mathbf x)}
+=\mathbf w^\top\mathbf x+b
+$$
+
+Therefore,
+
+$$
+P(Y=1\mid\mathbf x)=
+\sigma(\mathbf w^\top\mathbf x+b)
+$$
+
+Both LDA and logistic regression have a linear log-odds function, but estimate parameters differently.
+
+| LDA | Logistic regression |
+|--------|--------|
+| Generative | Discriminative |
+| Models $p(\mathbf x\mid y)$ | Directly models $p(y\mid\mathbf x)$ |
+| Gaussian assumption | No class-conditional Gaussian assumption |
+| Moment-based parameter estimates | Iterative optimization |

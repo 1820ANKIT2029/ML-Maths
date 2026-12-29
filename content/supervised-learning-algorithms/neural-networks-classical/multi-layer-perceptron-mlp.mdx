@@ -1,0 +1,579 @@
+---
+id: supervised-learning-algorithms.neural-networks-classical.multi-layer-perceptron-mlp
+title: Multi-layer Perceptron (MLP)
+description: Network architecture · Forward propagation · One hidden layer
+status: draft
+comparison:
+  Decision function: Nonlinear
+  Hidden layers: One or more
+  Hidden features: Learned
+  Hidden parameters: Trainable
+  Output learning: Backpropagation
+  Closed-form output solution: Generally no
+  Main limitation: Optimization difficulty
+references:
+  - id: notes
+    label: Supervised Learning — Classical Neural Networks
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - derivations
+  - algorithms
+---
+
+An MLP is a fully connected feedforward neural network containing one or more nonlinear hidden layers.
+
+## 2.1 Network architecture
+
+<Diagram file="mlp-architecture" label="MLP architecture" />
+
+Suppose a network has $L$ trainable layers with widths
+
+$$
+d_0,d_1,\ldots,d_L
+$$
+
+where
+
+$$
+d_0=d
+$$
+
+and $d_L$ is the output dimensionality.
+
+Parameters:
+
+$$
+W^{(l)}\in\mathbb R^{d_l\times d_{l-1}}
+$$
+
+$$
+\mathbf b^{(l)}\in\mathbb R^{d_l}
+$$
+
+## 2.2 Forward propagation
+
+Initialize
+
+$$
+\mathbf a^{(0)}=\mathbf x
+$$
+
+For layer $l=1,\ldots,L$,
+
+<Equation id="layer-preactivation" name="Layer preactivation" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\mathbf z^{(l)}=
+W^{(l)}\mathbf a^{(l-1)}+\mathbf b^{(l)}
+}
+`.trim()} />
+
+<Equation id="layer-activation" name="Layer activation" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\mathbf a^{(l)}=\phi^{(l)}(\mathbf z^{(l)})
+}
+`.trim()} />
+
+The network output is
+
+$$
+\hat{\mathbf y}=\mathbf a^{(L)}
+$$
+
+### One hidden layer
+
+<Equation id="one-hidden-layer" name="One hidden layer" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+W^{(2)}\phi(W^{(1)}\mathbf x+\mathbf b^{(1)})
++\mathbf b^{(2)}
+}
+`.trim()} />
+
+For a scalar output with $H$ hidden neurons:
+
+<Equation id="scalar-prediction" name="Scalar prediction" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+f(\mathbf x)=b_0+
+\sum_{j=1}^H v_j
+\phi(\mathbf w_j^\top\mathbf x+b_j)
+}
+`.trim()} />
+
+This is the fundamental shallow neural-network representation.
+
+## 2.3 Why nonlinear activation is necessary
+
+Consider two linear layers without nonlinear activation:
+
+$$
+\mathbf a^{(1)}=W_1\mathbf x+\mathbf b_1
+$$
+
+$$
+\mathbf a^{(2)}=W_2\mathbf a^{(1)}+\mathbf b_2
+$$
+
+Substitute:
+
+$$
+\mathbf a^{(2)}
+=W_2W_1\mathbf x+W_2\mathbf b_1+\mathbf b_2
+$$
+
+Define
+
+$$
+W^*=W_2W_1
+$$
+
+$$
+\mathbf b^*=W_2\mathbf b_1+\mathbf b_2
+$$
+
+Then
+
+<Equation id="affine-composition" name="Affine composition" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{\mathbf a^{(2)}=W^*\mathbf x+\mathbf b^*}
+`.trim()} />
+
+Any composition of affine layers is still an affine transformation.
+
+Therefore, depth alone does not create nonlinear expressiveness.
+
+---
+
+## 2.4 Activation functions
+
+### Sigmoid
+
+<Equation id="sigmoid" name="Sigmoid" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{\sigma(z)=\frac1{1+e^{-z}}}
+`.trim()} />
+
+Derivative:
+
+$$
+\sigma'(z)=\sigma(z)(1-\sigma(z))
+$$
+
+Range:
+
+$$
+(0,1)
+$$
+
+### Hyperbolic tangent
+
+<Equation id="hyperbolic-tangent" name="Hyperbolic tangent" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{\tanh(z)=\frac{e^z-e^{-z}}{e^z+e^{-z}}}
+`.trim()} />
+
+Derivative:
+
+$$
+\frac{d}{dz}\tanh(z)=1-\tanh^2(z)
+$$
+
+Range:
+
+$$
+(-1,1)
+$$
+
+### ReLU
+
+<Equation id="relu" name="ReLU" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{\operatorname{ReLU}(z)=\max(0,z)}
+`.trim()} />
+
+Derivative:
+
+$$
+\operatorname{ReLU}'(z)=
+\begin{cases}
+0,&z<0\\
+1,&z>0
+\end{cases}
+$$
+
+At $z=0$, a subgradient convention is used.
+
+### Leaky ReLU
+
+<Equation id="leaky-relu" name="Leaky ReLU" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\phi(z)=\max(\alpha z,z)
+}
+`.trim()} />
+
+where $0<\alpha<1$.
+
+### Softplus
+
+<Equation id="softplus" name="Softplus" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{\phi(z)=\log(1+e^z)}
+`.trim()} />
+
+$$
+\phi'(z)=\sigma(z)
+$$
+
+<div className="diagram-grid">
+<Diagram file="sigmoid-activation" label="Sigmoid activation" />
+<Diagram file="tanh" label="Tanh" />
+<Diagram file="relu" label="ReLU" />
+<Diagram file="leaky-relu" label="Leaky ReLU" />
+<Diagram file="softplus" label="Softplus" />
+<Diagram file="linear-activation" label="Linear activation" />
+</div>
+
+## 2.5 Output layers and loss functions
+
+| Task | Output activation | Loss |
+|--------|--------|--------|
+| Regression | Identity | MSE |
+| Binary classification | Sigmoid | Binary cross-entropy |
+| Multiclass classification | Softmax | Categorical cross-entropy |
+| Multilabel classification | Independent sigmoids | Binary cross-entropy |
+
+### Regression
+
+$$
+\hat y=z^{(L)}
+$$
+
+$$
+\mathcal L(y,\hat y)=\frac12(y-\hat y)^2
+$$
+
+### Binary classification
+
+$$
+p=\sigma(z^{(L)})
+$$
+
+$$
+\mathcal L(y,p)=
+-[y\log p+(1-y)\log(1-p)]
+$$
+
+### Multiclass classification
+
+$$
+p_k=\frac{e^{z_k}}{\sum_j e^{z_j}}
+$$
+
+$$
+\mathcal L(\mathbf y,\mathbf p)=
+-\sum_{k=1}^Ky_k\log p_k
+$$
+
+---
+
+## 2.6 Backpropagation
+
+Backpropagation efficiently calculates the gradient of the loss with respect to all network parameters using the chain rule.
+
+Define the layer error:
+
+<Equation id="layer-error" name="Layer error" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\boldsymbol\delta^{(l)}=
+\frac{\partial\mathcal L}{\partial\mathbf z^{(l)}}
+}
+`.trim()} />
+
+### Step 1 — Output-layer gradient
+
+For elementwise output activations,
+
+<Equation id="output-error" name="Output error" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\boldsymbol\delta^{(L)}=
+\nabla_{\mathbf a^{(L)}}\mathcal L
+\odot\phi^{(L)\prime}(\mathbf z^{(L)})
+}
+`.trim()} />
+
+where $\odot$ denotes elementwise multiplication.
+
+For a general vector-valued activation, use its Jacobian:
+
+$$
+\boldsymbol\delta^{(L)}
+=
+J_{\phi^{(L)}}^\top
+\nabla_{\mathbf a^{(L)}}\mathcal L
+$$
+
+### Step 2 — Hidden-layer gradients
+
+Using
+
+$$
+\mathbf z^{(l+1)}
+=
+W^{(l+1)}\mathbf a^{(l)}+\mathbf b^{(l+1)}
+$$
+
+we obtain
+
+$$
+\frac{\partial\mathcal L}
+{\partial\mathbf a^{(l)}}
+=
+(W^{(l+1)})^\top
+\boldsymbol\delta^{(l+1)}
+$$
+
+Therefore,
+
+<Equation id="hidden-error-recursion" name="Hidden error recursion" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\boldsymbol\delta^{(l)}
+=
+\left[
+(W^{(l+1)})^\top\boldsymbol\delta^{(l+1)}
+\right]
+\odot\phi^{(l)\prime}(\mathbf z^{(l)})
+}
+`.trim()} />
+
+This is the fundamental backpropagation recurrence.
+
+### Step 3 — Weight gradients
+
+Since
+
+$$
+\mathbf z^{(l)}
+=W^{(l)}\mathbf a^{(l-1)}+\mathbf b^{(l)}
+$$
+
+the gradient is
+
+<Equation id="weight-gradient" name="Weight gradient" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial W^{(l)}}
+=
+\boldsymbol\delta^{(l)}
+(\mathbf a^{(l-1)})^\top
+}
+`.trim()} />
+
+### Step 4 — Bias gradients
+
+<Equation id="bias-gradient" name="Bias gradient" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial\mathbf b^{(l)}}
+=
+\boldsymbol\delta^{(l)}
+}
+`.trim()} />
+
+<Diagram file="backpropagation" label="Backpropagation" />
+
+## 2.7 Important gradient simplification
+
+### Sigmoid + Binary Cross-Entropy
+
+$$
+p=\sigma(z)
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial p}
+=
+-\frac yp+\frac{1-y}{1-p}
+$$
+
+$$
+\frac{\partial p}{\partial z}=p(1-p)
+$$
+
+Multiplying,
+
+<Equation id="sigmoid-and-binary-cross-entropy-gradient" name="Sigmoid and binary cross-entropy gradient" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\frac{\partial\mathcal L}{\partial z}=p-y
+}
+`.trim()} />
+
+### Softmax + Categorical Cross-Entropy
+
+Softmax Jacobian:
+
+$$
+\frac{\partial p_k}{\partial z_j}
+=p_k(\delta_{kj}-p_j)
+$$
+
+Consequently,
+
+<Equation id="softmax-and-cross-entropy-gradient" name="Softmax and cross-entropy gradient" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\nabla_{\mathbf z}\mathcal L=
+\mathbf p-\mathbf y
+}
+`.trim()} />
+
+The same output gradient structure appeared in logistic and softmax regression.
+
+---
+
+## 2.8 Mini-batch training
+
+Define the empirical risk:
+
+$$
+J(\Theta)=\frac1n\sum_{i=1}^n
+\mathcal L(y_i,f_\Theta(\mathbf x_i))
+$$
+
+For a mini-batch $\mathcal B$,
+
+$$
+\nabla_\Theta J_{\mathcal B}
+=
+\frac1{|\mathcal B|}
+\sum_{i\in\mathcal B}\nabla_\Theta\mathcal L_i
+$$
+
+Gradient descent update:
+
+<Equation id="mini-batch-step" name="Mini-batch step" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\Theta\leftarrow
+\Theta-\eta\nabla_\Theta J_{\mathcal B}
+}
+`.trim()} />
+
+In particular,
+
+$$
+W^{(l)}\leftarrow
+W^{(l)}-\eta
+\frac{\partial J_{\mathcal B}}{\partial W^{(l)}}
+$$
+
+## 2.9 Parameter count
+
+For layer widths $d_0,\ldots,d_L$, the total parameter count is
+
+<Equation id="parameter-count" name="Parameter count" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+P=\sum_{l=1}^L(d_{l-1}+1)d_l
+}
+`.trim()} />
+
+## MLP parameter calculator
+
+<Lab kind="parameters" />
+
+---
+
+## 2.10 Vanishing and exploding gradients
+
+Define the Jacobian of layer $l$:
+
+$$
+J_l=
+\operatorname{diag}(\phi'(\mathbf z^{(l)}))
+W^{(l)}
+$$
+
+The network Jacobian is
+
+<Equation id="chain-of-derivatives" name="Chain of derivatives" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\frac{\partial\mathbf a^{(L)}}
+{\partial\mathbf x}
+=
+J_LJ_{L-1}\cdots J_1
+}
+`.trim()} />
+
+Using a submultiplicative matrix norm,
+
+$$
+\left\|
+\frac{\partial\mathbf a^{(L)}}{\partial\mathbf x}
+\right\|
+\leq
+\prod_{l=1}^L\|J_l\|
+$$
+
+Repeated multiplication can make gradients very small or very large.
+
+For sigmoid,
+
+$$
+0<\sigma'(z)\leq\frac14
+$$
+
+If weight norms do not compensate, derivatives can decrease exponentially with depth.
+
+<Lab kind="gradient" />
+
+Scalar approximation of repeated Jacobian multiplication on a logarithmic scale.
+
+Common remedies:
+
+- Appropriate weight initialization.
+- ReLU-family activations.
+- Normalization.
+- Residual connections.
+- Gradient clipping for exploding gradients.
+
+## 2.11 Weight initialization
+
+### Xavier / Glorot initialization
+
+For suitable approximately symmetric activations:
+
+<Equation id="xavier-initialization" name="Xavier initialization" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\operatorname{Var}(W_{ij})=
+\frac{2}{d_{\text{in}}+d_{\text{out}}}
+}
+`.trim()} />
+
+### He initialization
+
+For ReLU:
+
+<Equation id="he-initialization" name="He initialization" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\operatorname{Var}(W_{ij})=
+\frac2{d_{\text{in}}}
+}
+`.trim()} />
+
+The objective is to maintain reasonable activation and gradient variances across layers.
+
+Initializing all hidden-layer weights identically is problematic because neurons receive identical updates and fail to break symmetry.
+
+## 2.12 Universal approximation theorem
+
+Under suitable conditions on the activation function, a one-hidden-layer network
+
+$$
+f_H(\mathbf x)=
+\sum_{j=1}^H
+v_j\phi(\mathbf w_j^\top\mathbf x+b_j)+b_0
+$$
+
+can approximate any continuous function $f$ on a compact domain $\mathcal X\subset\mathbb R^d$ arbitrarily well.
+
+For every $\varepsilon>0$, there exists a sufficiently large $H$ and suitable parameters such that
+
+<Equation id="universal-approximation" name="Universal approximation" model="Multi-layer Perceptron (MLP)" tex={String.raw`
+\boxed{
+\sup_{\mathbf x\in\mathcal X}
+|f(\mathbf x)-f_H(\mathbf x)|
+<\varepsilon
+}
+`.trim()} />
+
+This is an expressiveness result. It does not guarantee efficient training, generalization or a small network.

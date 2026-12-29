@@ -1,0 +1,150 @@
+---
+id: types-of-learning.semi-supervised-learning
+title: Semi-supervised Learning
+description: Definition · Mathematical formulation · Geometric intuition
+status: draft
+related:
+  - types-of-learning.supervised-learning
+  - types-of-learning.unsupervised-learning
+comparison:
+  External labels: Partial
+  Learning signal: Targets + structure
+  Primary objective: Prediction
+  Environment interaction: Not required
+  Main challenge: Structural assumptions
+  Mathematical foundation: Statistical learning and geometry
+  Data: (x,y),u
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+## Definition
+
+Learn from a combination of labeled and unlabeled observations, typically when labeled data is expensive or scarce.
+
+## Mathematical formulation
+
+Labeled dataset:
+
+$$
+\mathcal D_L=\{(x_i,y_i)\}_{i=1}^{n_l}
+$$
+
+Unlabeled dataset:
+
+$$
+\mathcal D_U=\{u_j\}_{j=1}^{n_u}
+$$
+
+Typically:
+
+$$
+n_l\ll n_u
+$$
+
+The general objective is:
+
+<Equation id="semi-supervised-objective" name="Semi-supervised objective" model="Semi-supervised Learning" tex={String.raw`
+\boxed{
+\mathcal J(\theta)=
+\mathcal L_{\text{sup}}(\theta)
++\lambda\mathcal L_{\text{unsup}}(\theta)
+}
+`.trim()} />
+
+Where:
+
+$$
+\mathcal L_{\text{sup}}=
+\frac1{n_l}\sum_{i=1}^{n_l}
+\ell(f_\theta(x_i),y_i)
+$$
+
+The unlabeled objective introduces additional structural constraints.
+
+## Geometric intuition
+
+<div className="diagram-grid">
+<Diagram file="only-labeled-data" label="Only labeled data" />
+<Diagram file="semi-supervised" label="Semi-supervised" />
+</div>
+
+Class A
+
+Class B
+
+Unlabeled
+
+Unlabeled observations can help identify a decision boundary passing through low-density regions.
+
+## Fundamental assumptions
+
+| Assumption | Mathematical intuition |
+|--------|--------|
+| Smoothness | Nearby inputs tend to have similar outputs |
+| Cluster | Observations in the same cluster tend to share labels |
+| Low-density separation | Decision boundaries avoid high-density regions |
+| Manifold | High-dimensional observations lie near lower-dimensional manifolds |
+
+## Major approaches
+
+### A. Pseudo-labeling
+
+Generate labels using the current model.
+
+$$
+\hat y_j=\arg\max_c p_\theta(c\mid u_j)
+$$
+
+Use confident predictions as additional training targets:
+
+$$
+\mathcal L_U=
+\frac1{n_u}\sum_j
+\mathbf1[\max_c p_\theta(c\mid u_j)\geq\tau]
+\ell(f_\theta(u_j),\hat y_j)
+$$
+
+### B. Consistency regularization
+
+Require predictions to remain consistent under label-preserving perturbations.
+
+$$
+\mathcal L_U=
+\mathbb E_{x,T}
+\left[
+d(f_\theta(x),f_\theta(T(x)))
+\right]
+$$
+
+### C. Graph-based learning
+
+Represent observations as vertices in a weighted similarity graph.
+
+$$
+\mathcal L_U=
+\frac12\sum_{i,j}w_{ij}
+\|f_i-f_j\|^2
+$$
+
+Using the graph Laplacian $L=D-W$:
+
+<Equation id="graph-laplacian-penalty" name="Graph Laplacian penalty" model="Semi-supervised Learning" tex={String.raw`
+\boxed{\mathcal L_U=\operatorname{Tr}(F^\top LF)}
+`.trim()} />
+
+## Fundamental mathematical insight
+
+Semi-supervised learning uses information about the marginal distribution $P_X$ to improve estimation of $P_{Y\mid X}$.
+
+This is beneficial only when there is a useful relationship between the marginal data structure and the target function.
+
+## Representative models
+
+Self-training, Co-training, Label Propagation, Label Spreading, Semi-supervised SVM, Mean Teacher, MixMatch and FixMatch.
+
+## Limitations
+
+Confirmation bias, incorrect pseudo-labels, violated structural assumptions and distribution mismatch between labeled and unlabeled datasets.

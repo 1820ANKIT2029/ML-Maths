@@ -1,0 +1,142 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.bagging-bootstrap-aggregating
+title: Bagging (Bootstrap Aggregating)
+description: Bagging — Bootstrap Aggregating
+status: draft
+aliases:
+  - Bagging
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.pasting
+comparison:
+  Base learning: Parallel
+  Main mathematical idea: Bootstrap expectation
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Bagging trains independent base learners on different bootstrap samples of the original dataset.
+
+## 2.1 Bootstrap sampling
+
+For each learner $m$, generate
+
+$$
+\mathcal D_m^*=
+\{(\mathbf x_{i_j},y_{i_j})\}_{j=1}^n
+$$
+
+where
+
+$$
+i_j\overset{\text{i.i.d.}}{\sim}
+\operatorname{Uniform}\{1,\ldots,n\}
+$$
+
+Sampling is performed **with replacement**.
+
+Train
+
+$$
+h_m=\mathcal A(\mathcal D_m^*)
+$$
+
+where $\mathcal A$ is a base learning algorithm.
+
+## 2.2 Prediction
+
+### Regression
+
+<Equation id="regression-average" name="Regression average" model="Bagging (Bootstrap Aggregating)" tex={String.raw`
+\boxed{
+F(\mathbf x)=\frac1M\sum_{m=1}^Mh_m(\mathbf x)
+}
+`.trim()} />
+
+### Classification
+
+Hard voting:
+
+<Equation id="majority-vote" name="Majority vote" model="Bagging (Bootstrap Aggregating)" tex={String.raw`
+\boxed{
+\hat y=
+\arg\max_k
+\sum_{m=1}^M\mathbb1(h_m(\mathbf x)=k)
+}
+`.trim()} />
+
+Soft voting:
+
+<Equation id="probability-aggregation" name="Probability aggregation" model="Bagging (Bootstrap Aggregating)" tex={String.raw`
+\boxed{
+\hat y=
+\arg\max_k\frac1M
+\sum_{m=1}^M p_m(Y=k\mid\mathbf x)
+}
+`.trim()} />
+
+## 2.3 Bootstrap probability
+
+Probability that observation $i$ is not selected in one draw:
+
+$$
+1-\frac1n
+$$
+
+Probability it is absent from a bootstrap sample of size $n$:
+
+$$
+P(i\notin\mathcal D_m^*)=
+\left(1-\frac1n\right)^n
+$$
+
+As $n\rightarrow\infty$,
+
+<Equation id="bootstrap-exclusion-probability" name="Bootstrap exclusion probability" model="Bagging (Bootstrap Aggregating)" tex={String.raw`
+\boxed{
+\left(1-\frac1n\right)^n\rightarrow e^{-1}
+\approx0.368
+}
+`.trim()} />
+
+Hence approximately:
+
+63.2%
+
+36.8%
+
+Unique training observations
+
+Out-of-bag
+
+Although the bootstrap contains $n$ draws, only about $63.2\%$ of the original observations are distinct.
+
+## 2.4 Out-of-bag (OOB) estimation
+
+Define the set of learners that did not train on observation $i$:
+
+$$
+B_i=\{m:i\notin\mathcal D_m^*\}
+$$
+
+OOB regression prediction:
+
+$$
+\hat y_i^{OOB}
+=\frac1{|B_i|}
+\sum_{m\in B_i}h_m(\mathbf x_i)
+$$
+
+OOB error:
+
+<Equation id="out-of-bag-error" name="Out-of-bag error" model="Bagging (Bootstrap Aggregating)" tex={String.raw`
+\boxed{
+E_{OOB}=\frac1n\sum_{i=1}^n
+\mathcal L(y_i,\hat y_i^{OOB})
+}
+`.trim()} />
+
+Only observations with available OOB predictions are included in practice.
+
+Bagging is particularly effective for unstable, high-variance learners such as deep decision trees.

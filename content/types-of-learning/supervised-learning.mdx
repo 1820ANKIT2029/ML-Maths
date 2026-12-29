@@ -1,0 +1,116 @@
+---
+id: types-of-learning.supervised-learning
+title: Supervised Learning
+description: Definition · Mathematical formulation · Geometric intuition
+status: draft
+related:
+  - supervised-learning-algorithms
+  - supervised-learning-algorithms.linear-models.linear-regression
+  - supervised-learning-algorithms.linear-models.logistic-regression
+  - supervised-learning-algorithms.instance-based.k-nearest-neighbors-knn
+  - supervised-learning-algorithms.tree-based.decision-trees-id3-c4-5-cart
+  - supervised-learning-algorithms.kernel-methods.support-vector-machines-svm
+  - supervised-learning-algorithms.probabilistic-bayesian.naive-bayes-gaussian-multinomial-bernoulli
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.random-forests
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.gradient-boosting-machines-gbm
+  - supervised-learning-algorithms.neural-networks-classical
+comparison:
+  External labels: Yes
+  Learning signal: Targets
+  Primary objective: Prediction
+  Environment interaction: Not required
+  Main challenge: Generalization
+  Mathematical foundation: Statistical learning
+  Data: (x,y)
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+## Definition
+
+Learn a mapping from an input space $\mathcal X$ to an output space $\mathcal Y$ using observed input-output pairs.
+
+$$
+f_\theta:\mathcal X\rightarrow\mathcal Y
+$$
+
+## Mathematical formulation
+
+Given a labeled dataset:
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+Assume observations are sampled from an unknown joint distribution:
+
+$$
+(x_i,y_i)\sim P_{XY}
+$$
+
+The true objective is to minimize the population risk:
+
+$$
+R(\theta)=
+\mathbb E_{(X,Y)\sim P_{XY}}
+[\ell(f_\theta(X),Y)]
+$$
+
+Since $P_{XY}$ is generally unknown, we minimize empirical risk.
+
+<Equation id="regularized-empirical-risk-minimization" name="Regularized empirical risk minimization" model="Supervised Learning" tex={String.raw`
+\boxed{
+\theta^*=\arg\min_\theta
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
++\lambda\Omega(\theta)
+}
+`.trim()} />
+
+This is regularized empirical risk minimization.
+
+## Geometric intuition
+
+<Diagram file="supervised-regression" label="Supervised regression" />
+
+Observed samples
+
+Learned function
+
+Dashed lines: residuals
+
+## Major categories
+
+| Category | Output space | Common loss |
+|--------|--------|--------|
+| Regression | $\mathbb R^k$ | MSE, MAE |
+| Binary classification | $\{0,1\}$ | Binary cross-entropy |
+| Multiclass classification | $\{1,\ldots,K\}$ | Cross-entropy |
+| Multilabel classification | $\{0,1\}^K$ | Binary cross-entropy |
+| Structured prediction | Structured objects | Task-specific loss |
+
+## Fundamental mathematical insight
+
+Under squared-error loss, the optimal prediction function is the conditional expectation.
+
+<Equation id="optimal-squared-error-predictor" name="Optimal squared-error predictor" model="Supervised Learning" tex={String.raw`
+\boxed{f^*(x)=\mathbb E[Y\mid X=x]}
+`.trim()} />
+
+Under zero-one classification loss, the optimal classifier is the Bayes classifier.
+
+<Equation id="bayes-classifier" name="Bayes classifier" model="Supervised Learning" tex={String.raw`
+\boxed{f^*(x)=\arg\max_y P(Y=y\mid X=x)}
+`.trim()} />
+
+Therefore, supervised learning is fundamentally about estimating optimal decision functions from finite observations.
+
+## Representative models
+
+Linear Regression, Logistic Regression, KNN, Decision Trees, SVM, Naive Bayes, Random Forests, Gradient Boosting and Neural Networks.
+
+## Limitations
+
+Label acquisition cost, overfitting, distribution shift, noisy labels and limited generalization.

@@ -1,0 +1,376 @@
+---
+id: supervised-learning-algorithms.kernel-methods.relevance-vector-machines-rvm
+title: Relevance Vector Machines (RVM)
+description: Model · Gaussian likelihood · Automatic Relevance Determination (ARD) prior
+status: draft
+aliases:
+  - RVM
+related:
+  - supervised-learning-algorithms.kernel-methods.support-vector-machines-svm
+comparison:
+  Task: Regression and classification
+  Learning method: Bayesian evidence maximization
+  Sparse: Typically yes
+references:
+  - id: notes
+    label: Supervised Learning — Kernel Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+  - algorithms
+---
+
+RVM is a sparse Bayesian learning model using basis functions, often constructed through kernels.
+
+Unlike SVM, RVM produces probabilistic predictions and learns sparsity through parameter-specific prior precisions.
+
+## 5.1 Model
+
+For regression:
+
+$$
+y_i=f(\mathbf x_i)+\epsilon_i
+$$
+
+$$
+\epsilon_i\sim\mathcal N(0,\sigma^2)
+$$
+
+Define the basis expansion:
+
+<Equation id="basis-expansion" name="Basis expansion" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+f(\mathbf x)=w_0+
+\sum_{j=1}^n w_j k(\mathbf x,\mathbf x_j)
+}
+`.trim()} />
+
+Let
+
+$$
+\boldsymbol\phi(\mathbf x)=
+[1,k(\mathbf x,\mathbf x_1),\ldots,
+k(\mathbf x,\mathbf x_n)]^\top
+$$
+
+Then
+
+$$
+\mathbf y=\Phi\mathbf w+\boldsymbol\epsilon
+$$
+
+## 5.2 Gaussian likelihood
+
+Define noise precision:
+
+$$
+\beta=\frac1{\sigma^2}
+$$
+
+<Equation id="gaussian-likelihood" name="Gaussian likelihood" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+p(\mathbf y\mid\mathbf w,\beta)=
+\mathcal N(\mathbf y\mid\Phi\mathbf w,\beta^{-1}I)
+}
+`.trim()} />
+
+## 5.3 Automatic Relevance Determination (ARD) prior
+
+Assign an independent Gaussian prior to each weight with its own precision parameter:
+
+<Equation id="ard-prior" name="ARD prior" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+p(\mathbf w\mid\boldsymbol\alpha)
+=
+\prod_{j=0}^{n}
+\mathcal N(w_j\mid0,\alpha_j^{-1})
+}
+`.trim()} />
+
+Let
+
+$$
+A=\operatorname{diag}(\alpha_0,\ldots,\alpha_n)
+$$
+
+Then
+
+$$
+p(\mathbf w\mid\boldsymbol\alpha)
+=\mathcal N(\mathbf w\mid0,A^{-1})
+$$
+
+When
+
+$$
+\alpha_j\rightarrow\infty
+$$
+
+the corresponding prior variance approaches zero:
+
+$$
+\alpha_j^{-1}\rightarrow0
+$$
+
+Therefore,
+
+$$
+w_j\rightarrow0
+$$
+
+The associated basis function can be removed.
+
+<Diagram file="automatic-relevance-determination" label="Automatic relevance determination" />
+
+α = 1
+
+α = 5
+
+α = 35
+
+Increasing the precision forces the corresponding weight toward zero.
+
+## 5.4 Posterior distribution
+
+Using Bayes' theorem:
+
+$$
+p(\mathbf w\mid\mathbf y,\boldsymbol\alpha,\beta)
+\propto
+p(\mathbf y\mid\mathbf w,\beta)
+p(\mathbf w\mid\boldsymbol\alpha)
+$$
+
+Both prior and likelihood are Gaussian, so
+
+<Equation id="weight-posterior" name="Weight posterior" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+p(\mathbf w\mid\mathbf y,\boldsymbol\alpha,\beta)
+=\mathcal N(\boldsymbol\mu,\Sigma)
+}
+`.trim()} />
+
+Posterior covariance:
+
+<Equation id="posterior-covariance" name="Posterior covariance" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\Sigma=(A+\beta\Phi^\top\Phi)^{-1}
+}
+`.trim()} />
+
+Posterior mean:
+
+<Equation id="posterior-mean" name="Posterior mean" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\boldsymbol\mu=
+\beta\Sigma\Phi^\top\mathbf y
+}
+`.trim()} />
+
+## 5.5 Evidence maximization
+
+The hyperparameters $\boldsymbol\alpha$ and $\beta$ are learned by maximizing the marginal likelihood:
+
+$$
+p(\mathbf y\mid\boldsymbol\alpha,\beta)
+=
+\int
+p(\mathbf y\mid\mathbf w,\beta)
+p(\mathbf w\mid\boldsymbol\alpha)
+\,d\mathbf w
+$$
+
+Integrating out $\mathbf w$:
+
+<Equation id="marginal-likelihood" name="Marginal likelihood" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+p(\mathbf y\mid\boldsymbol\alpha,\beta)
+=\mathcal N(\mathbf y\mid0,C)
+}
+`.trim()} />
+
+where
+
+$$
+C=\beta^{-1}I+\Phi A^{-1}\Phi^\top
+$$
+
+The log evidence is
+
+<Equation id="log-evidence" name="Log evidence" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\log p(\mathbf y\mid\boldsymbol\alpha,\beta)
+=
+-\frac12
+\left[
+n\log(2\pi)+\log|C|
++\mathbf y^\top C^{-1}\mathbf y
+\right]
+}
+`.trim()} />
+
+This approach is called **Type-II Maximum Likelihood** or **Empirical Bayes**.
+
+## 5.6 Hyperparameter updates
+
+Define the effective degree of freedom of weight $j$:
+
+<Equation id="effective-parameters" name="Effective parameters" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\gamma_j=1-\alpha_j\Sigma_{jj}
+}
+`.trim()} />
+
+A standard fixed-point update is
+
+<Equation id="precision-update" name="Precision update" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\alpha_j^{\text{new}}=
+\frac{\gamma_j}{\mu_j^2}
+}
+`.trim()} />
+
+Noise precision update:
+
+<Equation id="noise-precision-update" name="Noise precision update" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+\beta^{\text{new}}=
+\frac{n-\sum_j\gamma_j}
+{\|\mathbf y-\Phi\boldsymbol\mu\|_2^2}
+}
+`.trim()} />
+
+As iterations proceed, many $\alpha_j$ become extremely large, eliminating the corresponding basis functions.
+
+Training observations with retained kernel basis functions are called **relevance vectors**.
+
+## 5.7 Training algorithm
+
+Initialize precisions $\boldsymbol\alpha,\beta$
+
+Compute posterior
+
+$\Sigma=(A+\beta\Phi^\top\Phi)^{-1}$
+
+$\boldsymbol\mu=\beta\Sigma\Phi^\top\mathbf y$
+
+Update hyperparameters
+
+$\alpha_j,\beta$
+
+Prune irrelevant basis functions
+
+Check convergence
+
+Converged
+
+(Sparse Bayesian model)
+
+Not converged
+
+Recompute posterior
+
+## 5.8 Predictive distribution
+
+For a new input $\mathbf x_*$:
+
+$$
+p(y_*\mid\mathbf x_*,\mathcal D,
+\boldsymbol\alpha,\beta)
+=
+\int p(y_*\mid\mathbf w,\beta)
+p(\mathbf w\mid\mathcal D,\boldsymbol\alpha,\beta)
+\,d\mathbf w
+$$
+
+Therefore,
+
+<Equation id="predictive-density" name="Predictive density" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+p(y_*\mid\mathbf x_*,\mathcal D,
+\boldsymbol\alpha,\beta)
+=
+\mathcal N\left(
+\boldsymbol\phi_*^\top\boldsymbol\mu,
+\beta^{-1}+\boldsymbol\phi_*^\top\Sigma\boldsymbol\phi_*
+\right)
+}
+`.trim()} />
+
+The predictive variance contains:
+
+- $\beta^{-1}$: observation noise.
+- $\boldsymbol\phi_*^\top\Sigma\boldsymbol\phi_*$: uncertainty about the parameters.
+
+This distribution conditions on the learned hyperparameters rather than integrating over their uncertainty.
+
+## 5.9 RVM classification
+
+For binary targets $y_i\in\{0,1\}$:
+
+$$
+P(Y=1\mid\mathbf x,\mathbf w)
+=
+\sigma(\mathbf w^\top\boldsymbol\phi(\mathbf x))
+$$
+
+Bernoulli likelihood:
+
+$$
+p(\mathbf y\mid\mathbf w)=
+\prod_i p_i^{y_i}(1-p_i)^{1-y_i}
+$$
+
+The negative log-posterior is
+
+$$
+J(\mathbf w)=
+-\sum_i[y_i\log p_i+(1-y_i)\log(1-p_i)]
++\frac12\mathbf w^\top A\mathbf w
+$$
+
+Gradient:
+
+$$
+\nabla J=\Phi^\top(\mathbf p-\mathbf y)+A\mathbf w
+$$
+
+Hessian:
+
+<Equation id="classification-hessian" name="Classification Hessian" model="Relevance Vector Machines (RVM)" tex={String.raw`
+\boxed{
+H=\Phi^\top R\Phi+A
+}
+`.trim()} />
+
+where
+
+$$
+R=\operatorname{diag}(p_i(1-p_i))
+$$
+
+The posterior is no longer exactly Gaussian, so Laplace approximation or other approximate inference methods are required.
+
+### Laplace approximation
+
+$$
+p(\mathbf w\mid\mathcal D,\boldsymbol\alpha)
+\approx
+\mathcal N(\mathbf w_{\text{MAP}},H^{-1})
+$$
+
+This connects RVM classification with Bayesian logistic regression and IRLS.
+
+## 5.10 SVM vs RVM
+
+| Property | SVM | RVM |
+|--------|--------|--------|
+| Learning principle | Maximum margin | Bayesian inference |
+| Sparsity | Hinge loss and KKT conditions | ARD prior |
+| Relevant observations | Support vectors | Relevance vectors |
+| Optimization | Convex for PSD kernels | Non-convex evidence optimization |
+| Probability output | Requires calibration | Probabilistic model |
+| Basis/kernel | PSD kernel for standard convex formulation | General basis functions allowed |
+| Regularization | Global $C$ | Individual precisions $\alpha_j$ |
+
+RVM often retains fewer basis functions than SVM retains support vectors, although this is not guaranteed.

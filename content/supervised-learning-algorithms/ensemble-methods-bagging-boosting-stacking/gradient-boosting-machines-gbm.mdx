@@ -1,0 +1,183 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.gradient-boosting-machines-gbm
+title: Gradient Boosting Machines (GBM)
+description: Optimization problem · Initialization · Pseudo-residuals
+status: draft
+aliases:
+  - GBM
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Functional gradient descent
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - algorithms
+---
+
+Gradient Boosting generalizes boosting to arbitrary suitable differentiable loss functions.
+
+Instead of changing sample weights explicitly, it performs gradient descent in function space.
+
+## 8.1 Optimization problem
+
+<Equation id="function-space-objective" name="Function-space objective" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{
+F^*=\arg\min_F
+\sum_{i=1}^n\mathcal L(y_i,F(\mathbf x_i))
+}
+`.trim()} />
+
+Construct an additive function:
+
+$$
+F_M(\mathbf x)=F_0(\mathbf x)+
+\sum_{m=1}^M\eta\gamma_mh_m(\mathbf x)
+$$
+
+where $\eta$ is the learning rate.
+
+## 8.2 Initialization
+
+<Equation id="constant-initialization" name="Constant initialization" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{
+F_0=
+\arg\min_c
+\sum_{i=1}^n\mathcal L(y_i,c)
+}
+`.trim()} />
+
+For squared error:
+
+$$
+F_0=\frac1n\sum_i y_i
+$$
+
+For binary cross-entropy with logit predictions:
+
+$$
+F_0=\log\frac{\bar y}{1-\bar y}
+$$
+
+assuming both classes are present.
+
+## 8.3 Pseudo-residuals
+
+At iteration $m$, calculate the negative functional gradient:
+
+<Equation id="pseudo-residuals" name="Pseudo-residuals" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{
+r_{im}=
+-\left.
+\frac{\partial\mathcal L(y_i,F(\mathbf x_i))}
+{\partial F(\mathbf x_i)}
+\right|_{F=F_{m-1}}
+}
+`.trim()} />
+
+Fit a regression tree to these pseudo-residuals:
+
+$$
+h_m=\arg\min_h
+\sum_i(r_{im}-h(\mathbf x_i))^2
+$$
+
+## 8.4 Line search
+
+<Equation id="line-search" name="Line search" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{
+\gamma_m=
+\arg\min_\gamma
+\sum_i
+\mathcal L(y_i,
+F_{m-1}(\mathbf x_i)+\gamma h_m(\mathbf x_i))
+}
+`.trim()} />
+
+## 8.5 Update
+
+<Equation id="boosting-update" name="Boosting update" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{
+F_m(\mathbf x)=
+F_{m-1}(\mathbf x)+\eta\gamma_mh_m(\mathbf x)
+}
+`.trim()} />
+
+For tree-based GBM, the optimal step value may instead be calculated individually for each terminal leaf.
+
+## 8.6 Pseudo-residuals for common losses
+
+### Squared error
+
+$$
+\mathcal L(y,F)=\frac12(y-F)^2
+$$
+
+<Equation id="squared-error-residual" name="Squared error residual" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{r_i=y_i-F(\mathbf x_i)}
+`.trim()} />
+
+The pseudo-residual equals the ordinary residual.
+
+### Absolute error
+
+$$
+\mathcal L(y,F)=|y-F|
+$$
+
+A negative subgradient is
+
+<Equation id="absolute-error-residual" name="Absolute error residual" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{r_i=\operatorname{sign}(y_i-F_i)}
+`.trim()} />
+
+### Logistic loss
+
+$$
+p_i=\sigma(F_i)
+$$
+
+$$
+\mathcal L(y_i,F_i)=
+\log(1+e^{F_i})-y_iF_i
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial F_i}=p_i-y_i
+$$
+
+<Equation id="logistic-residual" name="Logistic residual" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{r_i=y_i-p_i}
+`.trim()} />
+
+### Poisson loss
+
+$$
+\mu_i=e^{F_i}
+$$
+
+$$
+\mathcal L(y_i,F_i)=e^{F_i}-y_iF_i
+$$
+
+<Equation id="poisson-residual" name="Poisson residual" model="Gradient Boosting Machines (GBM)" tex={String.raw`
+\boxed{r_i=y_i-\mu_i}
+`.trim()} />
+
+## 8.7 Gradient boosting example
+
+<Lab kind="boost" />
+
+This example uses a decision stump at each boosting iteration to approximate the residuals.
+
+## 8.8 Regularization
+
+- Learning rate $\eta$.
+- Number of trees $M$.
+- Tree depth or number of leaves.
+- Random subsampling.
+- Early stopping.
+
+Small learning rates usually require more boosting iterations.

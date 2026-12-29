@@ -1,0 +1,125 @@
+---
+id: supervised-learning-algorithms.linear-models.bayesian-linear-regression
+title: Bayesian Linear Regression
+description: Likelihood · Prior · Bayes' theorem
+status: draft
+aliases:
+  - Bayesian Linear
+related:
+  - supervised-learning-algorithms.linear-models.ridge-regression-l2
+comparison:
+  Loss / estimation: Posterior inference
+  Regularization: Prior distribution
+  Closed form: Yes, Gaussian conjugate case
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+Instead of estimating a single parameter vector, estimate its posterior probability distribution.
+
+## Likelihood
+
+$$
+\mathbf y=X\mathbf w+\boldsymbol\epsilon
+$$
+
+$$
+\boldsymbol\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+$$
+p(\mathbf y\mid X,\mathbf w)=
+\mathcal N(X\mathbf w,\sigma^2I)
+$$
+
+## Prior
+
+$$
+\mathbf w\sim\mathcal N(\mathbf m_0,S_0)
+$$
+
+## Bayes' theorem
+
+$$
+p(\mathbf w\mid X,\mathbf y)=
+\frac{p(\mathbf y\mid X,\mathbf w)p(\mathbf w)}
+{p(\mathbf y\mid X)}
+$$
+
+Because the Gaussian prior is conjugate to the Gaussian likelihood with known noise variance:
+
+<Equation id="posterior-distribution" name="Posterior distribution" model="Bayesian Linear Regression" tex={String.raw`
+\boxed{
+p(\mathbf w\mid X,\mathbf y)
+=\mathcal N(\mathbf m_n,S_n)
+}
+`.trim()} />
+
+## Posterior covariance
+
+<Equation id="posterior-covariance" name="Posterior covariance" model="Bayesian Linear Regression" tex={String.raw`
+\boxed{
+S_n=
+\left(S_0^{-1}+\frac1{\sigma^2}X^\top X\right)^{-1}
+}
+`.trim()} />
+
+## Posterior mean
+
+<Equation id="posterior-mean" name="Posterior mean" model="Bayesian Linear Regression" tex={String.raw`
+\boxed{
+\mathbf m_n=S_n
+\left(S_0^{-1}\mathbf m_0+
+\frac1{\sigma^2}X^\top\mathbf y\right)
+}
+`.trim()} />
+
+## Posterior predictive distribution
+
+For a new input $\mathbf x_*$:
+
+$$
+p(y_*\mid\mathbf x_*,\mathcal D)
+=
+\int p(y_*\mid\mathbf x_*,\mathbf w)
+p(\mathbf w\mid\mathcal D)\,d\mathbf w
+$$
+
+<Equation id="posterior-predictive-distribution" name="Posterior predictive distribution" model="Bayesian Linear Regression" tex={String.raw`
+\boxed{
+y_*\mid\mathbf x_*,\mathcal D
+\sim\mathcal N\left(
+\mathbf x_*^\top\mathbf m_n,
+\sigma^2+\mathbf x_*^\top S_n\mathbf x_*
+\right)
+}
+`.trim()} />
+
+- $\sigma^2$: aleatoric uncertainty (observation noise).
+- $\mathbf x_*^\top S_n\mathbf x_*$: epistemic uncertainty (parameter uncertainty).
+
+<Diagram file="posterior-predictive-uncertainty" label="Posterior predictive uncertainty" />
+
+## Connection to Ridge
+
+If
+
+$$
+\mathbf m_0=0,\qquad S_0=\tau^2I
+$$
+
+then
+
+<Equation id="isotropic-prior-and-ridge-regression" name="Isotropic prior and ridge regression" model="Bayesian Linear Regression" tex={String.raw`
+\boxed{
+\mathbf m_n=
+\left(X^\top X+\frac{\sigma^2}{\tau^2}I\right)^{-1}
+X^\top\mathbf y
+}
+`.trim()} />
+
+The posterior mean and MAP estimate coincide with the Ridge solution.

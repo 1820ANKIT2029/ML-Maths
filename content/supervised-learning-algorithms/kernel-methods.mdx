@@ -1,0 +1,331 @@
+---
+id: supervised-learning-algorithms.kernel-methods
+title: Kernel methods
+description: Kernel methods implicitly transform input data into high-dimensional feature spaces and apply linear learning algorithms in those spaces.
+status: draft
+related: []
+references:
+  - id: notes
+    label: Supervised Learning — Kernel Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+## 0. Mathematical foundations
+
+Given the dataset
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^{n},
+\qquad \mathbf x_i\in\mathbb R^d
+$$
+
+Define a feature mapping into a Hilbert space:
+
+$$
+\phi:\mathbb R^d\rightarrow\mathcal H
+$$
+
+A linear model in the transformed feature space is
+
+$$
+f(\mathbf x)=\langle\mathbf w,\phi(\mathbf x)\rangle+b
+$$
+
+The dimensionality of $\mathcal H$ may be very large or even infinite.
+
+### 0.1 Kernel trick
+
+Instead of explicitly computing $\phi(\mathbf x)$, define
+
+<Equation id="kernel-trick" name="Kernel trick" model="Kernel methods" tex={String.raw`
+\boxed{
+k(\mathbf x,\mathbf z)=
+\langle\phi(\mathbf x),\phi(\mathbf z)\rangle_{\mathcal H}
+}
+`.trim()} />
+
+<Diagram file="feature-transformation" label="Feature transformation" />
+
+A nonlinear separation in input space may become a linear separation after transformation.
+
+#### Example: Polynomial feature mapping
+
+For
+
+$$
+\mathbf x=(x_1,x_2)
+$$
+
+define
+
+$$
+\phi(\mathbf x)=
+(x_1^2,\sqrt2x_1x_2,x_2^2)
+$$
+
+Then
+
+$$
+\begin{aligned}
+\phi(\mathbf x)^\top\phi(\mathbf z)
+&=x_1^2z_1^2+2x_1x_2z_1z_2+x_2^2z_2^2\\
+&=(\mathbf x^\top\mathbf z)^2
+\end{aligned}
+$$
+
+Therefore,
+
+<Equation id="polynomial-kernel-example" name="Polynomial kernel example" model="Kernel methods" tex={String.raw`
+\boxed{k(\mathbf x,\mathbf z)=(\mathbf x^\top\mathbf z)^2}
+`.trim()} />
+
+We compute a three-dimensional inner product without explicitly constructing the three-dimensional feature vectors.
+
+### 0.2 Gram matrix
+
+For $n$ training observations:
+
+<Equation id="gram-matrix" name="Gram matrix" model="Kernel methods" tex={String.raw`
+\boxed{K_{ij}=k(\mathbf x_i,\mathbf x_j)}
+`.trim()} />
+
+$$
+K=
+\begin{bmatrix}
+k(\mathbf x_1,\mathbf x_1)&\cdots&k(\mathbf x_1,\mathbf x_n)\\
+\vdots&\ddots&\vdots\\
+k(\mathbf x_n,\mathbf x_1)&\cdots&k(\mathbf x_n,\mathbf x_n)
+\end{bmatrix}
+$$
+
+A valid positive-semidefinite kernel satisfies
+
+$$
+k(\mathbf x,\mathbf z)=k(\mathbf z,\mathbf x)
+$$
+
+and for every finite set of inputs and every $\mathbf a\in\mathbb R^n$,
+
+<Equation id="positive-semidefiniteness" name="Positive semidefiniteness" model="Kernel methods" tex={String.raw`
+\boxed{\mathbf a^\top K\mathbf a\geq0}
+`.trim()} />
+
+Under appropriate mathematical conditions, Mercer's theorem provides an eigenfunction representation:
+
+$$
+k(\mathbf x,\mathbf z)=
+\sum_{j=1}^{\infty}
+\lambda_j\psi_j(\mathbf x)\psi_j(\mathbf z),
+\qquad \lambda_j\geq0
+$$
+
+### 0.3 Representer theorem
+
+Consider regularized empirical risk minimization in a reproducing kernel Hilbert space (RKHS):
+
+$$
+\min_{f\in\mathcal H}
+\left[
+\sum_{i=1}^n\mathcal L(y_i,f(\mathbf x_i))
++\lambda\|f\|_{\mathcal H}^2
+\right]
+$$
+
+For $\lambda>0$, the solution has the finite representation
+
+<Equation id="representer-theorem" name="Representer theorem" model="Kernel methods" tex={String.raw`
+\boxed{
+f^*(\mathbf x)=
+\sum_{i=1}^{n}\alpha_i k(\mathbf x_i,\mathbf x)
+}
+`.trim()} />
+
+even when $\mathcal H$ is infinite-dimensional.
+
+This is the fundamental reason kernel learning remains computationally possible.
+
+---
+
+## Kernel methods
+
+- <Topic id="supervised-learning-algorithms.kernel-methods.support-vector-machines-svm">1. Support Vector Machines (SVM)</Topic>
+- <Topic id="supervised-learning-algorithms.kernel-methods.support-vector-regression-svr">2. Support Vector Regression (SVR)</Topic>
+- <Topic id="supervised-learning-algorithms.kernel-methods.kernel-svm-rbf-polynomial-sigmoid">3. Kernel SVM</Topic>
+- <Topic id="supervised-learning-algorithms.kernel-methods.kernel-ridge-regression">4. Kernel Ridge Regression (KRR)</Topic>
+- <Topic id="supervised-learning-algorithms.kernel-methods.relevance-vector-machines-rvm">5. Relevance Vector Machines (RVM)</Topic>
+
+## 6. Unified mathematical view
+
+All five methods can use a prediction function of the form
+
+<Equation id="kernel-expansion" name="Kernel expansion" model="Kernel methods" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+b+\sum_{i=1}^n c_i k(\mathbf x_i,\mathbf x)
+}
+`.trim()} />
+
+The fundamental difference is how the coefficients $c_i$ are learned.
+
+| Model | Coefficients |
+|--------|--------|
+| SVM / Kernel SVM | $c_i=\alpha_i y_i$ |
+| SVR | $c_i=\alpha_i-\alpha_i^*$ |
+| KRR | $\mathbf c=(K+\lambda I)^{-1}\mathbf y$ |
+| RVM | Posterior weight means $\mu_i$ |
+| Gaussian Process Regression | $\mathbf c=(K+\sigma_n^2I)^{-1}\mathbf y$ |
+
+### 6.1 Comparison of sparsity
+
+<div className="diagram-grid">
+<Diagram file="kernel-ridge-regression" label="Kernel Ridge Regression" />
+<Diagram file="svm-svr" label="SVM / SVR" />
+<Diagram file="rvm" label="RVM" />
+</div>
+
+Illustrative coefficient patterns. KRR is generally dense, while SVM, SVR and RVM encourage sparsity through different mechanisms.
+
+### 6.2 Loss and regularization
+
+| Model | Data-fitting loss | Regularization / prior |
+|--------|--------|--------|
+| SVM | Hinge loss | L2 |
+| SVR | Epsilon-insensitive loss | L2 |
+| Kernel SVM | Hinge loss | RKHS norm |
+| KRR | Squared error | RKHS norm |
+| RVM | Negative log-likelihood | ARD Gaussian prior |
+
+For a fixed ARD precision matrix, the RVM MAP objective is
+
+$$
+J(\mathbf w)=
+\frac{\beta}{2}\|\mathbf y-\Phi\mathbf w\|^2
++\frac12\sum_j\alpha_jw_j^2
+$$
+
+Thus RVM can be interpreted as **adaptive, feature-specific Ridge Regression**, where individual regularization strengths are learned from the data.
+
+---
+
+## 7. Primal vs dual learning
+
+| Primal representation | Dual representation |
+|--------|--------|
+| $\mathbf w\in\mathbb R^d$ | $\boldsymbol\alpha\in\mathbb R^n$ |
+| Explicit features | Pairwise kernel evaluations |
+| Efficient when $d\ll n$ | Useful for high-dimensional feature spaces |
+| Direct parameter optimization | Training-instance coefficients |
+
+For ordinary Ridge Regression:
+
+$$
+\underbrace{(X^\top X+\lambda I_d)^{-1}X^\top\mathbf y}_{\text{Primal}}
+=
+\underbrace{X^\top(XX^\top+\lambda I_n)^{-1}\mathbf y}_{\text{Dual}}
+$$
+
+This fundamental identity connects primal learning with kernel learning.
+
+---
+
+## 8. Large-scale kernel approximations
+
+Exact kernel methods can become expensive when $n$ is large.
+
+### 8.1 Nyström approximation
+
+Select $m\ll n$ landmark observations.
+
+Let $C\in\mathbb R^{n\times m}$ contain kernel evaluations between observations and landmarks, and let $W\in\mathbb R^{m\times m}$ be the landmark Gram matrix.
+
+<Equation id="nystr-m-approximation" name="Nyström approximation" model="Kernel methods" tex={String.raw`
+\boxed{K\approx CW^+C^\top}
+`.trim()} />
+
+This approximates the full Gram matrix using a low-rank representation.
+
+### 8.2 Random Fourier Features
+
+For the RBF kernel
+
+$$
+k(\mathbf x,\mathbf z)=
+\exp(-\gamma\|\mathbf x-\mathbf z\|^2)
+$$
+
+sample
+
+$$
+\boldsymbol\omega_j\sim\mathcal N(0,2\gamma I),
+\qquad b_j\sim U(0,2\pi)
+$$
+
+Define
+
+<Equation id="random-fourier-features" name="Random Fourier features" model="Kernel methods" tex={String.raw`
+\boxed{
+\tilde\phi(\mathbf x)=
+\sqrt{\frac2m}
+\begin{bmatrix}
+\cos(\boldsymbol\omega_1^\top\mathbf x+b_1)\\
+\vdots\\
+\cos(\boldsymbol\omega_m^\top\mathbf x+b_m)
+\end{bmatrix}
+}
+`.trim()} />
+
+Then
+
+$$
+k(\mathbf x,\mathbf z)\approx
+\tilde\phi(\mathbf x)^\top\tilde\phi(\mathbf z)
+$$
+
+This allows approximate nonlinear kernel learning using ordinary linear models.
+
+---
+
+## 9. Consolidated revision table
+
+| Model | Task | Learning method | Sparse |
+|--------|--------|--------|--------|
+| SVM | Classification | Quadratic programming / primal optimization | Yes |
+| SVR | Regression | Quadratic programming | Yes |
+| Kernel SVM | Nonlinear classification | Kernelized quadratic programming | Yes |
+| KRR | Regression | Linear system | Generally no |
+| RVM | Regression and classification | Bayesian evidence maximization | Typically yes |
+
+## 10. Mathematical mastery checklist
+
+<div className="revision-tasks">
+<label><input type="checkbox" data-task="2-0" /> Prove the distance formula for a separating hyperplane.</label>
+<label><input type="checkbox" data-task="2-1" /> Derive the hard-margin SVM primal from margin maximization.</label>
+<label><input type="checkbox" data-task="2-2" /> Derive the SVM dual using Lagrange multipliers.</label>
+<label><input type="checkbox" data-task="2-3" /> Explain support vectors using KKT complementary slackness.</label>
+<label><input type="checkbox" data-task="2-4" /> Derive the soft-margin SVM hinge-loss objective.</label>
+<label><input type="checkbox" data-task="2-5" /> Derive the SVR dual using epsilon-insensitive loss.</label>
+<label><input type="checkbox" data-task="2-6" /> Construct the explicit polynomial feature mapping.</label>
+<label><input type="checkbox" data-task="2-7" /> Derive the infinite-dimensional RBF feature representation.</label>
+<label><input type="checkbox" data-task="2-8" /> Prove the positive-semidefinite Gram matrix condition.</label>
+<label><input type="checkbox" data-task="2-9" /> Derive Kernel Ridge Regression using the primal-dual identity.</label>
+<label><input type="checkbox" data-task="2-10" /> Establish the connection between KRR and Gaussian Processes.</label>
+<label><input type="checkbox" data-task="2-11" /> Derive the RVM posterior and ARD updates.</label>
+<label><input type="checkbox" data-task="2-12" /> Implement these algorithms from scratch and compare their performance.</label>
+</div>
+
+## 11. Core mathematical concepts to master
+
+| Concept | Application |
+|--------|--------|
+| Functional analysis and Hilbert spaces | Kernel methods and RKHS |
+| Lagrange multipliers | SVM dual derivation |
+| KKT conditions | Support vector identification |
+| Convex optimization | SVM and SVR |
+| Positive-semidefinite matrices | Kernel validity |
+| Spectral decomposition | Kernel Ridge Regression |
+| Bayesian inference | Relevance Vector Machines |
+| Marginal likelihood | Automatic relevance determination |
+| Low-rank approximation | Scalable kernel learning |
+| Fourier analysis | Random Fourier features |
+
+**Central idea:** Kernel methods separate the representation of data from the learning algorithm. By changing the kernel, one changes the geometry of the feature space; by changing the loss and regularization, one changes how the model learns within that space. This separation is particularly useful when developing your own mathematical ML models.

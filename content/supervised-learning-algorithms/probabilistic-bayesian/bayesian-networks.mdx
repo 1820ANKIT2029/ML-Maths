@@ -1,0 +1,127 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian.bayesian-networks
+title: Bayesian Networks
+description: "Joint probability factorization · Example: Bayesian network classifier · Conditional independence structures"
+status: draft
+comparison:
+  Main mathematical concept: DAG factorization
+  Decision boundary: Depends on model
+  Learning method: MLE/MAP and structure learning
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+A Bayesian network represents a joint probability distribution using a directed acyclic graph (DAG).
+
+$$
+G=(V,E)
+$$
+
+Each node represents a random variable; directed edges encode conditional dependence relationships.
+
+## 5.1 Joint probability factorization
+
+<Equation id="joint-factorization" name="Joint factorization" model="Bayesian Networks" tex={String.raw`
+\boxed{
+p(X_1,\ldots,X_d)=
+\prod_{i=1}^d
+p(X_i\mid\operatorname{Pa}(X_i))
+}
+`.trim()} />
+
+where $\operatorname{Pa}(X_i)$ denotes the parents of node $X_i$.
+
+### Example: Bayesian network classifier
+
+<Diagram file="bayesian-network-classifier" label="Bayesian network classifier" />
+
+The joint distribution is
+
+$$
+p(y,x_1,x_2,x_3)
+=p(y)p(x_1\mid y)p(x_2\mid y)
+p(x_3\mid x_1,x_2)
+$$
+
+Unlike Naive Bayes, Bayesian networks can explicitly model dependencies between features.
+
+## 5.2 Conditional independence structures
+
+<Diagram file="chain" label="Chain" />
+
+**Chain**
+
+$A\perp C\mid B$
+
+<Diagram file="fork" label="Fork" />
+
+**Fork**
+
+$A\perp C\mid B$
+
+<Diagram file="collider" label="Collider" />
+
+**Collider**
+
+$A\perp C$ initially; conditioning on $B$ may induce dependence.
+
+These independence relationships generalize through **d-separation**.
+
+## 5.3 Parameter learning
+
+For discrete variables, estimate conditional probability tables using observed counts:
+
+<Equation id="conditional-probability-estimate" name="Conditional probability estimate" model="Bayesian Networks" tex={String.raw`
+\boxed{
+\hat P(X_i=a\mid\operatorname{Pa}(X_i)=b)=
+\frac{N_{ab}}{\sum_{a'}N_{a'b}}
+}
+`.trim()} />
+
+With Dirichlet smoothing:
+
+$$
+\hat P(X_i=a\mid b)=
+\frac{N_{ab}+\alpha_a}
+{\sum_{a'}(N_{a'b}+\alpha_{a'})}
+$$
+
+## 5.4 Probabilistic inference
+
+For query variables $Q$, evidence $E=e$, and hidden variables $H$:
+
+<Equation id="posterior-inference" name="Posterior inference" model="Bayesian Networks" tex={String.raw`
+\boxed{
+P(Q\mid E=e)=
+\frac{\sum_H P(Q,H,E=e)}
+{P(E=e)}
+}
+`.trim()} />
+
+Inference methods:
+
+- Variable elimination
+- Belief propagation
+- Junction tree
+- Monte Carlo sampling
+- Variational inference
+
+## 5.5 Structure learning
+
+Learn the DAG itself from data.
+
+A common maximization criterion is Bayesian Information Criterion:
+
+<Equation id="structure-score" name="Structure score" model="Bayesian Networks" tex={String.raw`
+\boxed{
+\operatorname{BIC}(G)=
+\log p(\mathcal D\mid\hat\theta_G,G)
+-\frac{q_G}{2}\log n
+}
+`.trim()} />
+
+where $q_G$ is the number of free parameters.
+
+**Connection:** Naive Bayes is a special case of a Bayesian network.

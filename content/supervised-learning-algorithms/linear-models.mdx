@@ -1,0 +1,153 @@
+---
+id: supervised-learning-algorithms.linear-models
+title: Linear models
+description: Linear Models — Mathematical Revision Notes
+status: draft
+related: []
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+## 0. Unified mathematical framework
+
+Let the dataset be
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^{n},
+\qquad \mathbf x_i\in\mathbb R^d
+$$
+
+Define:
+
+- $X\in\mathbb R^{n\times d}$: design matrix
+- $\mathbf y\in\mathbb R^n$: target vector
+- $\mathbf w\in\mathbb R^d$: parameter vector
+- $b\in\mathbb R$: bias
+
+The linear predictor is
+
+$$
+\eta_i=\mathbf w^\top\mathbf x_i+b
+$$
+
+By incorporating a column of ones into $X$, we can absorb the bias into the parameter vector.
+
+Most linear models can be expressed as an optimization problem:
+
+<Equation id="regularized-empirical-objective" name="Regularized empirical objective" model="Linear models" tex={String.raw`
+\boxed{
+\mathbf w^*=
+\arg\min_{\mathbf w}
+\left[
+\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,f_{\mathbf w}(\mathbf x_i))
++\lambda\Omega(\mathbf w)
+\right]
+}
+`.trim()} />
+
+where $\mathcal L$ is the loss function and $\Omega$ is the regularizer.
+
+---
+
+## Linear models
+
+- <Topic id="supervised-learning-algorithms.linear-models.linear-regression">1. Linear Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.ridge-regression-l2">2. Ridge Regression — L2 Regularization</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.lasso-regression-l1">3. Lasso Regression — L1 Regularization</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.elastic-net-regression">4. Elastic Net Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.logistic-regression">5. Logistic Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.softmax-regression">6. Softmax Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.polynomial-regression">7. Polynomial Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.bayesian-linear-regression">8. Bayesian Linear Regression</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.generalized-linear-models-glm">9. Generalized Linear Models (GLM)</Topic>
+- <Topic id="supervised-learning-algorithms.linear-models.irls-iteratively-reweighted-least-squares">10. IRLS — Iteratively Reweighted Least Squares</Topic>
+
+## 11. Consolidated revision table
+
+| Model | Loss / estimation | Regularization | Closed form |
+|--------|--------|--------|--------|
+| Linear | Squared error | None | Yes |
+| Ridge | Squared error | L2 | Yes |
+| Lasso | Squared error | L1 | Generally no |
+| Elastic Net | Squared error | L1 + L2 | Generally no |
+| Logistic | Binary cross-entropy | Optional | No |
+| Softmax | Categorical cross-entropy | Optional | No |
+| Polynomial | Squared error | Optional | Yes |
+| Bayesian Linear | Posterior inference | Prior distribution | Yes, Gaussian conjugate case |
+| GLM | Negative log-likelihood | Optional | Distribution-dependent |
+| IRLS | Iterative weighted least squares | Optional | Per iteration |
+
+## 12. Unifying mathematical relationships
+
+### Probability distribution determines the loss
+
+| Distribution | Negative log-likelihood, up to constants |
+|--------|--------|
+| Gaussian | $\frac{(y-\mu)^2}{2\sigma^2}$ |
+| Bernoulli | $-y\log p-(1-y)\log(1-p)$ |
+| Categorical | $-\sum_k y_k\log p_k$ |
+| Poisson | $\mu-y\log\mu$ |
+| Laplace | $\frac{\vert y-\mu\vert}{a}$ |
+
+### Prior determines the regularization
+
+| Prior on parameters | MAP penalty |
+|--------|--------|
+| Uniform over parameter space (improper flat prior) | No penalty |
+| Gaussian | L2 |
+| Laplace | L1 |
+| Gaussian–Laplace product | Elastic Net |
+
+The relationship follows from
+
+<Equation id="posterior-objective" name="Posterior objective" model="Linear models" tex={String.raw`
+\boxed{
+\underbrace{-\log p(\mathbf w\mid\mathcal D)}_{\text{Posterior objective}}
+=
+\underbrace{-\log p(\mathcal D\mid\mathbf w)}_{\text{Loss}}
++
+\underbrace{-\log p(\mathbf w)}_{\text{Regularization}}
++C
+}
+`.trim()} />
+
+### Bias–variance decomposition
+
+For squared prediction error at a fixed input:
+
+<Equation id="bias-variance-decomposition" name="Bias–variance decomposition" model="Linear models" tex={String.raw`
+\boxed{
+\mathbb E[(Y-\hat f(x))^2]
+=
+\operatorname{Bias}[\hat f(x)]^2+
+\operatorname{Var}[\hat f(x)]+\sigma^2
+}
+`.trim()} />
+
+Regularization generally increases bias and decreases variance.
+
+---
+
+## 13. Mathematical mastery checklist
+
+For your goal of developing independent mathematical reasoning and eventually designing your own ML models, practise deriving these results without referring to notes.
+
+<div className="revision-tasks">
+<label><input type="checkbox" data-task="0-0" /> Derive OLS using matrix differentiation.</label>
+<label><input type="checkbox" data-task="0-1" /> Prove that the OLS residual is orthogonal to Col(X).</label>
+<label><input type="checkbox" data-task="0-2" /> Derive Ridge using penalized least squares and Gaussian MAP estimation.</label>
+<label><input type="checkbox" data-task="0-3" /> Derive the Lasso soft-thresholding operator.</label>
+<label><input type="checkbox" data-task="0-4" /> Derive the logistic loss from the Bernoulli likelihood.</label>
+<label><input type="checkbox" data-task="0-5" /> Derive the softmax Jacobian and cross-entropy gradient.</label>
+<label><input type="checkbox" data-task="0-6" /> Derive the Bayesian posterior by completing the square.</label>
+<label><input type="checkbox" data-task="0-7" /> Derive the GLM gradient from the exponential family.</label>
+<label><input type="checkbox" data-task="0-8" /> Derive IRLS from Newton–Raphson.</label>
+<label><input type="checkbox" data-task="0-9" /> Implement these models from scratch using NumPy.</label>
+</div>
+
+**The central idea to remember:** A linear model is not necessarily a linear prediction function. It is a model built around a linear predictor, whose behaviour is determined by its feature transformation, probability distribution, link function, regularization and estimation method.
+
+**Notation convention:** Regularization derivations use unnormalized summed losses; other conventions may rescale $\lambda$ by $n$. In practical implementations, the intercept is usually excluded from regularization, and input features are standardized.

@@ -1,0 +1,168 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian.mixture-discriminant-analysis
+title: Mixture Discriminant Analysis
+description: Mixture Discriminant Analysis (MDA)
+status: draft
+aliases:
+  - MDA
+comparison:
+  Main mathematical concept: Gaussian mixture densities
+  Decision boundary: Nonlinear
+  Learning method: EM
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - algorithms
+---
+
+LDA and QDA assume that an entire class can be modeled by a single Gaussian distribution.
+
+MDA instead models each class using a mixture of Gaussian distributions, allowing multimodal class densities.
+
+## 9.1 Class-conditional mixture model
+
+For class $k$, assume $M_k$ latent subclasses.
+
+<Equation id="gaussian-mixture-likelihood" name="Gaussian mixture likelihood" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+p(\mathbf x\mid Y=k)=
+\sum_{m=1}^{M_k}
+\alpha_{km}
+\mathcal N(\mathbf x\mid\boldsymbol\mu_{km},\Sigma_{km})
+}
+`.trim()} />
+
+where
+
+$$
+\alpha_{km}\geq0,\qquad
+\sum_{m=1}^{M_k}\alpha_{km}=1
+$$
+
+Classical MDA commonly uses a shared covariance matrix $\Sigma$ across mixture components. Allowing component-specific covariance matrices gives a more flexible Gaussian-mixture discriminant classifier.
+
+## 9.2 Latent subclass representation
+
+<Diagram file="latent-subclasses" label="Latent subclasses" />
+
+Class A: two components
+
+Class B: two components
+
+MDA can separate classes with disconnected or multimodal regions, where a single linear or quadratic boundary may be inadequate.
+
+## 9.3 Posterior probability
+
+<Equation id="mixture-posterior" name="Mixture posterior" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+P(Y=k\mid\mathbf x)=
+\frac{
+\pi_k\sum_m\alpha_{km}
+\mathcal N(\mathbf x\mid\boldsymbol\mu_{km},\Sigma_{km})
+}{
+\sum_j\pi_j\sum_m\alpha_{jm}
+\mathcal N(\mathbf x\mid\boldsymbol\mu_{jm},\Sigma_{jm})
+}
+}
+`.trim()} />
+
+### Discriminant function
+
+<Equation id="mixture-discriminant" name="Mixture discriminant" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k+
+\log\left[
+\sum_{m=1}^{M_k}
+\alpha_{km}\mathcal N(\mathbf x\mid\boldsymbol\mu_{km},\Sigma_{km})
+\right]
+}
+`.trim()} />
+
+The decision boundary is generally nonlinear.
+
+## 9.4 Parameter estimation using EM
+
+Although class labels are observed, mixture-component assignments are latent.
+
+Introduce
+
+$$
+Z_i\in\{1,\ldots,M_k\}
+$$
+
+for observations belonging to class $k$.
+
+### E-step: Responsibilities
+
+<Equation id="responsibilities" name="Responsibilities" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+r_{im}=
+P(Z_i=m\mid\mathbf x_i,Y_i=k)
+=
+\frac{
+\alpha_{km}\mathcal N(\mathbf x_i\mid\boldsymbol\mu_{km},\Sigma_{km})
+}{
+\sum_{\ell=1}^{M_k}
+\alpha_{k\ell}\mathcal N(\mathbf x_i\mid\boldsymbol\mu_{k\ell},\Sigma_{k\ell})
+}
+}
+`.trim()} />
+
+### M-step: Update parameters
+
+Effective component count:
+
+$$
+N_{km}=\sum_{i:y_i=k}r_{im}
+$$
+
+Mixture weights:
+
+<Equation id="mixing-proportions" name="Mixing proportions" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{\alpha_{km}=\frac{N_{km}}{n_k}}
+`.trim()} />
+
+Component means:
+
+<Equation id="component-means" name="Component means" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+\boldsymbol\mu_{km}=
+\frac1{N_{km}}
+\sum_{i:y_i=k}r_{im}\mathbf x_i
+}
+`.trim()} />
+
+For component-specific covariances:
+
+<Equation id="component-covariance" name="Component covariance" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+\Sigma_{km}=
+\frac1{N_{km}}
+\sum_{i:y_i=k}
+r_{im}(\mathbf x_i-\boldsymbol\mu_{km})
+(\mathbf x_i-\boldsymbol\mu_{km})^\top
+}
+`.trim()} />
+
+For classical shared-covariance MDA:
+
+<Equation id="shared-mixture-covariance" name="Shared mixture covariance" model="Mixture Discriminant Analysis" tex={String.raw`
+\boxed{
+\Sigma=
+\frac1n\sum_k\sum_m\sum_{i:y_i=k}
+r_{im}(\mathbf x_i-\boldsymbol\mu_{km})
+(\mathbf x_i-\boldsymbol\mu_{km})^\top
+}
+`.trim()} />
+
+Repeat until the log-likelihood converges.
+
+### Limitations
+
+- EM may converge to a local optimum.
+- The number of mixture components must be selected.
+- Flexible covariance models may overfit or become singular.
+- Regularization and careful initialization are important.

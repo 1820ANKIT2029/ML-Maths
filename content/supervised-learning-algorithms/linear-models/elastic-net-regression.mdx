@@ -1,0 +1,85 @@
+---
+id: supervised-learning-algorithms.linear-models.elastic-net-regression
+title: Elastic Net Regression
+description: Objective · Coordinate descent update · Geometry of regularization
+status: draft
+aliases:
+  - Elastic Net
+related:
+  - supervised-learning-algorithms.linear-models.ridge-regression-l2
+  - supervised-learning-algorithms.linear-models.lasso-regression-l1
+comparison:
+  Loss / estimation: Squared error
+  Regularization: L1 + L2
+  Closed form: Generally no
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+---
+
+Combines L1 and L2 regularization.
+
+## Objective
+
+<Equation id="elastic-net-objective" name="Elastic Net objective" model="Elastic Net Regression" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+\frac12\|\mathbf y-X\mathbf w\|_2^2
++\lambda\left[
+\alpha\|\mathbf w\|_1+
+\frac{1-\alpha}{2}\|\mathbf w\|_2^2
+\right]
+}
+`.trim()} />
+
+where
+
+$$
+\lambda\geq0,\qquad \alpha\in[0,1]
+$$
+
+- $\alpha=0$: Ridge
+- $\alpha=1$: Lasso
+- $0<\alpha<1$: Elastic Net
+
+## Coordinate descent update
+
+<Equation id="elastic-net-coordinate-update" name="Elastic Net coordinate update" model="Elastic Net Regression" tex={String.raw`
+\boxed{
+w_j\leftarrow
+\frac{
+S_{\lambda\alpha}(\mathbf x_j^\top\mathbf r_j)
+}{
+\|\mathbf x_j\|_2^2+\lambda(1-\alpha)
+}
+}
+`.trim()} />
+
+## Geometry of regularization
+
+<Diagram file="ridge-constraint" label="Ridge constraint" />
+
+**Ridge**
+
+L2 ball; smooth boundary
+
+<Diagram file="lasso-constraint" label="Lasso constraint" />
+
+**Lasso**
+
+Sharp corners encourage sparsity
+
+<Diagram file="elastic-net-constraint" label="Elastic Net constraint" />
+
+**Elastic Net**
+
+Sparsity and stable shrinkage
+
+## Interactive coefficient shrinkage
+
+For orthonormal features, let $z=\mathbf x_j^\top\mathbf y$.
+
+<Lab kind="shrinkage" />

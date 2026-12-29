@@ -1,0 +1,170 @@
+---
+id: types-of-learning.self-supervised-learning
+title: Self-supervised Learning
+description: Definition · Mathematical formulation · Learning mechanism
+status: draft
+comparison:
+  External labels: Not required
+  Learning signal: Constructed targets
+  Primary objective: Representation or prediction
+  Environment interaction: Not required
+  Main challenge: Representation quality
+  Mathematical foundation: Probability and information theory
+  Data: x
+references:
+  - id: notes
+    label: Types of Learning in Machine Learning
+    url: https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa
+---
+
+## Definition
+
+Learn representations by constructing prediction targets directly from the available data rather than relying on manually supplied labels.
+
+Self-supervised learning can be viewed as a form of unsupervised representation learning that uses automatically constructed supervisory signals.
+
+## Mathematical formulation
+
+Given unlabeled observations:
+
+$$
+\mathcal D=\{x_i\}_{i=1}^{n}
+$$
+
+Construct an input and target using transformations:
+
+$$
+\tilde x_i=T_{\text{input}}(x_i)
+$$
+
+$$
+\tilde y_i=T_{\text{target}}(x_i)
+$$
+
+Optimize:
+
+<Equation id="self-supervised-objective" name="Self-supervised objective" model="Self-supervised Learning" tex={String.raw`
+\boxed{
+\theta^*=\arg\min_\theta
+\mathbb E_{X\sim P_X}
+[\ell(f_\theta(T_{\text{input}}(X)),
+T_{\text{target}}(X))]
+}
+`.trim()} />
+
+## Learning mechanism
+
+Example: Masked language modeling
+
+Machine learning uses mathematics
+
+Construct a prediction task
+
+Machine learning uses `[MASK]`
+
+Neural network $f_\theta$
+
+Target: mathematics
+
+The target comes from the original data.
+
+## Major approaches
+
+### A. Autoregressive learning
+
+Predict the next element conditioned on previous elements.
+
+Using the probability chain rule:
+
+$$
+p_\theta(x_1,\ldots,x_T)=
+\prod_{t=1}^{T}p_\theta(x_t\mid x_{<t})
+$$
+
+Negative log-likelihood objective:
+
+<Equation id="autoregressive-loss" name="Autoregressive loss" model="Self-supervised Learning" tex={String.raw`
+\boxed{
+\mathcal L=
+-\sum_{t=1}^{T}
+\log p_\theta(x_t\mid x_{<t})
+}
+`.trim()} />
+
+Example: GPT-style language models.
+
+### B. Masked prediction
+
+Hide part of the observation and predict the missing information.
+
+Let $M$ denote the set of masked positions.
+
+<Equation id="masked-prediction-loss" name="Masked prediction loss" model="Self-supervised Learning" tex={String.raw`
+\boxed{
+\mathcal L=
+-\sum_{i\in M}
+\log p_\theta(x_i\mid x_{\bar M})
+}
+`.trim()} />
+
+Examples: BERT, Masked Autoencoders.
+
+### C. Contrastive learning
+
+Learn representations by making related observations similar and unrelated observations distinguishable.
+
+<Diagram file="contrastive-learning" label="Contrastive learning" />
+
+InfoNCE loss:
+
+<Equation id="infonce-loss" name="InfoNCE loss" model="Self-supervised Learning" tex={String.raw`
+\boxed{
+\mathcal L_i=
+-\log
+\frac{\exp(\operatorname{sim}(z_i,z_i^+)/\tau)}
+{\sum_{j\in C_i}
+\exp(\operatorname{sim}(z_i,z_j)/\tau)}
+}
+`.trim()} />
+
+Where $C_i$ contains the positive candidate and negative candidates, and $\tau$ is the temperature parameter.
+
+### D. Non-contrastive learning
+
+Learn consistent representations without explicitly requiring negative pairs.
+
+A simplified alignment objective:
+
+$$
+\mathcal L=
+\|q_\theta(z_1)-\operatorname{sg}(z_2)\|^2
+$$
+
+Where $\operatorname{sg}$ denotes the stop-gradient operator.
+
+Additional architectural or statistical mechanisms are necessary to prevent representation collapse.
+
+Examples: BYOL, SimSiam, VICReg.
+
+## Fundamental mathematical insight
+
+Self-supervised learning exploits statistical dependencies between different components or transformations of observations.
+
+The representation is encouraged to capture information that is useful for predicting other information.
+
+## Representative models
+
+| Approach | Models |
+|--------|--------|
+| Autoregressive | GPT, PixelCNN |
+| Masked prediction | BERT, MAE |
+| Contrastive | SimCLR, MoCo, CLIP |
+| Non-contrastive | BYOL, SimSiam |
+| Redundancy reduction | Barlow Twins, VICReg |
+| Self-distillation | DINO, DINOv2 |
+
+CLIP specifically uses naturally paired image-text data as its supervisory signal.
+
+## Limitations
+
+Representation collapse, inappropriate augmentations, pretext-task mismatch, computational cost and unwanted learned biases.

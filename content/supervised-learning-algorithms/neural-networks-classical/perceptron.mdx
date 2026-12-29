@@ -1,0 +1,271 @@
+---
+id: supervised-learning-algorithms.neural-networks-classical.perceptron
+title: Perceptron
+description: Mathematical model · Perceptron learning rule · Perceptron loss
+status: draft
+related:
+  - supervised-learning-algorithms.kernel-methods.support-vector-machines-svm
+comparison:
+  Decision function: Linear
+  Hidden layers: None
+  Hidden features: —
+  Hidden parameters: —
+  Output learning: Perceptron rule
+  Closed-form output solution: No general perceptron solution
+  Main limitation: Linear separability
+references:
+  - id: notes
+    label: Supervised Learning — Classical Neural Networks
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+The perceptron is a binary linear classifier that learns a separating hyperplane.
+
+## 1.1 Mathematical model
+
+Assume
+
+$$
+y_i\in\{-1,+1\}
+$$
+
+The prediction function is
+
+<Equation id="perceptron-prediction" name="Perceptron prediction" model="Perceptron" tex={String.raw`
+\boxed{
+\hat y=\operatorname{sign}(\mathbf w^\top\mathbf x+b)
+}
+`.trim()} />
+
+The decision boundary is
+
+<Equation id="separating-hyperplane" name="Separating hyperplane" model="Perceptron" tex={String.raw`
+\boxed{\mathbf w^\top\mathbf x+b=0}
+`.trim()} />
+
+The classifier is correct when
+
+$$
+y_i(\mathbf w^\top\mathbf x_i+b)>0
+$$
+
+## 1.2 Perceptron learning rule
+
+For a misclassified observation, or one lying exactly on the boundary:
+
+$$
+y_i(\mathbf w^\top\mathbf x_i+b)\leq0
+$$
+
+Update the parameters:
+
+<Equation id="weight-update" name="Weight update" model="Perceptron" tex={String.raw`
+\boxed{
+\mathbf w\leftarrow\mathbf w+\eta y_i\mathbf x_i
+}
+`.trim()} />
+
+<Equation id="bias-update" name="Bias update" model="Perceptron" tex={String.raw`
+\boxed{b\leftarrow b+\eta y_i}
+`.trim()} />
+
+Otherwise, the parameters remain unchanged.
+
+Here $\eta>0$ is the learning rate.
+
+## 1.3 Perceptron loss
+
+The learning rule can be derived from the loss
+
+<Equation id="perceptron-loss" name="Perceptron loss" model="Perceptron" tex={String.raw`
+\boxed{
+\mathcal L_P(y,f)=\max(0,-yf)
+}
+`.trim()} />
+
+where
+
+$$
+f(\mathbf x)=\mathbf w^\top\mathbf x+b
+$$
+
+For a misclassified observation with $yf<0$,
+
+$$
+\nabla_{\mathbf w}\mathcal L_P=-y\mathbf x
+$$
+
+Using stochastic subgradient descent gives
+
+$$
+\mathbf w\leftarrow
+\mathbf w-\eta(-y\mathbf x)
+$$
+
+<Equation id="subgradient-step" name="Subgradient step" model="Perceptron" tex={String.raw`
+\boxed{\mathbf w\leftarrow\mathbf w+\eta y\mathbf x}
+`.trim()} />
+
+At $yf=0$, the update selects a valid subgradient.
+
+### Perceptron vs SVM loss
+
+$$
+\mathcal L_{\text{perceptron}}=
+\max(0,-yf)
+$$
+
+$$
+\mathcal L_{\text{SVM}}=
+\max(0,1-yf)
+$$
+
+<Diagram file="perceptron-and-svm-losses" label="Perceptron and SVM losses" />
+
+Perceptron loss
+
+Hinge loss
+
+The perceptron seeks a separating hyperplane, whereas SVM additionally seeks a large margin.
+
+## 1.4 Perceptron convergence theorem
+
+Assume:
+
+- The observations are linearly separable.
+- There exists a unit vector $\mathbf w^*$ such that
+
+$$
+y_i(\mathbf w^{*\top}\mathbf x_i)\geq\gamma>0
+$$
+
+\- Every input is bounded:
+
+$$
+\|\mathbf x_i\|_2\leq R
+$$
+
+The bias can be included through an augmented feature vector.
+
+Starting with $\mathbf w_0=0$ and using unit learning rate, suppose the algorithm makes $T$ mistakes.
+
+### Step 1 — Progress toward the separator
+
+At every mistake,
+
+$$
+\mathbf w_{t+1}=\mathbf w_t+y_i\mathbf x_i
+$$
+
+Therefore,
+
+$$
+\mathbf w_{t+1}^\top\mathbf w^*
+=
+\mathbf w_t^\top\mathbf w^*
++y_i\mathbf x_i^\top\mathbf w^*
+$$
+
+Using the margin assumption,
+
+$$
+\mathbf w_T^\top\mathbf w^*\geq T\gamma
+$$
+
+### Step 2 — Bound the weight norm
+
+$$
+\|\mathbf w_{t+1}\|^2
+=
+\|\mathbf w_t\|^2+
+2y_i\mathbf w_t^\top\mathbf x_i+
+\|\mathbf x_i\|^2
+$$
+
+Since an update occurs only when
+
+$$
+y_i\mathbf w_t^\top\mathbf x_i\leq0
+$$
+
+we obtain
+
+$$
+\|\mathbf w_{t+1}\|^2
+\leq\|\mathbf w_t\|^2+R^2
+$$
+
+Hence,
+
+$$
+\|\mathbf w_T\|\leq R\sqrt T
+$$
+
+### Step 3 — Apply Cauchy–Schwarz
+
+$$
+T\gamma
+\leq\mathbf w_T^\top\mathbf w^*
+\leq\|\mathbf w_T\|\|\mathbf w^*\|
+\leq R\sqrt T
+$$
+
+Therefore,
+
+<Equation id="mistake-bound" name="Mistake bound" model="Perceptron" tex={String.raw`
+\boxed{
+T\leq\frac{R^2}{\gamma^2}
+}
+`.trim()} />
+
+The perceptron converges after finitely many mistakes for linearly separable data.
+
+For non-separable data, convergence is not guaranteed.
+
+## 1.5 Linear separability and XOR
+
+A single perceptron can represent AND and OR, but cannot represent XOR.
+
+<Diagram file="and" label="AND" />
+
+Linearly separable
+
+<Diagram file="or" label="OR" />
+
+Linearly separable
+
+<Diagram file="xor" label="XOR" />
+
+Not linearly separable
+
+For XOR, suppose a separating hyperplane exists. Using labels $0/1$:
+
+$$
+b<0
+$$
+
+$$
+w_1+b>0,\qquad w_2+b>0
+$$
+
+$$
+w_1+w_2+b<0
+$$
+
+But adding the middle inequalities gives
+
+$$
+w_1+w_2+2b>0
+$$
+
+Since $b<0$,
+
+$$
+w_1+w_2+b>0
+$$
+
+This contradicts the last inequality.
+
+Therefore, XOR requires a nonlinear feature transformation or additional nonlinear layers.

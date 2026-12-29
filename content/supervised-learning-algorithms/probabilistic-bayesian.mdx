@@ -1,0 +1,170 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian
+title: Probabilistic / Bayesian
+description: Bayesian classification foundations
+status: draft
+related:
+  - supervised-learning-algorithms.instance-based
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+## Part II — Probabilistic & Bayesian Learning
+
+## 3. Bayesian classification foundations
+
+Bayes' theorem:
+
+<Equation id="bayes-theorem" name="Bayes’ theorem" model="Probabilistic / Bayesian" tex={String.raw`
+\boxed{
+P(Y=k\mid\mathbf x)=
+\frac{p(\mathbf x\mid Y=k)P(Y=k)}
+{p(\mathbf x)}
+}
+`.trim()} />
+
+where
+
+- $P(Y=k)=\pi_k$: class prior.
+- $p(\mathbf x\mid Y=k)$: class-conditional likelihood.
+- $P(Y=k\mid\mathbf x)$: posterior class probability.
+
+The evidence is
+
+$$
+p(\mathbf x)=\sum_{j=1}^K
+p(\mathbf x\mid Y=j)\pi_j
+$$
+
+#### MAP classification
+
+Since the denominator is independent of the class:
+
+<Equation id="map-decision-rule" name="MAP decision rule" model="Probabilistic / Bayesian" tex={String.raw`
+\boxed{
+\hat y_{\text{MAP}}=
+\arg\max_k\pi_kp(\mathbf x\mid Y=k)
+}
+`.trim()} />
+
+Define the discriminant function
+
+<Equation id="log-discriminant" name="Log discriminant" model="Probabilistic / Bayesian" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+\log\pi_k+\log p(\mathbf x\mid Y=k)
+}
+`.trim()} />
+
+Then
+
+$$
+\hat y=\arg\max_k\delta_k(\mathbf x)
+$$
+
+This is the mathematical foundation of Naive Bayes, LDA, QDA and Mixture Discriminant Analysis.
+
+---
+
+## Probabilistic / Bayesian
+
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.naive-bayes-gaussian-multinomial-bernoulli">4. Naive Bayes</Topic>
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.bayesian-networks">5. Bayesian Networks</Topic>
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.gaussian-processes">6. Gaussian Processes (GP)</Topic>
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.linear-discriminant-analysis-lda">7. Linear Discriminant Analysis (LDA)</Topic>
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.quadratic-discriminant-analysis-qda">8. Quadratic Discriminant Analysis (QDA)</Topic>
+- <Topic id="supervised-learning-algorithms.probabilistic-bayesian.mixture-discriminant-analysis">9. Mixture Discriminant Analysis (MDA)</Topic>
+
+## 10. Unified hierarchy of Gaussian generative classifiers
+
+**Bayesian generative classifier**
+
+$p(y,\mathbf x)=p(y)p(\mathbf x\mid y)$
+
+**Gaussian class-conditional model**
+
+$\mathbf X\mid Y=k\sim\mathcal N(\boldsymbol\mu_k,\Sigma_k)$
+
+**Gaussian NB**
+
+Diagonal covariance
+
+**LDA**
+
+Shared covariance
+
+**QDA**
+
+Class-specific covariance
+
+---
+
+**Mixture Discriminant Analysis**
+
+Replace each single Gaussian with a Gaussian mixture.
+
+#### Number of covariance parameters
+
+For $K$ classes and $d$ features:
+
+| Model | Covariance parameters |
+|--------|--------|
+| Gaussian Naive Bayes | $Kd$ |
+| LDA | $\frac{d(d+1)}2$ |
+| QDA | $K\frac{d(d+1)}2$ |
+| MDA with separate covariances | $(\sum_kM_k)\frac{d(d+1)}2$ |
+
+A more flexible covariance model requires more data to estimate reliably.
+
+---
+
+## 11. Consolidated revision table
+
+| Model | Main mathematical concept | Decision boundary | Learning method |
+|--------|--------|--------|--------|
+| KNN | Distance and local averaging | Nonlinear | Store observations |
+| Radius Neighbors | Fixed-distance neighborhood | Nonlinear | Store observations |
+| Gaussian NB | Independent Gaussian features | Generally quadratic | MLE/MAP |
+| Multinomial NB | Multinomial likelihood | Linear | Count estimation |
+| Bernoulli NB | Bernoulli likelihood | Linear | Count estimation |
+| Bayesian Networks | DAG factorization | Depends on model | MLE/MAP and structure learning |
+| Gaussian Processes | Distribution over functions | Kernel-dependent | Bayesian inference |
+| LDA | Shared Gaussian covariance | Linear | MLE |
+| QDA | Class-specific covariance | Quadratic | MLE |
+| MDA | Gaussian mixture densities | Nonlinear | EM |
+
+---
+
+## 12. Important mathematical connections
+
+| Topic | Related mathematical concept |
+|--------|--------|
+| KNN | Metric spaces, conditional expectation |
+| Radius Neighbors | Kernel smoothing |
+| Naive Bayes | Conditional independence, Bayes' theorem |
+| Bayesian Networks | Graph theory, probability factorization |
+| Gaussian Processes | Multivariate Gaussian distributions, PSD kernels |
+| LDA | Generalized eigenvalue problem, Rayleigh quotient |
+| QDA | Quadratic forms, Mahalanobis distance |
+| MDA | Latent variables, mixture models, EM algorithm |
+
+## 13. Mathematical mastery checklist
+
+<div className="revision-tasks">
+<label><input type="checkbox" data-task="1-0" /> Derive KNN classification from empirical conditional probability.</label>
+<label><input type="checkbox" data-task="1-1" /> Derive Radius Neighbors from uniform kernel regression.</label>
+<label><input type="checkbox" data-task="1-2" /> Derive all three Naive Bayes discriminant functions.</label>
+<label><input type="checkbox" data-task="1-3" /> Derive Laplace smoothing using Beta and Dirichlet priors.</label>
+<label><input type="checkbox" data-task="1-4" /> Factor a joint probability distribution using a DAG.</label>
+<label><input type="checkbox" data-task="1-5" /> Derive GP posterior mean and covariance using conditional Gaussian identities.</label>
+<label><input type="checkbox" data-task="1-6" /> Derive the GP kernel from Bayesian linear regression.</label>
+<label><input type="checkbox" data-task="1-7" /> Derive the LDA discriminant by expanding the Gaussian log-likelihood.</label>
+<label><input type="checkbox" data-task="1-8" /> Solve Fisher's LDA using the generalized Rayleigh quotient.</label>
+<label><input type="checkbox" data-task="1-9" /> Derive the quadratic decision boundary of QDA.</label>
+<label><input type="checkbox" data-task="1-10" /> Derive the EM updates for Gaussian-mixture discriminant analysis.</label>
+<label><input type="checkbox" data-task="1-11" /> Implement these models from scratch using NumPy and compare their decision boundaries.</label>
+</div>
+
+**Central idea:** Instance-based models estimate conditional outcomes through local observations, whereas generative probabilistic classifiers estimate class-conditional distributions and derive predictions through Bayes' theorem. Gaussian processes take a different Bayesian approach by modeling uncertainty directly over functions.

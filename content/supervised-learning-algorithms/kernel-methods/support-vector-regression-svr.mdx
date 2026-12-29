@@ -1,0 +1,134 @@
+---
+id: supervised-learning-algorithms.kernel-methods.support-vector-regression-svr
+title: Support Vector Regression (SVR)
+description: Model · Epsilon-insensitive loss · Primal optimization
+status: draft
+aliases:
+  - SVR
+comparison:
+  Task: Regression
+  Learning method: Quadratic programming
+  Sparse: Yes
+references:
+  - id: notes
+    label: Supervised Learning — Kernel Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - derivations
+---
+
+SVR extends maximum-margin principles to continuous target prediction.
+
+## 2.1 Model
+
+$$
+f(\mathbf x)=\mathbf w^\top\phi(\mathbf x)+b
+$$
+
+The objective is to find a flat function that tolerates errors up to $\varepsilon$.
+
+### Epsilon-insensitive loss
+
+<Equation id="epsilon-insensitive-loss" name="Epsilon-insensitive loss" model="Support Vector Regression (SVR)" tex={String.raw`
+\boxed{
+\mathcal L_\varepsilon(y,f)=
+\max(0,|y-f|-\varepsilon)
+}
+`.trim()} />
+
+<Diagram file="epsilon-insensitive-tube" label="Epsilon-insensitive tube" />
+
+Observations inside the epsilon tube incur zero loss.
+
+## 2.2 Primal optimization
+
+Introduce positive and negative slack variables:
+
+$$
+\xi_i,\xi_i^*\geq0
+$$
+
+<Equation id="svr-primal" name="SVR primal" model="Support Vector Regression (SVR)" tex={String.raw`
+\boxed{
+\begin{aligned}
+\min_{\mathbf w,b,\boldsymbol\xi,\boldsymbol\xi^*}\quad&
+\frac12\|\mathbf w\|_2^2+
+C\sum_{i=1}^n(\xi_i+\xi_i^*)\\
+\text{subject to}\quad&
+y_i-f(\mathbf x_i)\leq\varepsilon+\xi_i\\
+&f(\mathbf x_i)-y_i\leq\varepsilon+\xi_i^*\\
+&\xi_i,\xi_i^*\geq0
+\end{aligned}
+}
+`.trim()} />
+
+## 2.3 Dual optimization
+
+Introduce dual multipliers
+
+$$
+\alpha_i,\alpha_i^*\in[0,C]
+$$
+
+From the Lagrangian stationarity conditions:
+
+<Equation id="svr-weights" name="SVR weights" model="Support Vector Regression (SVR)" tex={String.raw`
+\boxed{
+\mathbf w=
+\sum_{i=1}^n(\alpha_i-\alpha_i^*)\phi(\mathbf x_i)
+}
+`.trim()} />
+
+$$
+\sum_{i=1}^n(\alpha_i-\alpha_i^*)=0
+$$
+
+The dual objective becomes
+
+$$
+\begin{aligned}
+\max_{\boldsymbol\alpha,\boldsymbol\alpha^*}\quad&
+-\frac12\sum_{i,j}
+(\alpha_i-\alpha_i^*)
+(\alpha_j-\alpha_j^*)K_{ij}\\
+&-\varepsilon\sum_i(\alpha_i+\alpha_i^*)\\
+&+\sum_i y_i(\alpha_i-\alpha_i^*)
+\end{aligned}
+$$
+
+subject to
+
+$$
+0\leq\alpha_i,\alpha_i^*\leq C
+$$
+
+$$
+\sum_i(\alpha_i-\alpha_i^*)=0
+$$
+
+## 2.4 Prediction
+
+<Equation id="svr-prediction" name="SVR prediction" model="Support Vector Regression (SVR)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+\sum_{i=1}^n
+(\alpha_i-\alpha_i^*)k(\mathbf x_i,\mathbf x)+b
+}
+`.trim()} />
+
+Only observations with nonzero dual coefficient contribute to the prediction.
+
+## 2.5 Hyperparameters
+
+| Parameter | Mathematical role |
+|--------|--------|
+| $C$ | Penalty for errors outside the tube |
+| $\varepsilon$ | Width of the zero-loss region |
+| Kernel parameters | Complexity and smoothness of the function |
+
+Increasing $\varepsilon$ generally reduces the number of support vectors.
+
+## 2.6 Comparison with regression losses
+
+<Lab kind="loss" />

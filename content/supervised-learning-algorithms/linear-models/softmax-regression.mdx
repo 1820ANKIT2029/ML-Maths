@@ -1,0 +1,97 @@
+---
+id: supervised-learning-algorithms.linear-models.softmax-regression
+title: Softmax Regression
+description: Model · Numerical stability · Categorical cross-entropy
+status: draft
+aliases:
+  - Softmax
+comparison:
+  Loss / estimation: Categorical cross-entropy
+  Regularization: Optional
+  Closed form: No
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+Multinomial extension of logistic regression for $K$ mutually exclusive classes.
+
+## Model
+
+For class $k$:
+
+$$
+z_k=\mathbf w_k^\top\mathbf x+b_k
+$$
+
+<Equation id="softmax-probability" name="Softmax probability" model="Softmax Regression" tex={String.raw`
+\boxed{
+P(Y=k\mid\mathbf x)=
+p_k=\frac{e^{z_k}}{\sum_{j=1}^Ke^{z_j}}
+}
+`.trim()} />
+
+$$
+\sum_{k=1}^Kp_k=1
+$$
+
+## Numerical stability
+
+$$
+p_k=\frac{e^{z_k-m}}{\sum_j e^{z_j-m}},
+\qquad m=\max_j z_j
+$$
+
+## Categorical cross-entropy
+
+Let $y_{ik}$ be a one-hot encoded label.
+
+<Equation id="categorical-cross-entropy" name="Categorical cross-entropy" model="Softmax Regression" tex={String.raw`
+\boxed{
+J(W)=-\sum_{i=1}^n\sum_{k=1}^K
+y_{ik}\log p_{ik}
+}
+`.trim()} />
+
+## Softmax Jacobian
+
+<Equation id="softmax-gradient" name="Softmax gradient" model="Softmax Regression" tex={String.raw`
+\boxed{
+\frac{\partial p_k}{\partial z_j}
+=p_k(\delta_{kj}-p_j)
+}
+`.trim()} />
+
+In matrix form,
+
+$$
+\frac{\partial\mathbf p}{\partial\mathbf z}
+=\operatorname{diag}(\mathbf p)-\mathbf p\mathbf p^\top
+$$
+
+## Gradient
+
+$$
+\frac{\partial J}{\partial z_{ik}}=p_{ik}-y_{ik}
+$$
+
+For $W\in\mathbb R^{d\times K}$:
+
+<Equation id="matrix-gradient" name="Matrix gradient" model="Softmax Regression" tex={String.raw`
+\boxed{\nabla_WJ=X^\top(P-Y)}
+`.trim()} />
+
+## Decision boundary between classes $j$ and $k$
+
+$$
+(\mathbf w_j-\mathbf w_k)^\top\mathbf x
++(b_j-b_k)=0
+$$
+
+## Properties
+
+- Models all classes jointly.
+- Produces normalized class probabilities.
+- Binary logistic regression is equivalent to the two-class case.
+- Parameters are not uniquely identifiable without a suitable constraint or regularization.

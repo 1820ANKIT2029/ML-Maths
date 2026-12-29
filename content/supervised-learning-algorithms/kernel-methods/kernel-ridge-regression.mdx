@@ -1,0 +1,194 @@
+---
+id: supervised-learning-algorithms.kernel-methods.kernel-ridge-regression
+title: Kernel Ridge Regression
+description: Kernel Ridge Regression (KRR)
+status: draft
+aliases:
+  - KRR
+related:
+  - supervised-learning-algorithms.probabilistic-bayesian.gaussian-processes
+comparison:
+  Task: Regression
+  Learning method: Linear system
+  Sparse: Generally no
+references:
+  - id: notes
+    label: Supervised Learning — Kernel Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+KRR combines Ridge Regression with the kernel trick.
+
+## 4.1 Primal formulation
+
+Let
+
+$$
+\Phi=
+\begin{bmatrix}
+\phi(\mathbf x_1)^\top\\
+\vdots\\
+\phi(\mathbf x_n)^\top
+\end{bmatrix}
+$$
+
+Consider the objective without a separate unregularized intercept:
+
+<Equation id="kernel-ridge-objective" name="Kernel ridge objective" model="Kernel Ridge Regression" tex={String.raw`
+\boxed{
+J(\mathbf w)=
+\frac12\|\mathbf y-\Phi\mathbf w\|_2^2+
+\frac{\lambda}{2}\|\mathbf w\|_2^2
+}
+`.trim()} />
+
+The primal solution is
+
+$$
+\mathbf w^*=
+(\Phi^\top\Phi+\lambda I)^{-1}\Phi^\top\mathbf y
+$$
+
+However, explicitly computing $\Phi$ may be impossible.
+
+## 4.2 Dual representation
+
+From the representer theorem,
+
+$$
+\mathbf w=\Phi^\top\boldsymbol\alpha
+$$
+
+The Gram matrix is
+
+$$
+K=\Phi\Phi^\top
+$$
+
+Using the identity
+
+$$
+(\Phi^\top\Phi+\lambda I)^{-1}\Phi^\top
+=
+\Phi^\top(\Phi\Phi^\top+\lambda I)^{-1}
+$$
+
+we obtain
+
+$$
+\mathbf w^*=\Phi^\top(K+\lambda I)^{-1}\mathbf y
+$$
+
+Hence,
+
+<Equation id="dual-coefficients" name="Dual coefficients" model="Kernel Ridge Regression" tex={String.raw`
+\boxed{
+\boldsymbol\alpha=(K+\lambda I)^{-1}\mathbf y
+}
+`.trim()} />
+
+## 4.3 Prediction
+
+Define
+
+$$
+\mathbf k_*=
+[k(\mathbf x_1,\mathbf x_*),\ldots,
+k(\mathbf x_n,\mathbf x_*)]^\top
+$$
+
+Then
+
+<Equation id="kernel-ridge-prediction" name="Kernel ridge prediction" model="Kernel Ridge Regression" tex={String.raw`
+\boxed{
+f(\mathbf x_*)=
+\mathbf k_*^\top(K+\lambda I)^{-1}\mathbf y
+}
+`.trim()} />
+
+Unlike SVM and SVR, KRR generally has dense coefficients: most training observations contribute to predictions.
+
+## 4.4 Spectral interpretation
+
+Eigenvalue decomposition:
+
+$$
+K=U\Lambda U^\top
+$$
+
+where
+
+$$
+\Lambda=\operatorname{diag}(\lambda_1,\ldots,\lambda_n)
+$$
+
+Then
+
+$$
+\boldsymbol\alpha=
+U(\Lambda+\lambda I)^{-1}U^\top\mathbf y
+$$
+
+Training predictions:
+
+$$
+\hat{\mathbf y}
+=K(K+\lambda I)^{-1}\mathbf y
+$$
+
+<Equation id="spectral-filter" name="Spectral filter" model="Kernel Ridge Regression" tex={String.raw`
+\boxed{
+\hat{\mathbf y}
+=
+U\operatorname{diag}
+\left(\frac{\lambda_j}{\lambda_j+\lambda}\right)
+U^\top\mathbf y
+}
+`.trim()} />
+
+Regularization suppresses directions associated with small kernel eigenvalues.
+
+## 4.5 Connection to Gaussian Processes
+
+Recall the GP posterior mean from the previous notes:
+
+$$
+\mu_*=
+\mathbf k_*^\top(K+\sigma_n^2I)^{-1}\mathbf y
+$$
+
+For
+
+$$
+\lambda=\sigma_n^2
+$$
+
+KRR prediction equals the posterior mean of zero-mean Gaussian Process Regression with the same covariance kernel.
+
+However, GP additionally provides predictive covariance:
+
+$$
+\operatorname{Var}(f_*)=
+k(\mathbf x_*,\mathbf x_*)-
+\mathbf k_*^\top(K+\sigma_n^2I)^{-1}\mathbf k_*
+$$
+
+| KRR | Gaussian Process |
+|--------|--------|
+| Regularized optimization | Bayesian inference |
+| Point prediction | Predictive distribution |
+| Regularization parameter | Observation noise variance |
+| Kernel defines feature space | Kernel defines function covariance |
+
+## 4.6 Computational complexity
+
+For dense exact KRR:
+
+- Kernel matrix construction: $O(n^2d)$ for typical distance-based kernels.
+- Training: $O(n^3)$.
+- Storage: $O(n^2)$.
+- Prediction: $O(n)$ kernel evaluations.
+
+Nyström approximations and random Fourier features can improve scalability.

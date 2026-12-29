@@ -1,0 +1,265 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.ngboost-natural-gradient-boosting
+title: NGBoost (Natural Gradient Boosting)
+description: NGBoost — Natural Gradient Boosting
+status: draft
+aliases:
+  - NGBoost
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.gradient-boosting-machines-gbm
+comparison:
+  Base learning: Sequential
+  Main mathematical idea: Natural gradient and proper scoring rules
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - experiments
+  - derivations
+  - algorithms
+---
+
+Unlike ordinary boosting, which generally predicts a point estimate, NGBoost predicts an entire conditional probability distribution.
+
+## 13.1 Distributional prediction
+
+Assume
+
+$$
+Y\mid\mathbf x\sim
+p(y\mid\boldsymbol\theta(\mathbf x))
+$$
+
+For Gaussian regression:
+
+<Equation id="gaussian-predictive-model" name="Gaussian predictive model" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+Y\mid\mathbf x\sim
+\mathcal N(\mu(\mathbf x),\sigma^2(\mathbf x))
+}
+`.trim()} />
+
+Both the conditional mean and variance depend on the input.
+
+<Diagram file="conditional-distribution" label="Conditional distribution" />
+
+Illustrative heteroscedastic prediction: the predicted uncertainty increases with the input.
+
+## 13.2 Proper scoring rule
+
+Learn distribution parameters by minimizing a proper scoring rule:
+
+<Equation id="scoring-rule-objective" name="Scoring rule objective" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+J=\sum_{i=1}^n
+S(\boldsymbol\theta(\mathbf x_i),y_i)
+}
+`.trim()} />
+
+For the logarithmic scoring rule,
+
+$$
+S(\boldsymbol\theta,y)=
+-\log p(y\mid\boldsymbol\theta)
+$$
+
+Other proper scoring rules can also be used.
+
+## 13.3 Ordinary gradient vs natural gradient
+
+Ordinary gradient descent:
+
+$$
+\boldsymbol\theta^{(t+1)}
+=
+\boldsymbol\theta^{(t)}
+-\eta\nabla_{\boldsymbol\theta}S
+$$
+
+However, different probability parameters may have different scales and geometrical meanings.
+
+Natural gradient rescales the ordinary gradient using the geometry of the probability distribution.
+
+For the log scoring rule, the metric is the Fisher information matrix:
+
+<Equation id="fisher-information" name="Fisher information" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+I(\boldsymbol\theta)=
+\mathbb E_{Y\sim p_\theta}
+\left[
+\nabla_\theta\log p_\theta(Y)
+\nabla_\theta\log p_\theta(Y)^\top
+\right]
+}
+`.trim()} />
+
+The natural gradient is
+
+<Equation id="natural-gradient" name="Natural gradient" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\widetilde\nabla_\theta S=
+I(\boldsymbol\theta)^{-1}\nabla_\theta S
+}
+`.trim()} />
+
+## 13.4 Geometric derivation
+
+For a small parameter change $\Delta\boldsymbol\theta$,
+
+$$
+D_{\mathrm{KL}}
+(p_{\boldsymbol\theta}\|
+p_{\boldsymbol\theta+\Delta\boldsymbol\theta})
+\approx
+\frac12
+\Delta\boldsymbol\theta^\top
+I(\boldsymbol\theta)
+\Delta\boldsymbol\theta
+$$
+
+Consider minimizing the first-order loss change under a local KL-divergence constraint:
+
+$$
+\min_{\Delta\boldsymbol\theta}
+\nabla S^\top\Delta\boldsymbol\theta
+$$
+
+subject to
+
+$$
+\frac12
+\Delta\boldsymbol\theta^\top I
+\Delta\boldsymbol\theta\leq\varepsilon
+$$
+
+The optimal descent direction is
+
+<Equation id="constrained-descent-direction" name="Constrained descent direction" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\Delta\boldsymbol\theta
+\propto-I^{-1}\nabla S
+}
+`.trim()} />
+
+Natural gradient therefore accounts for the intrinsic geometry of probability distributions.
+
+## 13.5 Gaussian distribution example
+
+Parameterize using
+
+$$
+\boldsymbol\theta=(\mu,s),
+\qquad s=\log\sigma
+$$
+
+Negative log-likelihood:
+
+$$
+S(\mu,s;y)=
+\frac12\log(2\pi)+s+
+\frac{(y-\mu)^2}{2e^{2s}}
+$$
+
+Ordinary gradients:
+
+<Equation id="gaussian-mean-derivative" name="Gaussian mean derivative" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\frac{\partial S}{\partial\mu}
+=\frac{\mu-y}{\sigma^2}
+}
+`.trim()} />
+
+<Equation id="gaussian-scale-derivative" name="Gaussian scale derivative" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\frac{\partial S}{\partial s}
+=1-\frac{(y-\mu)^2}{\sigma^2}
+}
+`.trim()} />
+
+The Fisher information matrix is
+
+$$
+I(\boldsymbol\theta)=
+\begin{bmatrix}
+1/\sigma^2&0\\
+0&2
+\end{bmatrix}
+$$
+
+Therefore,
+
+<Equation id="inverse-fisher-information" name="Inverse Fisher information" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+I(\boldsymbol\theta)^{-1}=
+\begin{bmatrix}
+\sigma^2&0\\
+0&1/2
+\end{bmatrix}
+}
+`.trim()} />
+
+The natural gradient becomes
+
+<Equation id="gaussian-natural-gradient" name="Gaussian natural gradient" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\widetilde\nabla S=
+\begin{bmatrix}
+\mu-y\\[2mm]
+\frac12\left(
+1-\frac{(y-\mu)^2}{\sigma^2}
+\right)
+\end{bmatrix}
+}
+`.trim()} />
+
+The mean component reduces to an ordinary residual-like quantity, while the scale component adjusts uncertainty.
+
+## 13.6 Boosting algorithm
+
+Initialize a constant distribution:
+
+$$
+\boldsymbol\theta_0=
+\arg\min_{\boldsymbol\theta}
+\sum_iS(\boldsymbol\theta,y_i)
+$$
+
+At iteration $m$:
+
+1. Calculate the negative natural gradient for every observation:
+
+$$
+\mathbf r_{im}=
+-I(\boldsymbol\theta_i)^{-1}
+\nabla_\theta S(\boldsymbol\theta_i,y_i)
+$$
+
+2. Fit base learners to the components of $\mathbf r_{im}$:
+
+$$
+\mathbf f_m(\mathbf x)
+=
+[f_{m1}(\mathbf x),\ldots,
+f_{mp}(\mathbf x)]^\top
+$$
+
+3. Find an appropriate scaling factor $\rho_m$ by line search.
+
+4. Update the distribution parameters:
+
+<Equation id="distributional-update" name="Distributional update" model="NGBoost (Natural Gradient Boosting)" tex={String.raw`
+\boxed{
+\boldsymbol\theta_m(\mathbf x)=
+\boldsymbol\theta_{m-1}(\mathbf x)
++\eta\rho_m\mathbf f_m(\mathbf x)
+}
+`.trim()} />
+
+## 13.7 Predictive distribution
+
+<Lab kind="normal" />
+
+Gaussian density shown with normalized peak height for comparison.
+
+Unlike Bayesian Gaussian Processes, NGBoost's predicted distribution does not automatically capture epistemic uncertainty about the learned model. It primarily estimates the conditional outcome distribution.

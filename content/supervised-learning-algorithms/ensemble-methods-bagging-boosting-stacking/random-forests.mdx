@@ -1,0 +1,122 @@
+---
+id: supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.random-forests
+title: Random Forests
+description: Training procedure · Mathematical formulation · Feature importance
+status: draft
+aliases:
+  - Random Forest
+related:
+  - supervised-learning-algorithms.ensemble-methods-bagging-boosting-stacking.bagging-bootstrap-aggregating
+comparison:
+  Base learning: Parallel trees
+  Main mathematical idea: Variance and correlation reduction
+references:
+  - id: notes
+    label: Supervised Learning — Ensemble Methods
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - algorithms
+---
+
+Random Forest combines bootstrap aggregation of decision trees with random feature selection at each split.
+
+## 4.1 Training procedure
+
+For each tree $m=1,\ldots,M$:
+
+1. Draw a bootstrap sample.
+2. At every node, randomly select $q$ out of $d$ features.
+3. Find the best split among those $q$ features.
+4. Grow the tree subject to stopping criteria.
+
+Random feature selection reduces correlation between trees.
+
+## 4.2 Mathematical formulation
+
+Let
+
+$$
+h(\mathbf x;\Theta_m)
+$$
+
+represent a randomized tree, where $\Theta_m$ includes bootstrap and feature-selection randomness.
+
+Regression:
+
+<Equation id="forest-average" name="Forest average" model="Random Forests" tex={String.raw`
+\boxed{
+F_M(\mathbf x)=
+\frac1M\sum_{m=1}^Mh(\mathbf x;\Theta_m)
+}
+`.trim()} />
+
+Classification:
+
+<Equation id="forest-classification" name="Forest classification" model="Random Forests" tex={String.raw`
+\boxed{
+\hat y=\arg\max_k
+\sum_{m=1}^M
+\mathbb1(h(\mathbf x;\Theta_m)=k)
+}
+`.trim()} />
+
+By the law of large numbers, under suitable conditions,
+
+$$
+F_M(\mathbf x)
+\rightarrow
+\mathbb E_\Theta[h(\mathbf x;\Theta)]
+$$
+
+## 4.3 Feature importance
+
+### Mean decrease in impurity (MDI)
+
+For a split node $t$,
+
+$$
+\Delta I_t=
+\frac{n_t}{n}
+\left[
+I_t-\frac{n_L}{n_t}I_L
+-\frac{n_R}{n_t}I_R
+\right]
+$$
+
+Importance of feature $j$:
+
+<Equation id="impurity-importance" name="Impurity importance" model="Random Forests" tex={String.raw`
+\boxed{
+FI_j=\frac1M\sum_{m=1}^M
+\sum_{\substack{t\in T_m\\v(t)=j}}\Delta I_t
+}
+`.trim()} />
+
+where $v(t)$ denotes the feature used at node $t$.
+
+### Permutation importance
+
+Randomly permute feature $j$ in the evaluation dataset:
+
+<Equation id="permutation-importance" name="Permutation importance" model="Random Forests" tex={String.raw`
+\boxed{
+PI_j=
+E_{\text{permuted}(j)}-E_{\text{original}}
+}
+`.trim()} />
+
+A large increase in prediction error indicates that the model relies on the feature.
+
+Correlated features can complicate both importance measures.
+
+## 4.4 Hyperparameters
+
+| Parameter | Effect |
+|--------|--------|
+| Number of trees $M$ | Reduces Monte Carlo variation |
+| Maximum depth | Controls tree complexity |
+| Number of candidate features $q$ | Controls inter-tree correlation |
+| Minimum leaf size | Smooths local predictions |
+| Sample fraction | Controls diversity |
+
+**Random Forest = Bagging + Randomized feature selection.**

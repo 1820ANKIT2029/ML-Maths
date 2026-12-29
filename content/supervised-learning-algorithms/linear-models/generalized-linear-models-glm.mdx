@@ -1,0 +1,150 @@
+---
+id: supervised-learning-algorithms.linear-models.generalized-linear-models-glm
+title: Generalized Linear Models (GLM)
+description: Three components · 1. Random component — Exponential family · 2. Systematic component
+status: draft
+aliases:
+  - GLM
+related:
+  - supervised-learning-algorithms.linear-models.irls-iteratively-reweighted-least-squares
+comparison:
+  Loss / estimation: Negative log-likelihood
+  Regularization: Optional
+  Closed form: Distribution-dependent
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+GLMs unify several linear models by combining a probability distribution with a linear predictor and a link function.
+
+## Three components
+
+### 1. Random component — Exponential family
+
+<Equation id="exponential-family" name="Exponential family" model="Generalized Linear Models (GLM)" tex={String.raw`
+\boxed{
+p(y\mid\theta,\phi)=
+\exp\left(
+\frac{y\theta-A(\theta)}{a(\phi)}
++c(y,\phi)
+\right)
+}
+`.trim()} />
+
+Important properties:
+
+$$
+\mathbb E[Y]=A'(\theta)
+$$
+
+$$
+\operatorname{Var}(Y)=a(\phi)A''(\theta)
+$$
+
+### 2. Systematic component
+
+$$
+\eta=\mathbf w^\top\mathbf x
+$$
+
+### 3. Link function
+
+<Equation id="link-function" name="Link function" model="Generalized Linear Models (GLM)" tex={String.raw`
+\boxed{g(\mu)=\eta}
+`.trim()} />
+
+where
+
+$$
+\mu=\mathbb E[Y\mid\mathbf x]
+=g^{-1}(\mathbf w^\top\mathbf x)
+$$
+
+**Input features**
+
+$\mathbf x$
+
+**Linear predictor**
+
+$\eta=\mathbf w^\top\mathbf x$
+
+**Inverse link function**
+
+$\mu=g^{-1}(\eta)$
+
+**Conditional probability distribution**
+
+$Y\mid\mathbf x\sim p(y\mid\mu,\phi)$
+
+### Common GLMs
+
+| Model | Distribution | Canonical link $g(\mu)$ |
+|--------|--------|--------|
+| Linear regression | Gaussian | $\mu$ |
+| Logistic regression | Bernoulli | $\log\frac{\mu}{1-\mu}$ |
+| Poisson regression | Poisson | $\log\mu$ |
+| Gamma regression | Gamma | $-1/\mu$ |
+| Softmax regression | Categorical | Generalized logit |
+
+### Poisson regression example
+
+For count data,
+
+$$
+Y\mid\mathbf x\sim\operatorname{Poisson}(\mu)
+$$
+
+$$
+\log\mu=\mathbf w^\top\mathbf x
+$$
+
+<Equation id="poisson-mean" name="Poisson mean" model="Generalized Linear Models (GLM)" tex={String.raw`
+\boxed{\mu=e^{\mathbf w^\top\mathbf x}}
+`.trim()} />
+
+Negative log-likelihood:
+
+$$
+J(\mathbf w)=
+\sum_{i=1}^n
+[e^{\mathbf w^\top\mathbf x_i}
+-y_i\mathbf w^\top\mathbf x_i+\log(y_i!)]
+$$
+
+### Unified derivation for canonical links
+
+For a canonical link, $\theta=\eta$.
+
+Ignoring constants and assuming fixed dispersion:
+
+$$
+J(\mathbf w)=
+\frac1{a(\phi)}\sum_{i=1}^n
+[A(\eta_i)-y_i\eta_i]
+$$
+
+Therefore,
+
+<Equation id="canonical-link-gradient" name="Canonical link gradient" model="Generalized Linear Models (GLM)" tex={String.raw`
+\boxed{
+\nabla J=
+\frac1{a(\phi)}X^\top(\boldsymbol\mu-\mathbf y)
+}
+`.trim()} />
+
+The Hessian is
+
+<Equation id="canonical-link-hessian" name="Canonical link Hessian" model="Generalized Linear Models (GLM)" tex={String.raw`
+\boxed{
+\nabla^2J=
+\frac1{a(\phi)}
+X^\top
+\operatorname{diag}(A''(\eta_i))X
+}
+`.trim()} />
+
+**Fundamental observation:** Linear regression and logistic regression have the same gradient structure. Only the relationship between $\eta$ and $\mu$ changes.

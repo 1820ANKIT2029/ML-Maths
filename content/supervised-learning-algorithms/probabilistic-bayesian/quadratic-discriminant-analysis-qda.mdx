@@ -1,0 +1,134 @@
+---
+id: supervised-learning-algorithms.probabilistic-bayesian.quadratic-discriminant-analysis-qda
+title: Quadratic Discriminant Analysis (QDA)
+description: Model · Discriminant function · Decision boundary
+status: draft
+aliases:
+  - QDA
+related:
+  - supervised-learning-algorithms.probabilistic-bayesian.linear-discriminant-analysis-lda
+comparison:
+  Main mathematical concept: Class-specific covariance
+  Decision boundary: Quadratic
+  Learning method: MLE
+references:
+  - id: notes
+    label: Supervised Learning — Instance-Based & Probabilistic Models
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+QDA relaxes the shared covariance assumption of LDA.
+
+## 8.1 Model
+
+<Equation id="class-specific-covariance-model" name="Class-specific covariance model" model="Quadratic Discriminant Analysis (QDA)" tex={String.raw`
+\boxed{
+\mathbf X\mid Y=k\sim
+\mathcal N(\boldsymbol\mu_k,\Sigma_k)
+}
+`.trim()} />
+
+Every class has its own covariance matrix.
+
+## 8.2 Discriminant function
+
+<Equation id="quadratic-discriminant" name="Quadratic discriminant" model="Quadratic Discriminant Analysis (QDA)" tex={String.raw`
+\boxed{
+\delta_k(\mathbf x)=
+-\frac12\log|\Sigma_k|
+-\frac12(\mathbf x-\boldsymbol\mu_k)^\top
+\Sigma_k^{-1}(\mathbf x-\boldsymbol\mu_k)
++\log\pi_k
+}
+`.trim()} />
+
+Expanding:
+
+$$
+\delta_k(\mathbf x)=
+-\frac12\mathbf x^\top\Sigma_k^{-1}\mathbf x
++\mathbf x^\top\Sigma_k^{-1}\boldsymbol\mu_k
++c_k
+$$
+
+where
+
+$$
+c_k=
+-\frac12\boldsymbol\mu_k^\top\Sigma_k^{-1}\boldsymbol\mu_k
+-\frac12\log|\Sigma_k|+\log\pi_k
+$$
+
+## 8.3 Decision boundary
+
+For two classes:
+
+$$
+\delta_1(\mathbf x)-\delta_0(\mathbf x)=0
+$$
+
+<Equation id="quadratic-boundary" name="Quadratic boundary" model="Quadratic Discriminant Analysis (QDA)" tex={String.raw`
+\boxed{
+\mathbf x^\top A\mathbf x+
+\mathbf b^\top\mathbf x+c=0
+}
+`.trim()} />
+
+where
+
+$$
+A=\frac12(\Sigma_0^{-1}-\Sigma_1^{-1})
+$$
+
+Thus the boundary is generally quadratic.
+
+## 8.4 Parameter estimation
+
+Each class covariance is independently estimated:
+
+<Equation id="class-covariance" name="Class covariance" model="Quadratic Discriminant Analysis (QDA)" tex={String.raw`
+\boxed{
+\hat\Sigma_k=
+\frac1{n_k}\sum_{i:y_i=k}
+(\mathbf x_i-\hat{\boldsymbol\mu}_k)
+(\mathbf x_i-\hat{\boldsymbol\mu}_k)^\top
+}
+`.trim()} />
+
+## 8.5 LDA vs QDA geometry
+
+<Diagram file="lda-decision-boundary" label="LDA decision boundary" />
+
+**LDA:** Shared covariance
+
+Linear decision boundary
+
+<Diagram file="qda-decision-boundary" label="QDA decision boundary" />
+
+**QDA:** Class-specific covariance
+
+Quadratic decision boundary
+
+## 8.6 Regularized Discriminant Analysis
+
+Interpolate between QDA and LDA using
+
+<Equation id="regularized-covariance" name="Regularized covariance" model="Quadratic Discriminant Analysis (QDA)" tex={String.raw`
+\boxed{
+\Sigma_k(\alpha)=
+(1-\alpha)\hat\Sigma_k+\alpha\hat\Sigma
+}
+`.trim()} />
+
+- $\alpha=0$: QDA.
+- $\alpha=1$: LDA.
+
+Further regularization toward a scaled identity matrix:
+
+$$
+\Sigma_k(\alpha,\gamma)=
+(1-\gamma)\Sigma_k(\alpha)+
+\gamma\frac{\operatorname{tr}(\Sigma_k(\alpha))}{d}I
+$$
+
+Useful in high dimensions when estimated covariance matrices are singular or poorly conditioned.

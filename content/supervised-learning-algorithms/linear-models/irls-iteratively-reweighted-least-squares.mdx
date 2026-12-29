@@ -1,0 +1,167 @@
+---
+id: supervised-learning-algorithms.linear-models.irls-iteratively-reweighted-least-squares
+title: IRLS (Iteratively Reweighted Least Squares)
+description: IRLS — Iteratively Reweighted Least Squares
+status: draft
+aliases:
+  - IRLS
+related:
+  - supervised-learning-algorithms.linear-models.logistic-regression
+  - supervised-learning-algorithms.linear-models.generalized-linear-models-glm
+comparison:
+  Loss / estimation: Iterative weighted least squares
+  Regularization: Optional
+  Closed form: Per iteration
+references:
+  - id: notes
+    label: Linear Models — Mathematical Revision Notes
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+  - algorithms
+---
+
+IRLS is an optimization algorithm rather than a separate predictive model. It solves GLMs by repeatedly solving weighted least-squares problems.
+
+## Newton–Raphson foundation
+
+For an objective $J(\mathbf w)$:
+
+<Equation id="newton-raphson-step" name="Newton–Raphson step" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf w^{(t+1)}=
+\mathbf w^{(t)}-
+H^{-1}\nabla J
+}
+`.trim()} />
+
+where
+
+$$
+H=\nabla^2J(\mathbf w^{(t)})
+$$
+
+## Derivation for logistic regression
+
+Recall:
+
+$$
+\nabla J=X^\top(\mathbf p-\mathbf y)
+$$
+
+$$
+H=X^\top RX,
+\qquad
+R=\operatorname{diag}(p_i(1-p_i))
+$$
+
+Substituting:
+
+$$
+\mathbf w^{(t+1)}
+=\mathbf w^{(t)}
++(X^\top RX)^{-1}X^\top(\mathbf y-\mathbf p)
+$$
+
+Define the working response:
+
+<Equation id="working-response" name="Working response" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf z=X\mathbf w^{(t)}
++R^{-1}(\mathbf y-\mathbf p)
+}
+`.trim()} />
+
+Then
+
+<Equation id="logistic-irls-step" name="Logistic IRLS step" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf w^{(t+1)}
+=(X^\top RX)^{-1}X^\top R\mathbf z
+}
+`.trim()} />
+
+This is the solution of the weighted least-squares problem:
+
+<Equation id="weighted-least-squares-subproblem" name="Weighted least-squares subproblem" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf w^{(t+1)}
+=
+\arg\min_{\mathbf w}
+\frac12(\mathbf z-X\mathbf w)^\top
+R(\mathbf z-X\mathbf w)
+}
+`.trim()} />
+
+## General GLM formulation
+
+Working response:
+
+$$
+z_i=\eta_i+
+(y_i-\mu_i)\frac{d\eta_i}{d\mu_i}
+$$
+
+Weight:
+
+$$
+\omega_i=
+\frac{(d\mu_i/d\eta_i)^2}
+{\operatorname{Var}(Y_i\mid\mathbf x_i)}
+$$
+
+Let
+
+$$
+R=\operatorname{diag}(\omega_1,\ldots,\omega_n)
+$$
+
+The update is
+
+<Equation id="general-glm-update" name="General GLM update" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf w^{(t+1)}
+=(X^\top RX)^{-1}X^\top R\mathbf z
+}
+`.trim()} />
+
+In general GLMs, this is a Fisher scoring update; for canonical links it also corresponds to Newton–Raphson.
+
+### Algorithm
+
+Initialize $\mathbf w^{(0)}$
+
+Compute linear predictor
+
+$\boldsymbol\eta=X\mathbf w^{(t)}$
+
+Compute mean, weights and working response
+
+$\boldsymbol\mu,\ R,\ \mathbf z$
+
+Solve weighted least squares
+
+$(X^\top RX)\mathbf w^{(t+1)}=X^\top R\mathbf z$
+
+Convergence?
+
+$\|\mathbf w^{(t+1)}-\mathbf w^{(t)}\|_2\lt\varepsilon$
+
+Yes
+
+(Return parameters)
+
+No
+
+Recompute predictor
+
+### L2-regularized IRLS
+
+<Equation id="regularized-irls-iteration" name="Regularized IRLS iteration" model="IRLS (Iteratively Reweighted Least Squares)" tex={String.raw`
+\boxed{
+\mathbf w^{(t+1)}
+=(X^\top RX+\lambda I)^{-1}X^\top R\mathbf z
+}
+`.trim()} />
+
+In practice, solve the linear system using a numerical decomposition rather than explicitly computing the inverse.

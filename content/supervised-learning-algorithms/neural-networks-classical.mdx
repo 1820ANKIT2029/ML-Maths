@@ -1,0 +1,201 @@
+---
+id: supervised-learning-algorithms.neural-networks-classical
+title: Neural networks (classical)
+description: Neural networks approximate complex functions by composing linear transformations with nonlinear activation functions.
+status: draft
+related: []
+references:
+  - id: notes
+    label: Supervised Learning — Classical Neural Networks
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+---
+
+## 0. Unified mathematical framework
+
+Given the training dataset
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^n,
+\qquad \mathbf x_i\in\mathbb R^d
+$$
+
+A single artificial neuron computes
+
+$$
+z=\mathbf w^\top\mathbf x+b
+$$
+
+<Equation id="neuron-activation" name="Neuron activation" model="Neural networks (classical)" tex={String.raw`
+\boxed{a=\phi(z)=\phi(\mathbf w^\top\mathbf x+b)}
+`.trim()} />
+
+where
+
+- $\mathbf w$: weights.
+- $b$: bias.
+- $z$: pre-activation.
+- $\phi$: activation function.
+- $a$: neuron output.
+
+<Diagram file="artificial-neuron" label="Artificial neuron" />
+
+All four models differ primarily in how neurons are connected, how their features are constructed and which parameters are learned.
+
+| Model | Hidden representation | Learning method |
+|--------|--------|--------|
+| Perceptron | None | Perceptron update |
+| MLP | Learned nonlinear transformations | Backpropagation |
+| RBF Network | Localized radial basis functions | Center estimation and least squares |
+| ELM | Random fixed hidden features | Least squares |
+
+---
+
+## Neural networks (classical)
+
+- <Topic id="supervised-learning-algorithms.neural-networks-classical.perceptron">1. Perceptron</Topic>
+- <Topic id="supervised-learning-algorithms.neural-networks-classical.multi-layer-perceptron-mlp">2. Multi-Layer Perceptron (MLP)</Topic>
+- <Topic id="supervised-learning-algorithms.neural-networks-classical.radial-basis-function-networks-rbf">3. Radial Basis Function Networks (RBF Networks)</Topic>
+- <Topic id="supervised-learning-algorithms.neural-networks-classical.extreme-learning-machines-elm">4. Extreme Learning Machines (ELM)</Topic>
+
+## 5. Unified feature-learning perspective
+
+All three nonlinear networks can be represented as
+
+<Equation id="linear-output-on-features" name="Linear output on features" model="Neural networks (classical)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+\mathbf w^\top\boldsymbol\phi_\theta(\mathbf x)+b
+}
+`.trim()} />
+
+The difference is how the representation $\boldsymbol\phi_\theta$ is obtained.
+
+Input $\mathbf x$
+
+**MLP**
+
+Learned nonlinear features
+
+$\phi_\theta(\mathbf x)$
+
+**RBFN**
+
+Distance-based features
+
+$e^{-\|\mathbf x-\mathbf c\|^2/2\sigma^2}$
+
+**ELM**
+
+Random fixed features
+
+$\phi(W\mathbf x+\mathbf b)$
+
+Linear combination
+
+$f(\mathbf x)=\mathbf w^\top\boldsymbol\phi(\mathbf x)+b$
+
+### 5.1 Connection with previously studied models
+
+| Model | Feature representation |
+|--------|--------|
+| Linear regression | $\phi(\mathbf x)=\mathbf x$ |
+| Polynomial regression | Fixed polynomial features |
+| Kernel methods | Implicit feature space |
+| RBF Network | Explicit radial basis features |
+| ELM | Random nonlinear features |
+| MLP | Learned hierarchical features |
+
+This establishes a progression from fixed feature engineering to automated representation learning.
+
+### 5.2 Convexity of optimization
+
+For fixed features and squared loss:
+
+$$
+J(\mathbf w)=
+\frac12\|\mathbf y-\Phi\mathbf w\|^2
+$$
+
+$$
+\nabla^2J=\Phi^\top\Phi\succeq0
+$$
+
+Therefore, learning the output weights is convex.
+
+For an MLP,
+
+$$
+\Phi=\Phi_\theta(X)
+$$
+
+depends on trainable hidden parameters $\theta$.
+
+The joint objective
+
+$$
+J(\mathbf w,\theta)=
+\frac12\|\mathbf y-\Phi_\theta(X)\mathbf w\|^2
+$$
+
+is generally non-convex.
+
+| Model | Optimization property |
+|--------|--------|
+| Perceptron | Convex perceptron loss |
+| MLP | Generally non-convex joint training |
+| RBF Network | Convex output-layer training with fixed bases |
+| ELM | Convex output-layer training |
+
+---
+
+## 6. Consolidated revision table
+
+| Property | Perceptron | MLP | RBF Network | ELM |
+|--------|--------|--------|--------|--------|
+| Decision function | Linear | Nonlinear | Nonlinear | Nonlinear |
+| Hidden layers | None | One or more | Usually one | Usually one |
+| Hidden features | — | Learned | Distance-based | Random |
+| Hidden parameters | — | Trainable | Selected or trained | Fixed |
+| Output learning | Perceptron rule | Backpropagation | Least squares or gradient-based | Least squares |
+| Closed-form output solution | No general perceptron solution | Generally no | Yes, for fixed bases and squared loss | Yes |
+| Main limitation | Linear separability | Optimization difficulty | Center and width selection | Random-feature quality |
+
+## 7. Core mathematical concepts
+
+| Concept | Application |
+|--------|--------|
+| Linear separability | Perceptron |
+| Subgradient descent | Perceptron update |
+| Cauchy–Schwarz inequality | Convergence theorem |
+| Function composition | MLP |
+| Multivariate chain rule | Backpropagation |
+| Matrix calculus | Neural-network gradients |
+| Jacobian products | Vanishing/exploding gradients |
+| Function approximation theory | Universal approximation |
+| Distance metrics | Radial basis functions |
+| Clustering optimization | RBF center estimation |
+| Moore–Penrose pseudoinverse | RBFN and ELM |
+| Regularized least squares | Output-layer optimization |
+| Law of large numbers | Random-feature kernels |
+| Numerical linear algebra | Stable output-weight computation |
+
+## 8. Mathematical mastery checklist
+
+<div className="revision-tasks">
+<label><input type="checkbox" data-task="4-0" /> Derive the perceptron update from its loss function.</label>
+<label><input type="checkbox" data-task="4-1" /> Prove the perceptron convergence theorem.</label>
+<label><input type="checkbox" data-task="4-2" /> Prove that XOR is not linearly separable.</label>
+<label><input type="checkbox" data-task="4-3" /> Show that composing affine layers does not produce nonlinear functions.</label>
+<label><input type="checkbox" data-task="4-4" /> Derive sigmoid, tanh, ReLU and Softplus derivatives.</label>
+<label><input type="checkbox" data-task="4-5" /> Derive backpropagation using the multivariate chain rule.</label>
+<label><input type="checkbox" data-task="4-6" /> Derive weight and bias gradients for an arbitrary MLP layer.</label>
+<label><input type="checkbox" data-task="4-7" /> Derive the sigmoid–BCE and softmax–cross-entropy gradient simplifications.</label>
+<label><input type="checkbox" data-task="4-8" /> Explain vanishing gradients using products of Jacobians.</label>
+<label><input type="checkbox" data-task="4-9" /> Derive the RBF Network output weights using least squares.</label>
+<label><input type="checkbox" data-task="4-10" /> Derive gradients with respect to RBF centers and widths.</label>
+<label><input type="checkbox" data-task="4-11" /> Derive the ELM pseudoinverse and regularized solutions.</label>
+<label><input type="checkbox" data-task="4-12" /> Derive the connection between random hidden features and kernels.</label>
+<label><input type="checkbox" data-task="4-13" /> Implement all four models from scratch using NumPy.</label>
+</div>
+
+**Central idea:** Neural networks transform an input into a more useful feature space before making predictions. MLPs learn this feature space through backpropagation, RBF Networks construct it using distances to representative centers, and ELMs approximate it through random nonlinear features. Understanding this distinction provides a mathematical bridge between classical machine learning, kernel methods and modern deep learning.

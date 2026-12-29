@@ -1,0 +1,291 @@
+---
+id: supervised-learning-algorithms.neural-networks-classical.extreme-learning-machines-elm
+title: Extreme Learning Machines (ELM)
+description: Mathematical model · Construct the hidden-layer matrix · Least-squares solution
+status: draft
+related:
+  - supervised-learning-algorithms.kernel-methods.kernel-ridge-regression
+comparison:
+  Decision function: Nonlinear
+  Hidden layers: Usually one
+  Hidden features: Random
+  Hidden parameters: Fixed
+  Output learning: Least squares
+  Closed-form output solution: Yes
+  Main limitation: Random-feature quality
+references:
+  - id: notes
+    label: Supervised Learning — Classical Neural Networks
+    url: https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a
+collections:
+  - derivations
+---
+
+Extreme Learning Machines use randomly initialized, fixed hidden-layer parameters and learn only the output-layer weights.
+
+## 4.1 Mathematical model
+
+For $H$ hidden neurons:
+
+<Equation id="elm-prediction" name="ELM prediction" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+f(\mathbf x)=
+\sum_{j=1}^H\beta_j
+\phi(\mathbf w_j^\top\mathbf x+b_j)
+}
+`.trim()} />
+
+The input weights and biases
+
+$$
+\mathbf w_j,\ b_j
+$$
+
+are randomly generated and remain fixed during training.
+
+Only
+
+$$
+\boldsymbol\beta=(\beta_1,\ldots,\beta_H)^\top
+$$
+
+is learned.
+
+<Diagram file="elm-architecture" label="ELM architecture" />
+
+## 4.2 Construct the hidden-layer matrix
+
+Define
+
+$$
+H_{ij}=
+\phi(\mathbf w_j^\top\mathbf x_i+b_j)
+$$
+
+Then
+
+<Equation id="hidden-layer-matrix" name="Hidden-layer matrix" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+H=
+\begin{bmatrix}
+\phi(\mathbf w_1^\top\mathbf x_1+b_1)&\cdots&
+\phi(\mathbf w_H^\top\mathbf x_1+b_H)\\
+\vdots&\ddots&\vdots\\
+\phi(\mathbf w_1^\top\mathbf x_n+b_1)&\cdots&
+\phi(\mathbf w_H^\top\mathbf x_n+b_H)
+\end{bmatrix}
+}
+`.trim()} />
+
+where the matrix has dimensions $n\times H$.
+
+The training predictions satisfy
+
+$$
+\hat{\mathbf y}=H\boldsymbol\beta
+$$
+
+## 4.3 Least-squares solution
+
+<Equation id="output-objective" name="Output objective" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+\boldsymbol\beta^*
+=
+\arg\min_{\boldsymbol\beta}
+\|H\boldsymbol\beta-\mathbf y\|_2^2
+}
+`.trim()} />
+
+Using the Moore–Penrose pseudoinverse:
+
+<Equation id="pseudoinverse-solution" name="Pseudoinverse solution" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{\boldsymbol\beta^*=H^+\mathbf y}
+`.trim()} />
+
+When $n\geq H$ and $H$ has full column rank,
+
+$$
+\boldsymbol\beta^*=
+(H^\top H)^{-1}H^\top\mathbf y
+$$
+
+When $H>n$ and the hidden matrix has full row rank,
+
+<Equation id="full-row-rank-solution" name="Full row rank solution" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+\boldsymbol\beta^*=
+H^\top(HH^\top)^{-1}\mathbf y
+}
+`.trim()} />
+
+In the latter case,
+
+$$
+H\boldsymbol\beta^*=\mathbf y
+$$
+
+and the pseudoinverse selects the minimum-norm exact interpolator.
+
+## 4.4 Regularized ELM
+
+To improve conditioning and generalization, introduce L2 regularization:
+
+<Equation id="regularized-objective" name="Regularized objective" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+J(\boldsymbol\beta)=
+\frac12\|H\boldsymbol\beta-\mathbf y\|_2^2
++\frac{\lambda}{2}\|\boldsymbol\beta\|_2^2
+}
+`.trim()} />
+
+Solving the normal equations:
+
+$$
+(H^\top H+\lambda I)\boldsymbol\beta
+=H^\top\mathbf y
+$$
+
+<Equation id="primal-solution" name="Primal solution" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+\boldsymbol\beta^*=
+(H^\top H+\lambda I)^{-1}H^\top\mathbf y
+}
+`.trim()} />
+
+Alternatively, using the primal–dual matrix identity,
+
+<Equation id="dual-solution" name="Dual solution" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+\boldsymbol\beta^*=
+H^\top(HH^\top+\lambda I)^{-1}\mathbf y
+}
+`.trim()} />
+
+The second formulation may be preferable when the number of hidden neurons exceeds the number of observations.
+
+## 4.5 Multiclass classification
+
+Let
+
+$$
+Y\in\mathbb R^{n\times K}
+$$
+
+be the one-hot target matrix.
+
+Learn the output-weight matrix
+
+$$
+B\in\mathbb R^{H\times K}
+$$
+
+<Equation id="multiclass-weights" name="Multiclass weights" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+B^*=(H^\top H+\lambda I)^{-1}H^\top Y
+}
+`.trim()} />
+
+For a new input,
+
+$$
+\mathbf s(\mathbf x)=
+B^{*\top}\boldsymbol\phi(\mathbf x)
+$$
+
+Prediction:
+
+<Equation id="multiclass-prediction" name="Multiclass prediction" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+\hat y=\arg\max_k s_k(\mathbf x)
+}
+`.trim()} />
+
+These scores are not necessarily calibrated probabilities.
+
+## 4.6 Connection to random feature methods
+
+Let the hidden features be normalized:
+
+$$
+\boldsymbol\phi_H(\mathbf x)=
+\frac1{\sqrt H}
+\begin{bmatrix}
+\phi(\mathbf w_1^\top\mathbf x+b_1)\\
+\vdots\\
+\phi(\mathbf w_H^\top\mathbf x+b_H)
+\end{bmatrix}
+$$
+
+Then the induced empirical kernel is
+
+$$
+k_H(\mathbf x,\mathbf z)=
+\boldsymbol\phi_H(\mathbf x)^\top
+\boldsymbol\phi_H(\mathbf z)
+$$
+
+<Equation id="empirical-kernel" name="Empirical kernel" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+k_H(\mathbf x,\mathbf z)=
+\frac1H\sum_{j=1}^H
+\phi(\mathbf w_j^\top\mathbf x+b_j)
+\phi(\mathbf w_j^\top\mathbf z+b_j)
+}
+`.trim()} />
+
+If the hidden parameters are drawn independently from a distribution $P$, and the relevant expectation exists, then as $H\rightarrow\infty$,
+
+<Equation id="kernel-limit" name="Kernel limit" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+k_H(\mathbf x,\mathbf z)
+\rightarrow
+\mathbb E_{\mathbf w,b}
+[
+\phi(\mathbf w^\top\mathbf x+b)
+\phi(\mathbf w^\top\mathbf z+b)
+]
+}
+`.trim()} />
+
+by the law of large numbers.
+
+Thus, ELM is closely related to random-feature approximations of kernel methods.
+
+## 4.7 Kernel Extreme Learning Machine (KELM)
+
+Using
+
+$$
+K=HH^\top
+$$
+
+and
+
+$$
+\boldsymbol\alpha=(K+\lambda I)^{-1}\mathbf y
+$$
+
+the prediction becomes
+
+<Equation id="kernel-elm-prediction" name="Kernel ELM prediction" model="Extreme Learning Machines (ELM)" tex={String.raw`
+\boxed{
+f(\mathbf x_*)=
+\mathbf k_*^\top(K+\lambda I)^{-1}\mathbf y
+}
+`.trim()} />
+
+For the same PSD kernel and regularization convention, this is mathematically equivalent to Kernel Ridge Regression.
+
+## 4.8 Computational complexity
+
+For $n$ observations, $d$ input features and $H$ hidden neurons:
+
+| Operation | Complexity |
+|--------|--------|
+| Hidden matrix construction | $O(ndH)$ |
+| Hidden matrix storage | $O(nH)$ |
+| Primal Gram matrix | $O(nH^2)$ |
+| Dense primal linear solve | $O(H^3)$ |
+| Prediction, scalar output | $O(dH)$ |
+
+ELM avoids iterative backpropagation, but a very large random hidden layer can make the least-squares problem expensive or poorly conditioned.
