@@ -1,0 +1,35 @@
+---
+id: reinforcement-learning
+title: "Reinforcement learning"
+description: "Connect rewards and delayed consequences to value functions, policies and models."
+status: draft
+references:
+  - id: foundations
+    label: Reinforcement Learning Foundations
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+An agent chooses an action $A_t$ in state $S_t$. The environment returns a reward $R_{t+1}$ and a new state $S_{t+1}$. A policy $\pi(a\mid s)$ specifies how the agent chooses actions.
+
+<Diagram file="rl-s0-00" label="Agent and environment exchanging actions, states and rewards" />
+
+## Why immediate reward can mislead
+
+Suppose one action ends an episode with reward 1. A second action earns 0 now and 2 on the next step, then terminates. Their discounted returns are $1$ and $2\gamma$. The second action is preferable when $\gamma>1/2$.
+
+<Equation id="discounted-return" name="Discounted return" model="Reinforcement learning" tex={String.raw`
+\boxed{
+G_t=\sum_{k=0}^{\infty}\gamma^k R_{t+k+1},\qquad
+J(\pi)=\mathbb E_\pi[G_0]
+}
+`.trim()} />
+
+For an episode, the sum ends at termination. The expectation averages over starting states, policy choices and environment transitions.
+
+## What does the agent learn?
+
+1. <Topic id="reinforcement-learning.foundations">Foundations</Topic> define the decision process and how future rewards enter a value estimate.
+2. <Topic id="reinforcement-learning.model-free-value-based">Model-free value-based methods</Topic> estimate returns for actions and use those estimates to choose among them.
+3. <Topic id="reinforcement-learning.model-free-policy-based">Model-free policy-based methods</Topic> adjust a policy directly, often using a value estimate to guide the update.
+4. <Topic id="reinforcement-learning.model-based">Model-based methods</Topic> use predicted outcomes to plan or generate training experience.
+5. <Topic id="reinforcement-learning.advanced-rl-topics">Advanced RL topics</Topic> change the information, constraints or decision structure of the task.
