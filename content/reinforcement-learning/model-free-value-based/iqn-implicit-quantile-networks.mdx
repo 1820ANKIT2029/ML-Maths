@@ -1,0 +1,261 @@
+---
+id: reinforcement-learning.model-free-value-based.iqn-implicit-quantile-networks
+title: "IQN (Implicit Quantile Networks)"
+description: "Learn a continuous quantile-conditioned return distribution using quantile regression and Huber loss."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Represent the return distribution through its quantile function instead of fixed categorical support points.
+
+IQN learns a continuous, implicit representation of the return distribution.
+
+## A. Quantile function
+
+Given a cumulative distribution function
+
+$$
+F_Z(z)=P(Z\leq z)
+$$
+
+the generalized inverse CDF is
+
+<Equation id="result-1" name="A. Quantile function" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{
+F_Z^{-1}(\tau)=
+\inf\{z:F_Z(z)\geq\tau\}
+}
+`.trim()} />
+
+where
+
+$$
+\tau\in(0,1)
+$$
+
+For example, the median corresponds to $\tau=0.5$.
+
+If
+
+$$
+U\sim\operatorname{Uniform}(0,1)
+$$
+
+then
+
+$$
+F_Z^{-1}(U)\overset D=Z
+$$
+
+This is the inverse transform sampling principle.
+
+<Diagram file="rl-s1-11" label="Quantile function inverse CDF" />
+
+Quantile levels identify corresponding return values through the inverse CDF.
+
+## B. From C51 to IQN
+
+| Method | Support locations | Probabilities |
+| --- | --- | --- |
+| C51 | Fixed | Learned |
+| QR-DQN | Learned | Fixed equal weights |
+| IQN | Generated from sampled quantile levels | Implicit through sampling |
+
+QR-DQN is an important mathematical bridge between C51 and IQN.
+
+## C. Quantile network
+
+IQN approximates
+
+$$
+Z_\theta(s,a;\tau)\approx
+F^{-1}_{Z(s,a)}(\tau)
+$$
+
+The network receives both the state and a quantile level $\tau$.
+
+### Quantile embedding
+
+A common cosine embedding is
+
+$$
+\phi_j(\tau)=
+\operatorname{ReLU}
+\left(
+\sum_{i=0}^{n-1}w_{ij}\cos(\pi i\tau)+b_j
+\right)
+$$
+
+Combine it with the state representation:
+
+$$
+h(s,\tau)=\psi(s)\odot\phi(\tau)
+$$
+
+Then,
+
+<Equation id="result-2" name="Quantile embedding" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{
+Z_\theta(s,a;\tau)=f_\theta(h(s,\tau))_a
+}
+`.trim()} />
+
+<Diagram file="rl-s1-12" label="IQN quantile embedding architecture" />
+
+## D. Expected Q-value
+
+For an integrable return distribution,
+
+$$
+Q(s,a)=\int_0^1F_Z^{-1}(\tau)\,d\tau
+$$
+
+Approximate the integral using Monte Carlo sampling:
+
+$$
+\tau_i\sim\operatorname{Uniform}(0,1)
+$$
+
+<Equation id="result-3" name="D. Expected Q-value" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{
+Q_\theta(s,a)\approx
+\frac1N\sum_{i=1}^{N}Z_\theta(s,a;\tau_i)
+}
+`.trim()} />
+
+Action selection:
+
+$$
+a^*=\arg\max_a
+\frac1N\sum_i Z_\theta(s,a;\tau_i)
+$$
+
+## E. Quantile regression loss
+
+For a target $y$ and predicted quantile $q_\tau$, define
+
+$$
+u=y-q_\tau
+$$
+
+The pinball loss is
+
+<Equation id="result-4" name="E. Quantile regression loss" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{
+\rho_\tau(u)=u(\tau-\mathbf1_{\{u<0\}})
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+\rho_\tau(u)=
+\begin{cases}
+\tau u,&u\geq0\\
+(\tau-1)u,&u<0
+\end{cases}
+$$
+
+### Interactive quantile loss
+
+Quantile level (τ)
+0.80
+<Diagram file="rl-s1-13" label="Quantile Huber loss curve" />
+Underprediction penalty per unit
+## 0.80
+Overprediction penalty per unit
+## 0.20
+Higher quantiles penalize underprediction more strongly, causing the optimal estimate to move toward higher values.
+
+### Why does this loss estimate quantiles?
+
+Define the expected loss:
+
+$$
+L(q)=\mathbb E[\rho_\tau(Y-q)]
+$$
+
+For a continuous distribution, differentiating gives
+
+$$
+\frac{dL}{dq}=F_Y(q)-\tau
+$$
+
+At the optimum,
+
+$$
+F_Y(q^*)-\tau=0
+$$
+
+Therefore,
+
+<Equation id="result-5" name="Why does this loss estimate quantiles?" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{q^*=F_Y^{-1}(\tau)}
+`.trim()} />
+
+This explains mathematically why asymmetric absolute-error loss learns quantiles.
+
+## F. Quantile Huber loss
+
+IQN uses a smoothed quantile loss:
+
+$$
+\rho^\kappa_\tau(u)=
+|\tau-\mathbf1_{\{u<0\}}|
+\frac{L_\kappa(u)}{\kappa}
+$$
+
+where
+
+$$
+L_\kappa(u)=
+\begin{cases}
+\frac12u^2,&|u|\leq\kappa\\
+\kappa(|u|-\frac12\kappa),&\text{otherwise}
+\end{cases}
+$$
+
+Sample current quantile levels $\tau_i$ and target quantile levels $\tau'_j$.
+
+Distributional TD error:
+
+$$
+\delta_{ij}=
+r+\gamma(1-d)Z_{\theta^-}(s',a^*;\tau'_j)
+-Z_\theta(s,a;\tau_i)
+$$
+
+The training objective is the average pairwise quantile regression loss:
+
+<Equation id="result-6" name="F. Quantile Huber loss" model="IQN (Implicit Quantile Networks)" tex={String.raw`
+\boxed{
+\mathcal L(\theta)=
+\frac1{NN'}
+\sum_{i=1}^{N}
+\sum_{j=1}^{N'}
+\rho^\kappa_{\tau_i}(\delta_{ij})
+}
+`.trim()} />
+
+## G. Risk-sensitive decision-making
+
+Instead of integrating uniformly over all quantiles, IQN can emphasize different regions of the return distribution.
+
+For example, lower-tail Conditional Value at Risk:
+
+$$
+\operatorname{CVaR}_\alpha(Z)=
+\frac1\alpha\int_0^\alpha F_Z^{-1}(\tau)\,d\tau
+$$
+
+- Risk-neutral: Consider the complete distribution.
+- Risk-averse: Emphasize lower-return quantiles.
+- Risk-seeking: Emphasize higher-return quantiles.
+
+This provides a mechanism for risk-sensitive action selection, although optimizing dynamically consistent risk objectives may require additional modifications.

@@ -1,0 +1,136 @@
+---
+id: reinforcement-learning.foundations.contextual-bandits
+title: "Contextual Bandits"
+description: "Conditional decision-making using observed context vectors and LinUCB."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Choose the best action based on contextual information available before making a decision.
+
+At each time step:
+
+$$
+X_t\rightarrow A_t\rightarrow R_t
+$$
+
+where
+
+$$
+X_t\in\mathbb R^d
+$$
+
+is the context or feature vector.
+
+The policy becomes
+
+$$
+\pi(a\mid x)
+$$
+
+Expected reward:
+
+$$
+\mu(x,a)=\mathbb E[R\mid X=x,A=a]
+$$
+
+Optimal policy:
+
+<Equation id="result-1" name="Contextual Bandits" model="Contextual Bandits" tex={String.raw`
+\boxed{\pi^*(x)\in\arg\max_a\mu(x,a)}
+`.trim()} />
+
+## Linear contextual bandit
+
+Assume that expected rewards are linear in context:
+
+$$
+R_t=X_t^\top\theta_{A_t}+\epsilon_t
+$$
+
+where
+
+$$
+\mathbb E[\epsilon_t\mid X_t,A_t]=0
+$$
+
+Estimate parameters using regularized least squares:
+
+$$
+\hat\theta_a=
+\arg\min_\theta
+\left[
+\sum_{t:A_t=a}(R_t-X_t^\top\theta)^2+
+\lambda\|\theta\|_2^2
+\right]
+$$
+
+Closed-form solution:
+
+$$
+\hat\theta_a=M_a^{-1}b_a
+$$
+
+where
+
+$$
+M_a=\lambda I+\sum_{t:A_t=a}X_tX_t^\top
+$$
+
+$$
+b_a=\sum_{t:A_t=a}R_tX_t
+$$
+
+## LinUCB algorithm
+
+<Equation id="result-2" name="LinUCB algorithm" model="Contextual Bandits" tex={String.raw`
+\boxed{
+A_t=\arg\max_a
+\left[
+X_t^\top\hat\theta_a+
+\alpha\sqrt{X_t^\top M_a^{-1}X_t}
+\right]
+}
+`.trim()} />
+
+The first term estimates expected reward, and the second represents uncertainty.
+
+## Example: Recommendation system
+
+User A
+Interested in programming
+---
+Coding course
+0.90
+Music course
+0.25
+Art course
+0.10
+User B
+Interested in music
+---
+Coding course
+0.15
+Music course
+0.85
+Art course
+0.40
+
+Illustrative expected rewards. The optimal action depends on the observed context.
+
+## Bandit vs Contextual Bandit vs MDP
+
+| Property | Bandit | Contextual bandit | MDP |
+| --- | --- | --- | --- |
+| Context | No | Yes | State |
+| State transitions | No | No controlled transitions | Yes |
+| Reward | Immediate | Immediate | Cumulative |
+| Decision | Best arm | Best arm given context | Best sequential strategy |
+| Delayed consequences | No | No | Yes |
+
+Applications: Personalized recommendations, dynamic pricing, search ranking and online advertising.

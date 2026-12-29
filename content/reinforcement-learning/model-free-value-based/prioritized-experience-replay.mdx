@@ -1,0 +1,122 @@
+---
+id: reinforcement-learning.model-free-value-based.prioritized-experience-replay
+title: "Prioritized Experience Replay"
+description: "Sample transitions proportional to TD error magnitude with importance-sampling weights and a Sum Tree."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Replay more informative transitions more frequently instead of uniformly sampling all experiences.
+
+Standard experience replay uses
+
+$$
+P(i)=\frac1N
+$$
+
+However, some transitions contain larger prediction errors and may provide more useful learning signals.
+
+## A. Priority calculation
+
+Use the magnitude of the TD error:
+
+$$
+\delta_i=y_i-Q_\theta(s_i,a_i)
+$$
+
+Define priority:
+
+$$
+p_i=|\delta_i|+\epsilon
+$$
+
+where $\epsilon>0$ ensures every transition can be sampled.
+
+## B. Proportional prioritization
+
+<Equation id="result-1" name="B. Proportional prioritization" model="Prioritized Experience Replay" tex={String.raw`
+\boxed{
+P(i)=\frac{p_i^\alpha}{\sum_jp_j^\alpha}
+}
+`.trim()} />
+
+where $\alpha$ controls the strength of prioritization.
+
+- $\alpha=0$: Uniform sampling.
+- $\alpha=1$: Fully proportional prioritization.
+
+## C. Importance sampling correction
+
+Non-uniform sampling changes the training distribution and introduces bias relative to uniform replay.
+
+Define importance sampling weights:
+
+<Equation id="result-2" name="C. Importance sampling correction" model="Prioritized Experience Replay" tex={String.raw`
+\boxed{
+w_i=\left(\frac{1}{NP(i)}\right)^\beta
+}
+`.trim()} />
+
+Normalize for stability:
+
+$$
+\tilde w_i=\frac{w_i}{\max_jw_j}
+$$
+
+The weighted loss becomes
+
+$$
+\mathcal L(\theta)=
+\mathbb E_{i\sim P}
+[\tilde w_i\delta_i^2]
+$$
+
+For $\beta=1$, unnormalized importance weights exactly correct the sampling expectation relative to uniform replay.
+
+## Interactive prioritized sampling
+
+Prioritization strength (α)
+0.60
+Importance correction (β)
+0.40
+---
+|δ| = 0.2
+3.7%
+|δ| = 1
+9.8%
+|δ| = 3
+18.9%
+|δ| = 6
+28.7%
+|δ| = 10
+38.9%
+| TD error | Sampling probability | Normalized weight |
+| --- | --- | --- |
+| 0.2 | 3.7% | 1.000 |
+| 1 | 9.8% | 0.680 |
+| 3 | 18.9% | 0.523 |
+| 6 | 28.7% | 0.443 |
+| 10 | 38.9% | 0.392 |
+
+## D. Sum Tree data structure
+
+A Sum Tree supports efficient priority updates and sampling.
+
+<Diagram file="rl-s1-07" label="Sum Tree data structure for Prioritized Experience Replay" />
+
+Internal nodes store the sum of child priorities. Sampling traverses the tree using cumulative priority mass.
+
+| Operation | Complexity |
+| --- | --- |
+| Priority update | $O(\log N)$ |
+| Sampling | $O(\log N)$ |
+| Total priority lookup | $O(1)$ |
+| Storage | $O(N)$ |
+
+Limitations: Large TD errors may arise from noise rather than useful information. Priorities can also become stale.

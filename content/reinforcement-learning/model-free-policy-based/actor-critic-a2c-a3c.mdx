@@ -1,0 +1,232 @@
+---
+id: reinforcement-learning.model-free-policy-based.actor-critic-a2c-a3c
+title: "Actor-Critic (A2C / A3C)"
+description: "Combine a learned policy (actor) with a bootstrapped value estimator (critic) and Generalized Advantage Estimation."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Combine a policy-based learner with a value-based evaluator.
+
+The actor determines what action to take. The critic estimates how good that decision is.
+
+<Diagram file="rl-s2-01" label="Actor-Critic architecture" />
+
+## A. Actor
+
+The actor is a parameterized policy:
+
+$$
+\pi_\theta(a\mid s)
+$$
+
+Its objective is
+
+$$
+\max_\theta J(\theta)
+$$
+
+## B. Critic
+
+The critic estimates a value function:
+
+$$
+V_w(s)\approx V^\pi(s)
+$$
+
+or
+
+$$
+Q_w(s,a)\approx Q^\pi(s,a)
+$$
+
+where $w$ represents critic parameters.
+
+## C. TD error as advantage estimator
+
+Recall:
+
+$$
+A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s)
+$$
+
+From the Bellman equation,
+
+$$
+Q^\pi(s,a)=
+\mathbb E[r+\gamma V^\pi(s')\mid s,a]
+$$
+
+Therefore,
+
+$$
+A^\pi(s,a)=
+\mathbb E[r+\gamma V^\pi(s')-V^\pi(s)\mid s,a]
+$$
+
+Define the TD error:
+
+<Equation id="result-1" name="C. TD error as advantage estimator" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+\delta_t=r_{t+1}+\gamma(1-d_t)V_w(s_{t+1})-V_w(s_t)
+}
+`.trim()} />
+
+If the critic is exact,
+
+$$
+\mathbb E[\delta_t\mid s_t,a_t]
+=A^\pi(s_t,a_t)
+$$
+
+Thus, the TD error provides a sample-based advantage estimator.
+
+## D. Actor update
+
+<Equation id="result-2" name="D. Actor update" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+\theta\leftarrow\theta+
+\alpha_\theta\delta_t
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+}
+`.trim()} />
+
+The expression is a local update; the appropriate discounted state weighting is assumed.
+
+## E. Critic update
+
+Define the TD target:
+
+$$
+y_t=r_{t+1}+\gamma(1-d_t)V_w(s_{t+1})
+$$
+
+Critic loss:
+
+$$
+\mathcal L_V(w)=
+\frac12(y_t-V_w(s_t))^2
+$$
+
+Using a semi-gradient update,
+
+<Equation id="result-3" name="E. Critic update" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+w\leftarrow w+
+\alpha_w\delta_t\nabla_wV_w(s_t)
+}
+`.trim()} />
+
+## F. Advantage Actor-Critic (A2C)
+
+A2C typically uses multiple environments running synchronously.
+
+Instead of a single-step return, use an $n$-step return:
+
+$$
+G_t^{(n)}=
+\sum_{k=0}^{n-1}\gamma^kr_{t+k+1}
++\gamma^nV_w(s_{t+n})
+$$
+
+assuming no earlier termination.
+
+Advantage estimate:
+
+<Equation id="result-4" name="F. Advantage Actor-Critic (A2C)" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+\hat A_t=G_t^{(n)}-V_w(s_t)
+}
+`.trim()} />
+
+Actor loss:
+
+$$
+\mathcal L_\pi=
+-\mathbb E_t[\log\pi_\theta(a_t\mid s_t)\hat A_t]
+$$
+
+Critic loss:
+
+$$
+\mathcal L_V=
+\mathbb E_t[(G_t^{(n)}-V_w(s_t))^2]
+$$
+
+Entropy regularization encourages exploration:
+
+$$
+\mathcal H(\pi_\theta(\cdot\mid s))
+=
+-\sum_a\pi_\theta(a\mid s)
+\log\pi_\theta(a\mid s)
+$$
+
+Combined loss:
+
+<Equation id="result-5" name="F. Advantage Actor-Critic (A2C)" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+\mathcal L=
+\mathcal L_\pi+c_v\mathcal L_V
+-c_e\mathbb E_t[\mathcal H(\pi_\theta)]
+}
+`.trim()} />
+
+## G. Asynchronous Advantage Actor-Critic (A3C)
+
+A3C uses multiple workers that independently interact with environments and asynchronously update shared global parameters.
+
+A2C — Synchronous
+<Diagram file="rl-s2-02" label="A2C synchronous actor-critic" />
+Workers finish a rollout before the combined update.
+A3C — Asynchronous
+<Diagram file="rl-s2-03" label="A3C asynchronous actor-critic" />
+Workers update global parameters independently.
+
+| Property | A2C | A3C |
+| --- | --- | --- |
+| Execution | Synchronous | Asynchronous |
+| Gradient updates | Aggregated | Independent |
+| Parameter staleness | Lower | Possible |
+| GPU batching | Convenient | More difficult |
+| Implementation | Simpler | More complex |
+
+## H. Generalized Advantage Estimation (GAE)
+
+GAE is an important extension used extensively in PPO and TRPO.
+
+Define
+
+$$
+\delta_t=r_{t+1}+\gamma V(s_{t+1})-V(s_t)
+$$
+
+Then
+
+<Equation id="result-6" name="H. Generalized Advantage Estimation (GAE)" model="Actor-Critic (A2C / A3C)" tex={String.raw`
+\boxed{
+\hat A_t^{\mathrm{GAE}(\gamma,\lambda)}
+=
+\sum_{l=0}^{\infty}(\gamma\lambda)^l\delta_{t+l}
+}
+`.trim()} />
+
+with appropriate terminal masking.
+
+Recursive formulation:
+
+$$
+\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}
+$$
+
+- $\lambda=0$: One-step TD advantage.
+- $\lambda=1$: Monte Carlo advantage for a complete terminated episode.
+- Intermediate values balance bias and variance.
+
+GAE connects Monte Carlo policy gradients with bootstrapped Actor-Critic methods.

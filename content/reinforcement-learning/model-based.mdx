@@ -1,0 +1,603 @@
+---
+id: reinforcement-learning.model-based
+title: "Model-based"
+description: "Model-based reinforcement learning uses a known or learned model of the environment to predict the consequences of actions, simulate future trajectories and improve decision-making."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Model-based reinforcement learning uses a known or learned model of the environment to predict the consequences of actions, simulate future trajectories and improve decision-making.
+
+Instead of learning exclusively from real interactions, the agent can learn from imagined experience.
+
+The environment model generally consists of:
+
+<Equation id="result-1" name="Model-based" model="Model-based" tex={String.raw`
+\boxed{
+\begin{aligned}
+\hat P_\phi(s'\mid s,a)&:\text{Transition model}\\
+\hat R_\phi(s,a)&:\text{Reward model}\\
+\hat D_\phi(s,a)&:\text{Termination model}
+\end{aligned}
+}
+`.trim()} />
+
+The central idea is to use these models to improve a policy or value function without requiring every experience to occur in the real environment.
+
+<Diagram file="rl-s3-00" label="Model-based reinforcement learning loop" />
+
+| Property | Model-free RL | Model-based RL |
+| --- | --- | --- |
+| Environment model | Not explicitly required | Known or learned |
+| Learning source | Real experience | Real and simulated experience |
+| Planning | Not explicit | Often explicit |
+| Sample efficiency | Generally lower | Potentially higher |
+| Computational cost | Training dependent | Additional modeling and planning |
+| Model approximation bias | Not directly present | Major concern |
+| Examples | DQN, PPO, SAC | Dyna-Q, Dreamer, MBPO |
+
+---
+
+## Mathematical foundations
+
+### A. Environment model learning
+
+Consider an MDP:
+
+$$
+\mathcal M=(\mathcal S,\mathcal A,P,R,\gamma)
+$$
+
+The agent collects a dataset:
+
+$$
+\mathcal D=\{(s_i,a_i,r_i,s'_i,d_i)\}_{i=1}^{N}
+$$
+
+The objective is to approximate the true environment:
+
+$$
+\hat P_\phi(s'\mid s,a)\approx P(s'\mid s,a)
+$$
+
+$$
+\hat R_\phi(s,a)\approx
+\mathbb E[R_{t+1}\mid s,a]
+$$
+
+#### Deterministic dynamics model
+
+$$
+s_{t+1}=f_\phi(s_t,a_t)
+$$
+
+Train using mean squared error:
+
+<Equation id="result-2" name="Deterministic dynamics model" model="Model-based" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{dyn}}(\phi)=
+\frac1N\sum_{i=1}^{N}
+\|s'_i-f_\phi(s_i,a_i)\|_2^2
+}
+`.trim()} />
+
+Under squared-error optimization, the optimal predictor is the conditional mean:
+
+$$
+f^*(s,a)=\mathbb E[S'\mid s,a]
+$$
+
+However, the conditional mean may not represent a physically possible outcome in a multimodal environment.
+
+#### Probabilistic dynamics model
+
+Instead, learn a conditional probability distribution:
+
+$$
+\hat P_\phi(s'\mid s,a)
+$$
+
+using maximum likelihood:
+
+<Equation id="result-3" name="Probabilistic dynamics model" model="Model-based" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{dyn}}(\phi)=
+-\mathbb E_{\mathcal D}
+[\log\hat P_\phi(s'\mid s,a)]
+}
+`.trim()} />
+
+For a Gaussian transition model,
+
+$$
+S'\mid s,a\sim
+\mathcal N(\mu_\phi(s,a),\Sigma_\phi(s,a))
+$$
+
+The negative log-likelihood is, up to an additive constant,
+
+$$
+\begin{aligned}
+\mathcal L(\phi)=\frac12\mathbb E_{\mathcal D}\big[
+&(s'-\mu_\phi)^\top
+\Sigma_\phi^{-1}(s'-\mu_\phi)\\
+&+\log\det\Sigma_\phi
+\big]
+\end{aligned}
+$$
+
+This allows the model to represent uncertainty in future transitions.
+
+### B. Planning using the learned model
+
+Once a model is available, estimate future states:
+
+$$
+\hat s_{t+1}\sim\hat P_\phi(\cdot\mid s_t,a_t)
+$$
+
+$$
+\hat s_{t+2}\sim\hat P_\phi(\cdot\mid\hat s_{t+1},a_{t+1})
+$$
+
+Continue for a planning horizon $H$.
+
+The predicted return is
+
+<Equation id="result-4" name="B. Planning using the learned model" model="Model-based" tex={String.raw`
+\boxed{
+\hat G_t=
+\sum_{k=0}^{H-1}\gamma^k
+\hat R_\phi(\hat s_{t+k},a_{t+k})
++\gamma^H V(\hat s_{t+H})
+}
+`.trim()} />
+
+Planning can then be formulated as
+
+<Equation id="result-5" name="B. Planning using the learned model" model="Model-based" tex={String.raw`
+\boxed{
+a_{t:t+H-1}^*=
+\arg\max_{a_{t:t+H-1}}
+\mathbb E_{\hat P_\phi}[\hat G_t]
+}
+`.trim()} />
+
+Different model-based algorithms solve this optimization in different ways.
+
+### C. Model error and compounding error
+
+The learned model is rarely exact.
+
+Suppose the true deterministic dynamics are
+
+$$
+s_{t+1}=f(s_t,a_t)
+$$
+
+and the learned dynamics are
+
+$$
+\hat s_{t+1}=\hat f(\hat s_t,a_t)
+$$
+
+Assume the one-step model error is bounded:
+
+$$
+\|f(s,a)-\hat f(s,a)\|\leq\epsilon
+$$
+
+and $f$ is Lipschitz continuous in its state:
+
+$$
+\|f(s,a)-f(\hat s,a)\|
+\leq L\|s-\hat s\|
+$$
+
+Define the prediction error:
+
+$$
+e_t=\|s_t-\hat s_t\|
+$$
+
+For an identical action sequence,
+
+$$
+e_{t+1}\leq Le_t+\epsilon
+$$
+
+Assuming $e_0=0$,
+
+<Equation id="result-6" name="C. Model error and compounding error" model="Model-based" tex={String.raw`
+\boxed{
+e_H\leq\epsilon\sum_{k=0}^{H-1}L^k
+}
+`.trim()} />
+
+Therefore,
+
+$$
+e_H\leq
+\begin{cases}
+\epsilon\frac{L^H-1}{L-1},&L\neq1\\
+H\epsilon,&L=1
+\end{cases}
+$$
+
+Interactive model error propagation
+One-step error (ε)
+0.05
+Lipschitz constant (L)
+1.20
+Planning horizon (H)
+15
+<Diagram file="rl-s3-01" label="Model error compounding bound over planning horizon" />
+Upper bound on accumulated state prediction error
+## 3.6018
+When L exceeds 1, even small one-step errors can produce exponentially growing error bounds.
+
+This is one of the most important mathematical challenges in model-based reinforcement learning.
+
+---
+
+## 7. Comprehensive comparison
+
+| Algorithm | Model representation | Planning or policy improvement |
+| --- | --- | --- |
+| Dyna-Q | Tabular transitions | Simulated Q-updates |
+| World Models | VAE + recurrent probabilistic model | Controller optimization |
+| MPC | Known or learned dynamics | Online trajectory optimization |
+| AlphaZero | Known environment rules | MCTS |
+| MuZero | Learned latent dynamics | MCTS |
+| Dreamer | Recurrent state-space model | Imagined Actor-Critic learning |
+| MBPO | Probabilistic neural ensemble | Synthetic replay + SAC |
+
+### Learning characteristics
+
+| Algorithm | Learned dynamics | Latent space | Online planning | Synthetic experience |
+| --- | --- | --- | --- | --- |
+| Dyna-Q | ✓ | — | — | ✓ |
+| World Models | ✓ | ✓ | Optional | ✓ |
+| MPC | Optional | Optional | ✓ | ✓ |
+| AlphaZero | — | — | ✓ | ✓ |
+| MuZero | ✓ | ✓ | ✓ | ✓ |
+| Dreamer | ✓ | ✓ | — | ✓ |
+| MBPO | ✓ | Usually no | — | ✓ |
+
+Here, online planning means explicit lookahead optimization during action selection, rather than planning updates performed during training.
+
+### Dreamer vs MuZero vs MBPO
+
+| Property | Dreamer | MuZero | MBPO |
+| --- | --- | --- | --- |
+| Model objective | Latent dynamics and observation/reward prediction | Reward, policy and value prediction | State transition and reward prediction |
+| Representation | Latent RSSM | Planning-relevant latent states | Usually environment state |
+| Policy improvement | Actor-Critic | MCTS and policy imitation | SAC |
+| Imagination | Multi-step latent trajectories | Search-tree unrolling | Short branched rollouts |
+| Explicit search at inference | No | Yes | No |
+| Main strength | Learning from complex observations | Search-based decision-making | Sample-efficient continuous control |
+
+---
+
+## 8. Unified mathematical framework
+
+All these algorithms can be understood through five mathematical design choices.
+
+### A. State representation
+
+Original state:
+
+$$
+x_t=s_t
+$$
+
+Learned latent state:
+
+$$
+x_t=h_\phi(o_{\leq t})
+$$
+
+### B. Dynamics representation
+
+Deterministic:
+
+$$
+x_{t+1}=f_\phi(x_t,a_t)
+$$
+
+Probabilistic:
+
+$$
+x_{t+1}\sim p_\phi(\cdot\mid x_t,a_t)
+$$
+
+Ensemble:
+
+$$
+p(x'\mid x,a)=
+\frac1M\sum_{i=1}^{M}p_{\phi_i}(x'\mid x,a)
+$$
+
+### C. Model learning objective
+
+Prediction error:
+
+$$
+\min_\phi\mathbb E[\|x'-f_\phi(x,a)\|^2]
+$$
+
+Maximum likelihood:
+
+$$
+\min_\phi-\mathbb E[\log p_\phi(x'\mid x,a)]
+$$
+
+Variational learning:
+
+$$
+\max_\phi\operatorname{ELBO}
+$$
+
+Planning-relevant prediction:
+
+$$
+\min_\phi
+(\mathcal L_r+\mathcal L_v+\mathcal L_\pi)
+$$
+
+### D. Planning objective
+
+Value-based planning:
+
+$$
+Q(s,a)\leftarrow Q(s,a)+\alpha\delta
+$$
+
+Trajectory optimization:
+
+$$
+U^*=\arg\max_U\hat G(U)
+$$
+
+Tree search:
+
+$$
+a^*=\arg\max_a[Q(s,a)+U(s,a)]
+$$
+
+Imagined policy optimization:
+
+$$
+\theta^*=\arg\max_\theta
+\mathbb E_{\hat P_\phi,\pi_\theta}[G]
+$$
+
+### E. Model error mitigation
+
+| Technique | Mathematical purpose |
+| --- | --- |
+| Short rollouts | Limit compounding errors |
+| Receding horizon | Correct predictions using real observations |
+| Model ensembles | Estimate epistemic uncertainty |
+| Probabilistic dynamics | Represent stochastic outcomes |
+| Latent representation | Reduce modeling complexity |
+| Value-equivalent models | Preserve decision-relevant quantities |
+| Real-state branching | Reduce distribution drift |
+| Terminal value bootstrapping | Estimate returns beyond planning horizon |
+
+---
+
+## 9. Mathematical evolution of model-based RL
+
+<Diagram file="rl-s3-15" label="Mathematical evolution of model-based RL" />
+
+Conceptual relationships between model learning, planning and policy optimization, rather than a strict historical lineage.
+
+## 10. Mathematical prerequisites
+
+| Mathematical concept | Application |
+| --- | --- |
+| Maximum likelihood estimation | Dynamics learning |
+| Conditional probability | Transition models |
+| Markov chains | State prediction |
+| Bayesian inference | Latent state estimation |
+| Lipschitz continuity | Model error propagation |
+| Total variation distance | Simulation error bounds |
+| Variational inference | World Models, Dreamer |
+| Evidence lower bound | Latent representation learning |
+| Gaussian mixture models | MDN-RNN |
+| Recurrent neural networks | Temporal dynamics |
+| State-space models | RSSM |
+| Kalman filtering | Probabilistic state estimation |
+| Optimal control theory | MPC |
+| Quadratic programming | Linear MPC |
+| Constrained optimization | Trajectory planning |
+| Cross-Entropy Method | Sampling-based planning |
+| Monte Carlo Tree Search | AlphaZero, MuZero |
+| Information theory | KL regularization |
+| Backpropagation through time | Differentiable imagination |
+| Ensemble learning | MBPO |
+| Uncertainty decomposition | Probabilistic world models |
+
+---
+
+## 11. Mathematical implementation projects
+
+For developing independent mathematical reasoning and model-building ability, use environments whose true dynamics or optimal solutions are available for verification.
+
+| Project | Mathematical experiment |
+| --- | --- |
+| Dyna-Q Grid World | Compare real interactions required for convergence |
+| Prioritized Sweeping | Compare uniform and Bellman-error-based planning |
+| Stochastic dynamics model | Recover known transition probability distributions |
+| Gaussian dynamics ensemble | Measure aleatoric and epistemic uncertainty |
+| VAE World Model | Study latent reconstruction and prediction errors |
+| MDN-RNN | Learn multimodal future-state distributions |
+| Linear MPC | Derive and solve a constrained quadratic program |
+| Nonlinear MPC | Compare CEM and gradient-based trajectory optimization |
+| AlphaZero Tic-Tac-Toe | Compare learned values against exact minimax |
+| MuZero on a small MDP | Learn planning-relevant latent dynamics |
+| RSSM | Compare posterior and prior latent predictions |
+| Dreamer | Train an actor from imagined latent trajectories |
+| MBPO | Measure the effect of synthetic rollout length |
+
+### Common mathematical benchmark: Inverted pendulum
+
+<Diagram file="rl-s3-16" label="Inverted pendulum control benchmark" />
+
+Torque-controlled pendulum with angle measured from the downward vertical. The upright target is θ = π.
+
+For a point-mass pendulum with length $l$, mass $m$, damping $b$ and applied torque $u$,
+
+$$
+ml^2\ddot\theta+
+b\dot\theta+
+mgl\sin\theta=u
+$$
+
+Define the state:
+
+$$
+s=
+\begin{bmatrix}
+\theta\\
+\dot\theta
+\end{bmatrix}
+$$
+
+Then
+
+<Equation id="result-7" name="Common mathematical benchmark: Inverted pendulum" model="Model-based" tex={String.raw`
+\boxed{
+\dot s=
+\begin{bmatrix}
+\dot\theta\\
+-\frac gl\sin\theta
+-\frac{b}{ml^2}\dot\theta
++\frac{u}{ml^2}
+\end{bmatrix}
+}
+`.trim()} />
+
+Using Euler discretization,
+
+$$
+s_{t+1}=s_t+\Delta t\,f(s_t,u_t)
+$$
+
+Define the reward for balancing the pendulum upright:
+
+$$
+r_t=
+-\left[
+q_\theta(1+\cos\theta_t)
++q_\omega\dot\theta_t^2
++q_u u_t^2
+\right]
+$$
+
+You can use this same environment to compare:
+
+| Method | Experiment |
+| --- | --- |
+| SAC | Learn without a dynamics model |
+| MPC | Plan using exact physical equations |
+| Learned MPC | Learn dynamics from sampled trajectories |
+| MBPO | Generate short synthetic transitions |
+| Dreamer | Learn latent dynamics and imagined policies |
+
+Measure real environment interactions, cumulative return, prediction error, computation time and robustness to changes in mass, length or damping.
+
+This experiment provides a direct mathematical comparison between model-free RL, optimal control and learned-model RL.
+
+---
+
+## 12. Original research papers
+
+| Research paper | Year |
+| --- | --- |
+| [Integrated Architectures for Learning, Planning, and Reacting — Dyna](https://doi.org/10.1145/122344.122377) | 1990 |
+| [World Models](https://arxiv.org/abs/1803.10122) | 2018 |
+| [Learning Latent Dynamics for Planning from Pixels — PlaNet](https://arxiv.org/abs/1811.04551) | 2018 |
+| [A General Reinforcement Learning Algorithm That Masters Chess, Shogi, and Go Through Self-Play — AlphaZero](https://doi.org/10.1126/science.aar6404) | 2018 |
+| [Deep Reinforcement Learning in a Handful of Trials Using Probabilistic Dynamics Models — PETS](https://arxiv.org/abs/1805.12114) | 2018 |
+| [When to Trust Your Model: Model-Based Policy Optimization](https://arxiv.org/abs/1906.08253) | 2019 |
+| [Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model — MuZero](https://arxiv.org/abs/1911.08265) | 2019 |
+| [Dream to Control: Learning Behaviors by Latent Imagination](https://arxiv.org/abs/1912.01603) | 2019 |
+| [Mastering Atari with Discrete World Models — DreamerV2](https://arxiv.org/abs/2010.02193) | 2020 |
+| [Mastering Diverse Domains through World Models — DreamerV3](https://arxiv.org/abs/2301.04104) | 2023 |
+
+Years refer to publication or initial preprint release. These reference links have not been live-verified.
+
+---
+
+## 13. Recommended learning order
+
+1. **Environment model learning** — Derive deterministic and probabilistic transition estimators.
+2. **Dyna-Q** — Understand the fundamental interaction between learning and planning.
+3. **Model error and uncertainty** — Study compounding error, ensembles and simulation bounds.
+4. **Optimal Control and LQR** — Understand mathematical trajectory optimization.
+5. **MPC** — Learn finite-horizon optimization and receding-horizon control.
+6. **PETS** — Combine probabilistic dynamics ensembles with trajectory planning.
+7. **MBPO** — Use short model rollouts for model-free policy optimization.
+8. **World Models** — Learn latent representations and probabilistic recurrent dynamics.
+9. **RSSM and PlaNet** — Understand latent state-space models and latent planning.
+10. **Dreamer** — Train Actor-Critic agents through latent imagination.
+11. **AlphaZero** — Understand neural-network-guided MCTS and self-play.
+12. **MuZero** — Replace known search dynamics with learned planning-relevant representations.
+
+I have reordered the supplied syllabus and added LQR, PETS, RSSM and PlaNet as intermediate topics because they provide important mathematical bridges between the algorithms.
+
+## 14. Quick revision formula sheet
+
+| Algorithm | Fundamental equation |
+| --- | --- |
+| Dynamics learning | $\min_\phi-\mathbb E[\log p_\phi(s'\mid s,a)]$ |
+| Dyna-Q | $Q(s,a)\leftarrow Q(s,a)+\alpha\delta_{\mathrm{model}}$ |
+| World Models | $p(z_{t+1}\mid h_t,z_t,a_t)$ |
+| MPC | $U^*=\arg\min_U\sum_k c(s_k,a_k)+c_f(s_H)$ |
+| AlphaZero | $a^*=\arg\max_a[Q(s,a)+U(s,a)]$ |
+| MuZero | $(r',z')=g_\theta(z,a)$ |
+| RSSM | $h_t=f(h_{t-1},z_{t-1},a_{t-1})$ |
+| Dreamer | $\max_\theta\mathbb E_{\mathrm{imag}}[G^\lambda]$ |
+| MBPO | $\mathcal D_{\mathrm{train}}=\rho\mathcal D_{\mathrm{real}}+(1-\rho)\mathcal D_{\mathrm{model}}$ |
+| Model error | $e_{t+1}\leq Le_t+\epsilon$ |
+
+---
+
+## Central mathematical insight
+
+Model-based reinforcement learning can be viewed as a combination of statistical inference and optimal decision-making.
+
+<Equation id="result-8" name="Central mathematical insight" model="Model-based" tex={String.raw`
+\boxed{
+\begin{aligned}
+\text{Model-based RL}={}&
+\text{Representation learning}\\
+&+\text{Dynamics learning}\\
+&+\text{Uncertainty estimation}\\
+&+\text{Planning}\\
+&+\text{Policy optimization}
+\end{aligned}
+}
+`.trim()} />
+
+Dyna-Q learns how to reuse simulated experience. World Models learns how to compress and simulate the environment. MPC optimizes future action sequences. AlphaZero combines known dynamics with neural-guided search. MuZero learns only the dynamics relevant to planning. Dreamer learns behavior through latent imagination. MBPO balances model-generated experience against model approximation error.
+
+The fundamental research problem is not necessarily learning a perfect model of the world. It is learning a model that contains sufficient information for optimal decision-making.
+
+For designing your own model-based reinforcement learning algorithms, investigate these five questions:
+
+- What information must the latent representation preserve?
+- How accurately must the model predict future transitions?
+- How should uncertainty influence planning and exploration?
+- How far into the future should the agent imagine?
+- Should the policy be optimized through search, differentiation or synthetic experience?
+
+These questions connect reinforcement learning with information theory, probabilistic modeling, optimal control, representation learning and numerical optimization.

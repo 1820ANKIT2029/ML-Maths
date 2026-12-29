@@ -1,0 +1,77 @@
+---
+id: reinforcement-learning.model-free-value-based.sarsa
+title: "SARSA"
+description: "Learn the value of the policy that the agent actually follows, including its exploratory behavior."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn the value of the policy that the agent actually follows, including its exploratory behavior.
+
+SARSA stands for
+
+<Equation id="result-1" name="SARSA" model="SARSA" tex={String.raw`
+\boxed{(S_t,A_t,R_{t+1},S_{t+1},A_{t+1})}
+`.trim()} />
+
+It is a model-free, on-policy TD control algorithm.
+
+## Mathematical formulation
+
+The Bellman expectation equation is
+
+$$
+Q^\pi(s,a)=
+\mathbb E_\pi[r+\gamma Q^\pi(s',a')\mid s,a]
+$$
+
+Sample the next action using the current policy:
+
+$$
+a'\sim\pi(\cdot\mid s')
+$$
+
+### TD target
+
+$$
+y_t=r+\gamma(1-d)Q(s',a')
+$$
+
+### Update rule
+
+<Equation id="result-2" name="Update rule" model="SARSA" tex={String.raw`
+\boxed{
+Q(s,a)\leftarrow Q(s,a)+
+\alpha[r+\gamma(1-d)Q(s',a')-Q(s,a)]
+}
+`.trim()} />
+
+## Q-Learning vs SARSA
+
+<Diagram file="rl-s1-01" label="Q-Learning vs SARSA action selection" />
+
+If the behavior policy samples action 3, SARSA uses its Q-value of 6, while Q-Learning uses the maximum Q-value of 10.
+
+## Cliff walking example
+
+<Diagram file="rl-s1-02" label="Cliff walking path comparison" />
+
+Illustrative cliff-walking behavior under persistent epsilon-greedy exploration.
+
+Q-Learning learns the greedy optimal path. SARSA accounts for the possibility of exploratory actions and may prefer a longer but safer path.
+
+| Property | Q-Learning | SARSA |
+| --- | --- | --- |
+| Learning type | Off-policy | On-policy |
+| Future action | Greedy | Actually sampled |
+| Target | Bellman optimality | Bellman expectation |
+| Accounts for exploratory behavior | Not in target | Yes |
+| Convergence to optimal policy | Standard tabular conditions | With GLIE and suitable learning rates |
+
+GLIE means Greedy in the Limit with Infinite Exploration.

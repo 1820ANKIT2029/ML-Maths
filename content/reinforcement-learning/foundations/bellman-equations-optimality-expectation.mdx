@@ -1,0 +1,138 @@
+---
+id: reinforcement-learning.foundations.bellman-equations-optimality-expectation
+title: "Bellman Equations (optimality & expectation)"
+description: "Decompose a long-term decision-making problem into immediate reward and a smaller future decision-making problem."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Decompose a long-term decision-making problem into immediate reward and a smaller future decision-making problem.
+
+## A. Bellman expectation equation
+
+Evaluates a given policy $\pi$.
+
+State-value function:
+
+$$
+V^\pi(s)=\mathbb E_\pi[G_t\mid S_t=s]
+$$
+
+Substituting the recursive return:
+
+$$
+V^\pi(s)=
+\mathbb E_\pi[R_{t+1}+\gamma V^\pi(S_{t+1})
+\mid S_t=s]
+$$
+
+Expanded form:
+
+<Equation id="result-1" name="A. Bellman expectation equation" model="Bellman Equations (optimality & expectation)" tex={String.raw`
+\boxed{
+V^\pi(s)=
+\sum_a\pi(a\mid s)
+\sum_{s'}P(s'\mid s,a)
+[R(s,a,s')+\gamma V^\pi(s')]
+}
+`.trim()} />
+
+Action-value function:
+
+<Equation id="result-2" name="A. Bellman expectation equation" model="Bellman Equations (optimality & expectation)" tex={String.raw`
+\boxed{
+Q^\pi(s,a)=\sum_{s'}P(s'\mid s,a)
+\left[
+R(s,a,s')+
+\gamma\sum_{a'}\pi(a'\mid s')Q^\pi(s',a')
+\right]
+}
+`.trim()} />
+
+## B. Bellman optimality equation
+
+Finds the best possible value over all policies.
+
+$$
+V^*(s)=\max_\pi V^\pi(s)
+$$
+
+<Equation id="result-3" name="B. Bellman optimality equation" model="Bellman Equations (optimality & expectation)" tex={String.raw`
+\boxed{
+V^*(s)=\max_a\sum_{s'}P(s'\mid s,a)
+[R(s,a,s')+\gamma V^*(s')]
+}
+`.trim()} />
+
+Similarly,
+
+<Equation id="result-4" name="B. Bellman optimality equation" model="Bellman Equations (optimality & expectation)" tex={String.raw`
+\boxed{
+Q^*(s,a)=\sum_{s'}P(s'\mid s,a)
+[R(s,a,s')+\gamma\max_{a'}Q^*(s',a')]
+}
+`.trim()} />
+
+The optimal policy can be recovered using
+
+$$
+\pi^*(s)\in\arg\max_a Q^*(s,a)
+$$
+
+## C. Linear algebra interpretation
+
+For a fixed policy in a finite MDP:
+
+$$
+\mathbf V^\pi=\mathbf r^\pi+
+\gamma P^\pi\mathbf V^\pi
+$$
+
+Rearranging,
+
+$$
+(I-\gamma P^\pi)\mathbf V^\pi=\mathbf r^\pi
+$$
+
+Therefore, for $\gamma<1$,
+
+<Equation id="result-5" name="C. Linear algebra interpretation" model="Bellman Equations (optimality & expectation)" tex={String.raw`
+\boxed{
+\mathbf V^\pi=(I-\gamma P^\pi)^{-1}\mathbf r^\pi
+}
+`.trim()} />
+
+## D. Fixed-point interpretation
+
+Define the Bellman optimality operator:
+
+$$
+(TV)(s)=\max_a\mathbb E[R+\gamma V(S')\mid s,a]
+$$
+
+It is a contraction mapping for $\gamma<1$:
+
+$$
+\|TV-TW\|_\infty
+\leq\gamma\|V-W\|_\infty
+$$
+
+By the Banach fixed-point theorem, it has a unique fixed point $V^*$, and repeated application converges:
+
+$$
+V_{k+1}=TV_k
+$$
+
+This is the theoretical foundation of value iteration.
+
+| Expectation equation | Optimality equation |
+| --- | --- |
+| Evaluates a policy | Finds optimal values |
+| Weighted average over actions | Maximum over actions |
+| Policy evaluation | Value iteration |
+| $V^\pi,Q^\pi$ | $V^*,Q^*$ |

@@ -1,0 +1,106 @@
+---
+id: reinforcement-learning.model-free-value-based.dueling-dqn
+title: "Dueling DQN"
+description: "Decompose Q-values into separate state-value and mean-centered advantage streams."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn the value of a state separately from the relative usefulness of each action.
+
+Recall the advantage decomposition:
+
+$$
+Q^\pi(s,a)=V^\pi(s)+A^\pi(s,a)
+$$
+
+Dueling DQN introduces two output streams:
+
+$$
+V_\theta(s)\quad\text{State-value stream}
+$$
+
+$$
+A_\theta(s,a)\quad\text{Advantage stream}
+$$
+
+<Diagram file="rl-s1-06" label="Dueling DQN architecture" />
+
+## Identifiability problem
+
+The naive decomposition
+
+$$
+Q(s,a)=V(s)+A(s,a)
+$$
+
+is not unique.
+
+For any constant $c$,
+
+$$
+V'(s)=V(s)+c
+$$
+
+$$
+A'(s,a)=A(s,a)-c
+$$
+
+produces the same Q-function.
+
+## Mean-centered advantage
+
+To address this ambiguity:
+
+<Equation id="result-1" name="Mean-centered advantage" model="Dueling DQN" tex={String.raw`
+\boxed{
+Q_\theta(s,a)=
+V_\theta(s)+
+\left[
+A_\theta(s,a)-
+\frac{1}{|\mathcal A|}
+\sum_{a'}A_\theta(s,a')
+\right]
+}
+`.trim()} />
+
+Consequently,
+
+$$
+\frac{1}{|\mathcal A|}\sum_aQ_\theta(s,a)
+=V_\theta(s)
+$$
+
+Here the value stream represents the uniform-action average of the network's Q-values, not necessarily the value under the behavior policy.
+
+## Interactive decomposition
+
+State value V(s)
+8
+Raw advantage of action 1
+2
+Raw advantage of action 2
+-1
+Raw advantage of action 3
+3
+---
+Mean raw advantage: 1.33
+Action 1
+8.67
+Action 2
+5.67
+Action 3
+9.67
+$$
+Q(s,a)= 8+A(s,a)-(1.33)
+$$
+
+Advantage: In many states, choosing a particular action may not matter much. The network can learn the state's overall usefulness without independently learning every action value.
+
+Dueling DQN changes the architecture and can be combined with Double DQN.

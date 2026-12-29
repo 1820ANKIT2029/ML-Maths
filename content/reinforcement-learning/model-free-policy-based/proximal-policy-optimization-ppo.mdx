@@ -1,0 +1,140 @@
+---
+id: reinforcement-learning.model-free-policy-based.proximal-policy-optimization-ppo
+title: "Proximal Policy Optimization (PPO)"
+description: "Stabilize policy updates using importance sampling ratios and a clipped surrogate objective."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Improve the policy while preventing excessively large policy updates.
+
+A standard policy gradient update may change the policy so drastically that previously collected experience becomes misleading.
+
+PPO uses a clipped surrogate objective to discourage excessively large changes.
+
+## A. Importance sampling ratio
+
+Suppose experience is collected using the old policy:
+
+$$
+a_t\sim\pi_{\theta_{\mathrm{old}}}(\cdot\mid s_t)
+$$
+
+Define the probability ratio:
+
+<Equation id="result-1" name="A. Importance sampling ratio" model="Proximal Policy Optimization (PPO)" tex={String.raw`
+\boxed{
+r_t(\theta)=
+\frac{\pi_\theta(a_t\mid s_t)}
+{\pi_{\theta_{\mathrm{old}}}(a_t\mid s_t)}
+}
+`.trim()} />
+
+The importance-weighted surrogate objective is
+
+$$
+L^{\mathrm{PG}}(\theta)=
+\mathbb E_t[r_t(\theta)\hat A_t]
+$$
+
+This corrects the action-probability ratio at sampled states, not the complete change in state visitation distribution.
+
+## B. Clipped surrogate objective
+
+PPO-Clip maximizes
+
+<Equation id="result-2" name="B. Clipped surrogate objective" model="Proximal Policy Optimization (PPO)" tex={String.raw`
+\boxed{
+L^{\mathrm{CLIP}}(\theta)=
+\mathbb E_t
+\left[
+\min\left(
+r_t(\theta)\hat A_t,\,
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)\hat A_t
+\right)
+\right]
+}
+`.trim()} />
+
+where $\epsilon$ is commonly chosen near $0.2$.
+
+### Case 1: Positive advantage
+
+$$
+\hat A_t>0
+$$
+
+The objective stops rewarding further increases in the action probability ratio once
+
+$$
+r_t>1+\epsilon
+$$
+
+### Case 2: Negative advantage
+
+$$
+\hat A_t<0
+$$
+
+The objective stops rewarding further decreases once
+
+$$
+r_t<1-\epsilon
+$$
+
+## Interactive PPO objective
+
+Advantage (Â)
+1.0
+Clipping parameter (ε)
+0.20
+<Diagram file="rl-s2-04" label="PPO clipped surrogate objective" />
+━ Unclipped objective
+━ PPO objective
+Probability ratio
+1.50
+Unclipped objective
+## 1.500
+Clipped surrogate objective
+## 1.200
+
+## C. Complete PPO loss
+
+<Equation id="result-3" name="C. Complete PPO loss" model="Proximal Policy Optimization (PPO)" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{PPO}}=
+-L^{\mathrm{CLIP}}
++c_vL_V
+-c_e\mathcal H(\pi_\theta)
+}
+`.trim()} />
+
+where
+
+$$
+L_V=
+\mathbb E_t[(V_w(s_t)-\hat G_t)^2]
+$$
+
+Advantages are commonly estimated using GAE.
+
+## D. Training procedure
+
+1. Collect trajectories using the current policy.
+2. Compute returns and GAE advantages.
+3. Freeze the old policy probabilities.
+4. Compute importance ratios and clipped objectives.
+5. Perform multiple mini-batch optimization epochs.
+6. Discard old rollouts and collect new experience.
+
+PPO is generally considered on-policy, despite reusing recently collected experience across multiple optimization epochs.
+
+Important: PPO clipping is not a hard constraint on the policy ratio or KL divergence. It removes incentives for certain large changes but does not guarantee a strict trust region.
+
+Applications: Robotics, continuous control, game playing and language-model reinforcement learning.

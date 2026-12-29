@@ -1,0 +1,168 @@
+---
+id: reinforcement-learning.model-free-policy-based.reinforce-monte-carlo-policy-gradients
+title: "REINFORCE (Monte Carlo Policy Gradients)"
+description: "Increase the probability of actions that produce high returns and decrease the probability of actions that produce low returns."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Increase the probability of actions that produce high returns and decrease the probability of actions that produce low returns.
+
+REINFORCE is a model-free, on-policy, Monte Carlo policy gradient algorithm.
+
+## A. Mathematical formulation
+
+Parameterize a discrete policy using softmax:
+
+$$
+\pi_\theta(a\mid s)=
+\frac{\exp(f_\theta(s,a))}
+{\sum_b\exp(f_\theta(s,b))}
+$$
+
+For continuous actions, a Gaussian policy can be used:
+
+$$
+\pi_\theta(a\mid s)=
+\mathcal N(a;\mu_\theta(s),\Sigma_\theta(s))
+$$
+
+Generate a complete episode using the current policy.
+
+Compute the return:
+
+$$
+G_t=\sum_{k=t}^{T-1}\gamma^{k-t}r_{k+1}
+$$
+
+Estimate the policy gradient:
+
+$$
+\hat g=
+\sum_{t=0}^{T-1}
+\gamma^tG_t
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+$$
+
+Update:
+
+<Equation id="result-1" name="A. Mathematical formulation" model="REINFORCE (Monte Carlo Policy Gradients)" tex={String.raw`
+\boxed{
+\theta\leftarrow\theta+\alpha\hat g
+}
+`.trim()} />
+
+## B. Loss function
+
+Since neural network optimizers generally minimize a loss,
+
+<Equation id="result-2" name="B. Loss function" model="REINFORCE (Monte Carlo Policy Gradients)" tex={String.raw`
+\boxed{
+\mathcal L(\theta)=
+-\sum_t\gamma^tG_t
+\log\pi_\theta(a_t\mid s_t)
+}
+`.trim()} />
+
+The sampled returns are treated as constants during differentiation.
+
+## C. Mathematical intuition
+
+For a softmax policy with logits $z_j$,
+
+$$
+\frac{\partial\log\pi(a)}{\partial z_j}
+=
+\mathbf1_{\{j=a\}}-\pi(j)
+$$
+
+Therefore,
+
+$$
+z_j\leftarrow z_j+
+\alpha G_t
+[\mathbf1_{\{j=a\}}-\pi(j)]
+$$
+
+A positive return increases the selected action's logit relative to the other actions.
+
+Interactive policy gradient update
+Action 1 was sampled from the current policy. Change its observed return to see how the policy changes.
+Observed return (G)
+3.0
+Learning rate
+0.30
+● Before update
+● After update
+Action 1
+60.1%
+Action 2
+22.4%
+Action 3
+17.5%
+
+## D. REINFORCE with baseline
+
+The Monte Carlo return has high variance.
+
+Introduce a state-dependent baseline $b(s)$:
+
+$$
+\nabla_\theta J(\theta)=
+\mathbb E_\pi\left[
+\sum_t\gamma^t
+(G_t-b(s_t))
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+\right]
+$$
+
+### Why does the baseline not introduce bias?
+
+For any action-independent baseline,
+
+$$
+\begin{aligned}
+&\mathbb E_{a\sim\pi_\theta}
+[b(s)\nabla_\theta\log\pi_\theta(a\mid s)]\\
+&=b(s)\sum_a\nabla_\theta\pi_\theta(a\mid s)\\
+&=b(s)\nabla_\theta 1\\
+&=0
+\end{aligned}
+$$
+
+A natural baseline is the state-value function:
+
+$$
+b(s)=V^\pi(s)
+$$
+
+Therefore,
+
+<Equation id="result-3" name="Why does the baseline not introduce bias?" model="REINFORCE (Monte Carlo Policy Gradients)" tex={String.raw`
+\boxed{
+\hat A_t=G_t-V^\pi(s_t)
+}
+`.trim()} />
+
+and the update becomes
+
+$$
+\theta\leftarrow\theta+
+\alpha\sum_t\gamma^t\hat A_t
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+$$
+
+This is the mathematical bridge to Actor-Critic methods.
+
+| Advantages | Limitations |
+| --- | --- |
+| Simple mathematical formulation | High gradient variance |
+| Unbiased Monte Carlo gradient under standard assumptions | Poor sample efficiency |
+| Supports stochastic policies | Usually waits for episode completion |
+| Supports continuous actions | Sensitive to reward scale |

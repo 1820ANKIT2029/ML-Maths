@@ -1,0 +1,106 @@
+---
+id: reinforcement-learning.foundations.monte-carlo-tree-search-mcts
+title: "Monte Carlo Tree Search (MCTS)"
+description: "Anytime selective tree search combining selection, expansion, simulation, backpropagation, and PUCT."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Find promising decisions by selectively exploring a search tree using repeated simulations.
+
+Instead of exhaustively exploring every possible future trajectory, MCTS allocates computational resources toward promising branches.
+
+## Four stages
+
+<Diagram file="rl-s0-10" label="Monte Carlo Tree Search four stages" />
+1. Selection
+Traverse the existing tree using an exploration–exploitation criterion such as UCT.
+Numbers inside nodes represent visit counts. Select each stage to see how the search tree evolves.
+
+## A. Selection
+
+Use Upper Confidence Bound applied to Trees (UCT):
+
+<Equation id="result-1" name="A. Selection" model="Monte Carlo Tree Search (MCTS)" tex={String.raw`
+\boxed{
+a^*=\arg\max_a
+\left[
+Q(s,a)+c\sqrt{\frac{\ln N(s)}{N(s,a)}}
+\right]
+}
+`.trim()} />
+
+where
+
+$$
+Q(s,a)=\frac{W(s,a)}{N(s,a)}
+$$
+
+$W(s,a)$ is the accumulated return, and $N(s,a)$ is the visit count.
+
+Unvisited actions are given exploration priority.
+
+## B. Expansion
+
+Create a child node corresponding to an unexplored action and resulting state.
+
+## C. Simulation (Rollout)
+
+Estimate the value of the new node using a rollout policy.
+
+$$
+\hat G_t=\sum_{k=0}^{H-1}\gamma^kR_{t+k+1}
+$$
+
+Modern MCTS variants may replace full rollouts with a learned value function.
+
+## D. Backpropagation
+
+For each visited state-action pair, update
+
+$$
+N(s,a)\leftarrow N(s,a)+1
+$$
+
+$$
+W(s,a)\leftarrow W(s,a)+G
+$$
+
+$$
+Q(s,a)\leftarrow\frac{W(s,a)}{N(s,a)}
+$$
+
+Here $G$ is the return appropriate to that node. Two-player zero-sum games must also account for the player's perspective.
+
+## PUCT (Predictor + UCT)
+
+Used in neural-network-guided tree search:
+
+<Equation id="result-2" name="PUCT (Predictor + UCT)" model="Monte Carlo Tree Search (MCTS)" tex={String.raw`
+\boxed{
+a^*=\arg\max_a
+\left[
+Q(s,a)+
+c_{\text{puct}}P_\theta(a\mid s)
+\frac{\sqrt{N(s)}}{1+N(s,a)}
+\right]
+}
+`.trim()} />
+
+where $P_\theta(a\mid s)$ is a learned policy prior.
+
+## Advantages and limitations
+
+| Advantages | Limitations |
+| --- | --- |
+| Avoids exhaustive search | Computationally expensive |
+| Anytime planning algorithm | Requires a simulator or environment model |
+| Handles large search spaces | Sensitive to rollout/value quality |
+| Combines naturally with neural networks | Difficult in high-dimensional continuous action spaces |
+
+Applications: AlphaGo, AlphaZero, MuZero, game AI, combinatorial optimization and planning.

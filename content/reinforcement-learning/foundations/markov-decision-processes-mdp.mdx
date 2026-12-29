@@ -1,0 +1,77 @@
+---
+id: reinforcement-learning.foundations.markov-decision-processes-mdp
+title: "Markov Decision Processes (MDP)"
+description: "Mathematically represent sequential decision-making under uncertainty."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Mathematically represent sequential decision-making under uncertainty.
+
+An MDP is defined as a tuple
+
+$$
+\mathcal M=(\mathcal S,\mathcal A,P,R,\gamma)
+$$
+
+| Component | Meaning |
+| --- | --- |
+| $\mathcal S$ | State space |
+| $\mathcal A$ | Action space |
+| $P(s'\mid s,a)$ | State transition probability |
+| $R(s,a,s')$ | Expected immediate reward |
+| $\gamma$ | Discount factor |
+
+## Markov property
+
+The future is conditionally independent of the past given the present state and action.
+
+$$
+\begin{aligned}
+&P(S_{t+1},R_{t+1}\mid S_0,A_0,\ldots,S_t,A_t)\\
+&=P(S_{t+1},R_{t+1}\mid S_t,A_t)
+\end{aligned}
+$$
+
+The current state contains all the information necessary to predict the distribution of the next state and reward.
+
+<Diagram file="rl-s0-01" label="Markov chain state transition property" />
+
+## Policy
+
+A policy defines the agent's behavior.
+
+Deterministic policy:
+
+$$
+a=\pi(s)
+$$
+
+Stochastic policy:
+
+$$
+\pi(a\mid s)=P(A_t=a\mid S_t=s)
+$$
+
+## Return
+
+The cumulative discounted future reward:
+
+$$
+G_t=\sum_{k=0}^{\infty}\gamma^kR_{t+k+1}
+$$
+
+Recursive representation:
+
+<Equation id="result-1" name="Return" model="Markov Decision Processes (MDP)" tex={String.raw`
+\boxed{G_t=R_{t+1}+\gamma G_{t+1}}
+`.trim()} />
+
+This recursion forms the mathematical foundation of Bellman equations.
+
+Applications: Robotics, autonomous driving, inventory management, resource allocation and game playing.

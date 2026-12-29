@@ -1,0 +1,75 @@
+---
+id: reinforcement-learning.foundations.discount-factor-gamma
+title: "Discount Factor (gamma)"
+description: "Weight future rewards, ensure convergence of infinite returns, and establish contraction of Bellman operators."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Control the relative importance of immediate and future rewards.
+
+$$
+G_t=R_{t+1}+\gamma R_{t+2}
++\gamma^2R_{t+3}+\cdots
+$$
+
+$$
+0\leq\gamma\leq1
+$$
+
+| Discount factor | Behavior |
+| --- | --- |
+| $\gamma=0$ | Considers immediate reward only |
+| Small $\gamma$ | Short-term planning |
+| Large $\gamma$ | Long-term planning |
+| $\gamma=1$ | Undiscounted return, when well-defined |
+
+Discount factor (γ)
+## 0.90
+<Diagram file="rl-s0-06" label="Discount factor decay curve" />
+Weight after 10 steps
+## 0.3487
+Effective horizon (heuristic)
+## 10.0
+
+## Mathematical significance
+
+For bounded rewards,
+
+$$
+|R_t|\leq R_{\max}
+$$
+
+and $\gamma<1$,
+
+$$
+|G_t|\leq
+R_{\max}\sum_{k=0}^{\infty}\gamma^k
+$$
+
+Using the geometric series,
+
+<Equation id="result-1" name="Mathematical significance" model="Discount Factor (gamma)" tex={String.raw`
+\boxed{|G_t|\leq\frac{R_{\max}}{1-\gamma}}
+`.trim()} />
+
+Discounting ensures bounded returns and makes the standard Bellman operator a contraction.
+
+An approximate effective planning horizon is
+
+$$
+H_{\text{eff}}\approx\frac{1}{1-\gamma}
+$$
+
+| $\gamma$ | Effective horizon |
+| --- | --- |
+| 0.5 | 2 steps |
+| 0.9 | 10 steps |
+| 0.95 | 20 steps |
+| 0.99 | 100 steps |
+| 0.999 | 1,000 steps |

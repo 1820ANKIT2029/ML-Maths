@@ -1,0 +1,135 @@
+---
+id: reinforcement-learning.model-free-policy-based.deep-deterministic-policy-gradient-ddpg
+title: "Deep Deterministic Policy Gradient (DDPG)"
+description: "Combine deterministic policy gradients with deep actor/critic networks, replay buffer, and soft target updates."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Combine deterministic policy gradients with neural network critics, experience replay and target networks.
+
+DDPG extends DPG to high-dimensional continuous-control problems.
+
+## A. Network components
+
+| Network | Function |
+| --- | --- |
+| Actor | $\mu_\theta(s)$ |
+| Critic | $Q_\phi(s,a)$ |
+| Target actor | $\mu_{\bar\theta}(s)$ |
+| Target critic | $Q_{\bar\phi}(s,a)$ |
+
+<Diagram file="rl-s2-08" label="DDPG network components" />
+
+## B. Experience replay
+
+Store transitions:
+
+$$
+\mathcal D=\{(s,a,r,s',d)\}
+$$
+
+Generate exploratory actions:
+
+$$
+a_t=\operatorname{clip}
+(\mu_\theta(s_t)+\epsilon_t,a_{\min},a_{\max})
+$$
+
+## C. Critic update
+
+The target actor generates the next action:
+
+$$
+a'=\mu_{\bar\theta}(s')
+$$
+
+The target critic evaluates it:
+
+<Equation id="result-1" name="C. Critic update" model="Deep Deterministic Policy Gradient (DDPG)" tex={String.raw`
+\boxed{
+y=r+\gamma(1-d)
+Q_{\bar\phi}(s',\mu_{\bar\theta}(s'))
+}
+`.trim()} />
+
+Critic loss:
+
+<Equation id="result-2" name="C. Critic update" model="Deep Deterministic Policy Gradient (DDPG)" tex={String.raw`
+\boxed{
+\mathcal L_Q(\phi)=
+\mathbb E_{\mathcal D}
+[(Q_\phi(s,a)-y)^2]
+}
+`.trim()} />
+
+## D. Actor update
+
+The actor maximizes the critic's predicted value:
+
+$$
+J_{\mathrm{actor}}(\theta)=
+\mathbb E_{s\sim\mathcal D}
+[Q_\phi(s,\mu_\theta(s))]
+$$
+
+Equivalently, minimize
+
+<Equation id="result-3" name="D. Actor update" model="Deep Deterministic Policy Gradient (DDPG)" tex={String.raw`
+\boxed{
+\mathcal L_\mu(\theta)=
+-\mathbb E_{s\sim\mathcal D}
+[Q_\phi(s,\mu_\theta(s))]
+}
+`.trim()} />
+
+Its gradient is computed by differentiating through the critic with respect to the actor's output.
+
+## E. Soft target updates
+
+DDPG commonly uses Polyak averaging:
+
+<Equation id="result-4" name="E. Soft target updates" model="Deep Deterministic Policy Gradient (DDPG)" tex={String.raw`
+\boxed{
+\bar\theta\leftarrow
+\tau\theta+(1-\tau)\bar\theta
+}
+`.trim()} />
+
+<Equation id="result-5" name="E. Soft target updates" model="Deep Deterministic Policy Gradient (DDPG)" tex={String.raw`
+\boxed{
+\bar\phi\leftarrow
+\tau\phi+(1-\tau)\bar\phi
+}
+`.trim()} />
+
+where $\tau$ is small, such as $0.005$.
+
+Target network tracking
+Soft update coefficient (τ)
+0.100
+<Diagram file="rl-s2-09" label="Soft target network update curve" />
+━ Online parameter
+━ Target parameter
+Illustrative scalar parameter tracking a fixed online value of 10, starting from zero.
+$$
+\bar\theta_{50}=9.948
+$$
+
+## F. Limitations
+
+DDPG suffers from several problems:
+
+- Critic overestimation.
+- Actor exploitation of critic approximation errors.
+- Sensitivity to exploration noise and hyperparameters.
+- Instability from off-policy bootstrapping and function approximation.
+- Strong dependence on critic quality.
+
+These limitations motivate TD3.

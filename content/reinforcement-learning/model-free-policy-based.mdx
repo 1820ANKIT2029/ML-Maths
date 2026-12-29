@@ -1,0 +1,522 @@
+---
+id: reinforcement-learning.model-free-policy-based
+title: "Model-free — policy-based"
+description: "Policy-based reinforcement learning directly learns a parameterized policy that determines which action to take in a given state."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Policy-based reinforcement learning directly learns a parameterized policy that determines which action to take in a given state.
+
+Unlike value-based methods, which derive a policy from estimated Q-values, policy-based methods optimize the policy parameters themselves.
+
+<Equation id="result-1" name="Model-free — policy-based" model="Model-free — policy-based" tex={String.raw`
+\boxed{\pi_\theta(a\mid s)=P_\theta(A_t=a\mid S_t=s)}
+`.trim()} />
+
+The fundamental optimization objective is
+
+<Equation id="result-2" name="Model-free — policy-based" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\theta^*=\arg\max_\theta J(\theta)
+}
+`.trim()} />
+
+where
+
+$$
+J(\theta)=
+\mathbb E_{\tau\sim p_\theta(\tau)}
+\left[\sum_{t=0}^{\infty}\gamma^tR_{t+1}\right]
+$$
+
+<Diagram file="rl-s2-00" label="Model-free policy-based learning loop" />
+
+Value-based methods learn action values. Policy-based methods directly learn action-selection behavior.
+
+| Property | Value-based | Policy-based |
+| --- | --- | --- |
+| Primary learned function | $Q_\theta(s,a)$ | $\pi_\theta(a\mid s)$ |
+| Optimization | Bellman error | Expected return |
+| Action selection | Usually greedy | Learned policy |
+| Continuous actions | Difficult for standard DQN | Naturally supported |
+| Stochastic policies | Usually indirect | Directly supported |
+| Examples | Q-Learning, DQN | REINFORCE, PPO |
+
+Strictly speaking, A2C, A3C, PPO, SAC, DDPG and TD3 are commonly implemented as Actor-Critic methods, combining policy-based and value-based learning.
+
+---
+
+## Mathematical foundation: Policy Gradient Theorem
+
+Before studying individual algorithms, understand the mathematical derivation shared by policy gradient methods.
+
+### A. Trajectory probability
+
+Define a trajectory:
+
+$$
+\tau=(s_0,a_0,r_1,s_1,a_1,\ldots,s_T)
+$$
+
+Its probability under policy $\pi_\theta$ is
+
+$$
+p_\theta(\tau)=
+\rho_0(s_0)
+\prod_{t=0}^{T-1}
+\pi_\theta(a_t\mid s_t)
+P(s_{t+1},r_{t+1}\mid s_t,a_t)
+$$
+
+where $\rho_0$ is the initial state distribution.
+
+The objective is
+
+$$
+J(\theta)=\int p_\theta(\tau)G(\tau)\,d\tau
+$$
+
+where
+
+$$
+G(\tau)=\sum_{t=0}^{T-1}\gamma^t r_{t+1}
+$$
+
+### B. Log-derivative trick
+
+Direct differentiation gives
+
+$$
+\nabla_\theta J(\theta)=
+\int\nabla_\theta p_\theta(\tau)G(\tau)\,d\tau
+$$
+
+Using the identity
+
+<Equation id="result-3" name="B. Log-derivative trick" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\nabla_\theta p_\theta(x)
+=p_\theta(x)\nabla_\theta\log p_\theta(x)
+}
+`.trim()} />
+
+we obtain
+
+$$
+\nabla_\theta J(\theta)=
+\mathbb E_{\tau\sim p_\theta}
+[G(\tau)\nabla_\theta\log p_\theta(\tau)]
+$$
+
+Taking the logarithm of the trajectory probability:
+
+$$
+\begin{aligned}
+\log p_\theta(\tau)
+=&\log\rho_0(s_0)\\
+&+\sum_t\log\pi_\theta(a_t\mid s_t)\\
+&+\sum_t\log P(s_{t+1},r_{t+1}\mid s_t,a_t)
+\end{aligned}
+$$
+
+Since the environment dynamics do not depend directly on $\theta$,
+
+$$
+\nabla_\theta\log p_\theta(\tau)
+=
+\sum_t\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+$$
+
+Therefore,
+
+<Equation id="result-4" name="B. Log-derivative trick" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\nabla_\theta J(\theta)=
+\mathbb E_\tau
+\left[
+G(\tau)\sum_t
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+\right]
+}
+`.trim()} />
+
+This is why policy gradients can be computed without knowing or differentiating through the environment dynamics.
+
+### C. Reward-to-go formulation
+
+An action cannot influence rewards received before it was taken. Removing those rewards reduces unnecessary variance.
+
+Define
+
+$$
+G_t=\sum_{k=t}^{T-1}\gamma^{k-t}r_{k+1}
+$$
+
+Then
+
+<Equation id="result-5" name="C. Reward-to-go formulation" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\nabla_\theta J(\theta)=
+\mathbb E_\tau
+\left[
+\sum_{t=0}^{T-1}
+\gamma^tG_t
+\nabla_\theta\log\pi_\theta(a_t\mid s_t)
+\right]
+}
+`.trim()} />
+
+### D. Policy Gradient Theorem
+
+Define the unnormalized discounted state visitation measure:
+
+$$
+d_\gamma^\pi(s)=
+\sum_{t=0}^{\infty}\gamma^tP_\pi(S_t=s)
+$$
+
+Then
+
+<Equation id="result-6" name="D. Policy Gradient Theorem" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\nabla_\theta J(\theta)=
+\sum_s d_\gamma^\pi(s)
+\sum_a
+\nabla_\theta\pi_\theta(a\mid s)
+Q^\pi(s,a)
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+\nabla_\theta J(\theta)=
+\mathbb E_\pi\left[
+\sum_{t=0}^{\infty}\gamma^t
+Q^\pi(S_t,A_t)
+\nabla_\theta\log\pi_\theta(A_t\mid S_t)
+\right]
+$$
+
+The parameters are updated using gradient ascent:
+
+<Equation id="result-7" name="D. Policy Gradient Theorem" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\theta\leftarrow\theta+\alpha\nabla_\theta J(\theta)
+}
+`.trim()} />
+
+Many practical implementations omit the explicit outer $\gamma^t$ weighting or use different state-sampling conventions. The equations above correspond to the discounted start-state objective.
+
+---
+
+## 9. Mathematical evolution of policy-based methods
+
+<Diagram file="rl-s2-12" label="Mathematical evolution of policy-based methods" />
+
+Conceptual relationships between policy gradient algorithms, not a strict historical timeline.
+
+## 10. Comprehensive comparison
+
+| Algorithm | Policy | Learning type | Critic |
+| --- | --- | --- | --- |
+| REINFORCE | Stochastic | On-policy | None required |
+| A2C | Stochastic | On-policy | $V(s)$ |
+| A3C | Stochastic | Approximately on-policy | $V(s)$ |
+| PPO | Usually stochastic | On-policy | $V(s)$ |
+| TRPO | Usually stochastic | On-policy | Value estimator commonly used |
+| SAC | Stochastic | Off-policy | Twin $Q(s,a)$ |
+| DPG | Deterministic | On/off-policy variants | $Q(s,a)$ |
+| DDPG | Deterministic | Off-policy | $Q(s,a)$ |
+| TD3 | Deterministic | Off-policy | Twin $Q(s,a)$ |
+
+### Core mathematical innovation
+
+| Algorithm | Main mathematical principle |
+| --- | --- |
+| REINFORCE | Log-derivative trick |
+| Actor-Critic | Bootstrapped advantage estimation |
+| A2C | Synchronous gradient aggregation |
+| A3C | Asynchronous stochastic optimization |
+| PPO | Clipped importance-weighted objective |
+| TRPO | KL-constrained optimization |
+| SAC | Maximum entropy optimization |
+| DPG | Deterministic policy gradient theorem |
+| DDPG | Deep deterministic function approximation |
+| TD3 | Pessimistic value estimation and smoothing |
+
+## 11. Unified mathematical framework
+
+Almost all the algorithms above can be understood by separating five components.
+
+### A. Policy representation
+
+Stochastic:
+
+$$
+a\sim\pi_\theta(a\mid s)
+$$
+
+Deterministic:
+
+$$
+a=\mu_\theta(s)
+$$
+
+### B. Policy gradient estimator
+
+Score-function gradient:
+
+$$
+g=\hat A(s,a)\nabla_\theta\log\pi_\theta(a\mid s)
+$$
+
+Deterministic pathwise gradient:
+
+$$
+g=\nabla_\theta\mu_\theta(s)
+\nabla_aQ(s,a)
+$$
+
+Reparameterized stochastic gradient:
+
+$$
+g=\nabla_\theta
+[Q(s,f_\theta(s,\epsilon))
+-\alpha\log\pi_\theta(f_\theta(s,\epsilon)\mid s)]
+$$
+
+### C. Critic target
+
+Ordinary Bellman target:
+
+$$
+y=r+\gamma Q(s',a')
+$$
+
+Clipped double target:
+
+$$
+y=r+\gamma\min_iQ_i(s',a')
+$$
+
+Soft Bellman target:
+
+$$
+y=r+\gamma
+[\min_iQ_i(s',a')-\alpha\log\pi(a'\mid s')]
+$$
+
+Terminal masking is omitted here for notational simplicity.
+
+### D. Policy update constraint
+
+Vanilla gradient:
+
+$$
+\theta\leftarrow\theta+\eta g
+$$
+
+Natural gradient:
+
+$$
+\theta\leftarrow\theta+\eta F^{-1}g
+$$
+
+Trust region:
+
+$$
+D_{\mathrm{KL}}(\pi_{\mathrm{old}}\|\pi_\theta)
+\leq\delta
+$$
+
+Clipped surrogate:
+
+$$
+\min(r\hat A,\operatorname{clip}(r)\hat A)
+$$
+
+### E. Exploration mechanism
+
+| Method | Exploration mechanism |
+| --- | --- |
+| REINFORCE | Stochastic policy sampling |
+| A2C / A3C | Policy sampling and entropy bonus |
+| PPO / TRPO | Stochastic policy, optionally entropy bonus |
+| SAC | Maximum entropy objective |
+| DPG / DDPG | External action noise |
+| TD3 | External exploration noise and target smoothing |
+
+Target smoothing in TD3 regularizes critic targets; it is distinct from behavior-policy exploration.
+
+---
+
+## 12. Bias–variance perspective
+
+Understanding bias and variance is essential for developing new policy gradient algorithms.
+
+| Technique | Primary effect |
+| --- | --- |
+| Monte Carlo return | Avoids bootstrapping bias |
+| Baseline subtraction | Can reduce gradient variance |
+| TD critic | Reduces return-estimation variance at the cost of possible bias |
+| GAE | Controls bias–variance trade-off |
+| PPO clipping | Trades surrogate accuracy for update stability |
+| TRPO constraint | Limits policy distribution changes |
+| Twin critics | Counters overestimation with possible pessimistic bias |
+| Experience replay | Improves data reuse |
+| Target networks | Stabilizes bootstrapped targets |
+| Entropy regularization | Changes the objective to encourage exploration |
+
+<Diagram file="rl-s2-13" label="Bias-variance trade-off across policy gradient estimators" />
+
+Typical qualitative bias–variance trade-off for GAE with an imperfect critic. These curves are conceptual, not universal quantitative relationships.
+
+## 13. Mathematical prerequisites
+
+| Mathematical topic | Application |
+| --- | --- |
+| Conditional probability | Policy representation |
+| Conditional expectation | Value and advantage functions |
+| Log-derivative identity | REINFORCE |
+| Multivariable calculus | Policy gradient derivation |
+| Stochastic optimization | Actor-Critic training |
+| Monte Carlo estimation | Return and gradient estimation |
+| Importance sampling | PPO and TRPO |
+| Taylor expansion | TRPO local approximation |
+| KL divergence | Policy distribution constraints |
+| Fisher information matrix | Natural gradient |
+| Information geometry | Trust-region optimization |
+| Lagrange multipliers | TRPO and maximum entropy policies |
+| Information entropy | SAC |
+| Log-sum-exp | Soft Bellman equations |
+| Change of variables | Squashed Gaussian policies |
+| Reparameterization trick | SAC actor gradients |
+| Jacobians and chain rule | DPG and DDPG |
+| Numerical linear algebra | Conjugate gradient |
+| Order statistics | Twin critic bias |
+| Exponential moving averages | Target network updates |
+
+## 14. Mathematical implementation projects
+
+Implement the algorithms progressively, initially using small environments with known mathematical solutions.
+
+| Project | Mathematical experiment |
+| --- | --- |
+| Softmax policy bandit | Derive and verify the policy gradient analytically |
+| REINFORCE Grid World | Compare Monte Carlo gradients with exact gradients |
+| REINFORCE with baseline | Measure gradient variance before and after baseline subtraction |
+| Actor-Critic | Compare TD and Monte Carlo advantage estimators |
+| A2C / A3C | Study synchronous versus asynchronous optimization |
+| GAE experiment | Measure bias and variance as $\lambda$ changes |
+| PPO | Visualize probability ratios, clipping and KL divergence |
+| TRPO | Implement Fisher-vector products and conjugate gradient |
+| Maximum entropy bandit | Derive and verify the optimal Boltzmann policy |
+| SAC | Implement soft Bellman updates and automatic temperature tuning |
+| DPG | Optimize a known continuous quadratic reward function |
+| DDPG | Compare learned policies against an analytical controller |
+| TD3 | Measure critic overestimation and perform component ablation |
+
+A particularly useful common environment is the Linear Quadratic Regulator (LQR):
+
+$$
+s_{t+1}=As_t+Ba_t+\epsilon_t
+$$
+
+with reward
+
+$$
+r_t=-(s_t^\top Qs_t+a_t^\top Ra_t)
+$$
+
+The optimal policy under standard LQR assumptions has the form
+
+$$
+a_t=-Ks_t
+$$
+
+where $K$ can be derived using the algebraic Riccati equation.
+
+Because the optimal solution is mathematically available, you can compare learned DPG, DDPG, TD3 and other policies against a known optimal controller rather than relying only on empirical reward curves.
+
+## 15. Original research papers
+
+| Research paper | Year |
+| --- | --- |
+| [Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning — REINFORCE](https://doi.org/10.1007/BF00992696) | 1992 |
+| [Policy Gradient Methods for Reinforcement Learning with Function Approximation](https://papers.nips.cc/paper/1713-policy-gradient-methods-for-reinforcement-learning-with-function-approximation) | 1999 |
+| [Deterministic Policy Gradient Algorithms](https://proceedings.mlr.press/v32/silver14.html) | 2014 |
+| [Trust Region Policy Optimization](https://arxiv.org/abs/1502.05477) | 2015 |
+| [High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438) | 2015 |
+| [Continuous Control with Deep Reinforcement Learning — DDPG](https://arxiv.org/abs/1509.02971) | 2015 |
+| [Asynchronous Methods for Deep Reinforcement Learning — A3C](https://arxiv.org/abs/1602.01783) | 2016 |
+| [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) | 2017 |
+| [Soft Actor-Critic](https://arxiv.org/abs/1801.01290) | 2018 |
+| [Addressing Function Approximation Error in Actor-Critic Methods — TD3](https://arxiv.org/abs/1802.09477) | 2018 |
+| [Soft Actor-Critic Algorithms and Applications](https://arxiv.org/abs/1812.05905) | 2018 |
+
+Years refer to initial publication or preprint release. The links have not been live-verified in this response.
+
+## 16. Recommended learning order
+
+For mathematical understanding, I would slightly reorder your supplied syllabus and introduce a few prerequisite concepts.
+
+1. **Policy Gradient Theorem** — Derive the gradient from trajectory probabilities.
+2. **REINFORCE** — Understand Monte Carlo gradient estimation.
+3. **Baseline and variance reduction** — Prove why action-independent baselines preserve the expected gradient.
+4. **Actor-Critic — A2C / A3C** — Replace complete returns with bootstrapped estimates.
+5. **Generalized Advantage Estimation** — Understand the bias–variance trade-off.
+6. **Natural Policy Gradient** — Study Fisher information and probability distribution geometry.
+7. **TRPO** — Derive constrained policy optimization using Lagrange multipliers.
+8. **PPO** — Understand the simpler clipped surrogate alternative.
+9. **DPG** — Derive policy gradients for deterministic continuous actions.
+10. **DDPG** — Combine deterministic gradients with deep value approximation.
+11. **TD3** — Control function approximation errors.
+12. **Maximum Entropy Reinforcement Learning** — Derive soft policies and soft Bellman equations.
+13. **SAC** — Combine entropy optimization, stochastic policies, twin critics and off-policy learning.
+
+I have placed TRPO before PPO and SAC after TD3 because their mathematical foundations are easier to understand in this order. I have also added GAE, natural gradients and maximum entropy RL as intermediate topics.
+
+## 17. Quick revision formula sheet
+
+| Algorithm | Fundamental equation |
+| --- | --- |
+| REINFORCE | $G_t\nabla_\theta\log\pi_\theta(a_t\mid s_t)$ |
+| Actor-Critic | $\delta_t\nabla_\theta\log\pi_\theta(a_t\mid s_t)$ |
+| GAE | $\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}$ |
+| PPO | $\min(r\hat A,\operatorname{clip}(r)\hat A)$ |
+| TRPO | $\Delta\theta\propto F^{-1}g$ |
+| SAC | $\max_\pi\mathbb E[Q-\alpha\log\pi]$ |
+| DPG | $\nabla_\theta\mu_\theta(s)\nabla_aQ(s,a)$ |
+| DDPG | $y=r+\gamma Q_{\mathrm{target}}(s',\mu_{\mathrm{target}}(s'))$ |
+| TD3 | $y=r+\gamma\min_iQ_i^{\mathrm{target}}(s',a')$ |
+
+Terminal masks and state-distribution weighting are omitted from this compact revision sheet.
+
+### Central mathematical insight
+
+Policy-based reinforcement learning is fundamentally the optimization of a decision-making function under a distribution of trajectories that itself depends on that function.
+
+<Equation id="result-8" name="Central mathematical insight" model="Model-free — policy-based" tex={String.raw`
+\boxed{
+\begin{aligned}
+\text{Policy-based RL}={}&
+\text{Policy representation}\\
+&+\text{Gradient estimation}\\
+&+\text{Value estimation}\\
+&+\text{Constrained optimization}\\
+&+\text{Exploration}
+\end{aligned}
+}
+`.trim()} />
+
+REINFORCE solves the gradient estimation problem. Actor-Critic improves estimation efficiency. TRPO and PPO address update stability. DPG handles deterministic continuous decisions. DDPG and TD3 address deep function approximation, while SAC reformulates the objective using information entropy.
+
+To develop your own reinforcement learning algorithms, study how changing any one of these mathematical components affects the objective, gradient bias, variance, convergence, sample efficiency and stability of the complete learning system.

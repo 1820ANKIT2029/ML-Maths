@@ -1,0 +1,148 @@
+---
+id: reinforcement-learning.foundations.multi-armed-bandits-stationary-non-stationary
+title: "Multi-Armed Bandits (stationary & non-stationary)"
+description: "Sequential reward estimation, regret minimization, stationary and non-stationary bandits."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Repeatedly choose among multiple actions with unknown reward distributions to maximize cumulative reward.
+
+Unlike general reinforcement learning, the classical bandit problem has no action-dependent state transitions.
+
+Arm 1
+True mean
+## 0.2
+Arm 2
+True mean
+## 0.5
+Arm 3
+True mean
+## 0.8
+Arm 4
+True mean
+## 0.4
+
+Example Bernoulli bandit with four arms. The true reward means are initially unknown to the learner.
+
+## Mathematical formulation
+
+Let there be $K$ actions with reward distributions
+
+$$
+R_t\mid A_t=a\sim P_a
+$$
+
+Expected reward:
+
+$$
+\mu_a=\mathbb E[R_t\mid A_t=a]
+$$
+
+Optimal action:
+
+$$
+a^*=\arg\max_a\mu_a
+$$
+
+Objective:
+
+$$
+\max_\pi\mathbb E_\pi
+\left[\sum_{t=1}^{T}R_t\right]
+$$
+
+## Regret
+
+Measures the loss incurred by not always choosing the optimal action.
+
+<Equation id="result-1" name="Regret" model="Multi-Armed Bandits (stationary & non-stationary)" tex={String.raw`
+\boxed{
+\mathcal R_T=
+T\mu^*-
+\mathbb E\left[\sum_{t=1}^{T}R_t\right]
+}
+`.trim()} />
+
+Define the suboptimality gap:
+
+$$
+\Delta_a=\mu^*-\mu_a
+$$
+
+Then,
+
+$$
+\mathcal R_T=
+\sum_a\Delta_a\mathbb E[N_T(a)]
+$$
+
+The objective is to minimize cumulative regret.
+
+## A. Stationary bandits
+
+Reward distributions remain constant over time.
+
+$$
+\mu_{a,t}=\mu_a
+$$
+
+Sample-average estimator:
+
+$$
+Q_n(a)=\frac{1}{n}\sum_{i=1}^{n}R_i(a)
+$$
+
+Incremental update:
+
+<Equation id="result-2" name="A. Stationary bandits" model="Multi-Armed Bandits (stationary & non-stationary)" tex={String.raw`
+\boxed{
+Q_{n+1}(a)=Q_n(a)+
+\frac{1}{n+1}[R_{n+1}(a)-Q_n(a)]
+}
+`.trim()} />
+
+## B. Non-stationary bandits
+
+Reward distributions change over time.
+
+$$
+\mu_{a,t}\neq\mu_{a,t+1}
+$$
+
+Use a constant learning rate to prioritize recent observations:
+
+<Equation id="result-3" name="B. Non-stationary bandits" model="Multi-Armed Bandits (stationary & non-stationary)" tex={String.raw`
+\boxed{
+Q_{n+1}(a)=Q_n(a)+
+\alpha[R_{n+1}(a)-Q_n(a)]
+}
+`.trim()} />
+
+Expanding the recursion:
+
+$$
+Q_n=(1-\alpha)^nQ_0+
+\alpha\sum_{i=1}^{n}(1-\alpha)^{n-i}R_i
+$$
+
+This is an exponentially weighted moving average.
+
+Stationary bandit
+
+<Diagram file="rl-s0-08" label="Stationary bandit reward average" />
+
+---
+
+Non-stationary bandit
+
+<Diagram file="rl-s0-09" label="Non-stationary bandit exponential recency weighting" />
+
+Each colored line represents an arm's expected reward. In non-stationary environments, the best arm may change.
+
+Applications: A/B testing, advertisement selection, clinical trials and adaptive resource allocation.

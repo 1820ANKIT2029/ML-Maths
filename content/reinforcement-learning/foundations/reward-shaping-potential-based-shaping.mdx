@@ -1,0 +1,86 @@
+---
+id: reinforcement-learning.foundations.reward-shaping-potential-based-shaping
+title: "Reward Shaping & Potential-Based Shaping"
+description: "Add intermediate reward signals while preserving the optimal policy via potential-based shaping."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Modify the reward signal to provide more informative feedback and accelerate learning.
+
+Consider a robot navigating toward a destination. Receiving a reward only upon reaching the destination creates a sparse-reward problem.
+
+Reward shaping introduces additional feedback:
+
+$$
+R'(s,a,s')=R(s,a,s')+F(s,a,s')
+$$
+
+However, arbitrary reward shaping may change the optimal policy.
+
+## Potential-Based Reward Shaping (PBRS)
+
+Define a potential function
+
+$$
+\Phi:\mathcal S\rightarrow\mathbb R
+$$
+
+The shaping reward is
+
+<Equation id="result-1" name="Potential-Based Reward Shaping (PBRS)" model="Reward Shaping & Potential-Based Shaping" tex={String.raw`
+\boxed{
+F(s,a,s')=\gamma\Phi(s')-\Phi(s)
+}
+`.trim()} />
+
+Therefore,
+
+$$
+R'=R+\gamma\Phi(s')-\Phi(s)
+$$
+
+## Mathematical justification
+
+The shaped return becomes
+
+$$
+G'_t=G_t+
+\sum_{k=0}^{\infty}\gamma^k
+[\gamma\Phi(S_{t+k+1})-\Phi(S_{t+k})]
+$$
+
+The additional terms form a telescoping series.
+
+For bounded potentials and $\gamma<1$:
+
+<Equation id="result-2" name="Mathematical justification" model="Reward Shaping & Potential-Based Shaping" tex={String.raw`
+\boxed{G'_t=G_t-\Phi(S_t)}
+`.trim()} />
+
+Consequently,
+
+$$
+Q'^\pi(s,a)=Q^\pi(s,a)-\Phi(s)
+$$
+
+Since the same state-dependent constant is subtracted from every action,
+
+$$
+\arg\max_aQ'^*(s,a)
+=
+\arg\max_aQ^*(s,a)
+$$
+
+The optimal policy is preserved. Episodic tasks additionally require appropriate terminal potential handling.
+
+<Diagram file="rl-s0-05" label="Potential-based reward shaping telescoping sum" />
+
+Potential functions can provide guidance toward a goal without changing the optimal policy under the required conditions.
+
+Applications: Robotics, navigation, sparse-reward games and complex control tasks.

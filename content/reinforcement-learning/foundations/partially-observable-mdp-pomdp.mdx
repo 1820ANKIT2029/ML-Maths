@@ -1,0 +1,103 @@
+---
+id: reinforcement-learning.foundations.partially-observable-mdp-pomdp
+title: "Partially Observable MDP (POMDP)"
+description: "Sequential decision-making with hidden states, observations, and Bayesian belief updates."
+status: draft
+collections:
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning Foundations"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: The agent cannot directly observe the true state of the environment.
+
+A POMDP is defined as
+
+$$
+\mathcal M=(\mathcal S,\mathcal A,P,R,
+\Omega,O,\gamma)
+$$
+
+Additional components:
+
+$$
+\Omega=\text{Observation space}
+$$
+
+$$
+O(o\mid s',a)=
+P(O_{t+1}=o\mid S_{t+1}=s',A_t=a)
+$$
+
+<Diagram file="rl-s0-07" label="Partially Observable MDP belief update loop" />
+
+Hidden environment states generate observations. The agent receives observations rather than true states.
+
+## Belief state
+
+Maintain a probability distribution over possible states:
+
+$$
+b_t(s)=P(S_t=s\mid h_t)
+$$
+
+where $h_t$ is the available interaction history.
+
+## Bayesian belief update
+
+Prediction:
+
+$$
+\bar b_{t+1}(s')=
+\sum_sP(s'\mid s,a_t)b_t(s)
+$$
+
+Correction:
+
+<Equation id="result-1" name="Bayesian belief update" model="Partially Observable MDP (POMDP)" tex={String.raw`
+\boxed{
+b_{t+1}(s')=
+\frac{
+O(o_{t+1}\mid s',a_t)\bar b_{t+1}(s')
+}{
+\sum_xO(o_{t+1}\mid x,a_t)\bar b_{t+1}(x)
+}
+}
+`.trim()} />
+
+The policy operates on belief states:
+
+$$
+\pi(a\mid b)
+$$
+
+## Belief MDP
+
+A POMDP can be transformed into an MDP over belief states.
+
+$$
+V^*(b)=\max_a
+\left[
+R(b,a)+\gamma\sum_oP(o\mid b,a)
+V^*(\tau(b,a,o))
+\right]
+$$
+
+where
+
+$$
+R(b,a)=\sum_s b(s)R(s,a)
+$$
+
+and $\tau$ denotes the belief update.
+
+| MDP | POMDP |
+| --- | --- |
+| Fully observable state | Hidden state |
+| Policy based on state | Policy based on belief or history |
+| Discrete or continuous state space | Generally continuous belief space |
+| Simpler planning | More computationally expensive |
+
+Applications: Medical decision-making, autonomous vehicles, robot localization and imperfect-information games.

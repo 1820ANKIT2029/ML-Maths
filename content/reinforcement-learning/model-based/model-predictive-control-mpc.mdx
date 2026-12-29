@@ -1,0 +1,271 @@
+---
+id: reinforcement-learning.model-based.model-predictive-control-mpc
+title: "Model Predictive Control (MPC)"
+description: "Optimize finite-horizon action sequences with receding-horizon execution, LQR, and the Cross-Entropy Method."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Repeatedly optimize a sequence of future actions using a dynamics model, execute only the first action, observe the actual state and replan.
+
+MPC originates from optimal control theory. It is not inherently a reinforcement learning algorithm, but it is a fundamental planning mechanism in model-based RL.
+
+## A. Dynamical system
+
+Consider
+
+$$
+s_{t+1}=f(s_t,a_t)
+$$
+
+Define a stage cost:
+
+$$
+c(s_t,a_t)
+$$
+
+and terminal cost:
+
+$$
+c_f(s_{t+H})
+$$
+
+The finite-horizon optimization problem is
+
+<Equation id="result-1" name="A. Dynamical system" model="Model Predictive Control (MPC)" tex={String.raw`
+\boxed{
+\begin{aligned}
+\min_{a_{t:t+H-1}}\quad&
+\sum_{k=0}^{H-1}
+c(s_{t+k},a_{t+k})
++c_f(s_{t+H})\\
+\text{subject to}\quad&
+s_{t+k+1}=f(s_{t+k},a_{t+k})\\
+&s_{t+k}\in\mathcal S_{\mathrm{feasible}}\\
+&a_{t+k}\in\mathcal A_{\mathrm{feasible}}
+\end{aligned}
+}
+`.trim()} />
+
+The optimal action sequence is
+
+$$
+\mathbf a_t^*=
+(a_t^*,a_{t+1}^*,\ldots,a_{t+H-1}^*)
+$$
+
+However, only $a_t^*$ is executed.
+
+## B. Receding horizon principle
+
+<Diagram file="rl-s3-05" label="MPC receding horizon planning" />
+━ Executed trajectory
+┄ Predicted trajectory
+t = 0
+Conceptual simulation: execute the first action, observe the actual state and shift the planning horizon forward.
+
+MPC introduces feedback through repeated replanning, even when each individual optimization produces an open-loop action sequence.
+
+## C. Linear MPC
+
+Suppose the dynamics are linear:
+
+$$
+s_{t+1}=As_t+Ba_t
+$$
+
+and the cost is quadratic:
+
+$$
+c(s_t,a_t)=
+s_t^\top Qs_t+a_t^\top Ra_t
+$$
+
+Then
+
+$$
+J=
+\sum_{k=0}^{H-1}
+(s_{t+k}^\top Qs_{t+k}
++a_{t+k}^\top Ra_{t+k})
++s_{t+H}^\top Q_fs_{t+H}
+$$
+
+Expand the dynamics:
+
+$$
+s_{t+1}=As_t+Ba_t
+$$
+
+$$
+s_{t+2}=A^2s_t+ABa_t+Ba_{t+1}
+$$
+
+In general,
+
+<Equation id="result-2" name="C. Linear MPC" model="Model Predictive Control (MPC)" tex={String.raw`
+\boxed{
+s_{t+k}=A^ks_t+
+\sum_{j=0}^{k-1}A^{k-1-j}Ba_{t+j}
+}
+`.trim()} />
+
+Stack the predicted states and actions:
+
+$$
+X=
+\begin{bmatrix}
+s_{t+1}\\
+s_{t+2}\\
+\vdots\\
+s_{t+H}
+\end{bmatrix},
+\qquad
+U=
+\begin{bmatrix}
+a_t\\
+a_{t+1}\\
+\vdots\\
+a_{t+H-1}
+\end{bmatrix}
+$$
+
+Then
+
+$$
+X=\mathcal A s_t+\mathcal B U
+$$
+
+Substitute into the quadratic cost:
+
+$$
+J(U)=U^\top HU+2b^\top U+c
+$$
+
+For the unconstrained problem, assuming $H\succ0$,
+
+$$
+\nabla_UJ=2HU+2b=0
+$$
+
+Therefore,
+
+<Equation id="result-3" name="C. Linear MPC" model="Model Predictive Control (MPC)" tex={String.raw`
+\boxed{U^*=-H^{-1}b}
+`.trim()} />
+
+With linear state and action constraints, the optimization becomes a quadratic programming problem.
+
+## D. Nonlinear MPC
+
+For nonlinear dynamics,
+
+$$
+s_{t+1}=f_\phi(s_t,a_t)
+$$
+
+the optimization is generally nonconvex.
+
+Possible optimization methods include:
+
+| Method | Mathematical principle |
+| --- | --- |
+| Random shooting | Monte Carlo action-sequence search |
+| Cross-Entropy Method (CEM) | Iterative distribution fitting |
+| Gradient-based planning | Differentiate through dynamics |
+| iLQR | Local linearization and quadratic approximation |
+| MPPI | Importance-weighted stochastic trajectory optimization |
+
+## E. Cross-Entropy Method
+
+Maintain a distribution over action sequences:
+
+$$
+U\sim\mathcal N(\mu,\Sigma)
+$$
+
+Sample $N$ candidate sequences:
+
+$$
+U_i\sim\mathcal N(\mu,\Sigma)
+$$
+
+Evaluate each using the environment model:
+
+$$
+J_i=\hat G(U_i)
+$$
+
+Select the $K$ highest-return sequences, called elites:
+
+$$
+\mathcal E=\operatorname{TopK}(J_1,\ldots,J_N)
+$$
+
+Update the sampling distribution:
+
+<Equation id="result-4" name="E. Cross-Entropy Method" model="Model Predictive Control (MPC)" tex={String.raw`
+\boxed{
+\mu_{\mathrm{new}}=
+\frac1K\sum_{i\in\mathcal E}U_i
+}
+`.trim()} />
+
+<Equation id="result-5" name="E. Cross-Entropy Method" model="Model Predictive Control (MPC)" tex={String.raw`
+\boxed{
+\Sigma_{\mathrm{new}}=
+\frac1K\sum_{i\in\mathcal E}
+(U_i-\mu_{\mathrm{new}})
+(U_i-\mu_{\mathrm{new}})^\top
+}
+`.trim()} />
+
+Repeat until the planning budget is exhausted.
+
+<Diagram file="rl-s3-06" label="Cross-Entropy Method iterative sampling" />
+
+━ Initial
+
+━ Intermediate
+
+━ Final
+
+Illustrative CEM iterations concentrate the sampling distribution around high-performing candidates.
+
+## F. Differentiable planning
+
+If the dynamics and reward functions are differentiable, optimize actions using gradient ascent:
+
+$$
+U\leftarrow U+\eta\nabla_U\hat G(U)
+$$
+
+Since
+
+$$
+s_{k+1}=f_\phi(s_k,a_k)
+$$
+
+future-state gradients involve products of Jacobians:
+
+$$
+\frac{\partial s_{t+H}}{\partial a_t}
+=
+\left(
+\prod_{k=t+H-1}^{t+1}
+\frac{\partial f_\phi}{\partial s_k}
+\right)
+\frac{\partial f_\phi}{\partial a_t}
+$$
+
+This creates a connection to backpropagation through time and its vanishing/exploding gradient problems.
+
+Applications: Autonomous driving, robotics, industrial process control, drone navigation and energy systems.
+
+Limitations: Expensive online optimization, sensitivity to model errors and no general guarantee of closed-loop stability without suitable assumptions and design.

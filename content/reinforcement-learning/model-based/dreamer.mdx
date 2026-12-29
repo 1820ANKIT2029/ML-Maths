@@ -1,0 +1,304 @@
+---
+id: reinforcement-learning.model-based.dreamer
+title: "Dreamer"
+description: "Learn actor-critic behaviors directly through latent imagination inside a Recurrent State-Space Model (RSSM)."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn a probabilistic latent world model and train an Actor-Critic agent entirely through imagined latent trajectories, while continually improving the model using real experience.
+
+Dreamer combines:
+
+- Probabilistic latent dynamics.
+- Recurrent state-space models.
+- Variational inference.
+- Imagined trajectory generation.
+- Actor-Critic optimization.
+
+Unlike MuZero, Dreamer does not generally require MCTS during action selection.
+
+## A. Recurrent State-Space Model (RSSM)
+
+Dreamer represents the environment using two complementary latent states:
+
+$$
+h_t:\text{Deterministic recurrent state}
+$$
+
+$$
+z_t:\text{Stochastic latent state}
+$$
+
+The deterministic transition is
+
+<Equation id="result-1" name="A. Recurrent State-Space Model (RSSM)" model="Dreamer" tex={String.raw`
+\boxed{
+h_t=f_\phi(h_{t-1},z_{t-1},a_{t-1})
+}
+`.trim()} />
+
+The prior predicts the stochastic state:
+
+<Equation id="result-2" name="A. Recurrent State-Space Model (RSSM)" model="Dreamer" tex={String.raw`
+\boxed{
+p_\phi(z_t\mid h_t)
+}
+`.trim()} />
+
+The posterior incorporates the actual observation:
+
+<Equation id="result-3" name="A. Recurrent State-Space Model (RSSM)" model="Dreamer" tex={String.raw`
+\boxed{
+q_\phi(z_t\mid h_t,o_t)
+}
+`.trim()} />
+
+The combined model state is
+
+$$
+x_t=(h_t,z_t)
+$$
+
+<Diagram file="rl-s3-09" label="Recurrent State-Space Model (RSSM)" />
+
+Simplified RSSM structure. Deterministic memory carries history, while stochastic states represent uncertain latent information.
+
+## B. Observation, reward and continuation models
+
+Observation decoder:
+
+$$
+p_\phi(o_t\mid h_t,z_t)
+$$
+
+Reward predictor:
+
+$$
+p_\phi(r_t\mid h_t,z_t)
+$$
+
+Continuation predictor:
+
+$$
+p_\phi(c_t\mid h_t,z_t)
+$$
+
+where $c_t$ indicates whether the episode continues.
+
+The continuation model allows imagined trajectories to account for termination.
+
+## C. World model objective
+
+A generic variational objective is
+
+<Equation id="result-4" name="C. World model objective" model="Dreamer" tex={String.raw`
+\boxed{
+\begin{aligned}
+\mathcal L_{\mathrm{world}}=
+\mathbb E_q\sum_t\big[
+&-\log p_\phi(o_t\mid x_t)\\
+&-\log p_\phi(r_t\mid x_t)\\
+&-\log p_\phi(c_t\mid x_t)\\
+&+\beta D_{\mathrm{KL}}(
+q_\phi(z_t\mid h_t,o_t)
+\|p_\phi(z_t\mid h_t))
+\big]
+\end{aligned}
+}
+`.trim()} />
+
+The exact likelihoods, KL weighting and latent representations differ across Dreamer versions.
+
+### Meaning of the KL term
+
+$$
+D_{\mathrm{KL}}(q_\phi\|p_\phi)
+$$
+
+encourages the dynamics prior to predict the posterior representation that would be obtained if the real observation were available.
+
+This is essential because imagined trajectories cannot access future real observations.
+
+## D. Latent imagination
+
+Start from a latent state inferred from real experience:
+
+$$
+x_t=(h_t,z_t)
+$$
+
+Sample an action:
+
+$$
+a_t\sim\pi_\theta(\cdot\mid x_t)
+$$
+
+Predict the next recurrent state:
+
+$$
+h_{t+1}=f_\phi(h_t,z_t,a_t)
+$$
+
+Sample the next stochastic latent:
+
+$$
+z_{t+1}\sim p_\phi(\cdot\mid h_{t+1})
+$$
+
+Predict reward and continuation:
+
+$$
+\hat r_{t+1}=\hat R_\phi(x_{t+1})
+$$
+
+$$
+\hat c_{t+1}=\hat C_\phi(x_{t+1})
+$$
+
+Repeat for $H$ imagined steps.
+
+<Diagram file="rl-s3-10" label="Dreamer latent imagination rollout" />
+
+## E. Lambda-return targets
+
+Let
+
+$$
+\hat\gamma_t=\gamma\hat c_{t+1}
+$$
+
+Dreamer uses bootstrapped multi-step return targets.
+
+Define the recursive lambda-return:
+
+<Equation id="result-5" name="E. Lambda-return targets" model="Dreamer" tex={String.raw`
+\boxed{
+G_t^\lambda=
+\hat r_{t+1}
++\hat\gamma_t
+\left[
+(1-\lambda)V_\psi(x_{t+1})
++\lambda G_{t+1}^\lambda
+\right]
+}
+`.trim()} />
+
+At the imagination boundary,
+
+$$
+G_H^\lambda=V_\psi(x_H)
+$$
+
+This balances short-term bootstrapping and long-horizon reward propagation.
+
+## F. Critic learning
+
+The critic approximates the expected imagined return:
+
+$$
+V_\psi(x_t)\approx G_t^\lambda
+$$
+
+A simple squared-error formulation is
+
+<Equation id="result-6" name="F. Critic learning" model="Dreamer" tex={String.raw`
+\boxed{
+\mathcal L_V(\psi)=
+\mathbb E_{\mathrm{imag}}
+[(V_\psi(x_t)-\operatorname{sg}(G_t^\lambda))^2]
+}
+`.trim()} />
+
+where $\operatorname{sg}$ denotes stop-gradient.
+
+Some Dreamer versions use distributional value prediction instead.
+
+## G. Actor learning
+
+The actor maximizes imagined returns:
+
+<Equation id="result-7" name="G. Actor learning" model="Dreamer" tex={String.raw`
+\boxed{
+J_\pi(\theta)=
+\mathbb E_{\mathrm{imag},\pi_\theta}
+\left[
+\sum_t w_t
+(G_t^\lambda+\eta\mathcal H(\pi_\theta(\cdot\mid x_t)))
+\right]
+}
+`.trim()} />
+
+where $w_t$ can account for predicted continuation and discounting.
+
+### Dynamics gradients
+
+For differentiable imagined dynamics,
+
+$$
+x_{t+1}=F_\phi(x_t,a_t)
+$$
+
+and reparameterized actions,
+
+$$
+a_t=g_\theta(x_t,\epsilon_t)
+$$
+
+the actor can receive gradients through imagined future states.
+
+$$
+\frac{dx_{t+1}}{d\theta}
+=
+\frac{\partial F_\phi}{\partial x_t}
+\frac{dx_t}{d\theta}
++
+\frac{\partial F_\phi}{\partial a_t}
+\frac{da_t}{d\theta}
+$$
+
+This is a form of backpropagation through the learned dynamics.
+
+Dreamer variants differ in their actor gradient estimators. DreamerV3 uses a REINFORCE-style actor objective rather than relying on dynamics gradients for actor optimization.
+
+## H. Evolution of Dreamer
+
+| Version | Major developments |
+| --- | --- |
+| Dreamer | Latent imagination and Actor-Critic learning |
+| DreamerV2 | Discrete stochastic latent representations and improved world-model learning |
+| DreamerV3 | More robust objectives, normalization and broad cross-domain applicability |
+
+### DreamerV3: Symlog transformation
+
+To handle targets spanning different numerical scales,
+
+<Equation id="result-8" name="DreamerV3: Symlog transformation" model="Dreamer" tex={String.raw`
+\boxed{
+\operatorname{symlog}(x)=
+\operatorname{sign}(x)\log(1+|x|)
+}
+`.trim()} />
+
+Its inverse is
+
+<Equation id="result-9" name="DreamerV3: Symlog transformation" model="Dreamer" tex={String.raw`
+\boxed{
+\operatorname{symexp}(x)=
+\operatorname{sign}(x)(e^{|x|}-1)
+}
+`.trim()} />
+
+<Diagram file="rl-s3-11" label="DreamerV3 symlog transformation" />
+
+Symlog compresses large magnitudes while preserving sign and remaining approximately linear near zero.
+
+DreamerV3 also uses categorical latent variables, KL balancing, distributional prediction and return normalization to improve robustness.
+
+Limitations: Complex training, computationally expensive world models, imperfect imagination and dependence on the quality of learned latent representations.

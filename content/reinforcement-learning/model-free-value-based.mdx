@@ -1,0 +1,205 @@
+---
+id: reinforcement-learning.model-free-value-based
+title: "Model-free — value-based"
+description: "Model-free value-based reinforcement learning learns the expected long-term value of actions directly from experience, without explicitly learning transition or reward models."
+status: draft
+collections:
+  - derivations
+  - projects
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Model-free value-based reinforcement learning learns the expected long-term value of actions directly from experience, without explicitly learning the transition probability $P(s'\mid s,a)$ or reward model $R(s,a,s')$.
+
+Instead of directly optimizing a policy, these methods estimate an action-value function:
+
+$$
+Q^\pi(s,a)=\mathbb E_\pi[G_t\mid S_t=s,A_t=a]
+$$
+
+The optimal policy is derived from the optimal action-value function:
+
+<Equation id="result-1" name="Model-free — value-based" model="Model-free — value-based" tex={String.raw`
+\boxed{\pi^*(s)\in\arg\max_a Q^*(s,a)}
+`.trim()} />
+
+<Diagram file="rl-s1-00" label="Model-free value-based learning loop" />
+
+### Mathematical foundation: Temporal Difference Learning
+
+Temporal Difference (TD) learning combines ideas from Monte Carlo estimation and dynamic programming.
+
+Monte Carlo learning uses the complete observed return:
+
+$$
+V(s)\leftarrow V(s)+\alpha[G_t-V(s)]
+$$
+
+TD learning uses an estimate of future returns:
+
+$$
+V(s_t)\leftarrow V(s_t)+
+\alpha[R_{t+1}+\gamma V(s_{t+1})-V(s_t)]
+$$
+
+Define the TD error:
+
+<Equation id="result-2" name="Mathematical foundation: Temporal Difference Learning" model="Model-free — value-based" tex={String.raw`
+\boxed{
+\delta_t=R_{t+1}+\gamma V(s_{t+1})-V(s_t)
+}
+`.trim()} />
+
+The general update rule becomes
+
+$$
+V(s_t)\leftarrow V(s_t)+\alpha\delta_t
+$$
+
+Using an existing estimate to update another estimate is called bootstrapping.
+
+| Property | Monte Carlo | TD Learning |
+| --- | --- | --- |
+| Target | Observed return | Estimated return |
+| Bootstrapping | No | Yes |
+| Wait until episode ends | Usually | No |
+| Bias | Unbiased sampled return under fixed policy | Generally biased target |
+| Variance | Generally higher | Generally lower |
+| Environment model | Not required | Not required |
+
+Throughout the following algorithms, let $r=R_{t+1}$, $s'=S_{t+1}$, and $d=1$ indicate a terminal transition.
+
+---
+
+## 11. Evolution of value-based reinforcement learning
+
+<Diagram file="rl-s1-14" label="Evolution of value-based reinforcement learning" />
+
+Conceptual development of value-based methods, rather than a strict publication timeline.
+
+## 12. Comprehensive comparison
+
+| Algorithm | Core innovation | Representation |
+| --- | --- | --- |
+| Q-Learning | Off-policy Bellman update | Q-table |
+| SARSA | On-policy TD update | Q-table |
+| Double Q-Learning | Separate selection and evaluation | Two Q-tables |
+| DQN | Neural function approximation | Neural network |
+| Double DQN | Reduced maximization bias | Neural network |
+| Dueling DQN | Value–advantage decomposition | Two-stream network |
+| PER | Non-uniform experience sampling | Replay mechanism |
+| Rainbow | Six combined improvements | Distributional network |
+| C51 | Categorical return distribution | Fixed atoms |
+| IQN | Implicit quantile function | Quantile-conditioned network |
+
+### What each algorithm modifies
+
+| Algorithm | Target | Architecture | Sampling | Learning objective |
+| --- | --- | --- | --- | --- |
+| SARSA | ✓ | — | — | — |
+| Double Q-Learning | ✓ | — | — | — |
+| DQN | ✓ | ✓ | ✓ | — |
+| Double DQN | ✓ | — | — | — |
+| Dueling DQN | — | ✓ | — | — |
+| PER | — | — | ✓ | ✓ |
+| Rainbow | ✓ | ✓ | ✓ | ✓ |
+| C51 | ✓ | ✓ | — | ✓ |
+| IQN | ✓ | ✓ | — | ✓ |
+
+The comparison describes the principal changes introduced by each method relative to its relevant baseline.
+
+## 13. Mathematical concepts to master
+
+| Mathematical concept | Application |
+| --- | --- |
+| Stochastic approximation | Q-Learning and SARSA |
+| Fixed-point theory | Bellman convergence |
+| Jensen's inequality | Maximization bias |
+| Conditional expectation | TD targets |
+| Gradient descent | DQN |
+| Function approximation | Neural Q-functions |
+| Identifiability | Dueling architecture |
+| Importance sampling | Prioritized replay |
+| Bias–variance trade-off | Multi-step learning |
+| Probability distributions | Distributional RL |
+| Wasserstein distance | Distributional Bellman theory |
+| KL divergence | C51 |
+| Probability mass projection | C51 |
+| Quantile regression | IQN |
+| Inverse transform sampling | IQN |
+| Monte Carlo integration | Expected quantile values |
+| Risk measures | CVaR and risk-sensitive RL |
+
+## 14. Mathematical implementation projects
+
+For building your own models rather than simply learning existing algorithms, implement these methods progressively from scratch.
+
+| Project | Mathematical experiment |
+| --- | --- |
+| Tabular Q-Learning | Verify convergence toward exact Bellman solutions |
+| SARSA Cliff Walking | Compare on-policy and off-policy behavior |
+| Double Q-Learning | Measure maximization bias under controlled noise |
+| DQN on CartPole | Compare tabular and neural function approximation |
+| Double DQN | Measure Q-value overestimation |
+| Dueling DQN | Investigate state-value and advantage decomposition |
+| PER with Sum Tree | Compare sampling efficiency and importance correction |
+| C51 on a stochastic MDP | Compare predicted and true return distributions |
+| IQN | Recover known quantile functions using quantile regression |
+| Rainbow | Perform component-wise ablation studies |
+
+## 15. Original research papers
+
+| Paper | Year |
+| --- | --- |
+| [Q-Learning — Watkins and Dayan](https://doi.org/10.1007/BF00992698) | 1992 |
+| [On-Line Q-Learning Using Connectionist Systems — SARSA](https://doi.org/10.1016/B978-1-55860-377-6.50016-4) | 1994 |
+| [Double Q-Learning](https://papers.nips.cc/paper/3964-double-q-learning) | 2010 |
+| [Human-level control through deep reinforcement learning](https://doi.org/10.1038/nature14236) | 2015 |
+| [Deep Reinforcement Learning with Double Q-learning](https://arxiv.org/abs/1509.06461) | 2015 |
+| [Dueling Network Architectures for Deep Reinforcement Learning](https://arxiv.org/abs/1511.06581) | 2015 |
+| [Prioritized Experience Replay](https://arxiv.org/abs/1511.05952) | 2015 |
+| [A Distributional Perspective on Reinforcement Learning — C51](https://arxiv.org/abs/1707.06887) | 2017 |
+| [Rainbow: Combining Improvements in Deep Reinforcement Learning](https://arxiv.org/abs/1710.02298) | 2017 |
+| [Distributional Reinforcement Learning with Quantile Regression](https://arxiv.org/abs/1710.10044) | 2017 |
+| [Implicit Quantile Networks for Distributional Reinforcement Learning](https://arxiv.org/abs/1806.06923) | 2018 |
+
+Years refer to initial publication or preprint release. These reference links have not been live-verified in this response.
+
+## 16. Recommended learning order
+
+1. **Temporal Difference Learning** — Understand bootstrapping and stochastic approximation.
+2. **Q-Learning and SARSA** — Understand on-policy and off-policy control.
+3. **Double Q-Learning** — Derive maximization bias mathematically.
+4. **DQN** — Replace tabular representation with function approximation.
+5. **Double DQN** — Improve the Bellman target.
+6. **Dueling DQN** — Improve the value representation.
+7. **Prioritized Experience Replay** — Improve the training distribution.
+8. **C51** — Move from expected values to probability distributions.
+9. **QR-DQN** — Understand quantile regression as a distribution representation.
+10. **IQN** — Learn a continuous quantile-conditioned function.
+11. **Rainbow DQN** — Integrate the complementary improvements.
+
+I have added TD Learning and QR-DQN as prerequisite topics and moved Rainbow to the end because understanding its individual components first makes its mathematical construction much clearer.
+
+### Central mathematical insight
+
+The evolution of value-based reinforcement learning can be understood as improving five mathematical components:
+
+<Equation id="result-3" name="Central mathematical insight" model="Model-free — value-based" tex={String.raw`
+\boxed{
+\begin{aligned}
+&\text{Value representation}\\
++&\text{Target estimation}\\
++&\text{Experience sampling}\\
++&\text{Optimization objective}\\
++&\text{Exploration strategy}
+\end{aligned}
+}
+`.trim()} />
+
+Q-Learning estimates a scalar expected return using a table. DQN approximates that scalar using a neural network. C51 learns a discrete probability distribution, while IQN learns an implicit quantile function.
+
+Understanding these transformations is more valuable for designing new reinforcement learning algorithms than memorizing the individual update equations.

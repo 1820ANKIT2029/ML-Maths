@@ -1,0 +1,81 @@
+---
+id: reinforcement-learning.model-free-value-based.double-dqn
+title: "Double DQN"
+description: "Decouple action selection (online network) from target evaluation (target network) to mitigate Q-value overestimation."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Apply the action selection–evaluation separation of Double Q-Learning to DQN.
+
+Standard DQN uses the target network for both selecting and evaluating the best next action.
+
+$$
+y_{\text{DQN}}=
+r+\gamma(1-d)\max_{a'}Q_{\theta^-}(s',a')
+$$
+
+Double DQN separates these operations.
+
+### Action selection — online network
+
+$$
+a^*=\arg\max_{a'}Q_\theta(s',a')
+$$
+
+### Action evaluation — target network
+
+$$
+Q_{\theta^-}(s',a^*)
+$$
+
+### Double DQN target
+
+<Equation id="result-1" name="Double DQN target" model="Double DQN" tex={String.raw`
+\boxed{
+y_{\text{DDQN}}=
+r+\gamma(1-d)Q_{\theta^-}
+\left(s',\arg\max_{a'}Q_\theta(s',a')\right)
+}
+`.trim()} />
+
+Online network
+Action selection
+---
+A₁
+5
+A₂
+9
+A₃
+7
+Target network
+Action evaluation
+---
+A₁
+6
+A₂
+7
+A₃
+10
+
+---
+
+DQN bootstrap value
+
+10
+
+Double DQN bootstrap value
+
+7
+
+The online network selects action 2, and the target network evaluates that same action.
+
+The loss function and network training procedure remain essentially the same as DQN.
+
+Important distinction: Double DQN changes the target computation, not the neural network architecture.

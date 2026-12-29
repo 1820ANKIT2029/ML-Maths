@@ -1,0 +1,199 @@
+---
+id: reinforcement-learning.model-free-policy-based.trust-region-policy-optimization-trpo
+title: "Trust Region Policy Optimization (TRPO)"
+description: "Constrain policy updates using a KL-divergence trust region and natural policy gradients."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Maximize policy improvement subject to an explicit constraint on how much the policy distribution changes.
+
+TRPO provides a more mathematically explicit trust-region approach than PPO.
+
+## A. Performance difference lemma
+
+For two policies $\pi$ and $\pi'$,
+
+<Equation id="result-1" name="A. Performance difference lemma" model="Trust Region Policy Optimization (TRPO)" tex={String.raw`
+\boxed{
+J(\pi')-J(\pi)=
+\frac1{1-\gamma}
+\mathbb E_{\substack{s\sim d^{\pi'}\\a\sim\pi'}}
+[A^\pi(s,a)]
+}
+`.trim()} />
+
+where $d^{\pi'}$ is the normalized discounted state visitation distribution.
+
+The difficulty is that $d^{\pi'}$ depends on the new policy.
+
+TRPO approximates this using the old policy's state distribution.
+
+## B. Surrogate objective
+
+$$
+L_{\theta_{\mathrm{old}}}(\theta)=
+\mathbb E_{\substack{s,a\sim\pi_{\mathrm{old}}}}
+\left[
+\frac{\pi_\theta(a\mid s)}
+{\pi_{\mathrm{old}}(a\mid s)}
+A^{\pi_{\mathrm{old}}}(s,a)
+\right]
+$$
+
+## C. KL divergence constraint
+
+The practical TRPO optimization problem is
+
+<Equation id="result-2" name="C. KL divergence constraint" model="Trust Region Policy Optimization (TRPO)" tex={String.raw`
+\boxed{
+\begin{aligned}
+\max_\theta\quad&
+L_{\theta_{\mathrm{old}}}(\theta)\\
+\text{subject to}\quad&
+\mathbb E_s[
+D_{\mathrm{KL}}(
+\pi_{\mathrm{old}}(\cdot\mid s)
+\|\pi_\theta(\cdot\mid s))
+]\leq\delta
+\end{aligned}
+}
+`.trim()} />
+
+For discrete policies,
+
+$$
+D_{\mathrm{KL}}(p\|q)=
+\sum_a p(a)\log\frac{p(a)}{q(a)}
+$$
+
+## D. Second-order approximation
+
+Let
+
+$$
+\Delta\theta=\theta-\theta_{\mathrm{old}}
+$$
+
+Approximate the objective using a first-order Taylor expansion:
+
+$$
+L(\theta)\approx L(\theta_{\mathrm{old}})
++g^\top\Delta\theta
+$$
+
+where
+
+$$
+g=\nabla_\theta L(\theta)
+\big|_{\theta=\theta_{\mathrm{old}}}
+$$
+
+Approximate the KL divergence using a second-order expansion:
+
+$$
+D_{\mathrm{KL}}\approx
+\frac12\Delta\theta^\top F\Delta\theta
+$$
+
+where $F$ is the Fisher information matrix under the relevant state-action distribution.
+
+The optimization becomes
+
+<Equation id="result-3" name="D. Second-order approximation" model="Trust Region Policy Optimization (TRPO)" tex={String.raw`
+\boxed{
+\begin{aligned}
+\max_{\Delta\theta}\quad&
+g^\top\Delta\theta\\
+\text{subject to}\quad&
+\frac12\Delta\theta^\top F\Delta\theta
+\leq\delta
+\end{aligned}
+}
+`.trim()} />
+
+<Diagram file="rl-s2-05" label="TRPO trust region constraint" />
+
+The KL constraint defines a local elliptical region in parameter space. The natural gradient accounts for the geometry of policy distributions.
+
+## E. Derivation using Lagrange multipliers
+
+Define
+
+$$
+\mathcal L(\Delta\theta,\lambda)=
+g^\top\Delta\theta
+-\lambda\left(
+\frac12\Delta\theta^\top F\Delta\theta-\delta
+\right)
+$$
+
+Differentiate with respect to $\Delta\theta$:
+
+$$
+g-\lambda F\Delta\theta=0
+$$
+
+Therefore,
+
+$$
+\Delta\theta=\frac1\lambda F^{-1}g
+$$
+
+Substituting into the constraint yields
+
+$$
+\lambda=
+\sqrt{\frac{g^\top F^{-1}g}{2\delta}}
+$$
+
+Hence,
+
+<Equation id="result-4" name="E. Derivation using Lagrange multipliers" model="Trust Region Policy Optimization (TRPO)" tex={String.raw`
+\boxed{
+\Delta\theta^*=
+\sqrt{\frac{2\delta}{g^\top F^{-1}g}}
+F^{-1}g
+}
+`.trim()} />
+
+assuming $F$ is positive definite and $g\neq0$.
+
+The direction
+
+<Equation id="result-5" name="E. Derivation using Lagrange multipliers" model="Trust Region Policy Optimization (TRPO)" tex={String.raw`
+\boxed{\tilde g=F^{-1}g}
+`.trim()} />
+
+is called the natural gradient.
+
+## F. Practical implementation
+
+Computing and inverting the full Fisher matrix is expensive.
+
+TRPO instead uses conjugate gradient to approximately solve
+
+$$
+Fx=g
+$$
+
+and backtracking line search to find an acceptable update.
+
+### TRPO vs PPO
+
+| Property | TRPO | PPO |
+| --- | --- | --- |
+| Update control | Explicit KL constraint | Clipped surrogate |
+| Optimization | Approximate second-order | First-order |
+| Fisher information | Required implicitly | Not required |
+| Conjugate gradient | Yes | No |
+| Computational cost | Higher | Lower |
+| Implementation | Complex | Relatively simple |
+
+TRPO's theoretical motivation involves policy-improvement bounds. Its practical approximations do not guarantee monotonic improvement in every training iteration.

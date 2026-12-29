@@ -1,0 +1,170 @@
+---
+id: reinforcement-learning.model-based.dyna-q
+title: "Dyna-Q"
+description: "Integrate direct reinforcement learning, environment model learning, and simulated planning updates."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Combine direct reinforcement learning, environment model learning and planning in a single architecture.
+
+Dyna-Q extends tabular Q-Learning by generating additional simulated experiences from a learned environment model.
+
+## A. Architecture
+
+<Diagram file="rl-s3-02" label="Dyna-Q architecture" />
+
+Real and simulated transitions update the same action-value function.
+
+## B. Direct reinforcement learning
+
+Observe a real transition:
+
+$$
+(s,a,r,s')
+$$
+
+Perform the ordinary Q-Learning update:
+
+<Equation id="result-1" name="B. Direct reinforcement learning" model="Dyna-Q" tex={String.raw`
+\boxed{
+Q(s,a)\leftarrow Q(s,a)+
+\alpha[r+\gamma\max_bQ(s',b)-Q(s,a)]
+}
+`.trim()} />
+
+Bootstrapping is omitted for terminal transitions.
+
+## C. Model learning
+
+For a deterministic environment, maintain a table:
+
+<Equation id="result-2" name="C. Model learning" model="Dyna-Q" tex={String.raw`
+\boxed{
+\operatorname{Model}(s,a)=(r,s')
+}
+`.trim()} />
+
+For stochastic environments, maintain transition counts:
+
+$$
+N(s,a,s')
+$$
+
+The maximum likelihood transition estimator is
+
+<Equation id="result-3" name="C. Model learning" model="Dyna-Q" tex={String.raw`
+\boxed{
+\hat P(s'\mid s,a)=
+\frac{N(s,a,s')}
+{\sum_xN(s,a,x)}
+}
+`.trim()} />
+
+The expected reward can be estimated incrementally:
+
+$$
+\hat R(s,a)\leftarrow
+\hat R(s,a)+
+\frac{r-\hat R(s,a)}{N(s,a)}
+$$
+
+## D. Planning
+
+Randomly select a previously observed state-action pair:
+
+$$
+(\tilde s,\tilde a)
+$$
+
+Generate simulated experience:
+
+$$
+(\tilde r,\tilde s')
+\sim\operatorname{Model}(\tilde s,\tilde a)
+$$
+
+Apply the same Q-Learning update:
+
+<Equation id="result-4" name="D. Planning" model="Dyna-Q" tex={String.raw`
+\boxed{
+Q(\tilde s,\tilde a)\leftarrow
+Q(\tilde s,\tilde a)+
+\alpha[
+\tilde r+\gamma\max_bQ(\tilde s',b)
+-Q(\tilde s,\tilde a)]
+}
+`.trim()} />
+
+Repeat this planning process $n$ times per real interaction.
+
+## E. Algorithm
+
+text
+
+```
+Initialize Q(s,a)
+Initialize environment model M
+
+Repeat:
+    Select action using epsilon-greedy policy
+    Execute action in real environment
+    Observe reward and next state
+
+    Update Q using real transition
+    Update environment model
+
+    Repeat n planning steps:
+        Sample previously visited state-action pair
+        Generate transition using model
+        Update Q using simulated transition
+```
+
+## F. Planning ratio
+
+For $T$ real environment interactions and $n$ planning steps per interaction,
+
+$$
+N_{\mathrm{updates}}=T(1+n)
+$$
+
+Real environment interactions
+100
+Planning steps per interaction
+10
+● Real updates
+● Planning updates
+Real
+## 100
+Simulated
+## 1,000
+Total updates
+## 1,100
+More updates do not necessarily imply proportionally better learning, particularly when the model is inaccurate.
+
+When $n=0$, Dyna-Q reduces to ordinary Q-Learning.
+
+## G. Dyna-Q extensions
+
+| Extension | Core idea |
+| --- | --- |
+| Dyna-Q+ | Encourage exploration of transitions not visited recently |
+| Prioritized Sweeping | Prioritize planning updates with large Bellman errors |
+| Stochastic Dyna | Learn probabilistic transitions |
+| Deep Dyna | Replace tabular models with neural networks |
+
+Dyna-Q+ introduces an exploration bonus during planning:
+
+$$
+\tilde r=r+\kappa\sqrt{\tau(s,a)}
+$$
+
+where $\tau(s,a)$ measures the time since a state-action pair was last experienced in the real environment.
+
+Limitations: Tabular scalability, inaccurate models, stale predictions in changing environments and potentially inefficient uniform planning.

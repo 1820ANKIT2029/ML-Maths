@@ -1,0 +1,169 @@
+---
+id: reinforcement-learning.model-free-policy-based.td3-twin-delayed-ddpg
+title: "TD3 (Twin Delayed DDPG)"
+description: "Address function approximation error in DDPG with clipped double Q-learning, delayed policy updates, and target smoothing."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Policy-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Improve DDPG by reducing critic overestimation and preventing the actor from exploiting inaccurate value estimates.
+
+TD3 introduces three major improvements.
+
+Twin critics
+Reduce overestimation
+Delayed updates
+Improve critic accuracy
+Target smoothing
+Reduce sharp value errors
+
+## A. Clipped Double Q-Learning
+
+Maintain two independent-parameter critics:
+
+$$
+Q_{\phi_1}(s,a),\qquad Q_{\phi_2}(s,a)
+$$
+
+and corresponding target critics.
+
+Instead of using a single critic, use the minimum:
+
+<Equation id="result-1" name="A. Clipped Double Q-Learning" model="TD3 (Twin Delayed DDPG)" tex={String.raw`
+\boxed{
+y=r+\gamma(1-d)
+\min_{i=1,2}Q_{\bar\phi_i}(s',a')
+}
+`.trim()} />
+
+Each critic minimizes
+
+$$
+\mathcal L_{Q_i}=
+\mathbb E_{\mathcal D}
+[(Q_{\phi_i}(s,a)-y)^2]
+$$
+
+### Mathematical intuition
+
+Suppose
+
+$$
+Q_1=q+\epsilon_1,\qquad
+Q_2=q+\epsilon_2
+$$
+
+where the errors are independent and
+
+$$
+\epsilon_i\sim\mathcal N(0,\sigma^2)
+$$
+
+Using
+
+$$
+\min(x,y)=\frac{x+y-|x-y|}{2}
+$$
+
+we obtain
+
+<Equation id="result-2" name="Mathematical intuition" model="TD3 (Twin Delayed DDPG)" tex={String.raw`
+\boxed{
+\mathbb E[\min(Q_1,Q_2)]
+=q-\frac{\sigma}{\sqrt{\pi}}
+}
+`.trim()} />
+
+Thus, the minimum introduces a pessimistic bias in this example, helping counteract overestimation.
+
+Actual critics may have correlated and biased errors, so this formula is an illustrative mathematical model rather than a universal TD3 bias formula.
+
+## B. Delayed policy updates
+
+The actor is updated less frequently than the critics.
+
+For example, perform two critic updates for every actor update.
+
+<Diagram file="rl-s2-10" label="TD3 delayed policy updates" />
+
+Illustrative TD3 update schedule with policy delay equal to two.
+
+The actor therefore receives gradients from critics that have undergone more optimization steps.
+
+## C. Target policy smoothing
+
+Add clipped Gaussian noise to the target action:
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+$$
+\tilde\epsilon=\operatorname{clip}(\epsilon,-c,c)
+$$
+
+<Equation id="result-3" name="C. Target policy smoothing" model="TD3 (Twin Delayed DDPG)" tex={String.raw`
+\boxed{
+a'=\operatorname{clip}
+(\mu_{\bar\theta}(s')+\tilde\epsilon,
+a_{\min},a_{\max})
+}
+`.trim()} />
+
+This encourages the critic to learn values that are robust to small action perturbations.
+
+<Diagram file="rl-s2-11" label="TD3 target policy smoothing" />
+
+━ Sharp critic estimate
+
+━ Smoothed estimate
+
+Conceptual illustration of how averaging over nearby target actions can reduce sensitivity to narrow approximation errors.
+
+## D. Complete TD3 target
+
+Combining twin critics and target policy smoothing,
+
+<Equation id="result-4" name="D. Complete TD3 target" model="TD3 (Twin Delayed DDPG)" tex={String.raw`
+\boxed{
+\begin{aligned}
+a'&=\operatorname{clip}
+(\mu_{\bar\theta}(s')+\tilde\epsilon,
+a_{\min},a_{\max})\\
+y&=r+\gamma(1-d)
+\min_{i=1,2}Q_{\bar\phi_i}(s',a')
+\end{aligned}
+}
+`.trim()} />
+
+## E. Actor objective
+
+The actor is generally optimized using the first critic:
+
+<Equation id="result-5" name="E. Actor objective" model="TD3 (Twin Delayed DDPG)" tex={String.raw`
+\boxed{
+\mathcal L_\mu(\theta)=
+-\mathbb E_{s\sim\mathcal D}
+[Q_{\phi_1}(s,\mu_\theta(s))]
+}
+`.trim()} />
+
+The target networks are updated alongside the delayed actor updates.
+
+### DDPG vs TD3
+
+| Property | DDPG | TD3 |
+| --- | --- | --- |
+| Critics | One | Two |
+| Target value | Single critic | Minimum of critics |
+| Actor updates | Frequent | Delayed |
+| Target action smoothing | No | Yes |
+| Policy | Deterministic | Deterministic |
+| Experience replay | Yes | Yes |
+| Overestimation control | Limited | Explicit |

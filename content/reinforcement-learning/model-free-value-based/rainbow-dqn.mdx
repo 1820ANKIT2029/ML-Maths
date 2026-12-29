@@ -1,0 +1,105 @@
+---
+id: reinforcement-learning.model-free-value-based.rainbow-dqn
+title: "Rainbow DQN"
+description: "Combine Double DQN, Dueling architecture, prioritized replay, multi-step learning, distributional RL, and Noisy Networks."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Combine six complementary improvements to DQN into a single algorithm.
+
+Rainbow is not an entirely new learning principle. It integrates improvements addressing different limitations of standard DQN.
+
+<Diagram file="rl-s1-08" label="Rainbow DQN components" />
+
+## Rainbow DQN
+
+Six complementary improvements integrated into one value-based agent.
+
+## A. Double DQN
+
+Separates action selection and evaluation to reduce overestimation.
+
+## B. Dueling architecture
+
+Separates state-value and advantage representations.
+
+## C. Prioritized replay
+
+Samples transitions according to their learning priority. Original Rainbow uses a distributional loss-based priority rather than simply scalar TD error.
+
+## D. Multi-step learning
+
+Instead of using a one-step target:
+
+$$
+y_t^{(1)}=R_{t+1}+\gamma Q(s_{t+1},a^*)
+$$
+
+use an $n$-step target:
+
+<Equation id="result-1" name="D. Multi-step learning" model="Rainbow DQN" tex={String.raw`
+\boxed{
+y_t^{(n)}=
+\sum_{k=0}^{n-1}\gamma^kR_{t+k+1}
++\gamma^nQ(s_{t+n},a^*)
+}
+`.trim()} />
+
+The sum is truncated and bootstrapping omitted if a terminal state occurs before $n$ steps.
+
+Multi-step learning propagates delayed rewards more rapidly but introduces a different bias–variance trade-off. Uncorrected off-policy multi-step returns may also introduce off-policy bias.
+
+## E. Distributional reinforcement learning
+
+Instead of learning only the expected return,
+
+$$
+Q(s,a)=\mathbb E[Z(s,a)]
+$$
+
+learn the distribution of returns:
+
+$$
+Z(s,a)\overset D=G_t\mid s,a
+$$
+
+Original Rainbow uses C51.
+
+## F. Noisy Networks
+
+Introduce learnable parameter noise for exploration.
+
+Standard linear layer:
+
+$$
+y=Wx+b
+$$
+
+Noisy linear layer:
+
+<Equation id="result-2" name="F. Noisy Networks" model="Rainbow DQN" tex={String.raw`
+\boxed{
+y=(\mu_W+\sigma_W\odot\epsilon_W)x+
+\mu_b+\sigma_b\odot\epsilon_b
+}
+`.trim()} />
+
+Both $\mu$ and $\sigma$ are learned.
+
+This creates stochastic action preferences through the network parameters rather than explicitly choosing uniformly random actions.
+
+| Component | Problem addressed |
+| --- | --- |
+| Double DQN | Maximization bias |
+| Dueling network | Inefficient value representation |
+| Prioritized replay | Inefficient experience sampling |
+| Multi-step returns | Slow reward propagation |
+| C51 | Learning only expected returns |
+| Noisy Networks | Exploration |

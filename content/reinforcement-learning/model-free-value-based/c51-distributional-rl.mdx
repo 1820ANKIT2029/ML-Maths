@@ -1,0 +1,186 @@
+---
+id: reinforcement-learning.model-free-value-based.c51-distributional-rl
+title: "C51 (Distributional RL)"
+description: "Model the full categorical distribution over returns using the distributional Bellman projection."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn the probability distribution of cumulative returns rather than only their expected value.
+
+Traditional value-based RL learns
+
+$$
+Q^\pi(s,a)=\mathbb E[G_t\mid s,a]
+$$
+
+Distributional RL learns a random variable:
+
+<Equation id="result-1" name="C51 (Distributional RL)" model="C51 (Distributional RL)" tex={String.raw`
+\boxed{Z^\pi(s,a)\overset D=G_t\mid s,a}
+`.trim()} />
+
+such that
+
+$$
+Q^\pi(s,a)=\mathbb E[Z^\pi(s,a)]
+$$
+
+## Why learn a distribution?
+
+Two actions may have identical expected returns but very different outcome distributions.
+
+<Diagram file="rl-s1-09" label="Return distribution vs scalar expectation" />
+
+● Action A: guaranteed 5
+
+● Action B: 0 or 10
+
+Both actions have
+
+$$
+Q(s,a)=5
+$$
+
+but
+
+$$
+\operatorname{Var}(Z_A)=0
+$$
+
+$$
+\operatorname{Var}(Z_B)=25
+$$
+
+Distributional learning retains information lost by expectation-based learning. Standard C51 still selects actions using expected return, so it is not inherently risk-sensitive.
+
+## A. Distributional Bellman equation
+
+<Equation id="result-2" name="A. Distributional Bellman equation" model="C51 (Distributional RL)" tex={String.raw`
+\boxed{
+Z^\pi(s,a)\overset D=
+R(s,a,S')+\gamma Z^\pi(S',A')
+}
+`.trim()} />
+
+where $A'\sim\pi(\cdot\mid S')$.
+
+For a fixed policy, the distributional Bellman operator is a contraction in an appropriate maximal Wasserstein metric.
+
+This contraction result does not generally extend to the distributional optimality operator.
+
+## B. Categorical distribution
+
+C51 approximates the return distribution using 51 fixed support points, called atoms.
+
+$$
+N=51
+$$
+
+Define
+
+$$
+\Delta z=\frac{V_{\max}-V_{\min}}{N-1}
+$$
+
+$$
+z_i=V_{\min}+i\Delta z
+$$
+
+for $i=0,\ldots,N-1$.
+
+The neural network predicts a categorical probability distribution:
+
+$$
+p_i(s,a)=
+\frac{\exp(l_i(s,a))}
+{\sum_j\exp(l_j(s,a))}
+$$
+
+Thus,
+
+$$
+P(Z(s,a)=z_i)=p_i(s,a)
+$$
+
+The expected action value is
+
+<Equation id="result-3" name="B. Categorical distribution" model="C51 (Distributional RL)" tex={String.raw`
+\boxed{
+Q(s,a)=\sum_{i=0}^{N-1}z_ip_i(s,a)
+}
+`.trim()} />
+
+## C. Distributional Bellman projection
+
+The Bellman transformation moves the support points:
+
+$$
+\hat z_j=
+\operatorname{clip}
+(r+\gamma(1-d)z_j,V_{\min},V_{\max})
+$$
+
+These transformed atoms generally do not coincide with the original fixed support.
+
+Therefore, project the probability mass back onto the original support.
+
+Define
+
+$$
+b_j=\frac{\hat z_j-V_{\min}}{\Delta z}
+$$
+
+$$
+l=\lfloor b_j\rfloor,\qquad
+u=\lceil b_j\rceil
+$$
+
+Distribute probability mass using linear interpolation:
+
+$$
+m_l\leftarrow m_l+p_j(u-b_j)
+$$
+
+$$
+m_u\leftarrow m_u+p_j(b_j-l)
+$$
+
+When $l=u$, assign the entire mass $p_j$ to that atom.
+
+### Interactive probability projection
+
+Transformed atom position
+4.3
+<Diagram file="rl-s1-10" label="C51 distributional Bellman projection" />
+$$
+m_{4}=0.70,\quad m_{5}=0.30
+$$
+Illustration of projecting one unit of probability mass onto a fixed integer support. C51 performs this operation for every transformed atom.
+
+## D. Loss function
+
+Minimize cross-entropy between the projected target distribution $m$ and predicted distribution $p_\theta$:
+
+<Equation id="result-4" name="D. Loss function" model="C51 (Distributional RL)" tex={String.raw`
+\boxed{
+\mathcal L(\theta)=
+-\sum_{i=0}^{N-1}m_i\log p_{\theta,i}(s,a)
+}
+`.trim()} />
+
+This is equivalent, for a fixed target distribution, to minimizing
+
+$$
+D_{\mathrm{KL}}(m\|p_\theta)
+$$
+
+### Limitations
+
+C51 requires predefined return bounds $V_{\min},V_{\max}$. Returns outside these bounds are clipped, and fixed atom spacing limits distributional resolution.

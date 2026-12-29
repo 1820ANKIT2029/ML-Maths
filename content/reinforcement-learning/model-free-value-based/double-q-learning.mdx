@@ -1,0 +1,129 @@
+---
+id: reinforcement-learning.model-free-value-based.double-q-learning
+title: "Double Q-Learning"
+description: "Reduce maximization bias by decoupling action selection from action evaluation with two Q-tables."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Reduce overestimation bias by separating action selection from action evaluation.
+
+## Problem: Maximization bias
+
+Suppose estimated action values are noisy:
+
+$$
+\hat Q(s,a)=Q^*(s,a)+\epsilon_a
+$$
+
+where
+
+$$
+\mathbb E[\epsilon_a]=0
+$$
+
+Even if each estimate is unbiased,
+
+<Equation id="result-1" name="Problem: Maximization bias" model="Double Q-Learning" tex={String.raw`
+\boxed{
+\mathbb E[\max_a\hat Q(s,a)]
+\geq\max_a\mathbb E[\hat Q(s,a)]
+}
+`.trim()} />
+
+This follows from Jensen's inequality because the maximum function is convex.
+
+### Mathematical example
+
+Suppose two actions have true value zero:
+
+$$
+Q^*(s,a_1)=Q^*(s,a_2)=0
+$$
+
+Their independent estimation errors are
+
+$$
+\epsilon_1,\epsilon_2\sim\mathcal N(0,\sigma^2)
+$$
+
+Using
+
+$$
+\max(x,y)=\frac{x+y+|x-y|}{2}
+$$
+
+we obtain
+
+$$
+\mathbb E[\max(\epsilon_1,\epsilon_2)]
+=\frac{\sigma}{\sqrt{\pi}}>0
+$$
+
+Therefore, taking the maximum introduces positive bias.
+
+Estimation noise (σ)
+2.0
+<Diagram file="rl-s1-03" label="Double Q-Learning maximization bias example" />
+Expected maximization bias in the two-action Gaussian example.
+## 1.128
+
+## Solution
+
+Maintain two independent value estimators:
+
+$$
+Q_A(s,a),\quad Q_B(s,a)
+$$
+
+Randomly select which estimator to update.
+
+### Update estimator A
+
+Action selection:
+
+$$
+a^*=\arg\max_{a'}Q_A(s',a')
+$$
+
+Action evaluation:
+
+$$
+y=r+\gamma(1-d)Q_B(s',a^*)
+$$
+
+Update:
+
+<Equation id="result-2" name="Update estimator A" model="Double Q-Learning" tex={String.raw`
+\boxed{
+Q_A(s,a)\leftarrow Q_A(s,a)+
+\alpha[y-Q_A(s,a)]
+}
+`.trim()} />
+
+### Update estimator B
+
+$$
+a^*=\arg\max_{a'}Q_B(s',a')
+$$
+
+<Equation id="result-3" name="Update estimator B" model="Double Q-Learning" tex={String.raw`
+\boxed{
+Q_B(s,a)\leftarrow Q_B(s,a)+
+\alpha[r+\gamma(1-d)Q_A(s',a^*)-Q_B(s,a)]
+}
+`.trim()} />
+
+Action selection for interaction can use the average of both estimators:
+
+$$
+Q(s,a)=\frac{Q_A(s,a)+Q_B(s,a)}{2}
+$$
+
+Double Q-Learning reduces maximization bias, although it does not guarantee unbiased estimates in general and may introduce underestimation.

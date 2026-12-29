@@ -1,0 +1,254 @@
+---
+id: reinforcement-learning.model-based.alphazero-muzero
+title: "AlphaZero / MuZero"
+description: "Combine self-play, neural-network-guided MCTS, and (in MuZero) learned planning-relevant latent dynamics."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Both algorithms combine neural networks, self-play and Monte Carlo Tree Search (MCTS).
+
+The fundamental difference is:
+
+AlphaZero plans using known environment dynamics, while MuZero learns a latent dynamics model for planning.
+
+## A. AlphaZero
+
+AlphaZero uses a known simulator or game rules to generate future states.
+
+For a state $s$, the neural network predicts
+
+<Equation id="result-1" name="A. AlphaZero" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+(p,v)=f_\theta(s)
+}
+`.trim()} />
+
+where
+
+$$
+p(a\mid s):\text{Policy prior}
+$$
+
+$$
+v(s):\text{Predicted game outcome}
+$$
+
+The policy prior guides search toward promising actions. The value prediction evaluates leaf states without requiring complete random simulations.
+
+### Monte Carlo Tree Search
+
+Each edge stores
+
+$$
+N(s,a):\text{Visit count}
+$$
+
+$$
+W(s,a):\text{Accumulated value}
+$$
+
+$$
+Q(s,a)=\frac{W(s,a)}{N(s,a)}
+$$
+
+$$
+P(s,a):\text{Prior probability}
+$$
+
+Action selection uses the PUCT rule:
+
+<Equation id="result-2" name="Monte Carlo Tree Search" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+a^*=\arg\max_a
+\left[
+Q(s,a)+
+c_{\mathrm{puct}}P(s,a)
+\frac{\sqrt{\sum_bN(s,b)}}{1+N(s,a)}
+\right]
+}
+`.trim()} />
+
+The first term exploits high-value actions. The second encourages exploration based on policy priors and visit counts.
+
+### Interactive PUCT selection
+
+Exploration coefficient
+1.50
+| Action | Q | Prior | Visits | PUCT |
+| --- | --- | --- | --- | --- |
+| A1 | 0.8 | 0.3 | 30 | 0.894 |
+| A2 | 0.6 | 0.5 | 10 | 1.042 |
+| A3 | 0.4 | 0.2 | 2 | 1.048 |
+Selected action
+## A3
+Increasing the exploration coefficient can favor promising actions that have received fewer visits.
+
+### Search policy
+
+After running MCTS, derive an improved policy from visit counts:
+
+<Equation id="result-3" name="Search policy" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+\pi_{\mathrm{MCTS}}(a\mid s)=
+\frac{N(s,a)^{1/\tau}}
+{\sum_bN(s,b)^{1/\tau}}
+}
+`.trim()} />
+
+where $\tau$ controls the temperature.
+
+### Self-play learning
+
+Generate games using the search-improved policy.
+
+Store training examples:
+
+$$
+(s_t,\pi_t,z_t)
+$$
+
+where $z_t$ is the final game outcome from the relevant player's perspective.
+
+The neural network minimizes
+
+<Equation id="result-4" name="Self-play learning" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+\mathcal L(\theta)=
+(z-v_\theta(s))^2
+-\sum_a\pi(a\mid s)\log p_\theta(a\mid s)
++c\|\theta\|_2^2
+}
+`.trim()} />
+
+The three terms represent value prediction, policy imitation and regularization.
+
+<Diagram file="rl-s3-07" label="AlphaZero self-play learning loop" />
+
+This resembles generalized policy iteration:
+
+$$
+\pi_k
+\xrightarrow{\text{MCTS}}
+\pi_k^{\mathrm{improved}}
+\xrightarrow{\text{Learning}}
+\pi_{k+1}
+$$
+
+AlphaZero does not need a learned transition model because the game rules are available.
+
+## B. MuZero
+
+MuZero removes the requirement for known environment dynamics during search.
+
+Instead of predicting the complete next observation, it learns a latent model that predicts quantities relevant to planning:
+
+<Equation id="result-5" name="B. MuZero" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{\text{Reward, policy and value}}
+`.trim()} />
+
+### Representation function
+
+Transform the observation history into a latent state:
+
+<Equation id="result-6" name="Representation function" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+s_t^0=h_\theta(o_{\leq t})
+}
+`.trim()} />
+
+### Dynamics function
+
+Given a latent state and an action,
+
+<Equation id="result-7" name="Dynamics function" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+(r_t^{k+1},s_t^{k+1})=
+g_\theta(s_t^k,a_{t+k})
+}
+`.trim()} />
+
+### Prediction function
+
+Given a latent state,
+
+<Equation id="result-8" name="Prediction function" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+(p_t^k,v_t^k)=f_\theta(s_t^k)
+}
+`.trim()} />
+
+<Diagram file="rl-s3-08" label="MuZero latent prediction function" />
+
+### Training objective
+
+Unroll the learned dynamics for $K$ steps using actions from real trajectories.
+
+For each step, predict reward, value and policy.
+
+<Equation id="result-9" name="Training objective" model="AlphaZero / MuZero" tex={String.raw`
+\boxed{
+\begin{aligned}
+\mathcal L(\theta)=
+\sum_{k=0}^{K}\big[
+&\ell_v(z_{t+k},v_t^k)\\
++&\ell_p(\pi_{t+k},p_t^k)\\
++&\mathbf1_{\{k>0\}}\ell_r(r_{t+k},\hat r_t^k)
+\big]
++c\|\theta\|^2
+\end{aligned}
+}
+`.trim()} />
+
+A typical value target is an $n$-step bootstrapped return:
+
+$$
+z_t=
+\sum_{j=0}^{n-1}\gamma^jr_{t+j+1}
++\gamma^n\nu_{t+n}
+$$
+
+where $\nu_{t+n}$ is a search-derived value estimate.
+
+For games, the final outcome may be used instead.
+
+### Planning-relevant representation
+
+MuZero does not require
+
+$$
+\hat o_{t+1}\approx o_{t+1}
+$$
+
+or
+
+$$
+\hat s_{t+1}\approx s_{t+1}
+$$
+
+in the physical observation space.
+
+Instead, its latent dynamics should support accurate reward, value and policy predictions.
+
+This is closely related to the idea of value-equivalent models: a model need not reproduce every environmental detail if it preserves the quantities needed for decision-making.
+
+## C. AlphaZero vs MuZero
+
+| Property | AlphaZero | MuZero |
+| --- | --- | --- |
+| Environment dynamics | Known | Learned |
+| Search space | Actual game states | Latent states |
+| Transition model learning | No | Yes |
+| Reward prediction | Obtained from rules | Learned |
+| Policy prediction | Yes | Yes |
+| Value prediction | Yes | Yes |
+| Planning | MCTS | MCTS |
+| Observation reconstruction | Not required | Not required |
+
+AlphaZero is best classified as planning with a known model, whereas MuZero is learned-model reinforcement learning.

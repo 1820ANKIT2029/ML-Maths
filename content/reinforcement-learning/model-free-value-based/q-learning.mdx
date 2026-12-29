@@ -1,0 +1,116 @@
+---
+id: reinforcement-learning.model-free-value-based.q-learning
+title: "Q-Learning"
+description: "Learn the optimal action-value function using the best estimated future action, regardless of the action actually taken."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn the optimal action-value function using the best estimated future action, regardless of the action actually taken.
+
+Q-Learning is a tabular, model-free, off-policy TD control algorithm.
+
+## Mathematical formulation
+
+From the Bellman optimality equation:
+
+$$
+Q^*(s,a)=
+\mathbb E\left[
+r+\gamma\max_{a'}Q^*(s',a')
+\mid s,a
+\right]
+$$
+
+Since the environment model is unknown, approximate this expectation using sampled transitions.
+
+### TD target
+
+$$
+y_t=r+\gamma(1-d)\max_{a'}Q(s',a')
+$$
+
+### TD error
+
+$$
+\delta_t=y_t-Q(s,a)
+$$
+
+### Update rule
+
+<Equation id="result-1" name="Update rule" model="Q-Learning" tex={String.raw`
+\boxed{
+Q(s,a)\leftarrow Q(s,a)+
+\alpha[r+\gamma(1-d)\max_{a'}Q(s',a')-Q(s,a)]
+}
+`.trim()} />
+
+Equivalently,
+
+$$
+Q_{\text{new}}=(1-\alpha)Q_{\text{old}}+\alpha y_t
+$$
+
+This can be interpreted as a stochastic approximation to the Bellman optimality fixed point.
+
+## Interactive Q-Learning update
+
+Current Q(s,a)
+4.00
+Immediate reward
+2.00
+Maximum next Q-value
+8.00
+Learning rate (α)
+0.20
+Discount factor (γ)
+0.90
+---
+TD target
+## 9.20
+TD error
+## 5.20
+Updated Q
+## 5.04
+$$
+Q_{new}=4+0.20(9.20-4)=5.04
+$$
+Assumes a non-terminal transition.
+
+## Off-policy learning
+
+The behavior policy generates experience:
+
+$$
+a_t\sim\pi_b(\cdot\mid s_t)
+$$
+
+For example, an epsilon-greedy policy.
+
+The target policy being learned is greedy:
+
+$$
+\pi_{\text{target}}(s')\in\arg\max_{a'}Q(s',a')
+$$
+
+Since the behavior and target policies may differ, Q-Learning is off-policy.
+
+## Convergence
+
+Under standard conditions for a finite discounted MDP, Q-Learning converges to $Q^*$ almost surely when all state-action pairs are visited infinitely often and the learning rates satisfy the Robbins–Monro conditions:
+
+$$
+\sum_{t=1}^{\infty}\alpha_t(s,a)=\infty
+$$
+
+$$
+\sum_{t=1}^{\infty}\alpha_t^2(s,a)<\infty
+$$
+
+Limitations: Large Q-tables, maximization bias, poor generalization across states and difficulty handling continuous action spaces.

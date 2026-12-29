@@ -1,0 +1,193 @@
+---
+id: reinforcement-learning.model-based.world-models
+title: "World Models"
+description: "Learn compressed latent representations and recurrent dynamics models to imagine future trajectories."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Learn a compact internal representation of the environment and simulate its dynamics in a latent space.
+
+A world model attempts to answer:
+
+- What is the current state of the world?
+- What will happen if a particular action is taken?
+- What reward or outcome will follow?
+
+Instead of directly predicting high-dimensional observations, such as images, learn a lower-dimensional latent representation.
+
+$$
+o_t\in\mathbb R^D
+$$
+
+$$
+z_t\in\mathbb R^d,\qquad d\ll D
+$$
+
+<Diagram file="rl-s3-03" label="World Models latent architecture" />
+
+The original World Models architecture by Ha and Schmidhuber consists of three major components: Vision (V), Memory (M) and Controller (C).
+
+## A. Vision model — Variational Autoencoder
+
+The encoder learns a posterior distribution:
+
+$$
+q_\phi(z_t\mid o_t)
+$$
+
+Typically,
+
+$$
+q_\phi(z_t\mid o_t)=
+\mathcal N(\mu_\phi(o_t),
+\operatorname{diag}(\sigma_\phi^2(o_t)))
+$$
+
+Using the reparameterization trick,
+
+$$
+z_t=\mu_\phi(o_t)+
+\sigma_\phi(o_t)\odot\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+The decoder reconstructs the observation:
+
+$$
+p_\psi(o_t\mid z_t)
+$$
+
+The VAE objective is the evidence lower bound:
+
+<Equation id="result-1" name="A. Vision model — Variational Autoencoder" model="World Models" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{ELBO}}=
+\mathbb E_{q_\phi(z\mid o)}
+[\log p_\psi(o\mid z)]
+-
+D_{\mathrm{KL}}(q_\phi(z\mid o)\|p(z))
+}
+`.trim()} />
+
+The encoder compresses observations into a latent space suitable for dynamics learning.
+
+## B. Memory model — Recurrent dynamics
+
+The environment may be partially observable. A single observation may not contain enough information to predict the future.
+
+Maintain a recurrent hidden state:
+
+$$
+h_{t+1}=f_\theta(h_t,z_t,a_t)
+$$
+
+The original World Models architecture uses an MDN-RNN: a recurrent neural network with a mixture density output.
+
+The next latent state distribution is
+
+<Equation id="result-2" name="B. Memory model — Recurrent dynamics" model="World Models" tex={String.raw`
+\boxed{
+p_\theta(z_{t+1}\mid h_t,z_t,a_t)=
+\sum_{k=1}^{K}
+\pi_k\mathcal N(z_{t+1};\mu_k,\Sigma_k)
+}
+`.trim()} />
+
+where
+
+$$
+\sum_k\pi_k=1,\qquad \pi_k\geq0
+$$
+
+The model minimizes negative log-likelihood:
+
+$$
+\mathcal L_M=
+-\sum_t\log
+p_\theta(z_{t+1}\mid h_t,z_t,a_t)
+$$
+
+Unlike a single Gaussian, a mixture distribution can represent multiple plausible futures.
+
+<Diagram file="rl-s3-04" label="Gaussian recurrent dynamics prediction" />
+
+A multimodal model can represent two plausible futures, while a mean-only predictor may produce an unlikely intermediate outcome.
+
+## C. Controller
+
+The controller receives the latent representation and recurrent memory:
+
+$$
+a_t=C_\omega(z_t,h_t)
+$$
+
+The original architecture uses a simple controller of the form
+
+$$
+a_t=W_c[z_t;h_t]+b_c
+$$
+
+with suitable action transformations.
+
+The objective is
+
+<Equation id="result-3" name="C. Controller" model="World Models" tex={String.raw`
+\boxed{
+\omega^*=
+\arg\max_\omega
+\mathbb E\left[\sum_t\gamma^tr_{t+1}\right]
+}
+`.trim()} />
+
+The original World Models work uses evolutionary optimization, specifically CMA-ES, to train its controller.
+
+Modern world-model approaches frequently use gradient-based Actor-Critic optimization instead.
+
+## D. Imagined trajectories
+
+Once the latent dynamics are learned,
+
+$$
+z_{t+1}\sim p_\theta(\cdot\mid z_t,h_t,a_t)
+$$
+
+$$
+a_{t+1}=C_\omega(z_{t+1},h_{t+1})
+$$
+
+The controller can interact with a simulated latent environment.
+
+This enables policy learning inside a learned model rather than exclusively in the real environment.
+
+## E. Aleatoric vs epistemic uncertainty
+
+| Uncertainty | Meaning | Possible representation |
+| --- | --- | --- |
+| Aleatoric | Inherent randomness in the environment | Gaussian or mixture distribution |
+| Epistemic | Lack of knowledge about the environment | Model ensembles, Bayesian models |
+
+Using the law of total variance,
+
+<Equation id="result-4" name="E. Aleatoric vs epistemic uncertainty" model="World Models" tex={String.raw`
+\boxed{
+\operatorname{Var}(S'\mid s,a,\mathcal D)
+=
+\mathbb E_\phi[\operatorname{Var}(S'\mid s,a,\phi)]
++
+\operatorname{Var}_\phi(\mathbb E[S'\mid s,a,\phi])
+}
+`.trim()} />
+
+The first term represents aleatoric uncertainty; the second represents epistemic uncertainty under a distribution over model parameters.
+
+Limitations: Latent representation may discard control-relevant information, simulated trajectories can drift, and the policy may exploit inaccuracies in the world model.

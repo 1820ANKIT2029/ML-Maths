@@ -1,0 +1,145 @@
+---
+id: reinforcement-learning.model-free-value-based.deep-q-networks-dqn
+title: "Deep Q-Networks (DQN)"
+description: "Approximate action-value functions with neural networks stabilized by experience replay and a target network."
+status: draft
+collections:
+  - algorithms
+  - derivations
+references:
+  - id: notes
+    label: "Reinforcement Learning — Model-Free Value-Based Methods"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
+---
+
+Core idea: Replace the tabular Q-function with a neural network to generalize across large or continuous state spaces.
+
+## Function approximation
+
+Tabular Q-Learning:
+
+$$
+Q:\mathcal S\times\mathcal A\rightarrow\mathbb R
+$$
+
+Deep Q-Learning:
+
+$$
+Q_\theta(s,a)\approx Q^*(s,a)
+$$
+
+where $\theta$ represents neural network parameters.
+
+<Diagram file="rl-s1-04" label="Tabular Q-table vs neural function approximation" />
+
+A standard DQN takes a state as input and outputs one estimated Q-value per discrete action.
+
+## A. Experience replay
+
+Store observed transitions in a replay buffer:
+
+$$
+\mathcal D=\{(s_i,a_i,r_i,s'_i,d_i)\}_{i=1}^{N}
+$$
+
+Randomly sample mini-batches:
+
+$$
+\mathcal B\sim\operatorname{Uniform}(\mathcal D)
+$$
+
+This reduces temporal correlations between training samples and improves experience reuse.
+
+## B. Target network
+
+Maintain two neural networks:
+
+$$
+Q_\theta(s,a)\quad\text{Online network}
+$$
+
+$$
+Q_{\theta^-}(s,a)\quad\text{Target network}
+$$
+
+The target network is updated less frequently.
+
+Hard update:
+
+$$
+\theta^-\leftarrow\theta
+$$
+
+Alternatively, soft update:
+
+$$
+\theta^-\leftarrow\tau\theta+(1-\tau)\theta^-
+$$
+
+## C. Loss function
+
+The Bellman target is
+
+$$
+y_i=r_i+\gamma(1-d_i)
+\max_{a'}Q_{\theta^-}(s'_i,a')
+$$
+
+Minimize the squared TD error:
+
+<Equation id="result-1" name="C. Loss function" model="Deep Q-Networks (DQN)" tex={String.raw`
+\boxed{
+\mathcal L(\theta)=
+\mathbb E_{\mathcal D}
+\left[
+(y_i-Q_\theta(s_i,a_i))^2
+\right]
+}
+`.trim()} />
+
+The target is treated as constant during differentiation.
+
+## D. Gradient derivation
+
+$$
+\nabla_\theta\mathcal L
+=
+-2\mathbb E_{\mathcal D}
+[(y-Q_\theta(s,a))\nabla_\theta Q_\theta(s,a)]
+$$
+
+Therefore,
+
+<Equation id="result-2" name="D. Gradient derivation" model="Deep Q-Networks (DQN)" tex={String.raw`
+\boxed{
+\theta\leftarrow\theta+
+2\alpha\mathbb E_{\mathcal D}
+[\delta\nabla_\theta Q_\theta(s,a)]
+}
+`.trim()} />
+
+This is a semi-gradient TD update.
+
+In practice, the Huber loss is frequently used:
+
+$$
+L_\kappa(\delta)=
+\begin{cases}
+\frac12\delta^2,&|\delta|\leq\kappa\\
+\kappa(|\delta|-\frac12\kappa),&\text{otherwise}
+\end{cases}
+$$
+
+## DQN training architecture
+
+<Diagram file="rl-s1-05" label="DQN training architecture" />
+
+### Deadly triad
+
+DQN combines three potentially unstable learning mechanisms:
+
+1. Function approximation.
+2. Bootstrapping.
+3. Off-policy learning.
+
+Experience replay and target networks improve empirical stability but do not guarantee general convergence.
