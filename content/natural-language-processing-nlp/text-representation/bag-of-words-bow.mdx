@@ -1,0 +1,75 @@
+---
+id: natural-language-processing-nlp.text-representation.bag-of-words-bow
+title: "Bag of Words (BoW)"
+description: "Bag of Words represents a document using token occurrence counts while ignoring word order."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Bag of Words represents a document using token occurrence counts while ignoring word order.
+
+Given a document
+
+$$
+D=(w_1,w_2,\ldots,w_n)
+$$
+
+its representation is
+
+$$
+\phi(D)=\sum_{t=1}^{n}e_{w_t}
+$$
+
+Equivalently,
+
+$$
+\phi(D)_j=\sum_{t=1}^{n}
+\mathbf 1[w_t=v_j]
+$$
+
+## Example
+
+Vocabulary: cat, dog, runs, sleeps.
+
+| Document | cat | dog | runs | sleeps |
+|--------|--------|--------|--------|--------|
+| Cat runs | 1 | 0 | 1 | 0 |
+| Dog sleeps | 0 | 1 | 0 | 1 |
+| Cat runs, dog runs | 1 | 1 | 2 | 0 |
+
+For a corpus containing $N$ documents, we obtain a document-term matrix:
+
+$$
+X\in\mathbb N_0^{N\times |V|}
+$$
+
+## Mathematical interpretation
+
+BoW is permutation invariant.
+
+For every permutation $\pi$,
+
+$$
+\phi(w_1,\ldots,w_n)
+=
+\phi(w_{\pi(1)},\ldots,w_{\pi(n)})
+$$
+
+Therefore:
+
+```text
+Dog bites man
+Man bites dog
+```
+
+Both sentences have identical BoW representations despite having different meanings.
+
+## Applications
+
+- Naive Bayes text classification.
+- Spam detection.
+- Document clustering.
+- Traditional information retrieval.

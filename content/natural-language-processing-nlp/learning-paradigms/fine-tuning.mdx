@@ -1,0 +1,74 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.fine-tuning
+title: "Fine-tuning"
+description: "Fine-tuning is a transfer learning technique in which a pretrained model is adapted to a specific downstream task by updating its parameters."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Fine-tuning is a transfer learning technique in which a pretrained model is adapted to a specific downstream task by updating its parameters.
+
+Let
+
+$$
+\theta_0=\theta_{\text{pretrained}}
+$$
+
+Initialize training with $\theta_0$, then optimize
+
+<Equation id="fine-tuning-objective" name="Fine-tuning objective" model="Fine-tuning" tex={String.raw`
+\boxed{
+\theta^*=
+\arg\min_\theta
+\mathbb E_{(x,y)\sim\mathcal D_{\text{task}}}
+[\mathcal L(f_\theta(x),y)]
+}
+`.trim()} />
+
+## Gradient update
+
+$$
+\theta_{t+1}=
+\theta_t-\eta\nabla_\theta\mathcal L_{\text{task}}
+$$
+
+Fine-tuning may update all parameters or only a selected subset.
+
+A pretrained language model starts with general-purpose knowledge. A task-specific dataset and supervised loss adapt it for classification, question answering or text generation.
+
+## Types of fine-tuning
+
+| Method | Updated parameters |
+|--------|--------|
+| Full fine-tuning | All model parameters |
+| Partial fine-tuning | Selected model layers |
+| Linear probing | Only the new prediction head |
+| Parameter-efficient fine-tuning | Small additional or selected parameter sets |
+
+## Classification fine-tuning
+
+For a representation $h=f_\theta(x)$,
+
+$$
+P(y\mid x)=\operatorname{softmax}(Wh+b)
+$$
+
+$$
+\mathcal L_{\text{CE}}=
+-\sum_{k=1}^{K}y_k\log\hat y_k
+$$
+
+## Generative supervised fine-tuning (SFT)
+
+Given input $x$ and a target response $y$,
+
+$$
+\mathcal L_{\text{SFT}}=
+-\sum_{t=1}^{|y|}
+\log P_\theta(y_t\mid x,y_{<t})
+$$
+
+Common challenges include overfitting, catastrophic forgetting, computational costs, and distribution shift.

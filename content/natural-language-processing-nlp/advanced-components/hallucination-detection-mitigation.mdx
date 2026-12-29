@@ -1,0 +1,119 @@
+---
+id: natural-language-processing-nlp.advanced-components.hallucination-detection-mitigation
+title: "Hallucination Detection & Mitigation"
+description: "A hallucination occurs when a language model produces content that is unsupported, factually incorrect, or inconsistent with the available evidence."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+A hallucination occurs when a language model produces content that is unsupported, factually incorrect, or inconsistent with the available evidence.
+
+## Types of hallucinations
+
+| Type | Description |
+|--------|--------|
+| Intrinsic | Contradicts provided source material |
+| Extrinsic | Introduces unsupported information |
+| Factual | Contradicts an established real-world fact |
+| Reasoning | Produces an invalid inference or calculation |
+| Citation | Produces fabricated or incorrect references |
+
+## Why hallucinations occur
+
+Language models are primarily trained to maximize the likelihood of token sequences:
+
+$$
+P_\theta(Y\mid X)
+$$
+
+This objective does not directly guarantee factual correctness.
+
+$$
+\text{High linguistic probability}
+\not\Rightarrow
+\text{Factual truth}
+$$
+
+## A. Uncertainty-based detection
+
+The entropy of the token prediction distribution is
+
+$$
+H_t=
+-\sum_{v\in V}
+P_\theta(v\mid x,y_{<t})
+\log P_\theta(v\mid x,y_{<t})
+$$
+
+High entropy indicates uncertainty, but low entropy does not guarantee correctness.
+
+## B. Semantic entropy
+
+Generate multiple responses and group answers according to semantic equivalence.
+
+Let $C_1,\ldots,C_m$ be meaning-based clusters with estimated probability masses $p_1,\ldots,p_m$.
+
+$$
+H_{\text{semantic}}=
+-\sum_{j=1}^{m}p_j\log p_j
+$$
+
+Disagreement in meaning may indicate uncertainty even when individual responses appear fluent.
+
+## C. Evidence-based verification
+
+Decompose a response into factual claims:
+
+$$
+Y\rightarrow\{c_1,c_2,\ldots,c_m\}
+$$
+
+For each claim, retrieve supporting evidence $e_i$, then estimate
+
+$$
+P(\text{entailed}\mid c_i,e_i)
+$$
+
+A simplified groundedness metric is
+
+$$
+G(Y)=
+\frac{\#\text{supported claims}}
+{\#\text{verifiable claims}}
+$$
+
+Generated response
+
+Retrieve evidence and verify
+
+Supported
+
+Uncertain
+
+Contradicted
+
+## Mitigation techniques
+
+- Retrieval-Augmented Generation.
+- External verification and tool use.
+- Claim-level citation requirements.
+- Entailment-based validation.
+- Self-consistency across generated answers.
+- Calibrated confidence and abstention.
+- Preference training on factual responses.
+- Human review for high-stakes outputs.
+
+For a selective prediction system, abstain when estimated confidence is below a threshold:
+
+$$
+\hat y(x)=
+\begin{cases}
+f_\theta(x) & c(x)\geq\tau\\
+\text{abstain} & c(x)<\tau
+\end{cases}
+$$
+
+The resulting trade-off is between **coverage and error risk**.

@@ -1,0 +1,82 @@
+---
+id: natural-language-processing-nlp.text-representation.tf-idf
+title: "TF-IDF"
+description: "TF-IDF assigns importance to a word according to its frequency within a document and its rarity across the corpus."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+TF-IDF assigns importance to a word according to its frequency within a document and its rarity across the corpus.
+
+## A. Term Frequency (TF)
+
+Measures the local importance of a term.
+
+$$
+\operatorname{TF}(t,d)=
+\frac{C(t,d)}{\sum_{w\in V}C(w,d)}
+$$
+
+Other variants include raw frequency and logarithmically scaled frequency.
+
+## B. Inverse Document Frequency (IDF)
+
+Measures the global rarity of a term.
+
+$$
+\operatorname{IDF}(t)=
+\log\left(\frac{N}{\operatorname{DF}(t)}\right)
+$$
+
+where:
+
+- $N$: total number of documents.
+- $\operatorname{DF}(t)$: number of documents containing term $t$.
+
+A commonly used smoothed variant is
+
+$$
+\operatorname{IDF}(t)=
+\log\left(\frac{N+1}{\operatorname{DF}(t)+1}\right)+1
+$$
+
+## C. TF-IDF Weight
+
+<Equation id="tf-idf-weight" name="TF-IDF weight" model="TF-IDF" tex={String.raw`
+\boxed{
+\operatorname{TFIDF}(t,d)=
+\operatorname{TF}(t,d)\operatorname{IDF}(t)
+}
+`.trim()} />
+
+IDF for a corpus containing 100 documents. Rare terms receive higher weights.
+
+## Matrix formulation
+
+Let $X$ be the term-frequency matrix and $D$ the diagonal IDF matrix:
+
+$$
+D=\operatorname{diag}
+(\operatorname{IDF}(v_1),\ldots,\operatorname{IDF}(v_m))
+$$
+
+Then
+
+$$
+X_{\text{TF-IDF}}=XD
+$$
+
+## Document similarity
+
+TF-IDF vectors can be compared using cosine similarity:
+
+$$
+\operatorname{sim}(d_1,d_2)=
+\frac{\phi(d_1)^\top\phi(d_2)}
+{\|\phi(d_1)\|_2\|\phi(d_2)\|_2}
+$$
+
+**Limitation:** TF-IDF measures statistical importance, not semantic meaning. Synonyms occupy different vector dimensions.

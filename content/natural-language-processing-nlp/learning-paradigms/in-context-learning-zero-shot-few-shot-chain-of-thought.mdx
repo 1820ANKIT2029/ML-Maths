@@ -1,0 +1,141 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.in-context-learning-zero-shot-few-shot-chain-of-thought
+title: "In-Context Learning (Zero-shot, Few-shot, Chain-of-Thought)"
+description: "In-context learning enables a pretrained language model to perform a task by conditioning on natural-language instructions or examples provided at inference time, without updating its parameters."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+In-context learning enables a pretrained language model to perform a task by conditioning on natural-language instructions or examples provided at inference time, without updating its parameters.
+
+Given demonstrations
+
+$$
+C=\{(x_1,y_1),\ldots,(x_k,y_k)\}
+$$
+
+and a new input $x^*$, the model predicts
+
+<Equation id="in-context-prediction" name="In-context prediction" model="In-Context Learning (Zero-shot, Few-shot, Chain-of-Thought)" tex={String.raw`
+\boxed{
+y^*\sim
+P_\theta(y\mid C,x^*)
+}
+`.trim()} />
+
+Throughout inference,
+
+$$
+\theta_{\text{before}}=\theta_{\text{after}}
+$$
+
+## A. Zero-shot learning
+
+No task demonstrations are provided.
+
+$$
+y^*\sim P_\theta(y\mid I,x^*)
+$$
+
+where $I$ is an instruction.
+
+Prompt
+
+Classify the sentiment of the following review as positive or negative.
+
+Review: "The software is excellent."
+
+---
+
+Output
+
+**Positive**
+
+## B. Few-shot learning
+
+A small number of demonstrations are provided within the input context.
+
+$$
+P_\theta(y\mid I,x_1,y_1,\ldots,x_k,y_k,x^*)
+$$
+
+| Review | Label |
+|---|---|
+| The application works perfectly. | Positive |
+| It crashes every time. | Negative |
+| The interface is intuitive and fast. | ? |
+
+---
+
+Output
+
+**Positive**
+
+## C. Chain-of-Thought (CoT) prompting
+
+Chain-of-Thought prompting encourages a model to generate intermediate reasoning steps before producing an answer.
+
+Let $z$ represent an intermediate generated rationale.
+
+The joint distribution can be factorized as
+
+$$
+P_\theta(y,z\mid x)=
+P_\theta(z\mid x)P_\theta(y\mid x,z)
+$$
+
+Marginalizing over possible intermediate rationales gives
+
+<Equation id="marginalization-over-rationales" name="Marginalization over rationales" model="In-Context Learning (Zero-shot, Few-shot, Chain-of-Thought)" tex={String.raw`
+\boxed{
+P_\theta(y\mid x)=
+\sum_zP_\theta(z\mid x)P_\theta(y\mid x,z)
+}
+`.trim()} />
+
+In practice, a model may generate a single rationale or multiple candidate rationales.
+
+<Diagram file="nlp-reasoning" label="Problem to intermediate steps to answer" />
+
+Applications include:
+
+- Mathematical problem-solving.
+- Multi-step reasoning.
+- Symbolic manipulation.
+- Logical deduction.
+
+Generated reasoning steps can be incorrect or may not faithfully describe the mechanism that produced an answer. They should be evaluated rather than assumed to be reliable.
+
+## D. Bayesian interpretation of ICL
+
+One theoretical interpretation views demonstrations as evidence about an underlying latent task $z$.
+
+$$
+P(z\mid C)=
+\frac{P(C\mid z)P(z)}{P(C)}
+$$
+
+The prediction marginalizes over possible tasks:
+
+$$
+P(y^*\mid x^*,C)=
+\int P(y^*\mid x^*,z)P(z\mid C)\,dz
+$$
+
+Under this interpretation, the model performs implicit task inference through contextual conditioning.
+
+This is a useful mathematical framework for understanding certain forms of ICL, not a universal description of how every language model implements it.
+
+## ICL comparison
+
+| Method | Demonstrations | Intermediate rationale | Parameter updates |
+|--------|--------|--------|--------|
+| Zero-shot | None | Not required | No |
+| One-shot | One | Not required | No |
+| Few-shot | Multiple | Optional | No |
+| Chain-of-Thought | Optional | Encouraged | No |
+
+Chain-of-Thought is a prompting strategy that can be combined with both zero-shot and few-shot learning.

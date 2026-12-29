@@ -1,0 +1,92 @@
+---
+id: natural-language-processing-nlp.advanced-components.hybrid-search-dense-sparse-bm25-dpr
+title: "Hybrid Search (dense + sparse: BM25 + DPR)"
+description: "Hybrid search combines lexical matching with semantic similarity."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Hybrid search combines lexical matching with semantic similarity.
+
+## Sparse retrieval: BM25
+
+Lexical matching is effective when documents contain exact query terms.
+
+$$
+s_{\text{sparse}}(q,d)=\operatorname{BM25}(q,d)
+$$
+
+## Dense retrieval: DPR
+
+Dense Passage Retrieval uses separately encoded query and document representations.
+
+$$
+q_v=E_q(q),\qquad d_v=E_d(d)
+$$
+
+$$
+s_{\text{dense}}(q,d)=q_v^\top d_v
+$$
+
+A typical contrastive training objective is
+
+$$
+\mathcal L=
+-\log
+\frac{\exp(s(q,d^+))}
+{\exp(s(q,d^+))+
+\sum_{j=1}^{K}\exp(s(q,d_j^-))}
+$$
+
+where $d^+$ is a relevant passage and $d_j^-$ are negative passages.
+
+**Sparse search**
+
+Query: CPU scheduling
+
+CPU scheduling algorithms in operating systems
+
+Exact terminology match
+
+**Dense search**
+
+Query: CPU scheduling
+
+How an operating system decides which process runs next
+
+Semantic meaning match
+
+## A. Weighted score fusion
+
+Normalize both retrieval scores to comparable scales.
+
+<Equation id="weighted-score-fusion" name="Weighted score fusion" model="Hybrid Search (dense + sparse: BM25 + DPR)" tex={String.raw`
+\boxed{
+s_{\text{hybrid}}=
+\alpha\widetilde s_{\text{dense}}
++(1-\alpha)\widetilde s_{\text{sparse}}
+}
+`.trim()} />
+
+where $\alpha\in[0,1]$.
+
+## B. Reciprocal Rank Fusion (RRF)
+
+RRF combines rankings without requiring direct score calibration.
+
+<Equation id="reciprocal-rank-fusion" name="Reciprocal rank fusion" model="Hybrid Search (dense + sparse: BM25 + DPR)" tex={String.raw`
+\boxed{
+\operatorname{RRF}(d)=
+\sum_{i=1}^{m}
+\frac{1}{k+\operatorname{rank}_i(d)}
+}
+`.trim()} />
+
+Documents absent from a ranking contribute zero for that ranking.
+
+<Diagram file="nlp-hybrid-search" label="Sparse and dense results combined by rank fusion" />
+
+Hybrid retrieval is especially useful when queries contain technical names, identifiers, source code, mathematical terminology, or paraphrases.

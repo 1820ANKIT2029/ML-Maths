@@ -1,0 +1,112 @@
+---
+id: natural-language-processing-nlp.advanced-components.prompt-compression-llmlingua-recomp
+title: "Prompt Compression (LLMLingua, RECOMP)"
+description: "Prompt compression reduces the number of input tokens while attempting to preserve information necessary for a downstream task."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Prompt compression reduces the number of input tokens while attempting to preserve information necessary for a downstream task.
+
+Given a prompt $X$ with $n$ tokens, construct
+
+$$
+\widetilde X=C_\phi(X)
+$$
+
+such that
+
+$$
+|\widetilde X|\ll|X|
+$$
+
+but
+
+$$
+P_\theta(Y\mid\widetilde X)
+\approx P_\theta(Y\mid X)
+$$
+
+## Optimization formulation
+
+<Equation id="prompt-compression-objective" name="Prompt compression objective" model="Prompt Compression (LLMLingua, RECOMP)" tex={String.raw`
+\boxed{
+\min_{\widetilde X}
+|\widetilde X|
++\lambda D_{\text{KL}}
+\left(
+P_\theta(Y\mid X)\|
+P_\theta(Y\mid\widetilde X)
+\right)
+}
+`.trim()} />
+
+This expresses the trade-off between compression and preserving the model's conditional output distribution.
+
+The formulation is an idealized compression objective, not the exact training loss used by every compression algorithm.
+
+## A. LLMLingua
+
+LLMLingua uses smaller language models to estimate token importance and selectively remove less informative prompt content.
+
+A probability-based token importance signal can be derived from surprisal:
+
+$$
+I(x_i)=-\log P_\phi(x_i\mid x_{<i})
+$$
+
+The original LLMLingua approach also incorporates token-budget allocation and iterative compression rather than relying solely on independent token surprisal.
+
+## B. RECOMP
+
+RECOMP focuses on compressing retrieved documents before supplying them to a language model.
+
+It supports extractive and abstractive compression:
+
+**Extractive compression:**
+
+$$
+\widetilde C=
+\operatorname{SelectRelevantSpans}(C,q)
+$$
+
+**Abstractive compression:**
+
+$$
+\widetilde C=
+f_\phi(C,q)
+$$
+
+The compressed context aims to preserve information useful for answering $q$.
+
+Original retrieved passage
+
+The operating system manages processes and system resources. Numerous scheduling algorithms exist. Round Robin scheduling assigns each process a fixed time quantum and moves unfinished processes to the end of the ready queue.
+
+Compressed context for a Round Robin query
+
+**Round Robin assigns each process a fixed time quantum and returns unfinished processes to the ready queue.**
+
+## Compression ratio
+
+$$
+\rho=\frac{|\widetilde X|}{|X|}
+$$
+
+## Token reduction
+
+$$
+\operatorname{Reduction}=1-\rho
+$$
+
+| Method | Main compression mechanism |
+|--------|--------|
+| LLMLingua | Token-level selective compression |
+| RECOMP | Task-oriented retrieved context compression |
+| Extractive summarization | Select important sentences or spans |
+| Abstractive summarization | Generate shorter representations |
+
+**Limitation:** Removing a small but critical qualifier, negation, identifier, or numerical value can substantially change the generated answer.

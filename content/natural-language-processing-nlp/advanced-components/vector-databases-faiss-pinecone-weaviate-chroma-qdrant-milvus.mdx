@@ -1,0 +1,142 @@
+---
+id: natural-language-processing-nlp.advanced-components.vector-databases-faiss-pinecone-weaviate-chroma-qdrant-milvus
+title: "Vector Databases (Faiss, Pinecone, Weaviate, Chroma, Qdrant, Milvus)"
+description: "A vector database stores high-dimensional numerical representations and supports similarity-based search."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+A vector database stores high-dimensional numerical representations and supports similarity-based search.
+
+Given
+
+$$
+V=\{v_1,v_2,\ldots,v_N\},
+\qquad v_i\in\mathbb R^d
+$$
+
+the nearest-neighbor search problem is
+
+<Equation id="nearest-neighbor-search" name="Nearest-neighbor search" model="Vector Databases (Faiss, Pinecone, Weaviate, Chroma, Qdrant, Milvus)" tex={String.raw`
+\boxed{
+\operatorname{TopK}_{i\in\{1,\ldots,N\}}
+\operatorname{sim}(q,v_i)
+}
+`.trim()} />
+
+The search ranks stored vectors by their similarity to the query vector and returns the nearest neighbors.
+
+## Similarity and distance metrics
+
+**Euclidean distance:**
+
+$$
+d_2(q,v)=\sqrt{\sum_{j=1}^{d}(q_j-v_j)^2}
+$$
+
+**Cosine similarity:**
+
+$$
+s_{\cos}(q,v)=
+\frac{q^\top v}{\|q\|_2\|v\|_2}
+$$
+
+**Inner product:**
+
+$$
+s_{\text{IP}}(q,v)=q^\top v
+$$
+
+For normalized vectors,
+
+$$
+\|q-v\|_2^2=2-2q^\top v
+$$
+
+Therefore, cosine similarity and Euclidean distance produce equivalent nearest-neighbor rankings when vectors have unit norm.
+
+## A. Exact nearest-neighbor search
+
+Compare the query against every stored vector.
+
+$$
+T_{\text{search}}=O(Nd)
+$$
+
+Exact search guarantees the correct nearest neighbors but can become computationally expensive.
+
+## B. Approximate Nearest Neighbor (ANN)
+
+ANN algorithms trade some retrieval accuracy for higher search efficiency.
+
+### HNSW — Hierarchical Navigable Small World
+
+HNSW organizes vectors into a multilayer proximity graph and searches from sparse upper layers toward denser lower layers.
+
+Important parameters include graph connectivity and search exploration width.
+
+### IVF — Inverted File Index
+
+Partition vectors into clusters with centroids
+
+$$
+\{\mu_1,\ldots,\mu_K\}
+$$
+
+Assign each vector to its nearest centroid:
+
+$$
+c(v)=\arg\min_j\|v-\mu_j\|_2
+$$
+
+At query time, search only selected nearby clusters.
+
+### PQ — Product Quantization
+
+Split a vector into $m$ subvectors:
+
+$$
+v=[v^{(1)},\ldots,v^{(m)}]
+$$
+
+Each subvector is approximated using a codebook:
+
+$$
+\hat v^{(j)}=c^{(j)}_{k_j}
+$$
+
+The vector is stored as a sequence of compact codebook indices rather than full floating-point coordinates.
+
+This reduces memory usage and can accelerate approximate similarity calculations.
+
+## Vector database technologies
+
+| Technology | General category | Typical use |
+|--------|--------|--------|
+| Faiss | Vector search library | Local or custom high-performance ANN search |
+| Pinecone | Managed vector database | Hosted vector retrieval |
+| Weaviate | Vector database | Semantic and hybrid search |
+| Chroma | Embedding database | RAG prototypes and application memory |
+| Qdrant | Vector search database | Filtered semantic retrieval |
+| Milvus | Vector database | Large-scale vector workloads |
+
+Faiss is primarily an indexing and similarity-search library, rather than a complete database management system.
+
+## Evaluation
+
+$$
+\operatorname{Recall@K}=
+\frac{|R_{\text{ANN}}\cap R_{\text{exact}}|}{K}
+$$
+
+Other considerations:
+
+- Query latency.
+- Queries per second.
+- Index build time.
+- Memory usage.
+- Filter performance.
+- Replication and availability.

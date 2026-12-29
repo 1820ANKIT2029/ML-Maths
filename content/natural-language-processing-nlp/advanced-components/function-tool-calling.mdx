@@ -1,0 +1,69 @@
+---
+id: natural-language-processing-nlp.advanced-components.function-tool-calling
+title: "Function / Tool Calling"
+description: "Function calling allows an LLM to express an intended external operation using a structured description of a function and its arguments."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Function calling allows an LLM to express an intended external operation using a structured description of a function and its arguments.
+
+Given a tool registry,
+
+$$
+\mathcal F=\{f_1,f_2,\ldots,f_m\}
+$$
+
+the model selects a tool $f$ and arguments $a$:
+
+$$
+(f^*,a^*)\sim
+P_\theta(f,a\mid X,\mathcal F)
+$$
+
+The application validates and executes the selected function:
+
+$$
+o=f^*(a^*)
+$$
+
+The model receives the result as an observation and generates a response.
+
+## Example tool specification
+
+```json
+{
+  "name": "get_order_status",
+  "description": "Retrieve the status of an order",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "order_id": {
+        "type": "string"
+      }
+    },
+    "required": ["order_id"],
+    "additionalProperties": false
+  }
+}
+```
+
+## Example model-generated tool call
+
+```json
+{
+  "name": "get_order_status",
+  "arguments": {
+    "order_id": "ORD-1024"
+  }
+}
+```
+
+<Diagram file="nlp-function-calling" label="Validation and execution of a tool call" />
+
+**Important distinction:** The language model generates the tool invocation. The surrounding application performs the actual external operation.
+
+For backend systems, function calling should be combined with API validation, authentication, authorization, idempotency, timeouts, and audit logging.

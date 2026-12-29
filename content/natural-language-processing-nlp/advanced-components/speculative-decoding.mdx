@@ -1,0 +1,91 @@
+---
+id: natural-language-processing-nlp.advanced-components.speculative-decoding
+title: "Speculative Decoding"
+description: "Speculative decoding accelerates autoregressive generation by using a draft model to propose tokens and a target model to verify them in parallel."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Speculative decoding accelerates autoregressive generation by using a draft model to propose tokens and a target model to verify them in parallel.
+
+Let
+
+$$
+q(x_t\mid x_{<t})
+$$
+
+be the draft distribution, and
+
+$$
+p(x_t\mid x_{<t})
+$$
+
+be the target distribution.
+
+## Algorithm
+
+1. The draft model proposes $k$ tokens sequentially.
+2. The target model computes conditional probabilities for those proposed tokens in a batched verification pass.
+3. Accept draft tokens using a probability correction rule.
+4. At the first rejection, sample a replacement token and discard subsequent proposals.
+5. If all tokens are accepted, sample an additional token from the target distribution.
+
+| Draft token | The | model | learns | quickly |
+|---|---|---|---|---|
+| Target verification | Accepted | Accepted | Rejected | Discarded |
+
+## Acceptance probability
+
+For a proposed token $v$,
+
+<Equation id="speculative-acceptance-probability" name="Speculative acceptance probability" model="Speculative Decoding" tex={String.raw`
+\boxed{
+a(v)=\min\left(1,\frac{p(v)}{q(v)}\right)
+}
+`.trim()} />
+
+At a rejected position, sample from the corrected distribution:
+
+<Equation id="corrected-sampling-distribution" name="Corrected sampling distribution" model="Speculative Decoding" tex={String.raw`
+\boxed{
+p_{\text{corrected}}(v)=
+\frac{\max(0,p(v)-q(v))}
+{\sum_{u\in V}\max(0,p(u)-q(u))}
+}
+`.trim()} />
+
+This ensures that standard speculative sampling preserves the target distribution exactly, assuming the specified sampling and correction procedure is implemented correctly.
+
+## Acceptance rate
+
+For a fixed prefix,
+
+$$
+\mathbb E_{v\sim q}[a(v)]
+=
+\sum_v\min(p(v),q(v))
+$$
+
+Equivalently,
+
+<Equation id="expected-acceptance-rate" name="Expected acceptance rate" model="Speculative Decoding" tex={String.raw`
+\boxed{
+\mathbb E[a]=1-D_{\text{TV}}(p,q)
+}
+`.trim()} />
+
+where
+
+$$
+D_{\text{TV}}(p,q)=
+\frac12\sum_v|p(v)-q(v)|
+$$
+
+The closer the draft distribution is to the target distribution, the greater the expected acceptance.
+
+Speculative decoding exploits **computational parallelism and distributional similarity**.
+
+Its actual speedup depends on draft model cost, target verification cost, acceptance rate, sequence length, and hardware.

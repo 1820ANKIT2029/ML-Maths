@@ -1,0 +1,84 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.instruction-tuning
+title: "Instruction Tuning"
+description: "Instruction tuning is supervised training on a collection of tasks expressed through natural-language instructions."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Instruction tuning is supervised training on a collection of tasks expressed through natural-language instructions.
+
+Unlike conventional single-task fine-tuning, instruction tuning teaches the model to interpret instructions and generalize across different tasks.
+
+## Instruction dataset
+
+$$
+\mathcal D=
+\{(I_i,X_i,Y_i)\}_{i=1}^{N}
+$$
+
+where:
+
+- $I_i$: task instruction.
+- $X_i$: task input.
+- $Y_i$: desired response.
+
+| Instruction | Input | Target output |
+|--------|--------|--------|
+| Translate to Hindi | Hello | नमस्ते |
+| Classify sentiment | Great product | Positive |
+| Calculate the square | 12 | 144 |
+| Extract person name | Ankit studies ML | Ankit |
+
+## Objective function
+
+<Equation id="instruction-tuning-loss" name="Instruction tuning loss" model="Instruction Tuning" tex={String.raw`
+\boxed{
+\mathcal L_{\text{IT}}=
+-\mathbb E_{(I,X,Y)\sim\mathcal D}
+\sum_{t=1}^{|Y|}
+\log P_\theta(y_t\mid I,X,y_{<t})
+}
+`.trim()} />
+
+A common implementation computes the loss only over target response tokens.
+
+Using an indicator mask $m_t$,
+
+$$
+\mathcal L=
+-\frac{1}{\sum_t m_t}
+\sum_t m_t
+\log P_\theta(s_t\mid s_{<t})
+$$
+
+where $m_t=1$ for selected target tokens and $m_t=0$ for excluded tokens.
+
+## Multi-task learning perspective
+
+Suppose tasks are drawn from a distribution $\mathcal T$.
+
+$$
+\theta^*=
+\arg\min_\theta
+\mathbb E_{\tau\sim\mathcal T}
+\mathbb E_{(X,Y)\sim\mathcal D_\tau}
+[\mathcal L_\tau(f_\theta(I_\tau,X),Y)]
+$$
+
+Instruction tuning encourages the model to learn a shared parameterization across tasks.
+
+A multi-task instruction dataset combines translation, classification, summarization, reasoning, coding and question answering to train a general instruction-following model.
+
+| Property | Conventional fine-tuning | Instruction tuning |
+|--------|--------|--------|
+| Scope | Often one or a few tasks | Diverse instruction-based tasks |
+| Task definition | Labels or task-specific inputs | Natural-language instructions |
+| Objective | Task-dependent | Commonly conditional token prediction |
+| Generalization | Task-specific | Unseen instructions and tasks |
+| Parameter updates | Yes | Yes |
+
+Instruction tuning changes model behavior through training, whereas in-context learning changes behavior through inference-time conditioning.

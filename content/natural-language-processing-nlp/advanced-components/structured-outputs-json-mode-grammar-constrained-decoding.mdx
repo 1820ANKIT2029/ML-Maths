@@ -1,0 +1,106 @@
+---
+id: natural-language-processing-nlp.advanced-components.structured-outputs-json-mode-grammar-constrained-decoding
+title: "Structured Outputs (JSON mode, grammar-constrained decoding)"
+description: "Structured outputs restrict language model generation to a predefined representation such as JSON, XML, SQL, or another formal language."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Structured outputs restrict language model generation to a predefined representation such as JSON, XML, SQL, or another formal language.
+
+Let
+
+$$
+\mathcal L(G)
+$$
+
+denote the set of valid strings accepted by a formal grammar $G$.
+
+The generation constraint is
+
+$$
+Y\in\mathcal L(G)
+$$
+
+## A. JSON Mode
+
+JSON mode constrains the output to valid JSON syntax.
+
+For example:
+
+```json
+{
+  "name": "Ankit",
+  "skills": ["Java", "Machine Learning"],
+  "experience": "Student"
+}
+```
+
+Valid JSON does not necessarily imply that the output has the required fields, types, or correct factual values.
+
+## B. Schema-constrained generation
+
+A schema specifies additional properties of valid output.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "sentiment": {
+      "type": "string",
+      "enum": ["positive", "negative", "neutral"]
+    }
+  },
+  "required": ["sentiment"],
+  "additionalProperties": false
+}
+```
+
+## C. Grammar-constrained decoding
+
+At generation step $t$, define the set of tokens that can extend the current prefix while preserving the possibility of a valid completion:
+
+$$
+A_G(y_{<t})=
+\{v:\exists z,\;y_{<t}vz\in\mathcal L(G)\}
+$$
+
+Apply token masking:
+
+$$
+z'_v=
+\begin{cases}
+z_v & v\in A_G(y_{<t})\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+Then sample from
+
+<Equation id="grammar-constrained-distribution" name="Grammar-constrained distribution" model="Structured Outputs (JSON mode, grammar-constrained decoding)" tex={String.raw`
+\boxed{
+p'_t(v)=
+\frac{
+p_t(v)\mathbf1[v\in A_G(y_{<t})]
+}{
+\sum_{u\in A_G(y_{<t})}p_t(u)
+}
+}
+`.trim()} />
+
+Example: generating a Boolean JSON value
+
+For the prefix `{"active":`, a Boolean value can begin with `true` or `false`. The grammar excludes `yes` and `hello`.
+
+With correct constraint enforcement and successful termination, generated output conforms to the supported grammar. The model can still produce semantically incorrect values within that grammar.
+
+| Technique | Guarantees or purpose |
+|--------|--------|
+| Ordinary prompting | Requests a format |
+| JSON mode | Targets valid JSON syntax |
+| Schema constraints | Enforces supported structural rules |
+| Grammar constraints | Restricts generation to a formal language |
+| Semantic validation | Checks application-specific correctness |

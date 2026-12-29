@@ -1,0 +1,64 @@
+---
+id: natural-language-processing-nlp.text-representation.fasttext
+title: "FastText"
+description: "FastText extends traditional word embeddings by representing words using character-level subword N-grams."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+FastText extends traditional word embeddings by representing words using character-level subword N-grams.
+
+Instead of assigning an independent representation to every word, FastText constructs word representations from shared morphological components.
+
+**Word: playing**
+
+Illustrative character trigrams with boundary symbols
+
+`<pl` + `pla` + `lay` + `ayi` + `yin` + `ing` + `ng>`
+
+Sum of subword embeddings
+
+Let $G_w$ denote the set of character N-grams associated with word $w$, optionally including a whole-word feature.
+
+The word embedding is
+
+<Equation id="fasttext-word-embedding" name="FastText word embedding" model="FastText" tex={String.raw`
+\boxed{
+v_w=\sum_{g\in G_w}z_g
+}
+`.trim()} />
+
+where $z_g\in\mathbb R^d$ is the embedding of subword $g$.
+
+The word-context score becomes
+
+$$
+s(w,c)=
+\sum_{g\in G_w}z_g^\top u_c
+$$
+
+These scores are used in a Word2Vec-style training objective.
+
+## Why it handles unseen words
+
+Suppose an unseen word $w'$ contains subwords observed during training.
+
+Its embedding can be constructed as
+
+$$
+v_{w'}=\sum_{g\in G_{w'}}z_g
+$$
+
+even if $w'$ itself never appeared in the training vocabulary.
+
+## Advantages
+
+- Captures morphological relationships.
+- Shares parameters among related words.
+- Can construct embeddings for unseen words.
+- Particularly useful for morphologically rich languages.
+
+**Limitation:** Like Word2Vec and GloVe, the resulting word embedding is context-independent.

@@ -1,0 +1,78 @@
+---
+id: natural-language-processing-nlp.text-representation.bm25
+title: "BM25"
+description: "BM25 is a probabilistic information retrieval ranking function that measures the relevance of a document to a query."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+BM25 is a probabilistic information retrieval ranking function that measures the relevance of a document $D$ to a query $Q$.
+
+It improves upon simple term-frequency weighting by introducing:
+
+- Diminishing returns for repeated terms.
+- Document length normalization.
+- Corpus-level term rarity.
+
+## Mathematical formulation
+
+<Equation id="bm25-score" name="BM25 score" model="BM25" tex={String.raw`
+\boxed{
+\operatorname{BM25}(D,Q)=
+\sum_{t\in Q}
+\operatorname{IDF}(t)
+\frac{f(t,D)(k_1+1)}
+{f(t,D)+k_1\left(1-b+b\frac{|D|}{\operatorname{avgdl}}\right)}
+}
+`.trim()} />
+
+where:
+
+- $f(t,D)$: term frequency in document $D$.
+- $|D|$: document length.
+- $\operatorname{avgdl}$: average corpus document length.
+- $k_1$: term-frequency saturation parameter.
+- $b$: document-length normalization parameter.
+
+A commonly used positive IDF variant is
+
+$$
+\operatorname{IDF}(t)=
+\log\left(
+1+\frac{N-\operatorname{DF}(t)+0.5}
+{\operatorname{DF}(t)+0.5}
+\right)
+$$
+
+## Term-frequency saturation
+
+For a fixed document length, the frequency contribution has the form
+
+$$
+g(f)=\frac{(k_1+1)f}{f+K}
+$$
+
+where $K$ is a positive constant.
+
+Its derivative is
+
+$$
+g'(f)=\frac{(k_1+1)K}{(f+K)^2}
+$$
+
+As frequency increases, the marginal relevance gain decreases.
+
+For $k_1=1.2$ and an average-length document, the BM25 frequency factor is $2.2f/(f+1.2)$.
+
+| Property | TF-IDF | BM25 |
+|--------|--------|--------|
+| Primary purpose | Numerical representation | Document ranking |
+| Frequency saturation | Depends on TF variant | Built-in |
+| Length normalization | Variant-dependent | Explicit |
+| Output | Term weights or weighted vector | Query-document relevance score |
+| Semantic understanding | No | No |
+
+BM25 is primarily a retrieval scoring function rather than an embedding model.

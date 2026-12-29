@@ -1,0 +1,89 @@
+---
+id: natural-language-processing-nlp.text-representation.glove
+title: "GloVe"
+description: "GloVe learns word embeddings using global word-context co-occurrence statistics."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+GloVe learns word embeddings using global word-context co-occurrence statistics.
+
+## Co-occurrence matrix
+
+Construct
+
+$$
+X\in\mathbb R^{|V|\times|V|}
+$$
+
+where $X_{ij}$ measures the co-occurrence frequency of words $i$ and $j$ within a context window.
+
+Define
+
+$$
+P(j\mid i)=\frac{X_{ij}}{X_i},
+\qquad
+X_i=\sum_k X_{ik}
+$$
+
+GloVe is motivated by the observation that ratios of co-occurrence probabilities contain semantic information:
+
+$$
+\frac{P(k\mid i)}{P(k\mid j)}
+$$
+
+## Objective function
+
+GloVe learns embeddings such that their inner products approximate logarithmic co-occurrence frequencies:
+
+$$
+w_i^\top\tilde w_j+b_i+\tilde b_j
+\approx\log X_{ij}
+$$
+
+The weighted least-squares objective is
+
+<Equation id="glove-objective" name="GloVe objective" model="GloVe" tex={String.raw`
+\boxed{
+\mathcal J=
+\sum_{i,j:X_{ij}>0}
+f(X_{ij})
+\left(
+w_i^\top\tilde w_j+b_i+\tilde b_j-\log X_{ij}
+\right)^2
+}
+`.trim()} />
+
+A standard weighting function is
+
+$$
+f(x)=
+\begin{cases}
+(x/x_{\max})^\alpha & x<x_{\max}\\
+1 & x\geq x_{\max}
+\end{cases}
+$$
+
+The weighting function reduces the influence of rare, potentially noisy co-occurrences while capping the contribution of highly frequent pairs.
+
+## Matrix factorization perspective
+
+Ignoring weighting and bias terms,
+
+$$
+\log X\approx W\tilde W^\top
+$$
+
+for observed, nonzero entries of $X$.
+
+Thus, GloVe can be interpreted as learning a low-rank approximation of logarithmic co-occurrence statistics.
+
+| Property | Word2Vec | GloVe |
+|--------|--------|--------|
+| Training data | Local word-context examples | Global co-occurrence matrix |
+| Objective | Predictive classification | Weighted regression |
+| Main computation | Word-context prediction | Matrix approximation |
+| Representation | Static dense vectors | Static dense vectors |

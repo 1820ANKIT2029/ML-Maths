@@ -1,0 +1,137 @@
+---
+id: natural-language-processing-nlp.advanced-components.retrieval-augmented-generation-rag-naive-advanced-modular
+title: "Retrieval-Augmented Generation (RAG) — naive, advanced, modular"
+description: "Retrieval-Augmented Generation combines a generative language model with an external information retrieval system."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Retrieval-Augmented Generation combines a generative language model with an external information retrieval system.
+
+Instead of relying exclusively on knowledge encoded in model parameters, RAG retrieves relevant documents at inference time.
+
+Given a query $q$, knowledge corpus $\mathcal D$, and retrieved context $C_q$,
+
+$$
+C_q=\operatorname{Retrieve}(q,\mathcal D)
+$$
+
+<Equation id="retrieval-conditioned-generation" name="Retrieval-conditioned generation" model="Retrieval-Augmented Generation (RAG) — naive, advanced, modular" tex={String.raw`
+\boxed{
+P_\theta(y\mid q,C_q)
+}
+`.trim()} />
+
+## Probabilistic formulation
+
+Treat the retrieved document $z$ as a latent variable:
+
+$$
+P(y\mid q)=
+\sum_{z\in\mathcal D}
+P_\eta(z\mid q)P_\theta(y\mid q,z)
+$$
+
+where:
+
+- $P_\eta(z\mid q)$: retrieval probability.
+- $P_\theta(y\mid q,z)$: generation probability conditioned on the document.
+
+A practical approximation marginalizes over the top-$k$ documents.
+
+Many modern RAG applications instead concatenate selected passages into one context and generate directly from that context.
+
+## A. Naive RAG
+
+### Retrieval formulation
+
+Let
+
+$$
+v_q=f_q(q),\qquad v_i=f_d(d_i)
+$$
+
+The top-$k$ documents are
+
+$$
+\mathcal R_k(q)=
+\operatorname{TopK}_{d_i\in\mathcal D}
+\operatorname{sim}(v_q,v_i)
+$$
+
+A common similarity function is
+
+$$
+\operatorname{sim}(v_q,v_i)=
+\frac{v_q^\top v_i}{\|v_q\|_2\|v_i\|_2}
+$$
+
+## B. Advanced RAG
+
+Advanced RAG improves retrieval quality before and after the initial search.
+
+<Diagram file="nlp-advanced-rag" label="Query rewriting through retrieval and reranking to generation" />
+
+Typical enhancements:
+
+- Query expansion and rewriting.
+- Hybrid dense and sparse retrieval.
+- Parent-child chunk retrieval.
+- Cross-encoder reranking.
+- Metadata filtering.
+- Context compression.
+- Multiple retrieval rounds.
+
+### Reranking
+
+Given the initial candidate set $\mathcal R_k$, a cross-encoder assigns a relevance score
+
+$$
+s_i=g_\phi(q,d_i)
+$$
+
+The final context selects the highest-scoring candidates.
+
+Unlike a dual-encoder, a cross-encoder can model direct interactions between query and document tokens.
+
+## C. Modular RAG
+
+Modular RAG treats retrieval, routing, generation, memory, and evaluation as composable components.
+
+A routing model may select a retrieval strategy:
+
+$$
+a^*=\arg\max_{a\in\mathcal A}P_\psi(a\mid q)
+$$
+
+For example:
+
+- Factual query → document retrieval.
+- Numerical query → calculator.
+- Database query → SQL retrieval.
+- Multi-hop query → iterative retrieval.
+- Simple query → direct generation.
+
+| Property | Naive RAG | Advanced RAG | Modular RAG |
+|--------|--------|--------|--------|
+| Retrieval | Single stage | Optimized multi-stage | Dynamically selected |
+| Reranking | Optional | Common | Configurable |
+| Query transformation | Limited | Common | Task-dependent |
+| Iterative retrieval | Usually no | Possible | Common |
+| Complexity | Low | Medium | High |
+
+## RAG evaluation
+
+RAG requires separate evaluation of its components:
+
+- Retrieval Recall\@K and Precision\@K.
+- MRR and NDCG.
+- Answer relevance.
+- Faithfulness to retrieved evidence.
+- Citation correctness.
+- End-to-end latency.
+
+**Fundamental limitation:** RAG can still generate incorrect answers when retrieval fails, the source material is wrong, or the model misinterprets retrieved evidence.

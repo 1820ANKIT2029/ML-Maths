@@ -1,0 +1,141 @@
+---
+id: natural-language-processing-nlp.advanced-components.long-context-handling-sliding-window-hierarchical-rope-extension
+title: "Long Context Handling (sliding window, hierarchical, RoPE extension)"
+description: "Long-context handling enables language models to process sequences containing large numbers of tokens while controlling computational cost and preserving useful information."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Long-context handling enables language models to process sequences containing large numbers of tokens while controlling computational cost and preserving useful information.
+
+## Standard self-attention complexity
+
+For
+
+$$
+Q,K,V\in\mathbb R^{n\times d}
+$$
+
+standard attention computes
+
+$$
+A=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt d}\right)
+$$
+
+The attention matrix has size
+
+$$
+A\in\mathbb R^{n\times n}
+$$
+
+Therefore, the attention arithmetic complexity for a layer is approximately
+
+$$
+T(n)=O(n^2d)
+$$
+
+Materializing the complete attention matrix also requires $O(n^2)$ memory, though memory-efficient attention implementations avoid storing the full matrix.
+
+## A. Sliding Window Attention
+
+Restrict each token to attending to a bounded window of nearby tokens.
+
+For causal attention with window size $w$,
+
+$$
+M_{ij}=
+\begin{cases}
+0 & 0\leq i-j<w\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+<Diagram file="nlp-mask-8" label="Full causal attention and a three-token sliding window" />
+
+The attention complexity becomes
+
+$$
+T(n)=O(nwd)
+$$
+
+This is approximately linear in sequence length for fixed $w$.
+
+Counting each token’s connection to itself, the eight rows have 36 permitted connections under full causal attention and 21 with the three-token window.
+
+## B. Hierarchical Context Processing
+
+Divide the input into chunks, compute local representations, and aggregate them into higher-level summaries.
+
+$$
+X=[X_1,X_2,\ldots,X_m]
+$$
+
+$$
+h_i=f_{\text{local}}(X_i)
+$$
+
+$$
+H=f_{\text{global}}(h_1,\ldots,h_m)
+$$
+
+<Diagram file="nlp-hierarchical-context" label="Local representations of document chunks combined for global context" />
+
+Hierarchical processing reduces direct token-level interactions but may lose fine-grained details during compression.
+
+## C. RoPE Context Extension
+
+Rotary Positional Embedding (RoPE) incorporates position into query and key vectors using rotations.
+
+For a pair of hidden dimensions,
+
+$$
+R(p\omega)=
+\begin{bmatrix}
+\cos(p\omega)&-\sin(p\omega)\\
+\sin(p\omega)&\cos(p\omega)
+\end{bmatrix}
+$$
+
+Apply these rotations to the query and key:
+
+$$
+\widetilde q_p=R_pq_p,\qquad
+\widetilde k_j=R_jk_j
+$$
+
+Their inner product becomes
+
+$$
+\widetilde q_p^\top\widetilde k_j=
+q_p^\top R_{j-p}k_j
+$$
+
+Thus, attention incorporates relative positional information.
+
+<Diagram file="nlp-rotary-position" label="Position-dependent rotation of a vector" />
+
+Context extension methods modify position indices or rotary frequencies.
+
+For example, position interpolation maps
+
+$$
+p'=p\frac{L_{\text{train}}}{L_{\text{target}}}
+$$
+
+to place a longer target sequence into the position range seen during training.
+
+Other approaches include NTK-aware scaling and YaRN-style frequency scaling.
+
+| Technique | Main problem addressed |
+|--------|--------|
+| Sliding window | Attention computation cost |
+| Hierarchical processing | Information organization |
+| RoPE extension | Positional generalization |
+| Memory-efficient attention | Attention memory usage |
+| Retrieval | Selecting relevant information |
+
+Extending RoPE alone does not eliminate quadratic full-attention computation or guarantee reliable use of the extended context.

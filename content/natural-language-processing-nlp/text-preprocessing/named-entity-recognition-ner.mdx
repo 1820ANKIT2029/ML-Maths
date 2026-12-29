@@ -1,0 +1,58 @@
+---
+id: natural-language-processing-nlp.text-preprocessing.named-entity-recognition-ner
+title: "Named Entity Recognition (NER)"
+description: "NER identifies spans of text corresponding to predefined semantic entity categories."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+NER identifies spans of text corresponding to predefined semantic entity categories.
+
+Given a token sequence $X$, predict:
+
+$$
+E=\{(s_i,e_i,c_i)\}_{i=1}^{k}
+$$
+
+where:
+
+- $s_i$: starting token index.
+- $e_i$: ending token index.
+- $c_i$: entity category.
+
+**Ankit** (PERSON) studies at **MNNIT Allahabad** (ORGANIZATION) in **Prayagraj** (LOCATION).
+
+## BIO tagging scheme
+
+- **B:** Beginning of an entity.
+- **I:** Inside an entity.
+- **O:** Outside any entity.
+
+| Token | Tag |
+|--------|--------|
+| Ankit | B-PER |
+| studies | O |
+| at | O |
+| MNNIT | B-ORG |
+| Allahabad | I-ORG |
+| in | O |
+| Prayagraj | B-LOC |
+
+## Mathematical formulation
+
+For independent token classification:
+
+$$
+P(y_i\mid X)=\operatorname{softmax}(Wh_i+b)
+$$
+
+$$
+\mathcal L=-\sum_{i=1}^{n}\log P(y_i\mid X)
+$$
+
+A CRF output layer can additionally model dependencies between adjacent entity tags.
+
+Common applications include information extraction, document analysis, knowledge graph construction, and search.

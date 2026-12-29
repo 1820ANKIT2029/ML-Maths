@@ -1,0 +1,78 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.prefix-tuning
+title: "Prefix Tuning"
+description: "Prefix tuning extends the idea of prompt tuning by introducing trainable continuous prefixes into the attention mechanism at multiple Transformer layers."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Prefix tuning extends the idea of prompt tuning by introducing trainable continuous prefixes into the attention mechanism at multiple Transformer layers.
+
+Instead of modifying only the initial input embeddings, prefix tuning directly influences intermediate attention computations.
+
+For Transformer layer $l$, define trainable key and value prefixes:
+
+$$
+P_K^{(l)},P_V^{(l)}
+\in\mathbb R^{m\times d}
+$$
+
+In a simplified multi-head representation, the augmented attention matrices are
+
+$$
+K'^{(l)}=[P_K^{(l)};K^{(l)}]
+$$
+
+$$
+V'^{(l)}=[P_V^{(l)};V^{(l)}]
+$$
+
+Then
+
+<Equation id="attention-with-key-and-value-prefixes" name="Attention with key and value prefixes" model="Prefix Tuning" tex={String.raw`
+\boxed{
+\operatorname{Attention}^{(l)}=
+\operatorname{softmax}
+\left(
+\frac{Q^{(l)}K'^{(l)\top}}{\sqrt{d_k}}
+\right)V'^{(l)}
+}
+`.trim()} />
+
+with the appropriate attention mask where required.
+
+Prompt tuning prepends the soft prompt to the input. Prefix tuning adds learned keys and values at each adapted layer.
+
+## Optimization
+
+$$
+P^*=
+\arg\min_P
+\mathbb E_{\mathcal D}
+[\mathcal L(f_{\theta,P}(X),Y)]
+$$
+
+The base model parameters $\theta$ remain frozen.
+
+For $L$ layers, standard attention with total key/value width $d$, and $m$ directly learned prefix positions, a simplified parameter count is
+
+$$
+P_{\text{prefix}}=2Lmd
+$$
+
+Some implementations generate prefixes through a trainable reparameterization network instead.
+
+## Prompt tuning vs. Prefix tuning
+
+| Property | Prompt tuning | Prefix tuning |
+|--------|--------|--------|
+| Injection point | Input embeddings | Attention layers |
+| Training parameters | Soft token embeddings | Prefix key/value representations |
+| Influence | Indirect through layers | Direct at selected layers |
+| Base model | Frozen | Frozen |
+| Typical parameter count | Lower | Higher |
+
+Prefix tuning can be interpreted as learning **task-specific continuous memory for attention layers**.

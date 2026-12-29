@@ -1,0 +1,72 @@
+---
+id: natural-language-processing-nlp.text-representation.one-hot-encoding
+title: "One-Hot Encoding"
+description: "One-hot encoding represents each vocabulary element as a unique basis vector."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+One-hot encoding represents each vocabulary element as a unique basis vector.
+
+Let
+
+$$
+V=\{v_1,v_2,\ldots,v_m\}
+$$
+
+where $m=|V|$.
+
+The representation of word $v_i$ is
+
+$$
+\phi(v_i)=e_i\in\mathbb R^m
+$$
+
+such that
+
+$$
+(e_i)_j=
+\begin{cases}
+1 & i=j\\
+0 & i\neq j
+\end{cases}
+$$
+
+## Example
+
+Vocabulary:
+
+$$
+V=\{\text{cat},\text{dog},\text{runs},\text{sleeps}\}
+$$
+
+| Word | cat | dog | runs | sleeps |
+|---|---|---|---|---|
+| cat | 1 | 0 | 0 | 0 |
+| dog | 0 | 1 | 0 | 0 |
+| runs | 0 | 0 | 1 | 0 |
+| sleeps | 0 | 0 | 0 | 1 |
+
+All distinct words are orthogonal:
+
+$$
+e_i^\top e_j=0,\qquad i\neq j
+$$
+
+Their Euclidean distance is identical:
+
+$$
+\|e_i-e_j\|_2=\sqrt{2}
+$$
+
+Consequently, the representation cannot distinguish semantic similarity between *cat* and *dog* from similarity between *cat* and *runs*.
+
+**Limitations:**
+
+- High-dimensional sparse vectors.
+- No semantic similarity.
+- No contextual information.
+- Vocabulary-dependent.

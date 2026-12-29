@@ -1,0 +1,100 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.causal-language-modeling-clm
+title: "Causal Language Modeling (CLM)"
+description: "Causal Language Modeling learns to predict the next token using only preceding tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Causal Language Modeling learns to predict the next token using only preceding tokens.
+
+It uses the chain rule of probability:
+
+<Equation id="causal-sequence-probability" name="Causal sequence probability" model="Causal Language Modeling (CLM)" tex={String.raw`
+\boxed{
+P_\theta(X)=
+\prod_{t=1}^{T}
+P_\theta(x_t\mid x_1,\ldots,x_{t-1})
+}
+`.trim()} />
+
+## Maximum likelihood objective
+
+$$
+\theta^*=
+\arg\max_\theta
+\sum_{X\in\mathcal D}\log P_\theta(X)
+$$
+
+Equivalently,
+
+<Equation id="causal-language-modeling-loss" name="Causal language modeling loss" model="Causal Language Modeling (CLM)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{CLM}}=
+-\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+}
+`.trim()} />
+
+Next-token prediction
+
+| Prefix | Target |
+|---|---|
+| Machine | learning |
+| Machine learning | models |
+| Machine learning models | learn |
+| Machine learning models learn | patterns |
+
+## Causal attention mask
+
+To prevent a token from accessing future tokens during Transformer training, define
+
+$$
+M_{ij}=
+\begin{cases}
+0 & j\leq i\\
+-\infty & j>i
+\end{cases}
+$$
+
+Then
+
+$$
+A=
+\operatorname{softmax}
+\left(
+\frac{QK^\top}{\sqrt{d_k}}+M
+\right)
+$$
+
+<Diagram file="nlp-mask-5" label="Bidirectional visibility in MLM and causal visibility in CLM" />
+
+Each row represents a query token and each column a key token. Blue cells indicate permitted attention connections.
+
+## Perplexity
+
+A common evaluation metric for autoregressive language modeling is
+
+$$
+\operatorname{PPL}(X)=
+\exp\left(
+-\frac{1}{T}\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+\right)
+$$
+
+Lower perplexity indicates better predictive likelihood on the evaluated data, although perplexities are not directly comparable across arbitrary tokenization schemes.
+
+## MLM vs. CLM
+
+| Property | MLM | CLM |
+|--------|--------|--------|
+| Objective | Reconstruct selected tokens | Predict next token |
+| Context | Bidirectional | Previous tokens |
+| Typical architecture | Encoder | Decoder |
+| Probability factorization | Masked conditional predictions | Autoregressive joint distribution |
+| Common use | Language understanding | Text generation |
+| Example models | BERT, RoBERTa | GPT, Llama |

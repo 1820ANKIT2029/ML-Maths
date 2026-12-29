@@ -1,0 +1,81 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.prompt-tuning
+title: "Prompt Tuning"
+description: "Prompt tuning adapts a frozen pretrained language model by learning a sequence of continuous trainable embeddings called soft prompt tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Prompt tuning adapts a frozen pretrained language model by learning a sequence of continuous trainable embeddings called soft prompt tokens.
+
+Unlike manual prompting, these embeddings need not correspond to actual vocabulary tokens.
+
+Let
+
+$$
+E(X)\in\mathbb R^{n\times d}
+$$
+
+be the input embedding sequence.
+
+Introduce a trainable prompt matrix
+
+$$
+P\in\mathbb R^{m\times d}
+$$
+
+The extended input is
+
+<Equation id="soft-prompt-input" name="Soft prompt input" model="Prompt Tuning" tex={String.raw`
+\boxed{
+H^{(0)}=[P;E(X)]
+}
+`.trim()} />
+
+where concatenation occurs along the sequence dimension.
+
+`P₁ P₂ P₃` (trainable soft prompt) + `Classify this review` (input token embeddings) → frozen language model → task-specific prediction
+
+## Optimization objective
+
+$$
+P^*=
+\arg\min_P
+\mathbb E_{(X,Y)\sim\mathcal D}
+[\mathcal L(f_\theta([P;E(X)]),Y)]
+$$
+
+The pretrained model parameters $\theta$ remain frozen.
+
+Only the prompt embeddings are updated:
+
+$$
+P_{t+1}=P_t-\eta\nabla_P\mathcal L
+$$
+
+## Parameter complexity
+
+$$
+P_{\text{trainable}}=md
+$$
+
+For 20 soft prompt tokens and embedding dimension 4096:
+
+$$
+P_{\text{trainable}}=20\times4096=81,920
+$$
+
+## Hard prompts vs. soft prompts
+
+| Property | Hard prompt | Soft prompt |
+|--------|--------|--------|
+| Representation | Discrete vocabulary tokens | Continuous embeddings |
+| Human readability | Yes | Not necessarily |
+| Optimization | Manual or discrete search | Gradient-based |
+| Requires training | Not necessarily | Yes |
+| Model weights | Usually frozen | Frozen |
+
+Prompt tuning is fundamentally **continuous optimization in the input embedding space**.

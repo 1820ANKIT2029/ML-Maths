@@ -1,0 +1,103 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.constitutional-ai-cai
+title: "Constitutional AI (CAI)"
+description: "Constitutional AI is an alignment framework that uses an explicit collection of principles, called a constitution, to guide model behavior."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Constitutional AI is an alignment framework that uses an explicit collection of principles, called a constitution, to guide model behavior.
+
+It uses AI-generated critiques, revisions, and preference judgments to reduce dependence on direct human labeling for every alignment example.
+
+Let the constitution be
+
+$$
+\mathcal C=\{c_1,c_2,\ldots,c_m\}
+$$
+
+where each $c_i$ represents a behavioral principle.
+
+Example principles may include factual accuracy, helpfulness, privacy protection, and avoiding harmful responses.
+
+## Phase 1: Supervised constitutional training
+
+The initial response is sampled as
+
+$$
+y_0\sim\pi_\theta(y\mid x)
+$$
+
+A critique is generated using a constitutional principle:
+
+$$
+z\sim P_\psi(z\mid x,y_0,c_i)
+$$
+
+The response is revised:
+
+$$
+y_1\sim P_\psi(y\mid x,y_0,z,c_i)
+$$
+
+The revised dataset becomes
+
+$$
+\mathcal D_{\text{CAI-SFT}}=\{(x_i,y_{1,i})\}
+$$
+
+Supervised fine-tuning minimizes
+
+$$
+\mathcal L_{\text{CAI-SFT}}=
+-\mathbb E_{\mathcal D_{\text{CAI-SFT}}}
+[\log\pi_\theta(y_1\mid x)]
+$$
+
+## Phase 2: Reinforcement Learning from AI Feedback (RLAIF)
+
+A model evaluates candidate responses using constitutional principles.
+
+$$
+(y_a,y_b)\sim\pi_\theta(\cdot\mid x)
+$$
+
+An AI evaluator produces a preference:
+
+$$
+y_w\succ_{\mathcal C}y_l
+$$
+
+A preference or reward model can then be trained using
+
+$$
+\mathcal L_{\text{RM}}=
+-\mathbb E
+\log\sigma
+(r_\phi(x,y_w)-r_\phi(x,y_l))
+$$
+
+The policy is optimized using a regularized reward objective:
+
+$$
+\max_\theta
+\mathbb E_{y\sim\pi_\theta}[r_\phi(x,y)]
+-\beta D_{\text{KL}}(\pi_\theta\|\pi_{\text{ref}})
+$$
+
+## RLHF vs. RLAIF vs. Constitutional AI
+
+| Property | RLHF | RLAIF | Constitutional AI |
+|--------|--------|--------|--------|
+| Preference source | Human feedback | AI feedback | Principle-guided AI feedback |
+| Explicit constitution | Optional | Optional | Central component |
+| Self-critique and revision | Optional | Optional | Important component |
+| RL optimization | Typically yes | Typically yes | Classical CAI uses it |
+| Human involvement | Feedback and oversight | Design and oversight | Principle design and oversight |
+
+CAI is an alignment framework rather than a single optimization algorithm.
+
+It does not eliminate the need for human judgment. The constitution, AI evaluator, revision process, and generated preference labels may all contain limitations or biases.

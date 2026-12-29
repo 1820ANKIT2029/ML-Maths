@@ -1,0 +1,160 @@
+---
+id: natural-language-processing-nlp.text-representation.contextual-embeddings-bert-based
+title: "Contextual Embeddings (BERT-based)"
+description: "BERT (Bidirectional Encoder Representations from Transformers) generates contextual token embeddings using a Transformer encoder."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+BERT (Bidirectional Encoder Representations from Transformers) generates contextual token embeddings using a Transformer encoder.
+
+Given a sequence of tokens,
+
+$$
+X=(w_1,\ldots,w_n)
+$$
+
+BERT learns the mapping
+
+$$
+f_\theta(X)=
+H=(h_1,\ldots,h_n)
+\in\mathbb R^{n\times d}
+$$
+
+Each token representation depends on the surrounding sequence.
+
+## A. Input representation
+
+The initial representation of token $i$ combines three embeddings:
+
+$$
+h_i^{(0)}=
+E_{\text{token}}(w_i)+
+E_{\text{position}}(i)+
+E_{\text{segment}}(i)
+$$
+
+| Embedding | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Token | `[CLS]` | Ankit | learns | ML | `[SEP]` |
+| Position | P₀ | P₁ | P₂ | P₃ | P₄ |
+| Segment | A | A | A | A | A |
+
+Input representation matrix
+
+## B. Self-attention mechanism
+
+Given a hidden representation matrix $H$,
+
+$$
+Q=HW_Q,\qquad
+K=HW_K,\qquad
+V=HW_V
+$$
+
+Scaled dot-product attention is
+
+<Equation id="scaled-dot-product-attention" name="Scaled dot-product attention" model="Contextual Embeddings (BERT-based)" tex={String.raw`
+\boxed{
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+}
+`.trim()} />
+
+For token $i$,
+
+$$
+\alpha_{ij}=
+\frac{
+\exp(q_i^\top k_j/\sqrt{d_k})
+}{
+\sum_{\ell=1}^{n}
+\exp(q_i^\top k_\ell/\sqrt{d_k})
+}
+$$
+
+The resulting contextual representation is
+
+$$
+z_i=\sum_{j=1}^{n}\alpha_{ij}v_j
+$$
+
+Thus, every token can aggregate information from other tokens in the sequence.
+
+**Illustrative self-attention matrix**
+
+| Query | The | river | bank | was | wide |
+|---|---|---|---|---|---|
+| The | .40 | .15 | .20 | .15 | .10 |
+| river | .08 | .35 | .42 | .05 | .10 |
+| bank | .04 | .55 | .31 | .04 | .06 |
+| was | .10 | .08 | .23 | .34 | .25 |
+| wide | .05 | .12 | .28 | .15 | .40 |
+
+Hypothetical attention weights illustrating how the token "bank" could attend to "river". Each row sums to one.
+
+## C. Masked Language Modeling (MLM)
+
+During pretraining, selected tokens are corrupted, and the model is trained to recover their original identities.
+
+```text
+Input:   Machine learning [MASK] learn patterns
+Target:  models
+```
+
+Let $M$ be the set of selected token positions.
+
+The MLM loss is
+
+<Equation id="bert-masked-language-modeling-loss" name="BERT masked language modeling loss" model="Contextual Embeddings (BERT-based)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{MLM}}=
+-\sum_{i\in M}
+\log P_\theta(w_i\mid\widetilde X)
+}
+`.trim()} />
+
+where $\widetilde X$ is the corrupted input sequence.
+
+The original BERT also employed Next Sentence Prediction (NSP):
+
+$$
+\mathcal L_{\text{BERT}}=
+\mathcal L_{\text{MLM}}+\mathcal L_{\text{NSP}}
+$$
+
+## D. Sentence embeddings
+
+Contextual token embeddings can be aggregated to represent an entire sentence.
+
+**CLS pooling:**
+
+$$
+z=h_{\text{[CLS]}}
+$$
+
+**Mean pooling:**
+
+$$
+z=\frac{1}{n}\sum_{i=1}^{n}h_i
+$$
+
+However, ordinary BERT embeddings are not necessarily optimized for sentence-level semantic similarity.
+
+Sentence-BERT (SBERT) and other specialized embedding models use additional training objectives to make sentence representations more useful for similarity search and retrieval.
+
+## ELMo vs. BERT
+
+| Property | ELMo | BERT |
+|--------|--------|--------|
+| Architecture | Bidirectional LSTM | Transformer encoder |
+| Context mechanism | Sequential recurrence | Self-attention |
+| Pretraining | Forward and backward prediction | Masked token prediction |
+| Processing | Sequential recurrence | Parallelizable attention |
+| Representation | Contextual | Contextual |
+| Long-range interaction | Through recurrent states | Direct attention between tokens |

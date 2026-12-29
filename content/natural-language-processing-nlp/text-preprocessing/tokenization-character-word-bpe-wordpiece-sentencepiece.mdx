@@ -1,0 +1,142 @@
+---
+id: natural-language-processing-nlp.text-preprocessing.tokenization-character-word-bpe-wordpiece-sentencepiece
+title: "Tokenization (Character, Word, BPE, WordPiece, SentencePiece)"
+description: "Tokenization decomposes a text sequence into smaller computational units called tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Tokenization decomposes a text sequence into smaller computational units called tokens.
+
+$$
+T:\Sigma^*\rightarrow V^*
+$$
+
+where $\Sigma$ is the character alphabet and $V$ is the token vocabulary.
+
+Given a sentence $s$,
+
+$$
+T(s)=(t_1,t_2,\ldots,t_n),\qquad t_i\in V
+$$
+
+## Types of tokenization
+
+| Method | Tokens |
+|---|---|
+| Character | `l` `e` `a` `r` `n` `i` `n` `g` |
+| Word | `learning` |
+| BPE | `learn` `ing` |
+| WordPiece | `learn` `##ing` |
+| SentencePiece | `▁learn` `ing` |
+
+Illustrative tokenizations of "learning". Actual subword splits depend on the trained vocabulary.
+
+## A. Character Tokenization
+
+Each character is treated as an independent token.
+
+$$
+T(s)=(c_1,c_2,\ldots,c_m)
+$$
+
+- Small vocabulary.
+- Handles unseen words.
+- Produces long sequences.
+- Requires learning word-level structure from characters.
+
+## B. Word Tokenization
+
+Each word is treated as a token.
+
+$$
+T(s)=(w_1,w_2,\ldots,w_n)
+$$
+
+- Preserves word-level meaning.
+- Produces shorter sequences.
+- Requires a large vocabulary.
+- Suffers from out-of-vocabulary (OOV) problems.
+
+## C. Byte Pair Encoding (BPE)
+
+BPE is a subword tokenization algorithm that iteratively merges the most frequent adjacent token pair.
+
+Given a corpus $C$, select:
+
+$$
+(a^*,b^*)=\arg\max_{(a,b)}\operatorname{freq}_C(a,b)
+$$
+
+Replace each occurrence of $(a^*,b^*)$ with a new token.
+
+$$
+V\leftarrow V\cup\{a^*b^*\}
+$$
+
+Repeat until the desired vocabulary size is reached.
+
+Illustrative BPE merging process
+
+`l e a r n` → `l e a rn` → `l e arn` → `l earn` → `learn`
+
+## D. WordPiece
+
+WordPiece also constructs a subword vocabulary, but its merging criterion considers how strongly two tokens are associated.
+
+A common illustrative scoring rule is:
+
+$$
+\operatorname{score}(a,b)=
+\frac{\operatorname{freq}(a,b)}
+{\operatorname{freq}(a)\operatorname{freq}(b)}
+$$
+
+WordPiece tokenization typically uses greedy longest-match-first segmentation.
+
+Example:
+
+```text
+unhappiness → un + ##happiness
+```
+
+Used in BERT.
+
+## E. SentencePiece
+
+SentencePiece is a language-independent tokenization framework that operates directly on raw text without requiring prior word segmentation.
+
+It supports BPE and Unigram Language Model tokenization.
+
+For the unigram model, the optimal segmentation is:
+
+$$
+T^*(s)=
+\arg\max_{(t_1,\ldots,t_k)\in\mathcal S(s)}
+\prod_{i=1}^{k}P(t_i)
+$$
+
+Equivalently,
+
+$$
+T^*(s)=
+\arg\max_{T\in\mathcal S(s)}
+\sum_{t\in T}\log P(t)
+$$
+
+where $\mathcal S(s)$ is the set of valid segmentations.
+
+## Comparison
+
+| Method | Basic unit | Vocabulary size | OOV handling |
+|--------|--------|--------|--------|
+| Character | Character | Small | Good |
+| Word | Word | Large | Poor |
+| BPE | Subword | Configurable | Good |
+| WordPiece | Subword | Configurable | Good |
+| SentencePiece | Subword | Configurable | Good |
+
+The fundamental trade-off is between vocabulary size, sequence length, and the ability to represent unseen text.

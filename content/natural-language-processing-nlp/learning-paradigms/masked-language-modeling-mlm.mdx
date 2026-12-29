@@ -1,0 +1,63 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.masked-language-modeling-mlm
+title: "Masked Language Modeling (MLM)"
+description: "Masked Language Modeling is a self-supervised learning objective in which selected tokens in an input sequence are corrupted, and the model learns to reconstruct the original tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Masked Language Modeling is a self-supervised learning objective in which selected tokens in an input sequence are corrupted, and the model learns to reconstruct the original tokens.
+
+## Mathematical formulation
+
+Given a token sequence
+
+$$
+X=(x_1,x_2,\ldots,x_n)
+$$
+
+sample a subset of positions
+
+$$
+M\subseteq\{1,2,\ldots,n\}
+$$
+
+and construct a corrupted sequence $\widetilde X$.
+
+The training objective is
+
+<Equation id="masked-language-modeling-loss" name="Masked language modeling loss" model="Masked Language Modeling (MLM)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{MLM}}(\theta)=
+-\sum_{i\in M}\log P_\theta(x_i\mid\widetilde X)
+}
+`.trim()} />
+
+- Original sequence — Neural networks **learn** complex patterns
+- Corrupted input — Neural networks `[MASK]` complex patterns
+- Bidirectional Transformer encoder prediction — **learn**
+
+The model can use information from both the left and right context.
+
+$$
+P_\theta(x_i\mid\widetilde X)
+=
+\operatorname{softmax}(Wh_i+b)_{x_i}
+$$
+
+where $h_i$ is the contextual representation of the selected token.
+
+## Applications
+
+- Language understanding.
+- Sentiment classification.
+- Named entity recognition.
+- Extractive question answering.
+- Contextual embeddings.
+
+Examples of models trained with MLM objectives include BERT and RoBERTa.
+
+**Limitation:** Standard MLM does not directly define an autoregressive joint probability distribution over complete sequences.

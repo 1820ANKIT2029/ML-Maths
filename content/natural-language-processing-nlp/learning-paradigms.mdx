@@ -1,0 +1,179 @@
+---
+id: natural-language-processing-nlp.learning-paradigms
+title: "Learning paradigms"
+description: "Learning paradigms describe how language models acquire knowledge from data, adapt to downstream tasks, and align their behavior with human preferences."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Learning paradigms describe how language models acquire knowledge from data, adapt to downstream tasks, and align their behavior with human preferences.
+
+Given a language model parameterized by $\theta$,
+
+$$
+P_\theta(Y\mid X)
+$$
+
+the fundamental learning objective is to determine parameters $\theta^*$ that optimize a task-specific objective.
+
+<Equation id="language-model-training-objective" name="Language model training objective" model="Learning paradigms" tex={String.raw`
+\boxed{
+\theta^*=\arg\min_\theta
+\mathbb E_{(X,Y)\sim\mathcal D}
+[\mathcal L_\theta(X,Y)]
+}
+`.trim()} />
+
+Different learning paradigms define different training signals, objective functions, parameter update strategies, and inference mechanisms.
+
+## Taxonomy of learning paradigms
+
+| Stage | Methods |
+|---|---|
+| Pretraining | MLM, CLM |
+| Task adaptation | Fine-tuning, instruction tuning |
+| Parameter-efficient adaptation | LoRA, QLoRA, adapters, prompt tuning, prefix tuning |
+| Preference alignment | RLHF, DPO, PPO, Constitutional AI |
+| In-context learning | Zero-shot, few-shot, chain-of-thought |
+
+These categories are not mutually exclusive. A single language model may use CLM for pretraining, LoRA for instruction tuning, and DPO for preference alignment.
+
+## Mathematical Unification
+
+These learning paradigms can be understood through four fundamental mathematical operations.
+
+### 1. Maximum likelihood estimation
+
+Used in MLM, CLM, supervised fine-tuning, and instruction tuning:
+
+<Equation id="maximum-likelihood-estimation" name="Maximum likelihood estimation" model="Learning paradigms" tex={String.raw`
+\boxed{
+\min_\theta
+-\mathbb E_{\mathcal D}\log P_\theta(Y\mid X)
+}
+`.trim()} />
+
+Learn model parameters that assign higher likelihood to desired observations.
+
+### 2. Reward and preference optimization
+
+Used in RLHF, PPO, DPO, and CAI:
+
+<Equation id="reward-and-preference-optimization" name="Reward and preference optimization" model="Learning paradigms" tex={String.raw`
+\boxed{
+\max_\pi
+\mathbb E_\pi[R]
+-\beta D_{\text{KL}}(\pi\|\pi_{\text{ref}})
+}
+`.trim()} />
+
+Optimize behavior while controlling divergence from an existing policy.
+
+DPO approaches this class of problems through a direct preference loss rather than explicit reward maximization using policy rollouts.
+
+### 3. Constrained parameter adaptation
+
+Used in LoRA, QLoRA, adapters, prompt tuning, and prefix tuning:
+
+<Equation id="constrained-parameter-adaptation" name="Constrained parameter adaptation" model="Learning paradigms" tex={String.raw`
+\boxed{
+\min_\phi
+\mathbb E_{\mathcal D}
+[\mathcal L(f_{\theta_0,\phi}(X),Y)]
+}
+`.trim()} />
+
+where $\theta_0$ is frozen and $\phi$ is a smaller trainable parameter set.
+
+The essential research question is how to find a sufficiently expressive low-dimensional adaptation space.
+
+### 4. Conditional inference
+
+Used in zero-shot, few-shot, and Chain-of-Thought prompting:
+
+<Equation id="conditional-inference" name="Conditional inference" model="Learning paradigms" tex={String.raw`
+\boxed{
+P_{\theta_0}(Y\mid X,C)
+}
+`.trim()} />
+
+Instead of modifying parameters, these methods modify the conditioning context available to a fixed model.
+
+---
+
+## Comprehensive Comparison
+
+| Paradigm | Learning signal | Model weight updates | Main mathematical technique |
+|--------|--------|--------|--------|
+| MLM | Original masked tokens | Yes | Conditional MLE |
+| CLM | Next token | Yes | Autoregressive MLE |
+| Fine-tuning | Task labels or responses | All or selected | Empirical risk minimization |
+| RLHF | Human preferences | Policy updated | Reward optimization |
+| DPO | Preference pairs | Policy updated | Pairwise logistic loss |
+| PPO | Reward and advantages | Actor and usually critic | Clipped policy gradient |
+| LoRA | Task or preference loss | Low-rank factors | Constrained matrix updates |
+| QLoRA | Task or preference loss | Low-rank factors | Quantization and low-rank updates |
+| Adapters | Task or preference loss | Additional modules | Bottleneck transformations |
+| Prompt tuning | Task loss | Soft prompt parameters | Input-space optimization |
+| Prefix tuning | Task loss | Prefix parameters | Attention-space optimization |
+| In-context learning | Contextual examples | No | Conditional inference |
+| Instruction tuning | Instruction-response pairs | All or selected | Multi-task supervised learning |
+| Constitutional AI | Principle-guided feedback | Yes | SFT and preference alignment |
+
+## Complete LLM Learning Lifecycle
+
+<Diagram file="nlp-learning-lifecycle" label="Language model pretraining, adaptation and alignment" />
+
+This is a conceptual lifecycle, not a mandatory training pipeline. Specific models may omit stages, combine methods, or use different alignment objectives.
+
+## Recommended Mathematical Projects
+
+| Project | Concepts to master |
+|--------|--------|
+| Train a miniature MLM | Masking, cross-entropy, bidirectional attention |
+| Train a GPT-style CLM | Chain rule, causal masking, maximum likelihood |
+| Fine-tune a pretrained Transformer | Transfer learning, gradient optimization |
+| Train a pairwise reward model | Bradley–Terry model, logistic regression |
+| Implement PPO for a small sequence policy | Policy gradients, value functions, GAE, KL divergence |
+| Implement DPO from scratch | Variational optimization, probability ratios, preference loss |
+| Implement LoRA using PyTorch | Matrix decomposition, rank, parameter efficiency |
+| Compare LoRA and QLoRA | Quantization, numerical precision, memory complexity |
+| Implement prompt and prefix tuning | Continuous embeddings, attention conditioning |
+| Evaluate in-context learning | Conditional probability, task inference, generalization |
+| Build an instruction-tuned model | Multi-task learning, supervised sequence prediction |
+| Build a constitutional feedback pipeline | Preference modeling, critique and revision, alignment evaluation |
+
+### Integrated Project: Build a Miniature Aligned Language Model
+
+For your goal of developing independent mathematical reasoning and model-building ability, a single end-to-end project can unify these paradigms.
+
+1. **Pretrain a small GPT-style Transformer**
+   
+   Implement tokenization, causal attention and next-token prediction.
+2. **Perform supervised instruction tuning**
+   
+   Construct instruction-response pairs and implement response-only loss masking.
+3. **Implement LoRA**
+   
+   Compare low-rank adaptation against full fine-tuning.
+4. **Construct a preference dataset**
+   
+   Collect preferred and rejected responses for identical prompts.
+5. **Implement DPO**
+   
+   Derive the objective and implement the loss independently.
+6. **Implement PPO-based RLHF**
+   
+   Train a reward model, value function and policy optimization loop.
+7. **Compare learning paradigms**
+   
+   Evaluate task accuracy, preference win rate, KL divergence, trainable parameters, GPU memory and training time.
+
+The central research question is:
+
+**How can we modify a pretrained probability distribution to produce desired behavior while minimizing computational cost, parameter changes, and unintended behavioral changes?**
+
+Understanding that question mathematically connects natural language processing, statistical learning, numerical optimization, information theory, reinforcement learning, and modern language model research.

@@ -1,0 +1,87 @@
+---
+id: natural-language-processing-nlp.text-representation.elmo
+title: "ELMo"
+description: "ELMo produces contextual word embeddings using a deep bidirectional language model (biLM), typically based on LSTM networks."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+ELMo produces contextual word embeddings using a deep bidirectional language model (biLM), typically based on LSTM networks.
+
+Unlike static embeddings,
+
+$$
+\phi(w)=v_w
+$$
+
+ELMo represents a word relative to its surrounding sentence:
+
+$$
+\phi(w_t,X)=h_t
+$$
+
+| Sentence | Meaning of “bank” | Illustrative contextual embedding |
+|---|---|---|
+| He deposited money in the **bank**. | Financial institution | [0.9, 0.2, 0.8, 0.4, 0.3, 0.8, 0.6, 0.2] |
+| He sat on the river **bank**. | River edge | [0.2, 0.8, 0.3, 0.9, 0.6, 0.2, 0.4, 0.9] |
+
+## Forward language model
+
+$$
+P_{\rightarrow}(X)=
+\prod_{t=1}^{T}
+P(w_t\mid w_1,\ldots,w_{t-1})
+$$
+
+## Backward language model
+
+$$
+P_{\leftarrow}(X)=
+\prod_{t=1}^{T}
+P(w_t\mid w_{t+1},\ldots,w_T)
+$$
+
+The joint training objective maximizes
+
+$$
+\mathcal J=
+\log P_{\rightarrow}(X)+
+\log P_{\leftarrow}(X)
+$$
+
+## Bidirectional representation
+
+At layer $j$, concatenate the forward and backward hidden states:
+
+$$
+h_{t,j}=
+\left[
+\overrightarrow h_{t,j};
+\overleftarrow h_{t,j}
+\right]
+$$
+
+The forward LSTM reads “The river bank collapsed” from left to right. The backward LSTM reads the same tokens in reverse order.
+
+## Task-specific layer combination
+
+ELMo constructs the final embedding using a learned weighted combination of internal representations:
+
+<Equation id="elmo-layer-combination" name="ELMo layer combination" model="ELMo" tex={String.raw`
+\boxed{
+\operatorname{ELMo}_t=
+\gamma\sum_{j=0}^{L}s_jh_{t,j}
+}
+`.trim()} />
+
+where:
+
+- $h_{t,0}$: context-independent token representation.
+- $h_{t,j}$: contextual representation from layer $j$.
+- $s_j$: softmax-normalized trainable layer weights.
+- $\gamma$: trainable scaling parameter.
+
+Different downstream tasks can learn to emphasize different linguistic representations.

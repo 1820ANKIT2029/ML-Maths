@@ -1,0 +1,139 @@
+---
+id: natural-language-processing-nlp.advanced-components.quantization-gptq-awq-gguf-4-bit-8-bit
+title: "Quantization (GPTQ, AWQ, GGUF, 4-bit, 8-bit)"
+description: "Quantization reduces the numerical precision used to represent model parameters or activations."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Quantization reduces the numerical precision used to represent model parameters or activations.
+
+Its objective is to reduce memory consumption and potentially improve inference performance while minimizing approximation error.
+
+## Uniform affine quantization
+
+For a floating-point value $w$,
+
+<Equation id="uniform-affine-quantization" name="Uniform affine quantization" model="Quantization (GPTQ, AWQ, GGUF, 4-bit, 8-bit)" tex={String.raw`
+\boxed{
+q=
+\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac{w}{s}\right)+z,
+q_{\min},q_{\max}
+\right)
+}
+`.trim()} />
+
+The approximate reconstructed value is
+
+$$
+\hat w=s(q-z)
+$$
+
+where:
+
+- $s$: scale.
+- $z$: zero point.
+- $q$: integer representation.
+
+## Quantization error
+
+$$
+e=w-\hat w
+$$
+
+A simple quantization objective is
+
+$$
+\min_Q\|W-Q(W)\|_F^2
+$$
+
+However, preserving layer outputs can be more important than minimizing weight error alone.
+
+The original value $w$ is continuous. Its quantized approximation $\hat w$ lies on a discrete grid.
+
+## Theoretical weight-storage requirements
+
+For a model with $N$ parameters stored at $b$ bits per parameter,
+
+$$
+M=\frac{Nb}{8}\text{ bytes}
+$$
+
+**Weight storage for a 7-billion-parameter model**
+
+| Precision | Weight storage (GB) |
+|---|---|
+| FP32 | 28 |
+| FP16 / BF16 | 14 |
+| INT8 | 7 |
+| 4-bit | 3.5 |
+
+Decimal GB. Actual memory includes scales, metadata, activations, KV cache and runtime overhead.
+
+## A. GPTQ
+
+GPTQ is a post-training weight quantization method that uses approximate second-order information to minimize quantization-induced layer errors.
+
+For layer weights $W$ and calibration activations $X$,
+
+<Equation id="gptq-reconstruction-objective" name="GPTQ reconstruction objective" model="Quantization (GPTQ, AWQ, GGUF, 4-bit, 8-bit)" tex={String.raw`
+\boxed{
+\min_{\hat W}\|(W-\hat W)X\|_F^2
+}
+`.trim()} />
+
+The objective depends on activation statistics, approximately through the Hessian
+
+$$
+H\propto XX^\top
+$$
+
+This allows weight quantization errors to be compensated using information about other weights.
+
+## B. AWQ (Activation-aware Weight Quantization)
+
+AWQ uses activation statistics to identify channels whose weight precision has a larger effect on model outputs.
+
+For an invertible diagonal scaling matrix $S$,
+
+$$
+Wx=(WS)(S^{-1}x)
+$$
+
+The transformation preserves the exact full-precision computation before quantization.
+
+After quantizing the scaled weights,
+
+$$
+\hat y=Q(WS)S^{-1}x
+$$
+
+The scaling factors are selected to reduce quantization-induced output error.
+
+## C. GGUF
+
+GGUF is a model serialization format used by inference software such as llama.cpp.
+
+It stores model tensors and associated metadata and can contain weights represented using different numerical or quantized tensor formats.
+
+**GGUF is a file format, not a quantization algorithm.**
+
+## D. 4-bit and 8-bit quantization
+
+These describe numerical precision, rather than a single specific algorithm.
+
+| Technique | Category | Core idea |
+|--------|--------|--------|
+| GPTQ | Quantization algorithm | Approximate second-order error compensation |
+| AWQ | Quantization algorithm | Activation-aware channel scaling |
+| GGUF | Serialization format | Store model tensors and metadata |
+| INT8 | Numerical precision | Represent values using 8 bits |
+| 4-bit | Numerical precision | Represent values using 4 bits |
+| NF4 | Quantization data type | Nonuniform 4-bit representation |
+
+Quantization's performance depends on hardware support, quantization granularity, inference kernels, calibration data, and the model architecture.

@@ -1,0 +1,109 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.rlhf-reinforcement-learning-from-human-feedback
+title: "RLHF (Reinforcement Learning from Human Feedback)"
+description: "RLHF aligns a pretrained language model with human preferences by converting preference judgments into a reward signal and using reinforcement learning to optimize model behavior."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+RLHF aligns a pretrained language model with human preferences by converting preference judgments into a reward signal and using reinforcement learning to optimize model behavior.
+
+## RL formulation of language generation
+
+| RL concept | Language model equivalent |
+|--------|--------|
+| State $s_t$ | Prompt and previously generated tokens |
+| Action $a_t$ | Next token |
+| Policy $\pi_\theta(a_t\mid s_t)$ | Language model token distribution |
+| Transition | Append selected token |
+| Episode | Complete generated response |
+| Reward | Response quality or preference score |
+
+## Classical RLHF pipeline
+
+## Stage 1: Supervised fine-tuning
+
+Given human demonstrations,
+
+$$
+\mathcal D_{\text{SFT}}=\{(x_i,y_i)\}
+$$
+
+train an initial policy
+
+$$
+\pi_{\text{SFT}}(y\mid x)
+$$
+
+using the standard conditional language modeling objective.
+
+## Stage 2: Reward model training
+
+Human evaluators compare two responses:
+
+$$
+y_w\succ y_l
+$$
+
+where $y_w$ is preferred and $y_l$ is rejected.
+
+Using the Bradley–Terry preference model,
+
+$$
+P(y_w\succ y_l\mid x)=
+\sigma\left(
+r_\phi(x,y_w)-r_\phi(x,y_l)
+\right)
+$$
+
+The reward model loss is
+
+<Equation id="reward-model-loss" name="Reward model loss" model="RLHF (Reinforcement Learning from Human Feedback)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{RM}}=
+-\mathbb E_{\mathcal D_{\text{pref}}}
+\left[
+\log\sigma
+\left(r_\phi(x,y_w)-r_\phi(x,y_l)\right)
+\right]
+}
+`.trim()} />
+
+## Stage 3: Policy optimization
+
+The language model policy is optimized to maximize reward while remaining close to a reference policy.
+
+<Equation id="kl-regularized-policy-objective" name="KL-regularized policy objective" model="RLHF (Reinforcement Learning from Human Feedback)" tex={String.raw`
+\boxed{
+\mathcal J(\theta)=
+\mathbb E_{\substack{x\sim\mathcal D\\
+y\sim\pi_\theta(\cdot\mid x)}}
+[r_\phi(x,y)]
+-
+\beta\mathbb E_x
+\left[
+D_{\text{KL}}
+(\pi_\theta(\cdot\mid x)\|
+\pi_{\text{ref}}(\cdot\mid x))
+\right]
+}
+`.trim()} />
+
+where:
+
+- $r_\phi(x,y)$: learned reward.
+- $\pi_{\text{ref}}$: frozen reference model.
+- $\beta$: regularization strength.
+
+The KL penalty limits excessive deviation from the reference model.
+
+## Limitations
+
+- Human feedback can be expensive and inconsistent.
+- Reward models are imperfect proxies for human preferences.
+- Reward hacking can occur.
+- RL optimization introduces computational complexity.
+- Optimizing preferred behavior does not guarantee factual correctness.

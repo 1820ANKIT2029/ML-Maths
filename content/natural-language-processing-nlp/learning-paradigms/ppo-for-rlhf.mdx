@@ -1,0 +1,143 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.ppo-for-rlhf
+title: "PPO for RLHF"
+description: "Proximal Policy Optimization (PPO) is a policy gradient algorithm commonly used in classical RLHF pipelines."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Proximal Policy Optimization (PPO) is a policy gradient algorithm commonly used in classical RLHF pipelines.
+
+It restricts the incentive for excessively large policy updates, improving training stability.
+
+## A. Policy probability ratio
+
+Given an old policy $\pi_{\theta_{\text{old}}}$ and an updated policy $\pi_\theta$,
+
+$$
+r_t(\theta)=
+\frac{\pi_\theta(a_t\mid s_t)}
+{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}
+$$
+
+For language models,
+
+$$
+a_t=y_t,\qquad s_t=(x,y_{<t})
+$$
+
+Therefore,
+
+$$
+r_t(\theta)=
+\frac{\pi_\theta(y_t\mid x,y_{<t})}
+{\pi_{\theta_{\text{old}}}(y_t\mid x,y_{<t})}
+$$
+
+## B. Advantage function
+
+The advantage measures how much better an action is compared with the expected value of its state.
+
+$$
+A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s)
+$$
+
+Generalized Advantage Estimation (GAE) is commonly used:
+
+$$
+\delta_t=
+r_t^{\text{reward}}+
+\gamma V_\psi(s_{t+1})-V_\psi(s_t)
+$$
+
+$$
+\hat A_t=
+\sum_{l=0}^{T-t-1}
+(\gamma\lambda)^l\delta_{t+l}
+$$
+
+where $\gamma$ is the discount factor and $\lambda$ controls the bias-variance trade-off.
+
+## C. PPO clipped objective
+
+<Equation id="ppo-clipped-objective" name="PPO clipped objective" model="PPO for RLHF" tex={String.raw`
+\boxed{
+\mathcal J_{\text{clip}}(\theta)=
+\mathbb E_t
+\left[
+\min\left(
+r_t(\theta)\hat A_t,
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)
+\hat A_t
+\right)
+\right]
+}
+`.trim()} />
+
+**PPO clipping behavior**
+
+<Diagram file="nlp-ppo-clipping" label="Clipped PPO objectives for positive and negative advantages" />
+
+Illustration for ε = 0.2. Solid lines show the clipped surrogate; dashed lines show the unclipped objective.
+
+For positive advantage, the objective stops rewarding further probability increases beyond $1+\epsilon$.
+
+For negative advantage, it stops rewarding further probability decreases below $1-\epsilon$.
+
+Clipping limits the optimization incentive; it does not mathematically guarantee that all probability ratios stay within the clipping range.
+
+## D. KL-regularized token-level reward
+
+A commonly used sampled KL penalty is
+
+$$
+r_t^{\text{KL}}=
+-\beta\log
+\frac{\pi_{\text{rollout}}(a_t\mid s_t)}
+{\pi_{\text{ref}}(a_t\mid s_t)}
+$$
+
+The reward model score can be assigned at the final token, giving a shaped reward:
+
+$$
+r_t^{\text{total}}=
+r_t^{\text{KL}}+
+\mathbf1[t=T]r_\phi(x,y)
+$$
+
+## E. Value function loss
+
+$$
+\mathcal L_V=
+\mathbb E_t
+\left[
+(V_\psi(s_t)-\hat R_t)^2
+\right]
+$$
+
+A typical combined minimization objective is
+
+<Equation id="combined-ppo-loss" name="Combined PPO loss" model="PPO for RLHF" tex={String.raw`
+\boxed{
+\mathcal L_{\text{PPO}}=
+-\mathcal J_{\text{clip}}
++c_v\mathcal L_V
+-c_e\mathbb E_t[\mathcal H(\pi_\theta(\cdot\mid s_t))]
+}
+`.trim()} />
+
+where $\mathcal H$ denotes policy entropy.
+
+## PPO training loop
+
+1. Sample prompts.
+2. Generate responses using the current policy.
+3. Evaluate responses using the reward model.
+4. Compute KL penalties, returns, and advantages.
+5. Update the policy and value model using PPO.
+6. Collect new rollouts and repeat.
+
+**Important distinction:** The old policy controls the local PPO update, whereas the reference policy provides a longer-term alignment constraint.

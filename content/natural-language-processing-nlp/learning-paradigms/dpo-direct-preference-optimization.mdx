@@ -1,0 +1,125 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.dpo-direct-preference-optimization
+title: "DPO (Direct Preference Optimization)"
+description: "DPO directly optimizes a language model using preference pairs without explicitly training a separate reward model or running an RL rollout optimization loop."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+DPO directly optimizes a language model using preference pairs without explicitly training a separate reward model or running an RL rollout optimization loop.
+
+## Preference dataset
+
+$$
+\mathcal D_{\text{pref}}=
+\{(x_i,y_{w,i},y_{l,i})\}_{i=1}^{N}
+$$
+
+where:
+
+- $x_i$: input prompt.
+- $y_{w,i}$: preferred response.
+- $y_{l,i}$: rejected response.
+
+## Mathematical derivation
+
+Start with the KL-regularized reward maximization problem:
+
+$$
+\max_\pi
+\mathbb E_{y\sim\pi}[r(x,y)]
+-\beta D_{\text{KL}}(\pi\|\pi_{\text{ref}})
+$$
+
+For a fixed input $x$, its optimal unconstrained policy has the form
+
+<Equation id="optimal-policy-under-kl-regularization" name="Optimal policy under KL regularization" model="DPO (Direct Preference Optimization)" tex={String.raw`
+\boxed{
+\pi^*(y\mid x)=
+\frac{1}{Z(x)}
+\pi_{\text{ref}}(y\mid x)
+\exp\left(\frac{r(x,y)}{\beta}\right)
+}
+`.trim()} />
+
+where the partition function is
+
+$$
+Z(x)=
+\sum_y\pi_{\text{ref}}(y\mid x)
+\exp\left(\frac{r(x,y)}{\beta}\right)
+$$
+
+Rearranging gives
+
+$$
+r(x,y)=
+\beta\log\frac{\pi^*(y\mid x)}
+{\pi_{\text{ref}}(y\mid x)}
++\beta\log Z(x)
+$$
+
+Substitute this expression into the Bradley–Terry preference model. The input-dependent partition function cancels when calculating a reward difference.
+
+Define
+
+$$
+q_\theta(x,y)=
+\log\frac{\pi_\theta(y\mid x)}
+{\pi_{\text{ref}}(y\mid x)}
+$$
+
+The resulting DPO objective is
+
+<Equation id="dpo-loss" name="DPO loss" model="DPO (Direct Preference Optimization)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{DPO}}=
+-\mathbb E_{\mathcal D_{\text{pref}}}
+\log\sigma\left(
+\beta
+[q_\theta(x,y_w)-q_\theta(x,y_l)]
+\right)
+}
+`.trim()} />
+
+Expanding,
+
+$$
+\mathcal L_{\text{DPO}}=
+-\mathbb E
+\log\sigma\left[
+\beta\log
+\frac{\pi_\theta(y_w\mid x)}
+{\pi_{\text{ref}}(y_w\mid x)}
+-
+\beta\log
+\frac{\pi_\theta(y_l\mid x)}
+{\pi_{\text{ref}}(y_l\mid x)}
+\right]
+$$
+
+## Intuition
+
+DPO increases the relative preference margin between chosen and rejected responses, measured against the reference model.
+
+The loss −log σ(m) decreases as the reference-relative preference margin m increases.
+
+## RLHF with PPO vs. DPO
+
+**RLHF with PPO** — Preference pairs → reward model → policy rollouts → RL optimization → aligned model
+
+**DPO** — Preference pairs → policy and reference log probabilities → pairwise preference loss → aligned model
+
+| Property | PPO-based RLHF | Standard DPO |
+|--------|--------|--------|
+| Explicit reward model | Required | Not required |
+| Online policy rollouts | Typically required | Not required |
+| Optimization | Reinforcement learning | Preference classification |
+| Training complexity | Higher | Lower |
+| Reference policy | Yes | Yes |
+| Preference data | Yes | Yes |
+
+**Key insight:** DPO reparameterizes an implicit reward using the log probability ratio between the language model and the reference policy.

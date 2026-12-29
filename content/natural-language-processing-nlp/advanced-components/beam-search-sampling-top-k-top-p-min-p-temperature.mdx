@@ -1,0 +1,155 @@
+---
+id: natural-language-processing-nlp.advanced-components.beam-search-sampling-top-k-top-p-min-p-temperature
+title: "Beam Search & Sampling (top-k, top-p, min-p, temperature)"
+description: "Language models produce probability distributions over possible next tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Language models produce probability distributions over possible next tokens.
+
+$$
+p_t(v)=P_\theta(v\mid x,y_{<t})
+$$
+
+A decoding algorithm determines how tokens are selected from these distributions.
+
+## A. Greedy decoding
+
+Select the most probable token at each position:
+
+$$
+y_t=\arg\max_{v\in V}p_t(v)
+$$
+
+Greedy decoding is efficient but may fail to find the most probable complete sequence.
+
+## B. Beam Search
+
+Beam search maintains the $B$ highest-scoring partial sequences at each generation step.
+
+The sequence score is
+
+$$
+S(Y)=\log P_\theta(Y\mid X)
+=\sum_{t=1}^{T}\log P_\theta(y_t\mid X,y_{<t})
+$$
+
+The algorithm recursively updates
+
+$$
+\mathcal B_t=
+\operatorname{TopB}
+\left\{
+Y\oplus v:
+Y\in\mathcal B_{t-1},v\in V
+\right\}
+$$
+
+| Step | Candidates and cumulative probabilities |
+|---|---|
+| 1 | **A (0.5)**, **B (0.3)**, C (0.2) |
+| 2 | **AX (0.35)**, AY (0.10), BX (0.09), **BY (0.18)** |
+
+Illustrative cumulative sequence probabilities. AX and BY survive the second pruning step.
+
+Length normalization is often used to reduce preference for short sequences:
+
+$$
+S_{\text{normalized}}(Y)=
+\frac{\log P_\theta(Y\mid X)}{|Y|^\alpha}
+$$
+
+Beam search is an approximate sequence-search algorithm and does not generally guarantee the globally optimal sequence.
+
+## C. Temperature Sampling
+
+Given model logits $z_i$, temperature scaling modifies the token distribution:
+
+<Equation id="temperature-sampling" name="Temperature sampling" model="Beam Search & Sampling (top-k, top-p, min-p, temperature)" tex={String.raw`
+\boxed{
+p_i(T)=
+\frac{\exp(z_i/T)}
+{\sum_j\exp(z_j/T)}
+}
+`.trim()} />
+
+- $T\rightarrow0$: approaches greedy selection, subject to ties.
+- $T=1$: original distribution.
+- $T>1$: flatter distribution.
+- $0<T<1$: sharper distribution.
+
+## D. Top-k Sampling
+
+Retain the $k$ most probable tokens:
+
+$$
+S_k=\operatorname{TopK}_{v\in V}p(v)
+$$
+
+Renormalize over the retained tokens:
+
+$$
+\widetilde p(v)=
+\frac{p(v)\mathbf1[v\in S_k]}
+{\sum_{u\in S_k}p(u)}
+$$
+
+## E. Top-p Sampling (Nucleus Sampling)
+
+Sort tokens such that
+
+$$
+p_1\geq p_2\geq\cdots\geq p_{|V|}
+$$
+
+Select the smallest set satisfying
+
+<Equation id="top-p-cutoff" name="Top-p cutoff" model="Beam Search & Sampling (top-k, top-p, min-p, temperature)" tex={String.raw`
+\boxed{
+k^*=\min\left\{
+k:\sum_{i=1}^{k}p_i\geq p_{\text{threshold}}
+\right\}
+}
+`.trim()} />
+
+Unlike top-k, the number of retained tokens adapts to the shape of the model distribution.
+
+## F. Min-p Sampling
+
+Keep tokens whose probability is at least a chosen fraction of the largest token probability:
+
+<Equation id="min-p-candidate-set" name="Min-p candidate set" model="Beam Search & Sampling (top-k, top-p, min-p, temperature)" tex={String.raw`
+\boxed{
+S=\{v:p(v)\geq p_{\min}\max_u p(u)\}
+}
+`.trim()} />
+
+This is a relative probability threshold rather than a fixed token count or cumulative probability threshold.
+
+## Example comparison
+
+| Token | model | network | algorithm | system | machine |
+|---|---|---|---|---|---|
+| Probability | 0.45 | 0.25 | 0.15 | 0.10 | 0.05 |
+
+| Method | Candidates |
+|---|---|
+| Greedy | model |
+| Top-k = 2 | model, network |
+| Top-p = 0.8 | model, network, algorithm |
+| Min-p = 0.3 | model, network, algorithm |
+
+---
+
+| Method | Main behavior | Suitable use |
+|--------|--------|--------|
+| Greedy | Locally deterministic | Simple deterministic outputs |
+| Beam search | Multiple candidate sequences | Translation, constrained generation |
+| Temperature | Changes distribution sharpness | Controlling diversity |
+| Top-k | Fixed candidate count | Restricted stochastic generation |
+| Top-p | Adaptive probability coverage | Open-ended generation |
+| Min-p | Adaptive relative threshold | Filtering unlikely tokens |

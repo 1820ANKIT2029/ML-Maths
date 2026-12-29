@@ -1,0 +1,78 @@
+---
+id: natural-language-processing-nlp.advanced-components.llm-agents-tool-use
+title: "LLM Agents & Tool Use"
+description: "An LLM agent is a system that uses a language model to select actions, interact with an environment, observe results, and pursue a specified objective over multiple steps."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+An LLM agent is a system that uses a language model to select actions, interact with an environment, observe results, and pursue a specified objective over multiple steps.
+
+## Mathematical formulation
+
+An agent can be modeled as a Markov Decision Process or, more realistically when information is incomplete, a Partially Observable Markov Decision Process:
+
+$$
+\mathcal M=(S,A,T,R,\Omega,O,\gamma)
+$$
+
+where:
+
+- $S$: environment states.
+- $A$: available actions.
+- $T$: state transition model.
+- $R$: reward or utility.
+- $\Omega$: possible observations.
+- $O$: observation model.
+- $\gamma$: discount factor.
+
+The agent selects actions based on its observations and interaction history:
+
+$$
+a_t\sim\pi_\theta(a\mid h_t)
+$$
+
+The environment returns a new observation:
+
+$$
+o_{t+1}\sim P(o\mid s_{t+1},a_t)
+$$
+
+## Agent architecture
+
+Core components include:
+
+- **Planning:** decompose objectives into actions.
+- **Memory:** preserve previous observations.
+- **Tools:** access external capabilities.
+- **Execution:** perform selected actions.
+- **Evaluation:** determine progress and completion.
+- **Orchestration:** control permissions, retries, budgets, and termination.
+
+## Agent loop
+
+$$
+h_{t+1}=(h_t,a_t,o_{t+1})
+$$
+
+A generalized agent objective is
+
+$$
+\max_\pi\mathbb E_\pi
+\left[\sum_{t=0}^{T}\gamma^tR(s_t,a_t)\right]
+$$
+
+However, practical LLM agents often implement workflow heuristics rather than explicitly optimizing an RL reward function.
+
+## Challenges
+
+- Compounding errors across steps.
+- Non-deterministic tool selection.
+- Prompt injection from external data.
+- Invalid or unauthorized actions.
+- Unbounded loops.
+- Unreliable memory.
+- Latency and token costs.

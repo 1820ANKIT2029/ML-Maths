@@ -1,0 +1,143 @@
+---
+id: natural-language-processing-nlp.text-representation
+title: "Text representation"
+description: "Text representation converts discrete linguistic symbols into numerical objects that machine learning models can process."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Text representation converts discrete linguistic symbols into numerical objects that machine learning models can process.
+
+Given a token sequence,
+
+$$
+X=(w_1,w_2,\ldots,w_n),\qquad w_i\in V
+$$
+
+the objective is to construct a mapping
+
+$$
+\phi:X\rightarrow\mathcal H
+$$
+
+where $\mathcal H$ is a numerical representation space, typically $\mathbb R^d$ or $\mathbb R^{n\times d}$.
+
+The fundamental challenge is designing a representation that preserves relevant linguistic, grammatical, and semantic information.
+
+## Evolution of text representations
+
+| Representation | Main intuition |
+|--------|--------|
+| One-Hot | Which word is present? |
+| BoW | How often does each word appear? |
+| N-grams | Which local word sequences appear? |
+| TF-IDF | How informative is a word? |
+| BM25 | How relevant is a document to a query? |
+| Word2Vec | Which words have similar contexts? |
+| GloVe | Which words have similar global co-occurrence patterns? |
+| FastText | Which words share morphological structure and context? |
+| ELMo | What does a word mean in its current context? |
+| BERT | What contextual representation is learned through self-attention? |
+
+## Mathematical Unification
+
+The development of text representation can be understood as a progression of increasingly expressive mappings.
+
+#### 1. Symbolic representation
+
+$$
+w\mapsto e_w
+$$
+
+Each word corresponds to a unique basis vector.
+
+#### 2. Count-based representation
+
+$$
+D\mapsto\sum_{w\in D}e_w
+$$
+
+Documents are represented by accumulated symbol occurrences.
+
+#### 3. Statistical representation
+
+$$
+D\mapsto D_{\text{IDF}}\phi_{\text{BoW}}(D)
+$$
+
+Feature importance is determined by corpus statistics.
+
+#### 4. Static learned representation
+
+$$
+w\mapsto W^\top e_w
+$$
+
+Words are projected into a learned continuous vector space.
+
+#### 5. Compositional representation
+
+$$
+w\mapsto\sum_{g\in G_w}z_g
+$$
+
+Words are composed from shared subword representations.
+
+#### 6. Contextual representation
+
+$$
+(w_t,X)\mapsto f_\theta(X)_t
+$$
+
+A word representation becomes a function of its surrounding context.
+
+The most important conceptual transition is from **representing word identity to learning meaning as a function of context**.
+
+## Comprehensive Comparison
+
+| Method | Representation | Sparse/dense | Preserves order | Contextual |
+|--------|--------|--------|--------|--------|
+| One-Hot | Word | Sparse | No | No |
+| BoW | Document | Sparse | No | No |
+| N-grams | Local sequence | Usually sparse | Locally | No |
+| TF-IDF | Document | Sparse | No | No |
+| BM25 | Relevance score | N/A | No | No |
+| Word2Vec | Word | Dense | Generally no | No |
+| GloVe | Word | Dense | Generally no | No |
+| FastText | Word and subwords | Dense | Within subwords | No |
+| ELMo | Contextual token | Dense | Yes | Yes |
+| BERT | Contextual token | Dense | Yes | Yes |
+
+## Recommended Mathematical Projects
+
+| Project | Mathematical concepts developed |
+|--------|--------|
+| Build a BoW and TF-IDF search engine | Sparse matrices, frequency statistics, cosine similarity |
+| Implement an N-gram language model | Conditional probability, maximum likelihood, smoothing |
+| Implement BM25 document retrieval | Ranking, normalization, saturation functions |
+| Implement Word2Vec from scratch using NumPy | Softmax, gradients, negative sampling, PMI |
+| Train GloVe embeddings | Co-occurrence matrices, weighted least squares, matrix factorization |
+| Implement FastText-style embeddings | Parameter sharing, compositional representations |
+| Build a miniature ELMo model | Bidirectional recurrence, probabilistic language modeling |
+| Build a miniature BERT model | Attention, contextual representations, self-supervised learning |
+
+### Integrated Project: Semantic Search Engine
+
+A particularly useful project for understanding the progression of NLP representations is building a search engine with multiple retrieval strategies.
+
+<Diagram file="nlp-semantic-search" label="Corpus and query paths to ranked documents" />
+
+Evaluate each approach using:
+
+- Precision\@K and Recall\@K.
+- Mean Reciprocal Rank (MRR).
+- Normalized Discounted Cumulative Gain (NDCG).
+- Retrieval latency.
+- Memory consumption.
+
+An important experiment is comparing lexical matching with semantic similarity for queries that use different words to express the same meaning.
+
+This connects text representation to practical applications in search engines, recommendation systems, vector databases, information retrieval, and Retrieval-Augmented Generation (RAG).

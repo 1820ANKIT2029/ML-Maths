@@ -1,0 +1,75 @@
+---
+id: natural-language-processing-nlp.text-preprocessing.dependency-parsing
+title: "Dependency Parsing"
+description: "Dependency parsing represents grammatical relationships between words using a directed, labeled tree."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Dependency parsing represents grammatical relationships between words using a directed, labeled tree.
+
+$$
+G=(V,E)
+$$
+
+where:
+
+- $V$: sentence tokens, optionally including an artificial ROOT.
+- $E$: grammatical dependency edges.
+- Each non-root token has exactly one syntactic head.
+
+Dependency structure of "Ankit builds intelligent models."
+
+| Head | Dependent |
+|---|---|
+| ROOT | builds |
+| builds | Ankit |
+| builds | models |
+| models | intelligent |
+
+## Graph-based formulation
+
+Assign a score to every possible dependency edge:
+
+$$
+s(i,j)=f_\theta(h_i,h_j)
+$$
+
+The score of a dependency tree is:
+
+$$
+S(T,X)=\sum_{(i,j)\in E_T}s(i,j)
+$$
+
+Find the highest-scoring valid tree:
+
+$$
+T^*=\arg\max_{T\in\mathcal T(X)}S(T,X)
+$$
+
+Common algorithms:
+
+- Eisner algorithm — projective dependency parsing.
+- Chu–Liu/Edmonds algorithm — non-projective dependency parsing.
+- Transition-based parsing using shift, arc and related operations.
+- Neural biaffine dependency parsing.
+
+## Evaluation metrics
+
+**Unlabeled Attachment Score (UAS):**
+
+$$
+\operatorname{UAS}=
+\frac{\#\text{correct heads}}{\#\text{evaluated tokens}}
+$$
+
+**Labeled Attachment Score (LAS):**
+
+$$
+\operatorname{LAS}=
+\frac{\#\text{correct heads and labels}}
+{\#\text{evaluated tokens}}
+$$

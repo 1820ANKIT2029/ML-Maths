@@ -1,0 +1,191 @@
+---
+id: natural-language-processing-nlp.learning-paradigms.lora-qlora-adapters
+title: "LoRA / QLoRA / Adapters"
+description: "These techniques belong to Parameter-Efficient Fine-Tuning (PEFT), which adapts a pretrained model by training a small fraction of its parameters."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+These techniques belong to Parameter-Efficient Fine-Tuning (PEFT), which adapts a pretrained model by training a small fraction of its parameters.
+
+## A. LoRA (Low-Rank Adaptation)
+
+Consider a pretrained linear transformation:
+
+$$
+h=W_0x
+$$
+
+where
+
+$$
+W_0\in\mathbb R^{d_{\text{out}}\times d_{\text{in}}}
+$$
+
+Full fine-tuning learns an unrestricted update:
+
+$$
+W=W_0+\Delta W
+$$
+
+LoRA assumes that a useful weight update can be represented by a low-rank matrix.
+
+<Equation id="lora-weight-update" name="LoRA weight update" model="LoRA / QLoRA / Adapters" tex={String.raw`
+\boxed{
+\Delta W=\frac{\alpha}{r}BA
+}
+`.trim()} />
+
+where
+
+$$
+A\in\mathbb R^{r\times d_{\text{in}}},
+\qquad
+B\in\mathbb R^{d_{\text{out}}\times r}
+$$
+
+and
+
+$$
+r\ll\min(d_{\text{in}},d_{\text{out}})
+$$
+
+The adapted transformation is
+
+<Equation id="lora-transformation" name="LoRA transformation" model="LoRA / QLoRA / Adapters" tex={String.raw`
+\boxed{
+h=W_0x+\frac{\alpha}{r}BAx
+}
+`.trim()} />
+
+<Diagram file="nlp-lora" label="Frozen weights and trainable low-rank projections" />
+
+The original weights are frozen. The two projection matrices are trainable.
+
+## Parameter complexity
+
+Full fine-tuning requires
+
+$$
+P_{\text{full}}=d_{\text{in}}d_{\text{out}}
+$$
+
+trainable matrix parameters.
+
+LoRA requires
+
+$$
+P_{\text{LoRA}}=
+r(d_{\text{in}}+d_{\text{out}})
+$$
+
+For a square matrix with dimension $d$,
+
+$$
+\frac{P_{\text{LoRA}}}{P_{\text{full}}}
+=\frac{2r}{d}
+$$
+
+For $d=4096$:
+
+| LoRA rank | Trainable parameters | Percentage of full matrix |
+|--------|--------|--------|
+| 4 | 32,768 | 0.195% |
+| 8 | 65,536 | 0.391% |
+| 16 | 131,072 | 0.781% |
+| 32 | 262,144 | 1.563% |
+| 64 | 524,288 | 3.125% |
+
+The original matrix contains 16,777,216 parameters.
+
+These figures apply to a single adapted matrix; the percentage for an entire model depends on which layers and projections are adapted.
+
+## Matrix rank interpretation
+
+$$
+\operatorname{rank}(BA)\leq r
+$$
+
+This restricts optimization to structured low-rank updates without requiring the original pretrained matrix to be low-rank.
+
+For a fixed adapter, the update can often be merged into the pretrained weights for inference:
+
+$$
+W_{\text{merged}}=
+W_0+\frac{\alpha}{r}BA
+$$
+
+## B. QLoRA (Quantized LoRA)
+
+QLoRA combines a frozen, quantized pretrained model with trainable LoRA parameters.
+
+$$
+h=
+\operatorname{Dequantize}(Q_4(W_0))x
++\frac{\alpha}{r}BAx
+$$
+
+where $Q_4$ represents 4-bit quantization.
+
+During training:
+
+- The pretrained model is stored in a compressed representation.
+- Matrix operations use dequantized weights at an appropriate compute precision.
+- Gradients propagate through the computation into the LoRA parameters.
+- Quantized base weights remain frozen.
+
+| Method | Frozen base model | Trainable parameters |
+|---|---|---|
+| LoRA | 16-bit | LoRA parameters |
+| QLoRA | 4-bit | LoRA parameters |
+
+Illustrative base-weight storage comparison, excluding quantization metadata, activations, gradients and optimizer states.
+
+QLoRA introduced techniques including:
+
+- 4-bit NormalFloat (NF4) quantization.
+- Double quantization of quantization constants.
+- Paged optimizers for managing memory pressure.
+
+## C. Adapters
+
+Adapters introduce small trainable neural network modules inside a frozen pretrained network.
+
+A bottleneck adapter is defined as
+
+<Equation id="adapter-transformation" name="Adapter transformation" model="LoRA / QLoRA / Adapters" tex={String.raw`
+\boxed{
+h'=h+W_{\text{up}}\sigma(W_{\text{down}}h+b_1)+b_2
+}
+`.trim()} />
+
+where
+
+$$
+W_{\text{down}}\in\mathbb R^{r\times d}
+$$
+
+$$
+W_{\text{up}}\in\mathbb R^{d\times r}
+$$
+
+Hidden state: $d$ dimensions
+
+Down-projection: $d\rightarrow r$
+
+Nonlinearity
+
+Up-projection: $r\rightarrow d$
+
+Residual addition
+
+| Property | LoRA | QLoRA | Bottleneck adapters |
+|--------|--------|--------|--------|
+| Main technique | Low-rank linear update | Quantization + LoRA | Additional neural modules |
+| Pretrained weights | Frozen | Quantized and frozen | Frozen |
+| Trainable parameters | Low-rank factors | Low-rank factors | Adapter networks |
+| Nonlinear adaptation | Through base network | Through base network | Explicit adapter nonlinearity |
+| Merge into original linear weights | Usually possible | Requires care | Generally not possible |

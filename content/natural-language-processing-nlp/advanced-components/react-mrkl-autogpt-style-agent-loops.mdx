@@ -1,0 +1,112 @@
+---
+id: natural-language-processing-nlp.advanced-components.react-mrkl-autogpt-style-agent-loops
+title: "ReAct, MRKL, AutoGPT-style Agent Loops"
+description: "These approaches organize language models and external tools into multi-step problem-solving systems."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+These approaches organize language models and external tools into multi-step problem-solving systems.
+
+## A. ReAct (Reasoning and Acting)
+
+ReAct interleaves reasoning-related text, external actions, and resulting observations.
+
+A simplified trajectory is
+
+$$
+\tau=(z_1,a_1,o_1,\ldots,z_T,a_T,o_T)
+$$
+
+where:
+
+- $z_t$: intermediate reasoning-related representation.
+- $a_t$: selected action.
+- $o_t$: external observation.
+
+The policy conditions each action on the accumulated history:
+
+$$
+a_t\sim P_\theta(a_t\mid x,h_t,z_t)
+$$
+
+<Diagram file="nlp-react" label="Action and observation loop until task completion" />
+
+Example: a technical research agent retrieves documentation, extracts relevant information, verifies a calculation, and produces a supported answer.
+
+## B. MRKL (Modular Reasoning, Knowledge and Language)
+
+MRKL combines a language model with specialized computational and knowledge modules.
+
+Given a query $x$, route it to a specialized module:
+
+$$
+m^*=\arg\max_m P_\psi(m\mid x)
+$$
+
+The selected module processes the query:
+
+$$
+o=f_{m^*}(x)
+$$
+
+A language model can then use the module output to produce the response.
+
+The router directs a user query to a calculator, knowledge base, database, search engine, code executor or language model.
+
+The fundamental principle is **modular specialization**: delegate a task to the component most capable of performing it.
+
+## C. AutoGPT-style Agent Loops
+
+AutoGPT-style systems pursue higher-level objectives through repeated planning, tool execution, memory updates, and evaluation.
+
+Let the agent maintain an internal state
+
+$$
+h_t=(G,M_t,P_t,O_t)
+$$
+
+where:
+
+- $G$: objective.
+- $M_t$: memory.
+- $P_t$: current plan.
+- $O_t$: accumulated observations.
+
+The next action is
+
+$$
+a_t=\pi_\theta(h_t)
+$$
+
+The state is updated as
+
+$$
+h_{t+1}=U(h_t,a_t,o_{t+1})
+$$
+
+A practical implementation uses bounded execution:
+
+$$
+T\leq T_{\max},
+\qquad
+\operatorname{Cost}(\tau)\leq B
+$$
+
+where $T_{\max}$ is an iteration limit and $B$ is a resource budget.
+
+<Diagram file="nlp-agent-loop" label="Planning loop with a resource budget" />
+
+| Property | ReAct | MRKL | AutoGPT-style |
+|--------|--------|--------|--------|
+| Main principle | Interleaved action and observation | Modular routing | Goal-directed iteration |
+| Tool execution | Sequential or multi-step | Specialized modules | Repeated execution |
+| Planning | Step-oriented | Router-dependent | Explicit task planning |
+| Memory | Interaction history | Optional | Often persistent |
+| Autonomy | Variable | Variable | Often higher |
+| Main risk | Compounding errors | Incorrect routing | Runaway execution |
+
+These patterns are complementary and can be combined within one agent architecture.

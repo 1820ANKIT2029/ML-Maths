@@ -1,0 +1,158 @@
+---
+id: natural-language-processing-nlp.text-representation.word2vec-skip-gram-cbow
+title: "Word2Vec (Skip-gram, CBOW)"
+description: "Word2Vec learns dense, low-dimensional word embeddings by solving a word-context prediction problem."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Word2Vec learns dense, low-dimensional word embeddings by solving a word-context prediction problem.
+
+$$
+\phi:V\rightarrow\mathbb R^d,
+\qquad d\ll |V|
+$$
+
+The mathematical intuition comes from the **distributional hypothesis**: words appearing in similar linguistic contexts tend to have similar meanings.
+
+Instead of manually defining features, Word2Vec learns an embedding matrix
+
+$$
+W\in\mathbb R^{|V|\times d}
+$$
+
+The embedding of a word is obtained through
+
+$$
+v_w=W^\top e_w
+$$
+
+## A. Skip-gram
+
+Skip-gram predicts surrounding context words from a given center word.
+
+One center word predicts multiple surrounding context words.
+
+Given a center word $w_t$, maximize the likelihood of neighboring words:
+
+$$
+\mathcal J(\theta)=
+\sum_{t=1}^{T}
+\sum_{\substack{-c\leq j\leq c\\j\neq0}}
+\log P(w_{t+j}\mid w_t)
+$$
+
+where $c$ is the context window radius.
+
+## Softmax formulation
+
+Let $v_w$ be the center embedding and $u_o$ be the output/context embedding.
+
+$$
+P(o\mid w)=
+\frac{\exp(u_o^\top v_w)}
+{\sum_{j\in V}\exp(u_j^\top v_w)}
+$$
+
+The loss for one observed word-context pair is
+
+$$
+\mathcal L=
+-u_o^\top v_w+
+\log\sum_{j\in V}\exp(u_j^\top v_w)
+$$
+
+Its gradient with respect to the center embedding is
+
+$$
+\nabla_{v_w}\mathcal L=
+\sum_{j\in V}P(j\mid w)u_j-u_o
+$$
+
+This moves the center representation toward the observed context representation and away from competing representations.
+
+## Negative sampling
+
+Full softmax requires computations over the complete vocabulary. Negative sampling replaces this with binary classification of observed and randomly sampled word-context pairs.
+
+<Equation id="negative-sampling-loss" name="Negative sampling loss" model="Word2Vec (Skip-gram, CBOW)" tex={String.raw`
+\boxed{
+\mathcal L_{\text{NS}}=
+-\log\sigma(u_o^\top v_w)
+-\sum_{i=1}^{k}
+\log\sigma(-u_{n_i}^\top v_w)
+}
+`.trim()} />
+
+where
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}}
+$$
+
+and $n_i$ are sampled negative words.
+
+Under idealized assumptions, Skip-gram with negative sampling approximately factorizes a shifted pointwise mutual information matrix:
+
+$$
+u_c^\top v_w
+\approx
+\operatorname{PMI}(w,c)-\log k
+$$
+
+for negative samples drawn from the context marginal distribution.
+
+$$
+\operatorname{PMI}(w,c)=
+\log\frac{P(w,c)}{P(w)P(c)}
+$$
+
+This establishes a connection between **neural embeddings and statistical matrix factorization**.
+
+## B. Continuous Bag of Words (CBOW)
+
+CBOW predicts the center word from surrounding context words.
+
+The context representation is
+
+$$
+h_t=
+\frac{1}{|C_t|}
+\sum_{w\in C_t}v_w
+$$
+
+The center word probability is
+
+$$
+P(w_t\mid C_t)=
+\frac{\exp(u_{w_t}^\top h_t)}
+{\sum_{j\in V}\exp(u_j^\top h_t)}
+$$
+
+The objective is
+
+$$
+\mathcal L=
+-\sum_{t=1}^{T}\log P(w_t\mid C_t)
+$$
+
+## Skip-gram vs. CBOW
+
+| Property | Skip-gram | CBOW |
+|--------|--------|--------|
+| Input | Center word | Context words |
+| Output | Context words | Center word |
+| Training speed | Generally slower | Generally faster |
+| Rare word performance | Often better | Often weaker |
+| Learning principle | Context prediction | Word prediction |
+
+## Geometric interpretation
+
+<Diagram file="nlp-word2vec" label="Word groups in an illustrative embedding space" />
+
+Illustrative two-dimensional projection of semantic word embeddings, not measured Word2Vec results.
+
+A major limitation is that Word2Vec assigns one static vector per word, regardless of its contextual meaning.

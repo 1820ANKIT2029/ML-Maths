@@ -1,0 +1,84 @@
+---
+id: natural-language-processing-nlp.text-preprocessing.constituency-parsing
+title: "Constituency Parsing"
+description: "Constituency parsing decomposes a sentence into nested grammatical phrases."
+status: draft
+references:
+  - id: notes
+    label: "NLP Preprocessing Overview — supplied notes"
+    url: https://chatgpt.com/share/6b33e9a4-83a0-83ee-8d8a-319eaa55ba0d
+---
+
+Constituency parsing decomposes a sentence into nested grammatical phrases.
+
+Unlike dependency parsing, which represents relationships between individual words, constituency parsing represents the hierarchical phrase structure.
+
+`(S (NP (PROPN Ankit)) (VP (V builds) (NP (ADJ intelligent) (N models))))`
+
+S: Sentence · NP: Noun Phrase · VP: Verb Phrase
+
+## Context-Free Grammar (CFG)
+
+A CFG is defined as:
+
+$$
+G=(N,\Sigma,R,S)
+$$
+
+where:
+
+- $N$: non-terminal symbols.
+- $\Sigma$: terminal symbols.
+- $R$: production rules.
+- $S$: start symbol.
+
+Example production rules:
+
+$$
+\begin{aligned}
+S&\rightarrow NP\ VP\\
+NP&\rightarrow PROPN\\
+VP&\rightarrow V\ NP\\
+NP&\rightarrow ADJ\ N
+\end{aligned}
+$$
+
+## Probabilistic Context-Free Grammar (PCFG)
+
+A PCFG assigns a probability to each production rule.
+
+$$
+P(T)=\prod_{r\in T}P(r)
+$$
+
+subject to
+
+$$
+\sum_{\beta:A\rightarrow\beta}
+P(A\rightarrow\beta)=1
+$$
+
+The optimal parse tree is:
+
+$$
+T^*=\arg\max_{T\in\mathcal T(X)}P(T)
+$$
+
+Common parsing algorithms:
+
+- CYK algorithm
+- Earley parser
+- Chart parsing
+- Neural span-based parsing
+
+For constituency parsing, precision, recall, and F1-score over labeled constituent spans are commonly used for evaluation.
+
+## Dependency vs. Constituency Parsing
+
+| Property | Dependency parsing | Constituency parsing |
+|--------|--------|--------|
+| Basic unit | Words | Words and phrases |
+| Structure | Head-dependent tree | Phrase structure tree |
+| Captures | Grammatical relationships | Hierarchical phrases |
+| Classical formulation | Graph optimization | Grammar and dynamic programming |
+| Evaluation | UAS, LAS | Labeled span F1 |
