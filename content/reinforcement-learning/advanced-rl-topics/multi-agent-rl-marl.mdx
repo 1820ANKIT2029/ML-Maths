@@ -1,0 +1,25 @@
+---
+id: reinforcement-learning.advanced-rl-topics.multi-agent-rl-marl
+title: "Multi-Agent RL (MARL)"
+description: "Model how joint actions, separate information and changing policies affect learning."
+status: draft
+---
+
+When two robots enter a narrow corridor, moving forward can be useful if the other robot waits and costly if both advance. The outcome depends on the joint action $\mathbf a=(a_1,\ldots,a_N)$.
+
+## Joint dynamics
+
+<Equation id="joint-dynamics-and-return" name="Joint dynamics and return" model="Multi-Agent RL (MARL)" tex={String.raw`
+\boxed{
+S_{t+1}\sim P(\cdot\mid S_t,\mathbf A_t),\qquad
+J_i=\mathbb E_{\pi_1,\ldots,\pi_N}\left[\sum_t\gamma^t R_{i,t+1}\right]
+}
+`.trim()} />
+
+Agents may share a team reward, compete or have partly aligned objectives. Even with fixed environment dynamics, an agent's experience changes as the other policies learn.
+
+## Centralized training and decentralized execution
+
+A critic can use joint information during training to evaluate coordinated actions. Each deployed actor must choose from observations available to it, for example $\pi_i(a_i\mid o_i)$.
+
+A shared reward makes credit assignment difficult. If delivery is delayed, the team score alone may not reveal which decision caused the delay. Evaluate coordination with different partners as well as the original training partners.

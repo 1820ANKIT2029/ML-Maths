@@ -1,0 +1,25 @@
+---
+id: reinforcement-learning.advanced-rl-topics.inverse-reinforcement-learning-irl
+title: "Inverse Reinforcement Learning (IRL)"
+description: "Infer a reward function from demonstrated behavior and understand why the explanation may be ambiguous."
+status: draft
+---
+
+Inverse reinforcement learning starts with demonstrations and asks which reward would make those decisions attractive. A robot that takes a longer route may be avoiding congestion, conserving energy or following an unobserved rule.
+
+## Matching features of behavior
+
+For a linear reward $r_w(s,a)=w^\top\phi(s,a)$, the expected return depends on discounted feature counts.
+
+<Equation id="feature-matching-return" name="Feature matching return" model="Inverse Reinforcement Learning (IRL)" tex={String.raw`
+\boxed{
+\mu_\pi=\mathbb E_\pi\left[\sum_t\gamma^t\phi(S_t,A_t)\right],
+\qquad J_w(\pi)=w^\top\mu_\pi
+}
+`.trim()} />
+
+Estimate the demonstrator's feature counts, compare them with those of policies optimized under candidate rewards and adjust the reward weights to better explain the demonstrations.
+
+## What remains ambiguous?
+
+Different rewards can favor the same actions. If every short route is also quiet, the demonstrations give little evidence about which property matters. A setting where the two properties conflict is more informative for assessing the inferred reward.

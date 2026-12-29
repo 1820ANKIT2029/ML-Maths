@@ -1,0 +1,26 @@
+---
+id: reinforcement-learning.advanced-rl-topics.offline-rl-batch-rl
+title: "Offline RL (Batch RL)"
+description: "Learn from fixed transitions and identify when value estimates rely on unsupported actions."
+status: draft
+---
+
+Offline RL learns from a fixed collection of transitions $\mathcal D=\{(s_i,a_i,r_i,s'_i,d_i)\}$. The terminal indicator $d_i$ is one when the episode ends at that transition. The learner cannot collect a new outcome to check a promising action.
+
+## Where estimation error enters
+
+A Q-learning target might use
+
+<Equation id="offline-q-learning-target" name="Offline Q-learning target" model="Offline RL (Batch RL)" tex={String.raw`
+\boxed{
+y_i=r_i+\gamma(1-d_i)\max_{a'}Q(s'_i,a').
+}
+`.trim()} />
+
+The maximum can select an action rarely taken at $s'_i$ in the dataset. If its value is overestimated, that error enters the target for an observed action and can propagate backward.
+
+## Working within the data
+
+One approach keeps the learned policy close to the behavior policy that collected the data. Another penalizes optimistic values for poorly supported actions. Both trade potential improvement against reliance on uncertain estimates.
+
+A held-out transition loss measures fit on logged decisions. It cannot establish the return of a policy that repeatedly visits unseen states.

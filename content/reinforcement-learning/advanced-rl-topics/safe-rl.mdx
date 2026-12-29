@@ -1,0 +1,29 @@
+---
+id: reinforcement-learning.advanced-rl-topics.safe-rl
+title: "Safe RL"
+description: "Separate task return from a cost budget and distinguish expected constraints from per-trajectory limits."
+status: draft
+---
+
+A delivery policy may earn reward for finishing quickly while incurring a separate cost for entering restricted areas. Keeping these quantities separate makes the permitted cost explicit.
+
+## Constrained decision process
+
+<Equation id="constrained-return" name="Constrained return" model="Safe RL" tex={String.raw`
+\boxed{
+\max_\pi J_R(\pi)\quad\text{subject to}\quad
+J_C(\pi)=\mathbb E_\pi\left[\sum_t\gamma^t C_{t+1}\right]\le d
+}
+`.trim()} />
+
+The budget $d$ is expressed in discounted cost units. A Lagrangian formulation uses a nonnegative multiplier $\lambda$.
+
+$$
+\mathcal L(\pi,\lambda)=J_R(\pi)-\lambda(J_C(\pi)-d)
+$$
+
+Increasing the multiplier makes costlier behavior less attractive to the policy optimizer.
+
+## What the budget guarantees
+
+An expectation can hide rare trajectories with very high cost. If a rule must hold at every step, specify the allowed actions or states separately and check how violations are prevented. Report the frequency and severity of violations alongside average return.

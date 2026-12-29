@@ -1,0 +1,26 @@
+---
+id: reinforcement-learning.advanced-rl-topics.goal-conditioned-rl
+title: "Goal-Conditioned RL"
+description: "Learn a policy for multiple goals and reuse trajectories by relabeling achieved outcomes."
+status: draft
+---
+
+At the same intersection a robot may need to turn left for one destination and right for another. A goal-conditioned policy takes the goal $g$ as an input, giving $\pi(a\mid s,g)$ and a value function $Q(s,a,g)$.
+
+## A goal-dependent reward
+
+Let $m(s)$ extract the achieved position. A sparse success reward is
+
+<Equation id="goal-success-reward" name="Goal success reward" model="Goal-Conditioned RL" tex={String.raw`
+\boxed{
+r_g(s,a,s')=\mathbf1\{\|m(s')-g\|\le\epsilon\}.
+}
+`.trim()} />
+
+The tolerance $\epsilon$ determines how close the robot must get for the transition to count as a success.
+
+## Hindsight experience replay
+
+A trajectory that missed its requested destination may have reached a different useful location. Select an achieved goal $g'$ from later in the trajectory, retain the observed transition and recompute the reward and any goal-dependent termination flag for $g'$.
+
+This reuse assumes that changing the goal leaves the physical transition valid. Keep the original goals in evaluation so that success on easy relabeled goals does not hide poor performance on requested destinations.

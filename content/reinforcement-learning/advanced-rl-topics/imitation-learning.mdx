@@ -1,0 +1,23 @@
+---
+id: reinforcement-learning.advanced-rl-topics.imitation-learning
+title: "Imitation Learning"
+description: "Learn actions from demonstrations and recognize when small mistakes lead to unfamiliar states."
+status: draft
+---
+
+Imitation learning uses demonstrated behavior to train a policy. In behavioral cloning, a dataset $\mathcal D_E$ pairs observations with expert actions. For a stochastic policy, one training objective is
+
+<Equation id="behavioral-cloning-loss" name="Behavioral cloning loss" model="Imitation Learning" tex={String.raw`
+\boxed{
+\mathcal L_{\mathrm{BC}}(\theta)=
+-\frac1{|\mathcal D_E|}\sum_{(s,a)\in\mathcal D_E}\log\pi_\theta(a\mid s).
+}
+`.trim()} />
+
+## Why one-step accuracy can mislead
+
+A demonstration may show a robot moving down the center of a corridor. A small steering error moves it toward a wall. The training data may contain no example of recovering from that position. Each action changes which input the policy sees next.
+
+## Collecting recovery examples
+
+Dataset aggregation runs a learner or a mixture of learner and expert policies, asks the expert to label visited states and adds those labels to the training set. This requires access to expert feedback. When only recorded examples are available, inspect coverage of recovery states and evaluate complete trajectories where possible.

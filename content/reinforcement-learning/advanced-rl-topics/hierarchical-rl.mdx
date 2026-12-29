@@ -1,0 +1,31 @@
+---
+id: reinforcement-learning.advanced-rl-topics.hierarchical-rl
+title: "Hierarchical RL"
+description: "Represent a skill as an option and account for the time it takes to complete."
+status: draft
+references:
+  - id: options
+    label: Between MDPs and semi-MDPs
+    url: https://incompleteideas.net/609%20dropbox/other%20readings%20and%20resources/Options.pdf
+---
+
+A high-level policy can choose “reach the doorway” while a lower-level policy selects individual movements. The skill may take a different number of steps each time.
+
+## Defining an option
+
+An option $o=(I_o,\pi_o,\beta_o)$ specifies where it can start, how it acts and the probability that it terminates upon reaching a state. Once it terminates, the high-level policy chooses again.
+
+## Discounting a skill
+
+Suppose the option runs for $k$ primitive steps. A sample target for the high-level value is
+
+<Equation id="option-return-target" name="Option return target" model="Hierarchical RL" tex={String.raw`
+\boxed{
+Y_t=\sum_{j=0}^{k-1}\gamma^jR_{t+j+1}
++\gamma^k V(S_{t+k}).
+}
+`.trim()} />
+
+The continuation value is zero if the episode ended. A three-step skill discounts the next decision by $\gamma^3$. Using $\gamma$ would treat the entire skill as one time step and overvalue delayed rewards.
+
+A skill that rarely terminates can leave the high-level policy unable to respond when the task changes.
