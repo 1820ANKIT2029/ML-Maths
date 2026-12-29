@@ -1,0 +1,18 @@
+---
+id: deep-learning.regularization-training-strategies.mixup-cutmix
+title: "Mixup / CutMix"
+description: "Mixup interpolates two inputs and their labels."
+status: draft
+---
+
+Mixup interpolates two inputs and their labels. CutMix replaces a region with pixels from a second input and weights the labels by the resulting areas.
+
+<Equation id="mixed-label" name="Mixed label" model="Mixup / CutMix" tex={String.raw`
+\boxed{
+\tilde y=\lambda y_a+(1-\lambda)y_b
+}
+`.trim()} />
+
+## Compute the target
+
+For Mixup use $\tilde x=\lambda x_a+(1-\lambda)x_b$. For CutMix, a $16\times16$ replacement in a $32\times32$ image covers one quarter of the pixels, giving $\lambda=0.75$ for the original. Use the actual clipped patch area at boundaries. Cross-entropy is linear in these mixed targets.

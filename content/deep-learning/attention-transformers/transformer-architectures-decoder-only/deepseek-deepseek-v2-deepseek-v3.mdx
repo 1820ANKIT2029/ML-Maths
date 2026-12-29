@@ -1,0 +1,55 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.deepseek-deepseek-v2-deepseek-v3
+title: "DeepSeek / DeepSeek-V2 / DeepSeek-V3"
+description: "DeepSeek-V2 and V3 combine compressed attention state with selectively activated experts."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+DeepSeek-V2 and V3 combine compressed attention state with selectively activated experts. The two mechanisms target different resource costs.
+
+| Model | Fundamental contribution |
+| --- | --- |
+| DeepSeek LLM | Large-scale dense autoregressive language modeling |
+| DeepSeek-V2 | Multi-head Latent Attention and DeepSeekMoE |
+| DeepSeek-V3 | Improved efficient MoE training, routing and multi-token prediction |
+
+### Multi-head Latent Attention (MLA)
+
+MLA compresses key-value representations into a lower-dimensional latent space.
+
+In simplified form:
+
+<Equation id="latent-kv-projection" name="Latent KV projection" model="DeepSeek / DeepSeek-V2 / DeepSeek-V3" tex={String.raw`
+\boxed{
+c_t^{KV}=W^{DKV}h_t
+}
+`.trim()} />
+
+$$
+k_t=W^{UK}c_t^{KV}
+$$
+
+$$
+v_t=W^{UV}c_t^{KV}
+$$
+
+Instead of caching complete independent key and value vectors for every head, the model caches compressed representations along with the required positional components.
+
+### DeepSeekMoE
+
+Combines shared experts with selectively activated routed experts.
+
+$$
+y=
+\sum_{i\in S_{\text{shared}}}E_i(x)
++
+\sum_{j\in S_{\text{routed}}}g_j(x)E_j(x)
+$$
+
+## Compression check
+
+A conventional cache with $h$ heads of width $d_h$ stores $2hd_h$ scalars per token and layer. A compressed cache with latent width $r$ and positional width $p$ stores $r+p$. The ratio $(r+p)/(2hd_h)$ measures storage under these assumptions.

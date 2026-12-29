@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.efficient-lightweight-cnns.shufflenet
+title: "ShuffleNet"
+description: "ShuffleNet uses channel permutation to let consecutive grouped layers exchange information."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ShuffleNet uses channel permutation to let consecutive grouped layers exchange information. Without mixing, each group could keep reading only its own previous outputs.
+
+<Equation id="channel-permutation" name="Channel permutation" model="ShuffleNet" tex={String.raw`
+\boxed{
+\pi(am+b)=bg+a
+}
+`.trim()} />
+
+## Shuffle eight channels
+
+Reshape channels $0,\ldots,7$ into two rows of four, transpose and flatten. The order becomes $0,4,1,5,2,6,3,7$. Each new half now sees both old groups. For $g$ groups of width $m$, the mapping below sends old index $am+b$ to its new position.

@@ -1,0 +1,22 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.flow-matching-rectified-flow
+title: "Flow Matching / Rectified Flow"
+description: "Flow matching learns a velocity field that carries a simple distribution toward a data distribution."
+status: draft
+references:
+  - id: research
+    label: "Flow Straight and Fast — Rectified Flow"
+    url: https://arxiv.org/abs/2209.03003
+---
+
+Flow matching learns a velocity field that carries a simple distribution toward a data distribution. A straight interpolation gives a particularly simple training target.
+
+<Equation id="straight-path-flow-matching" name="Straight path flow matching" model="Flow Matching / Rectified Flow" tex={String.raw`
+\boxed{
+L=\mathbb E\|v_\theta(x_t,t)-(x_1-x_0)\|_2^2
+}
+`.trim()} />
+
+## Differentiate the path
+
+Let $x_t=(1-t)x_0+tx_1$ with noise at $t=0$ and data at $t=1$. Then $\dot x_t=x_1-x_0$. For endpoints 2 and 8, the midpoint is 5 and velocity is 6. Different paths can cross, so the learned field averages compatible velocities at a given point and time.

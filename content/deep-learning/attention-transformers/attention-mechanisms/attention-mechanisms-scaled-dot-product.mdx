@@ -1,0 +1,36 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.attention-mechanisms-scaled-dot-product
+title: "Attention Mechanisms (Scaled Dot-Product)"
+description: "Scaled dot-product attention uses a query to weight values by their keys."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Scaled dot-product attention uses a query to weight values by their keys. Softmax normalizes the scores separately for each query.
+
+$$
+s_{ij}=\frac{q_i^\top k_j}{\sqrt{d_k}}
+$$
+
+$$
+\alpha_{ij}=
+\frac{\exp(s_{ij})}
+{\sum_{l=1}^{N}\exp(s_{il})}
+$$
+
+$$
+z_i=\sum_{j=1}^{N}\alpha_{ij}v_j
+$$
+
+<Equation id="scaled-attention" name="Scaled attention" model="Attention Mechanisms (Scaled Dot-Product)" tex={String.raw`
+\boxed{
+\operatorname{softmax}(QK^\top/\sqrt{d_k})V
+}
+`.trim()} />
+
+## Why scale the logits?
+
+For independent centered unit-variance components, $\operatorname{Var}(q^\top k)=d_k$. Division by $\sqrt{d_k}$ restores unit variance. If two scaled logits are $0$ and $\log 3$, the weights are $1/4$ and $3/4$. Values 2 and 6 then give output 5.

@@ -1,0 +1,42 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-decoder.t5-t5v1-1-flan-t5
+title: "T5 / T5v1.1 / Flan-T5"
+description: "T5 expresses tasks as conditional generation."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+T5 expresses tasks as conditional generation. T5v1.1 changes parts of the architecture and training recipe, while Flan-T5 adds instruction tuning.
+
+Text-to-Text Transfer Transformer
+
+Expresses different NLP tasks in a common conditional generation format.
+
+$$
+\text{Input text}\longrightarrow\text{Output text}
+$$
+
+Uses span-corruption pretraining:
+
+- Consecutive input tokens are replaced with sentinel tokens.
+- The decoder reconstructs the missing spans.
+
+<Equation id="span-corruption-objective" name="Span corruption objective" model="T5 / T5v1.1 / Flan-T5" tex={String.raw`
+\boxed{
+\mathcal L=
+-\sum_t\log p_\theta(y_t\mid y_{<t},X_{\text{corrupted}})
+}
+`.trim()} />
+
+| Variant | Contribution |
+| --- | --- |
+| T5 | Unified text-to-text learning |
+| T5v1.1 | Revised architecture and pretraining recipe, including gated GELU FFNs |
+| Flan-T5 | Instruction fine-tuning across diverse tasks |
+
+## Span corruption check
+
+A masked span of five tokens replaced by one sentinel shortens the encoder sequence by four. The decoder must predict the missing tokens with the relevant sentinel markers. The loss is summed over target positions, so longer targets contribute more terms before normalization.

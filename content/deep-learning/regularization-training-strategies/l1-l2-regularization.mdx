@@ -1,0 +1,18 @@
+---
+id: deep-learning.regularization-training-strategies.l1-l2-regularization
+title: "L1 / L2 Regularization"
+description: "L1 and L2 regularization penalize large weights differently."
+status: draft
+---
+
+L1 and L2 regularization penalize large weights differently. L1 applies a constant-magnitude pull away from zero, while the L2 gradient increases with weight magnitude.
+
+<Equation id="regularized-objective" name="Regularized objective" model="L1 / L2 Regularization" tex={String.raw`
+\boxed{
+J=L_{\mathrm{data}}+\lambda_1\|w\|_1+\frac{\lambda_2}{2}\|w\|_2^2
+}
+`.trim()} />
+
+## Differentiate the penalty
+
+For $w\ne0$, the gradient contribution is $\lambda_1\operatorname{sign}(w)+\lambda_2 w$. At zero the L1 term has a subgradient interval. For pure L2 with ordinary SGD and no data gradient, each step multiplies $w$ by $1-\eta\lambda_2$. Adaptive optimizers can distinguish L2 penalties from decoupled weight decay.

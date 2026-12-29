@@ -1,0 +1,18 @@
+---
+id: deep-learning.regularization-training-strategies.warm-restarts-sgdr
+title: "Warm Restarts (SGDR)"
+description: "SGDR follows a cosine learning rate curve within each cycle and raises the rate again at a restart."
+status: draft
+---
+
+SGDR follows a cosine learning rate curve within each cycle and raises the rate again at a restart. The parameter values carry over into the next cycle.
+
+<Equation id="cosine-cycle" name="Cosine cycle" model="Warm Restarts (SGDR)" tex={String.raw`
+\boxed{
+\eta(t)=\eta_{\min}+\frac{\eta_{\max}-\eta_{\min}}{2}\left(1+\cos\frac{\pi t}{T}\right)
+}
+`.trim()} />
+
+## Evaluate a cycle
+
+For cycle length $T=10$, upper rate $0.1$ and lower rate $0.01$, the midpoint $t=5$ gives $0.055$. The continuous curve reaches $0.01$ at $t=T$. A discrete implementation may restart before sampling that endpoint. A cycle multiplier of two gives lengths 10, 20 and 40.

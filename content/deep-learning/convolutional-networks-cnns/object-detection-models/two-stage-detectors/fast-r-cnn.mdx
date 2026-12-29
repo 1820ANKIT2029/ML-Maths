@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.object-detection-models.two-stage-detectors.fast-r-cnn
+title: "Fast R-CNN"
+description: "Fast R-CNN computes an image feature map once and pools each proposed region to a fixed size."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Fast R-CNN computes an image feature map once and pools each proposed region to a fixed size. The classifier and box regressor share the pooled representation.
+
+<Equation id="region-multitask-loss" name="Region multitask loss" model="Fast R-CNN" tex={String.raw`
+\boxed{
+L=-\log p_u+\lambda\mathbf1\{u>0\}L_{\mathrm{loc}}(t_u,v)
+}
+`.trim()} />
+
+## Loss masking
+
+Let $u=0$ denote background. The classification term trains on all regions, while the localization term uses only foreground boxes. A background proposal therefore contributes no box gradient. RoI pooling fixes feature size but quantizes the bin boundaries.

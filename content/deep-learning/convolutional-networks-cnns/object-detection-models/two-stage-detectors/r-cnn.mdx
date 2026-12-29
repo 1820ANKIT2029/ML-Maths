@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.object-detection-models.two-stage-detectors.r-cnn
+title: "R-CNN"
+description: "R-CNN extracts features separately from each proposed image region."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+R-CNN extracts features separately from each proposed image region. A classifier scores the region and a regressor adjusts the box.
+
+<Equation id="per-region-computation" name="Per-region computation" model="R-CNN" tex={String.raw`
+\boxed{
+C_{\mathrm{crop}}\approx R(B+H)
+}
+`.trim()} />
+
+## Why proposals cost time
+
+For $R$ crops with backbone cost $B$ and head cost $H$, the repeated computation scales with $R$. Even heavily overlapping boxes trigger separate passes. Sharing one image feature map removes much of this duplicated work.

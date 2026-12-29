@@ -1,0 +1,48 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only.albert
+title: "ALBERT"
+description: "ALBERT separates vocabulary embedding width from hidden width and shares parameters across layers."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ALBERT separates vocabulary embedding width from hidden width and shares parameters across layers. Sharing lowers storage even when the layer is applied many times.
+
+Reduces parameter requirements through factorized embedding parameterization and cross-layer parameter sharing.
+
+Instead of:
+
+$$
+W_E\in\mathbb R^{V\times d}
+$$
+
+uses:
+
+<Equation id="embedding-factorization" name="Embedding factorization" model="ALBERT" tex={String.raw`
+\boxed{
+W_E=E_1E_2
+}
+`.trim()} />
+
+where:
+
+$$
+E_1\in\mathbb R^{V\times e},
+\quad
+E_2\in\mathbb R^{e\times d}
+$$
+
+Parameter reduction:
+
+$$
+Vd\rightarrow Ve+ed
+$$
+
+Also replaces NSP with Sentence Order Prediction (SOP).
+
+## Factorization check
+
+With vocabulary 30000, hidden width 768 and embedding width 128, a direct table needs 23040000 weights. The factored representation uses $30000(128)+128(768)=3938304$. Repeated use of a shared block still incurs computation.

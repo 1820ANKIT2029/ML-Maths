@@ -1,0 +1,43 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.feed-forward-networks-ffn
+title: "Feed-Forward Networks (FFN)"
+description: "A Transformer feed-forward network applies the same nonlinear map at each sequence position."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A Transformer feed-forward network applies the same nonlinear map at each sequence position. Its parameters are shared across the sequence.
+
+Attention mixes information across tokens. The FFN independently transforms the feature representation of each token.
+
+<Equation id="feed-forward-projection" name="Feed forward projection" model="Feed-Forward Networks (FFN)" tex={String.raw`
+\boxed{
+\operatorname{FFN}(x)=
+W_2\phi(W_1x+b_1)+b_2
+}
+`.trim()} />
+
+with:
+
+$$
+W_1\in\mathbb R^{d_{\text{ff}}\times d_{\text{model}}}
+$$
+
+$$
+W_2\in\mathbb R^{d_{\text{model}}\times d_{\text{ff}}}
+$$
+
+Typically, the FFN expands the representation into a higher-dimensional space before projecting it back.
+
+Parameter count, excluding biases:
+
+$$
+P_{\text{FFN}}=2d_{\text{model}}d_{\text{ff}}
+$$
+
+## Count weights
+
+For $d_{\mathrm{model}}=512$ and $d_{\mathrm{ff}}=2048$, the two matrices contain $2\cdot512\cdot2048=2097152$ weights. Doubling the sequence length doubles their applications while leaving this parameter count fixed.

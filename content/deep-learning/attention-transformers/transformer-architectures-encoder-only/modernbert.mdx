@@ -1,0 +1,32 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only.modernbert
+title: "ModernBERT"
+description: "ModernBERT combines global and local attention in a bidirectional encoder."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ModernBERT combines global and local attention in a bidirectional encoder. Local layers reduce the cost of processing long sequences.
+
+Modernizes bidirectional encoder architectures using:
+
+- Rotary positional embeddings.
+- GeGLU feed-forward layers.
+- Alternating local and global attention.
+- Padding removal and efficient attention kernels.
+- Native context length of 8,192 tokens in the original released models.
+
+It is optimized for classification, retrieval and representation learning rather than autoregressive text generation.
+
+## Estimate score counts
+
+For $g$ global layers and $l$ local layers of window width $w$, a head computes roughly $gN^2+lNw$ scores. At $N=1024,w=128,g=1,l=3$, this is $34.375\%$ of the four-layer dense count before boundary corrections.
+
+<Equation id="mixed-attention-score-count" name="Mixed attention score count" model="ModernBERT" tex={String.raw`
+\boxed{
+S\approx gN^2+lNw
+}
+`.trim()} />

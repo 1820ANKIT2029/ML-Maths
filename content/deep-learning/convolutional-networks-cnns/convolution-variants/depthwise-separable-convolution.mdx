@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.convolution-variants.depthwise-separable-convolution
+title: "Depthwise Separable Convolution"
+description: "Depthwise separable convolution splits spatial filtering and channel mixing into two operations."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Depthwise separable convolution splits spatial filtering and channel mixing into two operations. First use one spatial filter per input channel, then use a pointwise projection.
+
+<Equation id="separable-to-dense-weight-ratio" name="Separable to dense weight ratio" model="Depthwise Separable Convolution" tex={String.raw`
+\boxed{
+\frac{k^2C+CM}{k^2CM}=\frac{1}{M}+\frac{1}{k^2}
+}
+`.trim()} />
+
+## Factor the parameter count
+
+For kernel width $k$, $C$ input channels and $M$ output channels, the two stages cost $k^2C$ and $CM$ weights. Divide by the dense cost $k^2CM$. At $k=3,M=64$ the ratio is about $0.127$. This assumes a depth multiplier of one and excludes biases.

@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.conditional-gan-cgan
+title: "Conditional GAN (cGAN)"
+description: "A conditional GAN supplies the same condition to the generator and discriminator."
+status: draft
+---
+
+A conditional GAN supplies the same condition to the generator and discriminator. A sample must be plausible for its requested label or context.
+
+<Equation id="conditional-discriminator-objective" name="Conditional discriminator objective" model="Conditional GAN (cGAN)" tex={String.raw`
+\boxed{
+V=\mathbb E_{x,c}\log D(x,c)+\mathbb E_{z,c}\log(1-D(G(z,c),c))
+}
+`.trim()} />
+
+## Check the joint distribution
+
+A generator could swap every cat and dog label while preserving the overall image frequencies of a balanced dataset. A discriminator that sees only images may miss the swap. One that sees $(x,c)$ can learn the mismatch. Hold $z$ fixed and vary $c$ to isolate conditioning in the generator.

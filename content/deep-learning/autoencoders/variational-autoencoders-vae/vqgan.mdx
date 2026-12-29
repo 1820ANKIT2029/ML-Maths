@@ -1,0 +1,18 @@
+---
+id: deep-learning.autoencoders.variational-autoencoders-vae.vqgan
+title: "VQGAN"
+description: "VQGAN combines a quantized image representation with perceptual and adversarial training."
+status: draft
+---
+
+VQGAN combines a quantized image representation with perceptual and adversarial training. A decoder can then learn local texture even when the code grid is coarse.
+
+<Equation id="vqgan-generator-terms" name="VQGAN generator terms" model="VQGAN" tex={String.raw`
+\boxed{
+L_G=L_{\mathrm{rec}}+L_{\mathrm{VQ}}+\lambda L_{\mathrm{adv}}
+}
+`.trim()} />
+
+## Balance the terms
+
+The generator-side objective below groups reconstruction and perceptual error into $L_{\mathrm{rec}}$. If the adversarial term has gradient norm 20 and reconstruction has norm 2 at a chosen layer, a multiplier of $0.1$ equalizes their magnitudes there. Equal norms do not imply aligned gradients.

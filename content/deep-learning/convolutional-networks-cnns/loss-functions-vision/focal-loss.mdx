@@ -1,0 +1,29 @@
+---
+id: deep-learning.convolutional-networks-cnns.loss-functions-vision.focal-loss
+title: "Focal Loss"
+description: "Focal loss reduces the influence of confident correct predictions in a large set of training examples."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Focal loss reduces the influence of confident correct predictions in a large set of training examples. In dense detection most candidate locations may be easy background examples.
+
+Reduces the influence of easy examples.
+
+<Equation id="focal-loss" name="Focal loss" model="Focal Loss" tex={String.raw`
+\boxed{
+\mathcal L_{\text{Focal}}
+=-\alpha_t(1-p_t)^\gamma\log p_t
+}
+`.trim()} />
+
+- $\alpha_t$: Class-dependent weighting.
+- $\gamma$: Focusing parameter.
+- $p_t$: Predicted probability of the correct class.
+
+## Effect of the exponent
+
+At $\gamma=2$, a correct-class probability of $0.9$ multiplies the cross-entropy term by $0.01$. At $0.5$ the multiplier is $0.25$. Setting $\gamma=0$ recovers the class-weighted cross-entropy term.

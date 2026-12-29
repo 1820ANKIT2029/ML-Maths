@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.other-generative-architectures.normalizing-flows-realnvp-glow-maf-neural-spline-flows
+title: "Normalizing Flows (RealNVP, Glow, MAF, Neural Spline Flows)"
+description: "A normalizing flow transforms a simple random variable through invertible layers."
+status: draft
+---
+
+A normalizing flow transforms a simple random variable through invertible layers. RealNVP uses coupling layers, Glow adds invertible channel mixing, MAF uses autoregressive maps and spline flows learn nonlinear monotone transformations.
+
+<Equation id="forward-flow-likelihood" name="Forward flow likelihood" model="Normalizing Flows (RealNVP, Glow, MAF, Neural Spline Flows)" tex={String.raw`
+\boxed{
+\log p_X(f(z))=\log p_Z(z)-\log|\det J_f(z)|
+}
+`.trim()} />
+
+## Volume correction
+
+For $x=f(z)$, a local expansion lowers density. In an affine coupling layer $y_b=x_b\odot e^{s(x_a)}+t(x_a)$ with $y_a=x_a$, the Jacobian is triangular and its log absolute determinant is $\sum_j s_j(x_a)$. A scale factor of two subtracts $\log2$ from log density in one dimension.

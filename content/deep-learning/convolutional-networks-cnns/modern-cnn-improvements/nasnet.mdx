@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn-improvements.nasnet
+title: "NASNet"
+description: "NASNet searches for reusable cells and stacks them to build an image classifier."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+NASNet searches for reusable cells and stacks them to build an image classifier. Normal cells preserve spatial size while reduction cells downsample.
+
+<Equation id="positions-after-reductions" name="Positions after reductions" model="NASNet" tex={String.raw`
+\boxed{
+N_r=\frac{HW}{4^r}
+}
+`.trim()} />
+
+## Resolution check
+
+If each reduction halves both axes, three reductions take a $224\times224$ grid to $28\times28$. That leaves $1/64$ of the spatial positions. Separating cell structure from repetition count lets the same discovered operations be used at different depths.

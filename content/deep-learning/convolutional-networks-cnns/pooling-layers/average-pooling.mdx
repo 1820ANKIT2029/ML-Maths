@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.pooling-layers.average-pooling
+title: "Average Pooling"
+description: "Average pooling replaces a spatial window with its mean."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Average pooling replaces a spatial window with its mean. Each included activation contributes equally to the result.
+
+<Equation id="window-mean" name="Window mean" model="Average Pooling" tex={String.raw`
+\boxed{
+y=\frac{1}{|W|}\sum_{i\in W}x_i
+}
+`.trim()} />
+
+## Gradient check
+
+For $1,3,2,0$ the mean is $1.5$. Differentiating the sum gives $\partial y/\partial x_i=1/4$, so an upstream gradient of 8 contributes 2 to each input. At a padded boundary check whether the divisor includes the padding.

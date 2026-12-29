@@ -1,0 +1,60 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.self-attention-cross-attention
+title: "Self-Attention, Cross-Attention"
+description: "The source of the keys and values distinguishes self-attention from cross-attention."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The source of the keys and values distinguishes self-attention from cross-attention. A causal mask is a separate choice about which positions are visible.
+
+Self-attention
+
+Queries, keys and values originate from the same sequence.
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+Cross-attention
+
+Queries come from one sequence and keys and values from another.
+
+$$
+Q=XW_Q,\quad K=YW_K,\quad V=YW_V
+$$
+
+Used in encoder-decoder models, multimodal systems and conditional generation.
+
+Masked causal attention
+
+Prevents a position from attending to future tokens.
+
+<Equation id="masked-attention-weights" name="Masked attention weights" model="Self-Attention, Cross-Attention" tex={String.raw`
+\boxed{
+A=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}+M\right)
+}
+`.trim()} />
+
+$$
+M_{ij}=
+\begin{cases}
+0 & j\le i\\
+-\infty & j>i
+\end{cases}
+$$
+
+<Diagram file="dl-s3-03" label="Bidirectional self-attention mask" />
+Bidirectional self-attention
+All input tokens
+<Diagram file="dl-s3-04" label="Causal self-attention mask" />
+Causal self-attention
+Past and current tokens
+
+## Read the score matrix
+
+For 12 decoder positions and 20 encoder positions, cross-attention forms a $12\times20$ matrix per head. Causal self-attention on the decoder allows $12(13)/2=78$ entries including the diagonal. Each row normalizes over its permitted keys.

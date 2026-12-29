@@ -1,0 +1,30 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.llama-llama-2-llama-3
+title: "LLaMA / LLaMA-2 / LLaMA-3"
+description: "The LLaMA family illustrates how normalization, rotary position encoding and grouped-query attention affect decoder computation."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The LLaMA family illustrates how normalization, rotary position encoding and grouped-query attention affect decoder computation. Different variants use different head configurations.
+
+| Model | Main features |
+| --- | --- |
+| LLaMA | RMSNorm, RoPE, SwiGLU and efficient dense Transformers |
+| LLaMA-2 | Improved training, longer context and GQA in larger variants |
+| LLaMA-3 | Improved tokenizer, substantially expanded training data and GQA across the original model sizes |
+
+LLaMA-3 continues the relatively standard decoder-only architecture while improving model training and inference efficiency.
+
+## Cache comparison
+
+At fixed head width, layer count and sequence length, going from 32 KV heads to eight cuts KV storage to $8/32=25\%$. The number of query heads can stay at 32. Each group of four then shares one key-value pair.
+
+<Equation id="kv-storage-ratio" name="KV storage ratio" model="LLaMA / LLaMA-2 / LLaMA-3" tex={String.raw`
+\boxed{
+R=h_{\mathrm{KV}}/h_{\mathrm{query}}
+}
+`.trim()} />

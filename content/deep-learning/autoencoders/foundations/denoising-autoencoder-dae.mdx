@@ -1,0 +1,18 @@
+---
+id: deep-learning.autoencoders.foundations.denoising-autoencoder-dae
+title: "Denoising Autoencoder (DAE)"
+description: "A denoising autoencoder receives a corrupted observation and predicts its clean counterpart."
+status: draft
+---
+
+A denoising autoencoder receives a corrupted observation and predicts its clean counterpart. The corruption distribution determines which changes the model learns to reverse.
+
+<Equation id="denoising-objective" name="Denoising objective" model="Denoising Autoencoder (DAE)" tex={String.raw`
+\boxed{
+L=\mathbb E_{x,\tilde x\sim q(\cdot\mid x)}\|x-g(f(\tilde x))\|_2^2
+}
+`.trim()} />
+
+## Conditional mean check
+
+Under squared loss, the optimal prediction is $\mathbb E[x\mid\tilde x]$. If the same corrupted scalar could come equally often from 2 or 6, predicting 4 minimizes the expected squared error. Ambiguous inputs can therefore lead to smooth reconstructions.

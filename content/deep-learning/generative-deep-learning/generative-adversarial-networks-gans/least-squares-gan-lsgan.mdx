@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.least-squares-gan-lsgan
+title: "Least Squares GAN (LSGAN)"
+description: "A least-squares GAN trains the discriminator with squared deviations from chosen real and fake targets."
+status: draft
+---
+
+A least-squares GAN trains the discriminator with squared deviations from chosen real and fake targets. A common generator target is the real label 1.
+
+<Equation id="least-squares-generator-loss" name="Least squares generator loss" model="Least Squares GAN (LSGAN)" tex={String.raw`
+\boxed{
+L_G=\tfrac12\mathbb E_z(D(G(z))-1)^2
+}
+`.trim()} />
+
+## Differentiate the score
+
+For a fake score $s=0.2$, the generator term is $(0.2-1)^2/2=0.32$. The derivative with respect to $s$ is $s-1=-0.8$. To obtain the parameter gradient, multiply by the derivative of the discriminator through the generated sample.

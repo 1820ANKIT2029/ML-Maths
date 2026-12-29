@@ -1,0 +1,18 @@
+---
+id: deep-learning.graph-neural-networks.graph-attention-networks-gat-gatv2
+title: "Graph Attention Networks (GAT / GATv2)"
+description: "Graph attention learns how strongly each neighbor contributes to a node update."
+status: draft
+---
+
+Graph attention learns how strongly each neighbor contributes to a node update. Scores are normalized over the receiving node's neighborhood.
+
+<Equation id="neighborhood-attention" name="Neighborhood attention" model="Graph Attention Networks (GAT / GATv2)" tex={String.raw`
+\boxed{
+\alpha_{vu}=\frac{\exp e_{vu}}{\sum_{j\in N(v)}\exp e_{vj}},\qquad h_v'=\sum_u\alpha_{vu}Wh_u
+}
+`.trim()} />
+
+## Two-neighbor example
+
+Scores $0,\log3$ give weights $1/4,3/4$. For scalar messages 2 and 6 the aggregate is 5. Original additive GAT has a restricted neighbor ranking for a fixed head. GATv2 applies a nonlinear joint transformation before the final projection, allowing rankings to depend on the query.

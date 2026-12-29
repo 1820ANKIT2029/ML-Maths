@@ -1,0 +1,40 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only.bert
+title: "BERT"
+description: "BERT learns contextual token representations by predicting hidden tokens from both sides."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+BERT learns contextual token representations by predicting hidden tokens from both sides. The original training setup also scored pairs of sentences.
+
+Bidirectional Encoder Representations from Transformers
+
+Introduces bidirectional Transformer pretraining using Masked Language Modeling (MLM) and Next Sentence Prediction (NSP).
+
+MLM objective:
+
+<Equation id="masked-language-loss" name="Masked language loss" model="BERT" tex={String.raw`
+\boxed{
+\mathcal L_{\text{MLM}}=
+-\sum_{i\in M}
+\log p_\theta(x_i\mid X_{\text{corrupted}})
+}
+`.trim()} />
+
+Original BERT objective:
+
+$$
+\mathcal L=
+\mathcal L_{\text{MLM}}+
+\mathcal L_{\text{NSP}}
+$$
+
+Applications include classification, question answering, named entity recognition and feature extraction.
+
+## Masked loss check
+
+If two target tokens receive probabilities $0.5$ and $0.25$, the summed masked loss is $-\log(0.125)=\log 8$. The mean is half that value. Only the selected targets enter this term directly.

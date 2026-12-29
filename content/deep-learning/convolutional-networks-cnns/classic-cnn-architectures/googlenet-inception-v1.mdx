@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.classic-cnn-architectures.googlenet-inception-v1
+title: "GoogLeNet (Inception v1)"
+description: "An Inception module processes the same input through parallel paths at different spatial scales."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+An Inception module processes the same input through parallel paths at different spatial scales. It concatenates their outputs along the channel axis.
+
+<Equation id="branch-concatenation" name="Branch concatenation" model="GoogLeNet (Inception v1)" tex={String.raw`
+\boxed{
+C_{\mathrm{out}}=\sum_b C_b
+}
+`.trim()} />
+
+## Align the branches
+
+All branches must share spatial height and width. Outputs with $64,128,32,32$ channels concatenate to 256 channels. Before a costly $5\times5$ branch, a pointwise reduction from 192 to 16 channels cuts the spatial filter's input width by a factor of 12.

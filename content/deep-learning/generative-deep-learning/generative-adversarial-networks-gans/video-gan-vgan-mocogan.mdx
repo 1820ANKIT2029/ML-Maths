@@ -1,0 +1,22 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.video-gan-vgan-mocogan
+title: "Video GAN (VGAN, MoCoGAN)"
+description: "Video GANs must model consistency across frames as well as individual image quality."
+status: draft
+references:
+  - id: research
+    label: "MoCoGAN — Decomposing Motion and Content for Video Generation"
+    url: https://arxiv.org/abs/1707.04993
+---
+
+Video GANs must model consistency across frames as well as individual image quality. VGAN separates foreground and background in a two-stream design, while MoCoGAN separates content and motion codes.
+
+<Equation id="content-and-motion-generation" name="Content and motion generation" model="Video GAN (VGAN, MoCoGAN)" tex={String.raw`
+\boxed{
+x_t=G(z_c,z_{m,t})
+}
+`.trim()} />
+
+## What remains fixed?
+
+Let $z_c$ encode content and $z_{m,t}$ vary over time. For 16 frames with 64 content dimensions and 8 motion dimensions per frame, the shared representation contains $64+16(8)=192$ scalar codes. Repeating independent 72-dimensional codes would require 1152. Shared content encourages consistency without guaranteeing it.

@@ -1,0 +1,34 @@
+---
+id: deep-learning.convolutional-networks-cnns.evaluation-metrics.map-mean-average-precision
+title: "mAP (mean Average Precision)"
+description: "Mean average precision summarizes ranked detections across classes."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Mean average precision summarizes ranked detections across classes. The matching rule and overlap thresholds are part of the definition.
+
+Average Precision summarizes the precision-recall curve for a class.
+
+$$
+AP_c=\int_0^1P_c(r)\,dr
+$$
+
+<Equation id="mean-average-precision" name="Mean average precision" model="mAP (mean Average Precision)" tex={String.raw`
+\boxed{
+mAP=\frac1C\sum_{c=1}^{C}AP_c
+}
+`.trim()} />
+
+Practical implementations use specified interpolation and averaging protocols.
+
+- mAP@50: IoU threshold of 0.5.
+- mAP@75: IoU threshold of 0.75.
+- mAP@50:95: Average over IoU thresholds from 0.50 to 0.95 in steps of 0.05.
+
+## Average across classes
+
+For per-class AP values $0.9,0.6,0.3$, the mean is $0.6$. Each class contributes equally regardless of frequency. Raising the IoU threshold can turn a previously correct box into a false positive, changing the whole precision-recall curve.

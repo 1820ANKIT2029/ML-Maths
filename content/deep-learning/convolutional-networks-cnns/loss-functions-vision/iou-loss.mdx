@@ -1,0 +1,26 @@
+---
+id: deep-learning.convolutional-networks-cnns.loss-functions-vision.iou-loss
+title: "IoU Loss"
+description: "IoU loss penalizes the fraction of the combined foreground that lies outside the intersection."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+IoU loss penalizes the fraction of the combined foreground that lies outside the intersection. Soft probabilities give a differentiable overlap surrogate.
+
+<Equation id="soft-iou-loss" name="Soft IoU loss" model="IoU Loss" tex={String.raw`
+\boxed{
+\mathcal L_{\text{IoU}}
+=1-\frac{\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i-\sum_i p_iy_i+\epsilon}
+}
+`.trim()} />
+
+Directly optimizes a differentiable approximation of region overlap.
+
+## Avoid double counting
+
+For predicted area 8, target area 6 and overlap 4, the union is $8+6-4=10$. The hard-mask loss is $1-4/10=0.6$. For binary masks with IoU $J$, Dice equals $2J/(1+J)$.

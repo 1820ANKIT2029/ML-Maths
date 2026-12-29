@@ -1,0 +1,22 @@
+---
+id: deep-learning.state-space-models-ssms.rwkv-rnn-transformer-hybrid
+title: "RWKV (RNN + Transformer hybrid)"
+description: "RWKV combines recurrent inference with operations that can be parallelized during training."
+status: draft
+references:
+  - id: paper
+    label: "RWKV — Reinventing RNNs for the Transformer Era"
+    url: https://arxiv.org/abs/2305.13048
+---
+
+RWKV combines recurrent inference with operations that can be parallelized during training. Earlier formulations use time decay and learned key weights to summarize past values.
+
+<Equation id="decayed-weighted-mean" name="Decayed weighted mean" model="RWKV (RNN + Transformer hybrid)" tex={String.raw`
+\boxed{
+m_t=\frac{\sum_{i\le t}\lambda^{t-i}e^{k_i}v_i}{\sum_{i\le t}\lambda^{t-i}e^{k_i}}
+}
+`.trim()} />
+
+## Normalized recurrence
+
+For a simplified scalar channel maintain $a_t=\lambda a_{t-1}+e^{k_t}v_t$ and $b_t=\lambda b_{t-1}+e^{k_t}$. With unit key weights, decay $1/2$ and values 2 then 8, the ratio is $(1+8)/(0.5+1)=6$. This illustration omits the output gate and current-token bonus.

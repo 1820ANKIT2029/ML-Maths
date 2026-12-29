@@ -1,0 +1,35 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.layer-normalization
+title: "Layer Normalization"
+description: "Layer normalization standardizes features within each token independently."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Layer normalization standardizes features within each token independently. Learned scale and shift can then adjust each coordinate.
+
+Normalizes the feature dimensions independently for each token.
+
+$$
+\mu=\frac1d\sum_i x_i
+$$
+
+$$
+\sigma^2=\frac1d\sum_i(x_i-\mu)^2
+$$
+
+<Equation id="token-layer-normalization" name="Token layer normalization" model="Layer Normalization" tex={String.raw`
+\boxed{
+\operatorname{LayerNorm}(x)=
+\gamma\odot\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
+}
+`.trim()} />
+
+Unlike batch normalization, it does not depend on the statistics of other examples in a batch.
+
+## Two-coordinate check
+
+For $x=(1,3)$ the mean is 2 and the population variance is 1. With unit scale, zero shift and negligible epsilon the result is $(-1,1)$. Adding the same offset to both coordinates leaves the centered vector unchanged.

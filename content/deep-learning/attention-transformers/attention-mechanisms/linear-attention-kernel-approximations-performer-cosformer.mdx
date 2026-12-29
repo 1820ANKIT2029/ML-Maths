@@ -1,0 +1,83 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.linear-attention-kernel-approximations-performer-cosformer
+title: "Linear Attention & Kernel Approximations (Performer, cosFormer)"
+description: "Linear attention exploits a factorization of pairwise similarity to accumulate reusable statistics."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Linear attention exploits a factorization of pairwise similarity to accumulate reusable statistics. Its cost depends on the feature dimension as well as sequence length.
+
+Linear attention replaces or approximates softmax attention with a factorized similarity function.
+
+Suppose:
+
+$$
+\operatorname{sim}(q,k)=\phi(q)^\top\phi(k)
+$$
+
+Then normalized attention becomes:
+
+$$
+z_i=
+\frac{\sum_j\phi(q_i)^\top\phi(k_j)v_j}
+{\sum_j\phi(q_i)^\top\phi(k_j)}
+$$
+
+Using associativity:
+
+<Equation id="factorized-attention" name="Factorized attention" model="Linear Attention & Kernel Approximations (Performer, cosFormer)" tex={String.raw`
+\boxed{
+z_i=
+\frac{
+\phi(q_i)^\top
+\left(\sum_j\phi(k_j)v_j^\top\right)
+}{
+\phi(q_i)^\top
+\left(\sum_j\phi(k_j)\right)
+}
+}
+`.trim()} />
+
+The key-value statistics are computed before applying each query, avoiding explicit pairwise attention computation.
+
+For feature dimension $r$ and value dimension $d_v$:
+
+$$
+\text{Time complexity}=O(Nrd_v)
+$$
+
+This is linear with respect to sequence length when feature dimensions are fixed.
+
+### Performer
+
+Approximates the exponential softmax kernel using positive random features:
+
+$$
+\exp\left(\frac{q^\top k}{\sqrt{d_k}}\right)
+\approx
+\phi(q)^\top\phi(k)
+$$
+
+Uses FAVOR+ random-feature techniques to approximate full attention.
+### cosFormer
+
+Uses nonnegative feature transformations and cosine-based positional reweighting:
+
+$$
+K(q_i,k_j)=
+\operatorname{ReLU}(q_i)^\top
+\operatorname{ReLU}(k_j)
+\cos\left(\frac{\pi(i-j)}{2M}\right)
+$$
+
+where $M$ is an appropriate sequence-length bound.
+
+The trigonometric identity for the cosine of a difference permits factorization into position-dependent features. Unlike Performer, cosFormer constructs an alternative attention mechanism instead of directly approximating softmax.
+
+## Matrix order
+
+For feature width $r$ and value width $d_v$, accumulating $\phi(K)^\top V$ produces an $r\times d_v$ matrix. Query multiplication then avoids an $N\times N$ intermediate. Normalized attention also needs the feature sum $\sum_j\phi(k_j)$ in the denominator.

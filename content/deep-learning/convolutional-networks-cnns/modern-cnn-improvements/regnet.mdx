@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn-improvements.regnet
+title: "RegNet"
+description: "RegNet describes a family of networks using a simple rule for how width grows with block index."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+RegNet describes a family of networks using a simple rule for how width grows with block index. Quantization turns a smooth trend into repeated stage widths.
+
+<Equation id="quantized-width-law" name="Quantized width law" model="RegNet" tex={String.raw`
+\boxed{
+w_j=w_0w_m^{\operatorname{round}(\log_{w_m}(u_j/w_0))}
+}
+`.trim()} />
+
+## Construct the stages
+
+Start with $u_j=w_0+w_a j$. Round $\log_{w_m}(u_j/w_0)$ to an integer exponent for multiplier $w_m>1$. For $w_0=32,w_a=8,w_m=2$, the first three raw widths are 32, 40 and 48. Log rounding gives 32, 32 and 64 before hardware alignment.

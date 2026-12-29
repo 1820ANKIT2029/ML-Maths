@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn-improvements.cbam-convolutional-block-attention-module
+title: "CBAM (Convolutional Block Attention Module)"
+description: "CBAM applies channel attention and then spatial attention."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+CBAM applies channel attention and then spatial attention. The first gate selects feature types and the second selects locations.
+
+<Equation id="sequential-gates" name="Sequential gates" model="CBAM (Convolutional Block Attention Module)" tex={String.raw`
+\boxed{
+X'=M_c(X)\odot X,\qquad Y=M_s(X')\odot X'
+}
+`.trim()} />
+
+## Broadcasting check
+
+For a $14\times14\times64$ input, the channel gate contains 64 values and the spatial gate contains 196. They broadcast across complementary axes. If the two gates at one activation are $0.8$ and $0.5$, an input of 10 becomes 4.

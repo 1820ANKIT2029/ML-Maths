@@ -1,0 +1,37 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-decoder.original-transformer-vaswani-2017
+title: "Original Transformer (Vaswani 2017)"
+description: "The original Transformer uses a bidirectional encoder and a causal decoder linked by cross-attention."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The original Transformer uses a bidirectional encoder and a causal decoder linked by cross-attention. Encoder outputs supply the keys and values for the decoder's source lookup.
+
+Encoder block:
+
+<Equation id="encoder-attention-residual" name="Encoder attention residual" model="Original Transformer (Vaswani 2017)" tex={String.raw`
+\boxed{
+H'=\operatorname{Norm}
+(H+\operatorname{SelfAttention}(H))
+}
+`.trim()} />
+
+$$
+H_{\text{out}}=\operatorname{Norm}
+(H'+\operatorname{FFN}(H'))
+$$
+
+Decoder block:
+
+1. Masked causal self-attention.
+2. Cross-attention over encoder outputs.
+3. Position-wise feed-forward network.
+4. Residual connections and normalization.
+
+## Matrix dimensions
+
+For source length $S$ and target length $T$, the three attention grids have sizes $S^2$, $T^2$ and $TS$ per head. At $S=10,T=6$, cross-attention has 60 scores and causal target attention permits 21 entries.

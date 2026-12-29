@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.other-generative-architectures.wavenet-autoregressive-audio
+title: "WaveNet (autoregressive audio)"
+description: "WaveNet models a waveform one sample at a time using causal dilated convolutions."
+status: draft
+---
+
+WaveNet models a waveform one sample at a time using causal dilated convolutions. Increasing dilation expands the accessible history without increasing the number of filter taps.
+
+<Equation id="dilated-causal-receptive-field" name="Dilated causal receptive field" model="WaveNet (autoregressive audio)" tex={String.raw`
+\boxed{
+R=1+(k-1)\sum_l d_l
+}
+`.trim()} />
+
+## Receptive field in time
+
+For width two and dilations $1,2,4,8$, the receptive field is $1+1+2+4+8=16$ positions. At 16000 samples per second this covers one millisecond of samples. Shift the inputs so the target sample is excluded from its own context.

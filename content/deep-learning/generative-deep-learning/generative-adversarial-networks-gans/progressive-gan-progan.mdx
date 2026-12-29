@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.progressive-gan-progan
+title: "Progressive GAN (ProGAN)"
+description: "Progressive GAN introduces higher-resolution layers gradually during training."
+status: draft
+---
+
+Progressive GAN introduces higher-resolution layers gradually during training. A fade-in stage blends an upsampled old output with the new branch at matching resolution.
+
+<Equation id="progressive-fade-in" name="Progressive fade in" model="Progressive GAN (ProGAN)" tex={String.raw`
+\boxed{
+x_\alpha=(1-\alpha)\operatorname{Up}(x_{\mathrm{old}})+\alpha x_{\mathrm{new}}
+}
+`.trim()} />
+
+## Blend a pixel
+
+At $\alpha=0.25$, an old value of $0.2$ and a new value of $0.8$ yield $0.35$. With the branches treated separately, their output gradients are weighted by $0.75$ and $0.25$. At the end of the transition only the new branch supplies the image.

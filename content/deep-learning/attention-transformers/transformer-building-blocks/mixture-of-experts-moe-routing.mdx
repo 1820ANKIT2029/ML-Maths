@@ -1,0 +1,49 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.mixture-of-experts-moe-routing
+title: "Mixture of Experts (MoE) Routing"
+description: "A mixture-of-experts router chooses a small subset of feed-forward networks for each token."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A mixture-of-experts router chooses a small subset of feed-forward networks for each token. Memory capacity and work per token therefore scale differently.
+
+MoE replaces a single dense FFN with multiple expert networks and a learnable router that selects experts for each token.
+
+Router probabilities:
+
+$$
+p(x)=\operatorname{softmax}(W_rx)
+$$
+
+Expert selection:
+
+$$
+S(x)=\operatorname{TopK}(p(x),k)
+$$
+
+Output:
+
+<Equation id="weighted-expert-output" name="Weighted expert output" model="Mixture of Experts (MoE) Routing" tex={String.raw`
+\boxed{
+y=\sum_{i\in S(x)}\tilde p_i(x)E_i(x)
+}
+`.trim()} />
+
+where $\tilde p_i$ denotes the selected expert weights, normalized when required by the routing formulation.
+
+A common auxiliary load-balancing objective is:
+
+$$
+\mathcal L_{\text{balance}}
+=E\sum_{i=1}^{E}f_iP_i
+$$
+
+where $f_i$ is the fraction of routed assignments to expert $i$, and $P_i$ is its mean router probability.
+
+## Count assignments
+
+For 1024 tokens with top-two routing there are 2048 assignments. Eight perfectly balanced experts receive 256 each. If one expert receives half the assignments, it must process four times the balanced load unless capacity controls intervene.

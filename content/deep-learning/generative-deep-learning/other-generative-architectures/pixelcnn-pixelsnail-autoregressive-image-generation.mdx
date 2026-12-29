@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.other-generative-architectures.pixelcnn-pixelsnail-autoregressive-image-generation
+title: "PixelCNN / PixelSNAIL (autoregressive image generation)"
+description: "PixelCNN predicts image values in a fixed causal order with masked convolutions."
+status: draft
+---
+
+PixelCNN predicts image values in a fixed causal order with masked convolutions. PixelSNAIL adds attention to exploit distant positions in the available prefix.
+
+<Equation id="image-likelihood" name="Image likelihood" model="PixelCNN / PixelSNAIL (autoregressive image generation)" tex={String.raw`
+\boxed{
+\log p(x)=\sum_{i=1}^{HW}\log p(x_i\mid x_{<i})
+}
+`.trim()} />
+
+## Mask check
+
+For raster order on a $2\times2$ image, the third pixel may depend on the first two but cannot use the fourth. A mask that exposes its own target lets the model copy during training. All conditional losses can be evaluated in parallel on known images, while generation follows the order.

@@ -1,0 +1,22 @@
+---
+id: deep-learning.state-space-models-ssms.mamba-selective-ssm
+title: "Mamba (selective SSM)"
+description: "Mamba makes parts of the state-space update depend on the current input."
+status: draft
+references:
+  - id: paper
+    label: "Mamba — Linear-Time Sequence Modeling with Selective State Spaces"
+    url: https://arxiv.org/abs/2312.00752
+---
+
+Mamba makes parts of the state-space update depend on the current input. The model can change how strongly it writes, retains and reads information as tokens arrive.
+
+<Equation id="selective-state-update" name="Selective state update" model="Mamba (selective SSM)" tex={String.raw`
+\boxed{
+h_t=\bar A_t h_{t-1}+\bar B_t x_t,\qquad y_t=C_t h_t
+}
+`.trim()} />
+
+## Selective retention
+
+For a scalar continuous decay $A=-1$, discretization gives $\bar A_t=e^{-\Delta_t}$. At $\Delta_t=0.1$ the previous state retains about 90.5 percent of its value. At $\Delta_t=2$ it retains about 13.5 percent. Variable coefficients prevent reuse of one fixed convolution kernel.

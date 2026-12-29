@@ -1,0 +1,18 @@
+---
+id: deep-learning.autoencoders.variational-autoencoders-vae.vae-kingma-welling-2013
+title: "VAE (Kingma & Welling 2013)"
+description: "A Gaussian VAE predicts a mean and diagonal variance for each input."
+status: draft
+---
+
+A Gaussian VAE predicts a mean and diagonal variance for each input. Sampling $z=\mu+\sigma\odot\epsilon$ with $\epsilon\sim\mathcal N(0,I)$ lets gradients pass through the learned scale and location.
+
+<Equation id="diagonal-gaussian-kl" name="Diagonal Gaussian KL" model="VAE (Kingma & Welling 2013)" tex={String.raw`
+\boxed{
+D_{\mathrm{KL}}=\frac12\sum_j(\mu_j^2+\sigma_j^2-\log\sigma_j^2-1)
+}
+`.trim()} />
+
+## Evaluate the prior penalty
+
+For a standard normal prior and diagonal posterior, each dimension contributes the expression below. A unit variance and zero mean cost zero. Shifting the mean to 2 at unit variance adds 2 nats. Maximize expected log reconstruction likelihood minus this penalty.

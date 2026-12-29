@@ -1,0 +1,18 @@
+---
+id: deep-learning.autoencoders.variational-autoencoders-vae.vq-vae-vq-vae-2-discrete-latents
+title: "VQ-VAE / VQ-VAE-2 (discrete latents)"
+description: "VQ-VAE replaces a continuous encoder vector with its nearest learned codebook entry."
+status: draft
+---
+
+VQ-VAE replaces a continuous encoder vector with its nearest learned codebook entry. VQ-VAE-2 uses multiple spatial scales to represent coarse structure and local detail.
+
+<Equation id="nearest-codebook-entry" name="Nearest codebook entry" model="VQ-VAE / VQ-VAE-2 (discrete latents)" tex={String.raw`
+\boxed{
+k^*=\arg\min_k\|z_e-e_k\|_2^2,\qquad z_q=e_{k^*}
+}
+`.trim()} />
+
+## Nearest-code check
+
+For scalar entries $-1,1,4$ and encoder output $1.8$, the squared distances are $7.84,0.64,4.84$. Select 1. The discrete choice has no useful ordinary derivative, so a straight-through estimator passes reconstruction gradients to the encoder. A commitment loss discourages drift from the selected entry.

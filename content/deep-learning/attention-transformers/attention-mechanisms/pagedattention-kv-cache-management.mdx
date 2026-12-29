@@ -1,0 +1,41 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.pagedattention-kv-cache-management
+title: "PagedAttention & KV Cache Management"
+description: "PagedAttention divides a sequence's key-value cache into fixed-size blocks."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+PagedAttention divides a sequence's key-value cache into fixed-size blocks. A lookup table maps logical positions to physical storage.
+
+PagedAttention uses ideas from virtual memory and paging in operating systems to manage the key-value caches of autoregressive language models.
+
+Instead of requiring each sequence's KV cache to occupy contiguous memory, the cache is divided into fixed-sized blocks.
+
+$$
+\text{Logical block ID}
+\longrightarrow
+\text{Physical cache block ID}
+$$
+
+Benefits include:
+
+- Reduced memory fragmentation.
+- Dynamic cache allocation.
+- Cache sharing between requests with common prefixes.
+- Higher serving throughput through more efficient batching.
+
+PagedAttention improves memory management without inherently changing the attention weights or reducing the number of query-key comparisons.
+
+## Last-block waste
+
+For 35 tokens and blocks of 16, allocate $\lceil35/16\rceil=3$ blocks. Capacity is 48 slots, leaving 13 unused. For one sequence with no sharing, the unused tail is always smaller than one block.
+
+<Equation id="cache-block-count" name="Cache block count" model="PagedAttention & KV Cache Management" tex={String.raw`
+\boxed{
+B=\lceil N/b\rceil
+}
+`.trim()} />

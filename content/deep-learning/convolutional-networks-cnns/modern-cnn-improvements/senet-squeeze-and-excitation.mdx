@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn-improvements.senet-squeeze-and-excitation
+title: "SENet (Squeeze-and-Excitation)"
+description: "Squeeze-and-excitation learns one input-dependent gate for each channel."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Squeeze-and-excitation learns one input-dependent gate for each channel. The spatial average supplies a summary of the whole feature map.
+
+<Equation id="channel-recalibration" name="Channel recalibration" model="SENet (Squeeze-and-Excitation)" tex={String.raw`
+\boxed{
+Y_{ijc}=X_{ijc}\,\sigma(W_2\operatorname{ReLU}(W_1z))_c
+}
+`.trim()} />
+
+## Gate dimensions
+
+For $C=64$ and reduction ratio 16, the excitation network maps $64\to4\to64$ with 512 weights excluding biases. A sigmoid gate of $0.25$ scales every location in its channel by one quarter. Spatial position is absent from the gate itself.

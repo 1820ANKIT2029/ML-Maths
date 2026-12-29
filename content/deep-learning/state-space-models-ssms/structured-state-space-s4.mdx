@@ -1,0 +1,18 @@
+---
+id: deep-learning.state-space-models-ssms.structured-state-space-s4
+title: "Structured State Space (S4)"
+description: "S4 uses a structured state matrix to model long sequences efficiently."
+status: draft
+---
+
+S4 uses a structured state matrix to model long sequences efficiently. After discretization, a time-invariant recurrence can be applied as a convolution during training.
+
+<Equation id="state-space-convolution-kernel" name="State space convolution kernel" model="Structured State Space (S4)" tex={String.raw`
+\boxed{
+K_j=C\bar A^j\bar B
+}
+`.trim()} />
+
+## Build the impulse response
+
+With scalar $\bar A=0.5,\bar B=2,C=1$, the first four coefficients are $2,1,0.5,0.25$. A unit impulse produces exactly this sequence from a zero initial state. S4 exploits matrix structure to avoid computing every dense power separately.

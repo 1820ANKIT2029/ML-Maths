@@ -1,0 +1,18 @@
+---
+id: deep-learning.regularization-training-strategies.knowledge-distillation
+title: "Knowledge Distillation"
+description: "Knowledge distillation transfers information from a teacher's probability distribution to a student."
+status: draft
+---
+
+Knowledge distillation transfers information from a teacher's probability distribution to a student. Temperature changes how strongly differences among logits affect the soft targets.
+
+<Equation id="distillation-loss" name="Distillation loss" model="Knowledge Distillation" tex={String.raw`
+\boxed{
+L=(1-\alpha)L_{\mathrm{CE}}+\alpha T^2D_{\mathrm{KL}}(p_{\mathrm{teacher}}^T\Vert p_{\mathrm{student}}^T)
+}
+`.trim()} />
+
+## Temperature check
+
+Set $p^T=\operatorname{softmax}(z/T)$. For logits differing by 2, the odds ratio falls from $e^2$ at $T=1$ to $e$ at $T=2$. The common $T^2$ multiplier compensates for the reduced gradient scale at high temperature. Hard labels still enter through ordinary cross-entropy.

@@ -1,0 +1,30 @@
+---
+id: deep-learning.convolutional-networks-cnns.evaluation-metrics.dice-score
+title: "Dice Score"
+description: "Dice measures foreground agreement and equals the positive-class F1 score for hard binary masks."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Dice measures foreground agreement and equals the positive-class F1 score for hard binary masks. Both formulas count the intersection twice.
+
+<Equation id="dice-coefficient" name="Dice coefficient" model="Dice Score" tex={String.raw`
+\boxed{
+\operatorname{Dice}(A,B)=
+\frac{2|A\cap B|}{|A|+|B|}
+}
+`.trim()} />
+
+Relationship between Dice and IoU for the same nonempty binary regions:
+
+$$
+\operatorname{Dice}=
+\frac{2\operatorname{IoU}}{1+\operatorname{IoU}}
+$$
+
+## Convert between scores
+
+For IoU $0.5$, Dice is $2(0.5)/(1+0.5)=2/3$. Solving for IoU gives $J=D/(2-D)$. This nonlinear conversion applies to each pair of masks before averaging.

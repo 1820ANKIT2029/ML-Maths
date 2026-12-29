@@ -1,0 +1,56 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.flashattention-v1-v2-v3
+title: "FlashAttention (v1 / v2 / v3)"
+description: "FlashAttention tiles attention so that intermediate scores can be used and discarded close to the processor."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+FlashAttention tiles attention so that intermediate scores can be used and discarded close to the processor. The online normalization step makes the tiled result consistent across blocks.
+
+FlashAttention is a hardware-aware method for computing standard attention without materializing the entire $N\times N$ attention matrix in GPU memory.
+
+It primarily optimizes memory movement and execution, not the mathematical attention mechanism.
+
+### Online softmax
+
+For a row of attention scores, maintain a running maximum $m$, normalization factor $l$, and weighted sum $o$.
+
+When a new block of scores $s$ arrives:
+
+$$
+m'=\max(m,\max(s))
+$$
+
+<Equation id="online-softmax-denominator" name="Online softmax denominator" model="FlashAttention (v1 / v2 / v3)" tex={String.raw`
+\boxed{
+l'=e^{m-m'}l+\sum_j e^{s_j-m'}
+}
+`.trim()} />
+
+$$
+o'=e^{m-m'}o+\sum_j e^{s_j-m'}v_j
+$$
+
+Final normalized output:
+
+$$
+z=\frac{o}{l}
+$$
+
+This makes it possible to process attention in blocks without storing the complete score matrix.
+
+| Version | Fundamental innovation |
+| --- | --- |
+| FlashAttention v1 | IO-aware tiling and fused attention computation |
+| FlashAttention v2 | Better GPU parallelism and work partitioning |
+| FlashAttention v3 | Asynchronous computation, improved Hopper GPU utilization and low-precision execution |
+
+FlashAttention v1 and v2 compute non-approximated attention up to numerical precision; v3 additionally supports low-precision modes. Dense attention still requires quadratic arithmetic in sequence length.
+
+## Rescale an earlier block
+
+When the running maximum rises from 2 to 5, multiply both the old denominator and weighted sum by $e^{-3}$ before adding the new terms. The ratio is unchanged by this common rescaling.

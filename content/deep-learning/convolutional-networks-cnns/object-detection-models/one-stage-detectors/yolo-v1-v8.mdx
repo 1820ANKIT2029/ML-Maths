@@ -1,0 +1,45 @@
+---
+id: deep-learning.convolutional-networks-cnns.object-detection-models.one-stage-detectors.yolo-v1-v8
+title: "YOLO (v1 → v8)"
+description: "YOLO predicts object locations and class evidence in a shared forward pass."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+YOLO predicts object locations and class evidence in a shared forward pass. The prediction tensor depends on the generation of the detector.
+
+Predict object classes and bounding boxes directly from feature maps without a separate proposal-refinement stage.
+
+| Model | Innovation |
+| --- | --- |
+| YOLO | Unified, single-stage object detection |
+| SSD | Multi-scale prediction using default boxes |
+| RetinaNet | Focal loss for foreground-background imbalance |
+
+### YOLO evolution
+
+| Version | Major contribution |
+| --- | --- |
+| YOLOv1 | Unified grid-based detection |
+| YOLOv2 | Anchor boxes, improved training and multi-scale input |
+| YOLOv3 | Multi-scale predictions with Darknet-53 |
+| YOLOv4 | CSP backbone and improved training techniques |
+| YOLOv5 | Practical PyTorch-based detection family |
+| YOLOv6 | Hardware-efficient industrial detection |
+| YOLOv7 | Efficient layer aggregation and training improvements |
+| YOLOv8 | Anchor-free prediction and decoupled detection heads |
+
+These versions represent several related development lineages rather than a single continuously maintained architecture.
+
+## Original grid calculation
+
+In the original formulation each of $S^2$ cells predicts $B$ boxes with five values each and $C$ shared class scores. At $S=7,B=2,C=20$ this is $49(10+20)=1470$ outputs. Later multi-scale and anchor-free heads use different shapes.
+
+<Equation id="original-yolo-output-count" name="Original YOLO output count" model="YOLO (v1 → v8)" tex={String.raw`
+\boxed{
+S^2(5B+C)
+}
+`.trim()} />

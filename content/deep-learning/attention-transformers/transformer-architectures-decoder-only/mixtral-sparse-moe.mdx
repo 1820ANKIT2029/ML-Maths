@@ -1,0 +1,31 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.mixtral-sparse-moe
+title: "Mixtral (Sparse MoE)"
+description: "Mixtral uses sparse routing in the feed-forward layers of a decoder."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Mixtral uses sparse routing in the feed-forward layers of a decoder. Each token can activate a different pair of experts.
+
+A sparse mixture-of-experts decoder architecture.
+
+The original Mixtral 8×7B model contains:
+
+- Eight FFN experts per MoE layer.
+- Top-2 expert selection for each token.
+- Approximately 47 billion total parameters.
+- Approximately 13 billion active parameters per token.
+
+## Two different fractions
+
+Top-two selection among eight experts activates $2/8=25\%$ of expert branches. Using the approximate whole-model counts above gives $13/47\approx27.7\%$ active parameters because the shared layers also run. Neither fraction alone predicts latency.
+
+<Equation id="expert-branch-fraction" name="Expert branch fraction" model="Mixtral (Sparse MoE)" tex={String.raw`
+\boxed{
+f_{\mathrm{experts}}=k/E
+}
+`.trim()} />

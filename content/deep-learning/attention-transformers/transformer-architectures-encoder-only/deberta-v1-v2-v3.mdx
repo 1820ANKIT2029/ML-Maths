@@ -1,0 +1,39 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only.deberta-v1-v2-v3
+title: "DeBERTa (v1 / v2 / v3)"
+description: "DeBERTa separates token content from relative position in attention."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+DeBERTa separates token content from relative position in attention. This allows the compatibility between a word and an offset to influence retrieval.
+
+Decoding-enhanced BERT with Disentangled Attention
+
+Separates content and relative-position representations in the attention calculation.
+
+A simplified attention score is:
+
+<Equation id="disentangled-attention-score" name="Disentangled attention score" model="DeBERTa (v1 / v2 / v3)" tex={String.raw`
+\boxed{
+s_{ij}=
+(q_i^c)^\top k_j^c+
+(q_i^c)^\top k_{i-j}^r+
+(q_{j-i}^r)^\top k_j^c
+}
+`.trim()} />
+
+| Version | Main contribution |
+| --- | --- |
+| DeBERTa v1 | Disentangled attention and enhanced mask decoding |
+| DeBERTa v2 | Architecture and vocabulary refinements |
+| DeBERTa v3 | Replaced token detection and gradient-disentangled embedding sharing |
+
+DeBERTa v3 combines its encoder architecture with ELECTRA-style pretraining.
+
+## Offset check
+
+Using the convention $\delta=i-j$, positions $(7,4)$ and $(12,9)$ both yield 3. Their positional lookup can agree even when their content terms differ. A content-dependent score can therefore distinguish the pairs.

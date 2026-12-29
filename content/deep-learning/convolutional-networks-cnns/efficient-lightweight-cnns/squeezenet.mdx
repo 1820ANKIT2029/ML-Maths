@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.efficient-lightweight-cnns.squeezenet
+title: "SqueezeNet"
+description: "SqueezeNet uses a Fire module to reduce the input width of expensive spatial filters."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+SqueezeNet uses a Fire module to reduce the input width of expensive spatial filters. A pointwise squeeze feeds parallel pointwise and spatial expand branches.
+
+<Equation id="fire-module-weights" name="Fire module weights" model="SqueezeNet" tex={String.raw`
+\boxed{
+P=Cs+se_1+9se_3
+}
+`.trim()} />
+
+## Count the weights
+
+For input width $C$, squeeze width $s$ and expand widths $e_1,e_3$, the branches output $e_1+e_3$ channels. At $C=64,s=16,e_1=e_3=32$, the module uses $1024+512+4608=6144$ weights excluding bias.

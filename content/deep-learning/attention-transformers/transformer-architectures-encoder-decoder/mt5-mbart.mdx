@@ -1,0 +1,29 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-decoder.mt5-mbart
+title: "mT5 / mBART"
+description: "mT5 and mBART share encoder-decoder parameters across languages."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+mT5 and mBART share encoder-decoder parameters across languages. The pretraining task determines whether the model predicts missing spans or reconstructs full sequences.
+
+| Model | Approach |
+| --- | --- |
+| mT5 | Multilingual text-to-text span-corruption learning |
+| mBART | Multilingual denoising sequence-to-sequence pretraining |
+
+Both are designed for multilingual transfer, translation and conditional generation.
+
+## Language sampling
+
+A generic sampler with $p_l\propto n_l^\alpha$ gives a sampling ratio of $100^\alpha$ for corpora with a 100-fold size difference. At $\alpha=1/2$ the ratio becomes ten. This illustrates how sampling changes training exposure.
+
+<Equation id="language-sampling-weights" name="Language sampling weights" model="mT5 / mBART" tex={String.raw`
+\boxed{
+p_l=n_l^\alpha/\sum_j n_j^\alpha
+}
+`.trim()} />

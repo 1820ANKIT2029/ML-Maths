@@ -1,0 +1,45 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.sparse-attention
+title: "Sparse Attention"
+description: "Sparse attention saves work by restricting the pairs of tokens that interact directly."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Sparse attention saves work by restricting the pairs of tokens that interact directly. The pattern also determines how information travels across layers.
+
+Sparse attention restricts the set of positions that each token can attend to.
+
+<Equation id="sparse-attention-output" name="Sparse attention output" model="Sparse Attention" tex={String.raw`
+\boxed{
+z_i=
+\sum_{j\in\mathcal N(i)}
+\alpha_{ij}v_j
+}
+`.trim()} />
+
+where $\mathcal N(i)$ represents the allowed attention neighborhood.
+
+<Diagram file="dl-s3-05" label="Dense attention connectivity matrix" />
+Dense
+<Diagram file="dl-s3-06" label="Local sliding-window sparse attention matrix" />
+Sliding window
+
+| Pattern | Main idea | Attention complexity |
+| --- | --- | --- |
+| Dense | Every token attends to every token | $O(N^2d)$ |
+| Sliding window | Attend to nearby tokens | $O(Nwd)$ |
+| Local + global | Local windows and selected global tokens | $O(N(w+g)d)$ |
+| Block sparse | Attend to selected token blocks | Depends on block connectivity |
+| Random sparse | Attend to selected random positions | $O(Nrd)$ |
+
+Here $w$, $g$ and $r$ denote window size, global-token count and random-neighbor count respectively.
+
+Examples include Longformer, BigBird and sliding-window architectures.
+
+## Window check
+
+At $N=4096$ and at most 128 keys per query, each head evaluates at most $524288$ pairs, versus $16777216$ for a dense square matrix. A dense implementation that merely masks entries may still perform the full computation.

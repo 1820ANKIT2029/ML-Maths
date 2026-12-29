@@ -1,0 +1,35 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-decoder.bart
+title: "BART"
+description: "BART learns to reconstruct clean text from a corrupted input with a bidirectional encoder and causal decoder."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+BART learns to reconstruct clean text from a corrupted input with a bidirectional encoder and causal decoder. The corruption determines what context remains available.
+
+Bidirectional and Auto-Regressive Transformers
+
+Combines a bidirectional encoder with an autoregressive decoder.
+
+BART learns to reconstruct original text from corrupted inputs:
+
+$$
+\tilde X\sim q(\tilde X\mid X)
+$$
+
+<Equation id="text-denoising-loss" name="Text denoising loss" model="BART" tex={String.raw`
+\boxed{
+\mathcal L_{\text{BART}}
+=-\log p_\theta(X\mid\tilde X)
+}
+`.trim()} />
+
+Corruption strategies include token masking, deletion, text infilling and sentence permutation.
+
+## Loss indexing
+
+For clean length $T$ and corrupted length $S$, the reconstruction loss contains $T$ target terms even when span deletion makes $S$ smaller. If the three correct-token probabilities are $0.5,0.5,0.25$, the summed loss is $\log16$.

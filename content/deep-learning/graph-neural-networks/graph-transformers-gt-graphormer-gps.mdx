@@ -1,0 +1,22 @@
+---
+id: deep-learning.graph-neural-networks.graph-transformers-gt-graphormer-gps
+title: "Graph Transformers (GT, Graphormer, GPS)"
+description: "Graph Transformers combine token attention with information about graph structure."
+status: draft
+references:
+  - id: paper
+    label: "Recipe for a General, Powerful, Scalable Graph Transformer"
+    url: https://arxiv.org/abs/2205.12454
+---
+
+Graph Transformers combine token attention with information about graph structure. Graphormer uses structural biases, while GPS combines local message passing with global attention and positional or structural encodings.
+
+<Equation id="structure-aware-attention-score" name="Structure-aware attention score" model="Graph Transformers (GT, Graphormer, GPS)" tex={String.raw`
+\boxed{
+e_{ij}=\frac{q_i^\top k_j}{\sqrt d}+b_{\mathrm{dist}(i,j)}
+}
+`.trim()} />
+
+## Bias calculation
+
+Suppose two nodes have equal content logits. Adding bias $\log2$ to one raises its unnormalized weight by a factor of two. If these are the only choices, the probabilities become $2/3$ and $1/3$. A distance bias lets graph geometry affect attention even when features match.

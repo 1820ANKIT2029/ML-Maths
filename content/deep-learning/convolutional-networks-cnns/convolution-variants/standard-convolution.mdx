@@ -1,0 +1,34 @@
+---
+id: deep-learning.convolutional-networks-cnns.convolution-variants.standard-convolution
+title: "Standard Convolution"
+description: "A standard convolution learns one spatial filter spanning every input channel for each output channel."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A standard convolution learns one spatial filter spanning every input channel for each output channel. The same weights are used at every location.
+
+Deep learning libraries generally implement cross-correlation rather than mathematically flipped convolution.
+
+$$
+Y_{i,j,o}=b_o+
+\sum_{u=0}^{K_h-1}
+\sum_{v=0}^{K_w-1}
+\sum_{c=1}^{C_{\text{in}}}
+W_{u,v,c,o}X_{i+u,j+v,c}
+$$
+
+Number of trainable parameters, excluding bias:
+
+<Equation id="convolution-weights" name="Convolution weights" model="Standard Convolution" tex={String.raw`
+\boxed{
+P=K_hK_wC_{\text{in}}C_{\text{out}}
+}
+`.trim()} />
+
+## Parameter check
+
+A $3\times3$ kernel with 16 inputs and 32 outputs needs $9\cdot16\cdot32=4608$ weights. Adding one bias per output gives 4640 parameters. Doubling the image width increases the number of applications but leaves the weight count unchanged.

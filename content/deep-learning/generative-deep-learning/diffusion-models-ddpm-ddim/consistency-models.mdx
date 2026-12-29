@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.consistency-models
+title: "Consistency Models"
+description: "Consistency models map points along one probability-flow trajectory to the same low-noise endpoint."
+status: draft
+---
+
+Consistency models map points along one probability-flow trajectory to the same low-noise endpoint. This supports direct generation and refinement with a small number of evaluations.
+
+<Equation id="consistency-training-term" name="Consistency training term" model="Consistency Models" tex={String.raw`
+\boxed{
+L=\mathbb E\,d(f_\theta(x_t,t),f_{\mathrm{target}}(x_s,s))
+}
+`.trim()} />
+
+## Pairwise consistency
+
+If two adjacent states map to scalar outputs $2.1$ and $1.9$, their squared discrepancy is $0.04$. A constant function could also agree on every pair. The boundary condition $f(x,\epsilon)=x$ at the minimum noise level anchors the solution to the data.

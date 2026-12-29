@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.stylegan-v1-v2-v3
+title: "StyleGAN (v1/v2/v3)"
+description: "StyleGAN maps a latent vector into a style representation that controls synthesis at multiple resolutions."
+status: draft
+---
+
+StyleGAN maps a latent vector into a style representation that controls synthesis at multiple resolutions. Early and late layers can affect different scales of structure.
+
+<Equation id="weight-demodulation" name="Weight demodulation" model="StyleGAN (v1/v2/v3)" tex={String.raw`
+\boxed{
+\hat w_{oi}=\frac{s_iw_{oi}}{\sqrt{\sum_j(s_jw_{oj})^2+\epsilon}}
+}
+`.trim()} />
+
+## Modulate a filter
+
+StyleGAN2 scales each input channel by $s_i$ and demodulates the resulting weights for each output channel. Dividing a modulated filter $(3,4)$ by its norm gives approximately $(0.6,0.8)$. The original model used activation-based style normalization. StyleGAN3 addresses aliasing and sensitivity to sampling coordinates.

@@ -1,0 +1,22 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.gemma-gemma-2
+title: "Gemma / Gemma 2"
+description: "Gemma 2 combines local and global attention with grouped KV heads and uses distillation in smaller variants."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Gemma 2 combines local and global attention with grouped KV heads and uses distillation in smaller variants. These choices affect different parts of training and inference.
+
+<Equation id="relative-attention-grid-size" name="Relative attention grid size" model="Gemma / Gemma 2" tex={String.raw`
+\boxed{
+R=\frac{1+w/N}{2}
+}
+`.trim()} />
+
+## Layer-pair cost
+
+For a global layer and a local layer of width $w$, compare $N^2+Nw$ scores with $2N^2$ for two full square attention grids. At $N=4w$ the ratio is $5/8$. This simplified count ignores causal boundaries and kernel overhead.

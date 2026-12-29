@@ -1,0 +1,18 @@
+---
+id: deep-learning.regularization-training-strategies.label-smoothing
+title: "Label Smoothing"
+description: "Label smoothing mixes a hard classification target with a reference distribution."
+status: draft
+---
+
+Label smoothing mixes a hard classification target with a reference distribution. Under uniform mixing every class receives some mass.
+
+<Equation id="uniform-label-smoothing" name="Uniform label smoothing" model="Label Smoothing" tex={String.raw`
+\boxed{
+q_k=(1-\epsilon)\mathbf1\{k=y\}+\frac{\epsilon}{K}
+}
+`.trim()} />
+
+## Check the convention
+
+With ten classes and $\epsilon=0.1$, the correct target becomes $0.9+0.01=0.91$ and each other class gets $0.01$. The targets sum to one. A convention distributing the smoothing mass only among incorrect classes gives different values. The softmax gradient is $p_k-q_k$.

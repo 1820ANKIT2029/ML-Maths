@@ -1,0 +1,65 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.kv-cache
+title: "KV Cache"
+description: "The key-value cache stores past attention projections so a decoder can process a new token without rebuilding its entire prefix."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The key-value cache stores past attention projections so a decoder can process a new token without rebuilding its entire prefix.
+
+During autoregressive generation, previously computed keys and values can be reused.
+
+At decoding step $t$:
+
+$$
+K_{1:t}=[K_{1:t-1};k_t]
+$$
+
+$$
+V_{1:t}=[V_{1:t-1};v_t]
+$$
+
+$$
+z_t=
+\operatorname{softmax}
+\left(
+\frac{q_tK_{1:t}^{\top}}{\sqrt{d_k}}
+\right)V_{1:t}
+$$
+
+This avoids recomputing the representations of previous tokens.
+
+### Prefill vs decoding
+
+| Phase | Operation | Typical bottleneck |
+| --- | --- | --- |
+| Prefill | Process all prompt tokens | Computation |
+| Decode | Generate one new token per sequence using cached KV | Memory bandwidth |
+
+### KV cache memory formula
+
+Assuming standard equal-sized K and V heads:
+
+<Equation id="kv-cache-bytes" name="KV cache bytes" model="KV Cache" tex={String.raw`
+\boxed{
+M_{\text{KV}}=
+2BLNh_{\text{KV}}d_hb
+}
+`.trim()} />
+
+where:
+
+- $B$: Batch size.
+- $L$: Number of Transformer layers.
+- $N$: Sequence length.
+- $h_{\text{KV}}$: Number of KV heads.
+- $d_h$: Head dimension.
+- $b$: Bytes per element.
+
+## Memory calculation
+
+With one sequence, 32 layers, 4096 tokens, eight KV heads, width 128 and two bytes per value, the cache uses $536870912$ bytes or $0.5$ GiB. Doubling the prefix doubles this storage.

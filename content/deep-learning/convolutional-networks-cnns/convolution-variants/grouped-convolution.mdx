@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.convolution-variants.grouped-convolution
+title: "Grouped Convolution"
+description: "Grouped convolution splits the input and output channels into independent groups."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Grouped convolution splits the input and output channels into independent groups. Both channel counts must be divisible by the group count $g$.
+
+<Equation id="grouped-convolution-weights" name="Grouped convolution weights" model="Grouped Convolution" tex={String.raw`
+\boxed{
+P=\frac{k^2CM}{g}
+}
+`.trim()} />
+
+## Count one group first
+
+One group uses $k^2(C/g)(M/g)$ weights. Multiplying by $g$ yields the total. With 32 inputs, 64 outputs, width 3 and four groups, the count falls from 18432 to 4608. A later dense pointwise projection can mix the groups.

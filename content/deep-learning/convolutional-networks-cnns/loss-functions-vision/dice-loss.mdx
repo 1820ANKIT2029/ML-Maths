@@ -1,0 +1,28 @@
+---
+id: deep-learning.convolutional-networks-cnns.loss-functions-vision.dice-loss
+title: "Dice Loss"
+description: "Dice loss rewards overlap relative to the total predicted and target foreground mass."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Dice loss rewards overlap relative to the total predicted and target foreground mass. A soft mask lets gradients flow before thresholding.
+
+Measures overlap between predicted and ground-truth regions.
+
+<Equation id="soft-dice-loss" name="Soft Dice loss" model="Dice Loss" tex={String.raw`
+\boxed{
+\mathcal L_{\text{Dice}}
+=1-\frac{2\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+}
+`.trim()} />
+
+Useful when foreground classes are small relative to the background.
+
+## Mask calculation
+
+If a binary prediction covers eight pixels, the target covers six and four overlap, the unsmoothed Dice loss is $1-8/14=3/7$. Adding correctly rejected background pixels leaves the result unchanged. The smoothing convention matters when both masks are empty.

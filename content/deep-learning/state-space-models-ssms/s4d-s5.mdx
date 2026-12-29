@@ -1,0 +1,22 @@
+---
+id: deep-learning.state-space-models-ssms.s4d-s5
+title: "S4D, S5"
+description: "S4D uses diagonal state dynamics, while S5 organizes a layer as a multi-input, multi-output state-space system."
+status: draft
+references:
+  - id: paper
+    label: "S5 model overview"
+    url: https://github.com/lindermanlab/S5/blob/main/docs/s5_blog.md
+---
+
+S4D uses diagonal state dynamics, while S5 organizes a layer as a multi-input, multi-output state-space system. Both exploit structure to process a sequence efficiently.
+
+<Equation id="affine-scan-composition" name="Affine scan composition" model="S4D, S5" tex={String.raw`
+\boxed{
+(a_2,b_2)\circ(a_1,b_1)=(a_2a_1,a_2b_1+b_2)
+}
+`.trim()} />
+
+## Compose two updates
+
+For scalar affine steps $(a_1,b_1)$ and $(a_2,b_2)$, substitution yields the associative composition below. With $(2,1)$ followed by $(3,4)$, the combined map is $6h+7$. Associativity allows parallel prefix computation while preserving time order.

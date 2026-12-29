@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.score-based-generative-models-ncsn-song-ermon
+title: "Score-Based Generative Models (NCSN, Song & Ermon)"
+description: "A score network estimates the gradient of log density with respect to the observation."
+status: draft
+---
+
+A score network estimates the gradient of log density with respect to the observation. Noise conditioning lets it learn this direction at multiple smoothing levels.
+
+<Equation id="denoising-score-target" name="Denoising score target" model="Score-Based Generative Models (NCSN, Song & Ermon)" tex={String.raw`
+\boxed{
+\nabla_{\tilde x}\log q_\sigma(\tilde x\mid x)=-\frac{\tilde x-x}{\sigma^2}
+}
+`.trim()} />
+
+## Gaussian score derivation
+
+For $\tilde x=x+\sigma\epsilon$, differentiate $-\|\tilde x-x\|^2/(2\sigma^2)$ with respect to $\tilde x$. The conditional target is $-\epsilon/\sigma$. Regressing on this target given only the corrupted input and noise level learns its conditional mean, the smoothed marginal score.

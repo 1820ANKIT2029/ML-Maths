@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.ddpm-denoising-diffusion-probabilistic-models
+title: "DDPM (Denoising Diffusion Probabilistic Models)"
+description: "DDPM trains a denoiser to predict the Gaussian noise used to corrupt a clean example."
+status: draft
+---
+
+DDPM trains a denoiser to predict the Gaussian noise used to corrupt a clean example. The noise level is an input because the same observation can have different explanations at different times.
+
+<Equation id="noise-prediction-objective" name="Noise prediction objective" model="DDPM (Denoising Diffusion Probabilistic Models)" tex={String.raw`
+\boxed{
+L=\mathbb E_{x_0,t,\epsilon}\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2
+}
+`.trim()} />
+
+## Recover a clean estimate
+
+Rearrange the forward process to obtain $\hat x_0=(x_t-\sqrt{1-\bar\alpha_t}\hat\epsilon)/\sqrt{\bar\alpha_t}$. For $x_t=1,\bar\alpha_t=0.64,\hat\epsilon=0.6$, the estimate is $0.8$. A reverse DDPM step also introduces noise according to its chosen variance schedule.

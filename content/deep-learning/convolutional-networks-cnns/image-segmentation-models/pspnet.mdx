@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.image-segmentation-models.pspnet
+title: "PSPNet"
+description: "PSPNet pools an image representation at several grid sizes to provide local predictions with scene context."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+PSPNet pools an image representation at several grid sizes to provide local predictions with scene context. Each pooled map is projected and upsampled before concatenation.
+
+<Equation id="pyramid-output-width" name="Pyramid output width" model="PSPNet" tex={String.raw`
+\boxed{
+C_{\mathrm{out}}=C+\sum_l C_l
+}
+`.trim()} />
+
+## Count contextual summaries
+
+Grids of $1,2,3,6$ bins per side produce $1+4+9+36=50$ pooled locations per channel across scales. If each branch projects to $C/4$ channels, concatenating four branches with the original $C$ channels gives $2C$.

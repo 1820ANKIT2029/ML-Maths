@@ -1,0 +1,22 @@
+---
+id: deep-learning.state-space-models-ssms.retnet-retentive-network
+title: "RetNet (Retentive Network)"
+description: "RetNet accumulates decayed key-value contributions and reads them with a query."
+status: draft
+references:
+  - id: paper
+    label: "Retentive Network"
+    url: https://arxiv.org/abs/2307.08621
+---
+
+RetNet accumulates decayed key-value contributions and reads them with a query. The retention operation admits parallel, recurrent and chunkwise recurrent forms.
+
+<Equation id="retention-recurrence" name="Retention recurrence" model="RetNet (Retentive Network)" tex={String.raw`
+\boxed{
+S_t=\gamma S_{t-1}+k_t^\top v_t,\qquad y_t=q_tS_t
+}
+`.trim()} />
+
+## Expand the state
+
+With row vectors and $S_0=0$, substituting the recurrence gives $y_t=\sum_{i\le t}\gamma^{t-i}(q_tk_i^\top)v_i$. At decay $0.9$, a contribution three steps old carries factor $0.729$. Different heads can use different decay rates. This simplified expression omits positional rotations and output normalization.

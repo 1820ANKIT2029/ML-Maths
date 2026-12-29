@@ -1,0 +1,18 @@
+---
+id: deep-learning.autoencoders.variational-autoencoders-vae.conditional-vae-cvae
+title: "Conditional VAE (CVAE)"
+description: "A conditional VAE generates observations for a specified condition such as a class label."
+status: draft
+---
+
+A conditional VAE generates observations for a specified condition such as a class label. During training the encoder sees the observation and condition together.
+
+<Equation id="conditional-lower-bound" name="Conditional lower bound" model="Conditional VAE (CVAE)" tex={String.raw`
+\boxed{
+\mathcal L=\mathbb E_{q_\phi(z\mid x,c)}\log p_\theta(x\mid z,c)-D_{\mathrm{KL}}(q_\phi(z\mid x,c)\Vert p(z\mid c))
+}
+`.trim()} />
+
+## Training versus sampling
+
+For generation, fix $c$, draw $z$ from $p(z\mid c)$ and decode with $p_\theta(x\mid z,c)$. A standard normal prior independent of $c$ is a special case. Holding the condition fixed while varying the code reveals variation left within a class.

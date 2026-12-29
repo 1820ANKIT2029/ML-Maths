@@ -1,0 +1,22 @@
+---
+id: deep-learning.state-space-models-ssms.jamba-mamba-transformer-hybrid
+title: "Jamba (Mamba + Transformer hybrid)"
+description: "Jamba interleaves Mamba layers with attention layers and uses sparse experts in parts of the network."
+status: draft
+references:
+  - id: paper
+    label: "Jamba — A Hybrid Transformer-Mamba Language Model"
+    url: https://arxiv.org/abs/2403.19887
+---
+
+Jamba interleaves Mamba layers with attention layers and uses sparse experts in parts of the network. State layers summarize history while attention layers can retrieve individual cached positions.
+
+<Equation id="hybrid-kv-storage-in-bytes" name="Hybrid KV storage in bytes" model="Jamba (Mamba + Transformer hybrid)" tex={String.raw`
+\boxed{
+M_{\mathrm{KV}}=2BL_aNh_{\mathrm{KV}}d_hb
+}
+`.trim()} />
+
+## Cache accounting
+
+If $L_a$ of $L$ layers use attention with equal KV dimensions, their sequence-dependent KV storage is $L_a/L$ of an all-attention stack. Four attention layers among 32 give one eighth. This excludes recurrent state, parameters and temporary activations.

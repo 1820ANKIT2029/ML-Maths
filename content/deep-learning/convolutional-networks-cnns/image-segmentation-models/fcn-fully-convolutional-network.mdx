@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.image-segmentation-models.fcn-fully-convolutional-network
+title: "FCN (Fully Convolutional Network)"
+description: "A fully convolutional network produces class scores on a spatial grid."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A fully convolutional network produces class scores on a spatial grid. A pointwise classifier replaces a fixed-size dense classification head.
+
+<Equation id="pixel-classification" name="Pixel classification" model="FCN (Fully Convolutional Network)" tex={String.raw`
+\boxed{
+\hat y_{ij}=\arg\max_c z_{ijc}
+}
+`.trim()} />
+
+## From scores to masks
+
+A $32\times32\times256$ feature map followed by 21 pointwise filters gives $32\times32\times21$ logits using 5376 weights. Upsample the logits to the input grid, then take a class decision per pixel. Coarse predictions can lose thin boundaries.

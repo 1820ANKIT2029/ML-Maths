@@ -1,0 +1,20 @@
+---
+id: deep-learning.state-space-models-ssms
+title: "State Space Models (SSMs)"
+description: "A state-space layer summarizes earlier inputs in a recurrent state."
+status: draft
+---
+
+A state-space layer summarizes earlier inputs in a recurrent state. For fixed parameters, unrolling the recurrence also gives a convolution over past inputs.
+
+<Equation id="discrete-state-space-layer" name="Discrete state space layer" model="State Space Models (SSMs)" tex={String.raw`
+\boxed{
+h_t=Ah_{t-1}+Bx_t,\qquad y_t=Ch_t+Dx_t
+}
+`.trim()} />
+
+## Unroll two steps
+
+With $h_0=0$, $h_1=Bx_1$ and $h_2=ABx_1+Bx_2$. Thus the contribution of a sample $k$ steps ago is $CA^kB$ before any direct path.
+
+<Topic id="deep-learning.state-space-models-ssms.structured-state-space-s4">Structured State Space (S4)</Topic> and <Topic id="deep-learning.state-space-models-ssms.s4d-s5">S4D, S5</Topic> exploit structure in these matrices. <Topic id="deep-learning.state-space-models-ssms.mamba-selective-ssm">Mamba (selective SSM)</Topic> lets inputs change the update. <Topic id="deep-learning.state-space-models-ssms.jamba-mamba-transformer-hybrid">Jamba (Mamba + Transformer hybrid)</Topic> combines state and attention layers. <Topic id="deep-learning.state-space-models-ssms.rwkv-rnn-transformer-hybrid">RWKV (RNN + Transformer hybrid)</Topic> and <Topic id="deep-learning.state-space-models-ssms.retnet-retentive-network">RetNet (Retentive Network)</Topic> use related recurrent summaries.

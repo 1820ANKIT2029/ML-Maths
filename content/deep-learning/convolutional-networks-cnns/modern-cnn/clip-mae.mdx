@@ -1,0 +1,24 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn.clip-mae
+title: "CLIP / MAE"
+description: "CLIP aligns paired images and text, while MAE trains on hidden image content."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+CLIP aligns paired images and text, while MAE trains on hidden image content. The training target determines which errors the encoder must help resolve.
+
+<Equation id="masked-reconstruction-error" name="Masked reconstruction error" model="CLIP / MAE" tex={String.raw`
+\boxed{
+L=\frac1{|M|}\sum_{i\in M}\|\hat x_i-x_i\|_2^2
+}
+`.trim()} />
+
+## Compare objectives
+
+For CLIP, let $s_{ij}$ be the temperature-scaled cosine similarity of image $i$ and caption $j$. The image-to-text term is $-\log(e^{s_{ii}}/\sum_j e^{s_{ij}})$. Equal scores in a batch of eight give $\log 8$.
+
+For MAE, only the masked set $M$ contributes to the reconstruction loss below. A visible patch can influence the prediction without contributing a direct target.

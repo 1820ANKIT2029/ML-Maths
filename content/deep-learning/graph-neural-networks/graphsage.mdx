@@ -1,0 +1,18 @@
+---
+id: deep-learning.graph-neural-networks.graphsage
+title: "GraphSAGE"
+description: "GraphSAGE learns a shared aggregation function that can embed new nodes using their features and sampled neighborhoods."
+status: draft
+---
+
+GraphSAGE learns a shared aggregation function that can embed new nodes using their features and sampled neighborhoods. Sampling controls the cost of expanding a large graph.
+
+<Equation id="mean-graphsage-update" name="Mean GraphSAGE update" model="GraphSAGE" tex={String.raw`
+\boxed{
+h_v'=\sigma\left(W\left[h_v\,\Vert\,\frac1{|S_v|}\sum_{u\in S_v}h_u\right]\right)
+}
+`.trim()} />
+
+## Fanout calculation
+
+Starting at one node, sample ten neighbors and then five neighbors of each sampled node. This gives at most $1+10+50=61$ visits before deduplication. A sample mean estimates the full neighbor mean under uniform sampling, though subsequent nonlinear layers can change the expectation.

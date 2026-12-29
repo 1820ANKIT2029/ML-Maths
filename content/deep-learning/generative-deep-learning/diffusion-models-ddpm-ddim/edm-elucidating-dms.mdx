@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.edm-elucidating-dms
+title: "EDM (Elucidating DMs)"
+description: "EDM separates noise parameterization, network preconditioning and the numerical sampler."
+status: draft
+---
+
+EDM separates noise parameterization, network preconditioning and the numerical sampler. Preconditioning keeps the scale seen by the learned network more stable across noise levels.
+
+<Equation id="preconditioned-denoiser" name="Preconditioned denoiser" model="EDM (Elucidating DMs)" tex={String.raw`
+\boxed{
+D_\theta(x,\sigma)=c_{\mathrm{skip}}x+c_{\mathrm{out}}F_\theta(c_{\mathrm{in}}x,c_{\mathrm{noise}})
+}
+`.trim()} />
+
+## Input scale check
+
+If clean data variance is $\sigma_{\mathrm{data}}^2$ and independent noise variance is $\sigma^2$, their sum has standard deviation $\sqrt{\sigma_{\mathrm{data}}^2+\sigma^2}$. Choosing its reciprocal for $c_{\mathrm{in}}$ gives a unit-scale input. The skip path supplies part of the denoised prediction directly.

@@ -1,0 +1,59 @@
+---
+id: deep-learning.attention-transformers.attention-mechanisms.multi-head-attention
+title: "Multi-Head Attention"
+description: "Multi-head attention gives each position several learned ways to retrieve information."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Multi-head attention gives each position several learned ways to retrieve information. The head outputs are joined and projected back to the model width.
+
+Instead of learning a single attention distribution, multi-head attention learns multiple independent representational subspaces.
+
+$$
+\operatorname{head}_i=
+\operatorname{Attention}
+(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+<Equation id="head-concatenation" name="Head concatenation" model="Multi-Head Attention" tex={String.raw`
+\boxed{
+\operatorname{MHA}(Q,K,V)
+=
+\operatorname{Concat}
+(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O
+}
+`.trim()} />
+
+Typically:
+
+$$
+d_k=d_v=\frac{d_{\text{model}}}{h}
+$$
+
+Different heads can learn different relationships, such as positional dependencies, syntactic structure or semantic associations.
+
+### MHA, MQA and GQA
+
+<Diagram file="dl-s3-00" label="Multi-head attention (MHA) KV heads" />
+MHA
+One KV head per query head.
+<Diagram file="dl-s3-01" label="Grouped-query attention (GQA) KV heads" />
+GQA
+Groups of query heads share KV heads.
+<Diagram file="dl-s3-02" label="Multi-query attention (MQA) KV heads" />
+MQA
+All query heads share one KV head.
+
+| Mechanism | KV heads | Trade-off |
+| --- | --- | --- |
+| Multi-head attention | $h$ | Independent head representations |
+| Grouped-query attention | $g$ | Balances head diversity and KV cache size |
+| Multi-query attention | 1 | Minimizes KV cache requirements |
+
+## Shape check
+
+For width 512 and eight equal heads, each head uses 64 channels. Concatenating eight outputs restores 512 channels. Sharing one key-value head across all eight query heads reduces cached key-value storage by a factor of eight at fixed head width.

@@ -1,0 +1,30 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn.convnext
+title: "ConvNeXt"
+description: "ConvNeXt builds a hierarchy of increasingly coarse feature maps."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ConvNeXt builds a hierarchy of increasingly coarse feature maps. This makes it useful for comparing convolutional image features with hierarchical attention models.
+
+A pure CNN incorporating modern design choices:
+
+- Large-kernel depthwise convolution.
+- Inverted bottlenecks.
+- Layer normalization.
+- GELU activation.
+- Hierarchical feature extraction.
+
+## Track a stage transition
+
+Halving both spatial axes and doubling channels halves the number of activations. A channel projection whose cost scales as $HWC^2$ then has roughly unchanged work because $(H/2)(W/2)(2C)^2=HWC^2$. Compare this with the kernel cost in the other <Topic id="deep-learning.convolutional-networks-cnns.modern-cnn-improvements.convnext">ConvNeXt</Topic> entry.
+
+<Equation id="stage-activation-ratio" name="Stage activation ratio" model="ConvNeXt" tex={String.raw`
+\boxed{
+\frac{(H/2)(W/2)(2C)}{HWC}=\frac12
+}
+`.trim()} />

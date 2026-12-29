@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.latent-diffusion-models-ldm-stable-diffusion
+title: "Latent Diffusion Models (LDM) / Stable Diffusion"
+description: "Latent diffusion applies the denoising process to an encoded image representation."
+status: draft
+---
+
+Latent diffusion applies the denoising process to an encoded image representation. A decoder converts the final latent tensor back to pixels.
+
+<Equation id="latent-diffusion-training" name="Latent diffusion training" model="Latent Diffusion Models (LDM) / Stable Diffusion" tex={String.raw`
+\boxed{
+L=\mathbb E\|\epsilon-\epsilon_\theta(z_t,t,c)\|_2^2,\qquad z_0=E(x)
+}
+`.trim()} />
+
+## Spatial savings
+
+With downsampling factor 8, a $512\times512$ image becomes a $64\times64$ grid. That gives 64 times fewer spatial positions. A dense attention matrix on those positions has $64^2$ times fewer entries, although channel widths and decoder work also matter. Compression can lose fine detail before denoising begins.

@@ -1,0 +1,42 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.activation-functions-in-ffn
+title: "Activation Functions in FFN"
+description: "The FFN activation determines whether a hidden feature is thresholded, smoothly weighted or multiplied by a learned gate."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The FFN activation determines whether a hidden feature is thresholded, smoothly weighted or multiplied by a learned gate.
+
+| Activation | Mathematical expression |
+| --- | --- |
+| ReLU | $\max(0,x)$ |
+| GELU | $x\Phi(x)$ |
+| SiLU / Swish | $x\sigma(x)$ |
+| GLU | $a\odot\sigma(b)$ |
+| GeGLU | $a\odot\operatorname{GELU}(b)$ |
+| SwiGLU | $a\odot\operatorname{SiLU}(b)$ |
+
+
+
+### SwiGLU feed-forward network
+
+Widely used in modern decoder-only models.
+
+<Equation id="swiglu-activation" name="SwiGLU activation" model="Activation Functions in FFN" tex={String.raw`
+\boxed{
+\operatorname{FFN}_{\text{SwiGLU}}(x)=
+W_o\left(
+\operatorname{SiLU}(W_gx)\odot W_ux
+\right)
+}
+`.trim()} />
+
+Unlike an ordinary FFN, SwiGLU introduces a multiplicative gating mechanism using separate projections.
+
+## Match parameter budgets
+
+A conventional width-$m$ FFN uses $2dm$ weights. A gated width-$g$ FFN uses $3dg$ because it needs two input projections. Matching budgets gives $g=2m/3$ before rounding to a convenient dimension.

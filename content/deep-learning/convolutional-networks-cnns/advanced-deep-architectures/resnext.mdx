@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.advanced-deep-architectures.resnext
+title: "ResNeXt"
+description: "ResNeXt aggregates parallel transformations with the same structure."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ResNeXt aggregates parallel transformations with the same structure. Cardinality counts these transformations and gives a separate design choice from depth and width.
+
+<Equation id="aggregated-residual" name="Aggregated residual" model="ResNeXt" tex={String.raw`
+\boxed{
+y=x+\sum_{g=1}^G T_g(x)
+}
+`.trim()} />
+
+## Grouped implementation
+
+A grouped $3\times3$ layer with 128 input and output channels and 32 groups uses $9\cdot128^2/32=4608$ weights. Each group sees four channels. Pointwise projections around the grouped layer allow information from different groups to interact.

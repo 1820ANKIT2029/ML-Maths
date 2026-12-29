@@ -1,0 +1,25 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.dall-e-2-3-diffusion-clip
+title: "DALL-E 2 / 3 (diffusion + CLIP)"
+description: "DALL-E 2 separates prediction of an image embedding from decoding an image conditional on that embedding."
+status: draft
+references:
+  - id: research
+    label: "Improving Image Generation with Better Captions"
+    url: https://cdn.openai.com/papers/dall-e-3.pdf
+  - id: paper
+    label: "Hierarchical Text-Conditional Image Generation with CLIP Latents"
+    url: https://arxiv.org/abs/2204.06125
+---
+
+DALL-E 2 separates prediction of an image embedding from decoding an image conditional on that embedding. DALL-E 3 emphasizes better correspondence between detailed captions and images.
+
+<Equation id="hierarchical-image-likelihood" name="Hierarchical image likelihood" model="DALL-E 2 / 3 (diffusion + CLIP)" tex={String.raw`
+\boxed{
+p(x\mid c)=\int p(x\mid z,c)p(z\mid c)\,dz
+}
+`.trim()} />
+
+## Marginalize the intermediate code
+
+In the DALL-E 2 factorization below, $c$ is text and $z$ is a CLIP image representation. Different samples from $p(z\mid c)$ can lead to different compositions for one caption. Holding $z$ fixed still allows decoder variability. This factorization describes the earlier model and does not establish the internal design of DALL-E 3.

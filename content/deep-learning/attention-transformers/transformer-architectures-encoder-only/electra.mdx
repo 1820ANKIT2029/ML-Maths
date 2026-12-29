@@ -1,0 +1,32 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-encoder-only.electra
+title: "ELECTRA"
+description: "ELECTRA trains a discriminator to identify which observed tokens differ from the original text."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+ELECTRA trains a discriminator to identify which observed tokens differ from the original text. A generator proposes plausible substitutions.
+
+Uses Replaced Token Detection (RTD) instead of relying entirely on masked-token prediction.
+
+A generator predicts replacements for masked tokens. A discriminator determines whether each token is original or replaced.
+
+<Equation id="replaced-token-loss" name="Replaced token loss" model="ELECTRA" tex={String.raw`
+\boxed{
+\mathcal L_{\text{RTD}}=
+-\sum_i
+\left[
+y_i\log D_i+(1-y_i)\log(1-D_i)
+\right]
+}
+`.trim()} />
+
+The discriminator receives a learning signal at every token position, improving training sample efficiency.
+
+## Count the labels
+
+If 15 of 100 tokens are selected and the generator reproduces four original tokens, only 11 positions are actually replaced. A discriminator predicting original everywhere reaches $89\%$ accuracy but zero recall on replacements.

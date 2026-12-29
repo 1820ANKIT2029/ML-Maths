@@ -1,0 +1,22 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.falcon
+title: "Falcon"
+description: "Falcon variants illustrate how sharing key and value projections reduces memory during causal decoding."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Falcon variants illustrate how sharing key and value projections reduces memory during causal decoding. The exact number of shared heads depends on the variant.
+
+<Equation id="kv-weight-ratio" name="KV weight ratio" model="Falcon" tex={String.raw`
+\boxed{
+\frac{P_{\mathrm{shared\ KV}}}{P_{\mathrm{full\ KV}}}=\frac gh
+}
+`.trim()} />
+
+## Projection weights
+
+For model width $d$, head width $d_h$, $h$ query heads and $g$ key-value heads, the two KV matrices contain $2dgd_h$ weights. With $g=1$ and $h=16$ the KV projections use one sixteenth of the independent-head count. Query projections remain separate.

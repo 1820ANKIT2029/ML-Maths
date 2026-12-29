@@ -1,0 +1,18 @@
+---
+id: deep-learning.graph-neural-networks.temporal-graph-networks
+title: "Temporal Graph Networks"
+description: "Temporal graph networks represent a stream of interactions using time-aware messages and node memory."
+status: draft
+---
+
+Temporal graph networks represent a stream of interactions using time-aware messages and node memory. Predictions should use information available just before the event being scored.
+
+<Equation id="event-memory-update" name="Event memory update" model="Temporal Graph Networks" tex={String.raw`
+\boxed{
+s_v(t)=U\left(s_v(t^-),m_v(t),t-t_v^{\mathrm{last}}\right)
+}
+`.trim()} />
+
+## Prevent future leakage
+
+If a node was last updated at time 7 and interacts at time 12, the elapsed-time input is 5. Compute the event score from memories at $12^-$, then update the participants. Updating first can reveal the very edge the model is asked to predict.

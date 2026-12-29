@@ -1,0 +1,38 @@
+---
+id: deep-learning.convolutional-networks-cnns.modern-cnn.vision-transformer-vit
+title: "Vision Transformer (ViT)"
+description: "A Vision Transformer converts nonoverlapping patches into token embeddings."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+A Vision Transformer converts nonoverlapping patches into token embeddings. Position information lets the model distinguish arrangements of the same patches.
+
+Divides an image into patches and processes them as a sequence of tokens.
+
+<Equation id="image-patch-count" name="Image patch count" model="Vision Transformer (ViT)" tex={String.raw`
+\boxed{
+N=\frac{HW}{P^2}
+}
+`.trim()} />
+
+Patch embedding:
+
+$$
+z_i=x_iE+e_i^{\text{pos}}
+$$
+
+Self-attention:
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+## Token count
+
+At $224\times224$ with side-16 patches there are $14^2=196$ image tokens before any class token. Halving patch width quadruples the token count and multiplies the number of dense attention scores by 16.

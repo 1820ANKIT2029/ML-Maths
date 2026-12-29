@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.image-segmentation-models.mask-r-cnn
+title: "Mask R-CNN"
+description: "Mask R-CNN adds an instance mask branch to a region-based detector."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Mask R-CNN adds an instance mask branch to a region-based detector. RoIAlign samples continuous feature coordinates to avoid rounding away spatial detail.
+
+<Equation id="instance-segmentation-objective" name="Instance segmentation objective" model="Mask R-CNN" tex={String.raw`
+\boxed{
+L=L_{\mathrm{cls}}+L_{\mathrm{box}}+L_{\mathrm{mask}}
+}
+`.trim()} />
+
+## Which mask receives a gradient?
+
+For a positive region of class $c$, the original class-specific mask loss evaluates only channel $c$. With three classes and a $28\times28$ mask grid, the head emits 2352 logits but 784 enter that region's mask loss. Each pixel uses binary cross-entropy.

@@ -1,0 +1,22 @@
+---
+id: deep-learning.autoencoders.transformer-based-autoencoders.mae-masked-autoencoder-he-et-al-2021
+title: "MAE (Masked Autoencoder — He et al. 2021)"
+description: "MAE sends only visible image patches through the expensive encoder."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+MAE sends only visible image patches through the expensive encoder. A smaller decoder combines those representations with mask tokens to recover the missing pixels.
+
+<Equation id="masked-patch-mse" name="Masked patch MSE" model="MAE (Masked Autoencoder — He et al. 2021)" tex={String.raw`
+\boxed{
+L=\frac1{|M|}\sum_{i\in M}\|\hat x_i-x_i\|_2^2
+}
+`.trim()} />
+
+## Compute the reduction
+
+With $224\times224$ images and $16\times16$ patches there are 196 positions. At 75 percent masking, 49 enter the encoder. The attention score grid shrinks to $(49/196)^2=1/16$ of its full size. The decoder and linear projections have different costs.

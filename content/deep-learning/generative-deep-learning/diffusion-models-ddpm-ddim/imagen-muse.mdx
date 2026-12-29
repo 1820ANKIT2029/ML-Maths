@@ -1,0 +1,22 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.imagen-muse
+title: "Imagen / Muse"
+description: "Imagen uses text-conditioned diffusion and cascaded resolution stages."
+status: draft
+references:
+  - id: paper
+    label: "Muse — Text-To-Image Generation via Masked Generative Transformers"
+    url: https://arxiv.org/abs/2301.00704
+---
+
+Imagen uses text-conditioned diffusion and cascaded resolution stages. Muse uses masked prediction over discrete visual tokens, allowing multiple token positions to be filled in parallel.
+
+<Equation id="masked-image-token-likelihood" name="Masked image token likelihood" model="Imagen / Muse" tex={String.raw`
+\boxed{
+L=-\sum_{i\in M}\log p_\theta(z_i\mid z_{\bar M},c)
+}
+`.trim()} />
+
+## Compare training targets
+
+A noise predictor minimizes a squared residual against a continuous target. The Muse-style objective below scores categorical probabilities at selected token locations $M$. If two correct tokens receive probabilities $0.5$ and $0.25$, their total negative log likelihood is $\log8$.

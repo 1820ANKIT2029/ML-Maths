@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.vanilla-gan
+title: "Vanilla GAN"
+description: "The original GAN objective rewards high discriminator scores on real data and low scores on generated samples."
+status: draft
+---
+
+The original GAN objective rewards high discriminator scores on real data and low scores on generated samples. The generator tries to make generated samples score as real.
+
+<Equation id="logistic-gan-game" name="Logistic GAN game" model="Vanilla GAN" tex={String.raw`
+\boxed{
+\min_G\max_D\ \mathbb E_x\log D(x)+\mathbb E_z\log(1-D(G(z)))
+}
+`.trim()} />
+
+## Why use a non-saturating generator loss?
+
+For fake logit $a$ and $D=\sigma(a)$, the derivative of $\log(1-D)$ is $-D$. When $D=0.01$ this is tiny. The derivative of $-\log D$ is $D-1=-0.99$, giving a stronger early signal.

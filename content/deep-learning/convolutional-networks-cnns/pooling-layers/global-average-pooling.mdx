@@ -1,0 +1,22 @@
+---
+id: deep-learning.convolutional-networks-cnns.pooling-layers.global-average-pooling
+title: "Global Average Pooling"
+description: "Global average pooling compresses each feature map into one number."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Global average pooling compresses each feature map into one number. A classifier can then operate on channels independently of image resolution.
+
+<Equation id="channel-mean" name="Channel mean" model="Global Average Pooling" tex={String.raw`
+\boxed{
+z_c=\frac{1}{HW}\sum_{i=1}^H\sum_{j=1}^W X_{ijc}
+}
+`.trim()} />
+
+## Classifier size
+
+For a $7\times7\times512$ tensor, flattening gives 25088 features. Pooling gives 512. A ten-class linear head therefore uses 5120 weights instead of 250880. Rearranging activations within a channel leaves its mean unchanged, so exact location is lost.

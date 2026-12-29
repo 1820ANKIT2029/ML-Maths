@@ -1,0 +1,37 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.rmsnorm
+title: "RMSNorm"
+description: "RMSNorm rescales a token using the root mean square of its coordinates."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+RMSNorm rescales a token using the root mean square of its coordinates. It preserves a nonzero mean in general.
+
+Root Mean Square Normalization removes mean centering and normalizes using the root mean square.
+
+$$
+\operatorname{RMS}(x)=
+\sqrt{\frac1d\sum_i x_i^2+\epsilon}
+$$
+
+<Equation id="root-mean-square-normalization" name="Root mean square normalization" model="RMSNorm" tex={String.raw`
+\boxed{
+\operatorname{RMSNorm}(x)=
+\gamma\odot\frac{x}{\operatorname{RMS}(x)}
+}
+`.trim()} />
+
+| Property | LayerNorm | RMSNorm |
+| --- | --- | --- |
+| Mean centering | Yes | No |
+| Scale normalization | Yes | Yes |
+| Typical affine parameters | Scale and bias | Scale |
+| Computational overhead | Higher | Lower |
+
+## Compare with centering
+
+For $x=(1,3)$ the RMS is $\sqrt5$. With unit gain and negligible epsilon the result is $(1,3)/\sqrt5$. Its mean is $2/\sqrt5$. Multiplying the input by a positive scalar leaves the normalized direction unchanged.

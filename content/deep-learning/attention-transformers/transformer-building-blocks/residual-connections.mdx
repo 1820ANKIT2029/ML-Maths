@@ -1,0 +1,43 @@
+---
+id: deep-learning.attention-transformers.transformer-building-blocks.residual-connections
+title: "Residual Connections"
+description: "Residual connections give each block a direct path for carrying information forward."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+Residual connections give each block a direct path for carrying information forward. Normalization placement changes the derivative along that path.
+
+Residual connections preserve an identity pathway between layers.
+
+$$
+y=x+F(x)
+$$
+
+<Equation id="residual-jacobian" name="Residual Jacobian" model="Residual Connections" tex={String.raw`
+\boxed{
+\frac{\partial y}{\partial x}
+=I+\frac{\partial F}{\partial x}
+}
+`.trim()} />
+
+Post-normalization:
+
+$$
+y=\operatorname{Norm}(x+F(x))
+$$
+
+Pre-normalization:
+
+$$
+y=x+F(\operatorname{Norm}(x))
+$$
+
+Pre-normalization generally simplifies optimization of deep Transformer stacks by preserving a direct residual gradient pathway.
+
+## Differentiate a shortcut
+
+For $y=x+F(x)$ the Jacobian is $I+J_F$. A scalar branch with derivative $0.1$ gives a total derivative of $1.1$. A final normalization outside the sum contributes an additional Jacobian.

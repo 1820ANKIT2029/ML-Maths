@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.generative-adversarial-networks-gans.wasserstein-gan-wgan-wgan-gp
+title: "Wasserstein GAN (WGAN, WGAN-GP)"
+description: "Wasserstein GAN uses a real-valued critic constrained to be Lipschitz."
+status: draft
+---
+
+Wasserstein GAN uses a real-valued critic constrained to be Lipschitz. Its score difference estimates a transport distance when the critic is sufficiently optimized.
+
+<Equation id="wasserstein-dual-objective" name="Wasserstein dual objective" model="Wasserstein GAN (WGAN, WGAN-GP)" tex={String.raw`
+\boxed{
+\sup_{\|f\|_{\mathrm{Lip}}\le1}\mathbb E_{p_{\mathrm{data}}}f(x)-\mathbb E_{p_g}f(x)
+}
+`.trim()} />
+
+## Gradient penalty
+
+WGAN-GP adds $\lambda\mathbb E(\|\nabla_{\hat x}f(\hat x)\|_2-1)^2$ to the minimized critic loss at interpolations between real and generated points. With norm $1.3$ and $\lambda=10$, the sample penalty is $0.9$. This encourages the desired behavior on sampled points without enforcing a global guarantee.

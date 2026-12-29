@@ -1,0 +1,18 @@
+---
+id: deep-learning.generative-deep-learning.diffusion-models-ddpm-ddim.ddim-denoising-diffusion-implicit-models
+title: "DDIM (Denoising Diffusion Implicit Models)"
+description: "DDIM constructs a sampling path that can reuse a diffusion noise predictor while visiting a subset of time indices."
+status: draft
+---
+
+DDIM constructs a sampling path that can reuse a diffusion noise predictor while visiting a subset of time indices. Its deterministic setting adds no fresh random noise after initialization.
+
+<Equation id="deterministic-ddim-step" name="Deterministic DDIM step" model="DDIM (Denoising Diffusion Implicit Models)" tex={String.raw`
+\boxed{
+x_s=\sqrt{\bar\alpha_s}\hat x_0+\sqrt{1-\bar\alpha_s}\hat\epsilon
+}
+`.trim()} />
+
+## Step to an earlier time
+
+Estimate $\hat x_0$ and $\hat\epsilon$ at time $t$. For an earlier index $s$ with $\bar\alpha_s=0.81$, the coefficients are $0.9$ and $\sqrt{0.19}$. The initial noise still changes the final sample. Taking very large steps makes prediction errors more influential.

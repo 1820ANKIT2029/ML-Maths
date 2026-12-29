@@ -1,0 +1,28 @@
+---
+id: deep-learning.attention-transformers.transformer-architectures-decoder-only.mistral-7b
+title: "Mistral 7B"
+description: "The original Mistral 7B combines grouped-query attention with local causal windows."
+status: draft
+references:
+  - id: notes
+    label: "Deep Learning — supplied notes"
+    url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
+---
+
+The original Mistral 7B combines grouped-query attention with local causal windows. Stacking layers lets earlier information travel farther than a single window.
+
+Introduces an efficient dense decoder-only architecture combining:
+
+- Grouped-query attention.
+- Sliding-window attention in the original architecture.
+- Efficient autoregressive inference.
+
+## Reach across layers
+
+If each position can read itself and $w-1$ predecessors, a stack of $L$ layers can depend on up to $1+L(w-1)$ positions. For $w=4,L=3$ this gives ten, capped by the sequence length.
+
+<Equation id="causal-window-reach" name="Causal window reach" model="Mistral 7B" tex={String.raw`
+\boxed{
+R_L=1+L(w-1)
+}
+`.trim()} />
