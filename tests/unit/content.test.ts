@@ -82,3 +82,22 @@ test("invalid metadata, math and dangling references fail", async () => {
   const bad = await compile(fixture('<EqRef id="absent"/>'), registry);
   expect(() => validateLinks({ [bad.meta.id]: bad }, items)).toThrow(/Broken/);
 });
+test("rejects active markup and duplicate aliases while preserving code examples", async () => {
+  await expect(
+    compile(fixture("<script>alert(1)</script>"), registry),
+  ).rejects.toThrow();
+  await expect(
+    compile(fixture("Text", "aliases: [PCA, PCA]"), registry),
+  ).rejects.toThrow();
+  await expect(
+    compile(fixture("export const value = 42"), registry),
+  ).rejects.toThrow();
+  const example = await compile(
+    fixture("~~~js\nexport const value = 42\n~~~"),
+    registry,
+  );
+  expect(example.html).toContain("shiki");
+});
+await expect(
+  compile(fixture("<Equation tex={process.cwd()} />"), registry),
+).rejects.toThrow(/Unsupported MDX expression/);

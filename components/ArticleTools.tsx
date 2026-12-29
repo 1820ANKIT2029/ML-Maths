@@ -69,34 +69,68 @@ export function Enhancements() {
 }
 export function Contents({ headings }: { headings: Heading[] }) {
   const [active, set] = useState(headings[0]?.id);
+  const [open, toggle] = useState(false);
   useEffect(() => {
-    const update = () =>
-      set(
-        headings
-          .filter(
-            (h) =>
-              (document.getElementById(h.id)?.getBoundingClientRect().top ??
-                Infinity) < 140,
-          )
-          .at(-1)?.id ?? headings[0]?.id,
+    const sections = headings
+      .map((h) => document.getElementById(h.id))
+      .filter((el) => el !== null);
+    if (!sections.length) return;
+    let offsets: number[] = [];
+    function update() {
+      const threshold =
+        window.scrollY +
+        parseFloat(
+          getComputedStyle(document.documentElement).scrollPaddingTop,
+        ) +
+        12;
+      let low = 0,
+        high = offsets.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (offsets[mid] <= threshold) low = mid + 1;
+        else high = mid;
+      }
+      set(sections[Math.max(0, low - 1)].id);
+    }
+    function measure() {
+      offsets = sections.map(
+        (el) => el.getBoundingClientRect().top + window.scrollY,
       );
-    update();
+      update();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.querySelector("article")!);
+    measure();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+    };
   }, [headings]);
   return headings.length ? (
     <nav aria-label="On this page" className="toc">
       <h2>On this page</h2>
-      {headings.map((h) => (
-        <a
-          key={h.id}
-          aria-current={active === h.id ? "location" : undefined}
-          style={{ paddingLeft: 12 + (h.depth - 2) * 12 }}
-          href={"#" + h.id}
-        >
-          {h.text}
-        </a>
-      ))}
+      <button
+        className="btn"
+        aria-expanded={open}
+        aria-controls="section-links"
+        onClick={() => toggle(!open)}
+      >
+        On this page {open ? "−" : "+"}
+      </button>
+      <div id="section-links" data-open={open}>
+        {headings.map((h) => (
+          <a
+            key={h.id}
+            aria-current={active === h.id ? "location" : undefined}
+            style={{ paddingLeft: 12 + (h.depth - 2) * 12 }}
+            onClick={() => toggle(false)}
+            href={"#" + h.id}
+          >
+            {h.text}
+          </a>
+        ))}
+      </div>
     </nav>
   ) : null;
 }

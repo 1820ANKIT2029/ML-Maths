@@ -6,6 +6,7 @@ import { roots } from "@/lib/library";
 import { origin, base } from "@/lib/site";
 import type { Metadata } from "next";
 export const metadata: Metadata = {
+  icons: { icon: base + "/mark.svg" },
   title: {
     default: "Machine Learning Reference Library",
     template: "%s | ML Reference",

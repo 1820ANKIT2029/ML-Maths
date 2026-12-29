@@ -1,6 +1,9 @@
 import { z } from "zod";
 const text = z.string().trim().min(1);
-const list = z.array(text).default([]);
+const list = z
+  .array(text)
+  .refine((values) => new Set(values).size === values.length, "Duplicate value")
+  .default([]);
 export const relations = [
   "prerequisite",
   "related",
@@ -52,7 +55,24 @@ export const metaSchema = z
       )
       .default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((meta, ctx) => {
+    const keys = [
+      ...meta.related.map((id) => "related:" + id),
+      ...meta.prerequisites.map((id) => "prerequisite:" + id),
+      ...meta.relationships.map((r) => r.type + ":" + r.id),
+    ];
+    for (const [label, values] of [
+      ["relationship", keys],
+      ["reference", meta.references.map((r) => r.id)],
+      ["collection", meta.collections],
+    ] as const)
+      if (new Set(values).size !== values.length)
+        ctx.addIssue({
+          code: "custom",
+          message: "Duplicate " + label + " in " + meta.id,
+        });
+  });
 export const chartSchema = z.object({
   title: text,
   description: text,
@@ -78,3 +98,4 @@ export type Formula = {
   html: string;
   topic: string;
 };
+export type IndexedFormula = Omit<Formula, "html"> & { asset: string };

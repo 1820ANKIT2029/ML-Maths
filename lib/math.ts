@@ -5,8 +5,12 @@ export const macros: Record<string, string> = {
   "\\argmin": "\\operatorname*{arg\\,min}",
 };
 export const mathOptions = {
-  macros,
+  get macros() {
+    return { ...macros };
+  },
   throwOnError: true,
   strict: "error" as const,
   trust: false,
+  maxExpand: 1000,
+  maxSize: 50,
 };

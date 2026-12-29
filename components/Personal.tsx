@@ -8,8 +8,38 @@ type Data = {
   history: string[];
   progress: Record<string, number>;
 };
-const get = () =>
-  read<Data>("reading", { bookmarks: [], history: [], progress: {} });
+const topicPattern = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
+function parseReading(raw: unknown, valid: (id: string) => boolean): Data {
+  if (!raw || typeof raw !== "object") throw Error();
+  const { history, bookmarks, progress } = raw as Partial<Data>;
+  function ids(a: unknown): string[] {
+    if (!Array.isArray(a) || !a.every((x) => typeof x === "string" && valid(x)))
+      throw Error();
+    return [...new Set(a)];
+  }
+  if (
+    !progress ||
+    Array.isArray(progress) ||
+    typeof progress !== "object" ||
+    !Object.entries(progress).every(
+      ([id, n]) =>
+        valid(id) &&
+        typeof n === "number" &&
+        Number.isFinite(n) &&
+        n >= 0 &&
+        n <= 100,
+    )
+  )
+    throw Error();
+  return { history: ids(history), bookmarks: ids(bookmarks), progress };
+}
+function get(): Data {
+  try {
+    return parseReading(read("reading", null), (id) => topicPattern.test(id));
+  } catch {
+    return { history: [], bookmarks: [], progress: {} };
+  }
+}
 export function Track({ id, article }: { id: string; article: boolean }) {
   const [saved, set] = useState(false);
   useEffect(() => {
@@ -61,12 +91,16 @@ export function Recent({
   const [list, index] = useState<Entry[]>([]);
   const [message, notify] = useState("");
   useEffect(() => {
-    topics().then((items) => {
-      index(items);
-      update(get());
-    });
-  }, []);
-  if (!data) return null;
+    const saved = get();
+    if (mode === "recent" && !saved.history.length) return;
+    topics()
+      .then((items) => {
+        index(items);
+        update(saved);
+      })
+      .catch(() => notify("Could not load the topic list. Reload to retry."));
+  }, [mode]);
+  if (!data) return message ? <p role="alert">{message}</p> : null;
   const ids = mode === "recent" ? data.history.slice(0, 3) : data[mode];
   if (mode === "recent" && !ids.length) return null;
   return (
@@ -114,24 +148,12 @@ export function Recent({
                 const file = e.target.files?.[0];
                 if (!file) return;
                 try {
-                  const parsed = JSON.parse(await file.text());
-                  const valid = (id: string) => list.some((t) => t.id === id);
-                  if (
-                    ![parsed.history, parsed.bookmarks].every(
-                      (a) => Array.isArray(a) && a.every(valid),
-                    ) ||
-                    !parsed.progress ||
-                    Array.isArray(parsed.progress) ||
-                    typeof parsed.progress !== "object" ||
-                    !Object.entries(parsed.progress).every(
-                      ([id, n]) =>
-                        valid(id) &&
-                        typeof n === "number" &&
-                        n >= 0 &&
-                        n <= 100,
-                    )
-                  )
-                    throw Error();
+                  if (file.size > 2_000_000) throw Error();
+                  const known = new Set(list.map((t) => t.id));
+                  const parsed = parseReading(
+                    JSON.parse(await file.text()),
+                    (id) => known.has(id),
+                  );
                   if (!save("reading", parsed)) throw Error();
                   update(parsed);
                   notify("Reading data imported.");

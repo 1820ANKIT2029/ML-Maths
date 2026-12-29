@@ -1,24 +1,39 @@
 "use client";
-import { useState } from "react";
-import type { Formula } from "@/lib/schema";
-import { href } from "@/lib/site";
+import { useEffect, useState } from "react";
+import type { IndexedFormula } from "@/lib/schema";
+import { href, base } from "@/lib/site";
 import { Enhancements } from "./ArticleTools";
 
+type Equations = Record<string, string>;
+const downloads = new Map<string, Promise<Equations>>();
+function fetchEquations(asset: string) {
+  const cached = downloads.get(asset);
+  if (cached) return cached;
+  const request = fetch(base + "/equations/" + asset + ".json")
+    .then(async (r) => {
+      if (!r.ok) throw Error("Could not load equations");
+      return (await r.json()) as Equations;
+    })
+    .catch((err) => {
+      downloads.delete(asset);
+      throw err;
+    });
+  downloads.set(asset, request);
+  return request;
+}
 export function Formulas({
+  initial,
   formulas,
 }: {
-  formulas: (Formula & { category: string; source: string })[];
+  initial: Record<string, Equations>;
+  formulas: (IndexedFormula & { category: string; source: string })[];
 }) {
   const [q, search] = useState(""),
     [category, filter] = useState(""),
     [model, pick] = useState("");
-  if (!formulas.length)
-    return (
-      <p className="notice">
-        Content pending. Named equations will appear here with links to their
-        source articles.
-      </p>
-    );
+  const [rendered, setRendered] = useState(initial);
+  const [limit, show] = useState(12);
+  const [failed, fail] = useState<string[]>([]);
   const matches = formulas.filter(
     (f) =>
       (!category || f.category === category) &&
@@ -26,8 +41,38 @@ export function Formulas({
       [f.name, f.model, f.source, f.symbols, f.tex]
         .join(" ")
         .toLowerCase()
-        .includes(q.toLowerCase()),
+        .includes(q.trim().toLowerCase()),
   );
+  const visible = matches.slice(0, limit);
+  const missing = [...new Set(visible.map((f) => f.asset))]
+    .filter((key) => !rendered[key] && !failed.includes(key))
+    .join(",");
+  useEffect(() => {
+    if (!missing) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      for (const key of missing.split(","))
+        fetchEquations(key)
+          .then((data) => {
+            if (live) setRendered((prev) => ({ ...prev, [key]: data }));
+          })
+          .catch(() => {
+            if (live) fail((old) => [...old, key]);
+          });
+    }, 80);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [missing]);
+  if (!formulas.length)
+    return (
+      <p className="notice">
+        Content pending. Named equations will appear here with links to their
+        source articles.
+      </p>
+    );
+
   return (
     <>
       <Enhancements />
@@ -37,14 +82,20 @@ export function Formulas({
           aria-label="Find formula"
           placeholder="Search formulas"
           value={q}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => {
+            show(12);
+            search(e.target.value);
+          }}
         />
         {(["category", "model"] as const).map((k) => (
           <select
             key={k}
             aria-label={k}
             value={k === "category" ? category : model}
-            onChange={(e) => (k === "category" ? filter : pick)(e.target.value)}
+            onChange={(e) => {
+              show(12);
+              (k === "category" ? filter : pick)(e.target.value);
+            }}
           >
             <option value="">Any {k}</option>
             {[...new Set(formulas.map((f) => f[k]))].map(
@@ -54,22 +105,41 @@ export function Formulas({
         ))}
       </div>
       {!matches.length && <p>No matching formulas.</p>}
-      {matches.map((f) => (
-        <section key={f.topic + f.id}>
+      <p role="status">
+        {visible.length} of {matches.length} formulas
+      </p>
+      {visible.map((f) => (
+        <section key={f.topic + "#" + f.id}>
           <h2>{f.name}</h2>
-          <div
-            dangerouslySetInnerHTML={{
-              __html: f.html
-                .replaceAll('id="eq-', 'id="' + f.topic + "-eq-")
-                .replaceAll('href="#eq-', 'href="#' + f.topic + "-eq-"),
-            }}
-          />
+          {rendered[f.asset]?.[f.id] ? (
+            <div
+              dangerouslySetInnerHTML={{
+                __html: rendered[f.asset][f.id]
+                  .replaceAll('id="eq-', 'id="' + f.topic + "-eq-")
+                  .replaceAll('href="#eq-', 'href="#' + f.topic + "-eq-"),
+              }}
+            />
+          ) : failed.includes(f.asset) ? (
+            <button
+              className="btn"
+              onClick={() => fail(failed.filter((x) => x !== f.asset))}
+            >
+              Retry equation
+            </button>
+          ) : (
+            <p>Loading equation…</p>
+          )}
           {f.symbols && <p>{f.symbols}</p>}
           {f.conditions && <p>{f.conditions}</p>}
-          {f.model && <p>{f.model}</p>}
+          {f.model && f.model !== f.source && <p>{f.model}</p>}
           <a href={href(f.topic) + "#eq-" + f.id}>{f.source}</a>
         </section>
       ))}
+      {matches.length > limit && (
+        <button className="btn" onClick={() => show(limit + 12)}>
+          Show more formulas
+        </button>
+      )}
     </>
   );
 }

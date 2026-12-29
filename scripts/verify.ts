@@ -1,7 +1,7 @@
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { load } from "cheerio";
 import { base, href, origin, resources } from "../lib/site";
-import { items } from "../lib/library";
+import { items, articles, roots, namedFormulas } from "../lib/library";
 
 const paths = [
   "/",
@@ -10,6 +10,17 @@ const paths = [
 ]
   .map((p) => base + p)
   .concat(items.map((t) => href(t.id)));
+const hidden = new Set(
+  items
+    .filter(
+      (i) =>
+        !i.count &&
+        (!articles[i.id] || articles[i.id].meta.status === "pending"),
+    )
+    .map((i) => href(i.id)),
+);
+for (const name of ["history", "bookmarks", "search"])
+  hidden.add(base + "/" + name + "/");
 const site = origin || "https://static.invalid";
 const filename = (url: string) =>
   "out" +
@@ -27,6 +38,8 @@ for (const path of paths) {
   const $ = load(readFileSync(file, "utf8"));
   if ($("h1").length !== 1 || !$("title").text() || $(".katex-error").length)
     errors.push("Markup error " + path);
+  if (hidden.has(path) && !$('meta[name="robots"][content*="noindex"]').length)
+    errors.push("Missing noindex " + path);
   const ids = new Set<string>();
   $("[id]").each((_, el) => {
     const id = $(el).attr("id")!;
@@ -51,7 +64,13 @@ for (const link of links) {
   )
     errors.push("Broken link " + link);
 }
-for (const asset of ["pagefind/pagefind.js", "topics.json"])
+for (const asset of [
+  "mark.svg",
+  "pagefind/pagefind.js",
+  "topics.json",
+  ...roots.map((root) => "tree/" + root.id + ".json"),
+  ...new Set(namedFormulas().map((f) => "equations/" + f.asset + ".json")),
+])
   if (!existsSync("out/" + asset)) errors.push("Missing " + asset);
 if (errors.length)
   throw Error(
@@ -67,7 +86,10 @@ if (origin)
   writeFileSync(
     "out/sitemap.xml",
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      paths.map((p) => "<url><loc>" + site + p + "</loc></url>").join("\n") +
+      paths
+        .filter((p) => !hidden.has(p))
+        .map((p) => "<url><loc>" + site + p + "</loc></url>")
+        .join("\n") +
       "</urlset>",
   );
 console.log(

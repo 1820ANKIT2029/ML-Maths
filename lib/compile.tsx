@@ -1,29 +1,91 @@
+import { readFileSync } from "node:fs";
+import type { Node as SyntaxNode } from "estree";
 import { evaluate } from "@mdx-js/mdx";
 import * as runtime from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 import { parse } from "yaml";
 import { load } from "cheerio";
+import { visit } from "unist-util-visit";
 import gfm from "remark-gfm";
 import math from "remark-math";
 import slug from "rehype-slug";
 import katex from "rehype-katex";
-import { renderToString } from "katex";
-import { visit } from "unist-util-visit";
-import type { Root } from "mdast";
 import { academic } from "../components/academic";
 import { mathOptions } from "./math";
 import { metaSchema, type Formula, type Meta } from "./schema";
 import { href, base, type Item, type Heading } from "./site";
 
-function checkMath() {
-  return (tree: Root) =>
-    visit(tree, (node) => {
-      if (node.type === "math" || node.type === "inlineMath")
-        renderToString(node.value, {
-          ...mathOptions,
-          displayMode: node.type === "math",
-        });
-    });
+// MDX is repository-owned. Allow declarative plot data and literal TeX only.
+function checkExpression(node: SyntaxNode): void {
+  switch (node.type) {
+    case "Program":
+      node.body.forEach(checkExpression);
+      return;
+    case "ObjectExpression":
+      node.properties.forEach(checkExpression);
+      return;
+    case "ArrayExpression":
+      node.elements.forEach((element) => {
+        if (element) checkExpression(element);
+      });
+      return;
+    case "ExpressionStatement":
+      checkExpression(node.expression);
+      return;
+    case "TemplateElement":
+    case "Literal":
+      return;
+    case "Property":
+      if (
+        !node.computed &&
+        node.kind === "init" &&
+        !node.method &&
+        !node.shorthand &&
+        node.key.type === "Identifier" &&
+        node.key.name !== "__proto__"
+      )
+        return checkExpression(node.value);
+      break;
+    case "UnaryExpression":
+      if (
+        node.operator === "-" &&
+        node.argument.type === "Literal" &&
+        typeof node.argument.value === "number"
+      )
+        return;
+      break;
+    case "CallExpression": {
+      const { callee } = node;
+      if (
+        !node.arguments.length &&
+        callee.type === "MemberExpression" &&
+        !callee.computed &&
+        callee.property.type === "Identifier" &&
+        callee.property.name === "trim" &&
+        callee.object.type === "TaggedTemplateExpression"
+      )
+        return checkExpression(callee.object);
+      break;
+    }
+    case "TaggedTemplateExpression": {
+      const { tag, quasi } = node;
+      if (
+        tag.type === "MemberExpression" &&
+        !tag.computed &&
+        tag.object.type === "Identifier" &&
+        tag.object.name === "String" &&
+        tag.property.type === "Identifier" &&
+        tag.property.name === "raw" &&
+        !quasi.expressions.length
+      )
+        return;
+      break;
+    }
+    case "TemplateLiteral":
+      if (!node.expressions.length) return;
+      break;
+  }
+  throw Error("Unsupported MDX expression: " + node.type);
 }
 export type Article = {
   meta: Meta;
@@ -59,14 +121,50 @@ export async function compile(
     if (!items.has(id) || id === meta.id)
       throw Error("Invalid relationship " + id);
   const body = match[2].trim();
+  // Imports are deliberately excluded so all compilation inputs are local and explicit.
   if ((meta.status === "pending") !== !body)
     throw Error(
       "Only pending records may have an empty body, and pending records must be empty",
     );
   const { default: Content } = await evaluate(body, {
     ...runtime,
-    remarkPlugins: [gfm, math, checkMath],
-    rehypePlugins: [slug, [katex, mathOptions]],
+    remarkPlugins: [
+      gfm,
+      math,
+      () => (tree) => {
+        visit(tree, (node) => {
+          if (String(node.type) === "mdxjsEsm")
+            throw Error("MDX module statements are unsupported");
+          const element = node as {
+            attributes?: { type: string; value: unknown }[];
+          };
+          if (["mdxFlowExpression", "mdxTextExpression"].includes(node.type))
+            throw Error("Standalone expressions are unsupported");
+          for (const attr of element.attributes ?? []) {
+            if (attr.type !== "mdxJsxAttribute")
+              throw Error("Spread attributes are unsupported");
+            if (typeof attr.value === "object" && attr.value !== null) {
+              const expression = attr.value as {
+                data?: { estree?: SyntaxNode };
+              };
+              if (!expression.data?.estree)
+                throw Error("Missing expression tree");
+              checkExpression(expression.data.estree);
+            }
+          }
+        });
+      },
+    ],
+    rehypePlugins: [
+      slug,
+      [katex, mathOptions],
+      () => (_, file) => {
+        const failure = file.messages.find(
+          (message) => message.source === "rehype-katex",
+        );
+        if (failure) throw failure.cause ?? failure;
+      },
+    ],
   });
   const formulas: Formula[] = [];
   const components = academic(meta, formulas);
@@ -75,8 +173,33 @@ export async function compile(
     null,
     false,
   );
+  if ($("script,iframe,object,embed,base,form,style,link,meta").length)
+    throw Error("Disallowed active markup in " + meta.id);
+  $("a[href],img[src]").each((_, el) => {
+    const attr = el.tagName === "a" ? "href" : "src";
+    const url = $(el).attr(attr)!;
+    if (
+      !url.trim() ||
+      url.startsWith("//") ||
+      !["https:", "http:", "mailto:"].includes(
+        new URL(url, "https://local.invalid").protocol,
+      )
+    )
+      throw Error("Unsafe or empty URL in " + meta.id);
+    if (attr === "src") {
+      if (!$(el).attr("alt")?.trim())
+        throw Error("Missing image alternative in " + meta.id);
+      if (!$(el).closest(".diagram").length && url.startsWith("/"))
+        $(el).attr(attr, base + url);
+    }
+  });
   if ($("h1,.katex-error").length)
-    throw Error("Invalid math or extra h1 in " + meta.title);
+    throw Error(
+      "Invalid math or extra h1 in " +
+        meta.title +
+        " " +
+        $(".katex-error").first().attr("title"),
+    );
   if (meta.references.length && !$('[id^="ref-"]').length)
     $.root().append(
       renderToStaticMarkup(
@@ -87,6 +210,7 @@ export async function compile(
       ),
     );
   const headings: Heading[] = [];
+
   $(".katex-display").each((_, el) => {
     if (!$(el).closest(".equation").length) {
       $(el).wrap(
@@ -102,13 +226,23 @@ export async function compile(
         );
     }
   });
+  let lastDepth = 1;
   $("h2,h3,h4,h5,h6").each((_, el) => {
+    const depth = Math.min(Number(el.tagName.slice(1)), lastDepth + 1);
+    if (depth !== Number(el.tagName.slice(1))) el.tagName = "h" + depth;
+    lastDepth = depth;
     const id = $(el).attr("id");
     if (!id) throw Error("Missing heading id");
+    if (["topic-list", "connections", "main"].includes(id))
+      throw Error("Reserved heading id " + id);
     const label = $(el).clone();
     label.find(".katex").each((_, math) => {
       $(math).replaceWith(
-        label.find(math).find("annotation").text().replace("\\gamma", "γ"),
+        $(math)
+          .find("annotation")
+          .text()
+          .replaceAll("\\varepsilon", "ε")
+          .replaceAll("\\gamma", "γ"),
       );
     });
     headings.push({
@@ -117,6 +251,11 @@ export async function compile(
       text: label.text(),
     });
   });
+  for (const formula of formulas) {
+    const equation = $('[id="eq-' + formula.id + '"]');
+    if (!equation.length) throw Error("Missing equation " + formula.id);
+    formula.html = equation.toString();
+  }
   $("table").wrap(
     '<div class="scroll-table" tabindex="0" role="region" aria-label="Data table"></div>',
   );
@@ -132,6 +271,20 @@ export async function compile(
         await codeToHtml($(el).text(), { lang, theme: "github-dark" }),
       );
   }
+  $("img").each((_, el) => {
+    const src = $(el).attr("src");
+    if (!src) throw Error("Missing image URL");
+    if (src.startsWith(base + "/figures/") && src.endsWith(".svg")) {
+      const file = src.slice(base.length + 1);
+      if (!/^figures\/[a-zA-Z0-9_-]+\.svg$/.test(file))
+        throw Error("Invalid diagram path " + file);
+      const dimensions = readFileSync("public/" + file, "utf8").match(
+        /viewBox="[^"]*?\s([\d.]+)\s([\d.]+)"/,
+      );
+      if (dimensions)
+        $(el).attr({ width: dimensions[1], height: dimensions[2] });
+    }
+  });
   const anchors = $("[id]")
     .toArray()
     .map((el) => $(el).attr("id")!);
@@ -143,13 +296,25 @@ export async function compile(
   const links = $("a[href]")
     .toArray()
     .map((el) => $(el).attr("href")!);
+  $("h2,h3,h4,h5,h6").each((_, el) => {
+    $(el).attr("tabindex", "-1");
+  });
+  $("button[data-copy],[data-chart]").attr("data-pagefind-ignore", "");
+  $(".katex-html, .katex-mathml math > semantics > :not(annotation)").attr(
+    "data-pagefind-ignore",
+    "",
+  );
   return { meta, html: $.html(), formulas, headings, anchors, links };
 }
 export function validateLinks(records: Record<string, Article>, items: Item[]) {
   const paths = new Map(items.map((i) => [href(i.id), i.id]));
   for (const [id, article] of Object.entries(records))
     for (const link of article.links) {
-      const [path, hash] = link.split("#");
+      const url = new URL(link, "https://local.invalid" + href(id));
+      if (url.origin !== "https://local.invalid") continue;
+      const path = url.pathname,
+        hash = url.hash.slice(1);
+      if (path === base + "/library/") continue;
       if (path && !path.startsWith(base + "/library/")) continue;
       const target = path ? paths.get(path) : id;
       if (

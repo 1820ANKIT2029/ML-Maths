@@ -1,5 +1,13 @@
 import { ChevronRight } from "lucide-react";
-import { items, articles, index, children, lineage } from "@/lib/library";
+import {
+  items,
+  articles,
+  index,
+  children,
+  lineage,
+  positions,
+  markup,
+} from "@/lib/library";
 import { base, href, origin } from "@/lib/site";
 import { Contents, Enhancements } from "@/components/ArticleTools";
 import { Track } from "@/components/Personal";
@@ -26,7 +34,15 @@ export async function generateMetadata({ params }: Props) {
   return {
     title,
     description,
-    openGraph: { title, description, type: "article" },
+    ...(!item.count && (!articles[id] || articles[id].meta.status === "pending")
+      ? { robots: { index: false, follow: true } }
+      : {}),
+    openGraph: {
+      title,
+      description,
+      type: articles[id] ? "article" : "website",
+      ...(origin ? { url: origin + href(id) } : {}),
+    },
     ...(origin ? { alternates: { canonical: origin + href(id) } } : {}),
   };
 }
@@ -39,7 +55,7 @@ export default async function Reference({ params }: Props) {
     sub = children(id),
     article = articles[id],
     meta = article?.meta;
-  const position = items.indexOf(item),
+  const position = positions.get(id)!,
     prev = items[position - 1],
     next = items[position + 1];
   const pending = !meta || meta.status === "pending";
@@ -57,23 +73,25 @@ export default async function Reference({ params }: Props) {
   return (
     <div className="reading">
       <article className="min-w-0">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "BreadcrumbList",
-              itemListElement: path.map((t, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                name: t.title,
-                item: origin + href(t.id),
-              })),
-            }).replaceAll("<", "\\u003c"),
-          }}
-        />
+        {origin && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                itemListElement: path.map((t, i) => ({
+                  "@type": "ListItem",
+                  position: i + 1,
+                  name: t.title,
+                  ...(origin ? { item: origin + href(t.id) } : {}),
+                })),
+              }).replaceAll("<", "\\u003c"),
+            }}
+          />
+        )}
         <nav aria-label="Breadcrumb" className="crumbs">
-          <a href={base + "/"}>Library</a>
+          <a href={base + "/library/"}>Library</a>
           {path.slice(0, -1).map((p) => (
             <span className="flex items-center gap-2" key={p.id}>
               <ChevronRight size={13} />
@@ -105,7 +123,7 @@ export default async function Reference({ params }: Props) {
               </p>
               <div
                 className="article"
-                dangerouslySetInnerHTML={{ __html: article.html }}
+                dangerouslySetInnerHTML={{ __html: markup(id) }}
               />
               <Enhancements />
             </>

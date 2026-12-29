@@ -1,5 +1,5 @@
 import { resources, href, base, origin, type Tool } from "@/lib/site";
-import { authored, index } from "@/lib/library";
+import { authored, index, namedFormulas, firstEquations } from "@/lib/library";
 import { Recent } from "@/components/Personal";
 import { Compare, Formulas, Graph } from "@/components/Tools";
 import Finder from "@/components/Finder";
@@ -13,6 +13,14 @@ export async function generateMetadata({ params }: Props) {
     title = resources[tool];
   return {
     title,
+    ...(["bookmarks", "history", "search"].includes(tool)
+      ? { robots: { index: false, follow: true } }
+      : {}),
+    openGraph: {
+      title,
+      description: title + " in the Machine Learning Reference Library.",
+      ...(origin ? { url: origin + base + "/" + tool + "/" } : {}),
+    },
     description: title + " in the Machine Learning Reference Library.",
     ...(origin
       ? { alternates: { canonical: origin + base + "/" + tool + "/" } }
@@ -25,13 +33,12 @@ function Content({ tool }: { tool: Tool }) {
   if (tool === "formulas")
     return (
       <Formulas
-        formulas={authored.flatMap((a) =>
-          a.formulas.map((f) => ({
-            ...f,
-            category: index.get(f.topic.split(".")[0])!.title,
-            source: a.meta.title,
-          })),
-        )}
+        initial={firstEquations()}
+        formulas={namedFormulas().map((f) => ({
+          ...f,
+          category: index.get(f.topic.split(".")[0])!.title,
+          source: index.get(f.topic)!.title,
+        }))}
       />
     );
   if (tool === "compare")

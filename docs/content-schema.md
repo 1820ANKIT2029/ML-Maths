@@ -23,3 +23,5 @@ The relationship types are `prerequisite`, `related`, `generalization`, `special
 Use the same comparison keys across models. Typical dimensions include mathematical formulation, objective, assumptions, loss, regularization, optimization, convexity, model family, training complexity, inference complexity, interpretability, advantages and limitations. Only supplied dimensions appear. An absent value in an otherwise present row displays “Not supplied”.
 
 A missing file produces a pending entry. An explicit pending record may supply metadata but must have an empty body. All other statuses require a body. The registry accepts only one article per ID. No date or author is inferred from the filesystem.
+
+Repeated list entries, repeated reference IDs and duplicate typed relationships fail validation. The prerequisite graph must be acyclic. Use different aliases for genuinely different search terms and verify their source in the article. See `generated/coverage.json` for category totals and status counts after ingestion.

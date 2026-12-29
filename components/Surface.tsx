@@ -11,10 +11,10 @@ function height(x: number, y: number) {
 }
 const project = (x: number, y: number, z = height(x, y)) =>
   [221 + (x - y) * 103, 160 + (x + y) * 38 - 88 * z]
-    .map((v) => v.toFixed(2))
+    .map((v) => v.toFixed(1))
     .join(",");
 export function Surface() {
-  const n = 36;
+  const n = 18;
   const range = Array.from({ length: n + 1 }, (_, i) => (i * 2) / n - 1);
   return (
     <svg viewBox="0 0 450 282" className="surface" aria-hidden="true">
@@ -62,10 +62,7 @@ export function Surface() {
                 ...range.map((y) => project(range[i], y)),
                 ...range.map((y) => project(x, y)).reverse(),
               ].join("L") +
-              "Z " +
-              range
-                .map((y) => "M" + project(range[i], y) + "L" + project(x, y))
-                .join(" ")
+              "Z"
             }
           />
         ))}

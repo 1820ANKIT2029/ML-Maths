@@ -554,6 +554,9 @@ h2 {
   margin-left: auto;
   flex-shrink: 0;
 }
+.toc button {
+  display: none;
+}
 .toc {
   position: sticky;
   top: calc(var(--top) + 46px);
@@ -764,11 +767,35 @@ mark {
     padding: 18px;
   }
   .reading {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
     max-width: 850px;
   }
   .toc {
+    order: -1;
+    position: static;
+    width: 100%;
+    max-height: none;
+  }
+  .toc h2,
+  .toc [data-open="false"] {
     display: none;
+  }
+  .toc button {
+    display: flex;
+    min-height: 40px;
+  }
+  .toc [data-open="true"] {
+    max-height: 45dvh;
+    overflow: auto;
+    margin-top: 10px;
+  }
+  .toc a {
+    padding-block: 9px;
+  }
+  .reading {
+    padding-top: 20px;
   }
 }
 @media (max-width: 980px) {
@@ -974,7 +1001,7 @@ mark {
 .article .math-lab {
   border: 1px solid var(--rule);
   padding: 18px;
-  min-height: 220px;
+  min-height: 370px;
   border-radius: 8px;
   font-size: 14px;
 }
@@ -1025,5 +1052,36 @@ mark {
   }
   .article .equation button {
     margin-left: auto;
+  }
+}
+.article :is(p, li, blockquote) {
+  max-width: 74ch;
+}
+.article :is(h2, h3, h4),
+.reading h1 {
+  text-wrap: balance;
+}
+.article :is(h2, h3, h4):target {
+  color: var(--accent);
+}
+.toc [aria-current] {
+  font-weight: 600;
+  background: var(--soft);
+}
+.toc {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+@media (pointer: coarse) {
+  .branch button,
+  .branch a,
+  .result,
+  .btn {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

@@ -5,7 +5,11 @@
   "scripts": {
     "dev": "npm run content && next dev --webpack",
     "content": "tsx scripts/ingest.ts",
-    "build": "npm run content && next build --webpack && pagefind --site out --force-language en && tsx scripts/verify.ts",
+    "build": "npm run content && next build --webpack && npm run index && npm run verify",
+    "index": "pagefind --site out --force-language en",
+    "verify": "tsx scripts/verify.ts",
+    "analyze": "node scripts/analyze.mjs",
+    "coverage": "node -e \"const report=require('./generated/coverage.json'); console.table(report.byCategory); console.log(report.summary,report.statuses)\"",
     "check": "tsc --noEmit && eslint .",
     "test": "vitest run tests/unit",
     "e2e": "playwright test",

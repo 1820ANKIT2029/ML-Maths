@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { base, href } from "@/lib/site";
+import { createSearch } from "@/lib/search";
 import { topics, type Entry } from "@/lib/browser";
 type Hit = { url: string; title: string; excerpt: string };
 type Data = {
@@ -83,28 +84,16 @@ export default function Finder({ page = false }: { page?: boolean }) {
       .catch(() => status("Could not load the topic index."));
   }, [page]);
   const q = query.trim();
+  const find = useMemo(() => createSearch(list), [list]);
   useEffect(() => {
     let live = true;
     const timer = setTimeout(async () => {
-      const includes = (s: string) => s.toLowerCase().includes(q.toLowerCase());
-      const matched = list.filter(
-        (t) =>
-          (!category || t.id.split(".")[0] === category) &&
-          (q
-            ? includes(t.title) || t.keywords.some(includes)
-            : category || !t.parent),
-      );
-      matched.sort(
-        (a, b) =>
-          Number(b.title.toLowerCase().startsWith(q.toLowerCase())) -
-          Number(a.title.toLowerCase().startsWith(q.toLowerCase())),
-      );
-      const local = matched.map((t) => ({
-        title: t.title,
-        url: href(t.id),
-        excerpt: list.find((r) => r.id === t.parent)?.title || "Category",
+      const local = find(q, category).map(({ entry, parent }) => ({
+        title: entry.title,
+        url: href(entry.id),
+        excerpt: parent,
       }));
-      if (limit === 25) {
+      if (limit === 25 || !q) {
         results(local);
         setHasMore(false);
       }
@@ -120,7 +109,11 @@ export default function Finder({ page = false }: { page?: boolean }) {
         setHasMore(found.hasMore);
         for (const h of found.hits) if (h.title) merged.set(h.url, h);
         results([...merged.values()]);
-        status(merged.size ? "" : "No results. Try another term or category.");
+        status(
+          merged.size
+            ? merged.size + " matches loaded"
+            : "No results. Try another term or category.",
+        );
       } catch {
         if (live)
           status(
@@ -132,7 +125,7 @@ export default function Finder({ page = false }: { page?: boolean }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [q, category, list, limit]);
+  }, [q, category, find, limit]);
   return (
     <div
       onKeyDown={(e) => {
@@ -199,6 +192,7 @@ export default function Finder({ page = false }: { page?: boolean }) {
       {hits.slice(0, limit).map((h, i) => (
         <a
           key={h.url}
+          aria-current={i === active ? "true" : undefined}
           className={"result " + (i === active ? "selected" : "")}
           href={h.url}
         >

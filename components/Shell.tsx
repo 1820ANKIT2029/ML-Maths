@@ -1,6 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
@@ -35,7 +35,7 @@ import {
   FileText,
 } from "lucide-react";
 import { base, href, repo, resources, type Item, type Tool } from "@/lib/site";
-import { read, save, topics } from "@/lib/browser";
+import { read, save, descendants } from "@/lib/browser";
 import dynamic from "next/dynamic";
 
 const Finder = dynamic(() => import("./Finder"));
@@ -75,42 +75,70 @@ function Sidebar({
   path: string;
   mobile?: boolean;
 }) {
-  const [tree, setTree] = useState<Item[]>(roots);
+  const [tree, setTree] = useState<Record<string, Item[]>>({});
+  const [failed, setFailed] = useState<string[]>([]);
   const [open, setOpen] = useState<string[]>([]);
   const panel = useRef<HTMLElement>(null);
   const active = path.startsWith("/library/")
     ? path.slice(9, -1).replaceAll("/", ".")
     : "";
   useEffect(() => {
+    const stored = read<unknown>("expanded", []);
+    const ids = Array.isArray(stored)
+      ? stored.filter(
+          (x): x is string =>
+            typeof x === "string" &&
+            roots.some((r) => x === r.id || x.startsWith(r.id + ".")),
+        )
+      : [];
+    const ancestors = active
+      ? active.split(".").map((_, i) =>
+          active
+            .split(".")
+            .slice(0, i + 1)
+            .join("."),
+        )
+      : [];
+    const timer = setTimeout(
+      () => setOpen([...new Set([...ids, ...ancestors])]),
+      0,
+    );
+    return () => clearTimeout(timer);
+  }, [active, roots]);
+  useEffect(() => {
     let live = true;
-    topics()
-      .then((data) => {
-        if (!live) return;
-        setTree(data);
-        const ancestors = data
-          .filter(
-            (i) =>
-              active.startsWith(i.id + ".") || (active === i.id && i.count),
-          )
-          .map((i) => i.id);
-        setOpen([
-          ...new Set([...read<string[]>("expanded", []), ...ancestors]),
-        ]);
-        requestAnimationFrame(() => {
-          const el =
-            panel.current?.querySelector<HTMLElement>("[aria-current]");
-          if (el && panel.current)
-            panel.current.scrollTop = Math.max(
-              0,
-              el.offsetTop - panel.current.clientHeight / 2,
-            );
+    for (const root of new Set(open.map((id) => id.split(".")[0]))) {
+      if (tree[root] || failed.includes(root)) continue;
+      descendants(root)
+        .then((items) => {
+          if (live) setTree((old) => ({ ...old, [root]: items }));
+        })
+        .catch(() => {
+          if (live) setFailed((old) => [...old, root]);
         });
-      })
-      .catch(() => {});
+    }
     return () => {
       live = false;
     };
-  }, [active]);
+  }, [tree, open, failed]);
+  useEffect(() => {
+    const el = panel.current?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (el && panel.current)
+      panel.current.scrollTop = Math.max(
+        0,
+        el.offsetTop - panel.current.clientHeight / 2,
+      );
+  }, [tree, active]);
+  const groups = useMemo(() => {
+    const map = new Map<string, Item[]>();
+    for (const item of Object.values(tree).flat()) {
+      if (!map.has(item.parent)) map.set(item.parent, []);
+      map.get(item.parent)!.push(item);
+    }
+    return map;
+  }, [tree]);
   function change(ids: string[]) {
     setOpen(ids);
     save("expanded", ids);
@@ -128,7 +156,7 @@ function Sidebar({
         <div
           className="branch"
           data-active={id === active}
-          style={{ paddingLeft: 12 + 12 * level }}
+          style={{ paddingLeft: 10 + 10 * Math.min(5, level) }}
         >
           <a href={href(id)} aria-current={id === active ? "page" : undefined}>
             <Icon size={level ? 15 : 17} />
@@ -148,9 +176,23 @@ function Sidebar({
         </div>
         {expanded && !!count && (
           <ul>
-            {tree
-              .filter((i) => i.parent === id)
-              .map((i) => branch(i, level + 1))}
+            {groups.get(id)?.map((child) => branch(child, level + 1)) ?? (
+              <li className="minor px-3" role="status">
+                {failed.includes(id.split(".")[0]) ? (
+                  <button
+                    onClick={() =>
+                      setFailed(
+                        failed.filter((key) => key !== id.split(".")[0]),
+                      )
+                    }
+                  >
+                    Retry loading topics
+                  </button>
+                ) : (
+                  "Loading topics…"
+                )}
+              </li>
+            )}
           </ul>
         )}
       </li>
@@ -289,6 +331,7 @@ export default function Shell({ roots }: { roots: Item[] }) {
             <Dialog.Trigger
               className="search-trigger"
               aria-label="Search library"
+              aria-keyshortcuts="Control+k Meta+k"
             >
               <Search size={18} />
               <span>Search library…</span>
@@ -335,7 +378,11 @@ export default function Shell({ roots }: { roots: Item[] }) {
                 const el = document.documentElement;
                 el.dataset.theme =
                   el.dataset.theme === "dark" ? "light" : "dark";
-                localStorage.setItem("ml-theme", el.dataset.theme);
+                try {
+                  localStorage.setItem("ml-theme", el.dataset.theme);
+                } catch {
+                  return;
+                }
               }}
             >
               <Moon size={20} />

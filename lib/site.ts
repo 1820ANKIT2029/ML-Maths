@@ -37,3 +37,10 @@ export const resources = {
   search: "Search",
 };
 export type Tool = keyof typeof resources;
+if (base && !/^\/[-a-zA-Z0-9_]+(?:\/[-a-zA-Z0-9_]+)*$/.test(base))
+  throw Error("Use a site prefix such as /ML-Maths");
+if (
+  origin &&
+  (!/^https?:\/\//.test(origin) || new URL(origin).origin !== origin)
+)
+  throw Error("Set NEXT_PUBLIC_SITE_URL to a plain HTTP(S) origin");

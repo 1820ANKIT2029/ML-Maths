@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+
 import katex from "katex";
 import { mathOptions } from "../lib/math";
 import { chartSchema, type Formula, type Meta } from "../lib/schema";
@@ -8,6 +8,8 @@ import { controls } from "../lib/examples";
 
 const names = [
   "Definition",
+  "Notation",
+  "Observation",
   "Theorem",
   "Lemma",
   "Proposition",
@@ -46,7 +48,7 @@ export function MathBlock({
       <div
         tabIndex={0}
         role="region"
-        aria-label="Equation"
+        aria-label={"Equation " + n}
         dangerouslySetInnerHTML={{
           __html: katex.renderToString(tex, {
             ...mathOptions,
@@ -54,7 +56,9 @@ export function MathBlock({
           }),
         }}
       />
-      <a href={"#" + id}>({n})</a>
+      <a aria-label={"Equation " + n + " permalink"} href={"#" + id}>
+        ({n})
+      </a>
       <button type="button" data-copy={tex}>
         Copy LaTeX
       </button>
@@ -97,6 +101,8 @@ export function academic(meta: Meta, formulas: Formula[]) {
   }
   return {
     ...blocks,
+    Example: blocks.WorkedExample,
+    Complexity: blocks.ComplexityAnalysis,
     Diagram: ({ file, label }: { file: string; label: string }) => {
       if (!/^[a-z0-9-]+$/.test(file) || !label) throw Error("Invalid figure");
       return (
@@ -106,6 +112,7 @@ export function academic(meta: Meta, formulas: Formula[]) {
           <img
             alt={label}
             src={base + "/figures/" + file + ".svg"}
+            decoding="async"
             loading="lazy"
           />
           <figcaption>{label}</figcaption>
@@ -115,7 +122,11 @@ export function academic(meta: Meta, formulas: Formula[]) {
     Lab: ({ kind }: { kind: string }) => {
       if (!Object.hasOwn(controls, kind)) throw Error("Unknown lab: " + kind);
       return (
-        <figure className="math-lab" data-lab={kind} data-pagefind-ignore="" />
+        <figure
+          className={"math-lab lab-" + kind}
+          data-lab={kind}
+          data-pagefind-ignore=""
+        />
       );
     },
     Topic,
@@ -158,7 +169,7 @@ export function academic(meta: Meta, formulas: Formula[]) {
           symbols,
           conditions,
           topic: meta.id,
-          html: renderToStaticMarkup(el),
+          html: "",
         });
       return el;
     },

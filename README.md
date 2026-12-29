@@ -24,6 +24,7 @@ Open [the development site](http://localhost:3000). Restart the development comm
 npm run content
 npm run check
 npm test
+npm run test:fixture
 npm run build
 npm run e2e
 npm run preview
@@ -34,6 +35,22 @@ Playwright defaults to installed Google Chrome. Set `PW_CHANNEL=chromium` and ru
 The build creates `out/` and verifies exported pages, internal links, anchors and search assets. Set `NEXT_PUBLIC_SITE_URL` to the deployment origin to emit the sitemap and canonical URLs. See [deployment](docs/deployment.md) for repository subpaths.
 
 For an isolated rendering test run `npm run test:fixture`. It builds with test-only data and exercises the export under `/ML-Maths`. **Run npm run build again before publishing** to replace the test export with the actual library.
+
+## Inspect a build
+
+| Command | Result |
+| --- | --- |
+| `npm run content -- --fresh` | Recompile every trusted document, validate references and regenerate coverage |
+| `npm run coverage` | Display counts by category and editorial status |
+| `npm run check` | Run TypeScript and ESLint |
+| `npm run build` | Compile content, export all routes, index Pagefind and verify the site |
+| `npm run index` | Reindex the current export |
+| `npm run verify` | Verify the export with the same origin and prefix used for the build |
+| `npm run analyze` | Report export and index bytes, largest HTML files, script bundles and per-route script sizes |
+
+Use `ML_PREVIEW_PORT` for a different browser test port and `PORT` for the standalone preview. Build and test commands share generated files. Run fixture and production builds sequentially.
+
+See the [optimization report](docs/optimization-report.md) for measured changes and limitations.
 
 ## Maintenance
 

@@ -1,9 +1,33 @@
 import { base, type Item } from "./site";
-export type Entry = Item & { keywords: string[] };
+export type Entry = Item & { keywords: string[]; authored?: boolean };
+const branches = new Map<string, Promise<Item[]>>();
+export function descendants(root: string) {
+  if (!/^[a-z0-9-]+$/.test(root)) throw Error("Invalid category");
+  const cached = branches.get(root);
+  if (cached) return cached;
+  const request = fetch(base + "/tree/" + root + ".json")
+    .then(async (response) => {
+      if (!response.ok) throw Error("Topic list unavailable");
+      const entries: Item[] = await response.json();
+      return entries.map((i) => ({
+        ...i,
+        parent: i.id.slice(0, i.id.lastIndexOf(".")),
+      }));
+    })
+    .catch((err) => {
+      branches.delete(root);
+      throw err;
+    });
+  branches.set(root, request);
+  return request;
+}
 let catalog: Promise<Entry[]> | undefined;
 export function topics() {
   return (catalog ??= fetch(base + "/topics.json")
-    .then((r) => r.json())
+    .then((r) => {
+      if (!r.ok) throw Error("Topic list unavailable");
+      return r.json();
+    })
     .then((list: Entry[]) =>
       list.map((t) => ({
         ...t,

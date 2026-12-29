@@ -9,7 +9,7 @@
 
 ## Add the supplied material
 
-Create a UTF-8 `.mdx` file anywhere below `content/`. Filenames are independent of routing. Use only trusted authors’ files. MDX can execute JavaScript during ingestion. Review pasted material, strip unintended executable expressions, and preserve all prose, equations, proofs, qualifications, units, figures, references and code.
+Create a UTF-8 `.mdx` file anywhere below `content/`. Filenames are independent of routing. Use only trusted authors’ files. The build evaluates reviewed repository MDX. It rejects module declarations, spread attributes, standalone expressions and arbitrary calls. Use literal data for experiments and literal String.raw templates with optional trim() for TeX. Treat the compiler and cache as trusted build inputs. Review pasted material, strip unintended executable expressions, and preserve all prose, equations, proofs, qualifications, units, figures, references and code.
 
 The following is a template for a pending record. Replace the placeholder with a supplied description. If no description exists, omit the file and leave the entry pending.
 
