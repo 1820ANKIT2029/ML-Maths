@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -74,3 +77,110 @@ Example with input dimension 256, hidden dimension 128, one bias per transformat
 | Long-term memory | Limited | Improved | Improved |
 | Parameter count | Low | High | Intermediate |
 | State update | Nonlinear replacement | Gated additive | Gated interpolation |
+
+## Mathematical revision and practice
+
+### 5\. GRU — Gated Recurrent Unit
+
+GRU simplifies LSTM by combining certain memory operations and maintaining only one hidden state.
+
+It uses:
+
+- Reset gate.
+- Update gate.
+- Candidate hidden state.
+
+#### 5.1 Reset gate
+
+Determines how much past information contributes to the candidate state.
+
+$$
+\boxed{
+r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
+}
+$$
+
+#### 5.2 Update gate
+
+Controls the interpolation between old memory and newly computed state.
+
+$$
+\boxed{
+z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
+}
+$$
+
+#### 5.3 Candidate hidden state
+
+$$
+\boxed{
+\tilde h_t=
+\tanh(W_hx_t+U_h(r_t\odot h_{t-1})+b_h)
+}
+$$
+
+This is the original reset-before-recurrent-transformation formulation. Some implementations apply the reset gate after the recurrent linear transformation.
+
+#### 5.4 Hidden-state update
+
+$$
+\boxed{
+h_t=(1-z_t)\odot h_{t-1}
++z_t\odot\tilde h_t
+}
+$$
+
+Using the convention here:
+
+- $z_t\approx0$: retain old state.
+- $z_t\approx1$: replace it with the candidate state.
+
+Some GRU formulations reverse the definition of the update gate, resulting in the same conceptual interpolation.
+
+<Diagram file="dl-4-210" label="GRU update and reset gates" />
+
+#### 5.5 Parameter count
+
+Three affine transformations give:
+
+$$
+\boxed{
+P_{\mathrm{GRU}}=3m(d+m+1)
+}
+$$
+
+Approximately 25% fewer recurrent parameters than an LSTM of equal input and hidden dimensions under the same bias convention.
+
+#### 5.6 GRU as adaptive temporal smoothing
+
+The hidden state update can be interpreted as an input-dependent exponential moving average:
+
+$$
+h_t=h_{t-1}
++z_t\odot(\tilde h_t-h_{t-1})
+$$
+
+For a scalar constant update gate $z=\alpha$:
+
+$$
+h_t=(1-\alpha)^th_0+
+\alpha\sum_{i=1}^{t}
+(1-\alpha)^{t-i}\tilde h_i
+$$
+
+This expansion treats the realized candidate states as inputs to the interpolation recurrence.
+
+GRU learns how quickly memory should adapt to new information.
+
+#### Vanilla RNN vs LSTM vs GRU
+
+| Property | RNN | LSTM | GRU |
+|--------|--------|--------|--------|
+| Recurrent state | $h_t$ | $h_t,c_t$ | $h_t$ |
+| Gates | 0 | 3 | 2 |
+| Affine transformations | 1 | 4 | 3 |
+| Cell-state pathway | No | Yes | No |
+| Direct gated memory pathway | No | Yes | Yes |
+| Parameter complexity | $m(d+m+1)$ | $4m(d+m+1)$ | $3m(d+m+1)$ |
+
+Frameworks that use separate input and recurrent bias vectors have slightly different parameter counts.

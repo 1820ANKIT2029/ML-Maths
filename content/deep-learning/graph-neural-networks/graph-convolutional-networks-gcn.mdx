@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks.graph-convolutional-networks-gcn
 title: "Graph Convolutional Networks (GCN)"
 description: "A graph convolutional layer propagates transformed features across edges with degree normalization."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 A graph convolutional layer propagates transformed features across edges with degree normalization. Add self-loops using $\tilde A=A+I$ and compute the diagonal degree matrix $\tilde D$ from its row sums.
@@ -16,3 +20,112 @@ H'=\sigma(\tilde D^{-1/2}\tilde A\tilde D^{-1/2}HW)
 ## Edge coefficient
 
 An edge joining nodes with augmented degrees 4 and 9 receives coefficient $1/\sqrt{4\cdot9}=1/6$. A self-loop at the degree-four node receives $1/4$. Unlike a row mean, the symmetric weights need not sum to one at each node.
+
+## Mathematical revision and practice
+
+### 2\. Graph Convolutional Networks (GCN)
+
+**Core idea\:** Aggregate neighboring node features using degree-normalized weighted sums.
+
+### Mathematical formulation
+
+Add self-loops:
+
+$$
+\tilde A=A+I
+$$
+
+$$
+\tilde D_{ii}=\sum_j\tilde A_{ij}
+$$
+
+Define normalized adjacency:
+
+$$
+\hat A=\tilde D^{-1/2}\tilde A\tilde D^{-1/2}
+$$
+
+A GCN layer is
+
+$$
+\boxed{H^{(l+1)}=\sigma(\hat A H^{(l)}W^{(l)})}
+$$
+
+where $H^{(0)}=X$\.
+
+Node-wise representation:
+
+$$
+h_v^{(l+1)}=
+\sigma\left(
+\sum_{u\in\mathcal N(v)\cup\{v\}}
+\frac{W^{(l)}h_u^{(l)}}{\sqrt{\tilde d_v\tilde d_u}}
+\right)
+$$
+
+Here node features in the node-wise equation are represented as column vectors, with the corresponding weight matrix orientation.
+
+### Solved practice
+
+Using our graph, assume $W=1$ and identity activation.
+
+$$
+\tilde D=\operatorname{diag}(3,4,3,2)
+$$
+
+For node 1:
+
+$$
+h_1^{(1)}
+=\frac{2}{3}+\frac{4}{\sqrt{12}}+\frac{6}{3}
+$$
+
+$$
+\boxed{h_1^{(1)}\approx3.8214}
+$$
+
+For node 2:
+
+$$
+h_2^{(1)}=
+\frac{2}{\sqrt{12}}+\frac{4}{4}
++\frac{6}{\sqrt{12}}+\frac{8}{\sqrt8}
+$$
+
+$$
+\boxed{h_2^{(1)}\approx6.1378}
+$$
+
+### Spectral intuition
+
+Given eigendecomposition
+
+$$
+L_{\text{sym}}=U\Lambda U^\top
+$$
+
+spectral graph convolution is defined as
+
+$$
+g_\theta*x=Ug_\theta(\Lambda)U^\top x
+$$
+
+GCN can be motivated by a first-order approximation of spectral filtering followed by the adjacency renormalization trick.
+
+#### Important limitation: oversmoothing
+
+Ignoring nonlinearities and learnable transformations,
+
+$$
+H^{(k)}=\hat A^kX
+$$
+
+For a connected undirected graph with self-loops:
+
+$$
+\lim_{k\rightarrow\infty}\hat A^k=qq^\top,
+\qquad
+q_i=\frac{\sqrt{\tilde d_i}}{\sqrt{\sum_j\tilde d_j}}
+$$
+
+Consequently, node embeddings converge to a low-dimensional subspace and lose distinguishing information.

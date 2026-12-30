@@ -3,6 +3,10 @@ id: deep-learning.autoencoders.foundations
 title: "Foundations"
 description: "Reconstruction can be solved by copying the input when a model has enough capacity."
 status: draft
+references:
+  - id: revision
+    label: "Autoencoders and Generative Architectures"
+    url: https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5
 ---
 
 Reconstruction can be solved by copying the input when a model has enough capacity. A constraint specifies which information the code should retain.
@@ -18,3 +22,947 @@ L=\mathbb E\|x-g(f(x))\|_2^2+\lambda R
 <Topic id="deep-learning.autoencoders.foundations.vanilla-autoencoder-undercomplete-overcomplete">Vanilla Autoencoder (undercomplete, overcomplete)</Topic> limits the available dimensions. <Topic id="deep-learning.autoencoders.foundations.denoising-autoencoder-dae">Denoising Autoencoder (DAE)</Topic> changes the input while preserving a clean target. <Topic id="deep-learning.autoencoders.foundations.sparse-autoencoder-sae">Sparse Autoencoder (SAE)</Topic> penalizes active units. <Topic id="deep-learning.autoencoders.foundations.contractive-autoencoder-cae">Contractive Autoencoder (CAE)</Topic> penalizes the encoder's sensitivity.
 
 For clean squared error 4 and regularizer 3 at $\lambda=0.2$, the combined loss is $4.6$. A smaller combined loss may reflect a smaller penalty even when reconstruction gets worse.
+
+## Mathematical revision and practice
+
+### 1\. Foundations
+
+An **Autoencoder (AE)** is a neural network that learns a representation of input data by attempting to reconstruct the input itself.
+
+Given an unlabeled dataset,
+
+$$
+\mathcal D=\{x_i\}_{i=1}^{N},\qquad x_i\in\mathbb R^d
+$$
+
+we learn two functions:
+
+- **Encoder\:** $f_\theta:\mathbb R^d\rightarrow\mathbb R^k$
+- **Decoder\:** $g_\phi:\mathbb R^k\rightarrow\mathbb R^d$
+
+$$
+z=f_\theta(x),\qquad \hat x=g_\phi(z)
+$$
+
+Input → Representation learning → Reconstruction
+
+#### 1.1 Mathematical formulation
+
+For a single-hidden-layer autoencoder:
+
+**Encoder\:**
+
+$$
+z=\sigma_e(W_ex+b_e)
+$$
+
+**Decoder\:**
+
+$$
+\hat x=\sigma_d(W_dz+b_d)
+$$
+
+where
+
+$$
+W_e\in\mathbb R^{k\times d},
+\qquad W_d\in\mathbb R^{d\times k}
+$$
+
+#### 1.2 Objective function
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\frac{1}{N}\sum_{i=1}^{N}
+\mathcal L\big(x_i,g_\phi(f_\theta(x_i))\big)
+}
+$$
+
+The target is the input itself, making reconstruction-based training a form of self-supervised learning.
+
+#### 1.3 Reconstruction losses
+
+**Mean Squared Error (continuous data)\:**
+
+$$
+\mathcal L(x,\hat x)=
+\frac{1}{d}\sum_{j=1}^{d}(x_j-\hat x_j)^2
+$$
+
+**Mean Absolute Error\:**
+
+$$
+\mathcal L(x,\hat x)=\frac{1}{d}
+\sum_{j=1}^{d}|x_j-\hat x_j|
+$$
+
+**Binary Cross-Entropy (binary or appropriately normalized data)\:**
+
+$$
+\mathcal L(x,\hat x)=
+-\sum_{j=1}^{d}
+[x_j\log\hat x_j+(1-x_j)\log(1-\hat x_j)]
+$$
+
+#### 1.4 Probabilistic interpretation
+
+Reconstruction can be viewed as maximum likelihood estimation:
+
+$$
+\min_{\theta,\phi}-\log p_\phi(x\mid z),
+\qquad z=f_\theta(x)
+$$
+
+| Decoder likelihood | Reconstruction loss |
+|--------|--------|
+| Gaussian | MSE |
+| Laplace | MAE |
+| Bernoulli | Binary cross-entropy |
+| Categorical | Categorical cross-entropy |
+
+For example, assuming
+
+$$
+p_\phi(x\mid z)=
+\mathcal N(x;g_\phi(z),\sigma^2I)
+$$
+
+gives
+
+$$
+-\log p_\phi(x\mid z)
+=\frac{1}{2\sigma^2}\|x-g_\phi(z)\|_2^2+C
+$$
+
+Thus, minimizing MSE corresponds to maximum likelihood under a fixed-variance Gaussian observation model.
+
+---
+
+### 2\. Vanilla Autoencoder
+
+The standard autoencoder minimizes reconstruction error without explicitly imposing noise, sparsity, or sensitivity constraints.
+
+$$
+\boxed{
+\mathcal J(\theta,\phi)=
+\mathbb E_{x\sim p_{\text{data}}}
+\left[\|x-g_\phi(f_\theta(x))\|_2^2\right]
+}
+$$
+
+#### 2.1 Undercomplete Autoencoder
+
+The latent dimension is smaller than the input dimension:
+
+$$
+\boxed{k<d}
+$$
+
+Compression forces the model to capture useful information in fewer dimensions.
+
+#### Mathematical intuition
+
+If the data lies approximately on a low-dimensional manifold,
+
+$$
+\mathcal M\subseteq\mathbb R^d,
+\qquad \dim(\mathcal M)=m\ll d
+$$
+
+the encoder attempts to learn a lower-dimensional representation of that manifold.
+
+#### Relationship with PCA
+
+Consider a linear autoencoder with centered data, linear activations and MSE loss.
+
+$$
+z=W_ex
+$$
+
+$$
+\hat x=W_dW_ex
+$$
+
+For data matrix $X\in\mathbb R^{d\times N}$:
+
+$$
+\min_{W_e,W_d}
+\|X-W_dW_eX\|_F^2
+$$
+
+Since
+
+$$
+\operatorname{rank}(W_dW_e)\le k
+$$
+
+this becomes a low-rank reconstruction problem.
+
+Using singular value decomposition:
+
+$$
+X=U\Sigma V^T
+$$
+
+the optimal rank-$k$ reconstruction is
+
+$$
+\hat X=U_k\Sigma_kV_k^T
+$$
+
+One optimal choice is
+
+$$
+W_e=U_k^T,\qquad W_d=U_k
+$$
+
+Therefore,
+
+$$
+\boxed{\hat x=U_kU_k^Tx}
+$$
+
+which is the PCA projection onto the principal subspace.
+
+**Important\:** A linear undercomplete autoencoder learns the same optimal subspace as PCA under these assumptions, but its individual latent coordinates need not equal the principal components.
+
+Nonlinear autoencoders can learn nonlinear representations beyond PCA.
+
+#### 2.2 Overcomplete Autoencoder
+
+The latent dimension is larger than the input dimension:
+
+$$
+\boxed{k>d}
+$$
+
+Higher-dimensional latent space allows richer feature representations.
+
+#### Identity mapping problem
+
+Suppose
+
+$$
+W_e=
+\begin{bmatrix}
+I_d\\
+0
+\end{bmatrix},
+\qquad
+W_d=
+\begin{bmatrix}
+I_d&0
+\end{bmatrix}
+$$
+
+Then
+
+$$
+W_dW_e=I_d
+$$
+
+Hence,
+
+$$
+\hat x=W_dW_ex=x
+$$
+
+and
+
+$$
+\mathcal L(x,\hat x)=0
+$$
+
+The network achieves perfect reconstruction without necessarily learning meaningful features.
+
+#### Solution
+
+Introduce additional constraints:
+
+- Sparsity regularization
+- Input corruption
+- Contractive regularization
+- Architectural restrictions
+
+Even an undercomplete nonlinear autoencoder can memorize training samples if its capacity is sufficiently large.
+
+---
+
+### 3\. Denoising Autoencoder (DAE)
+
+A DAE learns to reconstruct clean data from corrupted observations.
+
+Instead of learning
+
+$$
+x\rightarrow x
+$$
+
+it learns
+
+$$
+\tilde x\rightarrow x
+$$
+
+where
+
+$$
+\tilde x\sim q_D(\tilde x\mid x)
+$$
+
+and $q_D$ denotes the corruption distribution.
+
+<Diagram file="dl-11-96" label="Clean input" />
+
+Corrupt the clean input $x$ to obtain $\tilde x$.
+
+<Diagram file="dl-11-101" label="Reconstruction" />
+
+The decoder outputs the reconstruction $\hat x$.
+
+The decoder attempts to recover the original input, not the corrupted version.
+
+#### 3.1 Types of corruption
+
+**Gaussian noise\:**
+
+$$
+\tilde x=x+\epsilon,
+\qquad \epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+**Masking noise\:**
+
+$$
+\tilde x=x\odot m,
+\qquad m_j\sim\operatorname{Bernoulli}(1-p)
+$$
+
+**Salt-and-pepper noise\:**
+
+Randomly replace input components with minimum or maximum values.
+
+#### 3.2 Forward propagation
+
+$$
+z=f_\theta(\tilde x)
+$$
+
+$$
+\hat x=g_\phi(z)
+$$
+
+#### 3.3 Objective function
+
+$$
+\boxed{
+\mathcal J_{\text{DAE}}=
+\mathbb E_{x\sim p_{\text{data}}}
+\mathbb E_{\tilde x\sim q_D(\tilde x\mid x)}
+\left[\|x-g_\phi(f_\theta(\tilde x))\|_2^2\right]
+}
+$$
+
+Notice that the loss compares $x$ and $\hat x$, not $\tilde x$ and $\hat x$\.
+
+#### 3.4 Optimal reconstruction
+
+Let
+
+$$
+r(\tilde x)=g_\phi(f_\theta(\tilde x))
+$$
+
+For squared reconstruction error, the optimal unrestricted reconstruction function satisfies
+
+$$
+\boxed{r^*(\tilde x)=\mathbb E[x\mid\tilde x]}
+$$
+
+#### Derivation
+
+$$
+\min_r\mathbb E[\|x-r\|^2\mid\tilde x]
+$$
+
+Differentiating with respect to $r$:
+
+$$
+\nabla_r\mathcal J
+=2r-2\mathbb E[x\mid\tilde x]
+$$
+
+Setting the gradient to zero:
+
+$$
+r^*(\tilde x)=\mathbb E[x\mid\tilde x]
+$$
+
+Therefore, a DAE approximates a conditional expectation of clean data given noisy observations.
+
+#### 3.5 Geometric interpretation
+
+A DAE can learn to move corrupted observations toward regions of high data density.
+
+For Gaussian noise with variance $\sigma^2$, the optimal reconstruction also satisfies
+
+$$
+\boxed{
+r^*(y)-y=\sigma^2\nabla_y\log p_\sigma(y)
+}
+$$
+
+where $p_\sigma$ is the Gaussian-smoothed data density.
+
+This establishes a connection between denoising, **score matching and diffusion models**\.
+
+#### Applications
+
+- Image denoising
+- Robust feature extraction
+- Missing-data reconstruction
+- Anomaly detection
+- Representation pretraining
+
+---
+
+### 4\. Sparse Autoencoder (SAE)
+
+A sparse autoencoder constrains the number or magnitude of active latent neurons rather than strictly limiting the latent dimension.
+
+The desired representation satisfies
+
+$$
+\|z\|_0\ll k
+$$
+
+where
+
+$$
+\|z\|_0=\sum_{j=1}^{k}\mathbf 1[z_j\ne0]
+$$
+
+counts nonzero components.
+
+Dense representation
+
+Sparse representation
+
+Only a small subset of latent neurons is active for a given input.
+
+#### 4.1 General objective
+
+$$
+\boxed{
+\mathcal J_{\text{SAE}}=
+\mathcal J_{\text{reconstruction}}
++\lambda\Omega(z)
+}
+$$
+
+where $\Omega$ is a sparsity penalty.
+
+#### 4.2 L1 sparsity regularization
+
+$$
+\Omega(z)=\|z\|_1
+=\sum_{j=1}^{k}|z_j|
+$$
+
+Therefore,
+
+$$
+\boxed{
+\mathcal J_{\text{SAE}}=
+\frac1N\sum_{i=1}^{N}
+\left[
+\|x_i-\hat x_i\|_2^2
++\lambda\|f_\theta(x_i)\|_1
+\right]
+}
+$$
+
+The L1 penalty encourages activations to become zero or small.
+
+Its subgradient is
+
+$$
+\partial |z_j|=
+\begin{cases}
+1&z_j>0\\
+[-1,1]&z_j=0\\
+-1&z_j<0
+\end{cases}
+$$
+
+#### 4.3 KL-divergence sparsity regularization
+
+Suppose latent activations satisfy $z_j\in(0,1)$, for example using sigmoid activations.
+
+Define desired average activation:
+
+$$
+\rho\ll1
+$$
+
+Actual average activation of neuron $j$:
+
+$$
+\hat\rho_j=\frac1N\sum_{i=1}^{N}z_j^{(i)}
+$$
+
+The sparsity penalty is the KL divergence between Bernoulli distributions:
+
+$$
+D_{\mathrm{KL}}(\rho\|\hat\rho_j)
+=
+\rho\log\frac{\rho}{\hat\rho_j}
++(1-\rho)\log\frac{1-\rho}{1-\hat\rho_j}
+$$
+
+The complete objective is
+
+$$
+\boxed{
+\mathcal J_{\text{SAE}}=
+\mathcal J_{\text{reconstruction}}
++\beta\sum_{j=1}^{k}
+D_{\mathrm{KL}}(\rho\|\hat\rho_j)
+}
+$$
+
+Its derivative is
+
+$$
+\frac{\partial D_{\mathrm{KL}}}
+{\partial\hat\rho_j}
+=
+-\frac{\rho}{\hat\rho_j}
++\frac{1-\rho}{1-\hat\rho_j}
+$$
+
+The penalty is minimized when
+
+$$
+\hat\rho_j=\rho
+$$
+
+The penalty becomes zero when actual activation equals the target activation.
+
+#### 4.4 Connection with sparse coding
+
+Classical sparse coding solves
+
+$$
+\min_{D,\{z_i\}}
+\sum_i\left[
+\|x_i-Dz_i\|_2^2+\lambda\|z_i\|_1
+\right]
+$$
+
+where $D$ is a learned dictionary, typically with normalization constraints.
+
+A sparse autoencoder approximates this process through a learned encoder:
+
+$$
+z_i=f_\theta(x_i)
+$$
+
+For a linear decoder,
+
+$$
+\hat x_i=Dz_i=\sum_{j=1}^{k}z_{ij}d_j
+$$
+
+Each input is represented as a combination of a small number of learned dictionary elements.
+
+#### L1 vs KL sparsity
+
+| Property | L1 | KL divergence |
+|--------|--------|--------|
+| Applied to | Individual activations | Average neuron activation |
+| Target sparsity rate | Implicit | Explicit $\rho$ |
+| Activation restriction | Flexible | Usually bounded in $[0,1]$ |
+| Encourages | Small or zero activations | Desired average firing rate |
+
+#### Applications
+
+- Feature discovery
+- Dictionary learning
+- Anomaly detection
+- Interpretable representations
+- Mechanistic interpretability of large neural networks
+
+---
+
+### 5\. Contractive Autoencoder (CAE)
+
+A contractive autoencoder learns representations that are insensitive to small changes in the input.
+
+If
+
+$$
+x'=x+\delta
+$$
+
+we want
+
+$$
+f_\theta(x+\delta)\approx f_\theta(x)
+$$
+
+for sufficiently small perturbations $\delta$\.
+
+#### 5.1 Jacobian of the encoder
+
+Given
+
+$$
+f_\theta:\mathbb R^d\rightarrow\mathbb R^k
+$$
+
+the Jacobian is
+
+$$
+J_f(x)=\frac{\partial f_\theta(x)}{\partial x}
+=
+\begin{bmatrix}
+\frac{\partial z_1}{\partial x_1}&\cdots&
+\frac{\partial z_1}{\partial x_d}\\
+\vdots&\ddots&\vdots\\
+\frac{\partial z_k}{\partial x_1}&\cdots&
+\frac{\partial z_k}{\partial x_d}
+\end{bmatrix}
+$$
+
+where
+
+$$
+J_f(x)\in\mathbb R^{k\times d}
+$$
+
+#### 5.2 Objective function
+
+The CAE penalizes the squared Frobenius norm of the encoder Jacobian.
+
+$$
+\boxed{
+\mathcal J_{\text{CAE}}=
+\mathbb E_x\left[
+\|x-g_\phi(f_\theta(x))\|_2^2
++\lambda\|J_f(x)\|_F^2
+\right]
+}
+$$
+
+where
+
+$$
+\boxed{
+\|J_f(x)\|_F^2=
+\sum_{j=1}^{k}\sum_{l=1}^{d}
+\left(\frac{\partial z_j}{\partial x_l}\right)^2
+}
+$$
+
+#### 5.3 Mathematical intuition using Taylor expansion
+
+For a small perturbation $\delta$,
+
+$$
+f(x+\delta)
+=f(x)+J_f(x)\delta+O(\|\delta\|^2)
+$$
+
+Therefore,
+
+$$
+\|f(x+\delta)-f(x)\|_2
+\approx\|J_f(x)\delta\|_2
+$$
+
+Using the matrix norm inequality,
+
+$$
+\|J_f(x)\delta\|_2
+\le\|J_f(x)\|_F\|\delta\|_2
+$$
+
+Hence, reducing the Jacobian norm reduces local sensitivity to input perturbations.
+
+Nearby input samples are mapped to nearby latent representations.
+
+#### 5.4 Derivation for a sigmoid encoder
+
+Let
+
+$$
+z=\sigma(Wx+b)
+$$
+
+For neuron $j$,
+
+$$
+z_j=\sigma(w_j^Tx+b_j)
+$$
+
+Since
+
+$$
+\sigma'(a)=\sigma(a)(1-\sigma(a))
+$$
+
+we obtain
+
+$$
+\frac{\partial z_j}{\partial x_l}
+=z_j(1-z_j)W_{jl}
+$$
+
+Hence,
+
+$$
+\begin{aligned}
+\|J_f(x)\|_F^2
+&=\sum_j\sum_l
+z_j^2(1-z_j)^2W_{jl}^2\\
+&=\sum_j z_j^2(1-z_j)^2\|w_j\|_2^2
+\end{aligned}
+$$
+
+The resulting objective is
+
+$$
+\boxed{
+\mathcal J_{\text{CAE}}=
+\mathbb E_x\left[
+\|x-\hat x\|_2^2+
+\lambda\sum_{j=1}^{k}
+z_j^2(1-z_j)^2\|w_j\|_2^2
+\right]
+}
+$$
+
+#### 5.5 General differentiable activation
+
+For
+
+$$
+z=\sigma(Wx+b)
+$$
+
+$$
+J_f(x)=
+\operatorname{diag}(\sigma'(Wx+b))W
+$$
+
+Thus,
+
+$$
+\|J_f(x)\|_F^2=
+\sum_{j=1}^{k}
+\sigma'(w_j^Tx+b_j)^2\|w_j\|_2^2
+$$
+
+For a linear encoder, the contractive penalty reduces to
+
+$$
+\|J_f(x)\|_F^2=\|W\|_F^2
+$$
+
+which is equivalent to L2 weight regularization on the encoder.
+
+#### 5.6 Why does the representation not become constant?
+
+A constant encoder would satisfy
+
+$$
+J_f(x)=0
+$$
+
+and achieve zero contractive penalty, but the decoder would generally be unable to reconstruct distinct inputs accurately.
+
+The two competing objectives are:
+
+- **Reconstruction\:** Preserve meaningful information.
+- **Contraction\:** Suppress unnecessary sensitivity.
+
+The learned representation can therefore preserve directions along the data manifold while becoming less sensitive to irrelevant variations.
+
+#### Applications
+
+- Robust representation learning
+- Manifold learning
+- Anomaly detection
+- Learning locally invariant features
+
+---
+
+### 6\. Unified mathematical framework
+
+All four autoencoders can be described using a common regularized reconstruction objective:
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\mathbb E_{x,\tilde x}
+\left[
+\mathcal L(x,g_\phi(f_\theta(\tilde x)))
++\lambda\Omega(f_\theta,\tilde x)
+\right]
+}
+$$
+
+Different autoencoders are obtained by changing the corruption process, latent dimensions, and regularization function.
+
+| Autoencoder | Encoder input | Constraint |
+|--------|--------|--------|
+| Undercomplete AE | $x$ | $k<d$ |
+| Overcomplete AE | $x$ | $k>d$ |
+| DAE | $\tilde x$ | Input corruption |
+| SAE | $x$ | Activation sparsity |
+| CAE | $x$ | Encoder sensitivity |
+
+#### 6.1 Connection between DAE and CAE
+
+Let the reconstruction function be
+
+$$
+r(x)=g_\phi(f_\theta(x))
+$$
+
+For small Gaussian noise,
+
+$$
+r(x+\epsilon)\approx r(x)+J_r(x)\epsilon
+$$
+
+Under this first-order linearization,
+
+$$
+\begin{aligned}
+\mathbb E_\epsilon
+\|x-r(x+\epsilon)\|^2
+\approx
+\|x-r(x)\|^2+
+\sigma^2\|J_r(x)\|_F^2
+\end{aligned}
+$$
+
+where
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+Therefore, denoising has a local regularizing effect on the reconstruction function.
+
+The important difference is:
+
+$$
+\begin{aligned}
+\text{DAE:}&\quad \text{robust reconstruction}\\
+\text{CAE:}&\quad \text{robust latent representation}
+\end{aligned}
+$$
+
+The approximation neglects higher-order Taylor terms, so these objectives are related but not generally equivalent.
+
+---
+
+### 7\. Working comparison
+
+| Property | Vanilla AE | DAE | SAE | CAE |
+|--------|--------|--------|--------|--------|
+| Main goal | Reconstruction | Noise removal | Feature selectivity | Local invariance |
+| Regularization | Optional | Corruption | L1 or KL | Jacobian norm |
+| Compression required | No | No | No | No |
+| Sparse features | Not guaranteed | Not guaranteed | Yes, encouraged | Not guaranteed |
+| Explicit noise injection | No | Yes | No | No |
+| Additional computation | Low | Low | Low | Higher |
+| Main hyperparameter | Latent dimension | Noise level | $\lambda,\rho$ | $\lambda$ |
+
+---
+
+### 8\. Mathematical exercises
+
+These exercises are useful for developing independent model-building ability rather than simply memorizing architectures.
+
+**Exercise 1 — Linear AE**
+
+Prove that for a centered dataset, the minimum total squared reconstruction error of a linear undercomplete autoencoder is
+
+$$
+\min\|X-\hat X\|_F^2
+=\sum_{j=k+1}^{\min(d,N)}\sigma_j^2
+$$
+
+where $\sigma_j$ are the singular values of $X$\.
+
+**Exercise 2 — DAE**
+
+Suppose
+
+$$
+x\sim\mathcal N(0,\tau^2),\qquad
+\tilde x=x+\epsilon,\qquad
+\epsilon\sim\mathcal N(0,\sigma^2)
+$$
+
+with independent noise.
+
+Derive the optimal denoising function.
+
+**Exercise 3 — SAE**
+
+Derive the gradient of the KL sparsity penalty with respect to a single sample's latent activation $z_j^{(i)}$\.
+
+**Exercise 4 — CAE**
+
+Derive the contractive penalty for an encoder with tanh activation using
+
+$$
+\frac{d}{da}\tanh(a)=1-\tanh^2(a)
+$$
+
+**Exercise 5 — Model design**
+
+Construct a sparse denoising contractive autoencoder by combining all three mechanisms:
+
+$$
+\mathcal J=
+\mathbb E_{x,\tilde x}
+\left[
+\|x-g_\phi(f_\theta(\tilde x))\|_2^2
++\lambda_1\|f_\theta(\tilde x)\|_1
++\lambda_2\|J_f(\tilde x)\|_F^2
+\right]
+$$
+
+Investigate how varying $\lambda_1,\lambda_2$, and the corruption variance affects reconstruction, sparsity, and robustness.
+
+---
+
+### 9\. Quick revision cheat sheet
+
+| Model | Mathematical objective |
+|--------|--------|
+| Vanilla AE | $\mathcal L(x,r(x))$ |
+| Undercomplete AE | $\mathcal L(x,r(x)),\ k<d$ |
+| Overcomplete AE | $\mathcal L(x,r(x)),\ k>d$ |
+| DAE | $\mathbb E_{\tilde x\mid x}\mathcal L(x,r(\tilde x))$ |
+| SAE (L1) | $\mathcal L+\lambda\Vert z\Vert _1$ |
+| SAE (KL) | $\mathcal L+\beta\sum_jD_{\mathrm{KL}}(\rho\Vert \hat\rho_j)$ |
+| CAE | $\mathcal L+\lambda\Vert \nabla_x f_\theta(x)\Vert _F^2$ |
+
+**Core intuition to remember\:**
+
+- **Vanilla AE\:** Learn by reconstructing.
+- **Undercomplete AE\:** Learn by compressing.
+- **Overcomplete AE\:** Learn higher-dimensional features.
+- **DAE\:** Learn by recovering corrupted data.
+- **SAE\:** Learn by activating fewer features.
+- **CAE\:** Learn by reducing local sensitivity.
+
+A standard deterministic autoencoder is fundamentally a **representation learning model**, not necessarily a generative model. Unlike a Variational Autoencoder (VAE), it does not explicitly learn a structured latent probability distribution from which meaningful new samples can reliably be generated.

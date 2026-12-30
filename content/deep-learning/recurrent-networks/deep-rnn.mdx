@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -55,3 +58,80 @@ h_t^{(l)}
 $$
 
 assuming compatible feature dimensions or a suitable projection.
+
+## Mathematical revision and practice
+
+### 7\. Deep RNN (Stacked RNN)
+
+A deep RNN stacks multiple recurrent layers vertically to learn hierarchical temporal representations.
+
+#### 7.1 Mathematical formulation
+
+Define:
+
+$$
+h_t^{(0)}=x_t
+$$
+
+For layer $l$:
+
+$$
+\boxed{
+h_t^{(l)}=
+\phi\left(
+W_x^{(l)}h_t^{(l-1)}
++W_h^{(l)}h_{t-1}^{(l)}
++b^{(l)}
+\right)
+}
+$$
+
+Final output:
+
+$$
+\hat y_t=g(W_yh_t^{(L)}+b_y)
+$$
+
+Information flows:
+
+- **Vertically\:** From lower to higher recurrent layers.
+- **Horizontally\:** From previous to current time steps.
+
+#### 7.2 Parameter count
+
+Let layer dimensions be:
+
+$$
+m_0=d,\quad m_1,\ldots,m_L
+$$
+
+For a stacked vanilla RNN:
+
+$$
+\boxed{
+P=\sum_{l=1}^{L}
+m_l(m_{l-1}+m_l+1)
+}
+$$
+
+For stacked LSTM and GRU, multiply each corresponding layer term by four and three, respectively, under the single-bias convention.
+
+#### 7.3 Deep residual RNN
+
+Residual connections can be added between recurrent layers of compatible dimensions:
+
+$$
+\boxed{
+h_t^{(l)}
+=h_t^{(l-1)}+
+F_l(h_t^{(l-1)},h_{t-1}^{(l)})
+}
+$$
+
+This provides shorter vertical gradient paths while gated recurrence helps preserve horizontal temporal information.
+
+#### Width vs recurrent depth
+
+- Wider hidden states increase memory and feature capacity.
+- Additional recurrent layers increase hierarchical representation capacity.
+- Longer sequence length increases computation and activation storage, but does not increase parameter count.

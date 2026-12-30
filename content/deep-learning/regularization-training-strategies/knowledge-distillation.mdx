@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.knowledge-distillation
 title: "Knowledge Distillation"
 description: "Knowledge distillation transfers information from a teacher's probability distribution to a student."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Knowledge distillation transfers information from a teacher's probability distribution to a student. Temperature changes how strongly differences among logits affect the soft targets.
@@ -16,3 +20,125 @@ L=(1-\alpha)L_{\mathrm{CE}}+\alpha T^2D_{\mathrm{KL}}(p_{\mathrm{teacher}}^T\Ver
 ## Temperature check
 
 Set $p^T=\operatorname{softmax}(z/T)$. For logits differing by 2, the odds ratio falls from $e^2$ at $T=1$ to $e$ at $T=2$. The common $T^2$ multiplier compensates for the reduced gradient scale at high temperature. Hard labels still enter through ordinary cross-entropy.
+
+## Mathematical revision and practice
+
+### 8\. Knowledge Distillation
+
+Knowledge distillation transfers knowledge from a teacher model to a student model.
+
+Common objectives include model compression, improved student generalization and reducing inference costs.
+
+<Diagram file="dl-10-271" label="Teacher and student training" />
+
+#### 8.1 Temperature-scaled softmax
+
+Given logits $z$, define
+
+$$
+\boxed{
+p_i^{(T)}=
+\frac{\exp(z_i/T)}
+{\sum_j\exp(z_j/T)}
+}
+$$
+
+where $T$ is the temperature.
+
+- $T=1$: ordinary softmax.
+- $T>1$: softer probability distribution.
+- $T\rightarrow\infty$: approaches uniform distribution.
+- $T\rightarrow0^+$: approaches concentration on maximum-logit classes.
+
+#### 8.2 Distillation objective
+
+Let $z_T,z_S$ be teacher and student logits.
+
+$$
+p_T^{(\tau)}=\operatorname{softmax}(z_T/\tau)
+$$
+
+$$
+p_S^{(\tau)}=\operatorname{softmax}(z_S/\tau)
+$$
+
+The soft-label loss is
+
+$$
+\mathcal L_{\text{soft}}=
+D_{\text{KL}}(p_T^{(\tau)}\|p_S^{(\tau)})
+$$
+
+The hard-label loss is
+
+$$
+\mathcal L_{\text{hard}}
+=\operatorname{CE}(y,p_S^{(1)})
+$$
+
+The combined objective is
+
+$$
+\boxed{
+\mathcal L=
+(1-\alpha)\mathcal L_{\text{hard}}
++\alpha\tau^2\mathcal L_{\text{soft}}
+}
+$$
+
+The $\tau^2$ factor compensates for the approximate high-temperature reduction in gradient magnitude.
+
+#### 8.3 Solved practice
+
+Teacher probabilities:
+
+$$
+p_T=(0.8,0.2)
+$$
+
+Student probabilities:
+
+$$
+p_S=(0.6,0.4)
+$$
+
+KL divergence:
+
+$$
+D_{\text{KL}}(p_T\|p_S)=
+0.8\log\frac{0.8}{0.6}
++0.2\log\frac{0.2}{0.4}
+$$
+
+$$
+\boxed{D_{\text{KL}}\approx0.0915}
+$$
+
+Suppose $\tau=1$, $\alpha=0.5$, and the correct class is class 1.
+
+$$
+\mathcal L_{\text{hard}}=-\log0.6\approx0.5108
+$$
+
+$$
+\mathcal L=0.5(0.5108)+0.5(0.0915)
+$$
+
+$$
+\boxed{\mathcal L\approx0.3012}
+$$
+
+#### 8.4 Feature-based distillation
+
+Instead of matching only output probabilities, match intermediate representations:
+
+$$
+\boxed{
+\mathcal L_{\text{feature}}
+=\sum_l\|P_lh_S^{(l)}-h_T^{(l)}\|_2^2
+}
+$$
+
+where $P_l$ aligns the student and teacher feature dimensions.
+
+Other approaches include attention distillation, relational distillation and self-distillation.

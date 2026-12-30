@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.early-stopping
 title: "Early Stopping"
 description: "Early stopping selects a training checkpoint using validation performance."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Early stopping selects a training checkpoint using validation performance. A patience window prevents one noisy measurement from ending training immediately.
@@ -16,3 +20,83 @@ t^*=\arg\min_{1\le t\le T}L_{\mathrm{val}}(\theta_t)
 ## Trace patience
 
 For validation losses $0.50,0.42,0.43,0.44$, the best epoch is 2. With patience two and strict improvement required, stop after epoch 4 and restore epoch 2. Keep the test set separate because choosing the epoch already uses validation information.
+
+## Mathematical revision and practice
+
+### 3\. Early Stopping
+
+Early stopping prevents overfitting by terminating training before the model excessively fits training-specific noise.
+
+$$
+\boxed{
+t^*=\arg\min_t\mathcal L_{\text{val}}(\theta_t)
+}
+$$
+
+<Diagram file="dl-10-84" label="Early stopping at the best validation checkpoint" />
+
+### Mathematical connection to regularization
+
+Consider least squares:
+
+$$
+\mathcal L(w)=\frac12\|Xw-y\|_2^2
+$$
+
+Gradient descent:
+
+$$
+w_{t+1}=(I-\eta X^\top X)w_t+\eta X^\top y
+$$
+
+For $w_0=0$ and invertible $X^\top X$:
+
+$$
+\boxed{
+w_t=
+[I-(I-\eta X^\top X)^t]
+(X^\top X)^{-1}X^\top y
+}
+$$
+
+Let
+
+$$
+X^\top X=U\Lambda U^\top
+$$
+
+Early stopping introduces the spectral filter
+
+$$
+g_t(\lambda_i)=
+\frac{1-(1-\eta\lambda_i)^t}{\lambda_i}
+$$
+
+Compare this with ridge regression:
+
+$$
+g_{\text{ridge}}(\lambda_i)=
+\frac1{\lambda_i+\alpha}
+$$
+
+Both suppress unstable directions associated with small eigenvalues, although their filtering functions are different.
+
+### Solved practice
+
+Validation losses:
+
+| Epoch | Training loss | Validation loss |
+|--------|--------|--------|
+| 1 | 0.90 | 0.95 |
+| 2 | 0.70 | 0.76 |
+| 3 | 0.50 | 0.59 |
+| 4 | 0.35 | 0.48 |
+| 5 | 0.26 | 0.50 |
+| 6 | 0.20 | 0.54 |
+| 7 | 0.15 | 0.61 |
+
+With patience = 2 and minimum improvement = 0:
+
+- Best checkpoint: epoch 4.
+- Training stops after epoch 6.
+- Restore the parameters from epoch 4.

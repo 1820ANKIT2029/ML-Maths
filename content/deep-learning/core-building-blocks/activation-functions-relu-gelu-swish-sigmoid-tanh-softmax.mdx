@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -200,4 +203,190 @@ Lower temperatures produce sharper distributions; higher temperatures produce so
 | Swish ($\beta=1$) | Approximately $[-0.28,\infty)$ | Modern deep networks |
 | Sigmoid | $(0,1)$ | Binary classification, gates |
 | Tanh | $(-1,1)$ | RNN hidden states |
+| Softmax | Probability simplex | Multiclass classification |
+
+## Mathematical revision and practice
+
+### 2\. Activation Functions
+
+Activation functions introduce nonlinearity and influence gradient propagation.
+
+#### 2.1 ReLU — Rectified Linear Unit
+
+$$
+\boxed{\phi(z)=\max(0,z)}
+$$
+
+Derivative:
+
+$$
+\phi'(z)=
+\begin{cases}
+0 & z<0\\
+1 & z>0
+\end{cases}
+$$
+
+At $z=0$, the derivative is undefined; implementations commonly use zero.
+
+- Range: $[0,\infty)$
+- Computationally inexpensive.
+- Mitigates vanishing gradients in the positive region.
+- Limitation: dying ReLU, where neurons remain in the zero-gradient region.
+
+#### 2.2 GELU — Gaussian Error Linear Unit
+
+$$
+\boxed{\phi(z)=z\Phi(z)}
+$$
+
+Where $\Phi(z)$ is the standard Gaussian CDF.
+
+$$
+\Phi(z)=\frac12
+\left[1+\operatorname{erf}
+\left(\frac{z}{\sqrt2}\right)\right]
+$$
+
+Derivative:
+
+$$
+\phi'(z)=\Phi(z)+
+\frac{z}{\sqrt{2\pi}}e^{-z^2/2}
+$$
+
+Efficient approximation:
+
+$$
+\operatorname{GELU}(z)\approx
+\frac z2\left[
+1+\tanh\left(
+\sqrt{\frac2\pi}(z+0.044715z^3)
+\right)\right]
+$$
+
+- Smooth and non-monotonic.
+- Attenuates inputs probabilistically.
+- Commonly used in Transformer architectures.
+
+#### 2.3 Swish / SiLU
+
+$$
+\boxed{\phi(z)=z\sigma(\beta z)}
+$$
+
+For $\beta=1$, this is SiLU.
+
+Derivative:
+
+$$
+\phi'(z)=\sigma(\beta z)+
+\beta z\sigma(\beta z)(1-\sigma(\beta z))
+$$
+
+- Smooth and non-monotonic.
+- Allows small negative outputs.
+- Common in modern CNNs and gated neural architectures.
+
+#### 2.4 Sigmoid
+
+$$
+\boxed{\sigma(z)=\frac1{1+e^{-z}}}
+$$
+
+Derivative:
+
+$$
+\boxed{\sigma'(z)=\sigma(z)(1-\sigma(z))}
+$$
+
+Properties:
+
+$$
+0<\sigma(z)<1
+$$
+
+$$
+0<\sigma'(z)\leq\frac14
+$$
+
+- Useful for binary and multi-label classification outputs.
+- Saturates for large positive or negative inputs.
+- Can cause vanishing gradients in deep hidden layers.
+
+#### 2.5 Tanh
+
+$$
+\boxed{\tanh(z)=
+\frac{e^z-e^{-z}}{e^z+e^{-z}}}
+$$
+
+Derivative:
+
+$$
+\boxed{\tanh'(z)=1-\tanh^2(z)}
+$$
+
+Relationship with sigmoid:
+
+$$
+\tanh(z)=2\sigma(2z)-1
+$$
+
+- Range: $(-1,1)$
+- Zero-centered.
+- Still suffers from saturation.
+- Common in classical RNNs and LSTMs.
+
+#### 2.6 Softmax
+
+Converts a vector of logits into a categorical probability distribution.
+
+$$
+\boxed{p_i=\frac{e^{z_i}}
+{\sum_{j=1}^{K}e^{z_j}}}
+$$
+
+Properties:
+
+$$
+p_i>0,\qquad \sum_{i=1}^{K}p_i=1
+$$
+
+Unlike other activations, softmax operates jointly across a vector.
+
+Jacobian:
+
+$$
+\boxed{
+\frac{\partial p_i}{\partial z_j}
+=p_i(\delta_{ij}-p_j)
+}
+$$
+
+Equivalently:
+
+$$
+J=\operatorname{diag}(p)-pp^\top
+$$
+
+For numerical stability:
+
+$$
+p_i=
+\frac{e^{z_i-\max(z)}}
+{\sum_j e^{z_j-\max(z)}}
+$$
+
+Changing one logit influences the probabilities of every class.
+
+#### Activation comparison
+
+| Activation | Range | Typical use |
+|--------|--------|--------|
+| ReLU | $[0,\infty)$ | Hidden layers, CNNs |
+| GELU | $\approx[-0.17,\infty)$ | Transformers |
+| Swish / SiLU | $\approx[-0.28,\infty)$ for SiLU | Modern CNNs |
+| Sigmoid | $(0,1)$ | Binary classification, gates |
+| Tanh | $(-1,1)$ | RNNs, LSTMs |
 | Softmax | Probability simplex | Multiclass classification |

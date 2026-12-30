@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.curriculum-learning
 title: "Curriculum Learning"
 description: "Curriculum learning changes the sampling distribution as training progresses."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Curriculum learning changes the sampling distribution as training progresses. Difficulty can depend on sequence length, noise or a task-specific prerequisite.
@@ -16,3 +20,79 @@ L_t(\theta)=\sum_i p_t(i)\ell_i(\theta)
 ## Expected loss check
 
 Suppose easy and hard examples have current mean losses $0.2$ and $1.2$. Increasing the hard fraction from $0.1$ to $0.5$ raises the sampled loss from $0.3$ to $0.7$ even without a parameter change. Evaluate progress on a fixed validation mixture.
+
+## Mathematical revision and practice
+
+### 5\. Curriculum Learning
+
+Curriculum learning trains a model using progressively more difficult examples.
+
+Instead of sampling uniformly from the dataset throughout training, the model follows a changing training distribution.
+
+$$
+\boxed{
+\mathcal L_t(\theta)=
+\sum_{i=1}^NP_t(i)\ell_i(\theta)
+}
+$$
+
+where $P_t(i)$ is the probability of selecting sample $i$ at training step $t$\.
+
+#### 5.1 Difficulty-based sampling
+
+Let $d_i$ denote the difficulty of example $i$\.
+
+$$
+P_t(i)=
+\frac{\exp(-\beta_td_i)}
+{\sum_j\exp(-\beta_td_j)}
+$$
+
+- Large positive $\beta_t$: focus on easier examples.
+- $\beta_t\rightarrow0$: approach uniform sampling.
+
+#### 5.2 Self-paced learning
+
+Instead of using predetermined difficulty, the model estimates difficulty using its own loss.
+
+$$
+\min_{\theta,v}
+\sum_{i=1}^Nv_i\ell_i(\theta)
+-\lambda\sum_{i=1}^Nv_i
+$$
+
+where $v_i\in\{0,1\}$\.
+
+For fixed $\theta$:
+
+$$
+\boxed{
+v_i^*=
+\begin{cases}
+1&\ell_i<\lambda\\
+0&\ell_i>\lambda
+\end{cases}
+}
+$$
+
+At equality, either choice minimizes the objective.
+
+Increasing $\lambda$ progressively includes more difficult samples.
+
+#### Solved practice
+
+Sample losses:
+
+$$
+\ell=[0.1,0.3,0.8,1.2,2.0]
+$$
+
+For $\lambda=0.9$:
+
+$$
+\boxed{v=[1,1,1,0,0]}
+$$
+
+The model trains on the first three examples.
+
+Curriculum learning may improve convergence and optimization, but choosing an inappropriate difficulty ordering can harm performance.

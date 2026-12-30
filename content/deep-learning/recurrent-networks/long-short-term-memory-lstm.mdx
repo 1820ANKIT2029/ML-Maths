@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -113,3 +116,169 @@ P_{\text{LSTM}}=4m(d+m+1)
 $$
 
 Excluding the output layer and using one combined bias per gate.
+
+## Mathematical revision and practice
+
+### 4\. LSTM — Long Short-Term Memory
+
+LSTM introduces a separate cell state and learnable gates to control memory.
+
+Unlike a vanilla RNN, LSTM maintains two states:
+
+$$
+h_t:\text{ exposed hidden state}
+$$
+
+$$
+c_t:\text{ internal cell state}
+$$
+
+#### 4.1 Forget gate
+
+Determines how much previous cell memory should be retained.
+
+$$
+\boxed{
+f_t=\sigma(W_fx_t+U_fh_{t-1}+b_f)
+}
+$$
+
+$$
+f_t\in(0,1)^m
+$$
+
+- $f_t\approx0$: forget previous memory.
+- $f_t\approx1$: retain previous memory.
+
+#### 4.2 Input gate
+
+Determines how much new information should be written.
+
+$$
+\boxed{
+i_t=\sigma(W_ix_t+U_ih_{t-1}+b_i)
+}
+$$
+
+#### 4.3 Candidate cell state
+
+Generates new candidate memory content.
+
+$$
+\boxed{
+\tilde c_t=
+\tanh(W_cx_t+U_ch_{t-1}+b_c)
+}
+$$
+
+#### 4.4 Cell-state update
+
+Combine retained memory with new information.
+
+$$
+\boxed{
+c_t=f_t\odot c_{t-1}
++i_t\odot\tilde c_t
+}
+$$
+
+This additive update is the fundamental innovation of LSTM.
+
+#### 4.5 Output gate
+
+Controls which parts of the cell memory are exposed.
+
+$$
+\boxed{
+o_t=\sigma(W_ox_t+U_oh_{t-1}+b_o)
+}
+$$
+
+Hidden state:
+
+$$
+\boxed{
+h_t=o_t\odot\tanh(c_t)
+}
+$$
+
+#### 4.6 Why LSTM mitigates vanishing gradients
+
+Consider the direct memory path while holding gate outputs fixed:
+
+$$
+c_t=f_t\odot c_{t-1}
++i_t\odot\tilde c_t
+$$
+
+The direct partial derivative is:
+
+$$
+\boxed{
+\left.
+\frac{\partial c_t}{\partial c_{t-1}}
+\right|_{\mathrm{direct}}
+=\operatorname{diag}(f_t)
+}
+$$
+
+Across multiple time steps, the direct memory contribution is:
+
+$$
+\boxed{
+\prod_{j=s+1}^{t}\operatorname{diag}(f_j)
+}
+$$
+
+If forget gates remain close to one, gradients can persist over many time steps.
+
+For a scalar constant forget gate $f$:
+
+$$
+\frac{\partial c_t}{\partial c_s}
+\bigg|_{\mathrm{direct}}
+=f^{t-s}
+$$
+
+The full derivative additionally includes indirect paths through hidden states and gates. LSTM mitigates, but does not completely eliminate, vanishing or exploding gradients.
+
+#### 4.7 Memory half-life
+
+For constant forget gate $f\in(0,1)$ and zero new memory input:
+
+$$
+c_t=f^tc_0
+$$
+
+Define half-life:
+
+$$
+f^{T_{1/2}}=\frac12
+$$
+
+Taking logarithms:
+
+$$
+\boxed{
+T_{1/2}=\frac{\log(0.5)}{\log f}
+}
+$$
+
+#### 4.8 Parameter count
+
+LSTM contains four affine transformations:
+
+- Forget gate.
+- Input gate.
+- Candidate memory.
+- Output gate.
+
+For input dimension $d$ and hidden dimension $m$:
+
+$$
+\boxed{
+P_{\mathrm{LSTM}}=4m(d+m+1)
+}
+$$
+
+This assumes one bias vector per transformation and excludes the output head.

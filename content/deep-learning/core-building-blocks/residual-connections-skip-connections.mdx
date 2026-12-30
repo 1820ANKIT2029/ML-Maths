@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -84,3 +87,115 @@ where $W_s$ projects the input into the required output dimension.
 - Deep reinforcement learning networks
 
 Note that some architectures, such as standard U-Net, also use concatenation-based skip connections rather than addition.
+
+## Mathematical revision and practice
+
+### 10\. Residual Connections (Skip Connections)
+
+Residual connections allow information to bypass one or more transformations.
+
+Instead of directly learning:
+
+$$
+y=H(x)
+$$
+
+Learn a residual function:
+
+$$
+F(x)=H(x)-x
+$$
+
+Therefore:
+
+$$
+\boxed{y=x+F(x)}
+$$
+
+<Diagram file="dl-1-399" label="Residual block with an identity shortcut" />
+
+#### 10.1 Gradient propagation
+
+For a residual block:
+
+$$
+y=x+F(x;\theta)
+$$
+
+Its Jacobian is:
+
+$$
+\boxed{
+\frac{\partial y}{\partial x}
+=I+J_F(x)
+}
+$$
+
+Backpropagation:
+
+$$
+\boxed{
+\nabla_x\mathcal L=
+(I+J_F(x))^\top\nabla_y\mathcal L
+}
+$$
+
+Expanding:
+
+$$
+\nabla_x\mathcal L=
+\nabla_y\mathcal L+
+J_F(x)^\top\nabla_y\mathcal L
+$$
+
+The identity term provides a direct gradient path.
+
+For multiple residual blocks:
+
+$$
+x_{l+1}=x_l+F_l(x_l)
+$$
+
+$$
+x_L=x_l+\sum_{k=l}^{L-1}F_k(x_k)
+$$
+
+This makes training deep networks easier, though it does not guarantee the complete elimination of vanishing or exploding gradients.
+
+#### 10.2 Projection shortcut
+
+If input and output dimensions differ:
+
+$$
+\boxed{
+y=W_sx+F(x)
+}
+$$
+
+Where $W_s$ projects the input into the required output dimension.
+
+For CNNs, this is commonly implemented using a $1\times1$ convolution.
+
+#### 10.3 Why residual learning works
+
+Suppose the desired transformation is approximately the identity:
+
+$$
+H(x)=x+\epsilon(x)
+$$
+
+A conventional block must learn the entire mapping $H(x)$\.
+
+A residual block only needs to learn:
+
+$$
+F(x)=\epsilon(x)
+$$
+
+If no transformation is required, the residual branch can ideally learn:
+
+$$
+F(x)=0
+$$
+
+Used extensively in ResNet, Transformers, diffusion models and large language models.

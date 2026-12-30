@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -81,3 +84,169 @@ Scaling the spectral radius below one is a common heuristic, but is not a univer
 | Fast readout training | Reservoir features are not task-optimized |
 | Useful for temporal dynamical systems | Limited adaptive memory control |
 | Simple training objective | May require large reservoirs |
+
+## Mathematical revision and practice
+
+### 8\. ESN — Echo State Networks
+
+Echo State Networks belong to **Reservoir Computing**\.
+
+Unlike standard RNNs, the recurrent reservoir is typically randomly initialized and fixed. Only the output readout is trained.
+
+#### 8.1 Reservoir dynamics
+
+Let the reservoir state be:
+
+$$
+r_t\in\mathbb R^N
+$$
+
+A leaky-integrator ESN without output feedback is:
+
+$$
+\tilde r_t=
+\tanh(W_{\mathrm{in}}x_t+W_rr_{t-1}+b_r)
+$$
+
+$$
+\boxed{
+r_t=(1-\alpha)r_{t-1}
++\alpha\tilde r_t
+}
+$$
+
+Where:
+
+- $W_{\mathrm{in}}$: fixed input projection.
+- $W_r$: fixed recurrent reservoir matrix.
+- $\alpha\in(0,1]$: leak rate.
+
+Readout:
+
+$$
+\boxed{\hat y_t=W_{\mathrm{out}}z_t}
+$$
+
+Where an augmented feature vector may be defined as:
+
+$$
+z_t=[1;x_t;r_t]
+$$
+
+The reservoir performs nonlinear temporal feature extraction.
+
+#### 8.2 Echo state property (ESP)
+
+For two reservoirs with different initial states but identical driving inputs:
+
+$$
+\boxed{
+\lim_{t\to\infty}
+\|r_t-r_t'\|=0
+}
+$$
+
+The effect of initialization eventually disappears.
+
+This means the reservoir state becomes determined by the driving input history rather than its arbitrary initialization.
+
+#### Spectral radius
+
+$$
+\boxed{\rho(W_r)=\max_i|\lambda_i(W_r)|}
+$$
+
+A common initialization technique is:
+
+$$
+\boxed{
+W_r\leftarrow
+\frac{\rho_{\mathrm{target}}}{\rho(W_r)}W_r
+}
+$$
+
+Choosing a spectral radius below or near one is a useful practical heuristic.
+
+**Important mathematical qualification\:** $\rho(W_r)<1$ is not universally sufficient to guarantee the echo state property in nonlinear ESNs. A stronger sufficient condition for the standard tanh reservoir without feedback is a recurrent operator norm below one.
+
+For the leaky reservoir, using the 1-Lipschitz property of tanh:
+
+$$
+\|r_t-r_t'\|
+\leq
+\left((1-\alpha)+\alpha\|W_r\|_2\right)
+\|r_{t-1}-r_{t-1}'\|
+$$
+
+If:
+
+$$
+\|W_r\|_2<1
+$$
+
+The recurrence is contractive under this sufficient condition.
+
+#### 8.3 Training using ridge regression
+
+Collect reservoir features over $T$ training examples:
+
+$$
+Z=[z_1,z_2,\ldots,z_T]
+$$
+
+$$
+Y=[y_1,y_2,\ldots,y_T]
+$$
+
+Optimize:
+
+$$
+\boxed{
+\mathcal L=
+\|Y-W_{\mathrm{out}}Z\|_F^2
++\lambda\|W_{\mathrm{out}}\|_F^2
+}
+$$
+
+Set the derivative to zero:
+
+$$
+-2(Y-W_{\mathrm{out}}Z)Z^\top
++2\lambda W_{\mathrm{out}}=0
+$$
+
+Rearrange:
+
+$$
+W_{\mathrm{out}}(ZZ^\top+\lambda I)
+=YZ^\top
+$$
+
+Closed-form solution:
+
+$$
+\boxed{
+W_{\mathrm{out}}=
+YZ^\top(ZZ^\top+\lambda I)^{-1}
+}
+$$
+
+In actual numerical implementation, solving the linear system is generally preferable to explicitly computing the inverse.
+
+#### Training procedure
+
+1. Randomly initialize the reservoir.
+2. Scale recurrent weights.
+3. Feed the input sequence through the reservoir.
+4. Discard an initial washout period.
+5. Collect reservoir states.
+6. Train the output weights using ridge regression.
+
+#### Advantages and limitations
+
+| Advantages | Limitations |
+|--------|--------|
+| No BPTT for standard readout training | Reservoir features are not task-optimized |
+| Fast convex readout optimization | Sensitive to reservoir hyperparameters |
+| Useful for dynamical systems | Large reservoirs can be expensive |
+| Can model nonlinear temporal patterns | Limited control of memory retrieval |

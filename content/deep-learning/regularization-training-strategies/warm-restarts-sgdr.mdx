@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.warm-restarts-sgdr
 title: "Warm Restarts (SGDR)"
 description: "SGDR follows a cosine learning rate curve within each cycle and raises the rate again at a restart."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 SGDR follows a cosine learning rate curve within each cycle and raises the rate again at a restart. The parameter values carry over into the next cycle.
@@ -16,3 +20,82 @@ SGDR follows a cosine learning rate curve within each cycle and raises the rate 
 ## Evaluate a cycle
 
 For cycle length $T=10$, upper rate $0.1$ and lower rate $0.01$, the midpoint $t=5$ gives $0.055$. The continuous curve reaches $0.01$ at $t=T$. A discrete implementation may restart before sampling that endpoint. A cycle multiplier of two gives lengths 10, 20 and 40.
+
+## Mathematical revision and practice
+
+### 11\. Warm Restarts — SGDR
+
+SGDR stands for **Stochastic Gradient Descent with Warm Restarts**\.
+
+Instead of allowing the learning rate to decay once, SGDR periodically raises it and starts another cosine annealing cycle.
+
+### Mathematical formulation
+
+$$
+\boxed{
+\eta_t=\eta_{\min}^{(i)}
++\frac12(\eta_{\max}^{(i)}-\eta_{\min}^{(i)})
+\left(
+1+\cos\frac{\pi T_{\text{cur}}}{T_i}
+\right)
+}
+$$
+
+where
+
+- $T_i$: duration of cycle $i$\.
+- $T_{\text{cur}}$: elapsed time within the current cycle.
+
+Cycle lengths may increase geometrically:
+
+$$
+\boxed{T_i=T_0T_{\text{mult}}^i}
+$$
+
+At each restart, the learning rate increases, but trained model weights are retained.
+
+### Solved practice
+
+Given
+
+$$
+T_0=10,\quad T_{\text{mult}}=2
+$$
+
+The cycle lengths are
+
+$$
+10,\quad20,\quad40,\quad80,\dots
+$$
+
+Restart epochs:
+
+$$
+\boxed{10,\quad30,\quad70,\quad150,\dots}
+$$
+
+At epoch 25:
+
+$$
+T_{\text{cur}}=25-10=15,\qquad T_i=20
+$$
+
+For $\eta_{\max}=0.1$ and $\eta_{\min}=0$:
+
+$$
+\eta_{25}=0.05
+\left(1+\cos\frac{15\pi}{20}\right)
+$$
+
+$$
+\boxed{\eta_{25}\approx0.01464}
+$$
+
+#### Warmup vs. warm restart
+
+| Property | Warmup | Warm restart |
+|--------|--------|--------|
+| Mechanism | Gradually increases learning rate | Periodically resets learning rate |
+| Timing | Usually beginning of training | After completed cycles |
+| Objective | Early optimization stability | Renewed exploration of parameter space |
+| Model weights | Retained | Retained |

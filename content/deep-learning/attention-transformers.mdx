@@ -7,6 +7,9 @@ collections:
   - derivations
   - projects
 references:
+  - id: revision
+    label: "Attention and Transformers"
+    url: https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468
   - id: notes
     label: "Deep Learning — Attention and Transformers"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -159,3 +162,90 @@ For your ML reference library, projects 9 and 12 are especially valuable because
 14. Independent architecture design.
 
 Mastery objective: Given a sequence-modeling problem, independently derive its probability factorization, attention mechanism, positional representation, training objective and parameterization. Analyze computational and memory complexity, then design an architecture that balances representational capacity, training stability and inference efficiency.
+
+## Mathematical revision and practice
+
+Attention is a differentiable mechanism that allows a model to dynamically select and aggregate relevant information from a collection of representations.
+
+Unlike traditional recurrent networks, attention allows tokens to interact directly, without necessarily passing information through intermediate time steps.
+
+### 10\. Overall comparison
+
+| Mechanism | Primary objective | Time complexity\* |
+|--------|--------|--------|
+| Scaled dot-product | Content-based information aggregation | $O(n^2d)$ |
+| Multi-head | Multiple representation subspaces | $O(n^2d)$ |
+| Self-attention | Intra-sequence dependency | $O(n^2d)$ |
+| Cross-attention | Inter-sequence dependency | $O(mnd)$ |
+| Sparse attention | Reduce token interactions | $O(nsd)$ |
+| FlashAttention | Reduce memory IO | $O(n^2d)$ |
+| Linear attention | Avoid pairwise computation | $O(nrd_v)$ |
+| Performer | Approximate softmax kernel | Linear in $n$ |
+| cosFormer | Alternative separable kernel | Linear in $n$ |
+| PagedAttention | Efficient KV-cache allocation | $O(td)$ per decoding step |
+| RoPE / ALiBi / Sinusoidal | Encode positional information | Does not change base attention complexity |
+
+\*Attention computation only, excluding input/output projections and other Transformer components. Linear complexity assumes fixed feature dimensions.
+
+### 11\. Reusable mathematical concepts
+
+| Mathematical concept | Application in attention |
+|--------|--------|
+| Inner product | Query-key similarity |
+| Softmax | Normalized weighting |
+| Expectation and variance | Scaled dot-product derivation |
+| Linear projections | Q, K, V and multi-head subspaces |
+| Matrix associativity | Linear attention |
+| Kernel methods | Performer |
+| Random feature approximation | FAVOR+ |
+| Trigonometric identities | Sinusoidal encoding and cosFormer |
+| Orthogonal transformations | RoPE |
+| Graph sparsity | Sparse attention |
+| Log-sum-exp | Numerically stable online softmax |
+| Recurrent state updates | Causal linear attention |
+| Virtual memory and paging | PagedAttention |
+
+### 12\. Implementation projects
+
+For developing independent mathematical reasoning and model-building ability, implement these progressively rather than relying entirely on prebuilt attention layers.
+
+| Level | Project | Learning objective |
+|--------|--------|--------|
+| 1 | Scaled dot-product attention from scratch using NumPy | Matrix operations and softmax |
+| 2 | Multi-head causal self-attention using PyTorch | Tensor reshaping, masking and gradient flow |
+| 3 | Sliding-window sparse attention | Sparse connectivity and complexity |
+| 4 | Block-wise online softmax | Numerical stability and FlashAttention principles |
+| 5 | Performer-style linear attention | Kernel approximation |
+| 6 | Autoregressive Transformer with KV caching | Efficient inference |
+| 7 | Paged KV-cache simulator | Paging, allocation and fragmentation |
+| 8 | Compare sinusoidal, RoPE and ALiBi | Positional representations and extrapolation |
+| 9 | Lightweight long-context Transformer | Combine architectural and systems optimizations |
+
+For each implementation, benchmark sequence length against execution time, peak memory consumption, numerical error and model accuracy wherever applicable.
+
+### 13\. Recommended research papers
+
+1. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — 2017
+2. [Longformer](https://arxiv.org/abs/2004.05150) — 2020
+3. [Rethinking Attention with Performers](https://arxiv.org/abs/2009.14794) — 2020
+4. [RoFormer](https://arxiv.org/abs/2104.09864) — 2021
+5. [ALiBi: Train Short, Test Long](https://arxiv.org/abs/2108.12409) — 2021
+6. [cosFormer](https://arxiv.org/abs/2202.08791) — 2022
+7. [FlashAttention](https://arxiv.org/abs/2205.14135) — 2022
+8. [FlashAttention-2](https://arxiv.org/abs/2307.08691) — 2023
+9. [PagedAttention](https://arxiv.org/abs/2309.06180) — 2023
+10. [FlashAttention-3](https://arxiv.org/abs/2407.08608) — 2024
+
+---
+
+**Core intuition to remember\:**
+
+- **Attention\:** What information should a token retrieve?
+- **Multi-head attention\:** In which representation spaces?
+- **Sparse attention\:** Which tokens should interact?
+- **Linear attention\:** Can pairwise interactions be algebraically avoided?
+- **FlashAttention\:** How can the same operation execute more efficiently on hardware?
+- **PagedAttention\:** How should historical information be stored and managed?
+- **Positional encoding\:** How should sequence order influence attention?
+
+These are complementary solutions operating at different mathematical, architectural and systems levels.

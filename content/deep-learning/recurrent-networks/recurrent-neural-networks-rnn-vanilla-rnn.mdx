@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -81,3 +84,155 @@ $$
 - Difficulty learning long-term dependencies.
 - Sequential computation limits parallelization.
 - Fixed-dimensional hidden state can become an information bottleneck.
+
+## Mathematical revision and practice
+
+### 2\. Vanilla Recurrent Neural Network (RNN)
+
+A vanilla RNN uses a simple recurrent nonlinear transformation to maintain its hidden state.
+
+#### 2.1 Mathematical formulation
+
+Let:
+
+$$
+x_t\in\mathbb R^d,\qquad
+h_t\in\mathbb R^m,\qquad
+y_t\in\mathbb R^k
+$$
+
+Hidden-state preactivation:
+
+$$
+a_t=W_{xh}x_t+W_{hh}h_{t-1}+b_h
+$$
+
+Hidden state:
+
+$$
+\boxed{
+h_t=\tanh(W_{xh}x_t+W_{hh}h_{t-1}+b_h)
+}
+$$
+
+Output logits:
+
+$$
+o_t=W_{hy}h_t+b_y
+$$
+
+For classification:
+
+$$
+\boxed{\hat y_t=\operatorname{softmax}(o_t)}
+$$
+
+Parameter dimensions:
+
+$$
+W_{xh}\in\mathbb R^{m\times d}
+$$
+
+$$
+W_{hh}\in\mathbb R^{m\times m}
+$$
+
+$$
+W_{hy}\in\mathbb R^{k\times m}
+$$
+
+#### 2.2 Trainable parameter count
+
+$$
+\boxed{
+P_{\mathrm{RNN}}
+=md+m^2+m+km+k
+}
+$$
+
+For the recurrent layer alone:
+
+$$
+P_{\mathrm{cell}}=m(d+m+1)
+$$
+
+Parameters are shared across all time steps, so the parameter count does not depend on sequence length $T$\.
+
+#### 2.3 RNN as a dynamical system
+
+Expand the recurrence:
+
+$$
+h_1=f_\theta(h_0,x_1)
+$$
+
+$$
+h_2=f_\theta(f_\theta(h_0,x_1),x_2)
+$$
+
+In general:
+
+$$
+h_t=f_\theta(x_t,f_\theta(x_{t-1},\ldots))
+$$
+
+Therefore, the hidden state summarizes the input history:
+
+$$
+\boxed{h_t=F_\theta(x_1,\ldots,x_t)}
+$$
+
+This resembles a nonlinear state-space model.
+
+#### 2.4 Linear RNN analysis
+
+Consider a simplified recurrent network without a nonlinear activation:
+
+$$
+h_t=Ah_{t-1}+Bx_t
+$$
+
+Expanding:
+
+$$
+h_t=A^2h_{t-2}+ABx_{t-1}+Bx_t
+$$
+
+Therefore:
+
+$$
+\boxed{
+h_t=A^th_0+
+\sum_{i=1}^{t}A^{t-i}Bx_i
+}
+$$
+
+The contribution of an earlier input $x_i$ is controlled by:
+
+$$
+A^{t-i}B
+$$
+
+If $A$ is diagonalizable:
+
+$$
+A=V\Lambda V^{-1}
+$$
+
+$$
+A^n=V\Lambda^nV^{-1}
+$$
+
+For eigenvalue $\lambda_j$:
+
+- $|\lambda_j|<1$: corresponding modes decay.
+- $|\lambda_j|>1$: corresponding modes grow.
+- $|\lambda_j|=1$: corresponding modes can persist.
+
+This connects recurrent networks to linear algebra, dynamical systems and stability theory.
+
+### Memory decay in a linear RNN
+
+$$
+h_t=ah_{t-1},\qquad h_0=1
+$$

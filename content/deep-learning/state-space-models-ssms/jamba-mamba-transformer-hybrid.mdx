@@ -4,6 +4,9 @@ title: "Jamba (Mamba + Transformer hybrid)"
 description: "Jamba interleaves Mamba layers with attention layers and uses sparse experts in parts of the network."
 status: draft
 references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
   - id: paper
     label: "Jamba — A Hybrid Transformer-Mamba Language Model"
     url: https://arxiv.org/abs/2403.19887
@@ -20,3 +23,103 @@ M_{\mathrm{KV}}=2BL_aNh_{\mathrm{KV}}d_hb
 ## Cache accounting
 
 If $L_a$ of $L$ layers use attention with equal KV dimensions, their sequence-dependent KV storage is $L_a/L$ of an all-attention stack. Four attention layers among 32 give one eighth. This excludes recurrent state, parameters and temporary activations.
+
+## Mathematical revision and practice
+
+### 9\. Jamba — Mamba + Transformer Hybrid
+
+Jamba combines three architectural mechanisms:
+
+- Mamba sequence modelling.
+- Transformer attention.
+- Mixture of Experts (MoE).
+
+The objective is to balance efficient long-context processing with content-addressable attention and increased model capacity.
+
+Illustrative hybrid stack, rather than an exact layer configuration of a particular Jamba release.
+
+#### 9.1 Hybrid sequence mixing
+
+Let $S_l$ be the sequence mixer at layer $l$:
+
+$$
+S_l(H)=
+\begin{cases}
+\operatorname{Mamba}(H)&l\in\mathcal S\\
+\operatorname{Attention}(H)&l\in\mathcal T
+\end{cases}
+$$
+
+A simplified residual block:
+
+$$
+Z_l=H_l+S_l(\operatorname{Norm}(H_l))
+$$
+
+$$
+H_{l+1}=Z_l+F_l(\operatorname{Norm}(Z_l))
+$$
+
+where $F_l$ may be a standard FFN or MoE.
+
+#### 9.2 Mixture of Experts
+
+For input $x$:
+
+$$
+p=\operatorname{softmax}(W_rx)
+$$
+
+Select the top-$k$ experts:
+
+$$
+S=\operatorname{TopK}(p,k)
+$$
+
+If selected routing weights are renormalized:
+
+$$
+\boxed{
+\operatorname{MoE}(x)
+=\sum_{i\in S}
+\frac{p_i}{\sum_{j\in S}p_j}E_i(x)
+}
+$$
+
+#### Solved practice
+
+Suppose expert routing probabilities are
+
+$$
+p=[0.1,0.5,0.3,0.1]
+$$
+
+Select the top two experts, with outputs
+
+$$
+E_2(x)=10,\quad E_3(x)=20
+$$
+
+Then
+
+$$
+\operatorname{MoE}(x)
+=\frac{0.5}{0.8}(10)+\frac{0.3}{0.8}(20)
+$$
+
+$$
+\boxed{\operatorname{MoE}(x)=13.75}
+$$
+
+#### 9.3 Computational motivation
+
+For sequence length $L$, hidden dimension $d$, SSM state size $N$, $n_s$ SSM layers and $n_a$ attention layers:
+
+$$
+T_{\text{sequence mixing}}
+\approx O(n_sLdN+n_aL^2d)
+$$
+
+This excludes projection and feed-forward costs.
+
+Only attention layers require a conventional growing KV cache, while Mamba layers maintain recurrent states. Hybrid models therefore retain some quadratic attention costs but can reduce them substantially compared with an all-attention model.

@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Attention and Transformers"
+    url: https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468
   - id: notes
     label: "Deep Learning — Attention and Transformers"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -249,3 +252,1085 @@ where $f_i$ is the fraction of routed assignments to expert $i$, and $P_i$ is it
 - Load imbalance: Different experts receiving unequal numbers of tokens.
 
 MoE increases parameter capacity without proportionally increasing arithmetic per token. However, weight storage, inter-device communication and routing overhead remain important constraints.
+
+## Mathematical revision and practice
+
+A Transformer is constructed by repeatedly applying attention, feed-forward transformations, normalization and residual connections. Modern large language models also introduce efficient caching and conditional computation through Mixture of Experts (MoE).
+
+### 1\. Transformer block overview
+
+Let the input sequence be
+
+$$
+X\in\mathbb R^{n\times d_{\text{model}}}
+$$
+
+A typical modern pre-normalization Transformer block is defined as
+
+$$
+H=X+\operatorname{MHA}(\operatorname{Norm}(X))
+$$
+
+$$
+\boxed{
+Y=H+\operatorname{FFN}(\operatorname{Norm}(H))
+}
+$$
+
+Pre-normalization Transformer block. The residual stream preserves information while attention and FFN sublayers learn transformations.
+
+| Building block | Primary responsibility |
+|--------|--------|
+| Attention | Information exchange between tokens |
+| LayerNorm / RMSNorm | Stabilize representation scales |
+| FFN | Nonlinear transformation within each token |
+| Activation function | Introduce nonlinearity and gating |
+| Residual connection | Preserve information and gradient flow |
+| KV cache | Avoid redundant computation during decoding |
+| MoE routing | Activate specialized subnetworks conditionally |
+
+---
+
+### 2\. Layer Normalization (LayerNorm)
+
+Layer Normalization normalizes the feature dimensions of each token independently.
+
+Given a token representation
+
+$$
+x=(x_1,x_2,\ldots,x_d)^T\in\mathbb R^d
+$$
+
+#### Mathematical formulation
+
+**Step 1: Compute feature mean**
+
+$$
+\mu=\frac{1}{d}\sum_{i=1}^{d}x_i
+$$
+
+**Step 2: Compute feature variance**
+
+$$
+\sigma^2=\frac{1}{d}\sum_{i=1}^{d}(x_i-\mu)^2
+$$
+
+**Step 3: Normalize**
+
+$$
+\hat{x}_i=
+\frac{x_i-\mu}{\sqrt{\sigma^2+\epsilon}}
+$$
+
+**Step 4: Learnable affine transformation**
+
+$$
+\boxed{
+\operatorname{LayerNorm}(x)=
+\gamma\odot
+\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
+}
+$$
+
+where
+
+- $\gamma\in\mathbb R^d$: learnable scaling parameter.
+- $\beta\in\mathbb R^d$: learnable shifting parameter.
+- $\epsilon$: numerical stability constant.
+
+#### Numerical example
+
+Consider
+
+$$
+x=[1,2,3,4]
+$$
+
+$$
+\mu=2.5,\qquad \sigma^2=1.25
+$$
+
+Ignoring $\epsilon$, and before the learned affine transformation,
+
+$$
+\hat{x}\approx[-1.342,-0.447,0.447,1.342]
+$$
+
+The normalized representation has zero mean and unit variance.
+
+#### LayerNorm vs BatchNorm
+
+**LayerNorm**
+
+Normalize across features of each token.
+
+**BatchNorm**
+
+Normalize each feature across batch samples in this simplified example.
+
+| Property | BatchNorm | LayerNorm |
+|--------|--------|--------|
+| Normalization axis | Batch axis | Feature axis |
+| Batch-size dependent | Yes | No |
+| Running statistics | Usually required | Not required |
+| Training vs inference | Different behavior | Same normalization |
+| Common application | CNNs | Transformers |
+
+#### Mathematical properties
+
+Ignoring $\epsilon$ and the affine parameters:
+
+\- Translation invariance:
+
+$$
+\operatorname{LN}(x+c\mathbf1)=\operatorname{LN}(x)
+$$
+
+\- Positive scale invariance:
+
+$$
+\operatorname{LN}(ax)=\operatorname{LN}(x),\quad a>0
+$$
+
+- Computational complexity per token: $O(d)$\.
+- Learnable parameters: $2d$\.
+
+---
+
+### 3\. Root Mean Square Normalization (RMSNorm)
+
+RMSNorm is a simplified normalization method that rescales activations without subtracting their mean.
+
+#### Mathematical formulation
+
+$$
+\operatorname{RMS}(x)=
+\sqrt{\frac{1}{d}\sum_{i=1}^{d}x_i^2+\epsilon}
+$$
+
+$$
+\boxed{
+\operatorname{RMSNorm}(x)=
+\gamma\odot\frac{x}{\operatorname{RMS}(x)}
+}
+$$
+
+Typically, it uses a learnable scale but no learnable bias.
+
+#### Relationship with LayerNorm
+
+Using the identity
+
+$$
+\operatorname{Var}(x)
+=
+\mathbb E[x^2]-\mathbb E[x]^2
+$$
+
+we obtain
+
+$$
+\boxed{
+\operatorname{RMS}(x)^2=\sigma^2+\mu^2
+}
+$$
+
+ignoring $\epsilon$\.
+
+Consequently:
+
+- LayerNorm centers and rescales representations.
+- RMSNorm only rescales representations.
+- RMSNorm preserves the direction of the original vector before learned scaling.
+
+Changing the input shift leaves LayerNorm nearly unchanged, but affects RMSNorm. Learned affine parameters are omitted.
+
+#### Comparison
+
+| Property | LayerNorm | RMSNorm |
+|--------|--------|--------|
+| Mean subtraction | Yes | No |
+| Scale normalization | Standard deviation | Root mean square |
+| Output mean before affine | Zero | Not necessarily zero |
+| Parameters | $2d$ | $d$ |
+| Time complexity | $O(d)$ | $O(d)$ |
+| Translation invariance | Yes | No |
+| Scale invariance | Approximately | Approximately |
+
+**Applications\:** RMSNorm is commonly used in architectures such as LLaMA and T5 (which uses an RMS-style normalization).
+
+The main motivation behind RMSNorm is that re-centering may be unnecessary for effective normalization, allowing a computationally simpler operation.
+
+---
+
+### 4\. Feed-Forward Networks (FFN)
+
+The feed-forward network applies a learned nonlinear transformation to each token independently.
+
+While attention mixes information across tokens, FFNs transform information across feature dimensions.
+
+#### Mathematical formulation
+
+Using row-vector notation:
+
+$$
+\boxed{
+\operatorname{FFN}(x)=
+\phi(xW_1+b_1)W_2+b_2
+}
+$$
+
+where
+
+$$
+W_1\in\mathbb R^{d_{\text{model}}\times d_{\text{ff}}}
+$$
+
+$$
+W_2\in\mathbb R^{d_{\text{ff}}\times d_{\text{model}}}
+$$
+
+and $\phi$ is a nonlinear activation function.
+
+Expand into a higher-dimensional latent feature space, apply a nonlinear transformation and project back into the residual stream.
+
+#### Why expand the hidden dimension?
+
+Traditionally,
+
+$$
+d_{\text{ff}}=4d_{\text{model}}
+$$
+
+A wider hidden layer allows the model to construct more nonlinear feature combinations before compressing them back into the original representation space.
+
+For the complete sequence,
+
+$$
+\operatorname{FFN}(X)=
+\phi(XW_1+\mathbf1b_1^T)W_2+\mathbf1b_2^T
+$$
+
+The same FFN weights are shared across all token positions.
+
+#### Parameter count
+
+Including biases:
+
+$$
+P_{\text{FFN}}=
+2d_{\text{model}}d_{\text{ff}}
++d_{\text{ff}}+d_{\text{model}}
+$$
+
+Ignoring biases and assuming $d_{\text{ff}}=4d$,
+
+$$
+\boxed{P_{\text{FFN}}=8d^2}
+$$
+
+Standard multi-head attention with full-size Q, K, V and output projections contains approximately
+
+$$
+P_{\text{MHA}}=4d^2
+$$
+
+### Parameter distribution in a conventional Transformer block
+
+<Diagram file="dl-6-100" label="Transformer block parameter distribution" />
+
+The FFN accounts for **66.7%** of the parameters and attention for **33.3%**.
+
+Assumes d\_ff = 4d, standard MHA and excludes biases, normalization and embeddings.
+
+#### Complexity
+
+$$
+\text{Time}=O(nd_{\text{model}}d_{\text{ff}})
+$$
+
+$$
+\text{Hidden activation memory}=O(nd_{\text{ff}})
+$$
+
+Unlike full self-attention, the FFN computation scales linearly with sequence length.
+
+---
+
+### 5\. Activation Functions in FFN
+
+Without nonlinear activation, two consecutive linear transformations are equivalent to a single affine transformation:
+
+$$
+(xW_1+b_1)W_2+b_2
+=
+xW'+b'
+$$
+
+Nonlinearity is therefore essential for increasing expressive power.
+
+#### A. ReLU (Rectified Linear Unit)
+
+$$
+\boxed{\operatorname{ReLU}(x)=\max(0,x)}
+$$
+
+$$
+\operatorname{ReLU}'(x)=
+\begin{cases}
+1 & x>0\\
+0 & x<0
+\end{cases}
+$$
+
+- Computationally inexpensive.
+- Produces sparse activations.
+- Can suffer from dying neurons.
+- Not differentiable at zero.
+
+#### B. GELU (Gaussian Error Linear Unit)
+
+$$
+\boxed{\operatorname{GELU}(x)=x\Phi(x)}
+$$
+
+where $\Phi(x)$ is the standard Gaussian cumulative distribution function.
+
+$$
+\operatorname{GELU}(x)=
+\frac{x}{2}
+\left(1+\operatorname{erf}
+\left(\frac{x}{\sqrt2}\right)\right)
+$$
+
+Common approximation:
+
+$$
+\operatorname{GELU}(x)\approx
+\frac{x}{2}
+\left[
+1+\tanh\left(
+\sqrt{\frac{2}{\pi}}
+(x+0.044715x^3)
+\right)
+\right]
+$$
+
+**Applications\:** BERT, GPT-2 and ViT.
+
+GELU behaves like a smooth probabilistic gate instead of making a hard positive-negative decision.
+
+#### C. SiLU / Swish
+
+$$
+\boxed{\operatorname{SiLU}(x)=x\sigma(x)}
+$$
+
+where
+
+$$
+\sigma(x)=\frac{1}{1+e^{-x}}
+$$
+
+Derivative:
+
+$$
+\operatorname{SiLU}'(x)=
+\sigma(x)+x\sigma(x)(1-\sigma(x))
+$$
+
+It is smooth, non-monotonic and allows small negative outputs.
+
+GELU and SiLU provide smooth gradients. ReLU has an abrupt gradient transition at zero.
+
+---
+
+#### D. Gated Linear Unit (GLU)
+
+GLU introduces multiplicative gating.
+
+$$
+\boxed{
+\operatorname{GLU}(x)=
+(xW_v+b_v)\odot\sigma(xW_g+b_g)
+}
+$$
+
+One projection produces values, while the other controls how much information passes through.
+
+#### E. SwiGLU, GEGLU and ReGLU
+
+Replace the sigmoid gate with different activation functions.
+
+$$
+\operatorname{GatedFFN}(x)=
+\left[
+\phi(xW_g)\odot(xW_u)
+\right]W_d
+$$
+
+#### SwiGLU
+
+$$
+\boxed{
+\operatorname{SwiGLU}(x)=
+\left[
+\operatorname{SiLU}(xW_g)
+\odot(xW_u)
+\right]W_d
+}
+$$
+
+#### GEGLU
+
+$$
+\operatorname{GEGLU}(x)=
+\left[
+\operatorname{GELU}(xW_g)
+\odot(xW_u)
+\right]W_d
+$$
+
+#### ReGLU
+
+$$
+\operatorname{ReGLU}(x)=
+\left[
+\operatorname{ReLU}(xW_g)
+\odot(xW_u)
+\right]W_d
+$$
+
+SwiGLU uses one branch to produce features and a second nonlinear branch to modulate them through element-wise multiplication.
+
+GLU variants introduce a more expressive, input-dependent multiplicative interaction and have demonstrated improvements in Transformer FFNs.
+
+#### Parameter count
+
+A standard FFN requires approximately
+
+$$
+P_{\text{standard}}=2dd_{\text{ff}}
+$$
+
+A gated FFN requires three projection matrices:
+
+$$
+P_{\text{gated}}=3dd_g
+$$
+
+To approximately preserve the parameter budget,
+
+$$
+3dd_g=2dd_{\text{ff}}
+$$
+
+$$
+\boxed{d_g=\frac23d_{\text{ff}}}
+$$
+
+If a conventional FFN uses $d_{\text{ff}}=4d$, a comparable gated FFN uses
+
+$$
+d_g=\frac83d
+$$
+
+Actual architectures may round the width to hardware-friendly dimensions.
+
+#### Activation comparison
+
+| Activation | Formula or mechanism | Smooth | Multiplicative gate |
+|--------|--------|--------|--------|
+| ReLU | $\max(0,x)$ | No | No |
+| GELU | $x\Phi(x)$ | Yes | Self-gating |
+| SiLU | $x\sigma(x)$ | Yes | Self-gating |
+| GLU | Sigmoid-gated projection | Yes | Yes |
+| ReGLU | ReLU-gated projection | No | Yes |
+| GEGLU | GELU-gated projection | Yes | Yes |
+| SwiGLU | SiLU-gated projection | Yes | Yes |
+
+---
+
+### 6\. Residual Connections
+
+Residual connections allow layers to learn modifications to their inputs rather than entire transformations from scratch.
+
+$$
+\boxed{y=x+F(x;\theta)}
+$$
+
+Instead of directly learning $H(x)$, the network learns
+
+$$
+F(x)=H(x)-x
+$$
+
+#### Gradient flow
+
+The Jacobian is
+
+$$
+\frac{\partial y}{\partial x}
+=
+I+J_F(x)
+$$
+
+Therefore,
+
+$$
+\nabla_x\mathcal L
+=
+\nabla_y\mathcal L+
+J_F(x)^T\nabla_y\mathcal L
+$$
+
+The identity term provides a direct path for gradient propagation, even when the residual transformation has small derivatives.
+
+For a stack of $L$ residual layers,
+
+$$
+x_{l+1}=x_l+F_l(x_l)
+$$
+
+$$
+\boxed{
+x_L=x_0+\sum_{l=0}^{L-1}F_l(x_l)
+}
+$$
+
+The final representation can be interpreted as an accumulation of learned updates to the residual stream.
+
+Residual connections help mitigate vanishing gradients but do not guarantee that gradients remain well-conditioned.
+
+### Pre-Norm vs Post-Norm
+
+**Post-Norm**
+
+<Diagram file="dl-6-187" label="Post-normalization" />
+
+$$
+y=\operatorname{Norm}(x+F(x))
+$$
+
+**Pre-Norm**
+
+<Diagram file="dl-6-190" label="Pre-normalization" />
+
+$$
+y=x+F(\operatorname{Norm}(x))
+$$
+
+#### Gradient difference
+
+For Post-Norm,
+
+$$
+J_{\text{post}}=
+J_{\text{Norm}}(x+F(x))(I+J_F(x))
+$$
+
+For Pre-Norm,
+
+$$
+\boxed{
+J_{\text{pre}}=
+I+J_F(\operatorname{Norm}(x))J_{\text{Norm}}(x)
+}
+$$
+
+In Pre-Norm, the identity gradient path does not pass through a normalization Jacobian.
+
+| Property | Post-Norm | Pre-Norm |
+|--------|--------|--------|
+| Normalization placement | After residual addition | Before sublayer |
+| Direct identity gradient path | Modified by normalization | Preserved |
+| Deep training stability | Often more sensitive | Generally better |
+| Original Transformer | Yes | No |
+| Many modern LLMs | Less common | Common |
+
+Research on Transformer normalization placement explains why Pre-Norm can ease optimization and reduce sensitivity to learning-rate warm-up.
+
+---
+
+### 7\. KV Cache (Key-Value Cache)
+
+The KV cache is an inference optimization that eliminates redundant computation during autoregressive generation.
+
+For an autoregressive language model,
+
+$$
+p(x_1,\ldots,x_T)=
+\prod_{t=1}^{T}p(x_t\mid x_{<t})
+$$
+
+At time step $t$, the current token representation generates
+
+$$
+q_t=x_tW_Q,\qquad
+k_t=x_tW_K,\qquad
+v_t=x_tW_V
+$$
+
+Previous keys and values remain unchanged under standard causal attention.
+
+Instead of recomputing them, maintain
+
+$$
+K_t=
+\begin{bmatrix}
+K_{t-1}\\k_t
+\end{bmatrix},
+\qquad
+V_t=
+\begin{bmatrix}
+V_{t-1}\\v_t
+\end{bmatrix}
+$$
+
+The attention output for the new token becomes
+
+$$
+\boxed{
+o_t=
+\operatorname{softmax}
+\left(\frac{q_tK_t^T}{\sqrt{d_k}}\right)V_t
+}
+$$
+
+#### Prefill and decoding phases
+
+**Phase 1 — Prefill**
+
+Process the prompt in parallel and populate the KV cache at every attention layer.
+
+---
+
+**Phase 2 — Autoregressive decoding**
+
+Compute the new token's projections, attend to all cached keys and values, then append its K/V pair.
+
+#### Computational complexity
+
+For a prompt of length $n$, followed by $T$ decoding steps:
+
+| Phase | Attention complexity |
+|--------|--------|
+| Prefill | $O(n^2d)$ |
+| Individual decoding step | $O((n+t)d)$ |
+| Total decoding with cache | $O((nT+T^2)d)$ |
+| Recomputing the entire prefix each step | $O((n^2T+nT^2+T^3)d)$ |
+
+The KV cache improves computational efficiency at the expense of increasing memory usage.
+
+#### Memory complexity
+
+$$
+\boxed{
+M_{\text{KV}}=
+2BLTh_{\text{KV}}d_hb
+}
+$$
+
+where:
+
+- $B$: batch size
+- $L$: number of Transformer layers
+- $T$: cached context length
+- $h_{\text{KV}}$: number of key-value heads
+- $d_h$: head dimension
+- $b$: bytes per element
+
+#### MHA vs GQA vs MQA
+
+For eight query heads:
+
+| Architecture | KV heads | Relative KV-cache memory |
+|--------|--------|--------|
+| MHA | 8 | 100% |
+| GQA | 2 | 25% |
+| MQA | 1 | 12.5% |
+
+Reducing KV heads lowers cache memory and bandwidth requirements without reducing the number of query heads.
+
+#### KV-cache optimizations
+
+- PagedAttention — block-based memory management.
+- KV quantization — compressed numerical precision.
+- Prefix caching — reuse shared prompt representations.
+- Sliding-window attention — retain only necessary local history.
+- GQA and MQA — share keys and values across query heads.
+
+---
+
+### 8\. Mixture of Experts (MoE) Routing
+
+Mixture of Experts introduces **conditional computation** into a Transformer.
+
+Instead of using one dense FFN for every token, an MoE layer contains multiple FFNs called experts. A router selects which experts should process each token.
+
+#### Mathematical formulation
+
+Consider $E$ experts:
+
+$$
+F_1,F_2,\ldots,F_E
+$$
+
+Each expert is typically an independent dense or gated FFN.
+
+The router computes logits:
+
+$$
+z=xW_r+b_r
+$$
+
+where
+
+$$
+W_r\in\mathbb R^{d_{\text{model}}\times E}
+$$
+
+The routing probability is
+
+$$
+p_i(x)=
+\frac{e^{z_i}}{\sum_{j=1}^{E}e^{z_j}}
+$$
+
+#### A. Dense mixture
+
+All experts contribute to the output:
+
+$$
+y=\sum_{i=1}^{E}p_i(x)F_i(x)
+$$
+
+Although expressive, this requires evaluating every expert.
+
+#### B. Sparse Top-$k$ routing
+
+Select only the $k$ highest-scoring experts:
+
+$$
+\mathcal S(x)=\operatorname{TopK}(p(x),k)
+$$
+
+For renormalized routing,
+
+$$
+g_i(x)=
+\begin{cases}
+\displaystyle\frac{p_i(x)}
+{\sum_{j\in\mathcal S(x)}p_j(x)}
+&i\in\mathcal S(x)\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+Then,
+
+$$
+\boxed{
+\operatorname{MoE}(x)=
+\sum_{i\in\mathcal S(x)}g_i(x)F_i(x)
+}
+$$
+
+Routing implementations differ: some use selected probabilities without renormalization, particularly in top-1 routing.
+
+#### C. Parameter count vs computational cost
+
+Suppose each expert contains $P_e$ parameters.
+
+Total expert parameters:
+
+$$
+P_{\text{total}}=EP_e
+$$
+
+Active expert parameters per token:
+
+$$
+P_{\text{active}}=kP_e
+$$
+
+The active fraction of expert parameters is
+
+$$
+\boxed{\frac{k}{E}}
+$$
+
+This decouples total parameter capacity from per-token expert computation. However, the full model's weights still require storage.
+
+---
+
+#### D. Load balancing
+
+A major problem in MoE training is **expert collapse**: the router may repeatedly select a few experts while leaving others underutilized.
+
+Let $N$ be the number of routed tokens.
+
+For top-1 routing, define
+
+$$
+f_i=
+\frac1N\sum_{t=1}^{N}
+\mathbf1\{\arg\max_jp_j(x_t)=i\}
+$$
+
+This is the actual fraction of tokens assigned to expert $i$\.
+
+Define the mean routing probability:
+
+$$
+P_i=\frac1N\sum_{t=1}^{N}p_i(x_t)
+$$
+
+A commonly used Switch Transformer-style auxiliary loss is
+
+$$
+\boxed{
+\mathcal L_{\text{balance}}=
+E\sum_{i=1}^{E}f_iP_i
+}
+$$
+
+For perfectly uniform routing and probabilities,
+
+$$
+f_i=P_i=\frac1E
+$$
+
+$$
+\mathcal L_{\text{balance}}=1
+$$
+
+The total training objective may be
+
+$$
+\mathcal L=
+\mathcal L_{\text{task}}+
+\lambda\mathcal L_{\text{balance}}
+$$
+
+The auxiliary term encourages balanced expert utilization.
+
+### Expert load balancing
+
+Illustrative distribution of assigned tokens among four experts.
+
+Other routing regularization strategies include entropy regularization, router z-loss and auxiliary-loss-free balancing mechanisms.
+
+#### E. Expert capacity
+
+Each expert may have a maximum number of token assignments that it can process efficiently.
+
+For $N$ tokens, $E$ experts, top-$k$ routing and capacity factor $c$,
+
+$$
+\boxed{
+C=
+\left\lceil
+c\frac{Nk}{E}
+\right\rceil
+}
+$$
+
+Here, capacity is based on the average number of expected assignments.
+
+If an expert exceeds its capacity, implementations may:
+
+- Drop its excess assignments.
+- Reroute tokens to alternative experts.
+- Dynamically increase capacity.
+- Use dropless routing implementations.
+
+Higher capacity reduces overflow but can increase memory usage and padded computation.
+
+#### F. Routing strategies
+
+| Method | Main idea |
+|--------|--------|
+| Top-1 routing | Select one expert per token |
+| Top-2 routing | Combine two experts |
+| Top-$k$ routing | Generalized sparse selection |
+| Noisy routing | Add noise to encourage exploration |
+| Expert-choice routing | Experts select tokens |
+| Soft MoE | Use differentiable soft token-to-slot assignments |
+| Hash routing | Use deterministic assignment rules |
+| Hierarchical routing | Select experts through multiple routing levels |
+
+#### G. Distributed MoE execution
+
+From a distributed systems perspective, MoE introduces an additional communication problem.
+
+Expert parallelism distributes expert networks across devices. Tokens travel to selected experts, and their results are returned and combined.
+
+#### Systems challenges
+
+| Challenge | Explanation |
+|--------|--------|
+| Load imbalance | Some GPUs receive more routed tokens than others |
+| Communication overhead | Tokens require all-to-all data transfers |
+| Stragglers | Overloaded experts delay the remaining devices |
+| Memory footprint | All experts need to be stored across devices |
+| Routing instability | Small logit changes can alter selected experts |
+| Capacity management | Overflow and padding affect efficiency |
+
+This makes MoE an interesting intersection of deep learning, distributed computing, load balancing and resource scheduling.
+
+#### Representative models
+
+| Model | Main contribution |
+|--------|--------|
+| Sparsely-Gated MoE | Learned sparse expert routing |
+| GShard | Large-scale distributed expert computation |
+| Switch Transformer | Simplified top-1 routing |
+| Mixtral 8x7B | Eight experts per MoE layer, selecting two per token |
+| DeepSeekMoE | Fine-grained experts and shared expert isolation |
+
+Switch Transformer emphasizes efficient sparse activation, while Mixtral uses top-2 expert selection.
+
+---
+
+### 9\. Complete Mathematical Transformer Block
+
+A modern dense decoder-only Transformer can be expressed as
+
+$$
+\hat X_l=\operatorname{RMSNorm}(X_l)
+$$
+
+$$
+Q=\hat X_lW_Q,\quad
+K=\hat X_lW_K,\quad
+V=\hat X_lW_V
+$$
+
+$$
+\tilde Q=\operatorname{RoPE}(Q),\qquad
+\tilde K=\operatorname{RoPE}(K)
+$$
+
+$$
+A_l=
+\operatorname{softmax}
+\left(
+\frac{\tilde Q\tilde K^T}{\sqrt{d_k}}+M
+\right)V
+$$
+
+$$
+H_l=X_l+A_lW_O
+$$
+
+$$
+\hat H_l=\operatorname{RMSNorm}(H_l)
+$$
+
+$$
+\boxed{
+X_{l+1}=
+H_l+
+\left[
+\operatorname{SiLU}(\hat H_lW_g)
+\odot(\hat H_lW_u)
+\right]W_d
+}
+$$
+
+For simplicity, the attention equation suppresses explicit multi-head reshaping and concatenation.
+
+An MoE Transformer replaces the dense FFN with routed experts:
+
+$$
+\boxed{
+X_{l+1}=
+H_l+
+\sum_{i\in\mathcal S(\hat H_l)}
+g_i(\hat H_l)F_i(\hat H_l)
+}
+$$
+
+Routing is applied independently to each token.
+
+---
+
+### 10\. Complexity summary
+
+Let $n$ be sequence length, $d$ model dimension, $d_f$ FFN width, $E$ expert count and $k$ active expert count.
+
+| Building block | Time complexity | Parameters |
+|--------|--------|--------|
+| LayerNorm | $O(nd)$ | $2d$ |
+| RMSNorm | $O(nd)$ | $d$ |
+| Dense FFN | $O(ndd_f)$ | $2dd_f$\* |
+| Gated FFN | $O(ndd_f)$ | $3dd_f$\* |
+| Residual addition | $O(nd)$ | 0 |
+| Standard attention | $O(n^2d+nd^2)$ | $4d^2$\* |
+| Cached attention per token | $O(nd+d^2)$ | No additional weights |
+| MoE router | $O(ndE)$ | $dE$\* |
+| Sparse MoE experts | $O(nkdd_f)$ | $2Edd_f$\* |
+
+\*Excludes biases and assumes standard full-size attention or standard two-projection experts as appropriate. MoE complexity excludes communication and capacity padding.
+
+---
+
+### 11\. Reusable Mathematical Concepts
+
+| Mathematical concept | Application |
+|--------|--------|
+| Mean and variance | Layer Normalization |
+| Root mean square | RMSNorm |
+| Affine transformations | FFN projections |
+| Nonlinear function approximation | FFN representation learning |
+| Gaussian CDF | GELU |
+| Multiplicative interactions | GLU and SwiGLU |
+| Jacobian and identity mapping | Residual connections |
+| Incremental computation | KV cache |
+| Softmax and categorical distributions | MoE routing |
+| Sparse conditional computation | Top-$k$ experts |
+| Constrained optimization | Expert capacity |
+| Regularized optimization | Load-balancing loss |
+| Distributed partitioning | Expert parallelism |
+
+### 12\. Implementation projects
+
+For your mathematical ML learning workflow, these projects can help turn each building block into an independently reusable component.
+
+| Project | Mathematical learning objective |
+|--------|--------|
+| LayerNorm and RMSNorm from scratch | Statistics, invariance and gradients |
+| Activation function visualizer | Derivatives and nonlinear behavior |
+| Dense vs SwiGLU FFN | Multiplicative gating and parameter efficiency |
+| Deep Pre-Norm vs Post-Norm network | Jacobians and gradient propagation |
+| Transformer inference with KV caching | Incremental computation and memory optimization |
+| Top-$k$ MoE layer | Conditional computation and routing |
+| MoE load-balancing simulator | Capacity constraints and resource allocation |
+| Miniature MoE language model | Integration of all Transformer building blocks |
+
+For each project, implement the mathematical forward pass first, verify gradients against automatic differentiation and benchmark computational cost before constructing a complete model.
+
+### 13\. Research papers
+
+- [Layer Normalization](https://arxiv.org/abs/1607.06450) — 2016
+- [Gaussian Error Linear Units](https://arxiv.org/abs/1606.08415) — 2016
+- [Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer](https://arxiv.org/abs/1701.06538) — 2017
+- [Root Mean Square Layer Normalization](https://arxiv.org/abs/1910.07467) — 2019
+- [GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202) — 2020
+- [On Layer Normalization in the Transformer Architecture](https://arxiv.org/abs/2002.04745) — 2020
+- [Switch Transformers](https://arxiv.org/abs/2101.03961) — 2021
+- [Mixtral of Experts](https://arxiv.org/abs/2401.04088) — 2024
+
+---
+
+**Core intuition to remember\:**
+
+- **Attention\:** Communicate between tokens.
+- **Normalization\:** Control representation scales.
+- **FFN\:** Transform features within tokens.
+- **Activation\:** Introduce nonlinearity.
+- **Gating\:** Dynamically regulate feature interactions.
+- **Residual connection\:** Accumulate information while preserving gradient paths.
+- **KV cache\:** Reuse historical computations.
+- **MoE\:** Increase model capacity through selective computation.

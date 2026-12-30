@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -85,3 +88,235 @@ For a 3×3 kernel, 64 input channels and 128 output channels, excluding biases:
 ChartParametersStandard73.7KGrouped (G=4)18.4KDepthwise separable8.8K1×18.2K
 
 The operations are not representationally equivalent: fewer parameters impose different connectivity constraints.
+
+## Mathematical revision and practice
+
+### 2\. Convolution Variants
+
+#### 2.1 Standard Convolution
+
+Each output channel is computed from every input channel using a spatial kernel.
+
+$$
+Y_{i,j,o}=
+\sum_{c,u,v}K_{u,v,c,o}X_{i+u,j+v,c}+b_o
+$$
+
+Parameters:
+
+$$
+P=K^2C_{\mathrm{in}}C_{\mathrm{out}}
+$$
+
+Biases are omitted in convolution-variant parameter comparisons.
+
+**Purpose\:** Simultaneously learns spatial relationships and cross-channel relationships.
+
+---
+
+#### 2.2 1×1 Convolution (Pointwise Convolution)
+
+Performs a learned channel transformation independently at each spatial location.
+
+$$
+\boxed{
+Y_{i,j,o}=
+\sum_{c=1}^{C_{\mathrm{in}}}W_{c,o}X_{i,j,c}+b_o
+}
+$$
+
+Equivalently:
+
+$$
+Y_{i,j}=W^\top X_{i,j}+b
+$$
+
+Parameters and MACs:
+
+$$
+\boxed{P=C_{\mathrm{in}}C_{\mathrm{out}}}
+$$
+
+$$
+\mathrm{MACs}=HW C_{\mathrm{in}}C_{\mathrm{out}}
+$$
+
+For $C_{\mathrm{in}}=256$ and $C_{\mathrm{out}}=64$:
+
+$$
+P=256\times64=16,384
+$$
+
+Applications:
+
+- Channel dimensionality reduction or expansion.
+- Cross-channel feature mixing.
+- Computational bottleneck layers.
+- Residual projection shortcuts.
+
+Used extensively in Inception, ResNet and MobileNet.
+
+---
+
+#### 2.3 Depthwise Separable Convolution
+
+Factorizes standard convolution into two independent operations.
+
+Spatial filtering and channel mixing are performed separately.
+
+#### Step 1: Depthwise convolution
+
+Apply one spatial kernel per input channel (assuming depth multiplier 1):
+
+$$
+Z_{i,j,c}=
+\sum_{u,v}D_{u,v,c}X_{i+u,j+v,c}
+$$
+
+Parameters:
+
+$$
+P_{\mathrm{depthwise}}=K^2C_{\mathrm{in}}
+$$
+
+#### Step 2: Pointwise convolution
+
+Mix the channels using $1\times1$ convolution:
+
+$$
+Y_{i,j,o}=\sum_cW_{c,o}Z_{i,j,c}
+$$
+
+Parameters:
+
+$$
+P_{\mathrm{pointwise}}=
+C_{\mathrm{in}}C_{\mathrm{out}}
+$$
+
+Total:
+
+$$
+\boxed{
+P_{\mathrm{sep}}=
+K^2C_{\mathrm{in}}+
+C_{\mathrm{in}}C_{\mathrm{out}}
+}
+$$
+
+#### Computational savings
+
+Compared with standard convolution:
+
+$$
+\boxed{
+\frac{P_{\mathrm{sep}}}{P_{\mathrm{standard}}}
+=\frac1{C_{\mathrm{out}}}+\frac1{K^2}
+}
+$$
+
+For $K=3$, $C_{\mathrm{in}}=64$, $C_{\mathrm{out}}=128$:
+
+$$
+P_{\mathrm{standard}}=73,728
+$$
+
+$$
+P_{\mathrm{sep}}=576+8,192=8,768
+$$
+
+#### Parameter comparison
+
+The separable convolution uses 8,768 parameters compared with 73,728 for standard convolution, a reduction of **88.1%**.
+
+Trade-off: A depthwise separable convolution has less representational freedom than an unrestricted standard convolution.
+
+Used in MobileNet, Xception and EfficientNet families.
+
+---
+
+#### 2.4 Dilated (Atrous) Convolution
+
+Inserts gaps between kernel sampling positions to expand the receptive field without increasing trainable parameters.
+
+For dilation rate $d$:
+
+$$
+\boxed{
+Y_{i,j}=
+\sum_{u,v}K_{u,v}X_{i+du,j+dv}
+}
+$$
+
+Effective kernel size:
+
+$$
+\boxed{
+K_{\mathrm{eff}}=d(K-1)+1
+}
+$$
+
+For a $3\times3$ kernel:
+
+| Dilation | Effective kernel | Spatial weights |
+|--------|--------|--------|
+| 1 | 3×3 | 9 |
+| 2 | 5×5 | 9 |
+| 3 | 7×7 | 9 |
+| 4 | 9×9 | 9 |
+
+Applications:
+
+- Semantic segmentation.
+- Dense prediction.
+- Temporal convolutional networks.
+- Expanding contextual information without downsampling.
+
+Limitation: Repeated dilated convolutions with certain dilation patterns can produce gridding artifacts due to sparse spatial sampling.
+
+---
+
+#### 2.5 Grouped Convolution
+
+Divides input and output channels into $G$ independent groups.
+
+Each group contains:
+
+$$
+\frac{C_{\mathrm{in}}}{G}
+\text{ input channels}
+$$
+
+$$
+\frac{C_{\mathrm{out}}}{G}
+\text{ output channels}
+$$
+
+Total parameters:
+
+$$
+\boxed{
+P_{\mathrm{grouped}}=
+\frac{K^2C_{\mathrm{in}}C_{\mathrm{out}}}{G}
+}
+$$
+
+Special cases:
+
+- $G=1$: standard convolution.
+- $G=C_{\mathrm{in}}=C_{\mathrm{out}}$: depthwise convolution with multiplier 1.
+
+Limitations: Information cannot directly mix between groups within the convolution.
+
+Used in AlexNet, ResNeXt and ShuffleNet.
+
+#### Convolution comparison
+
+| Variant | Parameters (without bias) | Main purpose |
+|--------|--------|--------|
+| Standard | $K^2C_iC_o$ | Spatial + channel learning |
+| 1×1 | $C_iC_o$ | Channel mixing |
+| Depthwise | $K^2C_i$ | Independent spatial filtering |
+| Depthwise separable | $K^2C_i+C_iC_o$ | Efficient factorization |
+| Dilated | $K^2C_iC_o$ | Larger receptive field |
+| Grouped | $K^2C_iC_o/G$ | Reduced computation |

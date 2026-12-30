@@ -3,6 +3,10 @@ id: deep-learning.state-space-models-ssms
 title: "State Space Models (SSMs)"
 description: "A state-space layer summarizes earlier inputs in a recurrent state."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 A state-space layer summarizes earlier inputs in a recurrent state. For fixed parameters, unrolling the recurrence also gives a convolution over past inputs.
@@ -18,3 +22,484 @@ h_t=Ah_{t-1}+Bx_t,\qquad y_t=Ch_t+Dx_t
 With $h_0=0$, $h_1=Bx_1$ and $h_2=ABx_1+Bx_2$. Thus the contribution of a sample $k$ steps ago is $CA^kB$ before any direct path.
 
 <Topic id="deep-learning.state-space-models-ssms.structured-state-space-s4">Structured State Space (S4)</Topic> and <Topic id="deep-learning.state-space-models-ssms.s4d-s5">S4D, S5</Topic> exploit structure in these matrices. <Topic id="deep-learning.state-space-models-ssms.mamba-selective-ssm">Mamba (selective SSM)</Topic> lets inputs change the update. <Topic id="deep-learning.state-space-models-ssms.jamba-mamba-transformer-hybrid">Jamba (Mamba + Transformer hybrid)</Topic> combines state and attention layers. <Topic id="deep-learning.state-space-models-ssms.rwkv-rnn-transformer-hybrid">RWKV (RNN + Transformer hybrid)</Topic> and <Topic id="deep-learning.state-space-models-ssms.retnet-retentive-network">RetNet (Retentive Network)</Topic> use related recurrent summaries.
+
+## Mathematical revision and practice
+
+State Space Models represent sequential data using a hidden dynamical state that evolves over time.
+
+Unlike Transformers, which explicitly compute relationships between tokens through attention, SSMs compress historical information into a recurrent state.
+
+### 1\. Mathematical foundations
+
+#### Continuous-time state space model
+
+Given input $u(t)$, hidden state $h(t)$ and output $y(t)$:
+
+$$
+\boxed{
+\begin{aligned}
+\frac{dh(t)}{dt}&=Ah(t)+Bu(t)\\
+y(t)&=Ch(t)+Du(t)
+\end{aligned}
+}
+$$
+
+| Parameter | Dimension | Meaning |
+|--------|--------|--------|
+| $A$ | $N\times N$ | State transition dynamics |
+| $B$ | $N\times d_{\text{in}}$ | Input projection |
+| $C$ | $d_{\text{out}}\times N$ | State-to-output projection |
+| $D$ | $d_{\text{out}}\times d_{\text{in}}$ | Direct input-to-output connection |
+| $h$ | $N$ | Hidden state |
+
+<Diagram file="dl-9-8" label="Continuous state space model" />
+
+The state stores historical information, while A determines how that information evolves.
+
+#### Differential equation solution
+
+For initial state $h(0)$:
+
+$$
+\boxed{
+h(t)=e^{At}h(0)+
+\int_0^t e^{A(t-\tau)}Bu(\tau)\,d\tau
+}
+$$
+
+The first term represents memory of the initial condition. The integral represents the accumulated influence of past inputs.
+
+---
+
+### 2\. Discretization
+
+Neural sequence models operate on discrete tokens, so the continuous system must be discretized.
+
+Let $\Delta$ represent the discretization step.
+
+#### Zero-order hold (ZOH)
+
+Assume the input remains constant within each interval.
+
+$$
+\bar A=e^{\Delta A}
+$$
+
+$$
+\bar B=\int_0^\Delta e^{sA}B\,ds
+$$
+
+If $A$ is invertible:
+
+$$
+\bar B=A^{-1}(e^{\Delta A}-I)B
+$$
+
+The resulting discrete model is
+
+$$
+\boxed{
+\begin{aligned}
+h_t&=\bar Ah_{t-1}+\bar Bu_t\\
+y_t&=Ch_t+Du_t
+\end{aligned}
+}
+$$
+
+#### Bilinear discretization
+
+Another discretization technique, used in the original S4 formulation, is
+
+$$
+\bar A=
+\left(I-\frac{\Delta}{2}A\right)^{-1}
+\left(I+\frac{\Delta}{2}A\right)
+$$
+
+$$
+\bar B=
+\left(I-\frac{\Delta}{2}A\right)^{-1}\Delta B
+$$
+
+#### Solved numerical practice
+
+Given
+
+$$
+A=-2,\quad B=1,\quad
+\Delta=0.5,\quad C=1,\quad D=0
+$$
+
+Using ZOH:
+
+$$
+\bar A=e^{-1}\approx0.3679
+$$
+
+$$
+\bar B=\frac{e^{-1}-1}{-2}
+\approx0.3161
+$$
+
+With $h_0=0$ and input sequence
+
+$$
+u=[1,2,3]
+$$
+
+the states are
+
+$$
+\begin{aligned}
+h_1&=0.3161\\
+h_2&=0.3679(0.3161)+0.3161(2)\\
+&\approx0.7485\\
+h_3&=0.3679(0.7485)+0.3161(3)\\
+&\approx1.2235
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\boxed{y\approx[0.3161,0.7485,1.2235]}
+$$
+
+---
+
+### 3\. Three equivalent representations of an LTI SSM
+
+For a linear time-invariant (LTI) state space model, the same system can be represented using recurrence, convolution or a transfer function.
+
+#### 3.1 Recurrent representation
+
+$$
+h_t=\bar Ah_{t-1}+\bar Bu_t
+$$
+
+Assuming zero initial state, repeatedly expanding:
+
+$$
+h_t=\sum_{k=1}^t\bar A^{t-k}\bar Bu_k
+$$
+
+Therefore,
+
+$$
+y_t=\sum_{k=1}^tC\bar A^{t-k}\bar Bu_k+Du_t
+$$
+
+#### 3.2 Convolutional representation
+
+Define the convolution kernel
+
+$$
+\boxed{
+K=(C\bar B,C\bar A\bar B,\dots,
+C\bar A^{L-1}\bar B)
+}
+$$
+
+Then
+
+$$
+\boxed{y=K*u+Du}
+$$
+
+This allows parallel sequence processing using FFT-based convolution.
+
+#### 3.3 Transfer function representation
+
+Applying the Z-transform:
+
+$$
+H(z)=\bar Az^{-1}H(z)+\bar BU(z)
+$$
+
+Therefore,
+
+$$
+\boxed{
+\frac{Y(z)}{U(z)}
+=C(I-\bar Az^{-1})^{-1}\bar B+D
+}
+$$
+
+These representations describe the same LTI system.
+
+| Representation | Main advantage |
+|--------|--------|
+| Differential equation | Mathematical modelling |
+| Recurrence | Efficient autoregressive inference |
+| Convolution | Parallel training |
+| Transfer function | Efficient kernel computation and analysis |
+
+### 4\. Stability and long-term memory
+
+A continuous-time SSM is asymptotically stable if
+
+$$
+\operatorname{Re}(\lambda_i(A))<0
+$$
+
+For the discrete-time system:
+
+$$
+\boxed{\rho(\bar A)<1}
+$$
+
+where $\rho$ is the spectral radius.
+
+The gradient of a recurrent linear state satisfies
+
+$$
+\frac{\partial h_t}{\partial h_k}
+=\bar A^{t-k}
+$$
+
+Thus, eigenvalues much smaller than one lead to rapidly vanishing historical influence, while eigenvalues near one allow longer memory.
+
+$$
+h_t=a^th_0
+$$
+
+### 12\. Unified mathematical framework
+
+All these architectures can be understood through the generalized recurrence
+
+$$
+\boxed{
+S_t=F_t(S_{t-1},x_t)
+}
+$$
+
+$$
+y_t=G_t(S_t,x_t)
+$$
+
+| Model | State update |
+|--------|--------|
+| Vanilla RNN | $h_t=\tanh(Ah_{t-1}+Bx_t)$ |
+| LSTM | $c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t$ |
+| S4 | $h_t=\bar Ah_{t-1}+\bar Bx_t$ |
+| S4D | $h_t=\bar\lambda\odot h_{t-1}+\bar Bx_t$ |
+| S5 | $h_t=\bar\Lambda h_{t-1}+\bar Bx_t$ |
+| Mamba | $h_t=\bar A_th_{t-1}+\bar B_tx_t$ |
+| RWKV-v4 | $a_t=e^{-w}a_{t-1}+e^{k_t}v_t$ |
+| RetNet | $S_t=\gamma S_{t-1}+k_t^\top v_t$ |
+| Jamba | Hybrid SSM and attention layers |
+
+### Connection between Mamba, RetNet and attention
+
+Expanding the Mamba recurrence gives
+
+$$
+y_t=\sum_{i=1}^t
+C_t\left(\prod_{j=i+1}^t\bar A_j\right)
+\bar B_ix_i
+$$
+
+Expanding RetNet gives
+
+$$
+y_t=\sum_{i=1}^t
+\gamma^{t-i}(q_tk_i^\top)v_i
+$$
+
+Causal softmax attention gives
+
+$$
+y_t=\sum_{i=1}^t
+\frac{e^{q_tk_i^\top/\sqrt{d_k}}}
+{\sum_{j=1}^te^{q_tk_j^\top/\sqrt{d_k}}}v_i
+$$
+
+All three can be viewed as weighted aggregation of historical information.
+
+The difference lies in how they parameterize and compute those weights.
+
+| Architecture | Historical weighting |
+|--------|--------|
+| S4 | Fixed learned dynamical kernel |
+| Mamba | Input-dependent dynamical kernel |
+| RWKV-v4 | Exponential decay and key importance |
+| RetNet | Query-key similarity and temporal decay |
+| Transformer | Softmax-normalized query-key similarity |
+
+---
+
+### 13\. Computational complexity comparison
+
+Assume sequence length $L$, model dimension $d$, and per-channel SSM state dimension $N$, where applicable.
+
+| Model | Sequence mixing cost | Inference state size |
+|--------|--------|--------|
+| Vanilla RNN | $O(Ld^2)$ | $O(d)$ |
+| Transformer | $O(L^2d)$ | $O(Ld)$ |
+| S4 | FFT-based $O(dL\log L)$, plus kernel construction | $O(dN)$ |
+| S4D | FFT-based $O(dL\log L)$, plus kernel construction | $O(dN)$ |
+| S5 | $O(LN)$ for diagonal scan | $O(N)$ |
+| Mamba | $O(LdN)$ selective recurrence | $O(dN)$ |
+| RWKV-v4 | $O(Ld)$ weighted aggregation | $O(d)$ |
+| RetNet | $O(Ld_kd_v)$ per recurrent head | $O(d_kd_v)$ |
+| Jamba | Hybrid linear and quadratic terms | SSM states + KV cache |
+
+These are simplified sequence-processing estimates. Projection layers, FFNs, convolution states, multiple heads, kernel generation and hardware overhead can significantly influence actual performance.
+
+---
+
+### 14\. Mathematical practice problems
+
+### SSM practice set
+
+**1.** Given A = −1, B = 2 and Δ = ln(2), calculate the ZOH discretization.
+
+Hint — Use Ā = exp(ΔA) and B̄ = A⁻¹(Ā − 1)B.
+
+<Solution>
+
+Ā = 0.5, B̄ = 1.
+
+</Solution>
+
+**2.** For hₜ = 0.8hₜ₋₁ + xₜ, h₀ = 0 and x = (1, 2, 3), calculate all hidden states.
+
+Hint — Apply the recurrence sequentially.
+
+<Solution>
+
+h₁ = 1, h₂ = 2.8, h₃ = 5.24.
+
+</Solution>
+
+**3.** Calculate the first four SSM kernel coefficients if Ā = 0.5, B̄ = 2 and C = 3.
+
+Hint — Kᵢ = C Āⁱ B̄.
+
+<Solution>
+
+K = (6, 3, 1.5, 0.75).
+
+</Solution>
+
+**4.** An S4D eigenvalue is λ = −0.1 + 2i. Find the magnitude of its discrete eigenvalue when Δ = 0.5.
+
+Hint — |exp(a + bi)| = exp(a).
+
+<Solution>
+
+exp(−0.05) ≈ 0.95123.
+
+</Solution>
+
+**5.** Compose the S5 transition pairs p₁ = (0.5, 2) and p₂ = (0.8, 3).
+
+Hint — p₂ ∘ p₁ = (a₂a₁, a₂b₁ + b₂).
+
+<Solution>
+
+(0.4, 4.6).
+
+</Solution>
+
+**6.** A selective SSM uses hₜ = (1 − gₜ)hₜ₋₁ + gₜxₜ. Given hₜ₋₁ = 5, xₜ = 20 and gₜ = 0.2, find hₜ.
+
+Hint — Interpret the update as interpolation.
+
+<Solution>
+
+0.8(5) + 0.2(20) = 8.
+
+</Solution>
+
+**7.** For RWKV, assume aₜ₋₁ = 6, bₜ₋₁ = 2, kₜ = 0, u = 0 and vₜ = 9. Find wkvₜ.
+
+Hint — Compute the weighted numerator and denominator.
+
+<Solution>
+
+(6 + 9)/(2 + 1) = 5.
+
+</Solution>
+
+**8.** For RetNet, γ = 0.9. Calculate the retention weight of a token exactly 10 positions in the past.
+
+Hint — The weight is γ raised to the token distance.
+
+<Solution>
+
+0.9¹⁰ ≈ 0.34868.
+
+</Solution>
+
+**9.** RetNet uses k = (1, 2), v = (3, 4). Calculate the outer-product state contribution.
+
+Hint — Compute kᵀv, not the dot product.
+
+<Solution>
+
+The 2×2 matrix has rows (3, 4) and (6, 8).
+
+</Solution>
+
+**10.** A discrete SSM has eigenvalues 0.8, −0.5 and 1.01. Is it asymptotically stable?
+
+Hint — Check the largest absolute eigenvalue.
+
+<Solution>
+
+No. Its spectral radius is 1.01, which is greater than 1.
+
+</Solution>
+
+**11.** A Jamba MoE selects experts with routing weights 0.6 and 0.3, and outputs 8 and 2. Calculate the output using renormalization.
+
+Hint — Divide both weights by their sum.
+
+<Solution>
+
+(0.6×8 + 0.3×2)/0.9 = 6.
+
+</Solution>
+
+### 15\. Advanced derivation exercises
+
+For developing independent mathematical reasoning and model-building ability, solve the following.
+
+1. **Discretization\:** Derive the ZOH formulas from the continuous-time differential equation using variation of constants.
+2. **Convolution equivalence\:** Prove that an LTI SSM recurrence is equivalent to a causal convolution.
+3. **Stability\:** Prove that continuous-time stability implies discrete-time stability under exact ZOH discretization for positive $\Delta$\.
+4. **S4D\:** Derive the Vandermonde kernel formula from a diagonal state matrix.
+5. **S5\:** Prove the associativity of affine state transition composition.
+6. **Mamba\:** Derive the scalar gated recurrence starting from $A=-1$, $B=1$ and $\Delta_t=\operatorname{softplus}(z_t)$\.
+7. **RWKV\:** Derive the numerator-denominator recurrence from the original exponentially weighted sequence aggregation.
+8. **RetNet\:** Prove the equivalence of parallel and recurrent retention representations.
+9. **Model design\:** Construct a state space model with multiple memory timescales, content-dependent write gates and a matrix-valued memory. Derive its forward equations and complexity.
+
+### 16\. Recommended implementation projects
+
+| Project | Mathematical concepts |
+|--------|--------|
+| Signal reconstruction using HiPPO | Orthogonal polynomials, projections |
+| SSM-based time-series forecasting | Differential equations, discretization |
+| S4D from scratch | Complex eigenvalues, convolution, FFT |
+| Parallel S5 recurrence | Associative operators, prefix scan |
+| Mamba selective copying task | Dynamic gating, selective memory |
+| RWKV character-level language model | Weighted recurrent aggregation |
+| RetNet from scratch | Outer products, matrix-valued recurrence |
+| Jamba-inspired miniature model | Hybrid sequence mixing, MoE |
+
+For your ML reference library, follow this implementation order:
+
+$$
+\boxed{
+\text{Linear SSM}
+\rightarrow\text{S4D}
+\rightarrow\text{S5}
+\rightarrow\text{Mamba}
+}
+$$
+
+Then implement RWKV and RetNet, compare them with attention, and finally design a hybrid architecture.
+
+**Central mathematical insight\:** The major challenge in sequential modelling is deciding how to compress, retain, discard and retrieve historical information. S4 uses structured dynamics, Mamba introduces content-dependent selection, RWKV uses recurrent weighted aggregation, and RetNet uses matrix-valued associative memory.

@@ -4,6 +4,9 @@ title: "Graph Transformers (GT, Graphormer, GPS)"
 description: "Graph Transformers combine token attention with information about graph structure."
 status: draft
 references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
   - id: paper
     label: "Recipe for a General, Powerful, Scalable Graph Transformer"
     url: https://arxiv.org/abs/2205.12454
@@ -20,3 +23,228 @@ e_{ij}=\frac{q_i^\top k_j}{\sqrt d}+b_{\mathrm{dist}(i,j)}
 ## Bias calculation
 
 Suppose two nodes have equal content logits. Adding bias $\log2$ to one raises its unnormalized weight by a factor of two. If these are the only choices, the probabilities become $2/3$ and $1/3$. A distance bias lets graph geometry affect attention even when features match.
+
+## Mathematical revision and practice
+
+### 8\. Graph Transformers
+
+Graph Transformers combine graph-structured information with Transformer attention.
+
+Unlike traditional local message passing, global graph attention can directly model relationships between distant nodes.
+
+**Local attention**
+
+Attention restricted to graph neighbors.
+
+**Global attention**
+
+Attention between all pairs of nodes.
+
+#### 8.1 Basic Graph Transformer (GT)
+
+For node representation matrix:
+
+$$
+H\in\mathbb R^{n\times d}
+$$
+
+Compute query, key and value matrices:
+
+$$
+Q=HW_Q,\qquad K=HW_K,\qquad V=HW_V
+$$
+
+Attention with graph structural bias:
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}+B\right)V
+}
+$$
+
+where $B\in\mathbb R^{n\times n}$ encodes graph relationships.
+
+Possible structural information:
+
+- Adjacency mask.
+- Shortest-path distances.
+- Edge features.
+- Node centrality.
+- Laplacian eigenvectors.
+
+#### Graph masking
+
+For local graph attention:
+
+$$
+B_{ij}=
+\begin{cases}
+0 & j\in\mathcal N(i)\cup\{i\}\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+For global attention, every pair can participate, potentially with different structural biases.
+
+#### Laplacian positional encoding
+
+Compute
+
+$$
+L=U\Lambda U^\top
+$$
+
+Use selected nontrivial eigenvectors as node positional features:
+
+$$
+p_v=[U_{v,2},U_{v,3},\dots,U_{v,k+1}]
+$$
+
+$$
+h_v^{(0)}=W_xx_v+W_pp_v
+$$
+
+Eigenvector sign ambiguity and repeated-eigenvalue eigenspaces must be handled carefully.
+
+#### 8.2 Graphormer
+
+Graphormer introduces graph structural information into global Transformer attention through three principal encodings.
+
+#### Centrality encoding
+
+$$
+h_v^{(0)}=
+x_v+z_{\deg^-(v)}^-+z_{\deg^+(v)}^+
+$$
+
+Degree embeddings allow the model to incorporate information about node connectivity.
+
+#### Spatial encoding
+
+Let $\operatorname{SPD}(i,j)$ be the shortest-path distance.
+
+$$
+B_{ij}^{\text{spatial}}=
+b_{\operatorname{SPD}(i,j)}
+$$
+
+Nodes at different graph distances receive different learnable attention biases.
+
+#### Edge encoding
+
+For edges $e_1,\dots,e_N$ along a shortest path between nodes $i,j$:
+
+$$
+c_{ij}=\frac1N\sum_{k=1}^{N}x_{e_k}^{\top}w_k^E
+$$
+
+The final attention logits become
+
+$$
+\boxed{
+a_{ij}=\frac{q_i^\top k_j}{\sqrt{d_k}}
++b_{\operatorname{SPD}(i,j)}+c_{ij}
+}
+$$
+
+$$
+\alpha_{ij}=\frac{\exp(a_{ij})}{\sum_k\exp(a_{ik})}
+$$
+
+### Solved practice: Graphormer attention
+
+For node 1 in our original graph:
+
+$$
+\operatorname{SPD}(1,:)=(0,1,1,2)
+$$
+
+Assume $d_k=1$, $q_1=1$, and
+
+$$
+K=[1,2,3,4]^\top
+$$
+
+$$
+V=[2,4,6,8]^\top
+$$
+
+Let the spatial bias be
+
+$$
+b_d=-d
+$$
+
+and ignore edge biases.
+
+The attention logits are
+
+$$
+a_{1,:}=[1,2,3,4]+[0,-1,-1,-2]
+$$
+
+$$
+a_{1,:}=[1,1,2,2]
+$$
+
+Applying softmax:
+
+$$
+\alpha_{1,:}\approx
+[0.1345,0.1345,0.3655,0.3655]
+$$
+
+The output is
+
+$$
+h_1'=
+0.1345(2)+0.1345(4)+0.3655(6)+0.3655(8)
+$$
+
+$$
+\boxed{h_1'\approx5.9242}
+$$
+
+#### 8.3 GraphGPS (General Powerful Scalable)
+
+GraphGPS combines:
+
+1. Positional and structural encodings.
+2. Local message-passing GNNs.
+3. Global Transformer attention.
+
+<Diagram file="dl-8-305" label="Local and global paths in GraphGPS" />
+
+A simplified GPS layer:
+
+$$
+H_L^{(l+1)}=
+\operatorname{MPNN}^{(l)}(H^{(l)},A,E)
+$$
+
+$$
+H_G^{(l+1)}=
+\operatorname{GlobalAttn}^{(l)}(H^{(l)})
+$$
+
+$$
+Z_L=\operatorname{Norm}(H^{(l)}+H_L^{(l+1)})
+$$
+
+$$
+Z_G=\operatorname{Norm}(H^{(l)}+H_G^{(l+1)})
+$$
+
+$$
+Z=Z_L+Z_G
+$$
+
+$$
+\boxed{
+H^{(l+1)}=\operatorname{Norm}(Z+\operatorname{FFN}(Z))
+}
+$$
+
+GPS can use ordinary quadratic global attention or efficient attention mechanisms, depending on the chosen implementation.

@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks.graph-attention-networks-gat-gatv2
 title: "Graph Attention Networks (GAT / GATv2)"
 description: "Graph attention learns how strongly each neighbor contributes to a node update."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Graph attention learns how strongly each neighbor contributes to a node update. Scores are normalized over the receiving node's neighborhood.
@@ -16,3 +20,129 @@ Graph attention learns how strongly each neighbor contributes to a node update. 
 ## Two-neighbor example
 
 Scores $0,\log3$ give weights $1/4,3/4$. For scalar messages 2 and 6 the aggregate is 5. Original additive GAT has a restricted neighbor ranking for a fixed head. GATv2 applies a nonlinear joint transformation before the final projection, allowing rankings to depend on the query.
+
+## Mathematical revision and practice
+
+### 3\. Graph Attention Networks (GAT / GATv2)
+
+**Core idea\:** Instead of fixed degree-based weights, learn the importance of each neighboring node.
+
+Learnable attention coefficients determine how strongly each neighbor contributes.
+
+#### 3.1 GAT
+
+#### Step 1: Feature transformation
+
+$$
+z_i=Wh_i
+$$
+
+#### Step 2: Attention score
+
+$$
+e_{ij}=\operatorname{LeakyReLU}
+\left(a^\top[z_i\Vert z_j]\right)
+$$
+
+#### Step 3: Neighborhood softmax
+
+$$
+\alpha_{ij}=
+\frac{\exp(e_{ij})}
+{\sum_{k\in\mathcal N(i)\cup\{i\}}\exp(e_{ik})}
+$$
+
+#### Step 4: Aggregation
+
+$$
+\boxed{
+h_i'=\sigma\left(
+\sum_{j\in\mathcal N(i)\cup\{i\}}\alpha_{ij}Wh_j
+\right)}
+$$
+
+### Solved practice
+
+For node 1, assume:
+
+$$
+W=1,\qquad
+a=\begin{bmatrix}0.5\\0.5\end{bmatrix}
+$$
+
+Its neighborhood, including itself, has features $2,4,6$\.
+
+Attention scores:
+
+$$
+e_{11}=2,\quad e_{12}=3,\quad e_{13}=4
+$$
+
+$$
+\alpha=\operatorname{softmax}(2,3,4)
+$$
+
+$$
+\alpha\approx(0.0900,0.2447,0.6652)
+$$
+
+Therefore,
+
+$$
+h_1'=0.0900(2)+0.2447(4)+0.6652(6)
+$$
+
+$$
+\boxed{h_1'\approx5.1504}
+$$
+
+### Multi-head graph attention
+
+For $K$ attention heads,
+
+$$
+h_i'=
+\mathop{\Vert}_{k=1}^{K}
+\sigma\left(
+\sum_j\alpha_{ij}^{(k)}W^{(k)}h_j
+\right)
+$$
+
+Alternatively, average the outputs of the heads:
+
+$$
+h_i'=\frac1K\sum_{k=1}^K h_i'^{(k)}
+$$
+
+Multiple heads learn different types of neighborhood relationships.
+
+#### 3.2 GATv2
+
+Standard GAT has a static attention limitation: the ranking of common neighbors cannot depend on the query node.
+
+Rewrite the GAT score as
+
+$$
+e_{ij}=\operatorname{LeakyReLU}
+\left(a_L^\top Wh_i+a_R^\top Wh_j\right)
+$$
+
+Because LeakyReLU is monotonic, changing $h_i$ does not change the relative ranking of candidate neighbors for a given head.
+
+GATv2 changes the order of operations:
+
+$$
+\boxed{
+e_{ij}=a^\top\operatorname{LeakyReLU}
+\left(W[h_i\Vert h_j]\right)
+}
+$$
+
+This allows the ranking to depend on the query node.
+
+| Property | GAT | GATv2 |
+|--------|--------|--------|
+| Attention | Static ranking | Dynamic ranking |
+| Nonlinearity | After scalar projection | Before scalar projection |
+| Query-dependent ranking | No | Yes |
+| Expressiveness | Lower | Higher |

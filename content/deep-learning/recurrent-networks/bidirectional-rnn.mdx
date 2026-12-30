@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -53,3 +56,84 @@ $$
 - Text classification.
 
 Limitation: A bidirectional network requires future context, making it unsuitable for strictly causal, real-time prediction unless that context is available through buffering or a predefined input window.
+
+## Mathematical revision and practice
+
+### 6\. Bidirectional RNN (BiRNN)
+
+A conventional RNN accesses information from the past:
+
+$$
+h_t=F(x_1,\ldots,x_t)
+$$
+
+A bidirectional RNN also processes the sequence in reverse, allowing predictions to depend on past and future context.
+
+#### 6.1 Forward recurrence
+
+$$
+\boxed{
+\overrightarrow h_t=
+\phi(W_x^fx_t+W_h^f\overrightarrow h_{t-1}+b^f)
+}
+$$
+
+#### 6.2 Backward recurrence
+
+$$
+\boxed{
+\overleftarrow h_t=
+\phi(W_x^bx_t+W_h^b\overleftarrow h_{t+1}+b^b)
+}
+$$
+
+#### 6.3 Combine both representations
+
+$$
+\boxed{
+h_t=[\overrightarrow h_t;\overleftarrow h_t]
+}
+$$
+
+If each direction has hidden dimension $m$:
+
+$$
+h_t\in\mathbb R^{2m}
+$$
+
+Output:
+
+$$
+\hat y_t=
+g(W_y[\overrightarrow h_t;\overleftarrow h_t]+b_y)
+$$
+
+#### Parameter count
+
+For the bidirectional recurrent layer:
+
+$$
+\boxed{
+P_{\mathrm{BiRNN}}=2m(d+m+1)
+}
+$$
+
+Similarly:
+
+$$
+P_{\mathrm{BiLSTM}}=8m(d+m+1)
+$$
+
+$$
+P_{\mathrm{BiGRU}}=6m(d+m+1)
+$$
+
+#### Applications
+
+- Named Entity Recognition (NER).
+- Sequence labeling.
+- Speech recognition with offline context.
+- Sentiment classification.
+- Encoder representations in sequence-to-sequence models.
+
+**Limitation\:** A bidirectional network requires access to future inputs and is therefore unsuitable for strictly causal, real-time prediction without additional latency or restricted lookahead.

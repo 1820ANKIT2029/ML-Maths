@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies
 title: "Regularization & training strategies"
 description: "Training choices affect different parts of the optimization problem."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Training choices affect different parts of the optimization problem. Separate the examples being sampled, the loss being differentiated and the parameter update.
@@ -18,3 +22,322 @@ Training choices affect different parts of the optimization problem. Separate th
 <Topic id="deep-learning.regularization-training-strategies.l1-l2-regularization">L1 / L2 Regularization</Topic> adds a parameter penalty. <Topic id="deep-learning.regularization-training-strategies.early-stopping">Early Stopping</Topic> chooses a checkpoint. <Topic id="deep-learning.regularization-training-strategies.data-augmentation">Data Augmentation</Topic> and <Topic id="deep-learning.regularization-training-strategies.curriculum-learning">Curriculum Learning</Topic> change which examples appear. <Topic id="deep-learning.regularization-training-strategies.label-smoothing">Label Smoothing</Topic>, <Topic id="deep-learning.regularization-training-strategies.mixup-cutmix">Mixup / CutMix</Topic> and <Topic id="deep-learning.regularization-training-strategies.knowledge-distillation">Knowledge Distillation</Topic> modify supervision. <Topic id="deep-learning.regularization-training-strategies.gradient-clipping">Gradient Clipping</Topic> limits gradient magnitude, while <Topic id="deep-learning.regularization-training-strategies.learning-rate-scheduling">Learning Rate Scheduling</Topic> and <Topic id="deep-learning.regularization-training-strategies.warm-restarts-sgdr">Warm Restarts (SGDR)</Topic> set the step scale.
 
 For plain SGD with gradient norm 12, clipping threshold 5 and learning rate $0.01$, the step norm is $0.05$. An adaptive optimizer can change that relationship.
+
+## Mathematical revision and practice
+
+Regularization and training strategies improve neural network generalization, optimization stability, convergence and robustness.
+
+The fundamental objective of supervised learning is to minimize expected risk:
+
+$$
+R(\theta)=
+\mathbb E_{(x,y)\sim P_{\text{data}}}
+[\mathcal L(f_\theta(x),y)]
+$$
+
+Since the true data distribution is unknown, we minimize empirical risk:
+
+$$
+R_{\text{emp}}(\theta)=
+\frac1N\sum_{i=1}^N
+\mathcal L(f_\theta(x_i),y_i)
+$$
+
+Regularized empirical risk minimization introduces an additional constraint:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+\left[R_{\text{emp}}(\theta)+\lambda\Omega(\theta)\right]
+}
+$$
+
+where $\Omega(\theta)$ is a regularization function and $\lambda$ controls its strength.
+
+### 1\. Bias–variance trade-off
+
+For regression with squared error:
+
+$$
+\boxed{
+\mathbb E[(y-\hat f(x))^2]
+=\operatorname{Bias}^2+\operatorname{Variance}+\sigma^2
+}
+$$
+
+where $\sigma^2$ is irreducible noise.
+
+<Diagram file="dl-10-13" label="Model complexity and error" />
+
+Classical bias–variance intuition. Modern deep networks can exhibit more complicated generalization curves, including double descent.
+
+### 12\. Unified mathematical framework
+
+These strategies influence different components of the learning process.
+
+$$
+\theta_{t+1}
+=\operatorname{Optimizer}
+(\theta_t,g_t,\eta_t)
+$$
+
+where
+
+$$
+g_t=
+\operatorname{Clip}\left[
+\nabla_\theta
+\left(
+\mathbb E_{(x,y)\sim P_t}
+[\ell(f_\theta(T(x)),\tilde y)]
++\lambda\Omega(\theta)
+\right)
+\right]
+$$
+
+The techniques modify the following mathematical objects:
+
+| Technique | Modified component |
+|--------|--------|
+| L1/L2 | Parameter objective $\Omega(\theta)$ |
+| Early stopping | Training duration $t^*$ |
+| Data augmentation | Input transformation $T(x)$ |
+| Curriculum learning | Sampling distribution $P_t$ |
+| Label smoothing | Target distribution $\tilde y$ |
+| Mixup/CutMix | Inputs and target distribution |
+| Knowledge distillation | Additional training objective |
+| Gradient clipping | Gradient vector $g_t$ |
+| LR scheduling | Step size $\eta_t$ |
+| SGDR | Periodic step-size schedule |
+
+Not all training strategies are regularizers in the strict mathematical sense. Gradient clipping and learning rate schedules primarily improve optimization, while other techniques directly modify the objective, training distribution or model selection.
+
+---
+
+### 13\. Numerical practice problems
+
+### Training strategies problem set
+
+**1.** For L1 regularization, minimize J(w) = ½(w − 6)² + 2|w|.
+
+Hint — Use the soft-thresholding solution.
+
+<Solution>
+
+w* = sign(6) max(6 − 2, 0) = 4.
+
+</Solution>
+
+**2.** For L2 regularization, minimize J(w) = ½(w − 6)² + ½(2)w².
+
+Hint — Set the derivative equal to zero.
+
+<Solution>
+
+w − 6 + 2w = 0, hence w* = 2.
+
+</Solution>
+
+**3.** Given w = 5, gradient of the data loss = 2, η = 0.01 and L2 coefficient λ = 0.1, calculate one SGD update.
+
+Hint — Use w' = w − η(g + λw).
+
+<Solution>
+
+5 − 0.01(2 + 0.5) = 4.975.
+
+</Solution>
+
+**4.** Validation losses are (0.8, 0.6, 0.65, 0.7, 0.75). With patience 2, determine the stopping epoch and best checkpoint.
+
+Hint — Count epochs without validation improvement.
+
+<Solution>
+
+Stop after epoch 4. Restore epoch 2.
+
+</Solution>
+
+**5.** Gaussian input noise has σ=0.1 and the weight vector is (6,8). Calculate the expected additional squared loss in linear regression.
+
+Hint — Use σ²||w||².
+
+<Solution>
+
+0.01(36+64) = 1.
+
+</Solution>
+
+**6.** Self-paced learning has losses (0.2, 0.8, 1.4, 2.0) and threshold λ=1. Find the selection vector.
+
+Hint — Select examples with loss below the threshold.
+
+<Solution>
+
+v = (1,1,0,0).
+
+</Solution>
+
+**7.** For 5 classes, calculate smoothed targets for true class 2 using ε=0.1.
+
+Hint — Distribute ε uniformly across all five classes.
+
+<Solution>
+
+(0.02,0.92,0.02,0.02,0.02).
+
+</Solution>
+
+**8.** Mixup combines x₁=(2,8), x₂=(6,4) with λ=0.75. Calculate the mixed input.
+
+Hint — Apply weighted interpolation.
+
+<Solution>
+
+x̃ = (3,7).
+
+</Solution>
+
+**9.** CutMix replaces a 40×40 patch from a 100×100 image. Find the original-image label weight.
+
+Hint — Subtract the replaced area fraction from 1.
+
+<Solution>
+
+λ = 1 − 1600/10000 = 0.84.
+
+</Solution>
+
+**10.** Teacher probabilities are (0.9,0.1), student probabilities are (0.5,0.5). Calculate KL(teacher || student).
+
+Hint — Sum pᵢ log(pᵢ/qᵢ).
+
+<Solution>
+
+0.9ln(1.8)+0.1ln(0.2) ≈ 0.3681 nats.
+
+</Solution>
+
+**11.** Clip gradient g=(6,8) to global norm 5.
+
+Hint — The original norm is 10.
+
+<Solution>
+
+g' = (3,4).
+
+</Solution>
+
+**12.** A step scheduler uses η₀=0.1, γ=0.5 and step interval 10. Find the learning rate at epoch 35.
+
+Hint — Floor(35/10) = 3.
+
+<Solution>
+
+η = 0.1×0.5³ = 0.0125.
+
+</Solution>
+
+**13.** Cosine annealing has ηmax=0.1, ηmin=0 and T=100. Find the learning rate at epoch 25.
+
+Hint — cos(π/4)=√2/2.
+
+<Solution>
+
+η ≈ 0.08536.
+
+</Solution>
+
+**14.** SGDR uses T₀=5 and Tmult=2. Calculate the first four restart epochs.
+
+Hint — Take cumulative sums of cycle lengths.
+
+<Solution>
+
+5, 15, 35, 75.
+
+</Solution>
+
+**15.** For the quadratic loss L(w)=5w², determine the range of fixed learning rates guaranteeing gradient descent convergence.
+
+Hint — Rewrite as ½aw² with a=10.
+
+<Solution>
+
+$0 < \eta < 0.2$.
+
+</Solution>
+
+### 14\. Advanced mathematical exercises
+
+These are particularly important for your goal of developing independent mathematical reasoning.
+
+1. **Bayesian regularization\:** Derive L1 and L2 objectives from Laplace and Gaussian parameter priors.
+2. **Sparsity\:** Derive the proximal operator of the L1 norm using subgradient optimality conditions.
+3. **Implicit regularization\:** Derive the spectral filter associated with gradient descent and early stopping.
+4. **Noise regularization\:** Prove that for general noise covariance $\Sigma$, the additional expected linear regression loss is $w^\top\Sigma w$\.
+5. **Label smoothing\:** Derive the softmax cross-entropy gradient for non-one-hot labels.
+6. **Mixup\:** Derive the mixed-example objective and investigate its effect on directional derivatives of the model.
+7. **Distillation\:** Show that, at high temperature, KL-based distillation approximately minimizes the squared difference between centered teacher and student logits.
+8. **Gradient clipping\:** Prove that global norm clipping is the Euclidean projection onto an L2 ball.
+9. **Learning rate\:** Derive the optimal constant learning rate for a strongly convex quadratic objective with minimum and maximum Hessian eigenvalues $\mu,L$:
+
+$$
+\eta^*=\frac{2}{L+\mu}
+$$
+
+10\. **Convergence\:** Study the classical stochastic approximation learning rate conditions:
+
+$$
+\sum_{t=1}^{\infty}\eta_t=\infty,
+\qquad
+\sum_{t=1}^{\infty}\eta_t^2<\infty
+$$
+
+Explain their role under appropriate assumptions about unbiased stochastic gradients and bounded noise.
+
+---
+
+### 15\. Practical training strategy selection
+
+| Observed problem | Strategies to investigate |
+|--------|--------|
+| Training loss decreases but validation loss increases | L2, early stopping, data augmentation |
+| Need sparse model parameters | L1 and proximal optimization |
+| Model predictions are overly confident | Label smoothing |
+| Limited image training data | Augmentation, Mixup, CutMix |
+| Exploding gradients | Gradient clipping, lower learning rate |
+| Unstable initial training | Warmup |
+| Validation performance plateaus | ReduceLROnPlateau, cosine decay |
+| Need smaller deployable model | Knowledge distillation |
+| Difficult examples obstruct early learning | Curriculum learning |
+| Want periodic learning rate exploration | SGDR |
+
+### Suggested experiment for your ML reference library
+
+Train the same neural network on CIFAR-10 under controlled configurations:
+
+- Baseline without additional regularization.
+- L2 weight decay.
+- Label smoothing.
+- Data augmentation.
+- Mixup.
+- CutMix.
+- Early stopping.
+- Cosine scheduling.
+- Warm restarts.
+- Knowledge distillation.
+
+Keep the architecture, dataset split, training budget and random seeds consistent where possible.
+
+Measure:
+
+$$
+\text{Generalization gap}
+=\operatorname{Accuracy}_{\text{train}}
+-\operatorname{Accuracy}_{\text{val}}
+$$
+
+Along with validation accuracy, track negative log-likelihood, calibration error, convergence speed, gradient norms and parameter norms.
+
+**Central mathematical insight\:** Effective training is not merely minimizing a loss function. It involves controlling the objective, data distribution, target distribution, gradient dynamics, learning rate and model selection to obtain a solution that generalizes beyond the training dataset.

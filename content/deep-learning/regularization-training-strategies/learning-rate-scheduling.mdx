@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.learning-rate-scheduling
 title: "Learning Rate Scheduling"
 description: "A learning rate schedule changes the step size over training."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 A learning rate schedule changes the step size over training. Warmup increases it from a small starting value and decay reduces it later.
@@ -16,3 +20,179 @@ A learning rate schedule changes the step size over training. Warmup increases i
 ## Compare step sizes
 
 For exponential decay with $\eta_0=0.01$ and $\gamma=0.9$, three schedule updates give $0.00729$. A staircase schedule changes only at interval boundaries. Check whether the counter advances per optimizer step or per epoch because the same settings can produce very different trajectories.
+
+## Mathematical revision and practice
+
+### 10\. Learning Rate Scheduling
+
+Learning rate scheduling controls the optimizer's step size throughout training.
+
+General gradient descent:
+
+$$
+\boxed{
+\theta_{t+1}=\theta_t-\eta_t\nabla\mathcal L(\theta_t)
+}
+$$
+
+#### 10.1 Constant learning rate
+
+$$
+\eta_t=\eta_0
+$$
+
+Simple, but does not adapt to different training phases.
+
+#### 10.2 Step decay
+
+$$
+\boxed{
+\eta_t=\eta_0\gamma^{\lfloor t/s\rfloor}
+}
+$$
+
+where $s$ is the step interval and $0<\gamma<1$\.
+
+#### 10.3 Exponential decay
+
+$$
+\eta_t=\eta_0e^{-kt}
+$$
+
+Alternatively,
+
+$$
+\eta_t=\eta_0\gamma^t
+$$
+
+#### 10.4 Inverse-time decay
+
+$$
+\eta_t=\frac{\eta_0}{1+kt}
+$$
+
+#### 10.5 Polynomial decay
+
+$$
+\eta_t=\eta_{\min}
++(\eta_{\max}-\eta_{\min})
+\left(1-\frac{t}{T}\right)^p
+$$
+
+For $p=1$, this becomes linear decay.
+
+#### 10.6 Cosine annealing
+
+$$
+\boxed{
+\eta_t=\eta_{\min}
++\frac12(\eta_{\max}-\eta_{\min})
+\left(1+\cos\frac{\pi t}{T}\right)
+}
+$$
+
+#### 10.7 Linear warmup
+
+For warmup duration $T_w$:
+
+$$
+\eta_t=\eta_{\max}\frac{t}{T_w},
+\qquad 0\le t\le T_w
+$$
+
+Warmup is commonly followed by cosine or linear decay.
+
+#### 10.8 Transformer learning rate schedule
+
+The original Transformer uses
+
+$$
+\boxed{
+\eta_t=d_{\text{model}}^{-1/2}
+\min(t^{-1/2},tT_w^{-3/2})
+}
+$$
+
+During warmup:
+
+$$
+\eta_t\propto t
+$$
+
+After warmup:
+
+$$
+\eta_t\propto t^{-1/2}
+$$
+
+#### 10.9 ReduceLROnPlateau
+
+This adaptive scheduler reduces the learning rate when a monitored metric stops improving.
+
+For reduction factor $\gamma$:
+
+$$
+\eta_{\text{new}}=\max(\eta_{\min},\gamma\eta_{\text{old}})
+$$
+
+Unlike a fixed schedule, its update times depend on validation or training metrics.
+
+#### 10.10 Solved practice
+
+Cosine annealing with
+
+$$
+\eta_{\max}=0.1,\quad \eta_{\min}=0.001,\quad T=100
+$$
+
+At $t=50$:
+
+$$
+\eta_{50}
+=0.001+\frac12(0.099)
+\left(1+\cos\frac{\pi}{2}\right)
+$$
+
+$$
+\boxed{\eta_{50}=0.0505}
+$$
+
+At $t=100$:
+
+$$
+\boxed{\eta_{100}=0.001}
+$$
+
+### Mathematical intuition: learning rate and stability
+
+Consider
+
+$$
+\mathcal L(w)=\frac12aw^2,\qquad a>0
+$$
+
+Gradient descent gives
+
+$$
+w_{t+1}=(1-\eta a)w_t
+$$
+
+For convergence:
+
+$$
+|1-\eta a|<1
+$$
+
+Therefore,
+
+$$
+\boxed{0<\eta<\frac2a}
+$$
+
+For a quadratic multidimensional loss with positive definite Hessian $H$:
+
+$$
+\boxed{0<\eta<\frac2{\lambda_{\max}(H)}}
+$$
+
+This explains why a large learning rate can lead to instability in directions with high curvature.

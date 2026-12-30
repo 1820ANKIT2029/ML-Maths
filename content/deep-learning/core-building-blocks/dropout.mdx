@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -61,3 +64,82 @@ By randomly removing activations, dropout discourages excessive dependency betwe
 - Attention Dropout
 - DropConnect — randomly removes weights
 - Stochastic Depth — randomly skips residual transformations
+
+## Mathematical revision and practice
+
+### 8\. Dropout
+
+Dropout is a stochastic regularization technique that randomly deactivates individual units during training.
+
+#### 8.1 Mathematical formulation
+
+Let $p$ be the dropout probability and $q=1-p$ be the keep probability.
+
+Generate a random binary mask:
+
+$$
+m_i\sim\operatorname{Bernoulli}(q)
+$$
+
+Using inverted dropout:
+
+$$
+\boxed{
+\tilde a_i=\frac{m_i a_i}{q}
+}
+$$
+
+Equivalently:
+
+$$
+\tilde a_i=
+\begin{cases}
+0 & \text{with probability }p\\
+a_i/q & \text{with probability }q
+\end{cases}
+$$
+
+#### 8.2 Expected value
+
+$$
+\mathbb E[\tilde a_i\mid a_i]
+=\frac{a_i}{q}\mathbb E[m_i]
+$$
+
+$$
+=\frac{a_i}{q}q=a_i
+$$
+
+Therefore:
+
+$$
+\boxed{\mathbb E[\tilde a_i\mid a_i]=a_i}
+$$
+
+Conditional variance:
+
+$$
+\boxed{
+\operatorname{Var}(\tilde a_i\mid a_i)
+=\frac{p}{1-p}a_i^2
+}
+$$
+
+Increasing dropout probability increases the injected noise.
+
+During inference:
+
+$$
+\tilde a_i=a_i
+$$
+
+No additional rescaling is needed with inverted dropout.
+
+#### 8.3 Intuition
+
+- Prevents excessive dependence on particular neurons.
+- Reduces co-adaptation between units.
+- Can be interpreted as approximating an ensemble of many parameter-sharing subnetworks.
+- Helps reduce overfitting.
+
+Excessive dropout can cause underfitting.

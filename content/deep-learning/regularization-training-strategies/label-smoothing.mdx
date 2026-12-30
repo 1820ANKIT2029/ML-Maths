@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.label-smoothing
 title: "Label Smoothing"
 description: "Label smoothing mixes a hard classification target with a reference distribution."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Label smoothing mixes a hard classification target with a reference distribution. Under uniform mixing every class receives some mass.
@@ -16,3 +20,119 @@ q_k=(1-\epsilon)\mathbf1\{k=y\}+\frac{\epsilon}{K}
 ## Check the convention
 
 With ten classes and $\epsilon=0.1$, the correct target becomes $0.9+0.01=0.91$ and each other class gets $0.01$. The targets sum to one. A convention distributing the smoothing mass only among incorrect classes gives different values. The softmax gradient is $p_k-q_k$.
+
+## Mathematical revision and practice
+
+### 6\. Label Smoothing
+
+Label smoothing replaces hard one-hot targets with softer probability distributions.
+
+For $K$ classes, one-hot label $y$, and smoothing factor $\epsilon$:
+
+$$
+\boxed{
+y'_k=(1-\epsilon)y_k+\frac{\epsilon}{K}
+}
+$$
+
+For the correct class:
+
+$$
+y'_{\text{correct}}=1-\epsilon+\frac{\epsilon}{K}
+$$
+
+For incorrect classes:
+
+$$
+y'_{\text{incorrect}}=\frac{\epsilon}{K}
+$$
+
+An alternative convention distributes $\epsilon$ only among incorrect classes. The uniform-mixture convention is used here.
+
+#### 6.1 Modified cross-entropy
+
+$$
+\mathcal L=-\sum_{k=1}^Ky'_k\log p_k
+$$
+
+Substitute the smoothed target:
+
+$$
+\boxed{
+\mathcal L_{\text{LS}}=
+(1-\epsilon)\mathcal L_{\text{CE}}
+-\frac{\epsilon}{K}\sum_k\log p_k
+}
+$$
+
+Equivalently,
+
+$$
+\mathcal L_{\text{LS}}
+=(1-\epsilon)\mathcal L_{\text{CE}}
++\epsilon D_{\text{KL}}(U\|p)
++\epsilon\log K
+$$
+
+where $U$ is the uniform distribution.
+
+Thus, smoothing penalizes the model for assigning extremely small probabilities to alternative classes.
+
+#### 6.2 Gradient derivation
+
+For logits $z_k$:
+
+$$
+p_k=\frac{e^{z_k}}{\sum_je^{z_j}}
+$$
+
+The softmax cross-entropy gradient is
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial z_k}=p_k-y'_k
+}
+$$
+
+#### Solved practice
+
+For $K=4$, $\epsilon=0.2$ and true class 1:
+
+$$
+y=[1,0,0,0]
+$$
+
+$$
+\boxed{y'=[0.85,0.05,0.05,0.05]}
+$$
+
+Suppose the prediction is
+
+$$
+p=[0.7,0.1,0.1,0.1]
+$$
+
+Then
+
+$$
+\mathcal L=
+-0.85\log0.7-0.15\log0.1
+$$
+
+$$
+\boxed{\mathcal L\approx0.6486}
+$$
+
+The gradient is
+
+$$
+\boxed{\nabla_z\mathcal L=[-0.15,0.05,0.05,0.05]}
+$$
+
+Without smoothing, it would be
+
+$$
+[-0.3,0.1,0.1,0.1]
+$$
+
+Advantages include reduced overconfidence and often improved generalization. However, excessive smoothing can cause underconfidence, and improved calibration is not guaranteed.

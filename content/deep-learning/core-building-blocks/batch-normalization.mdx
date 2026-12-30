@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -57,3 +60,99 @@ where $\gamma$ and $\beta$ are trainable parameters.
 - Requires different training and inference behavior.
 
 Frequently used in CNN architectures.
+
+## Mathematical revision and practice
+
+### 6\. Batch Normalization (BN)
+
+Normalizes activations using statistics computed across the mini-batch.
+
+Let:
+
+$$
+X\in\mathbb R^{B\times D}
+$$
+
+Where $B$ is the batch size and $D$ is the number of features.
+
+Batch normalization computes separate statistics for each feature across samples.
+
+#### 6.1 Mathematical formulation
+
+For feature $j$:
+
+Batch mean:
+
+$$
+\mu_j=\frac1B\sum_{i=1}^B x_{ij}
+$$
+
+Batch variance:
+
+$$
+\sigma_j^2=\frac1B
+\sum_{i=1}^{B}(x_{ij}-\mu_j)^2
+$$
+
+Normalize:
+
+$$
+\hat x_{ij}=
+\frac{x_{ij}-\mu_j}{\sqrt{\sigma_j^2+\epsilon}}
+$$
+
+Scale and shift:
+
+$$
+\boxed{
+y_{ij}=\gamma_j\hat x_{ij}+\beta_j
+}
+$$
+
+Where $\gamma_j,\beta_j$ are trainable parameters.
+
+Before the affine transformation:
+
+$$
+\mathbb E_{\mathcal B}[\hat x_j]=0
+$$
+
+$$
+\operatorname{Var}_{\mathcal B}(\hat x_j)
+=\frac{\sigma_j^2}{\sigma_j^2+\epsilon}
+\approx1
+$$
+
+#### 6.2 Why learnable scale and shift?
+
+Normalization alone restricts activation distributions. The parameters $\gamma$ and $\beta$ restore flexibility by learning an appropriate scale and offset.
+
+#### 6.3 Training vs inference
+
+During training, BN uses mini-batch statistics and updates running estimates:
+
+$$
+\mu_{\mathrm{run}}\leftarrow
+(1-\alpha)\mu_{\mathrm{run}}+\alpha\mu_{\mathrm{batch}}
+$$
+
+Analogously, the running variance is updated using batch variance estimates.
+
+During inference:
+
+$$
+y=\gamma
+\frac{x-\mu_{\mathrm{run}}}
+{\sqrt{\sigma_{\mathrm{run}}^2+\epsilon}}
++\beta
+$$
+
+Exact running-variance conventions can differ between implementations.
+
+#### 6.4 Properties
+
+- Improves optimization stability and conditioning.
+- Can allow larger learning rates.
+- Introduces a mild regularization effect through noisy batch statistics.
+- Can be unreliable with very small batches.
+- In CNNs, statistics are typically computed per channel across batch and spatial dimensions.

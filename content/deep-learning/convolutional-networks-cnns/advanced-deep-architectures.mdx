@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -70,3 +73,496 @@ $$
 
 Inception: parallel branches
 DenseNet: feature concatenation
+
+## Mathematical revision and practice
+
+### A. Advanced / Deep Architectures
+
+### 1\. ResNet — Residual Neural Network
+
+ResNet addresses the degradation problem: deeper plain networks can have higher training error than shallower networks because they are harder to optimize.
+
+Instead of learning a desired mapping directly:
+
+$$
+H(x)
+$$
+
+Learn the residual:
+
+$$
+F(x)=H(x)-x
+$$
+
+Therefore:
+
+$$
+\boxed{y=x+F(x)}
+$$
+
+#### 1.1 Gradient propagation
+
+$$
+\frac{\partial y}{\partial x}
+=I+\frac{\partial F}{\partial x}
+$$
+
+$$
+\boxed{
+\nabla_x\mathcal L=
+\nabla_y\mathcal L+
+J_F(x)^\top\nabla_y\mathcal L
+}
+$$
+
+The identity path allows gradients to propagate without passing exclusively through the residual transformation.
+
+For multiple residual blocks:
+
+$$
+x_L=x_l+\sum_{i=l}^{L-1}F_i(x_i)
+$$
+
+This facilitates optimization of very deep models.
+
+#### 1.2 Basic block vs bottleneck block
+
+Basic block
+
+ResNet-18, ResNet-34
+
+Bottleneck block
+
+ResNet-50 and deeper
+
+Normalization and activation layers are omitted from the diagrams for simplicity.
+
+**Basic block\:**
+
+$$
+F(x)=W_2*\phi(W_1*x)
+$$
+
+Typical original ResNet blocks also incorporate BatchNorm and ReLU.
+
+For equal input and output channels $C$:
+
+$$
+P_{\mathrm{basic}}=2(3^2C^2)=18C^2
+$$
+
+**Bottleneck block\:**
+
+$$
+F(x)=W_3*
+\phi(W_2*\phi(W_1*x))
+$$
+
+For external width $4C$ and internal width $C$:
+
+$$
+P_{\mathrm{bottleneck}}=
+4C^2+9C^2+4C^2
+$$
+
+$$
+\boxed{P_{\mathrm{bottleneck}}=17C^2}
+$$
+
+This excludes biases, normalization parameters and projection shortcuts.
+
+#### 1.3 Why bottleneck layers are efficient
+
+Compare a bottleneck block with two standard $3\times3$ convolutions at the same external width $4C$:
+
+$$
+P_{\mathrm{basic}}=18(4C)^2=288C^2
+$$
+
+$$
+P_{\mathrm{bottleneck}}=17C^2
+$$
+
+The narrow internal representation dramatically reduces spatial convolution cost.
+
+#### 1.4 Projection shortcuts
+
+When spatial dimensions or channel counts change:
+
+$$
+\boxed{y=W_s*x+F(x)}
+$$
+
+The shortcut commonly uses a $1\times1$ convolution with an appropriate stride.
+
+#### 1.5 ResNet architecture variants
+
+For a standard $224\times224$ ImageNet input:
+
+| Stage | Spatial dimensions | ResNet-18/34 channels | Bottleneck ResNet channels |
+|--------|--------|--------|--------|
+| Conv1 | 112×112 | 64 | 64 |
+| MaxPool | 56×56 | 64 | 64 |
+| Conv2\_x | 56×56 | 64 | 256 |
+| Conv3\_x | 28×28 | 128 | 512 |
+| Conv4\_x | 14×14 | 256 | 1024 |
+| Conv5\_x | 7×7 | 512 | 2048 |
+| GAP | 1×1 | 512 | 2048 |
+
+Number of blocks per stage:
+
+| Model | Conv2 | Conv3 | Conv4 | Conv5 | Block type |
+|--------|--------|--------|--------|--------|--------|
+| ResNet-18 | 2 | 2 | 2 | 2 | Basic |
+| ResNet-34 | 3 | 4 | 6 | 3 | Basic |
+| ResNet-50 | 3 | 4 | 6 | 3 | Bottleneck |
+| ResNet-101 | 3 | 4 | 23 | 3 | Bottleneck |
+| ResNet-152 | 3 | 8 | 36 | 3 | Bottleneck |
+| ResNet-200 | 3 | 24 | 36 | 3 | Bottleneck |
+
+The ResNet-200 row corresponds to a commonly used configuration.
+
+Layer count:
+
+$$
+L=2+B\sum_{i=1}^4n_i
+$$
+
+Where $B=2$ for basic blocks and $B=3$ for bottleneck blocks.
+
+Example:
+
+$$
+L_{\mathrm{ResNet50}}=
+2+3(3+4+6+3)=50
+$$
+
+Parameter counts are approximate for common 1,000-class implementations, excluding ResNet-200 because its specific implementation varies.
+
+---
+
+### 2\. ResNeXt — Aggregated Residual Transformations
+
+ResNeXt introduces **cardinality**, the number of parallel transformations, as an additional architecture scaling dimension.
+
+$$
+\boxed{
+y=x+\sum_{g=1}^{G}T_g(x)
+}
+$$
+
+Where $G$ is cardinality.
+
+Cardinality can be implemented efficiently using grouped convolution.
+
+#### Mathematical formulation
+
+Suppose total internal channel width is $C=Gd$, where $d$ is the width per group.
+
+For the middle $3\times3$ grouped convolution:
+
+$$
+P=\frac{9C^2}{G}
+$$
+
+Substituting $C=Gd$:
+
+$$
+\boxed{P=9Gd^2}
+$$
+
+For an entire bottleneck block with external input/output width $M$:
+
+$$
+\boxed{
+P_{\mathrm{block}}=2MGd+9Gd^2
+}
+$$
+
+Ignoring biases and projection shortcuts.
+
+Example naming:
+
+$$
+\operatorname{ResNeXt50}(32\times4d)
+$$
+
+Means cardinality 32 and base width 4 channels per group.
+
+#### Main idea
+
+| Scaling dimension | Meaning |
+|--------|--------|
+| Depth | More sequential transformations |
+| Width | More feature channels |
+| Cardinality | More parallel transformations |
+
+ResNeXt showed that increasing cardinality can be an effective alternative to increasing depth or width at comparable computational budgets.
+
+---
+
+### 3\. WideResNet (WRN)
+
+WideResNet increases the number of channels in residual blocks instead of making the network extremely deep.
+
+$$
+\boxed{C'=kC}
+$$
+
+Where $k$ is the widening factor.
+
+Deep and narrow
+
+More sequential layers
+
+Shallow and wide
+
+More channels per layer
+
+For a standard convolution where both input and output channels are widened:
+
+$$
+P=K^2C_iC_o
+$$
+
+$$
+P'=K^2(kC_i)(kC_o)
+$$
+
+$$
+\boxed{P'=k^2P}
+$$
+
+This also approximately scales convolution MACs by $k^2$ when spatial dimensions remain fixed.
+
+#### Architecture naming
+
+$$
+\operatorname{WRN}\text{-}d\text{-}k
+$$
+
+- $d$: network depth.
+- $k$: widening factor.
+
+For example, WRN-28-10 has 28 layers under its depth convention and a widening factor of 10.
+
+Typical CIFAR stage widths:
+
+$$
+[16k,32k,64k]
+$$
+
+#### Trade-off
+
+- Increased representational capacity.
+- Fewer sequential layers can improve parallel execution.
+- Higher memory and computation costs as width increases.
+- Width and depth must be jointly optimized.
+
+---
+
+### 4\. Advanced Inception Architectures
+
+Inception architectures capture features at multiple scales while controlling computational cost.
+
+#### 4.1 Inception v2
+
+Introduces more efficient spatial factorization compared with Inception v1.
+
+Replace a $5\times5$ convolution with two $3\times3$ convolutions.
+
+Assuming equal channel dimensions:
+
+$$
+P_{5\times5}=25C^2
+$$
+
+$$
+P_{2(3\times3)}=18C^2
+$$
+
+$$
+\boxed{\text{Weight reduction}=28\%}
+$$
+
+Both have the same theoretical $5\times5$ receptive field, but stacked convolutions allow additional nonlinearities.
+
+The development of Inception v2 also incorporates Batch Normalization.
+
+#### 4.2 Inception v3
+
+Further improves convolution factorization using asymmetric kernels.
+
+A spatial $n\times n$ kernel is replaced by:
+
+$$
+n\times1\longrightarrow1\times n
+$$
+
+Assuming equal input, intermediate and output width:
+
+$$
+P_{\mathrm{standard}}=n^2C^2
+$$
+
+$$
+P_{\mathrm{factorized}}=2nC^2
+$$
+
+$$
+\boxed{
+\frac{P_{\mathrm{factorized}}}
+{P_{\mathrm{standard}}}
+=\frac2n
+}
+$$
+
+For $n=7$:
+
+$$
+1-\frac27\approx71.4\%
+$$
+
+This factorization reduces parameters but does not necessarily represent every possible unrestricted $n\times n$ convolution at fixed width.
+
+Other improvements in Inception v3 include efficient spatial reduction modules and label smoothing.
+
+#### 4.3 Inception v4
+
+Introduces a more standardized architecture:
+
+$$
+\text{Stem}
+\rightarrow\text{Inception-A}
+\rightarrow\text{Reduction-A}
+\rightarrow\text{Inception-B}
+\rightarrow\text{Reduction-B}
+\rightarrow\text{Inception-C}
+\rightarrow\text{GAP}
+$$
+
+Different Inception modules operate at different spatial resolutions.
+
+For a typical $299\times299$ input:
+
+| Module | Typical feature-map resolution |
+|--------|--------|
+| Inception-A | 35×35 |
+| Inception-B | 17×17 |
+| Inception-C | 8×8 |
+
+Reduction modules combine downsampling and multiple feature transformation paths.
+
+#### 4.4 Inception-ResNet
+
+Combines parallel Inception transformations with residual learning.
+
+$$
+F(x)=
+\operatorname{Concat}[T_1(x),T_2(x),\ldots,T_G(x)]
+$$
+
+A $1\times1$ convolution projects concatenated features to the original channel dimension:
+
+$$
+\boxed{y=x+\alpha W_p*F(x)}
+$$
+
+Where $\alpha$ scales the residual branch when necessary to stabilize training.
+
+| Architecture | Main innovation |
+|--------|--------|
+| Inception v1 | Parallel multiscale convolutions |
+| Inception v2 | Batch normalization and smaller convolutions |
+| Inception v3 | Asymmetric factorization |
+| Inception v4 | Standardized multistage modules |
+| Inception-ResNet | Inception transformations + residual shortcuts |
+
+---
+
+### 5\. DenseNet — Densely Connected Convolutional Networks
+
+Unlike ResNet, which adds feature maps, DenseNet concatenates feature maps from all preceding layers.
+
+$$
+\boxed{
+x_l=H_l([x_0,x_1,\ldots,x_{l-1}])
+}
+$$
+
+Where brackets denote channel-wise concatenation.
+
+#### 5.1 Growth rate
+
+Let:
+
+- $C_0$: initial number of channels.
+- $k$: growth rate, the number of new channels generated per layer.
+
+Layer $l$ receives:
+
+$$
+\boxed{C_{\mathrm{in}}^{(l)}=C_0+k(l-1)}
+$$
+
+After $L$ dense layers:
+
+$$
+\boxed{C_{\mathrm{out}}=C_0+kL}
+$$
+
+#### 5.2 Parameter complexity
+
+For a plain dense block where each layer generates $k$ new channels using $3\times3$ convolution:
+
+$$
+P_l=9k[C_0+k(l-1)]
+$$
+
+Total:
+
+$$
+P_{\mathrm{block}}=
+9k\sum_{l=1}^{L}[C_0+k(l-1)]
+$$
+
+$$
+\boxed{
+P_{\mathrm{block}}=
+9kLC_0+\frac{9k^2L(L-1)}2
+}
+$$
+
+Thus, an unrestricted dense block has quadratic parameter growth with its layer count.
+
+#### 5.3 DenseNet-BC
+
+Controls this growth using:
+
+- **Bottleneck\:** $1\times1$ convolution reduces input channels to an intermediate width, typically $4k$\.
+- **Compression\:** Transition layers reduce the number of channels.
+
+For compression factor $\theta$:
+
+$$
+C_{\mathrm{compressed}}=
+\lfloor\theta C_{\mathrm{in}}\rfloor
+$$
+
+A common choice is $\theta=0.5$\.
+
+| Model | Dense block layer counts | Growth rate |
+|--------|--------|--------|
+| DenseNet-121 | \[6, 12, 24, 16\] | 32 |
+| DenseNet-169 | \[6, 12, 32, 32\] | 32 |
+| DenseNet-201 | \[6, 12, 48, 32\] | 32 |
+
+#### ResNet vs DenseNet
+
+| Property | ResNet | DenseNet |
+|--------|--------|--------|
+| Connection | Addition | Concatenation |
+| Feature reuse | Implicit | Explicit |
+| Channel dimension | Usually preserved within stage | Grows with depth |
+| Gradient path | Identity shortcuts | Direct connections to earlier layers |
+| Main limitation | Residual blocks still require computation | Activation memory and concatenation cost |

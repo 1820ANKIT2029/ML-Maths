@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -49,3 +52,65 @@ Normalize across features for each example.
 | Typical usage | CNNs | Transformers, RNNs |
 
 In a Transformer, LayerNorm is typically applied independently to each token over its hidden representation.
+
+## Mathematical revision and practice
+
+### 7\. Layer Normalization (LN)
+
+Normalizes features within each individual sample, independently of other samples.
+
+Layer normalization computes statistics across features of each sample.
+
+#### 7.1 Mathematical formulation
+
+For sample $i$ containing $D$ features:
+
+$$
+\mu_i=\frac1D\sum_{j=1}^D x_{ij}
+$$
+
+$$
+\sigma_i^2=\frac1D\sum_{j=1}^D(x_{ij}-\mu_i)^2
+$$
+
+$$
+\hat x_{ij}=
+\frac{x_{ij}-\mu_i}{\sqrt{\sigma_i^2+\epsilon}}
+$$
+
+$$
+\boxed{
+y_{ij}=\gamma_j\hat x_{ij}+\beta_j
+}
+$$
+
+Unlike BN, the normalization statistics are independent of other samples in the batch.
+
+#### Batch normalization vs layer normalization
+
+| Property | BatchNorm | LayerNorm |
+|--------|--------|--------|
+| Normalization axis | Across batch | Across features |
+| Mean and variance | Per feature | Per sample |
+| Batch size dependent | Yes | No |
+| Running statistics | Usually required | Not required |
+| Training/inference behavior | Different | Same |
+| Common application | CNNs | Transformers, LLMs |
+
+#### Related: RMS Normalization
+
+RMSNorm omits mean subtraction.
+
+$$
+\operatorname{RMS}(x)=
+\sqrt{\frac1D\sum_{j=1}^{D}x_j^2+\epsilon}
+$$
+
+$$
+\boxed{
+\operatorname{RMSNorm}(x)=
+\gamma\odot\frac{x}{\operatorname{RMS}(x)}
+}
+$$
+
+RMSNorm is widely used in modern language models.

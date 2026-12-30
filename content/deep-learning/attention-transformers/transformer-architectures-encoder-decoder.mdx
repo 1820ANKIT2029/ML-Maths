@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Attention and Transformers"
+    url: https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468
   - id: notes
     label: "Deep Learning — Attention and Transformers"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -102,3 +105,1213 @@ Corruption strategies include token masking, deletion, text infilling and senten
 | mBART | Multilingual denoising sequence-to-sequence pretraining |
 
 Both are designed for multilingual transfer, translation and conditional generation.
+
+## Mathematical revision and practice
+
+Encoder-decoder Transformers model the conditional probability of an output sequence given an input sequence.
+
+Unlike encoder-only models, which primarily learn contextual representations, or decoder-only models, which generate from a single causal stream, encoder-decoder models explicitly separate **input understanding from output generation**\.
+
+Typical applications:
+
+- Machine translation
+- Text summarization
+- Question answering
+- Grammatical error correction
+- Conditional text generation
+
+---
+
+### 1\. Mathematical foundation
+
+Let the source sequence be
+
+$$
+X=(x_1,x_2,\ldots,x_n)
+$$
+
+and the target sequence be
+
+$$
+Y=(y_1,y_2,\ldots,y_m)
+$$
+
+The model learns
+
+$$
+\boxed{
+p_\theta(Y\mid X)=
+\prod_{t=1}^{m}
+p_\theta(y_t\mid y_{<t},X)
+}
+$$
+
+#### Encoder
+
+The encoder transforms the complete source sequence into contextual representations.
+
+$$
+H=\operatorname{Encoder}(X)
+$$
+
+$$
+H\in\mathbb R^{n\times d_{\text{model}}}
+$$
+
+#### Decoder
+
+The decoder conditions on both previous target tokens and the encoder output.
+
+$$
+S_t=\operatorname{Decoder}(y_{<t},H)
+$$
+
+$$
+p_\theta(y_t\mid y_{<t},X)
+=
+\operatorname{softmax}(W_oS_t+b_o)
+$$
+
+The encoder supplies contextual source representations. The decoder retrieves relevant information through cross-attention while generating the target sequence.
+
+#### Training objective
+
+$$
+\boxed{
+\mathcal L_{\text{Seq2Seq}}=
+-\sum_{t=1}^{m}
+\log p_\theta(y_t\mid y_{<t},X)
+}
+$$
+
+During training, the correct previous target tokens are supplied through **teacher forcing**\.
+
+During inference, the model uses its own previously generated tokens.
+
+#### Three attention mechanisms
+
+| Attention | Query source | Key/value source |
+|--------|--------|--------|
+| Encoder self-attention | Source | Source |
+| Decoder self-attention | Target | Target |
+| Cross-attention | Target | Encoder output |
+
+#### Computational complexity
+
+For one encoder and decoder layer:
+
+$$
+\boxed{
+O(n^2d+m^2d+mnd)
+}
+$$
+
+This accounts for attention interactions only, excluding projections and feed-forward networks.
+
+---
+
+### 2\. Original Transformer — Vaswani et al. (2017)
+
+Introduced in *Attention Is All You Need*, the Transformer replaces recurrent sequence processing with attention-based computation.
+
+#### Original architecture configuration
+
+| Property | Transformer Base | Transformer Big |
+|--------|--------|--------|
+| Encoder layers | 6 | 6 |
+| Decoder layers | 6 | 6 |
+| Model dimension | 512 | 1024 |
+| Attention heads | 8 | 16 |
+| Key dimension per head | 64 | 64 |
+| FFN dimension | 2048 | 4096 |
+| Approximate parameters | 65M | 213M |
+
+#### A. Input embeddings and positional encoding
+
+The initial source representation is
+
+$$
+H^{(0)}=
+\sqrt{d_{\text{model}}}E_X+PE_X
+$$
+
+The target representation is constructed similarly.
+
+Sinusoidal positional encoding:
+
+$$
+PE(p,2i)=
+\sin\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+$$
+PE(p,2i+1)=
+\cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+#### B. Encoder block
+
+The original Transformer uses post-normalization.
+
+First, bidirectional self-attention:
+
+$$
+U_l=
+\operatorname{LayerNorm}
+\left(
+H_l+\operatorname{MHA}(H_l,H_l,H_l)
+\right)
+$$
+
+Then, position-wise feed-forward transformation:
+
+$$
+\boxed{
+H_{l+1}=
+\operatorname{LayerNorm}
+\left(U_l+\operatorname{FFN}(U_l)\right)
+}
+$$
+
+where
+
+$$
+\operatorname{FFN}(x)=
+\operatorname{ReLU}(xW_1+b_1)W_2+b_2
+$$
+
+#### C. Decoder block
+
+The decoder contains three sublayers.
+
+**Step 1: Masked self-attention**
+
+$$
+U_l=
+\operatorname{LayerNorm}
+\left(
+S_l+\operatorname{MaskedMHA}(S_l,S_l,S_l)
+\right)
+$$
+
+**Step 2: Encoder-decoder cross-attention**
+
+$$
+Q=U_lW_Q
+$$
+
+$$
+K=HW_K,\qquad V=HW_V
+$$
+
+$$
+C_l=
+\operatorname{LayerNorm}
+\left(
+U_l+\operatorname{MHA}(Q,K,V)
+\right)
+$$
+
+**Step 3: Feed-forward transformation**
+
+$$
+\boxed{
+S_{l+1}=
+\operatorname{LayerNorm}
+\left(C_l+\operatorname{FFN}(C_l)\right)
+}
+$$
+
+Multi-head projection details and dropout are suppressed here for clarity.
+
+**Encoder block**
+
+**Decoder block**
+
+#### D. Label smoothing
+
+The original Transformer uses label smoothing during training.
+
+Instead of the one-hot target distribution, define
+
+$$
+q_\epsilon=
+(1-\epsilon)\operatorname{OneHot}(y)
++\epsilon u
+$$
+
+where $u$ is a smoothing distribution, for example a uniform distribution over the vocabulary.
+
+The cross-entropy loss becomes
+
+$$
+\mathcal L_{\text{LS}}=
+-\sum_{v=1}^{V}
+q_\epsilon(v)\log p_\theta(v)
+$$
+
+Label smoothing discourages excessive confidence in target predictions.
+
+#### E. Learning-rate schedule
+
+The original Transformer learning-rate schedule is
+
+$$
+\boxed{
+lr(s)=d_{\text{model}}^{-1/2}
+\min\left(
+s^{-1/2},
+s\cdot w^{-3/2}
+\right)
+}
+$$
+
+where $s$ is the training step and $w$ is the number of warm-up steps.
+
+The learning rate increases linearly during warm-up and decays proportionally to the inverse square root of the training step afterward.
+
+**Core innovation\:** fully attention-based sequence-to-sequence modeling, enabling parallel training and direct source-target interactions.
+
+---
+
+### 3\. T5 — Text-to-Text Transfer Transformer (2019–2020)
+
+T5 unifies natural language processing tasks by representing every problem as a **text-to-text transformation**\.
+
+Instead of designing separate prediction heads for classification, translation and question answering, a shared encoder-decoder architecture generates textual outputs for all tasks.
+
+#### A. Unified task formulation
+
+$$
+\boxed{
+Y=\operatorname{T5}(\text{TaskPrefix}\oplus X)
+}
+$$
+
+where $\oplus$ denotes concatenation.
+
+| Task | Input | Output |
+|--------|--------|--------|
+| Translation | translate English to French: cat | chat |
+| Classification | sentiment: This movie is great | positive |
+| Summarization | summarize: Long document | Short summary |
+| Question answering | question: 2 + 2? | 4 |
+| Regression | similarity: sentence A, sentence B | 4.5 |
+
+The same conditional likelihood objective is used across tasks:
+
+$$
+\mathcal L=
+-\sum_t\log p_\theta(y_t\mid y_{<t},X,\tau)
+$$
+
+where $\tau$ represents the task instruction.
+
+This unified framework is the central contribution of T5.
+
+#### B. Architecture
+
+Compared with the original Transformer, T5 uses:
+
+- Encoder-decoder structure.
+- Pre-normalization.
+- RMS-style normalization without mean subtraction.
+- Learned relative position biases.
+- ReLU-based FFN in original T5.
+- Shared token embeddings.
+- SentencePiece tokenizer.
+
+#### T5 normalization
+
+$$
+\boxed{
+\operatorname{T5Norm}(x)=
+\gamma\odot
+\frac{x}{\sqrt{\frac1d\sum_{i=1}^{d}x_i^2+\epsilon}}
+}
+$$
+
+This is mathematically an RMS-style normalization.
+
+#### Relative position bias
+
+Unlike the original Transformer, T5 does not simply add absolute positional vectors to the input embeddings.
+
+For attention head $h$,
+
+$$
+s_{ij}^{(h)}
+=
+(q_i^{(h)})^Tk_j^{(h)}
++b_{B(i-j)}^{(h)}
+$$
+
+where
+
+- $B(i-j)$: relative position bucket.
+- $b_{B(i-j)}^{(h)}$: learned scalar bias for that bucket and head.
+
+Original T5 implementations use an attention score parameterization without explicit division by $\sqrt{d_k}$, relying on their initialization conventions.
+
+Relative distances are bucketed approximately logarithmically for distant positions:
+
+$$
+B(r)=
+\begin{cases}
+r & r<M\\
+\displaystyle
+M+
+\left\lfloor
+\frac{\log(r/M)}{\log(D/M)}(K-M)
+\right\rfloor & M\leq r<D\\
+K-1 & r\geq D
+\end{cases}
+$$
+
+This is a simplified unsigned bucket mapping; bidirectional attention allocates separate buckets for relative directions.
+
+**Relative position bucketing**
+
+#### Why bucket relative positions?
+
+- Limits the number of positional parameters.
+- Provides fine resolution for nearby tokens.
+- Allows distant tokens to share positional biases.
+- Makes positional relationships independent of absolute sequence offsets.
+
+If there are $K$ position buckets and $h$ attention heads, the bias table requires approximately $Kh$ parameters.
+
+---
+
+#### C. Span Corruption Pretraining
+
+T5 corrupts consecutive spans of tokens and asks the decoder to reconstruct **only the missing spans**\.
+
+Example:
+
+Original sequence:
+
+> The cat sat on the small wooden mat.
+
+Corrupted input:
+
+> The \[S0\] sat on the \[S1\] mat.
+
+Target:
+
+> \[S0\] cat \[S1\] small wooden \[S2\]
+
+Here, `[S0]`, `[S1]` and `[S2]` represent unique sentinel tokens.
+
+Original sequence
+
+Encoder input
+
+Decoder target
+
+#### Mathematical formulation
+
+Let $C(X,\mathcal M)$ be span corruption of the original sequence.
+
+$$
+\tilde X=C(X,\mathcal M)
+$$
+
+Let $Y_{\mathcal M}$ contain the removed spans and sentinel tokens.
+
+$$
+\boxed{
+\mathcal L_{\text{T5}}=
+-\sum_{t=1}^{|Y_{\mathcal M}|}
+\log p_\theta(y_t\mid y_{<t},\tilde X)
+}
+$$
+
+Original T5 span-corruption settings commonly use:
+
+- Noise density: 15%.
+- Mean noise span length: 3 tokens.
+
+#### Computational benefit
+
+Suppose the original sequence length is $n$, corruption ratio is $r$, and $s$ spans are removed.
+
+Approximately,
+
+$$
+n_{\text{encoder}}=(1-r)n+s
+$$
+
+$$
+n_{\text{decoder}}=rn+s+1
+$$
+
+With mean span length $a$,
+
+$$
+s\approx\frac{rn}{a}
+$$
+
+The decoder target can be significantly shorter than the original sequence. This reduces decoder attention and cross-attention computation during denoising pretraining.
+
+#### D. T5 model configurations
+
+| Model | Parameters |
+|--------|--------|
+| T5 Small | 60M |
+| T5 Base | 220M |
+| T5 Large | 770M |
+| T5-3B | 3B |
+| T5-11B | 11B |
+
+**Core innovation\:** unify NLP tasks through a shared text-to-text interface and span-corruption pretraining.
+
+---
+
+### 4\. T5 v1.1
+
+T5 v1.1 retains the basic encoder-decoder framework but improves its architecture and pretraining recipe.
+
+#### Major changes
+
+| Component | Original T5 | T5 v1.1 |
+|--------|--------|--------|
+| FFN activation | ReLU | GEGLU |
+| Pretraining dropout | Used | Disabled |
+| Input-output embedding tying | Tied to output classifier | Output classifier untied |
+| Training data | C4 and supervised-task mixtures in the original approach | C4-only pretraining |
+| Downstream use | Task fine-tuning | Requires task fine-tuning for intended use |
+
+These modifications are described in the released T5 v1.1 model documentation.
+
+#### A. GEGLU feed-forward network
+
+Original T5:
+
+$$
+F_{\text{T5}}(x)=
+\operatorname{ReLU}(xW_1)W_2
+$$
+
+T5 v1.1:
+
+$$
+\boxed{
+F_{\text{v1.1}}(x)=
+\left[
+\operatorname{GELU}(xW_g)
+\odot(xW_u)
+\right]W_d
+}
+$$
+
+The multiplicative gate enables input-dependent feature modulation.
+
+#### B. Untied output embeddings
+
+For original T5 with shared token embedding matrix $E$,
+
+$$
+z=Eh
+$$
+
+In T5 v1.1,
+
+$$
+z=W_oh
+$$
+
+where $W_o$ is independently learned instead of being tied to the embedding matrix.
+
+This increases parameter capacity but also increases weight memory.
+
+**Core innovation\:** improve the effectiveness of the original T5 template through gated FFNs and an improved pretraining configuration.
+
+---
+
+### 5\. Flan-T5 — Instruction-Finetuned T5 (2022)
+
+Flan-T5 is primarily a **training improvement**, not a fundamentally different Transformer architecture.
+
+It builds upon pretrained T5-family models and applies instruction fine-tuning across diverse tasks.
+
+#### A. Instruction fine-tuning
+
+Let a training example be
+
+$$
+(\tau,x,y)
+$$
+
+where
+
+- $\tau$: natural-language instruction.
+- $x$: task input.
+- $y$: desired output.
+
+The objective is
+
+$$
+\boxed{
+\mathcal L_{\text{Flan}}=
+-\mathbb E_{(\tau,x,y)\sim\mathcal D}
+\left[
+\sum_t
+\log p_\theta(y_t\mid y_{<t},\tau,x)
+\right]
+}
+$$
+
+Instruction fine-tuning combines supervision across a task distribution:
+
+$$
+\mathcal L=
+\sum_{k=1}^{K}
+\lambda_k\mathcal L_k
+$$
+
+where $K$ is the number of tasks and $\lambda_k$ specifies their relative sampling or loss weights.
+
+**Stage 1 — Self-supervised pretraining**
+
+Reconstruct missing text spans from large unlabeled corpora.
+
+**Stage 2 — Multi-task instruction fine-tuning**
+
+**Flan-T5**
+
+One conditional generation model that generalizes to diverse natural-language instructions.
+
+#### B. Chain-of-thought supervision
+
+For training examples containing explanatory intermediate steps $R$ and a final answer $Y$,
+
+$$
+p_\theta(R,Y\mid X,\tau)
+=
+p_\theta(R\mid X,\tau)
+p_\theta(Y\mid R,X,\tau)
+$$
+
+Such supervision can improve performance on tasks that benefit from intermediate reasoning.
+
+The Flan research explores scaling the number of instruction tasks, model size and reasoning-oriented training examples.
+
+#### Flan-T5 configurations
+
+| Model | Approximate parameters |
+|--------|--------|
+| Flan-T5 Small | 80M |
+| Flan-T5 Base | 250M |
+| Flan-T5 Large | 780M |
+| Flan-T5 XL | 3B |
+| Flan-T5 XXL | 11B |
+
+#### T5 family comparison
+
+| Property | T5 | T5 v1.1 | Flan-T5 |
+|--------|--------|--------|--------|
+| Architecture | Encoder-decoder | Encoder-decoder | Encoder-decoder |
+| FFN | ReLU | GEGLU | T5 v1.1-style gated FFN |
+| Span corruption | Yes | Yes | Inherited from pretraining |
+| Instruction tuning | Not Flan-style | No | Yes |
+| Zero-shot generalization | Limited | Limited | Improved |
+| Main contribution | Unified text-to-text tasks | Improved base model | Instruction following |
+
+**Core innovation\:** generalize task behavior by training a common conditional generation model on diverse natural-language instructions.
+
+---
+
+### 6\. BART — Bidirectional and Auto-Regressive Transformers (2019–2020)
+
+BART combines a BERT-style bidirectional encoder with a GPT-style autoregressive decoder.
+
+It is trained as a **denoising sequence-to-sequence autoencoder**\.
+
+#### A. Mathematical formulation
+
+Given an original document $X$, apply a corruption function $C$:
+
+$$
+\tilde X=C(X)
+$$
+
+The encoder processes the corrupted sequence:
+
+$$
+H=\operatorname{Encoder}(\tilde X)
+$$
+
+The decoder reconstructs the complete original sequence:
+
+$$
+\hat X=\operatorname{Decoder}(H)
+$$
+
+The training objective is
+
+$$
+\boxed{
+\mathcal L_{\text{BART}}=
+-\mathbb E_{X,C}
+\left[
+\sum_{t=1}^{n}
+\log p_\theta(x_t\mid x_{<t},C(X))
+\right]
+}
+$$
+
+Unlike T5, BART reconstructs the entire original text, including uncorrupted tokens.
+
+#### B. Text corruption techniques
+
+BART explores five approaches to text corruption.
+
+Illustrative corruptions of short source sequences.
+
+#### Text infilling
+
+Span lengths can be sampled from a Poisson distribution:
+
+$$
+P(L=k)=
+\frac{e^{-\lambda}\lambda^k}{k!}
+$$
+
+BART uses $\lambda=3$ for text-infilling spans in its original experiments.
+
+Each sampled span is replaced with one mask token, including zero-length spans that insert a mask.
+
+This forces the network to learn both missing content and span length.
+
+The original work found text infilling combined with sentence permutation to be an effective corruption strategy.
+
+#### C. Architecture
+
+- Bidirectional encoder.
+- Autoregressive decoder.
+- Standard encoder-decoder cross-attention.
+- Learned absolute positional representations.
+- GELU-based FFNs.
+- Byte-level BPE tokenization.
+
+| Property | BART Base | BART Large |
+|--------|--------|--------|
+| Encoder layers | 6 | 12 |
+| Decoder layers | 6 | 12 |
+| Hidden dimension | 768 | 1024 |
+| Attention heads | 12 | 16 |
+| Approximate parameters | 139M | 406M |
+
+#### D. BART vs BERT vs GPT
+
+**Core innovation\:** combine bidirectional understanding and autoregressive generation through full-sequence denoising.
+
+---
+
+### 7\. mT5 — Multilingual T5 (2020–2021)
+
+mT5 extends the T5 text-to-text framework to multilingual learning.
+
+It is pretrained using **mC4**, a multilingual Common Crawl-based corpus covering 101 languages.
+
+#### A. Shared multilingual modeling
+
+Let the set of supported languages be
+
+$$
+\mathcal L=\{\ell_1,\ell_2,\ldots,\ell_K\}
+$$
+
+Each language has a dataset $D_\ell$\.
+
+The total pretraining objective is
+
+$$
+\boxed{
+\mathcal J(\theta)=
+\sum_{\ell\in\mathcal L}
+q_\ell
+\mathbb E_{X\sim D_\ell}
+\left[
+\mathcal L_{\text{span-corruption}}(X)
+\right]
+}
+$$
+
+The same model parameters are shared across all languages.
+
+#### B. Temperature-based language sampling
+
+A multilingual dataset may contain substantially more English material than low-resource languages.
+
+If samples are selected according to raw corpus size,
+
+$$
+p_\ell=\frac{n_\ell}{\sum_jn_j}
+$$
+
+high-resource languages dominate training.
+
+To reduce this imbalance, use smoothed sampling:
+
+$$
+\boxed{
+q_\ell=
+\frac{p_\ell^\alpha}
+{\sum_jp_j^\alpha}
+}
+$$
+
+Equivalently,
+
+$$
+q_\ell=
+\frac{n_\ell^\alpha}
+{\sum_jn_j^\alpha}
+$$
+
+where $\alpha\in[0,1]$\.
+
+- $\alpha=1$: original proportional sampling.
+- $\alpha=0$: uniform language sampling.
+- Intermediate values increase the representation of low-resource languages relative to raw sampling.
+
+The original mT5 uses a language-sampling exponent of 0.3.
+
+#### C. Shared multilingual vocabulary
+
+mT5 uses a large shared SentencePiece vocabulary of approximately 250K tokens.
+
+$$
+E\in\mathbb R^{V\times d}
+$$
+
+This enables shared representations across scripts and languages, although a larger vocabulary increases embedding parameters.
+
+#### D. Cross-lingual transfer
+
+Train on a labeled dataset in language $A$:
+
+$$
+\theta^*=
+\arg\min_\theta
+\mathcal L_A(\theta)
+$$
+
+Then evaluate on another language $B$:
+
+$$
+p_{\theta^*}(y_B\mid x_B)
+$$
+
+without requiring labeled task-specific examples in language $B$\.
+
+This is cross-lingual zero-shot transfer.
+
+#### E. Accidental translation
+
+A multilingual generative model may produce an answer in the wrong language during zero-shot transfer.
+
+For example, given a Hindi question, it may generate a semantically correct answer in English.
+
+One mitigation explored in mT5 is mixing multilingual self-supervised examples into supervised fine-tuning to preserve generation capability across languages.
+
+#### Model configurations
+
+| Model | Parameters |
+|--------|--------|
+| mT5 Small | 300M |
+| mT5 Base | 580M |
+| mT5 Large | 1.2B |
+| mT5 XL | 3.7B |
+| mT5 XXL | 13B |
+
+**Core innovation\:** multilingual text-to-text transfer using a unified architecture, shared vocabulary and balanced multilingual pretraining.
+
+---
+
+### 8\. mBART — Multilingual BART (2020)
+
+mBART extends BART's denoising autoencoder architecture to multilingual sequence-to-sequence learning.
+
+Unlike multilingual encoder-only models, it pretrains both the encoder and decoder on multiple languages, making it particularly suitable for machine translation.
+
+#### A. Multilingual denoising objective
+
+Let
+
+$$
+D=\bigcup_{\ell=1}^{K}D_\ell
+$$
+
+where $D_\ell$ contains monolingual documents from language $\ell$\.
+
+The multilingual objective is
+
+$$
+\boxed{
+\mathcal L_{\text{mBART}}=
+-\sum_{\ell=1}^{K}
+q_\ell
+\mathbb E_{X\sim D_\ell}
+\left[
+\log p_\theta(X\mid C(X),\ell)
+\right]
+}
+$$
+
+where $C(X)$ combines text infilling and sentence permutation.
+
+#### Pretraining pipeline
+
+Shared multilingual encoder-decoder parameters
+
+Each language is reconstructed from its own corrupted monolingual text. Parallel translation data is not required for this pretraining stage.
+
+#### B. Language identification tokens
+
+mBART uses language identifiers to condition its multilingual representations and target generation.
+
+Conceptually,
+
+$$
+p_\theta(Y\mid X,\ell_s,\ell_t)
+$$
+
+where
+
+- $\ell_s$: source-language identifier.
+- $\ell_t$: target-language identifier.
+
+For English-to-Hindi translation,
+
+$$
+p_\theta(Y_{\text{hi}}\mid X_{\text{en}},\ell_{\text{en}},\ell_{\text{hi}})
+$$
+
+Exact placement of language identifiers differs between mBART and mBART-50.
+
+#### C. Translation fine-tuning
+
+Following monolingual denoising pretraining, the model is fine-tuned on parallel corpora:
+
+$$
+D_{\text{parallel}}=
+\{(X_i^{(\ell_s)},Y_i^{(\ell_t)})\}_{i=1}^{N}
+$$
+
+$$
+\boxed{
+\mathcal L_{\text{MT}}=
+-\sum_{i=1}^{N}
+\sum_{t=1}^{m_i}
+\log p_\theta
+\left(
+y_{i,t}\mid
+y_{i,<t},X_i^{(\ell_s)},\ell_t
+\right)
+}
+$$
+
+Pretraining supplies multilingual language knowledge. Translation fine-tuning teaches cross-language conditional generation.
+
+#### D. Zero-shot translation
+
+A multilingual model can sometimes perform translation between language pairs that were not directly represented in the supervised parallel training data.
+
+The shared multilingual representation can support unseen translation directions, although quality is not guaranteed.
+
+#### E. mBART vs mBART-50
+
+| Property | mBART | mBART-50 |
+|--------|--------|--------|
+| Language coverage | Original CC25 release: 25 | 50 |
+| Pretraining | Multilingual denoising | Extended multilingual denoising |
+| Architecture | Encoder-decoder | Encoder-decoder |
+| Primary application | Machine translation | Multilingual machine translation |
+| Vocabulary | Shared SentencePiece | Shared multilingual vocabulary |
+
+mBART-50 extends the original mBART model to an additional 25 languages.
+
+**Core innovation\:** pretrain a complete multilingual encoder-decoder network to improve cross-lingual sequence generation and translation.
+
+---
+
+### 9\. T5 vs BART vs mT5 vs mBART
+
+The most important distinction between these models is the type of sequence reconstructed by the decoder.
+
+| Property | T5 | BART | mT5 | mBART |
+|--------|--------|--------|--------|--------|
+| Architecture | Encoder-decoder | Encoder-decoder | Encoder-decoder | Encoder-decoder |
+| Pretraining | Span corruption | Full-text denoising | Multilingual span corruption | Multilingual full-text denoising |
+| Reconstruction target | Missing spans | Entire sequence | Missing spans | Entire sequence |
+| Mask representation | Unique sentinels | Shared mask token | Unique sentinels | Shared mask token |
+| Position encoding | Relative bias | Learned absolute | Relative bias | Learned absolute |
+| Multilingual | Mainly English | Mainly English | 101 languages | 25/50 languages |
+| Primary strength | Unified NLP tasks | Conditional generation | Cross-lingual NLP | Translation |
+
+---
+
+### 10\. Encoder-only vs Decoder-only vs Encoder-decoder
+
+All three architectural families can be understood through their probability modeling objectives.
+
+#### Encoder-only
+
+BERT-style masked prediction:
+
+$$
+\boxed{
+\mathcal L_{\text{MLM}}=
+-\sum_{i\in\mathcal M}
+\log p_\theta(x_i\mid\tilde X)
+}
+$$
+
+#### Decoder-only
+
+Autoregressive joint distribution:
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_{i=1}^{n}p_\theta(x_i\mid x_{<i})
+}
+$$
+
+#### Encoder-decoder
+
+Conditional distribution:
+
+$$
+\boxed{
+p_\theta(Y\mid X)=
+\prod_{t=1}^{m}
+p_\theta(y_t\mid y_{<t},X)
+}
+$$
+
+<Diagram file="dl-7-339" label="Encoder-only architecture (BERT)" />
+
+<Diagram file="dl-7-342" label="Decoder-only architecture (GPT)" />
+
+<Diagram file="dl-7-345" label="Encoder-decoder architecture (T5 and BART)" />
+
+| Property | Encoder-only | Decoder-only | Encoder-decoder |
+|--------|--------|--------|--------|
+| Input context | Bidirectional | Causal | Bidirectional encoder |
+| Output generation | Not native | Causal | Conditional causal |
+| Cross-attention | No | Usually no | Yes |
+| Input/output representations | Same sequence | Single stream | Separate streams |
+| Typical objective | MLM/RTD | CLM | Conditional generation |
+| Classification | Excellent fit | Possible | Text-to-text |
+| Translation | Requires generation architecture | Prompt-based | Native fit |
+| Summarization | Extractive | Generative | Generative |
+| KV cache | Uncommon | Yes | Decoder self/cross-attention |
+
+---
+
+### 11\. KV-cache management in Encoder-Decoder Transformers
+
+Encoder-decoder models generally maintain two forms of cached attention state during autoregressive inference.
+
+#### A. Decoder self-attention cache
+
+The decoder's key-value cache grows as output tokens are generated:
+
+$$
+K_t^{\text{self}}=
+[K_{t-1}^{\text{self}};k_t]
+$$
+
+$$
+V_t^{\text{self}}=
+[V_{t-1}^{\text{self}};v_t]
+$$
+
+#### B. Cross-attention cache
+
+Because the encoder output $H$ remains fixed during generation, its projected cross-attention keys and values can be computed once per decoder layer:
+
+$$
+\boxed{
+K^{\text{cross}}=HW_K,\qquad
+V^{\text{cross}}=HW_V
+}
+$$
+
+For each new target query $q_t$,
+
+$$
+o_t^{\text{cross}}=
+\operatorname{softmax}
+\left(
+\frac{q_t(K^{\text{cross}})^T}{\sqrt{d_k}}
+\right)V^{\text{cross}}
+$$
+
+| Cache | Number of entries | Changes during decoding? |
+|--------|--------|--------|
+| Self-attention cache | $t$ | Yes |
+| Cross-attention cache | $n$ | No |
+
+#### Attention cost per generation step
+
+$$
+\boxed{
+O(td+nd)=O((n+t)d)
+}
+$$
+
+where $n$ is source length and $t$ is currently generated target length.
+
+If source and target use the same KV-head configuration, cache memory across $L$ decoder layers is approximately
+
+$$
+M_{\text{KV}}=
+2BL(n+t)h_{kv}d_hb
+$$
+
+The cross-attention cache is particularly useful for tasks such as translation and summarization, where source representations are reused throughout generation.
+
+---
+
+### 12\. Architecture evolution summary
+
+| Model | Year introduced | Main innovation |
+|--------|--------|--------|
+| Original Transformer | 2017 | Fully attention-based sequence-to-sequence modeling |
+| T5 | 2019 | Unified text-to-text learning |
+| BART | 2019 | Full-sequence denoising autoencoding |
+| T5 v1.1 | 2020 | GEGLU and improved pretraining |
+| mBART | 2020 | Multilingual full-sequence denoising |
+| mT5 | 2020 | Multilingual text-to-text transfer |
+| mBART-50 | 2021 | Expanded multilingual translation |
+| Flan-T5 | 2022 | Multi-task instruction fine-tuning |
+
+### 13\. Reusable mathematical concepts
+
+| Mathematical concept | Application |
+|--------|--------|
+| Conditional probability | Sequence-to-sequence generation |
+| Chain rule of probability | Autoregressive decoding |
+| Cross-entropy | Conditional language modeling |
+| Conditional maximum likelihood | Translation and summarization |
+| Denoising autoencoders | BART and mBART |
+| Span corruption | T5 and mT5 |
+| Poisson distribution | BART span-length sampling |
+| Logarithmic bucketing | T5 relative position biases |
+| Multiplicative gating | T5 v1.1 GEGLU |
+| Multi-task optimization | Flan-T5 |
+| Mixture distributions | Multilingual sampling |
+| Transfer learning | Cross-lingual generalization |
+| Incremental computation | Decoder and cross-attention KV caches |
+
+---
+
+### 14\. Mathematical practice problems
+
+**1.** An encoder-decoder model receives 512 source tokens and 128 target tokens. Calculate the total number of attention score entries per head for one encoder and decoder layer.
+
+<Solution>
+
+Encoder self-attention: 512² = 262,144. Decoder self-attention: 128² = 16,384. Cross-attention: 128 × 512 = 65,536. Total = 344,064 score entries before excluding masked positions.
+
+</Solution>
+
+**2.** T5 corrupts 15% of a 1,000-token sequence using an average span length of three. Estimate the encoder and decoder sequence lengths.
+
+<Solution>
+
+Removed tokens = 150. Number of spans ≈ 50. Encoder length ≈ 1,000 − 150 + 50 = 900. Decoder length ≈ 150 + 50 + 1 = 201, including the final sentinel.
+
+</Solution>
+
+**3.** Two languages have 10 million and 1 million training samples. Calculate the ratio of their sampling probabilities when α = 0.5.
+
+<Solution>
+
+q₁/q₂ = (10/1)^0.5 = √10 ≈ 3.162. Their probabilities are approximately 76% and 24% instead of 90.9% and 9.1%.
+
+</Solution>
+
+**4.** Why is BART's reconstruction objective generally more expensive on the decoder side than T5's span-corruption objective?
+
+<Solution>
+
+BART reconstructs all n tokens, while T5 reconstructs only removed tokens plus sentinels. A shorter target reduces self-attention from O(n²d) to O(m²d), and cross-attention from O(n²d) to O(nm d) for comparable source lengths.
+
+</Solution>
+
+**5.** An encoder-decoder model has 12 decoder layers, 12 KV heads, head dimension 64, 512 source tokens and 128 generated target tokens. Find its FP16 KV-cache size for batch size one.
+
+<Solution>
+
+M = 2 × 1 × 12 × (512 + 128) × 12 × 64 × 2 = 23,592,960 bytes = 22.5 MiB, ignoring cache metadata and allocation overhead.
+
+</Solution>
+
+**6.** Why can cross-attention keys and values be cached for the entire generation process?
+
+<Solution>
+
+The encoder's output H is fixed after encoding. Since K = HW_K and V = HW_V, these tensors are independent of newly generated target tokens. Only the decoder's cross-attention queries change.
+
+</Solution>
+
+---
+
+### 15\. Implementation projects
+
+For your mathematical ML reference library, implement each architecture through its defining innovation.
+
+| Level | Project | Learning objective |
+|--------|--------|--------|
+| 1 | Original Transformer from scratch | Encoder, decoder and cross-attention |
+| 2 | Machine translation Transformer | Conditional maximum likelihood |
+| 3 | Mini-T5 | Span corruption and relative position buckets |
+| 4 | T5 v1.1-style model | GEGLU and normalization improvements |
+| 5 | Mini-BART | Full-sequence denoising |
+| 6 | Multilingual tokenizer | Shared vocabulary and tokenization |
+| 7 | Mini-mT5 | Multilingual sampling and text-to-text learning |
+| 8 | Mini-mBART | Cross-lingual denoising and translation |
+| 9 | Instruction-tuned Mini-T5 | Multi-task supervised fine-tuning |
+| 10 | Optimized Seq2Seq inference | Self-attention and cross-attention caching |
+
+Recommended comparative experiment: train Mini-T5 and Mini-BART with identical encoder-decoder dimensions and comparable training data. Measure reconstruction loss, decoder computation, summarization performance and translation performance. This isolates the effect of the pretraining objective.
+
+---
+
+### 16\. Research papers
+
+1. [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — 2017
+2. [Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer (T5)](https://arxiv.org/abs/1910.10683) — 2019
+3. [BART: Denoising Sequence-to-Sequence Pre-training](https://arxiv.org/abs/1910.13461) — 2019
+4. [GLU Variants Improve Transformer](https://arxiv.org/abs/2002.05202) — 2020
+5. [Multilingual Denoising Pre-training for Neural Machine Translation (mBART)](https://arxiv.org/abs/2001.08210) — 2020
+6. [mT5: A Massively Multilingual Pre-trained Text-to-Text Transformer](https://arxiv.org/abs/2010.11934) — 2020
+7. [Scaling Instruction-Finetuned Language Models (Flan-T5)](https://arxiv.org/abs/2210.11416) — 2022
+
+---
+
+**Core intuition to remember\:**
+
+- **Original Transformer\:** establish attention-based conditional sequence generation.
+- **T5\:** represent every NLP task as text-to-text learning.
+- **T5 v1.1\:** improve architectural and pretraining components.
+- **Flan-T5\:** learn to follow diverse task instructions.
+- **BART\:** reconstruct complete text from corrupted input.
+- **mT5\:** extend missing-span reconstruction across languages.
+- **mBART\:** extend full-document denoising across languages.
+
+The common mathematical foundation is
+
+$$
+\boxed{
+\text{Bidirectional encoding}
++\text{Cross-attention}
++\text{Autoregressive conditional decoding}
+}
+$$

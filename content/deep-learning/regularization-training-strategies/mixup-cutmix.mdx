@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.mixup-cutmix
 title: "Mixup / CutMix"
 description: "Mixup interpolates two inputs and their labels."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Mixup interpolates two inputs and their labels. CutMix replaces a region with pixels from a second input and weights the labels by the resulting areas.
@@ -16,3 +20,175 @@ Mixup interpolates two inputs and their labels. CutMix replaces a region with pi
 ## Compute the target
 
 For Mixup use $\tilde x=\lambda x_a+(1-\lambda)x_b$. For CutMix, a $16\times16$ replacement in a $32\times32$ image covers one quarter of the pixels, giving $\lambda=0.75$ for the original. Use the actual clipped patch area at boundaries. Cross-entropy is linear in these mixed targets.
+
+## Mathematical revision and practice
+
+### 7\. Mixup and CutMix
+
+These methods create synthetic training samples by combining examples and their targets.
+
+#### 7.1 Mixup
+
+Sample two examples:
+
+$$
+(x_i,y_i),\quad(x_j,y_j)
+$$
+
+Draw a mixing coefficient:
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Construct synthetic examples:
+
+$$
+\boxed{
+\begin{aligned}
+\tilde x&=\lambda x_i+(1-\lambda)x_j\\
+\tilde y&=\lambda y_i+(1-\lambda)y_j
+\end{aligned}
+}
+$$
+
+The training objective is
+
+$$
+\mathcal L_{\text{Mixup}}
+=\mathbb E_{i,j,\lambda}
+[\ell(f_\theta(\tilde x),\tilde y)]
+$$
+
+#### Beta distribution
+
+$$
+p(\lambda)=
+\frac{\Gamma(2\alpha)}{\Gamma(\alpha)^2}
+\lambda^{\alpha-1}(1-\lambda)^{\alpha-1}
+$$
+
+$$
+\mathbb E[\lambda]=\frac12
+$$
+
+$$
+\operatorname{Var}(\lambda)
+=\frac1{4(2\alpha+1)}
+$$
+
+- $\alpha<1$: mixing weights favor the endpoints.
+- $\alpha=1$: uniform mixing.
+- $\alpha>1$: weights concentrate near $0.5$\.
+
+### Solved practice
+
+$$
+x_i=(2,4),\quad y_i=(1,0)
+$$
+
+$$
+x_j=(6,8),\quad y_j=(0,1)
+$$
+
+Let $\lambda=0.25$\.
+
+$$
+\tilde x=0.25(2,4)+0.75(6,8)
+$$
+
+$$
+\boxed{\tilde x=(5,7)}
+$$
+
+$$
+\boxed{\tilde y=(0.25,0.75)}
+$$
+
+If the prediction is $p=(0.3,0.7)$:
+
+$$
+\mathcal L=-0.25\log0.3-0.75\log0.7
+$$
+
+$$
+\boxed{\mathcal L\approx0.5697}
+$$
+
+#### 7.2 CutMix
+
+Instead of interpolating all input pixels, CutMix replaces a region of one image with a region from another.
+
+Define a binary mask:
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+$$
+\boxed{
+\tilde x=M\odot x_i+(1-M)\odot x_j
+}
+$$
+
+The label weights depend on the actual retained pixel area:
+
+$$
+\lambda=\frac{\sum_{h,w}M_{hw}}{HW}
+$$
+
+$$
+\boxed{
+\tilde y=\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+**Mixup**
+
+Weighted feature interpolation.
+
+**CutMix**
+
+Spatial region replacement.
+
+---
+
+### Solved practice
+
+An image has dimensions $224\times224$\.
+
+A rectangular patch of dimensions $112\times112$ is replaced.
+
+$$
+1-\lambda=
+\frac{112\times112}{224\times224}
+=\frac14
+$$
+
+Therefore,
+
+$$
+\boxed{\lambda=0.75}
+$$
+
+$$
+\tilde y=0.75y_i+0.25y_j
+$$
+
+### Mathematical intuition
+
+Mixup encourages approximate linearity between examples:
+
+$$
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx\lambda y_i+(1-\lambda)y_j
+$$
+
+CutMix instead encourages recognition from partial spatial evidence.
+
+| Property | Mixup | CutMix |
+|--------|--------|--------|
+| Input mixing | Linear interpolation | Region replacement |
+| Target mixing | Weighted labels | Area-weighted labels |
+| Regularizes | Interpolation behavior | Spatial feature learning |
+| Limitation | Unnatural blended samples | Region area may not reflect semantic importance |

@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks.graph-isomorphism-networks-gin
 title: "Graph Isomorphism Networks (GIN)"
 description: "Graph Isomorphism Networks use a sum and a learned nonlinear transformation to distinguish neighborhood multisets."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Graph Isomorphism Networks use a sum and a learned nonlinear transformation to distinguish neighborhood multisets. The central node receives a separate coefficient.
@@ -16,3 +20,94 @@ h_v'=\operatorname{MLP}\left((1+\epsilon)h_v+\sum_{u\in N(v)}h_u\right)
 ## Multiplicity check
 
 Neighbor multisets $\{1,1\}$ and $\{1,1,1\}$ have equal means and maxima but sums 2 and 3. Raw scalar sums can still collide for $\{1,3\}$ and $\{2,2\}$. Expressivity arguments rely on suitable feature encodings and injective mappings, not every possible learned weight setting.
+
+## Mathematical revision and practice
+
+### 6\. Graph Isomorphism Networks (GIN)
+
+**Core idea\:** Use injective aggregation over multisets to distinguish graph structures more effectively.
+
+GIN is motivated by the **1-dimensional Weisfeiler–Lehman (1-WL) graph isomorphism test**\.
+
+### Mathematical formulation
+
+$$
+\boxed{
+h_v^{(l+1)}=
+\operatorname{MLP}^{(l)}
+\left(
+(1+\epsilon^{(l)})h_v^{(l)}
++\sum_{u\in\mathcal N(v)}h_u^{(l)}
+\right)
+}
+$$
+
+where $\epsilon$ is fixed or learnable.
+
+### Why sum instead of mean or max?
+
+Consider three multisets:
+
+$$
+S_1=\{1,2\},\quad S_2=\{1,1,2,2\}
+$$
+
+| Aggregator | $S_1$ | $S_2$ | Distinguishes? |
+|--------|--------|--------|--------|
+| Mean | 1.5 | 1.5 | No |
+| Max | 2 | 2 | No |
+| Sum | 3 | 6 | Yes |
+
+However, raw summation is not always injective.
+
+$$
+\sum\{1,3\}=\sum\{2,2\}=4
+$$
+
+GIN's theoretical motivation is that, under appropriate assumptions, a suitably learned feature mapping followed by summation can represent injective multiset functions.
+
+### Solved practice
+
+For node 1, assume:
+
+$$
+\epsilon=0.5,\qquad \operatorname{MLP}(x)=2x+1
+$$
+
+Then
+
+$$
+h_1'=\operatorname{MLP}(1.5(2)+4+6)
+$$
+
+$$
+h_1'=\operatorname{MLP}(13)
+$$
+
+$$
+\boxed{h_1'=27}
+$$
+
+### Weisfeiler–Lehman refinement
+
+Initialize node colors:
+
+$$
+c_v^{(0)}=\operatorname{HASH}(x_v)
+$$
+
+Iteratively refine:
+
+$$
+c_v^{(l+1)}=
+\operatorname{HASH}\left(
+c_v^{(l)},
+\{\!\{c_u^{(l)}:u\in\mathcal N(v)\}\!\}
+\right)
+$$
+
+Graphs can be distinguished if their color histograms differ during refinement.
+
+With suitable injective functions, GIN can achieve the distinguishing power of 1-WL. It does not solve general graph isomorphism.
+
+For example, 1-WL cannot distinguish a six-node cycle from two disconnected triangles when all initial node features are identical.

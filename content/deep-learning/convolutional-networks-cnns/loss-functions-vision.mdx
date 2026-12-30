@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -64,3 +67,305 @@ $$
 - $p_t$: Predicted probability of the correct class.
 
 ChartCross-entropyFocal loss (γ = 2, α = 1)0.12.31.90.21.610.31.20.60.40.90.30.50.70.20.60.50.10.70.400.80.200.90.10100
+
+## Mathematical revision and practice
+
+### 5\. Loss Functions for Computer Vision
+
+Vision tasks require different loss functions depending on whether the objective is image classification, segmentation or object detection.
+
+#### 5.1 Cross-Entropy Loss
+
+Used for mutually exclusive multiclass classification and multiclass semantic segmentation.
+
+Let the softmax probability be:
+
+$$
+p_k=\frac{e^{z_k}}{\sum_{j=1}^{C}e^{z_j}}
+$$
+
+Cross-entropy:
+
+$$
+\boxed{\mathcal L_{\mathrm{CE}}=-\sum_{k=1}^{C}y_k\log p_k}
+$$
+
+For true class $c$:
+
+$$
+\mathcal L_{\mathrm{CE}}=-\log p_c
+$$
+
+Gradient with respect to logits:
+
+$$
+\boxed{
+\frac{\partial\mathcal L_{\mathrm{CE}}}{\partial z_k}
+=p_k-y_k
+}
+$$
+
+For semantic segmentation, apply cross-entropy independently at every pixel:
+
+$$
+\mathcal L_{\mathrm{seg}}=
+-\frac1{HW}
+\sum_{i,j}\sum_{k=1}^{C}
+y_{i,j,k}\log p_{i,j,k}
+$$
+
+#### Limitation
+
+With highly imbalanced segmentation data, the large number of background pixels may dominate the loss.
+
+---
+
+#### 5.2 Binary Cross-Entropy
+
+Used for binary classification, multi-label classification and binary segmentation.
+
+$$
+p_i=\sigma(z_i)
+$$
+
+$$
+\boxed{
+\mathcal L_{\mathrm{BCE}}=
+-\frac1N\sum_{i=1}^{N}
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
+}
+$$
+
+Gradient for one unreduced element:
+
+$$
+\boxed{
+\frac{\partial \ell_i}{\partial z_i}=p_i-y_i
+}
+$$
+
+#### Weighted BCE
+
+$$
+\mathcal L_{\mathrm{WBCE}}=
+-\frac1N\sum_i
+[w_+y_i\log p_i+
+w_-(1-y_i)\log(1-p_i)]
+$$
+
+Useful when foreground and background classes are imbalanced.
+
+---
+
+#### 5.3 Dice Loss
+
+Measures overlap between predicted and ground-truth segmentation masks.
+
+For ground-truth mask $A$ and predicted binary mask $B$:
+
+$$
+\boxed{
+\operatorname{Dice}(A,B)=
+\frac{2|A\cap B|}{|A|+|B|}
+}
+$$
+
+In terms of confusion-matrix elements:
+
+$$
+\operatorname{Dice}=
+\frac{2TP}{2TP+FP+FN}
+$$
+
+The Dice coefficient is equivalent to the binary F1 score.
+
+#### Differentiable soft Dice
+
+For predicted probabilities $p_i\in[0,1]$ and labels $y_i\in\{0,1\}$:
+
+$$
+D(p,y)=
+\frac{2\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+$$
+
+$$
+\boxed{
+\mathcal L_{\mathrm{Dice}}=1-D(p,y)
+}
+$$
+
+Define:
+
+$$
+A=2\sum_i p_iy_i+\epsilon
+$$
+
+$$
+B=\sum_i p_i+\sum_i y_i+\epsilon
+$$
+
+Using the quotient rule:
+
+$$
+\boxed{
+\frac{\partial\mathcal L_{\mathrm{Dice}}}
+{\partial p_k}
+=\frac{A-2y_kB}{B^2}
+}
+$$
+
+Advantages:
+
+- Directly optimizes region overlap.
+- Useful for small foreground regions.
+- Does not count true-negative pixels in the overlap ratio.
+
+Common in medical image segmentation.
+
+---
+
+#### 5.4 IoU Loss — Intersection over Union
+
+Also called Jaccard loss.
+
+$$
+\boxed{
+\operatorname{IoU}(A,B)=
+\frac{|A\cap B|}{|A\cup B|}
+}
+$$
+
+Because:
+
+$$
+|A\cup B|=|A|+|B|-|A\cap B|
+$$
+
+Therefore:
+
+$$
+\operatorname{IoU}=
+\frac{TP}{TP+FP+FN}
+$$
+
+Soft IoU:
+
+$$
+\operatorname{IoU}(p,y)=
+\frac{\sum_i p_iy_i+\epsilon}
+{\sum_i p_i+\sum_i y_i-\sum_i p_iy_i+\epsilon}
+$$
+
+$$
+\boxed{
+\mathcal L_{\mathrm{IoU}}=
+1-\operatorname{IoU}(p,y)
+}
+$$
+
+Used in segmentation and, with appropriate geometric formulations, object detection.
+
+#### Dice–IoU relationship
+
+For identical hard masks and nonzero denominators, with no smoothing:
+
+$$
+\boxed{
+\operatorname{Dice}=
+\frac{2\operatorname{IoU}}
+{1+\operatorname{IoU}}
+}
+$$
+
+$$
+\boxed{
+\operatorname{IoU}=
+\frac{\operatorname{Dice}}
+{2-\operatorname{Dice}}
+}
+$$
+
+Both therefore rank individual mask pairs identically, although averaging them over multiple images may yield different rankings.
+
+---
+
+#### 5.5 Focal Loss
+
+Focal loss modifies cross-entropy to reduce the contribution of easy, correctly classified examples.
+
+Define the probability of the correct class:
+
+$$
+p_t=
+\begin{cases}
+p & y=1\\
+1-p & y=0
+\end{cases}
+$$
+
+Standard cross-entropy:
+
+$$
+\mathcal L_{\mathrm{CE}}=-\log p_t
+$$
+
+Focal loss:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{focal}}=
+-\alpha_t(1-p_t)^\gamma\log p_t
+}
+$$
+
+Where:
+
+- $\alpha_t$: class-balancing factor.
+- $\gamma\geq0$: focusing parameter.
+- $(1-p_t)^\gamma$: modulating factor.
+
+If:
+
+$$
+\gamma=0,\qquad\alpha_t=1
+$$
+
+Focal loss reduces to cross-entropy.
+
+For $\gamma=2$ and $\alpha_t=1$:
+
+| Correct-class probability | Cross-entropy | Focal loss |
+|--------|--------|--------|
+| 0.1 | 2.3026 | 1.8651 |
+| 0.5 | 0.6931 | 0.1733 |
+| 0.9 | 0.1054 | 0.0011 |
+| 0.99 | 0.0101 | 0.000001 |
+
+Easy examples contribute much less to the training loss.
+
+Originally introduced for addressing foreground-background imbalance in dense object detection with RetinaNet.
+
+#### Combining segmentation losses
+
+A common objective combines pixel-level classification with region-level overlap:
+
+$$
+\boxed{
+\mathcal L=
+\lambda_1\mathcal L_{\mathrm{BCE}}+
+\lambda_2\mathcal L_{\mathrm{Dice}}
+}
+$$
+
+BCE provides pixel-level supervision, while Dice optimizes global region overlap.
+
+#### Loss comparison
+
+| Loss | Optimization objective | Common application |
+|--------|--------|--------|
+| Cross-entropy | Categorical likelihood | Multiclass classification |
+| BCE | Bernoulli likelihood | Binary and multi-label classification |
+| Dice | F1-style overlap | Medical segmentation |
+| IoU | Jaccard similarity | Segmentation, detection |
+| Focal | Hard-example emphasis | Imbalanced detection |

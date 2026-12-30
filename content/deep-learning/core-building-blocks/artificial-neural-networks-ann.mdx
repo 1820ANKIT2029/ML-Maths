@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -85,3 +88,78 @@ $$
 Therefore, depth alone does not produce nonlinear expressiveness.
 
 The universal approximation theorem establishes that sufficiently wide neural networks with suitable activation functions can approximate continuous functions on compact domains. It does not guarantee efficient training or generalization.
+
+## Mathematical revision and practice
+
+### 1\. Artificial Neural Networks (ANN)
+
+A neural network is a composition of parameterized linear transformations and nonlinear functions.
+
+#### Single neuron
+
+$$
+z=\sum_{i=1}^{d}w_ix_i+b
+=w^\top x+b
+$$
+
+$$
+a=\phi(z)
+$$
+
+A neuron first computes an affine transformation and then applies an activation function.
+
+#### Multilayer neural network
+
+For layer $l$:
+
+$$
+z^{(l)}=W^{(l)}a^{(l-1)}+b^{(l)}
+$$
+
+$$
+a^{(l)}=\phi^{(l)}(z^{(l)})
+$$
+
+With:
+
+$$
+a^{(0)}=x,\qquad \hat y=a^{(L)}
+$$
+
+If the layer contains $n_l$ neurons:
+
+$$
+W^{(l)}\in\mathbb R^{n_l\times n_{l-1}}
+$$
+
+$$
+b^{(l)},z^{(l)},a^{(l)}\in\mathbb R^{n_l}
+$$
+
+#### Number of trainable parameters
+
+$$
+\boxed{P=\sum_{l=1}^{L}(n_{l-1}+1)n_l}
+$$
+
+For a network with architecture $3\rightarrow4\rightarrow2\rightarrow1$:
+
+$$
+P=(3+1)4+(4+1)2+(2+1)1=29
+$$
+
+#### Why nonlinearity is necessary
+
+Without nonlinear activations:
+
+$$
+W_2(W_1x+b_1)+b_2
+$$
+
+$$
+=(W_2W_1)x+(W_2b_1+b_2)
+$$
+
+Therefore, arbitrarily many affine layers collapse into a single affine transformation.
+
+**Nonlinear activations allow neural networks to represent nonlinear relationships.**

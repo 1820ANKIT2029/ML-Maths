@@ -4,6 +4,9 @@ title: "RetNet (Retentive Network)"
 description: "RetNet accumulates decayed key-value contributions and reads them with a query."
 status: draft
 references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
   - id: paper
     label: "Retentive Network"
     url: https://arxiv.org/abs/2307.08621
@@ -20,3 +23,209 @@ S_t=\gamma S_{t-1}+k_t^\top v_t,\qquad y_t=q_tS_t
 ## Expand the state
 
 With row vectors and $S_0=0$, substituting the recurrence gives $y_t=\sum_{i\le t}\gamma^{t-i}(q_tk_i^\top)v_i$. At decay $0.9$, a contribution three steps old carries factor $0.729$. Different heads can use different decay rates. This simplified expression omits positional rotations and output normalization.
+
+## Mathematical revision and practice
+
+### 11\. RetNet — Retentive Network
+
+RetNet introduces **retention**, a sequence modelling mechanism that has three equivalent computational representations:
+
+1. Parallel representation.
+2. Recurrent representation.
+3. Chunkwise recurrent representation.
+
+This combines aspects of attention-based training and recurrent inference.
+
+#### 11.1 Single-head retention
+
+Let
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+Define the causal exponential decay matrix:
+
+$$
+D_{ij}=
+\begin{cases}
+\gamma^{i-j}& i\ge j\\
+0&i<j
+\end{cases}
+$$
+
+where $0<\gamma<1$\.
+
+Retention, suppressing positional phase transformations for clarity, is
+
+$$
+\boxed{
+Y=(QK^\top\odot D)V
+}
+$$
+
+Unlike conventional attention,
+
+$$
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+retention does not require the standard row-wise softmax.
+
+#### Decay matrix
+
+For $L=4$:
+
+$$
+D=
+\begin{bmatrix}
+1&0&0&0\\
+\gamma&1&0&0\\
+\gamma^2&\gamma&1&0\\
+\gamma^3&\gamma^2&\gamma&1
+\end{bmatrix}
+$$
+
+Smaller decay factors emphasize recent tokens. Future tokens are masked.
+
+#### 11.2 Recurrent representation
+
+Expand the retention output at time $t$:
+
+$$
+y_t=\sum_{i=1}^{t}
+\gamma^{t-i}(q_tk_i^\top)v_i
+$$
+
+Rearrange:
+
+$$
+y_t=q_t\left(
+\sum_{i=1}^t\gamma^{t-i}k_i^\top v_i
+\right)
+$$
+
+Define the matrix-valued state:
+
+$$
+S_t=\sum_{i=1}^t\gamma^{t-i}k_i^\top v_i
+$$
+
+Then
+
+$$
+\boxed{
+\begin{aligned}
+S_t&=\gamma S_{t-1}+k_t^\top v_t\\
+y_t&=q_tS_t
+\end{aligned}
+}
+$$
+
+If $k_t\in\mathbb R^{1\times d_k}$ and $v_t\in\mathbb R^{1\times d_v}$,
+
+$$
+S_t\in\mathbb R^{d_k\times d_v}
+$$
+
+The state size is independent of the sequence length.
+
+### Solved practice
+
+Let
+
+$$
+q=[1,2,1],\quad
+k=[1,1,2],\quad
+v=[2,4,3]
+$$
+
+and
+
+$$
+\gamma=0.5,\quad S_0=0
+$$
+
+Then
+
+$$
+S_1=0.5(0)+1(2)=2
+$$
+
+$$
+y_1=1(2)=2
+$$
+
+$$
+S_2=0.5(2)+1(4)=5
+$$
+
+$$
+y_2=2(5)=10
+$$
+
+$$
+S_3=0.5(5)+2(3)=8.5
+$$
+
+$$
+y_3=1(8.5)=8.5
+$$
+
+Therefore,
+
+$$
+\boxed{y=[2,10,8.5]}
+$$
+
+#### 11.3 Chunkwise recurrent representation
+
+Divide a sequence into chunks of $B$ tokens.
+
+Within each chunk, compute retention in parallel. Across chunks, propagate the recurrent state.
+
+For chunk $c$:
+
+$$
+\boxed{
+S^{(c)}=
+\gamma^B S^{(c-1)}
++\sum_{j=1}^B\gamma^{B-j}
+k_{c,j}^\top v_{c,j}
+}
+$$
+
+The output for position $j$ within that chunk is
+
+$$
+y_{c,j}=
+q_{c,j}\left(
+\gamma^jS^{(c-1)}
++\sum_{i=1}^j\gamma^{j-i}
+k_{c,i}^\top v_{c,i}
+\right)
+$$
+
+This enables parallelism within chunks while avoiding a full sequence-length attention matrix.
+
+#### 11.4 Multi-scale retention
+
+Different heads use different decay factors:
+
+$$
+\gamma_1,\gamma_2,\dots,\gamma_H
+$$
+
+For head $i$:
+
+$$
+S_t^{(i)}
+=\gamma_iS_{t-1}^{(i)}
++k_t^{(i)\top}v_t^{(i)}
+$$
+
+Heads with smaller decay factors focus on short-term dependencies. Heads with larger decay factors retain information over longer periods.
+
+The complete RetNet architecture additionally incorporates positional phase encoding, normalization, gating and output projection.

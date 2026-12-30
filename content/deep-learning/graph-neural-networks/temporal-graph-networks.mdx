@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks.temporal-graph-networks
 title: "Temporal Graph Networks"
 description: "Temporal graph networks represent a stream of interactions using time-aware messages and node memory."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Temporal graph networks represent a stream of interactions using time-aware messages and node memory. Predictions should use information available just before the event being scored.
@@ -16,3 +20,141 @@ s_v(t)=U\left(s_v(t^-),m_v(t),t-t_v^{\mathrm{last}}\right)
 ## Prevent future leakage
 
 If a node was last updated at time 7 and interacts at time 12, the elapsed-time input is 5. Compute the event score from memories at $12^-$, then update the participants. Updating first can reveal the very edge the model is asked to predict.
+
+## Mathematical revision and practice
+
+### 7\. Temporal Graph Networks (TGN)
+
+Traditional GNNs assume a static graph. Temporal GNNs learn from graphs whose nodes, edges or features evolve over time.
+
+Two major representations:
+
+- **Discrete-time dynamic graphs\:** $G_1,G_2,\dots,G_T$\.
+- **Continuous-time dynamic graphs\:** timestamped interaction events.
+
+TGN is a continuous-time architecture.
+
+### Event representation
+
+$$
+e_k=(u_k,v_k,t_k,x_k)
+$$
+
+where $u_k,v_k$ are interacting nodes, $t_k$ is the timestamp and $x_k$ is the interaction feature.
+
+Temporal graphs model changing relationships and interaction history.
+
+#### 7.1 Node memory
+
+Each node maintains a persistent hidden state:
+
+$$
+s_v(t)\in\mathbb R^d
+$$
+
+This state summarizes past interactions involving that node.
+
+#### 7.2 Time encoding
+
+Temporal differences can be mapped to learnable periodic features:
+
+$$
+\phi(\Delta t)=
+\begin{bmatrix}
+\cos(\omega_1\Delta t+b_1)\\
+\vdots\\
+\cos(\omega_d\Delta t+b_d)
+\end{bmatrix}
+$$
+
+#### 7.3 Message generation
+
+For an interaction between $u$ and $v$ at time $t$:
+
+$$
+m_u(t)=
+M(s_u(t^-),s_v(t^-),x_{uv}(t),
+\phi(t-t_u^{\text{last}}))
+$$
+
+Here $t^-$ denotes the state immediately before the interaction.
+
+#### 7.4 Message aggregation
+
+When multiple messages are available:
+
+$$
+\bar m_u(t)=\operatorname{AGG}
+\left(\{m_u(t_i)\}\right)
+$$
+
+Aggregation can use the latest message, mean or another function.
+
+#### 7.5 Memory update
+
+$$
+\boxed{
+s_u(t)=\operatorname{GRU}(\bar m_u(t),s_u(t^-))
+}
+$$
+
+A temporal embedding module may then aggregate memory states from time-dependent neighborhoods:
+
+$$
+z_u(t)=\operatorname{EMBED}(u,t)
+$$
+
+#### 7.6 Temporal link prediction
+
+Predict whether nodes $u,v$ interact:
+
+$$
+p_{uv}(t)=
+\sigma\left(z_u(t)^\top z_v(t)\right)
+$$
+
+Binary cross-entropy:
+
+$$
+\mathcal L=
+-\sum_{(u,v,t)}
+[y\log p_{uv}(t)+(1-y)\log(1-p_{uv}(t))]
+$$
+
+### Solved practice: Memory update
+
+Consider a simplified scalar recurrent memory update instead of a full GRU:
+
+$$
+s_u(t)=0.7s_u(t^-)+0.3m_u(t)
+$$
+
+Suppose
+
+$$
+s_u(t^-)=2,\quad m_u(t)=6
+$$
+
+Then
+
+$$
+s_u(t)=0.7(2)+0.3(6)
+$$
+
+$$
+\boxed{s_u(t)=3.2}
+$$
+
+For a second interaction with message $m_u(t+1)=4$:
+
+$$
+s_u(t+1)=0.7(3.2)+0.3(4)
+$$
+
+$$
+\boxed{s_u(t+1)=3.44}
+$$
+
+**Important\:** Temporal models must avoid future information leakage. Prediction at time $t$ must use only information available before the predicted event.
+
+Applications include transaction graphs, recommendation systems, communication networks and evolving knowledge graphs.

@@ -7,6 +7,9 @@ collections:
   - derivations
   - projects
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -88,3 +91,138 @@ To develop independent model-building ability, implement these projects using Nu
 | Activation function benchmark | Derivatives, saturation, gradient propagation |
 | Loss function benchmark | Maximum likelihood, robustness |
 | Optimizer comparison | Numerical |
+
+## Mathematical revision and practice
+
+**Mathematical revision notes**
+
+The fundamental idea of deep learning is to learn a parameterized function $f_\theta$ that approximates an unknown relationship between inputs and outputs.
+
+$$
+\hat y=f_\theta(x)
+$$
+
+Training is an optimization problem:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+\frac{1}{N}\sum_{i=1}^{N}
+\mathcal L(f_\theta(x_i),y_i)
+}
+$$
+
+Where:
+
+- $x_i$: input
+- $y_i$: target
+- $\theta$: trainable parameters
+- $\mathcal L$: loss function
+- $N$: number of training examples
+
+### 11\. Putting everything together
+
+Consider a deep multiclass classification network.
+
+$$
+x\in\mathbb R^{784},\quad y\in\mathbb R^{10}
+$$
+
+Architecture:
+
+Input — 784 features
+
+Linear — 784 → 256
+
+He initialization
+
+BatchNorm → ReLU
+
+Dropout — p = 0.2
+
+Residual block
+
+$$
+h\leftarrow h+F(h)
+$$
+
+Linear — 256 → 10
+
+Cross-entropy loss
+
+Computed directly from logits
+
+Backpropagation → AdamW
+
+Update trainable parameters
+
+The complete training algorithm:
+
+1. Initialize weights.
+2. Sample a mini-batch.
+3. Compute forward propagation.
+4. Calculate loss.
+5. Compute gradients using backpropagation.
+6. Update parameters using the optimizer.
+7. Repeat until the convergence or stopping criterion is satisfied.
+
+### 12\. Mathematical cheat sheet
+
+| Building block | Core mathematical expression |
+|--------|--------|
+| Neuron | $a=\phi(Wx+b)$ |
+| ReLU | $\max(0,z)$ |
+| GELU | $z\Phi(z)$ |
+| SiLU | $z\sigma(z)$ |
+| Sigmoid | $1/(1+e^{-z})$ |
+| Tanh | $2\sigma(2z)-1$ |
+| Softmax | $e^{z_i}/\sum_j e^{z_j}$ |
+| MSE | $\frac1N\sum_i(y_i-\hat y_i)^2$ |
+| Cross-entropy | $-\sum_k y_k\log p_k$ |
+| Backpropagation | $\delta^{(l)}=(W^{(l+1)\top}\delta^{(l+1)})\odot\phi'(z^{(l)})$ |
+| Weight gradient | $\delta^{(l)}a^{(l-1)\top}$ |
+| SGD | $\theta\leftarrow\theta-\eta g$ |
+| Adam | $\theta\leftarrow\theta-\eta\frac{\hat m}{\sqrt{\hat v}+\epsilon}$ |
+| Normalization | $\gamma\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta$ |
+| Dropout | $\frac{m\odot a}{1-p}$ |
+| Xavier variance | $2/(n_{\mathrm{in}}+n_{\mathrm{out}})$ |
+| He variance | $2/n_{\mathrm{in}}$ |
+| Residual connection | $x+F(x)$ |
+
+### 13\. First-principles understanding
+
+For your goal of developing independent mathematical reasoning and building your own models, remember that these building blocks solve five fundamental problems.
+
+| Fundamental problem | Solution |
+|--------|--------|
+| How to represent complex functions? | Affine transformations + nonlinear activations |
+| How to measure prediction error? | Loss functions and probabilistic objectives |
+| How to learn parameters? | Differentiation, backpropagation and optimization |
+| How to train very deep networks? | Initialization, normalization and residual connections |
+| How to generalize to unseen data? | Dropout, weight decay and other regularization methods |
+
+### Mathematical self-assessment
+
+### Derivation checklist
+
+- Derive the sigmoid derivative from its definition.
+
+- Prove that multiple affine layers collapse into one affine layer.
+
+- Derive MSE from Gaussian negative log-likelihood.
+
+- Derive the softmax Jacobian.
+
+- Prove that softmax with cross-entropy gives the logit gradient p − y.
+
+- Derive backpropagation for a three-layer ANN.
+
+- Explain the bias correction in Adam.
+
+- Prove that inverted dropout preserves expected activations.
+
+- Derive Xavier and He initialization from variance propagation.
+
+- Derive the residual block Jacobian and explain the identity gradient path.
+
+**Recommended implementation project\:** Build a miniature deep learning framework from scratch using only NumPy. Implement every building block above, verify analytical gradients using finite differences, and train an MLP on MNIST. This connects linear algebra, probability, statistics, calculus and numerical optimization into a single working system.

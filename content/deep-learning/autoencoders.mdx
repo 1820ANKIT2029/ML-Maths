@@ -3,6 +3,10 @@ id: deep-learning.autoencoders
 title: "Autoencoders"
 description: "An autoencoder learns a representation by reconstructing an input through a latent code."
 status: draft
+references:
+  - id: revision
+    label: "Autoencoders and Generative Architectures"
+    url: https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5
 ---
 
 An autoencoder learns a representation by reconstructing an input through a latent code. The encoder produces $z=f_\theta(x)$ and the decoder predicts $\hat x=g_\phi(z)$.
@@ -18,3 +22,118 @@ L=\frac1n\sum_{i=1}^n\|x_i-g_\phi(f_\theta(x_i))\|_2^2
 <Topic id="deep-learning.autoencoders.foundations">Foundations</Topic> compares limits on code size, activity and sensitivity. <Topic id="deep-learning.autoencoders.variational-autoencoders-vae">Variational Autoencoders (VAE)</Topic> adds a prior and a probabilistic decoder. <Topic id="deep-learning.autoencoders.transformer-based-autoencoders">Transformer-Based Autoencoders</Topic> hides part of the input and scores recovery.
 
 For a residual $x-\hat x=(1,-2,0)$, the squared reconstruction error is 5 and the mean per coordinate is $5/3$. Keep the reduction convention fixed when comparing <Topic id="deep-learning.autoencoders.applications">Applications</Topic>.
+
+## Mathematical revision and practice
+
+### 11\. Unified classification of autoencoders
+
+Conceptual classification by learning objective. These categories can overlap; for example, masking is also a denoising strategy.
+
+### 12\. Complete comparison table
+
+| Model | Latent representation | Main learning mechanism | Generative capability |
+|--------|--------|--------|--------|
+| Vanilla AE | Continuous, deterministic | Reconstruction | Not explicit |
+| DAE | Continuous, deterministic | Noise removal | Not explicit |
+| SAE | Sparse activations | Sparsity | Not explicit |
+| CAE | Locally invariant | Jacobian regularization | Not explicit |
+| VAE | Continuous, stochastic | ELBO | Yes |
+| CVAE | Conditional stochastic | Conditional ELBO | Conditional |
+| β-VAE | Regularized stochastic | Disentanglement | Yes |
+| VQ-VAE | Discrete codes | Vector quantization | With prior |
+| VQ-VAE-2 | Hierarchical discrete codes | Multiscale quantization | With prior |
+| VQGAN | Discrete visual codes | Perceptual and adversarial training | With prior |
+| MAE | Continuous patch features | Masked pixel reconstruction | Not explicit |
+| BEiT | Continuous contextual features | Masked visual-token prediction | Not explicit |
+| BERT | Continuous contextual features | Masked language modeling | Not directly autoregressive |
+
+---
+
+### 13\. Mathematical cheat sheet
+
+Let $\mathcal R$ denote the appropriate reconstruction loss.
+
+| Model | Minimization objective |
+|--------|--------|
+| VAE | $\mathcal R+D_{\mathrm{KL}}(q\Vert p)$ |
+| CVAE | $\mathcal R_c+D_{\mathrm{KL}}(q(z\mid x,c)\Vert p(z\mid c))$ |
+| β-VAE | $\mathcal R+\beta D_{\mathrm{KL}}(q\Vert p)$ |
+| VQ-VAE | $\mathcal R+\mathcal L_{\text{codebook}}+\beta\mathcal L_{\text{commit}}$ |
+| VQ-VAE-2 | $\mathcal R+\sum_l\mathcal L_{\text{VQ}}^{(l)}$ |
+| VQGAN | $\mathcal L_{\text{perc}}+\mathcal L_{\text{VQ}}+\lambda\mathcal L_G$, possibly with pixel loss |
+| MAE | $\sum_{i\in M}\Vert x_i-\hat x_i\Vert ^2$ |
+| BEiT | $-\sum_{i\in M}\log p(s_i\mid\tilde x)$ |
+| BERT MLM | $-\sum_{i\in M}\log p(x_i\mid\tilde X)$ |
+
+### 14\. Mathematical exercises
+
+These exercises develop the reasoning needed to derive new models rather than simply memorize existing architectures.
+
+1\. **VAE\:** Derive the KL divergence between two multivariate Gaussian distributions and simplify it for a diagonal posterior and standard normal prior.
+
+2\. **CVAE\:** Prove that the conditional ELBO is a lower bound on $\log p_\theta(x\mid c)$\.
+
+3\. **β-VAE\:** Derive the decomposition of expected KL divergence into mutual information, total correlation, and marginal KL terms.
+
+4\. **VQ-VAE\:** Show that for fixed encoder outputs and code assignments, minimizing the codebook loss makes each codebook vector equal to the mean of its assigned encoder outputs. Establish the connection with K-means clustering.
+
+5\. **VQ-VAE-2\:** Derive the negative log-likelihood of its hierarchical autoregressive prior.
+
+6\. **VQGAN\:** Compare the gradients produced by pixel-space reconstruction loss and feature-space perceptual loss.
+
+7\. **MAE\:** Derive encoder attention complexity as a function of patch size $P$, image dimensions $H,W$, and masking ratio $r$\.
+
+8\. **BEiT and BERT\:** Explain mathematically why discrete reconstruction naturally uses categorical cross-entropy rather than squared error.
+
+### 15\. Implementation projects
+
+| Project | Concept to investigate |
+|--------|--------|
+| MNIST VAE from scratch | ELBO, sampling, latent interpolation |
+| Class-conditional MNIST generator | Conditional probability and CVAE |
+| β-VAE on dSprites | Disentanglement and rate-distortion trade-off |
+| VQ-VAE image tokenizer | Quantization, STE, codebook utilization |
+| Hierarchical image compressor | Multiscale discrete representation |
+| Small VQGAN | Perceptual versus pixel reconstruction |
+| MAE on CIFAR-10 | Masking ratio and downstream feature quality |
+| Mini-BERT | Masked language modeling and contextual embeddings |
+
+**Recommended mathematical learning sequence\:**
+
+$$
+\text{Probability and variational inference}
+$$
+
+$$
+\downarrow
+$$
+
+$$
+\text{VAE}\rightarrow\text{CVAE}\rightarrow\beta\text{-VAE}
+$$
+
+$$
+\downarrow
+$$
+
+$$
+\text{Vector quantization}\rightarrow\text{VQ-VAE}
+$$
+
+$$
+\downarrow
+$$
+
+$$
+\text{VQ-VAE-2}\rightarrow\text{VQGAN}
+$$
+
+$$
+\downarrow
+$$
+
+$$
+\text{Masked modeling: BERT, BEiT, MAE}
+$$
+
+The fundamental idea connecting these architectures is to **restrict the information available for reconstruction so that a model is encouraged to learn useful structure rather than simply copy its input.**

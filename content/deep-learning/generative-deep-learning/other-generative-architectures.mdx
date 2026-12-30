@@ -3,6 +3,10 @@ id: deep-learning.generative-deep-learning.other-generative-architectures
 title: "Other Generative Architectures"
 description: "Generative architectures differ in how they assign probability to a sample and how they draw a new one."
 status: draft
+references:
+  - id: revision
+    label: "Autoencoders and Generative Architectures"
+    url: https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5
 ---
 
 Generative architectures differ in how they assign probability to a sample and how they draw a new one. The distinction matters when comparing training losses.
@@ -18,3 +22,2110 @@ p(x)=\prod_{i=1}^n p(x_i\mid x_{<i})
 <Topic id="deep-learning.generative-deep-learning.other-generative-architectures.variational-autoencoders-vae-elbo-objective">Variational Autoencoders (VAE) — ELBO objective</Topic> optimizes a lower bound by integrating over unobserved codes. <Topic id="deep-learning.generative-deep-learning.other-generative-architectures.vector-quantized-vae-vq-vae-vq-vae-2">Vector Quantized VAE (VQ-VAE, VQ-VAE-2)</Topic> represents spatial features with indices. <Topic id="deep-learning.generative-deep-learning.other-generative-architectures.normalizing-flows-realnvp-glow-maf-neural-spline-flows">Normalizing Flows (RealNVP, Glow, MAF, Neural Spline Flows)</Topic> uses a bijection and a volume correction. <Topic id="deep-learning.generative-deep-learning.other-generative-architectures.pixelcnn-pixelsnail-autoregressive-image-generation">PixelCNN / PixelSNAIL (autoregressive image generation)</Topic> and <Topic id="deep-learning.generative-deep-learning.other-generative-architectures.wavenet-autoregressive-audio">WaveNet (autoregressive audio)</Topic> condition each prediction on an ordered prefix.
 
 For three discrete conditional probabilities $1/2,1/4,1/2$, the chain rule gives probability $1/16$ and a code length of four bits under an ideal model.
+
+## Mathematical revision and practice
+
+Generative architectures differ primarily in how they represent, learn, and sample the probability distribution
+
+$$
+p_\theta(x)\approx p_{\text{data}}(x)
+$$
+
+The models in this section introduce four fundamental approaches:
+
+| Architecture | Mathematical principle |
+|--------|--------|
+| VAE | Variational inference |
+| VQ-VAE / VQ-VAE-2 | Discrete latent-variable modeling |
+| Normalizing Flows | Invertible transformations and change of variables |
+| PixelCNN / PixelSNAIL | Autoregressive image likelihood |
+| WaveNet | Autoregressive audio likelihood |
+
+### 1\. Variational Autoencoder (VAE)
+
+*Cross-reference: Variational Autoencoders in the Autoencoders section.*
+
+VAE learns a probabilistic latent-variable model.
+
+#### 1.1 Generative distribution
+
+$$
+z\sim p(z)=\mathcal N(0,I)
+$$
+
+$$
+x\sim p_\theta(x\mid z)
+$$
+
+Joint distribution:
+
+$$
+p_\theta(x,z)=p(z)p_\theta(x\mid z)
+$$
+
+Marginal likelihood:
+
+$$
+\boxed{
+p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz
+}
+$$
+
+Since evaluating this integral is generally intractable, introduce a variational posterior:
+
+$$
+q_\phi(z\mid x)
+\approx p_\theta(z\mid x)
+$$
+
+#### 1.2 ELBO objective
+
+The exact likelihood decomposition is
+
+$$
+\log p_\theta(x)
+=
+\mathcal L_{\text{ELBO}}
++
+D_{\mathrm{KL}}
+(q_\phi(z\mid x)\|p_\theta(z\mid x))
+$$
+
+Consequently,
+
+$$
+\boxed{
+\mathcal L_{\text{ELBO}}
+=
+\mathbb E_{q_\phi(z\mid x)}
+[\log p_\theta(x\mid z)]
+-
+D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z))
+}
+$$
+
+The loss function is
+
+$$
+\boxed{
+\mathcal L_{\text{VAE}}
+=
+-\mathbb E_q[\log p_\theta(x\mid z)]
++
+D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z))
+}
+$$
+
+For a diagonal Gaussian posterior,
+
+$$
+q_\phi(z\mid x)=
+\mathcal N(\mu,\operatorname{diag}(\sigma^2))
+$$
+
+the KL divergence is
+
+$$
+\boxed{
+D_{\mathrm{KL}}=
+\frac12\sum_{j=1}^{k}
+(\mu_j^2+\sigma_j^2-\log\sigma_j^2-1)
+}
+$$
+
+#### 1.3 Reparameterization trick
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+$$
+\boxed{z=\mu_\phi(x)+\sigma_\phi(x)\odot\epsilon}
+$$
+
+#### 1.4 Generation
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+$$
+x\sim p_\theta(x\mid z)
+$$
+
+<Diagram file="dl-14-34" label="VAE encoder and decoder" />
+
+VAE learns the data distribution indirectly through continuous latent variables and approximate posterior inference.
+
+**Limitation\:** The ELBO is a lower bound on log-likelihood rather than an exact likelihood calculation.
+
+---
+
+### 2\. Vector Quantized VAE
+
+*Cross-reference: Discrete Autoencoders in the Autoencoders section.*
+
+VQ-VAE introduces a discrete latent vocabulary for continuous signals.
+
+#### 2.1 Quantization
+
+Define a learnable codebook:
+
+$$
+E=\{e_1,\ldots,e_K\},
+\qquad e_i\in\mathbb R^d
+$$
+
+The encoder produces
+
+$$
+z_e=E_\phi(x)
+$$
+
+Nearest-neighbor quantization selects
+
+$$
+\boxed{
+k^*=\arg\min_j\|z_e-e_j\|_2^2
+}
+$$
+
+$$
+z_q=e_{k^*}
+$$
+
+The decoder reconstructs
+
+$$
+\hat x=D_\theta(z_q)
+$$
+
+#### 2.2 Training objective
+
+$$
+\boxed{
+\begin{aligned}
+\mathcal L_{\text{VQ}}={}&
+-\log p_\theta(x\mid z_q)\\
+&+\|\operatorname{sg}(z_e)-z_q\|^2\\
+&+\beta\|z_e-\operatorname{sg}(z_q)\|^2
+\end{aligned}
+}
+$$
+
+The three components represent:
+
+- Reconstruction loss.
+- Codebook learning.
+- Encoder commitment to selected codebook entries.
+
+Because quantization is not ordinarily differentiable, use the straight-through estimator:
+
+$$
+\boxed{
+z_q^{\text{ST}}
+=z_e+\operatorname{sg}(z_q-z_e)
+}
+$$
+
+#### 2.3 Generative prior
+
+Once discrete codes have been learned,
+
+$$
+S=(s_1,\ldots,s_T)
+$$
+
+train a separate autoregressive prior:
+
+$$
+\boxed{
+p_\psi(S)=
+\prod_{t=1}^{T}p_\psi(s_t\mid s_{<t})
+}
+$$
+
+Generation follows
+
+$$
+S\sim p_\psi(S)
+$$
+
+$$
+x\sim p_\theta(x\mid E[S])
+$$
+
+#### 2.4 VQ-VAE-2
+
+VQ-VAE-2 uses hierarchical discrete representations.
+
+$$
+p(z_t,z_b)=p(z_t)p(z_b\mid z_t)
+$$
+
+The complete joint distribution becomes
+
+$$
+\boxed{
+p(x,z_t,z_b)=
+p(z_t)p(z_b\mid z_t)p(x\mid z_t,z_b)
+}
+$$
+
+The top-level representation captures coarse structure, while the bottom-level representation provides finer details.
+
+Hierarchical latent generation: top codes condition bottom-level codes, and both contribute to image synthesis.
+
+| Property | VAE | VQ-VAE | VQ-VAE-2 |
+|--------|--------|--------|--------|
+| Latent type | Continuous | Discrete | Hierarchical discrete |
+| Prior | Typically Gaussian | Learned categorical sequence | Hierarchical prior |
+| Main mechanism | ELBO | Vector quantization | Multiscale quantization |
+
+---
+
+### 3\. Normalizing Flows — Foundations
+
+A Normalizing Flow transforms a simple probability distribution into a complex distribution using a sequence of invertible transformations.
+
+Unlike VAEs, conventional normalizing flows allow **exact likelihood evaluation** for continuous observations.
+
+#### 3.1 Invertible generative model
+
+Let
+
+$$
+z\sim p_Z(z)=\mathcal N(0,I)
+$$
+
+and define an invertible neural transformation
+
+$$
+g_\theta:\mathbb R^d\rightarrow\mathbb R^d
+$$
+
+Generation:
+
+$$
+\boxed{x=g_\theta(z)}
+$$
+
+Inference:
+
+$$
+\boxed{z=g_\theta^{-1}(x)=f_\theta(x)}
+$$
+
+The inverse must exist, and its Jacobian determinant must be tractable.
+
+Flows deform a simple distribution into a complex one while retaining an exact inverse.
+
+#### 3.2 Change-of-variables theorem
+
+Consider
+
+$$
+z=f_\theta(x)
+$$
+
+For an invertible differentiable transformation, conservation of probability mass gives
+
+$$
+p_X(x)\,dx=p_Z(z)\,dz
+$$
+
+Since infinitesimal volume transforms according to the Jacobian determinant,
+
+$$
+dz=
+\left|
+\det\frac{\partial f_\theta(x)}{\partial x}
+\right|dx
+$$
+
+Therefore,
+
+$$
+\boxed{
+p_X(x)=
+p_Z(f_\theta(x))
+\left|
+\det J_{f_\theta}(x)
+\right|
+}
+$$
+
+Taking logarithms,
+
+$$
+\boxed{
+\log p_X(x)=
+\log p_Z(f_\theta(x))
++\log|\det J_{f_\theta}(x)|
+}
+$$
+
+This is the fundamental equation of normalizing flows.
+
+#### 3.3 Geometric interpretation of the Jacobian
+
+For a two-dimensional transformation
+
+$$
+f(x_1,x_2)=
+(f_1(x_1,x_2),f_2(x_1,x_2))
+$$
+
+the Jacobian is
+
+$$
+J_f=
+\begin{bmatrix}
+\frac{\partial f_1}{\partial x_1}&
+\frac{\partial f_1}{\partial x_2}\\
+\frac{\partial f_2}{\partial x_1}&
+\frac{\partial f_2}{\partial x_2}
+\end{bmatrix}
+$$
+
+The absolute determinant measures the local volume scaling factor.
+
+Shearing changes geometry but does not change the determinant of this triangular Jacobian.
+
+When the generative transformation expands volume, probability density decreases proportionally. When it contracts volume, density increases.
+
+#### 3.4 Composition of transformations
+
+A single simple invertible function may have insufficient expressive power.
+
+Construct
+
+$$
+z_0=x
+$$
+
+$$
+z_k=f_k(z_{k-1}),
+\qquad k=1,\ldots,K
+$$
+
+$$
+z_K=z
+$$
+
+Then
+
+$$
+f=f_K\circ\cdots\circ f_1
+$$
+
+Using the chain rule for Jacobians,
+
+$$
+J_f(x)=
+J_{f_K}(z_{K-1})\cdots J_{f_1}(x)
+$$
+
+Since determinants multiply,
+
+$$
+\det(AB)=\det(A)\det(B)
+$$
+
+the log-likelihood becomes
+
+$$
+\boxed{
+\log p_X(x)=
+\log p_Z(z_K)
++
+\sum_{k=1}^{K}
+\log|\det J_{f_k}(z_{k-1})|
+}
+$$
+
+#### 3.5 Maximum likelihood objective
+
+For a standard Gaussian base distribution,
+
+$$
+\log p_Z(z)=
+-\frac d2\log(2\pi)
+-\frac12\|z\|_2^2
+$$
+
+Thus,
+
+$$
+\boxed{
+\mathcal L_{\text{flow}}
+=
+\mathbb E_x
+\left[
+\frac12\|f_\theta(x)\|^2
+-
+\log|\det J_{f_\theta}(x)|
+\right]+C
+}
+$$
+
+No ELBO or discriminator is required.
+
+#### 3.6 Main mathematical constraints
+
+A general dense Jacobian requires approximately
+
+$$
+O(d^3)
+$$
+
+operations for determinant computation using standard matrix factorization.
+
+Therefore, practical flows are designed with special structure:
+
+| Jacobian structure | Determinant calculation |
+|--------|--------|
+| Diagonal | Product of diagonal elements |
+| Triangular | Product of diagonal elements |
+| Orthogonal | Absolute determinant equals one |
+| Structured invertible matrix | Specialized efficient factorization |
+
+These constraints motivate RealNVP, Glow, MAF and Neural Spline Flows.
+
+---
+
+### 4\. RealNVP — Real-valued Non-Volume Preserving Flow
+
+**Dinh et al., 2016**
+
+RealNVP introduces affine coupling layers that permit exact inversion and efficient log-likelihood computation.
+
+#### 4.1 Affine coupling layer
+
+Split the input into two partitions:
+
+$$
+x=[x_A;x_B]
+$$
+
+Define
+
+$$
+\boxed{
+\begin{aligned}
+y_A&=x_A\\
+y_B&=x_B\odot\exp(s_\theta(x_A))+t_\theta(x_A)
+\end{aligned}
+}
+$$
+
+where $s_\theta,t_\theta$ are neural networks.
+
+One partition remains unchanged and determines the affine transformation applied to the other partition.
+
+#### 4.2 Exact inverse
+
+Because
+
+$$
+y_A=x_A
+$$
+
+the scale and shift networks can be evaluated directly using $y_A$\.
+
+Thus,
+
+$$
+\boxed{
+\begin{aligned}
+x_A&=y_A\\
+x_B&=(y_B-t_\theta(y_A))
+\odot\exp(-s_\theta(y_A))
+\end{aligned}
+}
+$$
+
+Notice that $s_\theta$ and $t_\theta$ do not themselves need to be invertible.
+
+#### 4.3 Jacobian derivation
+
+$$
+J_f=
+\begin{bmatrix}
+\frac{\partial y_A}{\partial x_A}
+&
+\frac{\partial y_A}{\partial x_B}\\
+\frac{\partial y_B}{\partial x_A}
+&
+\frac{\partial y_B}{\partial x_B}
+\end{bmatrix}
+$$
+
+Substituting the transformation gives
+
+$$
+\boxed{
+J_f=
+\begin{bmatrix}
+I&0\\
+A&\operatorname{diag}(\exp(s_\theta(x_A)))
+\end{bmatrix}
+}
+$$
+
+This is block triangular.
+
+Therefore,
+
+$$
+\det J_f=
+\prod_j\exp(s_j(x_A))
+$$
+
+and
+
+$$
+\boxed{
+\log|\det J_f|=
+\sum_j s_j(x_A)
+}
+$$
+
+The determinant calculation costs $O(d)$, excluding the cost of evaluating the neural networks.
+
+#### 4.4 Multiple coupling layers
+
+A single coupling layer leaves one partition unchanged.
+
+Alternate the partitions between layers:
+
+$$
+y^{(1)}=f_1(x_A,x_B)
+$$
+
+$$
+y^{(2)}=f_2(y_B^{(1)},y_A^{(1)})
+$$
+
+This allows every dimension to be transformed.
+
+For images, checkerboard and channel-wise masks can partition spatial observations.
+
+#### 4.5 Numerical example
+
+Suppose
+
+$$
+x_A=2,\qquad x_B=3
+$$
+
+and
+
+$$
+s(x_A)=\log2,\qquad t(x_A)=1
+$$
+
+Then
+
+$$
+y_A=2
+$$
+
+$$
+y_B=3e^{\log2}+1=7
+$$
+
+The inverse is
+
+$$
+x_B=(7-1)e^{-\log2}=3
+$$
+
+The Jacobian determinant is
+
+$$
+|\det J_f|=2
+$$
+
+$$
+\boxed{\log|\det J_f|=\log2\approx0.6931}
+$$
+
+---
+
+### 5\. Glow — Generative Flow with Invertible 1×1 Convolutions
+
+**Kingma & Dhariwal, 2018**
+
+Glow extends coupling-based normalizing flows with learned invertible channel mixing and activation normalization.
+
+A Glow flow step consists of:
+
+Input feature tensor
+
+ActNorm
+
+Invertible 1×1 convolution
+
+Affine coupling
+
+Output feature tensor
+
+Each operation has an explicit inverse and a tractable log determinant.
+
+#### 5.1 Activation Normalization (ActNorm)
+
+For
+
+$$
+x\in\mathbb R^{H\times W\times C}
+$$
+
+define a learned channelwise transformation:
+
+$$
+\boxed{y_{h,w,c}=s_cx_{h,w,c}+b_c}
+$$
+
+Inverse:
+
+$$
+x_{h,w,c}=
+\frac{y_{h,w,c}-b_c}{s_c}
+$$
+
+assuming $s_c\ne0$\.
+
+Log determinant:
+
+$$
+\boxed{
+\log|\det J|=
+HW\sum_{c=1}^{C}\log|s_c|
+}
+$$
+
+ActNorm uses data-dependent initialization, typically initializing the first batch's transformed activations to approximately zero mean and unit variance. Its parameters are subsequently learned.
+
+#### 5.2 Invertible 1×1 convolution
+
+At each spatial position,
+
+$$
+x_{h,w}\in\mathbb R^C
+$$
+
+apply
+
+$$
+\boxed{y_{h,w}=Wx_{h,w}}
+$$
+
+where
+
+$$
+W\in\mathbb R^{C\times C}
+$$
+
+is invertible.
+
+Inverse:
+
+$$
+x_{h,w}=W^{-1}y_{h,w}
+$$
+
+Because the same channel transformation is independently applied at every spatial position,
+
+$$
+\boxed{
+\log|\det J|=
+HW\log|\det W|
+}
+$$
+
+This replaces fixed channel permutations with learned channel mixing.
+
+#### 5.3 LU decomposition
+
+To efficiently calculate the determinant, parameterize
+
+$$
+W=P\,L\,(U+\operatorname{diag}(s))
+$$
+
+where
+
+- $P$ is a permutation matrix.
+- $L$ is lower triangular with unit diagonal.
+- $U$ is strictly upper triangular.
+- $s$ contains nonzero diagonal entries.
+
+Therefore,
+
+$$
+|\det W|=\prod_i|s_i|
+$$
+
+$$
+\boxed{
+\log|\det W|=\sum_i\log|s_i|
+}
+$$
+
+This reduces determinant evaluation to linear complexity in the number of channels.
+
+#### 5.4 Squeeze operation
+
+Glow uses an invertible reshaping operation:
+
+$$
+\boxed{
+H\times W\times C
+\rightarrow
+\frac H2\times\frac W2\times4C
+}
+$$
+
+For example,
+
+$$
+32\times32\times3
+\rightarrow16\times16\times12
+$$
+
+The number of elements remains unchanged:
+
+$$
+HWC=
+\frac H2\frac W2(4C)
+$$
+
+Because squeezing is a permutation of elements,
+
+$$
+\log|\det J|=0
+$$
+
+#### 5.5 Multiscale architecture
+
+At selected levels, part of the intermediate representation is factored out as latent variables.
+
+$$
+z=(z_1,z_2,\ldots,z_L)
+$$
+
+A multiscale prior can be written as
+
+$$
+p(z)=p(z_L)
+\prod_{l=1}^{L-1}p(z_l\mid z_{l+1:L})
+$$
+
+This allows modeling features at different resolutions.
+
+#### 5.6 Complete log-likelihood
+
+For a single Glow step,
+
+$$
+\begin{aligned}
+\log|\det J_{\text{step}}|={}&
+HW\sum_c\log|s_c|\\
+&+HW\log|\det W|\\
+&+\sum_j s_{\text{coupling},j}
+\end{aligned}
+$$
+
+The complete objective sums these terms over all flow steps.
+
+| RealNVP | Glow |
+|--------|--------|
+| Fixed channel permutations or masks | Learned invertible channel mixing |
+| Affine coupling | Affine coupling |
+| Earlier normalization design | ActNorm |
+| Structured Jacobian | Structured Jacobian with invertible convolution |
+
+---
+
+### 6\. MAF — Masked Autoregressive Flow
+
+**Papamakarios et al., 2017**
+
+Masked Autoregressive Flow combines autoregressive density estimation with invertible transformations. It generalizes the coupling-based approach used in RealNVP.
+
+#### 6.1 Autoregressive probability factorization
+
+Using the probability chain rule,
+
+$$
+\boxed{
+p(x)=\prod_{i=1}^{d}p(x_i\mid x_{<i})
+}
+$$
+
+Assume Gaussian conditional distributions:
+
+$$
+p(x_i\mid x_{<i})
+=
+\mathcal N(x_i;\mu_i(x_{<i}),\sigma_i^2(x_{<i}))
+$$
+
+where
+
+$$
+\sigma_i(x_{<i})=\exp(\alpha_i(x_{<i}))
+$$
+
+#### 6.2 Generative transformation
+
+Sample independent latent variables:
+
+$$
+z_i\sim\mathcal N(0,1)
+$$
+
+Generate coordinates sequentially:
+
+$$
+\boxed{
+x_i=
+\mu_i(x_{<i})
++
+\exp(\alpha_i(x_{<i}))z_i
+}
+$$
+
+For example,
+
+$$
+x_1=\mu_1+\sigma_1z_1
+$$
+
+$$
+x_2=\mu_2(x_1)+\sigma_2(x_1)z_2
+$$
+
+$$
+x_3=\mu_3(x_1,x_2)+\sigma_3(x_1,x_2)z_3
+$$
+
+#### 6.3 Inverse transformation
+
+Given an observed vector $x$,
+
+$$
+\boxed{
+z_i=
+(x_i-\mu_i(x_{<i}))
+\exp(-\alpha_i(x_{<i}))
+}
+$$
+
+Since all input coordinates are already known during likelihood evaluation, the inverse transformation can be computed in parallel using a masked neural network.
+
+#### 6.4 Jacobian structure
+
+For the inverse $f:x\rightarrow z$,
+
+$$
+J_f=
+\begin{bmatrix}
+\frac{\partial z_1}{\partial x_1}&0&0\\
+\frac{\partial z_2}{\partial x_1}&
+\frac{\partial z_2}{\partial x_2}&0\\
+\frac{\partial z_3}{\partial x_1}&
+\frac{\partial z_3}{\partial x_2}&
+\frac{\partial z_3}{\partial x_3}
+\end{bmatrix}
+$$
+
+This is lower triangular.
+
+Its diagonal entries are
+
+$$
+\frac{\partial z_i}{\partial x_i}
+=
+e^{-\alpha_i(x_{<i})}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\log|\det J_f|
+=
+-\sum_{i=1}^{d}\alpha_i(x_{<i})
+}
+$$
+
+#### 6.5 MADE — Masked Autoencoder for Distribution Estimation
+
+MADE enforces autoregressive dependencies using binary masks on neural network weights.
+
+$$
+\boxed{
+h^{(l)}
+=
+\sigma((W^{(l)}\odot M^{(l)})h^{(l-1)}+b^{(l)})
+}
+$$
+
+where
+
+$$
+M^{(l)}_{ij}\in\{0,1\}
+$$
+
+The masks ensure that output parameters for coordinate $i$ depend only on earlier input coordinates.
+
+Effective autoregressive dependencies enforced by a masked network. Hidden layers are omitted for clarity.
+
+#### 6.6 MAF likelihood
+
+Using the change-of-variables equation,
+
+$$
+\log p_X(x)
+=
+\log p_Z(z)
+-\sum_i\alpha_i(x_{<i})
+$$
+
+For a standard Gaussian base,
+
+$$
+\boxed{
+\log p_X(x)
+=
+-\frac12\sum_i
+\left[
+z_i^2+2\alpha_i(x_{<i})+\log(2\pi)
+\right]
+}
+$$
+
+This matches the log-likelihood of a Gaussian autoregressive model.
+
+Stacking multiple autoregressive flow transformations increases expressive capacity.
+
+#### 6.7 MAF vs IAF vs RealNVP
+
+Inverse Autoregressive Flow (IAF) reverses the computational asymmetry of MAF by conditioning the generative transformation on previous latent coordinates.
+
+$$
+x_i=\mu_i(z_{<i})+\sigma_i(z_{<i})z_i
+$$
+
+| Property | RealNVP | MAF | IAF |
+|--------|--------|--------|--------|
+| Transformation | Coupling | Autoregressive | Inverse autoregressive |
+| Likelihood evaluation | Parallel | Parallel | Sequential |
+| Sampling | Parallel | Sequential | Parallel |
+| Main strength | Balanced sampling and inference | Density estimation | Variational inference and sampling |
+
+---
+
+### 7\. Neural Spline Flows (NSF)
+
+**Durkan et al., 2019**
+
+Affine transformations are relatively simple:
+
+$$
+y=ax+b
+$$
+
+Neural Spline Flows replace them with nonlinear monotonic transformations, increasing expressivity while retaining analytical inversion and tractable Jacobians. The original NSF uses monotonic rational-quadratic splines.
+
+#### 7.1 Monotonic invertible transformation
+
+Let
+
+$$
+y=S_\theta(x)
+$$
+
+where
+
+$$
+S_\theta'(x)>0
+$$
+
+Strict monotonicity ensures a unique inverse on the transformation's range.
+
+The log-density transformation is
+
+$$
+\boxed{
+\log p_X(x)=
+\log p_Y(S_\theta(x))
++\log S_\theta'(x)
+}
+$$
+
+#### 7.2 Rational-quadratic spline
+
+Divide an interval using ordered knots:
+
+$$
+(x_0,y_0),(x_1,y_1),\ldots,(x_K,y_K)
+$$
+
+For bin $k$, define its width and height:
+
+$$
+w_k=x_{k+1}-x_k>0
+$$
+
+$$
+h_k=y_{k+1}-y_k>0
+$$
+
+Secant slope:
+
+$$
+\delta_k=\frac{h_k}{w_k}
+$$
+
+Normalized coordinate:
+
+$$
+\xi=\frac{x-x_k}{w_k}
+$$
+
+Let $d_k,d_{k+1}>0$ denote derivatives at the bin boundaries.
+
+Then the rational-quadratic transformation is
+
+$$
+\boxed{
+S(x)=y_k+
+h_k
+\frac{
+\delta_k\xi^2+d_k\xi(1-\xi)
+}{
+\delta_k+
+(d_{k+1}+d_k-2\delta_k)
+\xi(1-\xi)
+}
+}
+$$
+
+A conceptual monotonic spline with learnable knots and derivatives. Unlike a single affine transformation, its slope varies across the input space.
+
+#### 7.3 Analytical derivative
+
+The spline derivative within a bin is
+
+$$
+\boxed{
+S'(x)=
+\frac{
+\delta_k^2
+[d_{k+1}\xi^2+
+2\delta_k\xi(1-\xi)+
+d_k(1-\xi)^2]
+}{
+[\delta_k+
+(d_{k+1}+d_k-2\delta_k)
+\xi(1-\xi)]^2
+}
+}
+$$
+
+Under the positive-width, positive-height and positive-derivative constraints,
+
+$$
+S'(x)>0
+$$
+
+The inverse can be computed by solving a quadratic equation within the selected bin.
+
+#### 7.4 Neural parameterization
+
+The neural conditioner predicts unconstrained parameters:
+
+$$
+(\hat w,\hat h,\hat d)=F_\theta(x_A)
+$$
+
+Transform them into valid spline parameters using, for example,
+
+$$
+w_k\propto\operatorname{softmax}(\hat w)_k
+$$
+
+$$
+h_k\propto\operatorname{softmax}(\hat h)_k
+$$
+
+$$
+d_k=\operatorname{softplus}(\hat d_k)+\epsilon
+$$
+
+These enforce positive widths, heights and derivatives. Practical implementations also enforce minimum bin sizes and appropriate boundary conditions.
+
+#### 7.5 Spline coupling layer
+
+Split the input:
+
+$$
+x=[x_A;x_B]
+$$
+
+Apply
+
+$$
+y_A=x_A
+$$
+
+$$
+\boxed{
+y_{B,j}=S_j(x_{B,j};F_\theta(x_A))
+}
+$$
+
+The Jacobian remains block triangular:
+
+$$
+J_f=
+\begin{bmatrix}
+I&0\\
+A&\operatorname{diag}(S_j'(x_{B,j}))
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\log|\det J_f|=
+\sum_j\log S_j'(x_{B,j})
+}
+$$
+
+#### 7.6 Comparison of normalizing flow architectures
+
+| Model | Transformation | Mathematical innovation |
+|--------|--------|--------|
+| RealNVP | Affine coupling | Triangular Jacobian |
+| Glow | Affine coupling and channel mixing | Invertible 1×1 convolution |
+| MAF | Autoregressive affine | Masked conditional transformations |
+| Neural Spline Flow | Nonlinear monotonic spline | Flexible analytical invertible mapping |
+
+---
+
+### 8\. Limitations of Normalizing Flows
+
+#### 8.1 Dimensionality constraint
+
+Standard invertible transformations require
+
+$$
+\dim(X)=\dim(Z)
+$$
+
+Unlike an undercomplete autoencoder, a conventional flow does not inherently reduce the number of coordinates.
+
+#### 8.2 Topological constraints
+
+Under a global continuous bijection, connected regions remain connected.
+
+Consequently, a standard diffeomorphic flow with a Gaussian base cannot exactly produce a distribution whose support is genuinely disconnected, although it can approximate distributions with separated high-density regions.
+
+#### 8.3 Discrete data and dequantization
+
+Images are commonly discrete:
+
+$$
+x_i\in\{0,\ldots,255\}
+$$
+
+Standard continuous flows model densities rather than probability masses.
+
+Introduce uniform dequantization:
+
+$$
+\boxed{
+y=x+u,\qquad u\sim\mathcal U([0,1)^d)
+}
+$$
+
+The discrete probability is
+
+$$
+P_\theta(x)=
+\int_{[0,1)^d}p_\theta(x+u)\,du
+$$
+
+By Jensen's inequality,
+
+$$
+\boxed{
+\log P_\theta(x)
+\geq
+\mathbb E_u[\log p_\theta(x+u)]
+}
+$$
+
+Thus, exact continuous density evaluation does not automatically imply exact discrete image likelihood.
+
+#### 8.4 Connection with Flow Matching
+
+Normalizing flows and Flow Matching both learn transformations between probability distributions.
+
+Conventional discrete normalizing flows:
+
+$$
+z=f_K\circ\cdots\circ f_1(x)
+$$
+
+Continuous normalizing flows:
+
+$$
+\frac{dx_t}{dt}=v_\theta(x_t,t)
+$$
+
+Instantaneous change of variables:
+
+$$
+\boxed{
+\frac{d}{dt}\log p_t(x_t)
+=
+-\operatorname{Tr}
+\left(
+\frac{\partial v_\theta}{\partial x_t}
+\right)
+}
+$$
+
+Flow Matching provides an alternative way to train continuous probability transportation using velocity regression.
+
+---
+
+### 9\. Autoregressive Generative Models
+
+Autoregressive models exploit the chain rule of probability.
+
+For a sequence
+
+$$
+X=(x_1,\ldots,x_T)
+$$
+
+the joint distribution is
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_{t=1}^{T}
+p_\theta(x_t\mid x_1,\ldots,x_{t-1})
+}
+$$
+
+Taking logarithms,
+
+$$
+\log p_\theta(X)
+=
+\sum_{t=1}^{T}\log p_\theta(x_t\mid x_{<t})
+$$
+
+The maximum likelihood objective is
+
+$$
+\boxed{
+\mathcal L_{\text{AR}}
+=
+-\sum_{t=1}^{T}
+\log p_\theta(x_t\mid x_{<t})
+}
+$$
+
+#### 9.1 Training vs generation
+
+**Training\:** All previous tokens are available, allowing parallel prediction when a causally masked architecture is used.
+
+**Generation\:** Each newly generated token becomes part of the context for subsequent predictions.
+
+Autoregressive generation constructs a sample one conditional prediction at a time.
+
+This principle applies to images, audio, text, and discrete latent representations.
+
+---
+
+### 10\. PixelCNN
+
+PixelCNN models images as autoregressive sequences using masked convolutional neural networks.
+
+#### 10.1 Image factorization
+
+For a grayscale image,
+
+$$
+X\in\{0,\ldots,255\}^{H\times W}
+$$
+
+flatten pixels in raster-scan order:
+
+$$
+X=(x_1,\ldots,x_{HW})
+$$
+
+The image likelihood becomes
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_{i=1}^{HW}
+p_\theta(x_i\mid x_{<i})
+}
+$$
+
+For RGB images, each pixel may be further factorized:
+
+$$
+\boxed{
+p(x_i\mid x_{<i})
+=
+p(r_i\mid x_{<i})
+p(g_i\mid r_i,x_{<i})
+p(b_i\mid r_i,g_i,x_{<i})
+}
+$$
+
+#### 10.2 Masked convolution
+
+Ordinary convolutions access pixels in all directions, potentially including pixels that have not yet been generated.
+
+PixelCNN prevents this using convolutional masks.
+
+$$
+\boxed{
+Y=(W\odot M)*X+b
+}
+$$
+
+where $M$ determines which kernel locations are accessible.
+
+For a $3\times3$ grayscale convolution, Mask A is
+
+$$
+M_A=
+\begin{bmatrix}
+1&1&1\\
+1&0&0\\
+0&0&0
+\end{bmatrix}
+$$
+
+Mask B is
+
+$$
+M_B=
+\begin{bmatrix}
+1&1&1\\
+1&1&0\\
+0&0&0
+\end{bmatrix}
+$$
+
+Mask A is applied at the input layer; Mask B is used in subsequent layers, where the current hidden feature already satisfies causality.
+
+For RGB images, channel-specific masking also enforces the chosen ordering between color channels.
+
+#### 10.3 Categorical prediction
+
+For each grayscale pixel, the network predicts a distribution over 256 intensity levels:
+
+$$
+h_i=f_\theta(x_{<i})
+$$
+
+$$
+\boxed{
+p(x_i=k\mid x_{<i})
+=
+\frac{\exp(h_{ik})}
+{\sum_{j=0}^{255}\exp(h_{ij})}
+}
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L_{\text{PixelCNN}}
+=
+-\sum_i\log p_\theta(x_i\mid x_{<i})
+}
+$$
+
+This is categorical cross-entropy over all pixel positions.
+
+#### 10.4 Raster-scan generation
+
+The current pixel can condition only on previously generated pixels. This is an illustrative generation sequence.
+
+#### 10.5 Gated PixelCNN
+
+Gated PixelCNN improves the architecture with multiplicative gating and separate convolutional streams.
+
+A gated activation is
+
+$$
+\boxed{
+h=
+\tanh(W_f*x)
+\odot\sigma(W_g*x)
+}
+$$
+
+where:
+
+- The tanh branch determines the candidate feature.
+- The sigmoid branch controls how much information is transmitted.
+
+Conditional generation can inject a condition vector $c$:
+
+$$
+h=
+\tanh(W_f*x+V_fc)
+\odot
+\sigma(W_g*x+V_gc)
+$$
+
+#### 10.6 Receptive field
+
+With $L$ convolutional layers of kernel size $K$, unit stride and no dilation, the maximum receptive-field side length is
+
+$$
+\boxed{R=1+L(K-1)}
+$$
+
+Causal masking restricts which parts of this field are actually accessible.
+
+Naive stacked masked convolutions can also create blind spots, which gated architectures use vertical and horizontal convolutional streams to address.
+
+---
+
+### 11\. PixelSNAIL
+
+**Chen et al., 2017**
+
+PixelSNAIL improves autoregressive generation by combining causal convolutions with causal self-attention to capture long-range dependencies.
+
+#### 11.1 Limitation of PixelCNN
+
+Convolution primarily captures local relationships.
+
+For example, two pixels on opposite sides of an image may represent related parts of the same object, but a shallow convolutional architecture may struggle to connect them.
+
+PixelSNAIL introduces attention so each position can directly access earlier positions.
+
+#### 11.2 Causal self-attention
+
+Given hidden representations,
+
+$$
+H=[h_1,\ldots,h_N]^T
+$$
+
+define
+
+$$
+Q=HW_Q,\qquad
+K=HW_K,\qquad
+V=HW_V
+$$
+
+A causal attention mask is
+
+$$
+M_{ij}=
+\begin{cases}
+0&j\leq i\\
+-\infty&j>i
+\end{cases}
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_k}}+M
+\right)V
+}
+$$
+
+The diagonal is safe when the position's hidden representation already excludes its current raw target. Otherwise, a strict mask $j<i$ is required.
+
+### Causal attention matrix
+
+Each query can access preceding keys and appropriately causal features at its own position, but not future positions.
+
+#### 11.3 Combined architecture
+
+A simplified PixelSNAIL block can be represented as
+
+$$
+H'=H+\operatorname{CausalConv}(H)
+$$
+
+$$
+H''=H'+\operatorname{CausalAttention}(H')
+$$
+
+The actual architecture includes additional gated residual and conditioning components.
+
+The probability objective remains autoregressive:
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_i p_\theta(x_i\mid x_{<i})
+}
+$$
+
+$$
+\mathcal L_{\text{PixelSNAIL}}
+=
+-\sum_i\log p_\theta(x_i\mid x_{<i})
+$$
+
+#### 11.4 VQ-VAE integration
+
+Instead of modeling individual pixels, PixelSNAIL can model the discrete latent grid of a VQ-VAE:
+
+$$
+S=Q(E(X))
+$$
+
+$$
+p_\psi(S)=
+\prod_i p_\psi(s_i\mid s_{<i})
+$$
+
+Generation:
+
+$$
+S\sim p_\psi(S)
+$$
+
+$$
+\hat X=D(E_{\text{codebook}}[S])
+$$
+
+This is especially useful for hierarchical discrete image generation.
+
+#### 11.5 PixelCNN vs PixelSNAIL
+
+| Property | PixelCNN | PixelSNAIL |
+|--------|--------|--------|
+| Architecture | Masked convolution | Causal convolution and attention |
+| Local dependencies | Strong | Strong |
+| Long-range dependencies | Limited by receptive field | Direct causal attention |
+| Likelihood | Autoregressive | Autoregressive |
+| Sampling | Sequential | Sequential |
+| Attention cost | Not applicable | Typically quadratic in sequence length |
+
+---
+
+### 12\. WaveNet — Autoregressive Audio Generation
+
+**Van den Oord et al., 2016**
+
+WaveNet is a probabilistic autoregressive architecture that models raw audio waveforms using stacked dilated causal convolutions.
+
+#### 12.1 Audio representation
+
+A digital audio signal is represented as
+
+$$
+X=(x_1,\ldots,x_T)
+$$
+
+where each $x_t$ is an audio amplitude sample.
+
+Illustrative raw waveform. WaveNet models individual amplitude samples rather than only high-level spectrogram frames.
+
+At a sample rate $f_s$, an audio signal of duration $\tau$ seconds contains
+
+$$
+\boxed{T=f_s\tau}
+$$
+
+For example, ten seconds of 16 kHz mono audio contains
+
+$$
+T=16000\times10=160,000
+$$
+
+samples.
+
+#### 12.2 Autoregressive likelihood
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_{t=1}^{T}
+p_\theta(x_t\mid x_1,\ldots,x_{t-1})
+}
+$$
+
+WaveNet generates waveform samples sequentially.
+
+#### 12.3 Causal convolution
+
+For kernel size $K$,
+
+$$
+\boxed{
+y_t=\sum_{k=0}^{K-1}w_kx_{t-k}
+}
+$$
+
+This operation cannot access future samples.
+
+To predict $x_t$, the network uses appropriately shifted inputs or an equivalent strictly causal output alignment.
+
+#### 12.4 Dilated causal convolution
+
+Ordinary convolution expands the receptive field slowly.
+
+Dilated convolution introduces spacing $d$ between kernel elements:
+
+$$
+\boxed{
+y_t=
+\sum_{k=0}^{K-1}w_kx_{t-dk}
+}
+$$
+
+The receptive field of a single dilated layer is
+
+$$
+R=1+(K-1)d
+$$
+
+Increasing dilation expands the temporal receptive field without proportionally increasing the number of kernel parameters.
+
+#### 12.5 Exponential receptive field
+
+For $L$ layers with kernel size $K$ and dilations
+
+$$
+d_l=2^l,\qquad l=0,\ldots,L-1
+$$
+
+the theoretical receptive field is
+
+$$
+R=1+(K-1)\sum_{l=0}^{L-1}2^l
+$$
+
+Using the geometric series,
+
+$$
+\boxed{
+R=1+(K-1)(2^L-1)
+}
+$$
+
+For kernel size $K=2$,
+
+$$
+\boxed{R=2^L}
+$$
+
+#### 12.6 Gated activation unit
+
+WaveNet uses a multiplicative gated activation:
+
+$$
+\boxed{
+z_l=
+\tanh(W_{f,l}*x_l)
+\odot\sigma(W_{g,l}*x_l)
+}
+$$
+
+where $*$ represents dilated causal convolution.
+
+For conditional audio generation,
+
+$$
+z_l=
+\tanh(W_{f,l}*x_l+V_{f,l}c)
+\odot
+\sigma(W_{g,l}*x_l+V_{g,l}c)
+$$
+
+#### 12.7 Residual and skip connections
+
+The residual connection is
+
+$$
+x_{l+1}=x_l+W_{r,l}z_l
+$$
+
+The skip connection contributes
+
+$$
+s_l=W_{s,l}z_l
+$$
+
+The output head combines all skip connections:
+
+$$
+h=\sum_{l=1}^{L}s_l
+$$
+
+$$
+p_\theta(x_t\mid x_{<t})
+=
+\operatorname{softmax}(F_\theta(h_t))
+$$
+
+#### 12.8 μ-law companding
+
+The original WaveNet uses μ-law companding and quantization to represent audio amplitudes using a categorical distribution.
+
+For normalized audio
+
+$$
+x\in[-1,1]
+$$
+
+define the transformation
+
+$$
+\boxed{
+F_\mu(x)=
+\operatorname{sign}(x)
+\frac{\log(1+\mu|x|)}
+{\log(1+\mu)}
+}
+$$
+
+A common choice is
+
+$$
+\mu=255
+$$
+
+The inverse transformation is
+
+$$
+\boxed{
+F_\mu^{-1}(y)=
+\operatorname{sign}(y)
+\frac{(1+\mu)^{|y|}-1}{\mu}
+}
+$$
+
+μ-law allocates greater quantization resolution to small-amplitude signals by applying nonlinear amplitude compression before quantization.
+
+Map the transformed value into one of 256 categories:
+
+$$
+q(x)=
+\operatorname{round}
+\left(
+255\frac{F_\mu(x)+1}{2}
+\right)
+$$
+
+Then train using categorical cross-entropy:
+
+$$
+\boxed{
+\mathcal L_{\text{WaveNet}}
+=
+-\sum_t\log p_\theta(q(x_t)\mid q(x_{<t}))
+}
+$$
+
+Later waveform generation models may use continuous distributions instead.
+
+#### 12.9 Conditional WaveNet
+
+For text-to-speech, include conditioning information $c$:
+
+$$
+\boxed{
+p_\theta(X\mid c)=
+\prod_t p_\theta(x_t\mid x_{<t},c)
+}
+$$
+
+Two common types of conditioning are:
+
+**Global conditioning\:**
+
+$$
+c=e(\text{speaker ID})
+$$
+
+**Local conditioning\:**
+
+$$
+c_t=\text{time-aligned acoustic or linguistic feature}
+$$
+
+Modern neural vocoders commonly condition waveform generation on mel-spectrogram features.
+
+#### 12.10 Sampling bottleneck
+
+At 16 kHz, generating one second of audio requires
+
+$$
+16,000
+$$
+
+autoregressive predictions.
+
+Training can process many positions in parallel, but generation has sequential dependencies.
+
+Caching intermediate convolutional states can reduce redundant computation, although it does not eliminate the autoregressive sampling dependency.
+
+#### Applications
+
+- Text-to-speech synthesis
+- Neural vocoders
+- Audio waveform modeling
+- Speech enhancement
+- Audio representation learning
+
+---
+
+### 13\. Evaluation: Explicit Likelihood Models
+
+Unlike standard GANs, autoregressive models and conventional normalizing flows provide tractable likelihood evaluation under their respective data representations.
+
+#### 13.1 Negative log-likelihood
+
+$$
+\boxed{
+\operatorname{NLL}
+=-\frac1N
+\sum_{i=1}^{N}\log p_\theta(x_i)
+}
+$$
+
+Lower NLL indicates a better average probabilistic fit on held-out data, assuming comparable representations and evaluation procedures.
+
+#### 13.2 Bits per dimension (BPD)
+
+For a $d$\-dimensional observation with discrete probability mass $P_\theta(x)$,
+
+$$
+\boxed{
+\operatorname{BPD}
+=
+-\frac{\log P_\theta(x)}
+{d\log2}
+}
+$$
+
+For images,
+
+$$
+d=HWC
+$$
+
+This measures the average theoretical number of bits required per scalar dimension.
+
+For continuous-density flows evaluated on discrete images, dequantization and preprocessing corrections must be included to obtain comparable BPD values.
+
+#### 13.3 Perplexity
+
+For autoregressive categorical sequences,
+
+$$
+\boxed{
+\operatorname{PPL}
+=
+\exp\left(
+-\frac1T
+\sum_t\log p_\theta(x_t\mid x_{<t})
+\right)
+}
+$$
+
+Equivalently, if the cross-entropy is measured in bits per token,
+
+$$
+\operatorname{PPL}=2^{\text{bits per token}}
+$$
+
+Likelihood and perplexity evaluate probabilistic modeling performance, but they do not necessarily correspond directly to human judgments of perceptual quality.
+
+---
+
+### 14\. Unified classification of generative models
+
+Conceptual classification by primary learning mechanism. Categories overlap: for example, probability flow ODEs can also support likelihood evaluation.
+
+### 15\. Complete comparison table
+
+| Model | Probability representation | Training objective | Generation |
+|--------|--------|--------|--------|
+| VAE | Latent-variable distribution | ELBO | Sample latent and decode |
+| VQ-VAE | Discrete latent codes | Reconstruction and quantization | Sample codes and decode |
+| VQ-VAE-2 | Hierarchical discrete codes | Hierarchical quantization | Multiscale sampling |
+| RealNVP | Invertible density transformation | Exact continuous NLL | Inverse coupling layers |
+| Glow | Invertible channel-mixing flow | Exact continuous NLL | Inverse flow |
+| MAF | Autoregressive invertible flow | Exact continuous NLL | Sequential sampling |
+| NSF | Monotonic spline transformation | Exact continuous NLL | Analytical inverse |
+| PixelCNN | Autoregressive pixel distribution | Cross-entropy | Sequential pixels |
+| PixelSNAIL | Attention-based autoregressive distribution | Cross-entropy | Sequential tokens |
+| WaveNet | Autoregressive waveform distribution | NLL / cross-entropy | Sequential audio samples |
+| GAN | Implicit distribution | Adversarial loss | Feedforward generation |
+| DDPM | Reverse stochastic chain | Denoising objective | Iterative denoising |
+| Flow Matching | Continuous probability flow | Velocity regression | ODE integration |
+
+---
+
+### 16\. Three fundamental probability identities
+
+The entire section can be understood through three mathematical identities.
+
+### 1\. Marginalization — VAE
+
+$$
+p(x)=\int p(x\mid z)p(z)\,dz
+$$
+
+Model observations through latent variables.
+
+---
+
+### 2\. Change of variables — Normalizing Flow
+
+$$
+p_X(x)=p_Z(f(x))|\det J_f(x)|
+$$
+
+Transform a simple density using an invertible function.
+
+---
+
+### 3\. Chain rule — Autoregressive Models
+
+$$
+p(x)=\prod_{i=1}^{d}p(x_i\mid x_{<i})
+$$
+
+Decompose a complex joint distribution into conditional distributions.
+
+### 17\. Mathematical practice problems
+
+### Level 1 — Foundations
+
+1\. Derive the change-of-variables theorem for a scalar invertible transformation.
+
+2\. Suppose
+
+$$
+z\sim\mathcal N(0,1)
+$$
+
+$$
+x=3z+2
+$$
+
+derive the probability density of $x$ using both Gaussian transformation rules and the change-of-variables theorem.
+
+3\. Prove that the determinant of a triangular matrix equals the product of its diagonal entries.
+
+4\. Derive the forward and inverse equations of an affine coupling layer.
+
+### Level 2 — Normalizing flows
+
+5\. For the affine coupling transformation
+
+$$
+y_1=x_1
+$$
+
+$$
+y_2=x_2e^{2x_1}+x_1^2
+$$
+
+derive its Jacobian, determinant and inverse.
+
+6\. For a Glow convolution with spatial dimensions $16\times16$ and
+
+$$
+W=
+\begin{bmatrix}
+2&1\\
+1&3
+\end{bmatrix}
+$$
+
+calculate its total log-Jacobian determinant.
+
+7\. Derive the MAF log-likelihood from the conditional Gaussian factorization.
+
+8\. Prove that compositions of invertible transformations remain invertible.
+
+9\. Explain how a monotonic spline increases expressivity relative to an affine transformation.
+
+### Level 3 — Autoregressive models
+
+10\. Construct a causal $5\times5$ convolutional Mask A and Mask B.
+
+11\. Derive the PixelCNN likelihood factorization for an RGB image.
+
+12\. Calculate the number of sequential scalar-channel predictions needed to generate a $64\times64$ RGB image using explicit RGB autoregressive factorization.
+
+13\. Derive the receptive field of a WaveNet containing $L$ layers with dilations
+
+$$
+1,2,4,\ldots,2^{L-1}
+$$
+
+14\. Derive the inverse μ-law transformation.
+
+15\. Explain why MAF allows parallel density evaluation but typically requires sequential generation.
+
+---
+
+### 18\. Implementation projects
+
+| Project | Architecture | Mathematical focus |
+|--------|--------|--------|
+| 2D Gaussian mixture density estimation | RealNVP | Change of variables |
+| Invertible image transformation | Glow | Matrix determinants and LU decomposition |
+| Multivariate density estimator | MAF | Conditional Gaussian factorization |
+| Nonlinear density transformation | NSF | Monotonic splines |
+| Autoregressive MNIST generator | PixelCNN | Causal convolution |
+| Discrete latent image generator | PixelSNAIL + VQ-VAE | Token priors and causal attention |
+| Synthetic waveform generator | WaveNet | Dilated convolution and sequential probability |
+
+### Recommended mathematical learning order
+
+Probability densities, Jacobians and determinants
+
+Change-of-variables theorem
+
+NICE → RealNVP → Glow
+
+Autoregressive factorization → MADE → MAF / IAF
+
+Neural Spline Flows
+
+PixelCNN → PixelSNAIL → WaveNet
+
+Continuous Normalizing Flows and Flow Matching
+
+**Core takeaway\:** Normalizing flows learn a distribution through invertibility, autoregressive models learn through conditional probability factorization, and VAEs learn through latent-variable marginalization and variational inference. These three mathematical principles form the foundation for designing many other generative architectures.

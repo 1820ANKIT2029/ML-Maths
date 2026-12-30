@@ -7,6 +7,9 @@ collections:
   - derivations
   - projects
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -153,3 +156,164 @@ The NTM and DNC expressions assume a fixed number of memory heads; DNC also incu
 12. Independent recurrent architecture design.
 
 Mastery objective: Given a sequential learning problem, independently define its state space, derive its transition function, formulate a training objective, analyze temporal gradient propagation, and design an appropriate memory mechanism without being restricted to existing RNN architectures.
+
+## Mathematical revision and practice
+
+**Mathematical revision notes**
+
+Recurrent networks are designed to process sequential data by maintaining a hidden state that carries information from previous time steps.
+
+The fundamental mathematical idea is recurrence:
+
+$$
+\boxed{h_t=f_\theta(h_{t-1},x_t)}
+$$
+
+Where:
+
+- $x_t$: input at time $t$\.
+- $h_t$: hidden state at time $t$\.
+- $h_{t-1}$: previous hidden state.
+- $\theta$: shared trainable parameters.
+
+Unlike feedforward networks, recurrent networks model temporal dependencies.
+
+$$
+y_t=g_\theta(h_t)
+$$
+
+### 1\. Sequential learning problems
+
+Other sequential applications include time-series forecasting, speech recognition, machine translation and language modeling.
+
+### 11\. Comprehensive Recurrent Architecture Comparison
+
+| Architecture | Memory mechanism | Main contribution |
+|--------|--------|--------|
+| Vanilla RNN | Hidden-state recurrence | Basic sequence modeling |
+| LSTM | Gated cell state | Long-term memory retention |
+| GRU | Gated hidden-state interpolation | Simplified gated recurrence |
+| Bidirectional RNN | Forward and backward states | Full sequence context |
+| Deep RNN | Multiple recurrent layers | Hierarchical temporal representations |
+| ESN | Fixed nonlinear reservoir | Efficient readout-only training |
+| NTM | Differentiable external memory | Learned memory access |
+| DNC | External memory + allocation + temporal links | Learned memory management |
+
+### Internal memory vs external memory
+
+| Property | RNN / LSTM / GRU | NTM / DNC |
+|--------|--------|--------|
+| Memory storage | Hidden-state vectors | External memory matrix |
+| Memory access | Implicit recurrence | Explicit attention-based reading |
+| Memory update | Learned recurrent transformation | Selective erase and write |
+| Capacity | Determined by state dimension | Also determined by memory slots |
+| Primary advantage | Efficient sequence processing | Flexible memory access |
+
+---
+
+### 12\. Mathematical Cheat Sheet
+
+| Concept | Core formula |
+|--------|--------|
+| Vanilla RNN | $h_t=\tanh(Wx_t+Uh_{t-1}+b)$ |
+| BPTT | $\delta_t=(W_y^\top e_t+U^\top\delta_{t+1})\odot\phi'(a_t)$ |
+| Temporal Jacobian | $\partial h_t/\partial h_s=\prod J_j$ in temporal order |
+| LSTM forget gate | $f_t=\sigma(W_fx_t+U_fh_{t-1}+b_f)$ |
+| LSTM cell state | $c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t$ |
+| LSTM output | $h_t=o_t\odot\tanh(c_t)$ |
+| GRU | $h_t=(1-z_t)\odot h_{t-1}+z_t\odot\tilde h_t$ |
+| BiRNN | $h_t=[\overrightarrow h_t;\overleftarrow h_t]$ |
+| Deep RNN | $h_t^{(l)}=f(h_t^{(l-1)},h_{t-1}^{(l)})$ |
+| ESN | $r_t=(1-\alpha)r_{t-1}+\alpha\tilde r_t$ |
+| ESN ridge solution | $W_{\mathrm{out}}=YZ^\top(ZZ^\top+\lambda I)^{-1}$ |
+| Spectral radius | $\max_i\vert \lambda_i(W)\vert $ |
+| Memory read | $r=M^\top w^r$ |
+| Memory write | $M'=M\odot(1-w^we^\top)+w^wa^\top$ |
+| Content addressing | $\operatorname{softmax}(\beta K(k,M))$ |
+| DNC forward traversal | $f=Lw^r$ |
+| DNC backward traversal | $b=L^\top w^r$ |
+
+---
+
+### 13\. First-Principles Understanding
+
+All these architectures can be understood as different solutions to the same mathematical problem:
+
+$$
+\boxed{
+\text{How to store, preserve, update and retrieve information over time?}
+}
+$$
+
+1. **Vanilla recurrence**
+
+   $h_t=f(h_{t-1},x_t)$
+
+   Compress information into a state vector.
+2. **Gated recurrence**
+
+   $h_t=g_t\odot h_{t-1}+(1-g_t)\odot\tilde h_t$
+
+   Learn the rate at which information should be preserved or replaced.
+3. **Bidirectional and deep recurrence**
+
+   Learn richer representations through multiple temporal directions and hierarchical layers.
+4. **Reservoir computing**
+
+   Separate nonlinear temporal dynamics from trainable output optimization.
+5. **External memory**
+
+   $r_t=M_t^\top w_t$
+
+   Decouple stored information from the controller's internal hidden-state capacity.
+6. **Dynamic memory management**
+
+   Learn not only what to store, but where to allocate it, when to free it and how to retrieve related information.
+
+---
+
+### 14\. Mathematical Self-Assessment
+
+### Derivation checklist
+
+- Derive the closed-form recurrence of a linear RNN.
+
+- Derive BPTT for recurrent, input and output weight matrices.
+
+- Explain vanishing gradients using products of Jacobian matrices.
+
+- Derive the direct LSTM cell-state gradient pathway.
+
+- Derive the LSTM forget-gate memory half-life.
+
+- Express GRU as an adaptive temporal moving average.
+
+- Calculate recurrent parameter counts for stacked bidirectional LSTMs.
+
+- Derive a sufficient contraction condition for an ESN.
+
+- Derive the ESN ridge regression solution.
+
+- Derive NTM read and erase-add write operations in matrix form.
+
+- Explain cosine-similarity memory addressing and temperature scaling.
+
+- Derive DNC dynamic allocation weights.
+
+- Derive forward and backward memory traversal from the DNC link matrix.
+
+### 15\. Recommended Implementation Projects
+
+| Project | Mathematical concepts |
+|--------|--------|
+| Vanilla RNN from NumPy | Recurrence, BPTT, gradient checking |
+| LSTM vs GRU memory experiment | Gates, temporal dependency, gradient norms |
+| Bidirectional sequence tagger | Past and future context |
+| Stacked recurrent language model | Hierarchical representations |
+| ESN time-series forecaster | Spectral radius, dynamical systems, ridge regression |
+| NTM copy and associative recall | Differentiable attention, external memory |
+| DNC graph traversal | Memory allocation, temporal linkage, data structures |
+
+For your goal of independently designing machine learning models, the most valuable project is a **Recurrent Memory Laboratory** comparing RNN, LSTM, GRU, ESN, NTM and DNC on copy tasks, delayed recall, sequence prediction and algorithmic reasoning.
+
+Measure memory retention, gradient stability, sequence-length generalization, parameter count and computational complexity. This will establish a strong mathematical foundation for studying Transformers, state-space models and modern long-context architectures.

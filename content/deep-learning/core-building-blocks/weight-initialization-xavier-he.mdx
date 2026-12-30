@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -122,3 +125,146 @@ $$
 | LeCun | $\frac{1}{n_{\text{in}}}$ | SELU under its intended conditions |
 
 Initializing all hidden neurons with identical zero weights prevents symmetry breaking. Biases, however, can commonly be initialized to zero.
+
+## Mathematical revision and practice
+
+### 9\. Weight Initialization
+
+The objective is to initialize network weights such that:
+
+1. Neurons learn different features.
+2. Activations do not explode or vanish.
+3. Backpropagated gradients remain reasonably scaled.
+
+Initializing all hidden-layer weights identically preserves symmetry between neurons, preventing them from learning distinct representations.
+
+#### 9.1 Variance propagation
+
+For a neuron:
+
+$$
+z=\sum_{i=1}^{n_{\mathrm{in}}}w_ix_i
+$$
+
+Assuming independent, identically distributed, zero-mean weights and inputs independent of weights:
+
+$$
+\operatorname{Var}(z)
+=n_{\mathrm{in}}\operatorname{Var}(w)
+\mathbb E[x_i^2]
+$$
+
+If inputs are also zero-centered:
+
+$$
+\boxed{
+\operatorname{Var}(z)=
+n_{\mathrm{in}}\operatorname{Var}(w)
+\operatorname{Var}(x)
+}
+$$
+
+To preserve forward variance in approximately linear layers:
+
+$$
+\operatorname{Var}(w)=\frac1{n_{\mathrm{in}}}
+$$
+
+Meanwhile, preserving backward variance suggests:
+
+$$
+\operatorname{Var}(w)=\frac1{n_{\mathrm{out}}}
+$$
+
+#### 9.2 Xavier / Glorot initialization
+
+Balances forward and backward variance preservation.
+
+$$
+\boxed{
+\operatorname{Var}(w)=
+\frac2{n_{\mathrm{in}}+n_{\mathrm{out}}}
+}
+$$
+
+Normal distribution:
+
+$$
+W_{ij}\sim
+\mathcal N\left(0,
+\frac2{n_{\mathrm{in}}+n_{\mathrm{out}}}\right)
+$$
+
+Uniform distribution:
+
+$$
+W_{ij}\sim U(-a,a)
+$$
+
+Since $\operatorname{Var}(U(-a,a))=a^2/3$:
+
+$$
+\boxed{
+a=\sqrt{\frac6{n_{\mathrm{in}}+n_{\mathrm{out}}}}
+}
+$$
+
+Suitable for linear and tanh-like activations, particularly in their approximately linear regions.
+
+#### 9.3 He / Kaiming initialization
+
+Designed for ReLU networks.
+
+For a symmetric zero-mean preactivation $z$:
+
+$$
+\mathbb E[\operatorname{ReLU}(z)^2]
+=\frac12\mathbb E[z^2]
+$$
+
+Consequently, to preserve activation second moments:
+
+$$
+\frac12 n_{\mathrm{in}}\operatorname{Var}(w)=1
+$$
+
+Therefore:
+
+$$
+\boxed{
+\operatorname{Var}(w)=\frac2{n_{\mathrm{in}}}
+}
+$$
+
+Normal distribution:
+
+$$
+W_{ij}\sim\mathcal N
+\left(0,\frac2{n_{\mathrm{in}}}\right)
+$$
+
+Uniform distribution:
+
+$$
+W_{ij}\sim U\left(
+-\sqrt{\frac6{n_{\mathrm{in}}}},
+\sqrt{\frac6{n_{\mathrm{in}}}}
+\right)
+$$
+
+For Leaky ReLU with negative slope $\alpha$:
+
+$$
+\boxed{
+\operatorname{Var}(w)=
+\frac2{(1+\alpha^2)n_{\mathrm{in}}}
+}
+$$
+
+#### Initialization comparison
+
+| Initialization | Weight variance | Typical activation |
+|--------|--------|--------|
+| Xavier | $\frac2{n_{\mathrm{in}}+n_{\mathrm{out}}}$ | Tanh, linear |
+| He | $\frac2{n_{\mathrm{in}}}$ | ReLU |
+| LeCun | $\frac1{n_{\mathrm{in}}}$ | SELU |

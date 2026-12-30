@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -53,3 +56,524 @@ $$
 | ConvNeXt | Modernizes pure CNN design using ideas from contemporary transformer architectures |
 | RegNet | Designs systematic and regular network families |
 | NASNet | Uses neural architecture search to discover reusable network cells |
+
+## Mathematical revision and practice
+
+### C. Modern CNN Improvements
+
+### 10\. SENet — Squeeze-and-Excitation Network
+
+SENet introduces **channel attention**, allowing the network to learn which feature channels are important for each individual input.
+
+Instead of treating all channels equally:
+
+$$
+Y_c=X_c
+$$
+
+Learn channel importance weights:
+
+$$
+\boxed{Y_c=s_cX_c}
+$$
+
+Where $s_c\in(0,1)$ is learned dynamically from the input.
+
+#### 10.1 Squeeze-and-Excitation block
+
+#### Step 1: Squeeze
+
+Apply global average pooling to each channel:
+
+$$
+\boxed{
+z_c=\frac1{HW}\sum_{i,j}X_{i,j,c}
+}
+$$
+
+$$
+z\in\mathbb R^C
+$$
+
+#### Step 2: Excitation
+
+Learn relationships between channels using a bottleneck MLP:
+
+$$
+h=\operatorname{ReLU}(W_1z+b_1)
+$$
+
+$$
+\boxed{s=\sigma(W_2h+b_2)}
+$$
+
+Where:
+
+$$
+W_1\in\mathbb R^{C/r\times C}
+$$
+
+$$
+W_2\in\mathbb R^{C\times C/r}
+$$
+
+Here $r$ is the reduction ratio and dimensions assume $C$ is divisible by $r$\.
+
+#### Step 3: Feature recalibration
+
+$$
+\boxed{Y_{i,j,c}=s_cX_{i,j,c}}
+$$
+
+Additional parameter count, excluding biases:
+
+$$
+\boxed{P_{\mathrm{SE}}=\frac{2C^2}{r}}
+$$
+
+For $C=256$ and $r=16$:
+
+$$
+P_{\mathrm{SE}}=
+\frac{2(256)^2}{16}=8,192
+$$
+
+Higher weights preserve more of a channel's activation. In a real SE block these weights are predicted by the excitation network.
+
+#### Important mathematical distinction
+
+SENet attention is input-dependent:
+
+$$
+s=s(X)
+$$
+
+Therefore:
+
+$$
+Y=X\odot s(X)
+$$
+
+Its derivative contains both a direct feature-scaling term and an additional term through the attention-generating network.
+
+Used in SE-ResNet, MobileNet v3 and EfficientNet.
+
+---
+
+### 11\. CBAM — Convolutional Block Attention Module
+
+CBAM extends channel attention by adding **spatial attention**\.
+
+SENet asks:
+
+> Which feature channels are important?
+
+CBAM additionally asks:
+
+> Which spatial locations are important?
+
+For input:
+
+$$
+F\in\mathbb R^{H\times W\times C}
+$$
+
+Sequential attention:
+
+$$
+\boxed{F'=M_c(F)\odot F}
+$$
+
+$$
+\boxed{F''=M_s(F')\odot F'}
+$$
+
+#### 11.1 Channel attention module
+
+Compute both global average pooling and global max pooling across spatial dimensions:
+
+$$
+z_c^{\mathrm{avg}}=
+\frac1{HW}\sum_{i,j}F_{i,j,c}
+$$
+
+$$
+z_c^{\mathrm{max}}=\max_{i,j}F_{i,j,c}
+$$
+
+Pass both descriptors through a shared MLP:
+
+$$
+\boxed{
+M_c(F)=
+\sigma\left(
+\operatorname{MLP}(z^{\mathrm{avg}})
++\operatorname{MLP}(z^{\mathrm{max}})
+\right)
+}
+$$
+
+$$
+M_c(F)\in\mathbb R^{1\times1\times C}
+$$
+
+Channel attention determines **what to emphasize**\.
+
+#### 11.2 Spatial attention module
+
+Pool along the channel axis:
+
+$$
+A_{i,j}=\frac1C\sum_cF'_{i,j,c}
+$$
+
+$$
+B_{i,j}=\max_cF'_{i,j,c}
+$$
+
+Concatenate:
+
+$$
+Z=[A,B]\in\mathbb R^{H\times W\times2}
+$$
+
+Generate the spatial attention map:
+
+$$
+\boxed{
+M_s(F')=\sigma(K_{7\times7}*Z)
+}
+$$
+
+$$
+M_s(F')\in\mathbb R^{H\times W\times1}
+$$
+
+Spatial attention determines **where to emphasize**\.
+
+#### Additional parameter count
+
+For the shared channel MLP and spatial convolution, neglecting biases:
+
+$$
+\boxed{
+P_{\mathrm{CBAM}}=
+\frac{2C^2}{r}+7^2\times2
+}
+$$
+
+$$
+=\frac{2C^2}{r}+98
+$$
+
+#### SENet vs CBAM
+
+| Property | SENet | CBAM |
+|--------|--------|--------|
+| Channel attention | Yes | Yes |
+| Spatial attention | No | Yes |
+| Channel pooling | Average | Average + max |
+| Spatial convolution | No | Typically 7×7 |
+| Output | Channel-reweighted features | Channel- and spatial-reweighted features |
+
+---
+
+### 12\. ConvNeXt
+
+ConvNeXt modernizes standard CNN architecture design using lessons from Vision Transformers, while retaining convolution-based spatial processing.
+
+#### 12.1 ConvNeXt block
+
+The original ConvNeXt v1 block also uses layer scaling and stochastic depth in its residual branch.
+
+Mathematically:
+
+$$
+u=\operatorname{DWConv}_{7\times7}(x)
+$$
+
+$$
+v=\operatorname{LN}(u)
+$$
+
+$$
+h=\operatorname{GELU}(W_1v)
+$$
+
+$$
+z=W_2h
+$$
+
+$$
+\boxed{y=x+\lambda\odot z}
+$$
+
+Where $\lambda$ is a learnable layer-scale vector. Stochastic depth is omitted from the displayed equation.
+
+Channel dimensions:
+
+$$
+W_1\in\mathbb R^{4C\times C}
+$$
+
+$$
+W_2\in\mathbb R^{C\times4C}
+$$
+
+Parameter count:
+
+$$
+P_{\mathrm{DW}}=49C
+$$
+
+$$
+P_{\mathrm{MLP}}=4C^2+4C^2=8C^2
+$$
+
+$$
+\boxed{P_{\mathrm{block}}\approx49C+8C^2}
+$$
+
+Excluding biases, normalization and layer-scale parameters.
+
+#### 12.2 Architectural modernization
+
+| Traditional ResNet | ConvNeXt |
+|--------|--------|
+| BatchNorm | LayerNorm |
+| ReLU | GELU |
+| 3×3 spatial convolution | 7×7 depthwise convolution |
+| Traditional bottleneck | Expanded channel MLP |
+| 7×7 stride-2 stem + pool | 4×4 stride-4 patchifying stem |
+| Downsampling inside residual stages | Separate downsampling layers |
+
+#### 12.3 Model variants
+
+| Model | Stage depths | Stage channels | Approx. parameters |
+|--------|--------|--------|--------|
+| Tiny | \[3,3,9,3\] | \[96,192,384,768\] | 28.6M |
+| Small | \[3,3,27,3\] | \[96,192,384,768\] | 50M |
+| Base | \[3,3,27,3\] | \[128,256,512,1024\] | 89M |
+| Large | \[3,3,27,3\] | \[192,384,768,1536\] | 198M |
+
+The central idea is to separate:
+
+$$
+\underbrace{\text{Spatial mixing}}_{\text{depthwise convolution}}
++
+\underbrace{\text{Channel mixing}}_{\text{MLP}}
+$$
+
+This is conceptually analogous to the separation of token mixing and channel mixing in Transformer architectures.
+
+---
+
+### 13\. RegNet — Designing Network Design Spaces
+
+Instead of manually specifying every stage of a CNN, RegNet defines a low-dimensional mathematical design space for generating regular architectures.
+
+#### 13.1 Linear width law
+
+Let $j$ be the block index.
+
+$$
+\boxed{u_j=w_0+w_aj}
+$$
+
+Where:
+
+- $w_0$: initial width.
+- $w_a$: width growth slope.
+- $d$: total number of blocks.
+
+#### 13.2 Quantized exponential widths
+
+First transform the linear width into a quantized exponent:
+
+$$
+q_j=
+\operatorname{round}
+\left(
+\frac{\log(u_j/w_0)}{\log w_m}
+\right)
+$$
+
+Then:
+
+$$
+\boxed{w_j=w_0w_m^{q_j}}
+$$
+
+Where $w_m>1$ is the width multiplier.
+
+The resulting widths are conventionally rounded to hardware-compatible multiples, such as 8.
+
+Consecutive blocks with identical quantized widths form a stage.
+
+### RegNet width generation
+
+Linear widths
+
+Quantized widths
+
+Generated stage widths:
+
+#### 13.3 RegNetX and RegNetY
+
+- **RegNetX\:** Uses regular residual bottleneck blocks with grouped convolution.
+- **RegNetY\:** Adds Squeeze-and-Excitation attention.
+
+Additional design parameters determine group width, bottleneck multiplier and overall computational budget.
+
+#### Main contribution
+
+RegNet shifts the architecture-design problem from:
+
+$$
+\text{Manually design one network}
+$$
+
+to:
+
+$$
+\boxed{\text{Define and optimize a family of networks}}
+$$
+
+This reduces the search space and makes model scaling more systematic.
+
+---
+
+### 14\. NASNet — Neural Architecture Search Network
+
+NASNet uses automated architecture search to discover efficient convolutional building blocks called **cells**\.
+
+Instead of manually designing the entire network, search for a reusable cell structure.
+
+#### 14.1 Cell representation
+
+Represent a neural architecture as a directed acyclic graph:
+
+$$
+G=(V,E)
+$$
+
+Each node represents a feature tensor, and each edge represents a selected operation.
+
+For node $j$:
+
+$$
+\boxed{
+h_j=\sum_{i\in\operatorname{Pa}(j)}
+o_{ij}(h_i)
+}
+$$
+
+Where:
+
+- $\operatorname{Pa}(j)$: parent nodes of node $j$\.
+- $o_{ij}$: operation assigned to the connection.
+
+Possible operations include:
+
+- Separable convolution.
+- Standard convolution.
+- Pooling.
+- Identity connection.
+
+The exact cell search space may also specify concatenation of selected intermediate states.
+
+Illustrative searched cell graph; it is not the exact published NASNet cell.
+
+#### 14.2 Normal and reduction cells
+
+**Normal cell\:** Preserves spatial resolution.
+
+$$
+H\times W\times C
+\rightarrow H\times W\times C'
+$$
+
+**Reduction cell\:** Reduces spatial resolution, typically by a factor of two.
+
+$$
+H\times W\times C
+\rightarrow
+\frac H2\times\frac W2\times C'
+$$
+
+The discovered cells can be repeated to construct larger CNNs.
+
+#### 14.3 Architecture search as optimization
+
+Let $a\in\mathcal A$ denote a candidate architecture.
+
+For each architecture, learn optimal weights:
+
+$$
+\theta^*(a)=
+\arg\min_\theta\mathcal L_{\mathrm{train}}(\theta,a)
+$$
+
+Find the best architecture using validation performance:
+
+$$
+\boxed{
+a^*=
+\arg\min_{a\in\mathcal A}
+\mathcal L_{\mathrm{val}}(\theta^*(a),a)
+}
+$$
+
+This is a bilevel optimization problem.
+
+A resource-constrained extension is:
+
+$$
+\min_{a\in\mathcal A}
+\mathcal L_{\mathrm{val}}(\theta^*(a),a)
+$$
+
+Subject to:
+
+$$
+\operatorname{Cost}(a)\leq B
+$$
+
+Where cost can represent parameters, FLOPs, latency or memory.
+
+#### 14.4 Reinforcement learning-based search
+
+The original NASNet approach uses a controller to generate candidate cell architectures.
+
+$$
+a\sim\pi_\phi(a)
+$$
+
+After training and evaluating a candidate architecture, its validation performance provides a reward:
+
+$$
+J(\phi)=
+\mathbb E_{a\sim\pi_\phi}[R(a)]
+$$
+
+Using the policy gradient:
+
+$$
+\boxed{
+\nabla_\phi J=
+\mathbb E[
+(R(a)-b)\nabla_\phi\log\pi_\phi(a)
+]
+}
+$$
+
+Where $b$ is a variance-reduction baseline.
+
+#### NASNet variants
+
+- NASNet-A Mobile.
+- NASNet-A Large.
+
+**Advantages\:** Automated discovery of reusable, high-performing architectural structures.
+
+**Limitations\:** Search cost, difficulty transferring architectures across different resource constraints, and dependence on the quality of the predefined search space.

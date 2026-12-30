@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -66,3 +69,123 @@ r_l=r_{l-1}+(k_l-1)d_lj_{l-1}
 $$
 
 where $j_0=r_0=1$, and $j_l$ is the effective jump between adjacent features.
+
+## Mathematical revision and practice
+
+### 3\. Padding, Stride and Receptive Field
+
+#### 3.1 Padding
+
+Padding adds values around the input boundary, usually zeros.
+
+#### Valid padding
+
+No padding is applied:
+
+$$
+P=0
+$$
+
+#### Same padding
+
+For stride $S=1$ and an odd effective kernel size:
+
+$$
+\boxed{P=\frac{K_{\mathrm{eff}}-1}{2}}
+$$
+
+Then:
+
+$$
+H_{\mathrm{out}}=H_{\mathrm{in}}
+$$
+
+For general stride, SAME padding typically targets:
+
+$$
+H_{\mathrm{out}}=
+\left\lceil\frac{H_{\mathrm{in}}}{S}\right\rceil
+$$
+
+and may require asymmetric padding.
+
+Other padding methods include reflection, replication and circular padding.
+
+#### 3.2 Stride
+
+Stride determines the distance between consecutive kernel positions.
+
+$$
+Y_{i,j}=
+\sum_{u,v}K_{u,v}X_{iS+u,jS+v}
+$$
+
+- $S=1$: dense spatial sampling.
+- $S=2$: approximately halves each spatial dimension.
+- Larger stride reduces output resolution and computation.
+
+#### 3.3 General output dimension formula
+
+For input size $N$, kernel size $K$, symmetric padding $P$, stride $S$ and dilation $D$:
+
+$$
+\boxed{
+N_{\mathrm{out}}=
+\left\lfloor
+\frac{N+2P-D(K-1)-1}{S}
+\right\rfloor+1
+}
+$$
+
+Apply independently to height and width.
+
+---
+
+#### 3.4 Receptive field
+
+The receptive field is the region of the original input that can influence a particular neuron.
+
+Let:
+
+- $r_l$: receptive field size at layer $l$\.
+- $j_l$: distance between adjacent layer-$l$ activations measured in original input coordinates.
+
+Initially:
+
+$$
+r_0=1,\qquad j_0=1
+$$
+
+For each layer:
+
+$$
+\boxed{j_l=j_{l-1}S_l}
+$$
+
+$$
+\boxed{
+r_l=r_{l-1}+D_l(K_l-1)j_{l-1}
+}
+$$
+
+For $L$ consecutive stride-one $3\times3$ convolutions with no dilation:
+
+$$
+\boxed{r_L=1+2L}
+$$
+
+Three $3\times3$ convolution layers achieve a theoretical $7\times7$ receptive field.
+
+For equal input and output channel counts $C$:
+
+$$
+P_{3\times(3\times3)}=27C^2
+$$
+
+$$
+P_{7\times7}=49C^2
+$$
+
+Stacked smaller kernels use fewer weights and, with intervening activations, introduce more nonlinear transformations.
+
+This is one of the fundamental ideas behind VGG networks.

@@ -3,6 +3,10 @@ id: deep-learning.autoencoders.transformer-based-autoencoders
 title: "Transformer-Based Autoencoders"
 description: "Masked autoencoding uses context to reconstruct omitted content."
 status: draft
+references:
+  - id: revision
+    label: "Autoencoders and Generative Architectures"
+    url: https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5
 ---
 
 Masked autoencoding uses context to reconstruct omitted content. The reconstruction target determines whether a model predicts continuous values or discrete labels.
@@ -18,3 +22,487 @@ L=\frac1{|M|}\sum_{i\in M}\ell(\hat y_i,y_i)
 <Topic id="deep-learning.autoencoders.transformer-based-autoencoders.mae-masked-autoencoder-he-et-al-2021">MAE (Masked Autoencoder — He et al. 2021)</Topic> scores pixel vectors, <Topic id="deep-learning.autoencoders.transformer-based-autoencoders.beit-already-in-vision-section-cross-reference">BEiT (already in vision section — cross-reference)</Topic> predicts visual token IDs and <Topic id="deep-learning.autoencoders.transformer-based-autoencoders.bert-as-a-masked-autoencoder-conceptual-link">BERT as a Masked Autoencoder (conceptual link)</Topic> predicts vocabulary IDs. For 196 patches with 75 percent hidden, 147 targets contribute to the mean. The other 49 provide context.
 
 The loss function $\ell$ can be squared error or cross-entropy depending on the target.
+
+## Mathematical revision and practice
+
+### 7\. Transformer-Based Autoencoders
+
+Transformer-based autoencoders replace conventional feedforward or convolutional components with attention-based sequence processing.
+
+For input tokens,
+
+$$
+X=[x_1,x_2,\ldots,x_N]\in\mathbb R^{N\times d}
+$$
+
+the encoder computes
+
+$$
+Z=\operatorname{TransformerEncoder}(X)
+$$
+
+and a reconstruction head or decoder produces
+
+$$
+\hat X=g_\theta(Z)
+$$
+
+The fundamental operation is self-attention:
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=
+\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+}
+$$
+
+where
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+Transformer-based autoencoders can learn dependencies between distant image patches or text tokens.
+
+However, using a Transformer alone does not prevent identity mapping. Masking, bottlenecks, or other restrictions are required to encourage useful representations.
+
+---
+
+### 8\. Masked Autoencoder (MAE)
+
+**He et al., 2021 — Masked Autoencoders Are Scalable Vision Learners**
+
+MAE is a self-supervised vision pretraining architecture that reconstructs missing image patches using only a small subset of visible patches. Its original design uses a high masking ratio, typically 75%, and an asymmetric encoder-decoder architecture.
+
+#### 8.1 Image patchification
+
+Given an image
+
+$$
+X\in\mathbb R^{H\times W\times C}
+$$
+
+divide it into non-overlapping patches of size $P\times P$\.
+
+Number of patches:
+
+$$
+\boxed{N=\frac{HW}{P^2}}
+$$
+
+assuming divisible image dimensions.
+
+Flatten each patch:
+
+$$
+x_i\in\mathbb R^{P^2C}
+$$
+
+For a $224\times224\times3$ image with $P=16$:
+
+$$
+N=\frac{224^2}{16^2}=196
+$$
+
+$$
+x_i\in\mathbb R^{768}
+$$
+
+Create patch embeddings:
+
+$$
+t_i=x_iW_E+p_i
+$$
+
+where $p_i$ denotes the positional embedding.
+
+#### 8.2 Random masking
+
+Define the mask set
+
+$$
+M\subseteq\{1,\ldots,N\}
+$$
+
+and visible set
+
+$$
+V=\{1,\ldots,N\}\setminus M
+$$
+
+Masking ratio:
+
+$$
+r=\frac{|M|}{N}
+$$
+
+At $r=0.75$,
+
+$$
+|M|=147,\qquad |V|=49
+$$
+
+Only the visible patches enter the encoder. The attention comparison excludes decoder computation and special tokens.
+
+#### 8.3 Asymmetric encoder-decoder
+
+The encoder excludes masked patches entirely. The decoder processes the complete token sequence after mask tokens are inserted.
+
+#### Encoder
+
+Only visible patch embeddings enter the encoder:
+
+$$
+Z_V=f_\phi(\{t_i:i\in V\})
+$$
+
+#### Decoder input
+
+Create a sequence containing encoded visible tokens and learned mask tokens:
+
+$$
+u_i=
+\begin{cases}
+W_Dz_i+p_i^D&i\in V\\
+m+p_i^D&i\in M
+\end{cases}
+$$
+
+where $m$ is a learned mask embedding.
+
+#### Decoder
+
+$$
+(\hat x_1,\ldots,\hat x_N)
+=g_\theta(u_1,\ldots,u_N)
+$$
+
+#### 8.4 Reconstruction objective
+
+The original MAE trains on reconstruction error over masked patches only.
+
+$$
+\boxed{
+\mathcal J_{\text{MAE}}
+=
+\frac{1}{|M|}
+\sum_{i\in M}\|x_i-\hat x_i\|_2^2
+}
+$$
+
+An alternative uses normalized pixel targets:
+
+$$
+x_i'=
+\frac{x_i-\mu_i}
+{\sqrt{\sigma_i^2+\epsilon}}
+$$
+
+$$
+\mathcal J_{\text{MAE}}
+=
+\frac1{|M|}
+\sum_{i\in M}\|x_i'-\hat x_i\|_2^2
+$$
+
+Patch normalization reduces sensitivity to simple brightness and contrast variations.
+
+#### 8.5 Why high masking ratios work for images
+
+Images contain significant spatial redundancy.
+
+If most neighboring patches remain visible, the reconstruction problem may be solved using local pixel interpolation.
+
+With a high masking ratio, the model is encouraged to infer:
+
+- Object structure
+- Spatial relationships
+- Global context
+- Semantic patterns
+
+#### 8.6 Computational complexity
+
+Standard attention over $N$ tokens requires approximately
+
+$$
+O(N^2d)
+$$
+
+MAE processes
+
+$$
+N_V=(1-r)N
+$$
+
+visible tokens in the encoder.
+
+Therefore,
+
+$$
+O(N_V^2d)
+=O((1-r)^2N^2d)
+$$
+
+At $r=0.75$,
+
+$$
+(1-r)^2=0.0625
+$$
+
+So the quadratic encoder attention term is theoretically reduced by
+
+$$
+\boxed{16\times}
+$$
+
+This is not a 16× reduction in total model computation because feedforward layers and decoder computation also contribute.
+
+#### 8.7 Downstream usage
+
+After pretraining, the reconstruction decoder is usually discarded.
+
+The encoder is reused for:
+
+- Image classification
+- Object detection
+- Semantic segmentation
+- Transfer learning
+
+MAE is primarily a **representation learning method**, not an unconditional probabilistic generative model.
+
+---
+
+### 9\. BEiT — BERT Pre-Training of Image Transformers
+
+**Cross-reference: Vision Transformer and self-supervised vision pretraining.**
+
+BEiT applies masked-token prediction to images. Instead of reconstructing raw pixels like MAE, the original BEiT predicts discrete visual tokens obtained from a pretrained image tokenizer.
+
+#### 9.1 Visual tokenization
+
+Given image $x$, a pretrained discrete image tokenizer produces
+
+$$
+S=T(x)=(s_1,\ldots,s_N)
+$$
+
+where
+
+$$
+s_i\in\{1,\ldots,K\}
+$$
+
+The original image patches are separately converted into continuous patch embeddings for the Transformer.
+
+#### 9.2 Masked image modeling
+
+For masked patch indices $M$:
+
+$$
+\tilde t_i=
+\begin{cases}
+t_i&i\notin M\\
+m+p_i&i\in M
+\end{cases}
+$$
+
+The Transformer computes
+
+$$
+H=f_\phi(\tilde T)
+$$
+
+At each masked position, the classification head predicts a distribution over the visual vocabulary:
+
+$$
+p_\theta(s_i\mid\tilde x)
+=
+\operatorname{softmax}(W_oh_i+b_o)
+$$
+
+#### 9.3 Objective function
+
+$$
+\boxed{
+\mathcal J_{\text{BEiT}}
+=
+-\frac1{|M|}
+\sum_{i\in M}
+\log p_\theta(s_i\mid\tilde x)
+}
+$$
+
+This is categorical cross-entropy over discrete visual tokens.
+
+#### MAE vs BEiT
+
+| Property | MAE | Original BEiT |
+|--------|--------|--------|
+| Target | Raw or normalized pixels | Discrete visual tokens |
+| Objective | MSE | Cross-entropy |
+| Pretrained tokenizer | Not required | Required |
+| Encoder input | Visible patches only | Visible and masked positions |
+| Typical original mask ratio | 75% | Approximately 40% |
+| Reconstruction head | Patch decoder | Token classifier |
+
+MAE
+
+$\hat x_i\in\mathbb R^{P^2C}$
+
+---
+
+BEiT
+
+$\hat p_i\in\Delta^{K-1}$
+
+MAE solves a continuous regression problem; BEiT solves a discrete classification problem.
+
+---
+
+### 10\. BERT as a Masked Autoencoder
+
+**Devlin et al., 2018 — BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding**
+
+BERT can conceptually be viewed as a denoising or masked autoencoder operating on discrete text tokens. Its bidirectional Transformer learns representations using context from both sides of a token.
+
+It is not a conventional autoencoder with a separate reconstruction decoder.
+
+#### 10.1 Input sequence
+
+Let
+
+$$
+X=(x_1,x_2,\ldots,x_N)
+$$
+
+where
+
+$$
+x_i\in\{1,\ldots,|\mathcal V|\}
+$$
+
+and $\mathcal V$ is the tokenizer vocabulary.
+
+Randomly select approximately 15% of tokens as prediction targets.
+
+For selected tokens, the original BERT corruption scheme uses:
+
+- 80%: Replace with `[MASK]`\.
+- 10%: Replace with a random token.
+- 10%: Leave unchanged.
+
+Original sentence
+
+Corrupted sentence
+
+Bidirectional Transformer encoder
+
+Illustrative predicted token probabilities
+
+#### 10.2 Bidirectional encoder
+
+Token embeddings combine several components:
+
+$$
+t_i=E_{\text{token}}(\tilde x_i)
++E_{\text{position}}(i)
++E_{\text{segment}}(i)
+$$
+
+Then
+
+$$
+H=\operatorname{TransformerEncoder}(\tilde T)
+$$
+
+where
+
+$$
+H\in\mathbb R^{N\times d}
+$$
+
+BERT uses non-causal self-attention, allowing each token to access both left and right context.
+
+#### 10.3 Masked Language Modeling (MLM)
+
+For each selected position,
+
+$$
+p_\theta(x_i\mid\tilde X)
+=
+\operatorname{softmax}(W_o h_i+b_o)
+$$
+
+where the simplified output projection may use tied token embeddings.
+
+The MLM objective is
+
+$$
+\boxed{
+\mathcal J_{\text{MLM}}
+=
+-\frac1{|M|}
+\sum_{i\in M}
+\log p_\theta(x_i\mid\tilde X)
+}
+$$
+
+Its original pretraining also includes Next Sentence Prediction:
+
+$$
+\mathcal J_{\text{BERT}}
+=
+\mathcal J_{\text{MLM}}
++\mathcal J_{\text{NSP}}
+$$
+
+#### 10.4 Connection with DAE
+
+A general denoising autoencoder objective is
+
+$$
+\mathcal J_{\text{DAE}}
+=
+\mathbb E_{X,\tilde X}
+[\mathcal L(X,r_\theta(\tilde X))]
+$$
+
+For BERT, the corruption mechanism is token masking, the reconstruction target consists of selected tokens, and the reconstruction loss is cross-entropy.
+
+Thus:
+
+$$
+\boxed{
+\text{BERT MLM}
+\approx
+\text{Discrete masked denoising objective}
+}
+$$
+
+#### 10.5 BERT vs GPT
+
+BERT predicts masked tokens using bidirectional context:
+
+$$
+p_\theta(x_i\mid\tilde X)
+$$
+
+GPT uses causal next-token prediction:
+
+$$
+\boxed{
+p_\theta(X)=
+\prod_{i=1}^{N}p_\theta(x_i\mid x_{<i})
+}
+$$
+
+| Property | BERT | GPT |
+|--------|--------|--------|
+| Architecture | Encoder-only | Decoder-only |
+| Attention | Bidirectional | Causal |
+| Objective | Masked token prediction | Next-token prediction |
+| Main capability | Contextual representations | Autoregressive generation |
+| Normalized sequence likelihood | Not directly defined by MLM | Yes |
+| Autoencoder interpretation | Masked denoising | Not a conventional autoencoder |

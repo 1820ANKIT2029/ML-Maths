@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Attention and Transformers"
+    url: https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468
   - id: notes
     label: "Deep Learning — Attention and Transformers"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -92,3 +95,181 @@ Distant past tokens receive a larger distance penalty, while their content simil
 | Learned absolute | Trainable position embeddings |
 | RoPE | Query and key rotations |
 | ALiBi | Attention logits |
+
+## Mathematical revision and practice
+
+### 9\. Positional Encoding
+
+Self-attention without positional information or an asymmetric mask is permutation equivariant.
+
+For a permutation matrix $P$,
+
+$$
+\operatorname{Attention}(PX)
+=
+P\operatorname{Attention}(X)
+$$
+
+Therefore, attention alone cannot distinguish sequence order adequately.
+
+Positional encoding introduces information about:
+
+- Absolute position
+- Relative distance
+- Token ordering
+
+#### A. Sinusoidal Positional Encoding
+
+Introduced in the original Transformer architecture.
+
+$$
+PE(p,2i)=
+\sin\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+$$
+PE(p,2i+1)=
+\cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+The positional representation is added to the token embedding:
+
+$$
+X_p=E_p+PE_p
+$$
+
+Lower index pairs oscillate rapidly, while higher index pairs encode slower positional variations.
+
+#### Mathematical property
+
+For a fixed angular frequency $\omega$,
+
+$$
+\begin{bmatrix}
+\sin((p+k)\omega)\\
+\cos((p+k)\omega)
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos(k\omega)&\sin(k\omega)\\
+-\sin(k\omega)&\cos(k\omega)
+\end{bmatrix}
+\begin{bmatrix}
+\sin(p\omega)\\
+\cos(p\omega)
+\end{bmatrix}
+$$
+
+Thus, a relative positional shift can be represented through a linear transformation.
+
+**Advantages\:** parameter-free, deterministic and defined for arbitrary positions.
+
+**Limitation\:** being mathematically defined for longer sequences does not guarantee effective length extrapolation.
+
+---
+
+#### B. Rotary Positional Embedding (RoPE)
+
+RoPE encodes positions by rotating query and key vectors in two-dimensional subspaces.
+
+For two-dimensional vector components,
+
+$$
+R_\theta=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}
+$$
+
+For position $p$,
+
+$$
+q_p'=R_{p\theta}q_p
+$$
+
+$$
+k_p'=R_{p\theta}k_p
+$$
+
+In higher dimensions, the rotation matrix is block diagonal, with different frequencies for different pairs of components.
+
+#### Most important mathematical property
+
+$$
+(q_m')^Tk_n'
+=
+q_m^TR_{m\theta}^TR_{n\theta}k_n
+$$
+
+Using rotation matrix identities,
+
+$$
+R_\alpha^TR_\beta=R_{\beta-\alpha}
+$$
+
+we obtain:
+
+$$
+\boxed{
+(q_m')^Tk_n'
+=
+q_m^TR_{(n-m)\theta}k_n
+}
+$$
+
+Therefore, the positional contribution to attention depends directly on relative distance $n-m$\.
+
+#### Properties
+
+- Applied to queries and keys rather than ordinarily adding embeddings to the input.
+- Preserves vector norms.
+- Encodes relative position through dot products.
+- Requires no learned positional table.
+- Supports length-extension techniques such as position interpolation and frequency scaling.
+
+**Applications\:** LLaMA-family models, Mistral and many modern language models.
+
+---
+
+#### C. ALiBi (Attention with Linear Biases)
+
+ALiBi directly modifies the attention logits using a distance-dependent penalty.
+
+For causal attention head $h$,
+
+$$
+S_{ij}^{(h)}
+=
+\frac{q_i^Tk_j}{\sqrt{d_k}}
+-
+m_h(i-j),
+\qquad j\leq i
+$$
+
+where $m_h>0$ is a predefined, head-specific slope.
+
+$$
+A^{(h)}=\operatorname{softmax}(S^{(h)}+M)
+$$
+
+Nearby tokens receive smaller positional penalties than distant tokens.
+
+#### Advantages
+
+- Very simple mathematical implementation.
+- No positional embedding parameters.
+- Introduces a recency bias.
+- Different heads favor different effective attention ranges.
+- Can improve length extrapolation.
+
+#### Positional encoding comparison
+
+| Property | Sinusoidal | RoPE | ALiBi |
+|--------|--------|--------|--------|
+| Main operation | Addition | Rotation | Logit bias |
+| Applied to | Input embeddings | Queries and keys | Attention scores |
+| Position representation | Absolute | Relative through rotation | Relative distance |
+| Trainable parameters | None | None | None, in original method |
+| Length extrapolation | Limited in practice | Can be improved through scaling | Recency-based extrapolation |
+| Mathematical foundation | Trigonometric functions | Linear algebra and rotations | Linear distance penalty |

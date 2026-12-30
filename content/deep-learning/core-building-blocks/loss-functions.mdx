@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -160,3 +163,157 @@ Used in imbalanced classification and object detection.
 | Multilabel classification | Independent sigmoid | BCE |
 | Distribution matching | Task-dependent | KL divergence |
 | Imbalanced classification | Sigmoid/Softmax | Weighted CE, focal loss |
+
+## Mathematical revision and practice
+
+### 3\. Loss Functions
+
+A loss function measures disagreement between predictions and targets.
+
+$$
+J(\theta)=\frac1N\sum_{i=1}^N
+\mathcal L(y_i,f_\theta(x_i))
+$$
+
+Training minimizes $J(\theta)$\.
+
+#### 3.1 Mean Squared Error (MSE)
+
+$$
+\boxed{\mathcal L=\frac1N
+\sum_{i=1}^N(y_i-\hat y_i)^2}
+$$
+
+Gradient:
+
+$$
+\frac{\partial\mathcal L}{\partial\hat y_i}
+=\frac2N(\hat y_i-y_i)
+$$
+
+- Regression.
+- Penalizes large errors quadratically.
+- Equivalent to maximum likelihood under fixed-variance Gaussian observation noise.
+
+#### 3.2 Mean Absolute Error (MAE)
+
+$$
+\boxed{\mathcal L=\frac1N
+\sum_{i=1}^N|y_i-\hat y_i|}
+$$
+
+Subgradient away from zero:
+
+$$
+\frac{\partial\mathcal L}{\partial\hat y_i}
+=\frac1N\operatorname{sign}(\hat y_i-y_i)
+$$
+
+- More robust to outliers than MSE.
+- Corresponds to Laplace observation noise with fixed scale.
+
+#### 3.3 Huber Loss
+
+Let $e=\hat y-y$\.
+
+$$
+\boxed{
+\mathcal L_\delta(e)=
+\begin{cases}
+\frac12e^2 & |e|\leq\delta\\
+\delta(|e|-\frac12\delta) & |e|>\delta
+\end{cases}
+}
+$$
+
+Derivative:
+
+$$
+\mathcal L_\delta'(e)=
+\begin{cases}
+e & |e|\leq\delta\\
+\delta\operatorname{sign}(e) & |e|>\delta
+\end{cases}
+$$
+
+Combines quadratic behavior near zero with linear behavior for large errors.
+
+#### 3.4 Binary Cross-Entropy (BCE)
+
+For $y\in\{0,1\}$ and $p=\sigma(z)$:
+
+$$
+\boxed{
+\mathcal L=-[y\log p+(1-y)\log(1-p)]
+}
+$$
+
+Gradient with respect to the logit:
+
+$$
+\boxed{\frac{\partial\mathcal L}{\partial z}=p-y}
+$$
+
+Derived from the negative log-likelihood of a Bernoulli distribution.
+
+#### 3.5 Categorical Cross-Entropy (CCE)
+
+For a target distribution $y$ and predicted softmax distribution $p$:
+
+$$
+\boxed{\mathcal L=-\sum_{k=1}^K y_k\log p_k}
+$$
+
+For a one-hot target of class $c$:
+
+$$
+\mathcal L=-\log p_c
+$$
+
+Gradient with respect to logits:
+
+$$
+\boxed{\frac{\partial\mathcal L}{\partial z_k}=p_k-y_k}
+$$
+
+#### 3.6 KL Divergence
+
+Measures discrepancy between two probability distributions.
+
+$$
+\boxed{
+D_{\mathrm{KL}}(P\|Q)=
+\sum_xP(x)\log\frac{P(x)}{Q(x)}
+}
+$$
+
+Relationship with cross-entropy:
+
+$$
+H(P,Q)=H(P)+D_{\mathrm{KL}}(P\|Q)
+$$
+
+Since target entropy $H(P)$ is constant, minimizing cross-entropy is equivalent to minimizing KL divergence from the target distribution.
+
+#### 3.7 Hinge Loss
+
+For binary targets $y\in\{-1,+1\}$ and raw prediction $z$:
+
+$$
+\boxed{\mathcal L=\max(0,1-yz)}
+$$
+
+Encourages correct predictions with a classification margin.
+
+#### Loss selection
+
+| Task | Output activation | Loss |
+|--------|--------|--------|
+| Regression | Identity | MSE, MAE, Huber |
+| Binary classification | Sigmoid | BCE |
+| Multiclass classification | Softmax | CCE |
+| Multi-label classification | Independent sigmoids | BCE per class |
+| Distribution matching | Probability distribution | KL divergence |
+| Margin classification | Identity | Hinge |
+
+**Implementation note\:** Prefer numerically stable loss implementations that directly accept logits, rather than manually applying sigmoid or softmax before computing cross-entropy.

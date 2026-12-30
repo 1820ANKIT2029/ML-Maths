@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -94,3 +97,222 @@ The read head can combine content-based retrieval with forward and backward temp
 | Memory management complexity | Lower | Higher |
 
 Applications include relational reasoning, algorithmic learning, graph traversal and structured memory tasks.
+
+## Mathematical revision and practice
+
+### 10\. DNC — Differentiable Neural Computer
+
+DNC extends NTM with more sophisticated memory-management mechanisms:
+
+- Dynamic memory allocation.
+- Memory reuse and freeing.
+- Temporal memory linkage.
+- Content-based and sequential reading.
+
+The purpose is to allow a neural network to learn richer algorithmic behaviors and data-structure manipulation with external memory.
+
+#### 10.1 Memory components
+
+The main memory structures are:
+
+$$
+M_t\in\mathbb R^{N\times W}
+$$
+
+$$
+u_t\in[0,1]^N
+$$
+
+$$
+L_t\in\mathbb R^{N\times N}
+$$
+
+$$
+p_t\in\mathbb R^N
+$$
+
+Where:
+
+| Structure | Meaning |
+|--------|--------|
+| $M_t$ | Stored memory vectors |
+| $u_t$ | Memory usage |
+| $L_t$ | Temporal links between written locations |
+| $p_t$ | Recent write precedence |
+
+Like NTM, DNC uses differentiable weighted reading and erase-add writing. Its addressing weights can sum to less than one, allowing partial or null memory operations.
+
+#### 10.2 Dynamic memory allocation
+
+Track which memory locations are occupied.
+
+For $R$ read heads, let $f_t^r$ denote the free gate of head $r$\.
+
+Memory retention:
+
+$$
+\boxed{
+\psi_t=
+\prod_{r=1}^{R}
+(1-f_t^rw_{t-1}^{r,r})
+}
+$$
+
+The read-weighting notation $w_{t-1}^{r,r}$ denotes the previous weighting of the corresponding read head.
+
+Update memory usage:
+
+$$
+\boxed{
+u_t=
+\left(
+u_{t-1}+w_{t-1}^w
+-u_{t-1}\odot w_{t-1}^w
+\right)
+\odot\psi_t
+}
+$$
+
+The first part accounts for previous writes, while $\psi_t$ releases memory according to the free gates.
+
+Sort memory locations by ascending usage:
+
+$$
+u_t[\phi_t(1)]\leq
+u_t[\phi_t(2)]\leq\cdots
+$$
+
+Allocation weighting:
+
+$$
+\boxed{
+a_t[\phi_t(j)]
+=
+(1-u_t[\phi_t(j)])
+\prod_{i=1}^{j-1}u_t[\phi_t(i)]
+}
+$$
+
+This prioritizes less-used memory locations.
+
+#### 10.3 Write weighting
+
+Combine allocation-based and content-based writing:
+
+$$
+\boxed{
+w_t^w=
+g_t^w
+\left(
+g_t^aa_t+
+(1-g_t^a)c_t^w
+\right)
+}
+$$
+
+Where:
+
+- $g_t^w$: write gate.
+- $g_t^a$: allocation gate.
+- $a_t$: allocation weighting.
+- $c_t^w$: content-based write weighting.
+
+This allows new information to be assigned to free memory or existing information to be updated by content.
+
+#### 10.4 Temporal memory linkage
+
+DNC remembers the order in which memory locations were written, independently of their physical indices.
+
+Information was written in order A → B → C, although it resides in nonconsecutive physical memory slots.
+
+The precedence weighting is updated as:
+
+$$
+\boxed{
+p_t=
+\left(1-\sum_iw_t^w[i]\right)p_{t-1}
++w_t^w
+}
+$$
+
+The temporal link matrix for distinct locations $i\neq j$ is:
+
+$$
+\boxed{
+L_t[i,j]=
+(1-w_t^w[i]-w_t^w[j])L_{t-1}[i,j]
++w_t^w[i]p_{t-1}[j]
+}
+$$
+
+With:
+
+$$
+L_t[i,i]=0
+$$
+
+Here $L_t[i,j]$ represents the soft temporal link from location $j$ to location $i$\.
+
+#### Forward traversal
+
+For read head $r$:
+
+$$
+\boxed{
+f_t^r=L_tw_{t-1}^{r,r}
+}
+$$
+
+#### Backward traversal
+
+$$
+\boxed{
+b_t^r=L_t^\top w_{t-1}^{r,r}
+}
+$$
+
+These operations follow the learned write ordering. The dense temporal link matrix requires $O(N^2)$ storage and computation, making it one of DNC's important scaling limitations.
+
+#### 10.5 Read modes
+
+The controller predicts a three-element probability distribution:
+
+$$
+\pi_t^r=
+\operatorname{softmax}(q_t^r)
+$$
+
+The modes are backward, content and forward reading.
+
+Combined read weighting:
+
+$$
+\boxed{
+w_t^{r,r}=
+\pi_t^r[1]b_t^r+
+\pi_t^r[2]c_t^r+
+\pi_t^r[3]f_t^r
+}
+$$
+
+Where $c_t^r$ is the content-based read weighting.
+
+The returned memory vector is:
+
+$$
+\boxed{
+r_t^r=M_t^\top w_t^{r,r}
+}
+$$
+
+#### NTM vs DNC
+
+| Property | NTM | DNC |
+|--------|--------|--------|
+| External memory | Yes | Yes |
+| Content addressing | Yes | Yes |
+| Sequential memory access | Circular location shift | Temporal linkage |
+| Dynamic allocation | No explicit usage mechanism | Yes |
+| Memory freeing | No explicit free gates | Yes |
+| Learned data structures | Basic | More flexible |
+| Additional memory complexity | Primarily $O(NW)$ | $O(NW+N^2)$ with dense temporal links |

@@ -3,6 +3,10 @@ id: deep-learning.autoencoders.applications
 title: "Applications"
 description: "Autoencoder applications use different properties of the same encoder and decoder."
 status: draft
+references:
+  - id: revision
+    label: "Autoencoders and Generative Architectures"
+    url: https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5
 ---
 
 Autoencoder applications use different properties of the same encoder and decoder. The relevant score depends on whether the output is a code, a reconstruction or an anomaly ranking.
@@ -18,3 +22,1221 @@ R_{\mathrm{dim}}=\frac{d_{\mathrm{input}}}{d_{\mathrm{code}}}
 For <Topic id="deep-learning.autoencoders.applications.dimensionality-reduction">Dimensionality Reduction</Topic> track retained structure. For <Topic id="deep-learning.autoencoders.applications.anomaly-detection">Anomaly Detection</Topic> study the tail of the residual distribution. For <Topic id="deep-learning.autoencoders.applications.image-compression">Image Compression</Topic> measure coded bits. <Topic id="deep-learning.autoencoders.applications.representation-disentanglement-learning">Representation / Disentanglement Learning</Topic> asks what the coordinates represent, and <Topic id="deep-learning.autoencoders.applications.latent-space-for-generative-models">Latent Space for Generative Models</Topic> requires a distribution over codes.
 
 A code width of 32 for 256 inputs gives an eightfold reduction in scalar count. Its storage cost also depends on precision.
+
+## Mathematical revision and practice
+
+The central idea behind autoencoder applications is learning a representation
+
+$$
+z=f_\theta(x),\qquad \hat x=g_\phi(z)
+$$
+
+that preserves the information relevant to a task while discarding unnecessary information.
+
+| Application | Main quantity of interest |
+|--------|--------|
+| Dimensionality reduction | Lower-dimensional latent vector |
+| Anomaly detection | Reconstruction error or latent deviation |
+| Image compression | Storage rate and reconstruction distortion |
+| Representation learning | Useful latent features |
+| Disentanglement learning | Independent factors of variation |
+| Generative modeling | Distribution over latent variables |
+
+### 1\. Dimensionality Reduction
+
+Given a dataset
+
+$$
+X=\{x_1,x_2,\ldots,x_N\},\qquad x_i\in\mathbb R^d
+$$
+
+the objective is to find a lower-dimensional representation
+
+$$
+z_i=f_\theta(x_i)\in\mathbb R^k,
+\qquad k\ll d
+$$
+
+while preserving important information.
+
+#### 1.1 Mathematical objective
+
+Use an undercomplete autoencoder:
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\frac1N\sum_{i=1}^{N}
+\|x_i-g_\phi(f_\theta(x_i))\|_2^2
+}
+$$
+
+The dimensionality reduction ratio is
+
+$$
+\boxed{\text{Reduction ratio}=1-\frac{k}{d}}
+$$
+
+For example, compressing 784-dimensional MNIST images into 32-dimensional latent vectors gives
+
+$$
+1-\frac{32}{784}=95.92\%
+$$
+
+This is a reduction in the number of dimensions, not necessarily the same percentage reduction in file size.
+
+#### 1.2 Linear vs nonlinear dimensionality reduction
+
+PCA
+
+Linear projection
+
+Nonlinear AE
+
+Nonlinear manifold representation
+
+Illustrative data with a nonlinear one-dimensional structure embedded in two dimensions.
+
+For a linear autoencoder trained with squared error on centered data,
+
+$$
+\hat x=U_kU_k^Tx
+$$
+
+where $U_k$ contains the top $k$ principal directions.
+
+Its optimal reconstruction error is
+
+$$
+\boxed{
+\frac1N\|X-\hat X\|_F^2
+=\sum_{j=k+1}^{d}\lambda_j
+}
+$$
+
+where $\lambda_j$ are the eigenvalues of the sample covariance matrix defined using $1/N$\.
+
+A nonlinear autoencoder instead learns
+
+$$
+\hat x=g_\phi(f_\theta(x))
+$$
+
+allowing it to represent curved, nonlinear data manifolds.
+
+#### 1.3 Evaluation metrics
+
+**Reconstruction error\:**
+
+$$
+\operatorname{MSE}=\frac1{Nd}
+\sum_{i=1}^{N}\|x_i-\hat x_i\|_2^2
+$$
+
+**Reconstruction-based explained variance\:**
+
+$$
+R^2=
+1-
+\frac{\sum_i\|x_i-\hat x_i\|_2^2}
+{\sum_i\|x_i-\bar x\|_2^2}
+$$
+
+Other evaluation criteria include:
+
+- Neighborhood preservation
+- Downstream classification accuracy
+- Clustering quality
+- Latent-space visualization
+
+#### Applications
+
+- High-dimensional dataset visualization
+- Feature extraction
+- Reducing classifier input size
+- Genomic data analysis
+- Network traffic feature reduction
+
+---
+
+### 2\. Anomaly Detection
+
+Autoencoders can learn the structure of normal observations and identify observations that are difficult to reconstruct.
+
+Assume that normal data approximately lies on a manifold:
+
+$$
+x_{\text{normal}}\in\mathcal M
+$$
+
+while anomalous observations deviate from this learned structure.
+
+#### 2.1 Training objective
+
+Train primarily on normal data:
+
+$$
+\mathcal D_{\text{normal}}
+=\{x_1,\ldots,x_N\}
+$$
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\mathbb E_{x\sim p_{\text{normal}}}
+\left[\|x-g_\phi(f_\theta(x))\|_2^2\right]
+}
+$$
+
+#### 2.2 Reconstruction-based anomaly score
+
+$$
+\boxed{
+s(x)=\frac1d\|x-\hat x\|_2^2
+}
+$$
+
+Classify an observation using threshold $\tau$:
+
+$$
+\hat y=
+\begin{cases}
+1&s(x)>\tau\\
+0&s(x)\leq\tau
+\end{cases}
+$$
+
+where $1$ represents an anomaly.
+
+Normal
+
+Anomaly
+
+Reconstruction
+
+Idealized reconstruction-based detection of observations outside the normal data manifold.
+
+#### 2.3 Threshold selection
+
+#### Method A — Percentile threshold
+
+Given normal validation scores $s_1,\ldots,s_m$:
+
+$$
+\boxed{
+\tau=Q_{1-\alpha}(s_1,\ldots,s_m)
+}
+$$
+
+For example, the 99th percentile estimates a 1% false-positive rate on representative normal validation data.
+
+#### Method B — Mean and standard deviation
+
+$$
+\mu_s=\frac1m\sum_i s_i
+$$
+
+$$
+\sigma_s=
+\sqrt{\frac1m\sum_i(s_i-\mu_s)^2}
+$$
+
+$$
+\boxed{\tau=\mu_s+c\sigma_s}
+$$
+
+This is a heuristic whose reliability depends on the score distribution.
+
+#### Method C — Labeled validation data
+
+Choose the threshold maximizing a task-specific metric:
+
+$$
+\tau^*=\arg\max_\tau F_1(\tau)
+$$
+
+or minimize expected classification cost:
+
+$$
+\tau^*=\arg\min_\tau
+\left[
+C_{\text{FP}}\operatorname{FP}(\tau)
++C_{\text{FN}}\operatorname{FN}(\tau)
+\right]
+$$
+
+Moving the threshold trades false positives against false negatives.
+
+#### 2.4 Latent-space anomaly detection
+
+Reconstruction error is not the only option.
+
+Fit a distribution to normal latent representations:
+
+$$
+z_i=f_\theta(x_i)
+$$
+
+Estimate their mean and covariance:
+
+$$
+\mu_z=\frac1N\sum_i z_i
+$$
+
+$$
+\Sigma_z=\frac1N
+\sum_i(z_i-\mu_z)(z_i-\mu_z)^T
+$$
+
+Use squared Mahalanobis distance:
+
+$$
+\boxed{
+s_{\text{latent}}(x)=
+(z-\mu_z)^T(\Sigma_z+\epsilon I)^{-1}(z-\mu_z)
+}
+$$
+
+The regularization term $\epsilon I$ improves numerical stability.
+
+For a fitted latent density model, another possible score is
+
+$$
+s_{\text{density}}(x)=-\log p(z)
+$$
+
+Combine reconstruction and latent scores:
+
+$$
+s(x)=
+\alpha s_{\text{rec}}(x)
++\beta s_{\text{latent}}(x)
+$$
+
+The component scores should generally be normalized before combining them.
+
+#### 2.5 VAE-based anomaly detection
+
+A VAE permits an approximate negative log-likelihood score using the negative ELBO:
+
+$$
+\boxed{
+s_{\text{VAE}}(x)=
+-\mathbb E_{q_\phi(z\mid x)}
+[\log p_\theta(x\mid z)]
++
+D_{\mathrm{KL}}(q_\phi(z\mid x)\|p(z))
+}
+$$
+
+An anomalous observation may have poor reconstruction likelihood, unusual latent representations, or both.
+
+However, neither high reconstruction error nor low estimated likelihood is guaranteed for every out-of-distribution observation.
+
+#### 2.6 Application to intrusion detection systems
+
+For your network intrusion detection work, represent a network flow as
+
+$$
+x=[
+\text{duration},\text{packet count},
+\text{byte count},\text{flow rate},\ldots
+]^T
+$$
+
+Train an autoencoder on benign network traffic and compute a score for unseen flows:
+
+$$
+s_{\text{IDS}}(x)=
+\sum_{j=1}^{d}w_j(x_j-\hat x_j)^2
+$$
+
+The weights $w_j$ can reflect feature importance or scale after appropriate preprocessing.
+
+Evaluate using:
+
+- Precision, recall and F1-score
+- PR-AUC and ROC-AUC
+- False-positive rate
+- Detection performance under distribution shift
+
+**Major limitation\:** An overcapacity autoencoder may also reconstruct anomalous inputs accurately. A low reconstruction error does not prove that an observation is normal.
+
+---
+
+### 3\. Image Compression
+
+Autoencoders can be used to learn an image compression algorithm directly from data.
+
+Given an image
+
+$$
+x\in\mathbb R^{H\times W\times C}
+$$
+
+the encoder produces a compact latent representation:
+
+$$
+y=f_\theta(x)
+$$
+
+For practical storage or transmission, the latent representation must be quantized and encoded into a bitstream.
+
+Original image
+
+**Encoder**
+
+**Quantization**
+
+**Entropy coding**
+
+0110100111010010...
+
+Compressed bitstream
+
+**Entropy decoder + Neural decoder**
+
+Reconstructed image (conceptual illustration)
+
+#### 3.1 Three fundamental operations
+
+#### A. Encoding
+
+$$
+y=f_\theta(x)
+$$
+
+#### B. Quantization
+
+For scalar quantization:
+
+$$
+\boxed{
+\hat y=Q_\Delta(y)
+=\Delta\operatorname{round}\left(\frac{y}{\Delta}\right)
+}
+$$
+
+where $\Delta$ is the quantization step size.
+
+A larger quantization step generally reduces precision and can reduce the number of bits needed.
+
+#### C. Decoding
+
+$$
+\hat x=g_\phi(\hat y)
+$$
+
+Quantization makes the compression process generally lossy:
+
+$$
+x\ne\hat x
+$$
+
+#### 3.2 Rate-distortion optimization
+
+The fundamental trade-off in compression is between the storage rate and reconstruction quality.
+
+Define distortion:
+
+$$
+D=\mathbb E_x[d(x,\hat x)]
+$$
+
+and expected rate:
+
+$$
+R=\mathbb E_{\hat y}[-\log_2p_\psi(\hat y)]
+$$
+
+where $p_\psi(\hat y)$ is a learned entropy model.
+
+The objective is
+
+$$
+\boxed{
+\mathcal J_{\text{compression}}=R+\lambda D
+}
+$$
+
+For MSE distortion:
+
+$$
+\boxed{
+\mathcal J=
+\mathbb E_x
+\left[
+-\log_2p_\psi(Q(f_\theta(x)))
++\lambda\|x-g_\phi(Q(f_\theta(x)))\|_2^2
+\right]
+}
+$$
+
+The rate term estimates the expected coding length; actual bitstreams also have coding overhead.
+
+| Parameter | Effect |
+|--------|--------|
+| Large $\lambda$ | Higher reconstruction quality, potentially larger files |
+| Small $\lambda$ | Stronger compression, potentially greater distortion |
+| Large $\Delta$ | Coarser quantization |
+| Small $\Delta$ | Finer quantization |
+
+#### 3.3 Information theory connection
+
+For discrete quantized representations:
+
+$$
+H(\hat Y)=
+-\sum_{\hat y}p(\hat y)\log_2p(\hat y)
+$$
+
+If the entropy model is $q_\psi$, the expected rate is
+
+$$
+\begin{aligned}
+R
+&=-\mathbb E_{p}\log_2q_\psi(\hat Y)\\
+&=H(p)+D_{\mathrm{KL},2}(p\|q_\psi)
+\end{aligned}
+$$
+
+Here, the KL divergence uses base-2 logarithms.
+
+Learning a better entropy model reduces the mismatch penalty and can improve compression efficiency.
+
+#### 3.4 Differentiable quantization approximation
+
+The rounding operation has zero derivative almost everywhere.
+
+During training, one common approximation replaces quantization with uniform noise:
+
+$$
+\tilde y=y+u
+$$
+
+$$
+u\sim\mathcal U\left(-\frac{\Delta}{2},\frac{\Delta}{2}\right)
+$$
+
+During inference, actual rounding is performed.
+
+The Straight-Through Estimator is another possible approach:
+
+$$
+\hat y_{\text{ST}}
+=y+\operatorname{sg}(Q(y)-y)
+$$
+
+#### 3.5 Compression metrics
+
+#### Compression ratio
+
+$$
+\boxed{
+\operatorname{CR}=
+\frac{\text{Original size in bits}}
+{\text{Compressed size in bits}}
+}
+$$
+
+#### Bits per pixel
+
+$$
+\boxed{
+\operatorname{BPP}=
+\frac{\text{Compressed size in bits}}{HW}
+}
+$$
+
+#### Peak Signal-to-Noise Ratio
+
+$$
+\operatorname{MSE}
+=\frac1{HWC}\|x-\hat x\|_2^2
+$$
+
+$$
+\boxed{
+\operatorname{PSNR}
+=10\log_{10}\frac{L^2}{\operatorname{MSE}}
+}
+$$
+
+where $L=255$ for 8-bit pixel intensities or $L=1$ for normalized images.
+
+#### Structural Similarity Index (SSIM)
+
+$$
+\boxed{
+\operatorname{SSIM}(x,\hat x)=
+\frac{(2\mu_x\mu_{\hat x}+C_1)
+(2\sigma_{x\hat x}+C_2)}
+{(\mu_x^2+\mu_{\hat x}^2+C_1)
+(\sigma_x^2+\sigma_{\hat x}^2+C_2)}
+}
+$$
+
+SSIM compares luminance, contrast, and structural similarity, typically over local image windows.
+
+#### 3.6 VQ-VAE compression example
+
+Consider an RGB image of size
+
+$$
+256\times256\times3
+$$
+
+with eight bits per channel.
+
+The raw image requires
+
+$$
+256^2\times3\times8
+=1,572,864\text{ bits}
+$$
+
+Suppose VQ-VAE converts it into a $16\times16$ token map with a codebook of size $K=1024$\.
+
+Each token requires
+
+$$
+\log_2(1024)=10\text{ bits}
+$$
+
+Therefore,
+
+$$
+256\times10=2560\text{ bits}
+$$
+
+The theoretical fixed-length latent storage ratio is
+
+$$
+\frac{1,572,864}{2560}=614.4
+$$
+
+#### 3.7 Traditional vs learned compression
+
+| Method | Representation | Compression mechanism |
+|--------|--------|--------|
+| JPEG | DCT coefficients | Quantization and entropy coding |
+| JPEG2000 | Wavelet coefficients | Quantization and entropy coding |
+| Neural AE | Learned continuous features | Latent quantization and entropy coding |
+| VQ-VAE | Discrete tokens | Codebook indices and optional entropy coding |
+
+---
+
+### 4\. Representation Learning
+
+Representation learning aims to automatically discover useful features from raw observations.
+
+Instead of manually defining features
+
+$$
+\phi_{\text{manual}}(x)
+$$
+
+we learn a representation
+
+$$
+\boxed{z=f_\theta(x)}
+$$
+
+which can be reused for downstream tasks.
+
+#### 4.1 Reconstruction-based representation learning
+
+$$
+\min_{\theta,\phi}
+\mathbb E_x[
+\mathcal L(x,g_\phi(f_\theta(x)))
+]
+$$
+
+After training, discard the decoder and attach a downstream prediction head:
+
+$$
+\hat y=h_\psi(z)
+$$
+
+One learned representation can support multiple downstream tasks.
+
+#### Classification
+
+$$
+p(y\mid x)
+=\operatorname{softmax}(Wf_\theta(x)+b)
+$$
+
+#### Regression
+
+$$
+\hat y=w^Tf_\theta(x)+b
+$$
+
+#### Clustering
+
+For K-means on latent representations:
+
+$$
+\min_{\{\mu_j\},\{c_i\}}
+\sum_i\|f_\theta(x_i)-\mu_{c_i}\|_2^2
+$$
+
+#### 4.2 Linear probing
+
+Freeze the pretrained encoder and train only a linear classifier:
+
+$$
+\min_{W,b}
+-\sum_i
+\log p_{W,b}(y_i\mid f_\theta(x_i))
+$$
+
+Strong linear probing performance indicates that task-relevant features are accessible using a simple linear decision boundary.
+
+#### 4.3 Fine-tuning
+
+Train both encoder and prediction head:
+
+$$
+\min_{\theta,\psi}
+\mathbb E_{x,y}
+[\mathcal L(y,h_\psi(f_\theta(x)))]
+$$
+
+| Technique | Encoder parameters | Purpose |
+|--------|--------|--------|
+| Linear probing | Frozen | Evaluate representation quality |
+| Feature extraction | Frozen | Reuse representations |
+| Fine-tuning | Updated | Adapt to downstream tasks |
+| Joint training | Updated with multiple losses | Preserve reconstruction and task performance |
+
+#### 4.4 Information bottleneck interpretation
+
+Ideally, a useful representation should retain information about the target $Y$ while discarding unnecessary information about the input $X$\.
+
+The information bottleneck objective is
+
+$$
+\boxed{
+\min_{p(z\mid x)}
+I(X;Z)-\beta I(Z;Y)
+}
+$$
+
+where
+
+$$
+I(X;Z)=
+D_{\mathrm{KL}}
+(p(x,z)\|p(x)p(z))
+$$
+
+Interpretation:
+
+- Minimize $I(X;Z)$: Compress input information.
+- Maximize $I(Z;Y)$: Preserve target-relevant information.
+
+A conventional reconstruction-based autoencoder does not directly optimize this objective, but bottleneck architectures and variational regularization share related information-compression principles.
+
+---
+
+### 5\. Disentanglement Learning
+
+Disentanglement aims to represent different underlying factors of variation using separate latent variables.
+
+Assume
+
+$$
+x=G(s_1,\ldots,s_m)
+$$
+
+where $s_i$ are underlying generative factors.
+
+The desired representation is
+
+$$
+z=f_\theta(x)
+$$
+
+such that individual latent coordinates selectively respond to distinct factors.
+
+#### 5.1 Mathematical condition
+
+An idealized disentangled encoder satisfies
+
+$$
+z_j=h_j(s_{\pi(j)})
+$$
+
+where $\pi$ associates latent dimensions with underlying factors.
+
+Its sensitivity matrix
+
+$$
+J=\frac{\partial z}{\partial s}
+$$
+
+would ideally be diagonal up to permutation and additional unused dimensions.
+
+That is,
+
+$$
+\frac{\partial z_j}{\partial s_l}\approx0
+\qquad l\ne\pi(j)
+$$
+
+#### 5.2 Statistical independence
+
+A factorized latent distribution satisfies
+
+$$
+\boxed{
+p(z)=\prod_{j=1}^{k}p(z_j)
+}
+$$
+
+One measure of dependence is total correlation:
+
+$$
+\boxed{
+\operatorname{TC}(Z)
+=D_{\mathrm{KL}}
+\left(p(z)\middle\|\prod_jp(z_j)\right)
+}
+$$
+
+Equivalently,
+
+$$
+\operatorname{TC}(Z)
+=\sum_jH(Z_j)-H(Z)
+$$
+
+When the latent variables are independent,
+
+$$
+\operatorname{TC}(Z)=0
+$$
+
+Statistical independence alone does not guarantee semantic disentanglement.
+
+#### 5.3 β-VAE formulation
+
+$$
+\mathcal J_{\beta\text{-VAE}}
+=
+\mathcal R
++\beta D_{\mathrm{KL}}
+(q_\phi(z\mid x)\|p(z))
+$$
+
+Increasing $\beta$ can encourage more factorized latent representations.
+
+#### 5.4 Explicit total correlation regularization
+
+A more direct formulation is
+
+$$
+\boxed{
+\mathcal J
+=
+-\mathcal L_{\text{ELBO}}
++\gamma\operatorname{TC}(q(z))
+}
+$$
+
+This explicitly penalizes dependencies in the aggregated posterior $q(z)$\.
+
+FactorVAE uses this general approach.
+
+#### 5.5 Disentanglement evaluation metrics
+
+#### Mutual Information Gap (MIG)
+
+For ground-truth factors $S_1,\ldots,S_m$, let $j^{(1)}$ and $j^{(2)}$ denote the latent dimensions with the largest and second-largest mutual information with factor $S_i$\.
+
+$$
+\boxed{
+\operatorname{MIG}
+=
+\frac1m\sum_{i=1}^{m}
+\frac{
+I(Z_{j^{(1)}};S_i)
+-I(Z_{j^{(2)}};S_i)
+}{
+H(S_i)
+}
+}
+$$
+
+For discrete factors with positive entropy, a larger gap indicates that a factor is captured more selectively by a particular latent coordinate.
+
+Other metrics include:
+
+- DCI: Disentanglement, Completeness and Informativeness
+- SAP score
+- FactorVAE score
+- Qualitative latent traversals
+
+#### Applications
+
+- Controllable image generation
+- Interpretable latent representations
+- Feature isolation
+- Semantic image editing
+- Studying factors of variation
+
+---
+
+### 6\. Latent Space for Generative Models
+
+Autoencoders allow generative models to operate in a learned representation space rather than the original high-dimensional observation space.
+
+#### 6.1 General mathematical formulation
+
+$$
+z\sim p_\psi(z)
+$$
+
+$$
+x\sim p_\theta(x\mid z)
+$$
+
+The marginal generative distribution is
+
+$$
+\boxed{
+p(x)=\int p_\theta(x\mid z)p_\psi(z)\,dz
+}
+$$
+
+For discrete latent variables, the integral becomes a sum:
+
+$$
+p(x)=\sum_zp_\theta(x\mid z)p_\psi(z)
+$$
+
+The autoencoder learns the representation space, while a prior model learns how to sample meaningful representations.
+
+#### 6.2 Latent space interpolation
+
+Given two inputs
+
+$$
+z_1=f_\theta(x_1),
+\qquad z_2=f_\theta(x_2)
+$$
+
+linear interpolation is
+
+$$
+\boxed{
+z(t)=(1-t)z_1+tz_2
+}
+$$
+
+$$
+\hat x(t)=g_\phi(z(t)),
+\qquad t\in[0,1]
+$$
+
+Interpolation moves between representations. Smooth semantic changes depend on the quality and geometry of the learned latent space.
+
+#### Spherical linear interpolation (SLERP)
+
+For nonzero latent vectors of equal norm, define
+
+$$
+\omega=\cos^{-1}
+\left(
+\frac{z_1^Tz_2}{\|z_1\|\|z_2\|}
+\right)
+$$
+
+Then
+
+$$
+\boxed{
+z(t)=
+\frac{\sin((1-t)\omega)}{\sin\omega}z_1
++
+\frac{\sin(t\omega)}{\sin\omega}z_2
+}
+$$
+
+for nondegenerate angles.
+
+SLERP preserves the norm for equal-norm inputs and can be useful when interpolating in high-dimensional Gaussian latent spaces.
+
+#### 6.3 Latent arithmetic
+
+Let $v$ represent a learned semantic direction.
+
+$$
+z'=z+\alpha v
+$$
+
+$$
+x'=g_\theta(z')
+$$
+
+For example, a direction may be estimated from two groups:
+
+$$
+v=
+\mathbb E[z\mid a=1]
+-\mathbb E[z\mid a=0]
+$$
+
+where $a$ represents an attribute.
+
+Such directions can support semantic editing, although latent effects may be nonlinear or entangled.
+
+---
+
+### 7\. Autoencoders in Latent Diffusion Models
+
+Latent diffusion models perform the diffusion process in a compressed continuous latent space rather than directly in pixel space.
+
+This is an important connection between autoencoders and modern generative AI.
+
+<Diagram file="dl-13-348" label="Latent diffusion" />
+
+Diffusion operates on compressed latent representations, with the decoder converting the final latent into an image.
+
+#### 7.1 Stage I — Autoencoder training
+
+$$
+z_0=E_\phi(x)
+$$
+
+$$
+\hat x=D_\theta(z_0)
+$$
+
+A pretrained compression autoencoder provides the latent space.
+
+#### 7.2 Stage II — Forward diffusion
+
+For a noise schedule $\beta_t$, define
+
+$$
+\alpha_t=1-\beta_t
+$$
+
+$$
+\bar\alpha_t=\prod_{s=1}^{t}\alpha_s
+$$
+
+The forward diffusion process is
+
+$$
+q(z_t\mid z_{t-1})
+=
+\mathcal N(
+\sqrt{\alpha_t}z_{t-1},
+(1-\alpha_t)I)
+$$
+
+Closed-form sampling:
+
+$$
+\boxed{
+z_t=
+\sqrt{\bar\alpha_t}z_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+}
+$$
+
+where
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+#### 7.3 Stage III — Denoising model
+
+A neural network learns to predict the applied noise:
+
+$$
+\epsilon_\psi(z_t,t,c)
+$$
+
+where $c$ is an optional condition such as a text embedding.
+
+The simplified diffusion objective is
+
+$$
+\boxed{
+\mathcal J_{\text{diffusion}}
+=
+\mathbb E_{z_0,t,\epsilon,c}
+\left[
+\|\epsilon-\epsilon_\psi(z_t,t,c)\|_2^2
+\right]
+}
+$$
+
+#### 7.4 Generation
+
+Start with Gaussian noise:
+
+$$
+z_T\sim\mathcal N(0,I)
+$$
+
+Iteratively apply the learned reverse diffusion process:
+
+$$
+z_T\rightarrow z_{T-1}\rightarrow\cdots\rightarrow z_0
+$$
+
+Finally,
+
+$$
+\boxed{\hat x=D_\theta(z_0)}
+$$
+
+#### 7.5 Computational advantage
+
+A $512\times512\times3$ image contains
+
+$$
+786,432
+$$
+
+scalar pixel-channel values.
+
+A compressed latent tensor of size $64\times64\times4$ contains
+
+$$
+16,384
+$$
+
+scalar values.
+
+The size reduction in representation coordinates is
+
+$$
+\frac{786,432}{16,384}=48
+$$
+
+The reduced spatial resolution can significantly lower the cost of convolution and attention operations, although actual computational savings depend on model architecture.
+
+---
+
+### 8\. Autoencoders as Tokenizers for Generative Transformers
+
+Continuous signals such as images, video and audio can be converted into discrete token sequences.
+
+Using VQ-VAE or VQGAN:
+
+$$
+x\xrightarrow{E}z_e\xrightarrow{Q}
+(s_1,\ldots,s_T)
+$$
+
+where
+
+$$
+s_i\in\{1,\ldots,K\}
+$$
+
+An autoregressive Transformer learns
+
+$$
+\boxed{
+p_\psi(S\mid c)=
+\prod_{i=1}^{T}
+p_\psi(s_i\mid s_{<i},c)
+}
+$$
+
+Training uses categorical cross-entropy:
+
+$$
+\mathcal J_{\text{AR}}
+=
+-\sum_{i=1}^{T}
+\log p_\psi(s_i\mid s_{<i},c)
+$$
+
+Generated tokens are mapped back into codebook embeddings and decoded:
+
+$$
+\hat x=D_\theta(E[S])
+$$
+
+### Continuous vs discrete latent generation
+
+| Property | Latent diffusion | Autoregressive token generation |
+|--------|--------|--------|
+| Representation | Continuous tensor | Discrete token sequence |
+| Autoencoder | Typically VAE-like | VQ-VAE or VQGAN |
+| Generation mechanism | Iterative denoising | Sequential token prediction |
+| Main loss | Noise prediction MSE or related objective | Cross-entropy |
+| Prior | Learned diffusion process | Learned categorical sequence model |
+
+---
+
+### 9\. Reusable mathematical patterns
+
+These applications can be understood through five fundamental mathematical problems.
+
+| Mathematical problem | Objective | Application |
+|--------|--------|--------|
+| Low-rank approximation | $\min\Vert X-\hat X\Vert ^2$ | Dimensionality reduction |
+| Statistical deviation | $s(x)>\tau$ | Anomaly detection |
+| Rate-distortion optimization | $\min R+\lambda D$ | Compression |
+| Information preservation | $\min I(X;Z)-\beta I(Z;Y)$ | Representation learning |
+| Density estimation | $\max\mathbb E[\log p(z)]$ | Generative modeling |
+
+### 10\. Model selection cheat sheet
+
+| Application | Suitable autoencoders |
+|--------|--------|
+| Dimensionality reduction | Undercomplete AE |
+| Anomaly detection | AE, DAE, CAE, VAE |
+| Image denoising | DAE |
+| Image compression | Quantized AE, VQ-VAE, VQGAN |
+| Sparse feature discovery | SAE |
+| Locally robust features | CAE |
+| Disentangled representation learning | β-VAE, FactorVAE |
+| Vision pretraining | MAE, BEiT |
+| Unconditional generation | VAE |
+| Conditional generation | CVAE |
+| Latent diffusion | Continuous compression autoencoder |
+| Image and audio tokenization | VQ-VAE, VQGAN |
+| High-resolution hierarchical generation | VQ-VAE-2 |
+
+---
+
+### 11\. Mathematical practice problems
+
+1\. **Dimensionality reduction\:** Given covariance eigenvalues $(12,6,3,2,1)$, calculate the minimum linear-autoencoder reconstruction error for latent dimension $k=2$\.
+
+2\. **Anomaly detection\:** For reconstruction $x=(2,4,6)$, $\hat x=(2.1,3.5,5.8)$, calculate the MSE anomaly score and classify it using $\tau=0.08$\.
+
+3\. **Image compression\:** Derive the fixed-length latent bits per pixel of a VQ-VAE with downsampling factor $s$ and codebook size $K$\.
+
+4\. **Representation learning\:** Explain why minimizing reconstruction error alone does not guarantee that a latent representation is optimal for classification.
+
+5\. **Disentanglement\:** Show that total correlation becomes zero when the joint latent distribution factorizes into its marginal distributions.
+
+6\. **Latent generative models\:** Derive the closed-form forward diffusion distribution $q(z_t\mid z_0)$ using repeated Gaussian transitions.
+
+### 12\. Practical projects for your ML reference library
+
+| Project | Mathematical focus | Dataset |
+|--------|--------|--------|
+| Compare PCA and nonlinear AE | Manifold learning and reconstruction | Swiss Roll, MNIST |
+| Network intrusion anomaly detector | Reconstruction scores and threshold optimization | NSL-KDD |
+| Learned image compressor | Rate-distortion optimization | CIFAR-10 |
+| Representation transfer benchmark | Linear probing and fine-tuning | Fashion-MNIST |
+| Controllable image generator | Mutual information and disentanglement | dSprites |
+| Small latent diffusion model | Gaussian transitions and noise prediction | MNIST |
+| Discrete image tokenizer | Quantization and entropy | CIFAR-10 |
+
+**The most important conceptual takeaway\:** Autoencoders are not merely reconstruction networks. They provide a mechanism for learning the representation space in which compression, density estimation, anomaly detection, prediction, and generation can be performed more effectively.

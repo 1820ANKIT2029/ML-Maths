@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -96,3 +99,220 @@ NTMs also use differentiable mechanisms for interpolating, shifting and sharpeni
 - Algorithmic task learning.
 
 An NTM learns memory manipulation from examples rather than executing explicitly programmed instructions.
+
+## Mathematical revision and practice
+
+### 9\. NTM — Neural Turing Machine
+
+Standard recurrent networks store all past information in a fixed-dimensional hidden state.
+
+NTM introduces an explicit external memory matrix, together with trainable mechanisms for reading and writing.
+
+The original NTM combines neural networks with differentiable memory access to learn algorithmic behaviors from examples, including copying and sorting.
+
+#### 9.1 External memory
+
+$$
+\boxed{M_t\in\mathbb R^{N\times W}}
+$$
+
+Where:
+
+- $N$: number of memory locations.
+- $W$: memory-vector width.
+
+Each row stores a memory vector:
+
+$$
+M_t[i]\in\mathbb R^W
+$$
+
+#### 9.2 Neural controller
+
+The controller may be an RNN, LSTM or feedforward network.
+
+For a recurrent controller:
+
+$$
+h_t=
+f_\theta(h_{t-1},[x_t;r_{t-1}])
+$$
+
+The controller generates:
+
+- Memory keys.
+- Read and write attention weights.
+- Erase vectors.
+- Add vectors.
+- Addressing parameters.
+
+#### 9.3 Differentiable reading
+
+Let the read weighting be:
+
+$$
+w_t^r\in\mathbb R^N
+$$
+
+$$
+w_t^r[i]\geq0,\qquad
+\sum_iw_t^r[i]=1
+$$
+
+Read operation:
+
+$$
+\boxed{
+r_t=\sum_{i=1}^{N}w_t^r[i]M_t[i]
+}
+$$
+
+Matrix representation:
+
+$$
+\boxed{r_t=M_t^\top w_t^r}
+$$
+
+Instead of choosing one discrete memory address, the network reads a weighted combination of memory locations.
+
+#### 9.4 Differentiable writing
+
+Let:
+
+- $w_t^w$: write weighting.
+- $e_t\in[0,1]^W$: erase vector.
+- $a_t\in\mathbb R^W$: add vector.
+
+Erase:
+
+$$
+\widetilde M_t[i]
+=M_{t-1}[i]\odot
+(1-w_t^w[i]e_t)
+$$
+
+Add:
+
+$$
+M_t[i]=\widetilde M_t[i]+w_t^w[i]a_t
+$$
+
+Combined:
+
+$$
+\boxed{
+M_t=
+M_{t-1}\odot
+(\mathbf1-w_t^we_t^\top)
++w_t^wa_t^\top
+}
+$$
+
+Both operations are differentiable with respect to the controller outputs.
+
+#### 9.5 Content-based addressing
+
+Retrieve memory according to similarity with a key vector:
+
+$$
+k_t\in\mathbb R^W
+$$
+
+Cosine similarity:
+
+$$
+K(k,M[i])=
+\frac{k^\top M[i]}
+{\|k\|_2\|M[i]\|_2}
+$$
+
+Content weighting:
+
+$$
+\boxed{
+w_t^c[i]=
+\frac{\exp(\beta_tK(k_t,M[i]))}
+{\sum_j\exp(\beta_tK(k_t,M[j]))}
+}
+$$
+
+Where $\beta_t>0$ is the key strength.
+
+Increasing $\beta_t$ makes the attention distribution sharper.
+
+#### 9.6 Location-based addressing
+
+NTM also learns to access memory by following previous locations.
+
+#### Interpolation
+
+$$
+\boxed{
+w_t^g=g_tw_t^c+(1-g_t)w_{t-1}
+}
+$$
+
+Where $g_t\in[0,1]$ selects between content lookup and the previous focus.
+
+#### Circular shift
+
+Let $s_t$ be a probability distribution over permitted integer shifts.
+
+$$
+\boxed{
+\tilde w_t[i]=
+\sum_{j=0}^{N-1}w_t^g[j]\,
+s_t[(i-j)\bmod N]
+}
+$$
+
+This allows soft pointer movement through the memory.
+
+#### Sharpening
+
+$$
+\boxed{
+w_t[i]=
+\frac{\tilde w_t[i]^{\gamma_t}}
+{\sum_j\tilde w_t[j]^{\gamma_t}}
+}
+$$
+
+Where $\gamma_t\geq1$ prevents the attention distribution from becoming increasingly diffuse during repeated shifting.
+
+The complete addressing pipeline is:
+
+$$
+\boxed{
+\text{Content lookup}
+\rightarrow\text{Interpolation}
+\rightarrow\text{Shift}
+\rightarrow\text{Sharpen}
+}
+$$
+
+Content and location-based addressing let the controller implement differentiable analogues of associative memory lookup and sequential pointer traversal.
+
+#### 9.7 Why NTM is differentiable
+
+Conventional memory access uses a discrete address:
+
+$$
+r=M[i]
+$$
+
+NTM replaces this with:
+
+$$
+r=M^\top w
+$$
+
+Gradient with respect to read weights:
+
+$$
+\boxed{
+\nabla_w\mathcal L=M\nabla_r\mathcal L
+}
+$$
+
+Gradients therefore flow through both memory access decisions and controller parameters.

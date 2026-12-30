@@ -7,6 +7,9 @@ collections:
   - derivations
   - projects
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -65,3 +68,412 @@ For your ML reference library, focus on the underlying problems and mathematical
 12. Self-supervised and multimodal representation learning.
 
 Mastery objective: Given a computer vision problem, you should be able to independently define its input and output spaces, construct a parameterized model, derive its objective function, analyze gradient propagation, estimate computational complexity, and design an architecture suited to its constraints.
+
+## Mathematical revision and practice
+
+**Mathematical revision notes**
+
+CNNs are neural networks designed to learn spatial relationships, local patterns and hierarchical representations from structured data, especially images.
+
+The fundamental principles are:
+
+- **Local connectivity\:** Each neuron observes a local receptive field.
+- **Parameter sharing\:** The same kernel is applied at different spatial locations.
+- **Translation equivariance\:** Translating the input translates the feature map, subject to boundary and stride effects.
+- **Hierarchical representation\:** Deeper layers combine simple features into more complex features.
+
+### 7\. Classic CNN Architecture Comparison
+
+### Model parameter counts
+
+Approximate parameter counts in millions, using common ImageNet implementations.
+
+ZFNet is omitted from the chart because parameter counts depend on its particular architecture variant.
+
+| Architecture | Depth\* | Parameters | Main contribution |
+|--------|--------|--------|--------|
+| LeNet-5 | 7 | 60K | Convolution and subsampling |
+| AlexNet | 8 | 60M | Large-scale GPU CNN training |
+| ZFNet | AlexNet-style | Variant-dependent | Feature visualization |
+| VGG-16 | 16 | 138M | Stacked 3×3 convolutions |
+| VGG-19 | 19 | 144M | Deeper homogeneous CNN |
+| GoogLeNet | 22 | \~6.8M | Inception and bottleneck layers |
+
+\*Historical architectures use slightly different layer-counting conventions.
+
+The most important observation is that **network depth does not necessarily imply more parameters**\. GoogLeNet is deeper than VGG, yet substantially smaller because of its efficient modules and reduced dense classifier.
+
+---
+
+### 8\. Backpropagation Through Convolution
+
+An important mathematical building block for implementing CNNs from scratch.
+
+For stride-one, valid convolution:
+
+$$
+Y_{i,j}=\sum_{u,v}K_{u,v}X_{i+u,j+v}+b
+$$
+
+Let:
+
+$$
+G_{i,j}=\frac{\partial\mathcal L}{\partial Y_{i,j}}
+$$
+
+#### Kernel gradient
+
+By the chain rule:
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial K_{u,v}}
+=
+\sum_{i,j}G_{i,j}X_{i+u,j+v}
+}
+$$
+
+The gradient sums contributions from every location where the shared kernel was applied.
+
+#### Bias gradient
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial b}=
+\sum_{i,j}G_{i,j}
+}
+$$
+
+#### Input gradient
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial X_{a,b}}
+=
+\sum_{u,v}
+K_{u,v}G_{a-u,b-v}
+}
+$$
+
+Here, out-of-range elements of $G$ are treated as zero.
+
+Convolutional backpropagation can therefore be expressed using related convolution and cross-correlation operations.
+
+#### Matrix interpretation: Im2Col
+
+Extract every receptive field into a column of a matrix:
+
+$$
+X_{\mathrm{col}}\in
+\mathbb R^{(K^2C_{\mathrm{in}})\times M}
+$$
+
+Where:
+
+$$
+M=H_{\mathrm{out}}W_{\mathrm{out}}
+$$
+
+Flatten the kernels:
+
+$$
+W_{\mathrm{col}}\in
+\mathbb R^{C_{\mathrm{out}}\times(K^2C_{\mathrm{in}})}
+$$
+
+Then:
+
+$$
+\boxed{Y_{\mathrm{col}}=W_{\mathrm{col}}X_{\mathrm{col}}}
+$$
+
+Backpropagation:
+
+$$
+\nabla_W\mathcal L=
+G_{\mathrm{col}}X_{\mathrm{col}}^\top
+$$
+
+$$
+\nabla_{X_{\mathrm{col}}}\mathcal L=
+W_{\mathrm{col}}^\top G_{\mathrm{col}}
+$$
+
+The final input gradient is recovered by accumulating the overlapping patch gradients.
+
+This shows how convolution can be implemented as matrix multiplication.
+
+---
+
+### 9\. Mathematical Cheat Sheet
+
+| Concept | Formula |
+|--------|--------|
+| Output dimension | $\lfloor(N+2P-D(K-1)-1)/S\rfloor+1$ |
+| Standard convolution parameters | $K^2C_iC_o$ |
+| 1×1 convolution parameters | $C_iC_o$ |
+| Depthwise parameters | $K^2C_i$ |
+| Separable convolution parameters | $K^2C_i+C_iC_o$ |
+| Grouped convolution parameters | $K^2C_iC_o/G$ |
+| Effective dilated kernel | $D(K-1)+1$ |
+| Receptive field | $r_l=r_{l-1}+D_l(K_l-1)j_{l-1}$ |
+| Max pooling | $\max_{u,v}X_{u,v}$ |
+| Average pooling | $\frac1{K^2}\sum_{u,v}X_{u,v}$ |
+| Global average pooling | $\frac1{HW}\sum_{i,j}X_{i,j,c}$ |
+| Cross-entropy | $-\sum_k y_k\log p_k$ |
+| BCE | $-[y\log p+(1-y)\log(1-p)]$ |
+| Dice coefficient | $2TP/(2TP+FP+FN)$ |
+| IoU | $TP/(TP+FP+FN)$ |
+| Focal loss | $-\alpha_t(1-p_t)^\gamma\log p_t$ |
+
+### 10\. First-Principles Understanding
+
+CNN architecture design fundamentally involves balancing five quantities:
+
+$$
+\boxed{
+\text{Spatial resolution, receptive field, channels,
+parameters, computation}
+}
+$$
+
+| Problem | Architectural solution |
+|--------|--------|
+| Exploit local spatial correlations | Standard convolution |
+| Learn channel interactions | 1×1 convolution |
+| Reduce computational cost | Depthwise separable or grouped convolution |
+| Increase receptive field | Stacked or dilated convolutions |
+| Reduce spatial dimensions | Pooling or strided convolution |
+| Extract multiscale features | Inception modules |
+| Reduce dense classifier parameters | Global average pooling |
+| Handle segmentation imbalance | Dice, IoU or focal loss |
+
+### Mathematical self-assessment
+
+### Derivation checklist
+
+- Derive the general convolution output dimension formula.
+
+- Prove translation equivariance for stride-one convolution.
+
+- Derive parameter and MAC counts for every convolution variant.
+
+- Derive the parameter savings of depthwise separable convolution.
+
+- Calculate the receptive field of a multilayer CNN with different strides and dilation rates.
+
+- Derive max pooling and average pooling gradients.
+
+- Derive the soft Dice loss gradient using the quotient rule.
+
+- Prove the relationship between Dice and IoU.
+
+- Explain mathematically why VGG uses small stacked kernels.
+
+- Calculate Inception module parameters with and without bottleneck layers.
+
+- Derive convolutional weight and input gradients.
+
+- Express convolution as matrix multiplication using Im2Col.
+
+### Recommended implementation projects
+
+For your mathematical ML reference library, extend your NumPy deep learning framework with these projects:
+
+| Project | Mathematical concepts |
+|--------|--------|
+| Convolution engine from scratch | Tensor operations, Im2Col, gradients |
+| LeNet-5 on MNIST | Convolution, pooling, classification |
+| VGG-style CIFAR-10 classifier | Receptive fields, hierarchical features |
+| Mobile-efficient CNN | Depthwise separable convolutions |
+| Binary image segmentation | BCE, Dice and IoU |
+| Custom Inception module | Parallel branches, channel concatenation |
+| CNN architecture profiler | Parameters, MACs, memory, receptive fields |
+
+The ultimate objective is to be able to **design your own CNN architecture from mathematical requirements**, rather than simply memorizing existing architectures.
+
+**Mathematical revision notes**
+
+Modern CNN architecture design addresses four fundamental challenges:
+
+- **Optimization\:** How can we successfully train hundreds of layers?
+- **Representation\:** How can we learn more expressive features?
+- **Efficiency\:** How can we reduce parameters, computation and memory?
+- **Adaptivity\:** How can the network selectively emphasize important features?
+
+| Design principle | Representative architecture |
+|--------|--------|
+| Residual learning | ResNet |
+| Cardinality | ResNeXt |
+| Network width | WideResNet |
+| Multiscale feature extraction | Inception |
+| Feature reuse | DenseNet |
+| Convolution factorization | MobileNet |
+| Compound scaling | EfficientNet |
+| Channel shuffling | ShuffleNet |
+| Parameter compression | SqueezeNet |
+| Feature attention | SENet, CBAM |
+| Modernized convolution | ConvNeXt |
+| Architecture design spaces | RegNet |
+| Neural architecture search | NASNet |
+
+### D. Comprehensive Architecture Comparison
+
+| Architecture | Fundamental operation | Design objective |
+|--------|--------|--------|
+| ResNet | $x+F(x)$ | Train deeper networks |
+| ResNeXt | $x+\sum_gT_g(x)$ | Increase cardinality |
+| WideResNet | $C'=kC$ | Increase width |
+| Inception | Parallel branches + concatenation | Multiscale representations |
+| DenseNet | $H_l([x_0,\ldots,x_{l-1}])$ | Feature reuse |
+| MobileNet v1 | Depthwise + pointwise | Reduce computation |
+| MobileNet v2 | Inverted residual | Efficient representations |
+| MobileNet v3 | Inverted residual + SE | Hardware-aware efficiency |
+| EfficientNet v1 | Compound scaling | Balanced model scaling |
+| EfficientNet v2 | Fused-MBConv | Training efficiency |
+| ShuffleNet | Channel permutation | Cross-group communication |
+| SqueezeNet | Fire module | Compact parameter count |
+| SENet | $X\odot s(X)$ | Channel attention |
+| CBAM | Channel + spatial attention | Feature recalibration |
+| ConvNeXt | Depthwise convolution + MLP | Modern CNN design |
+| RegNet | Parametric width generation | Systematic design spaces |
+| NASNet | Architecture search | Automated architecture design |
+
+---
+
+### E. Mathematical Principles Behind CNN Architecture Design
+
+### 1\. Transformations
+
+Most CNN architectures can be expressed as combinations of:
+
+| Transformation | Mathematical representation |
+|--------|--------|
+| Spatial mixing | $Y=K*X$ |
+| Channel mixing | $Y_{ij}=WX_{ij}$ |
+| Residual aggregation | $Y=X+F(X)$ |
+| Multi-branch aggregation | $Y=[F_1(X),\ldots,F_n(X)]$ |
+| Feature gating | $Y=X\odot g(X)$ |
+| Channel permutation | $Y=PX$ |
+| Global aggregation | $z_c=\frac1{HW}\sum_{ij}X_{ijc}$ |
+
+### 2\. Parameter complexity
+
+Ignoring biases and normalization parameters:
+
+| Operation | Number of weights |
+|--------|--------|
+| Standard convolution | $K^2C_iC_o$ |
+| Grouped convolution | $K^2C_iC_o/G$ |
+| Depthwise convolution | $K^2C_i$ |
+| Depthwise separable convolution | $K^2C_i+C_iC_o$ |
+| ResNet bottleneck | $17C^2$, external width $4C$ |
+| MBConv | $tC_i^2+K^2tC_i+tC_iC_o$ |
+| SE block | $2C^2/r$ |
+| CBAM | $2C^2/r+98$ |
+| ConvNeXt block | $49C+8C^2$ |
+| Fire module | $C_is+se_1+9se_3$ |
+
+### 3\. Model scaling
+
+$$
+\mathcal C\propto dw^2r^2
+$$
+
+| Scaling operation | Approximate effect on standard convolution cost |
+|--------|--------|
+| Double depth | 2× |
+| Double width | 4× |
+| Double resolution | 4× |
+| Double all three | 32× |
+
+Actual costs depend on the mixture of convolution types, stage resolutions and implementation details.
+
+### 4\. Architecture design as constrained optimization
+
+Ultimately, CNN architecture design can be formulated as:
+
+$$
+\boxed{
+\min_{\theta,a}
+\mathbb E_{(x,y)\sim\mathcal D}
+[\mathcal L(f_{\theta,a}(x),y)]
+}
+$$
+
+Subject to:
+
+$$
+\begin{aligned}
+\operatorname{Params}(a)&\leq P_{\max}\\
+\operatorname{FLOPs}(a)&\leq F_{\max}\\
+\operatorname{Latency}(a)&\leq T_{\max}\\
+\operatorname{Memory}(a)&\leq M_{\max}
+\end{aligned}
+$$
+
+Here, $\theta$ represents the trainable parameters and $a$ represents architectural choices.
+
+**Weights determine what the network learns. Architecture determines the space of functions that it can efficiently learn.**
+
+---
+
+### F. Mathematical Self-Assessment
+
+### Derivation checklist
+
+- Derive the residual block Jacobian and explain gradient propagation.
+
+- Derive the parameter counts of ResNet basic and bottleneck blocks.
+
+- Explain cardinality mathematically and derive ResNeXt grouped convolution complexity.
+
+- Prove the quadratic relationship between channel width and convolution parameters.
+
+- Derive the computational savings of asymmetric convolution factorization.
+
+- Derive DenseNet channel growth and parameter complexity.
+
+- Derive the MobileNet inverted residual parameter count.
+
+- Derive EfficientNet's compound scaling constraint.
+
+- Express ShuffleNet channel shuffling as a permutation matrix.
+
+- Derive the Fire module parameter count.
+
+- Derive the SE and CBAM attention equations and parameter overhead.
+
+- Derive the ConvNeXt block complexity.
+
+- Generate RegNet stage widths from its mathematical design parameters.
+
+- Formulate neural architecture search as bilevel optimization.
+
+### G. Recommended Implementation Projects
+
+For your mathematical ML reference library:
+
+| Project | Concepts to investigate |
+|--------|--------|
+| ResNet vs plain CNN experiment | Gradient norms, degradation problem |
+| ResNeXt vs WideResNet | Depth, width and cardinality trade-offs |
+| DenseNet from scratch | Feature reuse and activation memory |
+| MobileNet for edge inference | Depthwise convolution, quantization, latency |
+| Custom EfficientNet scaling engine | Constrained resource optimization |
+| CNN with SE and CBAM | Learned feature attention |
+| ConvNeXt classifier | Separation of spatial and channel mixing |
+| RegNet architecture generator | Mathematical network design spaces |
+| Mini-NAS framework | Bilevel optimization and architecture search |
+
+A particularly valuable project would be to develop a **CNN Architecture Laboratory** that allows you to configure depth, width, cardinality, kernel size, expansion ratio, attention mechanisms and skip connections, and empirically compare:
+
+- Classification accuracy.
+- Parameter count.
+- MACs and FLOPs.
+- Training and inference latency.
+- Peak memory consumption.
+- Gradient stability.
+- Receptive fields.
+
+This will develop the ability to invent and evaluate new architectures instead of merely implementing existing ones.

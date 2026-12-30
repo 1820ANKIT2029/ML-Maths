@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.gradient-clipping
 title: "Gradient Clipping"
 description: "Global norm clipping rescales a gradient only when its Euclidean norm exceeds a threshold."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Global norm clipping rescales a gradient only when its Euclidean norm exceeds a threshold. All components receive the same multiplier, preserving direction.
@@ -16,3 +20,113 @@ g'=g\min\left(1,\frac{\tau}{\|g\|_2}\right)\quad(\|g\|_2>0)
 ## Clip a vector
 
 For $g=(6,8)$, the norm is 10. With threshold 5, multiply by $1/2$ to obtain $(3,4)$. Clipping each component at 5 would give $(5,5)$, which points in a different direction. Leave a zero gradient unchanged.
+
+## Mathematical revision and practice
+
+### 9\. Gradient Clipping
+
+Gradient clipping limits the magnitude of gradients to improve optimization stability, particularly in recurrent networks and deep Transformers.
+
+#### 9.1 Gradient clipping by value
+
+For threshold $c$:
+
+$$
+\boxed{
+g'_i=\operatorname{clip}(g_i,-c,c)
+}
+$$
+
+Individual gradient components are clipped independently.
+
+#### 9.2 Gradient clipping by global norm
+
+Given gradient vector $g$:
+
+$$
+\boxed{
+g'=g\min\left(1,\frac{c}{\|g\|_2}\right)
+}
+$$
+
+When the norm exceeds $c$, the entire vector is rescaled.
+
+This preserves the gradient direction.
+
+<Diagram file="dl-10-324" label="Gradient norm clipping" />
+
+Norm clipping projects a gradient onto an L2 ball without changing its direction.
+
+### Solved practice
+
+Given
+
+$$
+g=(3,4,12)
+$$
+
+$$
+\|g\|_2=\sqrt{9+16+144}=13
+$$
+
+For threshold $c=5$:
+
+$$
+g'=\frac5{13}(3,4,12)
+$$
+
+$$
+\boxed{
+g'=\left(\frac{15}{13},\frac{20}{13},\frac{60}{13}\right)
+}
+$$
+
+Its norm is exactly $5$\.
+
+For value clipping with $c=5$:
+
+$$
+\boxed{g'=(3,4,5)}
+$$
+
+Its norm is
+
+$$
+\sqrt{9+16+25}=\sqrt{50}\approx7.071
+$$
+
+Value clipping therefore does not guarantee the same global norm bound.
+
+#### 9.3 Why exploding gradients occur
+
+For a recurrent network,
+
+$$
+h_t=f(Wh_{t-1}+Ux_t)
+$$
+
+Backpropagation involves products of Jacobians:
+
+$$
+\frac{\partial h_t}{\partial h_k}
+=\prod_{j=k+1}^{t}J_j
+$$
+
+where
+
+$$
+J_j=\operatorname{diag}(f'(a_j))W
+$$
+
+The gradient norm can be bounded by
+
+$$
+\left\|
+\frac{\partial h_t}{\partial h_k}
+\right\|
+\le\prod_{j=k+1}^{t}\|J_j\|
+$$
+
+Repeated multiplication by Jacobians with large singular values can produce exploding gradients.
+
+Clipping mitigates the resulting large updates but does not eliminate their underlying architectural cause.

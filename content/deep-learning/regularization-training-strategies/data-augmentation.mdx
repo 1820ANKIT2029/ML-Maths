@@ -3,6 +3,10 @@ id: deep-learning.regularization-training-strategies.data-augmentation
 title: "Data Augmentation"
 description: "Data augmentation trains on transformed versions of observations."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Data augmentation trains on transformed versions of observations. The transformation must preserve the task label or specify how the target changes.
@@ -16,3 +20,119 @@ L=\mathbb E_{(x,y),T}\ell(f_\theta(Tx),T_y(y))
 ## Transform the target
 
 Under horizontal reflection of a width-$W$ image indexed from zero, a point at $x$ moves to $W-1-x$. For $W=100,x=20$ the new coordinate is 79. A segmentation mask must be reflected too. A label that encodes direction may need to change.
+
+## Mathematical revision and practice
+
+### 4\. Data Augmentation
+
+Data augmentation generates transformed training examples while preserving or appropriately modifying their labels.
+
+Let $T\sim P_{\mathcal T}$ be a random transformation.
+
+The augmented training objective is
+
+$$
+\boxed{
+\mathcal L_{\text{aug}}(\theta)=
+\mathbb E_{(x,y)\sim P_{\text{data}}}
+\mathbb E_{T\sim P_{\mathcal T}}
+[\ell(f_\theta(T(x)),T_y(y))]
+}
+$$
+
+For label-preserving transformations:
+
+$$
+T_y(y)=y
+$$
+
+#### 4.1 Invariance and equivariance
+
+For classification, we often want invariance:
+
+$$
+\boxed{f(Tx)=f(x)}
+$$
+
+For structured prediction tasks such as segmentation, we instead want equivariance:
+
+$$
+\boxed{f(Tx)=T_yf(x)}
+$$
+
+For example, rotating an image requires rotating its segmentation mask accordingly.
+
+### Common augmentations
+
+Only use transformations that are valid for the task. For example, a horizontal flip might preserve an animal's class but can alter a letter or digit's meaning.
+
+| Domain | Augmentation techniques |
+|--------|--------|
+| Images | Rotation, crop, flip, color jitter, erasing |
+| Text | Back-translation, controlled token substitution |
+| Audio | Time shifting, noise, masking, pitch changes |
+| Time series | Jittering, scaling, cropping |
+| Graphs | Edge dropping, feature masking, subgraph sampling |
+
+#### 4.2 Gaussian noise as regularization
+
+Consider linear regression:
+
+$$
+f_w(x)=w^\top x
+$$
+
+Add Gaussian noise to the input:
+
+$$
+\tilde x=x+\epsilon,\qquad
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+The expected squared error becomes
+
+$$
+\begin{aligned}
+\mathbb E_\epsilon[
+(y-w^\top(x+\epsilon))^2]
+&=(y-w^\top x)^2\\
+&\quad+\mathbb E[(w^\top\epsilon)^2]
+\end{aligned}
+$$
+
+Since
+
+$$
+\mathbb E[(w^\top\epsilon)^2]
+=\sigma^2w^\top w
+$$
+
+we obtain
+
+$$
+\boxed{
+\mathcal L_{\text{aug}}=
+(y-w^\top x)^2+\sigma^2\|w\|_2^2
+}
+$$
+
+For linear regression with squared error, Gaussian input noise is therefore equivalent in expectation to L2 regularization.
+
+#### Solved practice
+
+Given
+
+$$
+w=(3,4),\quad \sigma=0.2
+$$
+
+The additional expected loss is
+
+$$
+\sigma^2\|w\|^2
+=0.04(9+16)
+$$
+
+$$
+\boxed{\Delta\mathcal L=1}
+$$

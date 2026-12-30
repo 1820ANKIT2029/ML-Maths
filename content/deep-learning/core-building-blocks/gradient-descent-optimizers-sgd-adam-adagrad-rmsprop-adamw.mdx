@@ -6,6 +6,9 @@ status: draft
 collections:
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Core Building Blocks"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -168,3 +171,214 @@ Illustrative deterministic optimization on a quadratic objective. Compare trajec
 | AdamW | Yes | Yes | $O(P)$ |
 
 Here, $P$ is the number of trainable parameters.
+
+## Mathematical revision and practice
+
+### 5\. Gradient Descent and Optimizers
+
+The goal is to minimize:
+
+$$
+J(\theta)=\frac1N\sum_{i=1}^{N}\mathcal L_i(\theta)
+$$
+
+Define the mini-batch gradient at step $t$:
+
+$$
+g_t=\frac1{|\mathcal B_t|}
+\sum_{i\in\mathcal B_t}\nabla_\theta\mathcal L_i(\theta_{t-1})
+$$
+
+#### 5.1 Gradient Descent
+
+$$
+\boxed{
+\theta_t=\theta_{t-1}-\eta g_t
+}
+$$
+
+Where $\eta$ is the learning rate.
+
+From first-order Taylor expansion:
+
+$$
+J(\theta+\Delta\theta)
+\approx J(\theta)+\nabla J(\theta)^\top\Delta\theta
+$$
+
+Choose:
+
+$$
+\Delta\theta=-\eta\nabla J(\theta)
+$$
+
+Then:
+
+$$
+J(\theta+\Delta\theta)
+\approx J(\theta)-\eta\|\nabla J(\theta)\|^2
+$$
+
+For sufficiently small learning rates, this decreases the objective.
+
+| Variant | Batch size |
+|--------|--------|
+| Batch gradient descent | $N$ |
+| Stochastic gradient descent | $1$ |
+| Mini-batch gradient descent | Between $1$ and $N$ |
+
+#### 5.2 SGD with Momentum
+
+Maintains an exponentially weighted average of past gradients.
+
+$$
+m_t=\beta m_{t-1}+(1-\beta)g_t
+$$
+
+$$
+\boxed{\theta_t=\theta_{t-1}-\eta m_t}
+$$
+
+Typically $\beta=0.9$\.
+
+- Reduces oscillations.
+- Accelerates movement along consistent gradient directions.
+
+Some implementations use the equivalent momentum convention without the $1-\beta$ factor, with a corresponding change in scaling.
+
+#### 5.3 AdaGrad
+
+Accumulates squared gradients separately for each parameter.
+
+$$
+v_t=v_{t-1}+g_t^2
+$$
+
+$$
+\boxed{
+\theta_t=\theta_{t-1}-
+\frac{\eta}{\sqrt{v_t}+\epsilon}g_t
+}
+$$
+
+All operations on vectors are element-wise.
+
+Effective learning rate:
+
+$$
+\eta_{t,i}=
+\frac{\eta}{\sqrt{\sum_{k=1}^{t}g_{k,i}^2}+\epsilon}
+$$
+
+- Useful for sparse features.
+- Learning rates continually decrease.
+- May stop learning prematurely.
+
+#### 5.4 RMSProp
+
+Replaces cumulative squared gradients with an exponential moving average.
+
+$$
+v_t=\beta v_{t-1}+(1-\beta)g_t^2
+$$
+
+$$
+\boxed{
+\theta_t=\theta_{t-1}-
+\eta\frac{g_t}{\sqrt{v_t}+\epsilon}
+}
+$$
+
+Unlike AdaGrad, it gradually forgets old squared gradients.
+
+#### 5.5 Adam — Adaptive Moment Estimation
+
+Combines momentum and adaptive per-parameter learning rates.
+
+First moment:
+
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
+$$
+
+Second raw moment:
+
+$$
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
+$$
+
+Bias correction:
+
+$$
+\hat m_t=\frac{m_t}{1-\beta_1^t}
+$$
+
+$$
+\hat v_t=\frac{v_t}{1-\beta_2^t}
+$$
+
+Update:
+
+$$
+\boxed{
+\theta_t=\theta_{t-1}-
+\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}
+}
+$$
+
+Common starting hyperparameters:
+
+$$
+\beta_1=0.9,\quad
+\beta_2=0.999,\quad
+\epsilon=10^{-8}
+$$
+
+Why bias correction?
+
+When $m_0=v_0=0$, both moving averages are initially biased toward zero. For stationary gradients:
+
+$$
+\mathbb E[m_t]=(1-\beta_1^t)\mathbb E[g_t]
+$$
+
+Dividing by $1-\beta_1^t$ corrects this initialization bias.
+
+#### 5.6 AdamW — Adam with Decoupled Weight Decay
+
+In standard L2 regularization:
+
+$$
+J_{\mathrm{reg}}(\theta)=
+J(\theta)+\frac{\lambda}{2}\|\theta\|_2^2
+$$
+
+The regularized gradient becomes:
+
+$$
+g_t^{\mathrm{reg}}=g_t+\lambda\theta_{t-1}
+$$
+
+AdamW instead applies weight decay separately from the adaptive gradient update:
+
+$$
+\boxed{
+\theta_t=(1-\eta\lambda)\theta_{t-1}
+-\eta\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}
+}
+$$
+
+**Key distinction\:** L2 regularization and weight decay are equivalent under plain SGD with appropriate scaling, but generally not under adaptive optimizers such as Adam.
+
+AdamW is a common choice for training Transformers and large language models.
+
+#### Optimizer comparison
+
+| Optimizer | State per parameter | Core idea |
+|--------|--------|--------|
+| SGD | 0 | Raw gradient |
+| Momentum | 1 | Smoothed gradient |
+| AdaGrad | 1 | Cumulative squared gradients |
+| RMSProp | 1 | Moving average of squared gradients |
+| Adam | 2 | First and second moments |
+| AdamW | 2 | Adam + decoupled weight decay |

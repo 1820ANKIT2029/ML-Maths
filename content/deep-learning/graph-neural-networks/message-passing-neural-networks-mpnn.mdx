@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks.message-passing-neural-networks-mpnn
 title: "Message Passing Neural Networks (MPNN)"
 description: "A message passing neural network separates message construction, aggregation and state update."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 A message passing neural network separates message construction, aggregation and state update. Edge features can affect a message before it enters the neighborhood sum.
@@ -16,3 +20,95 @@ m_v=\sum_{u\in N(v)}M(h_v,h_u,e_{uv}),\qquad h_v'=U(h_v,m_v)
 ## Trace one update
 
 Take messages $M(h_v,h_u,e_{uv})=e_{uv}h_u$ from neighbors with features 2 and 5 and edge weights 3 and 1. Their sum is 11. If $U(h,m)=h+m$ and the old state is 4, the new state is 15. A graph-level readout then pools node states.
+
+## Mathematical revision and practice
+
+### 5\. Message Passing Neural Networks (MPNN)
+
+MPNN is a generalized mathematical framework encompassing many GNN architectures.
+
+### General formulation
+
+#### Step 1: Message function
+
+$$
+m_{u\rightarrow v}^{(l)}
+=M_l(h_v^{(l)},h_u^{(l)},e_{uv})
+$$
+
+#### Step 2: Aggregation
+
+$$
+m_v^{(l)}=
+\bigoplus_{u\in\mathcal N(v)}m_{u\rightarrow v}^{(l)}
+$$
+
+Here $\bigoplus$ is a permutation-invariant operator such as sum, mean or max.
+
+#### Step 3: Update
+
+$$
+\boxed{
+h_v^{(l+1)}=U_l(h_v^{(l)},m_v^{(l)})
+}
+$$
+
+#### Step 4: Graph-level readout
+
+$$
+h_G=R(\{h_v^{(L)}:v\in V\})
+$$
+
+For example:
+
+$$
+h_G=\sum_{v\in V}h_v^{(L)}
+$$
+
+### Solved practice with edge features
+
+Assume
+
+$$
+M(h_v,h_u,e_{uv})=e_{uv}h_u
+$$
+
+$$
+U(h_v,m_v)=h_v+m_v
+$$
+
+For node 1, let:
+
+$$
+e_{21}=0.5,\qquad e_{31}=2
+$$
+
+Then
+
+$$
+m_{2\rightarrow1}=0.5(4)=2
+$$
+
+$$
+m_{3\rightarrow1}=2(6)=12
+$$
+
+Using sum aggregation,
+
+$$
+m_1=2+12=14
+$$
+
+$$
+\boxed{h_1'=2+14=16}
+$$
+
+### Unifying existing architectures
+
+| Model | Message | Aggregation |
+|--------|--------|--------|
+| GCN | Degree-normalized transformed feature | Sum |
+| GAT | Attention-weighted transformed feature | Sum |
+| GraphSAGE | Neighbor representation | Mean / max / LSTM |
+| GIN | Neighbor representation | Sum |
+| General MPNN | Learnable node and edge function | Configurable |

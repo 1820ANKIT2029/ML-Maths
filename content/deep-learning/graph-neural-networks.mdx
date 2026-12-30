@@ -3,6 +3,10 @@ id: deep-learning.graph-neural-networks
 title: "Graph neural networks"
 description: "Graph neural networks update a node using features from its neighbors."
 status: draft
+references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
 ---
 
 Graph neural networks update a node using features from its neighbors. The neighborhood is a set, so changing the order of neighbors should preserve an aggregated result.
@@ -18,3 +22,405 @@ h_v'=\phi\left(h_v,\operatorname{AGG}_{u\in N(v)}\psi(h_v,h_u,e_{uv})\right)
 For neighbors with values $1,1,4$, the sum is 6, the mean is 2 and the maximum is 4. Duplicating the entire neighborhood doubles the sum while leaving the other two unchanged.
 
 <Topic id="deep-learning.graph-neural-networks.graph-convolutional-networks-gcn">Graph Convolutional Networks (GCN)</Topic> normalizes by degree, <Topic id="deep-learning.graph-neural-networks.graph-attention-networks-gat-gatv2">Graph Attention Networks (GAT / GATv2)</Topic> learns weights and <Topic id="deep-learning.graph-neural-networks.graphsage">GraphSAGE</Topic> samples neighbors. <Topic id="deep-learning.graph-neural-networks.message-passing-neural-networks-mpnn">Message Passing Neural Networks (MPNN)</Topic> describes the general update and <Topic id="deep-learning.graph-neural-networks.graph-isomorphism-networks-gin">Graph Isomorphism Networks (GIN)</Topic> asks which multisets it can distinguish. <Topic id="deep-learning.graph-neural-networks.temporal-graph-networks">Temporal Graph Networks</Topic> adds event times and <Topic id="deep-learning.graph-neural-networks.graph-transformers-gt-graphormer-gps">Graph Transformers (GT, Graphormer, GPS)</Topic> can connect distant nodes.
+
+## Mathematical revision and practice
+
+Graph Neural Networks learn representations of nodes, edges and entire graphs by exploiting their features, connectivity and structural relationships.
+
+### 1\. Mathematical foundations
+
+A graph is represented as
+
+$$
+G=(V,E),\qquad |V|=n,\quad |E|=m
+$$
+
+- $A\in\mathbb R^{n\times n}$: adjacency matrix.
+- $D\in\mathbb R^{n\times n}$: diagonal degree matrix.
+- $X\in\mathbb R^{n\times d}$: node feature matrix.
+- $H^{(l)}\in\mathbb R^{n\times d_l}$: node embeddings at layer $l$\.
+- $\mathcal N(v)$: neighbors of node $v$\.
+
+Consider the following graph, which we will reuse for numerical practice.
+
+Undirected graph with four nodes and scalar node features.
+
+$$
+A=
+\begin{bmatrix}
+0&1&1&0\\
+1&0&1&1\\
+1&1&0&0\\
+0&1&0&0
+\end{bmatrix},
+\quad
+X=
+\begin{bmatrix}2\\4\\6\\8\end{bmatrix}
+$$
+
+$$
+D=\operatorname{diag}(2,3,2,1)
+$$
+
+#### Graph Laplacian
+
+Unnormalized Laplacian:
+
+$$
+L=D-A
+$$
+
+Symmetric normalized Laplacian:
+
+$$
+L_{\text{sym}}=I-D^{-1/2}AD^{-1/2}
+$$
+
+Random-walk Laplacian:
+
+$$
+L_{\text{rw}}=I-D^{-1}A
+$$
+
+The Laplacian measures variation in a graph signal. For an undirected graph,
+
+$$
+x^\top Lx=\sum_{(u,v)\in E}(x_u-x_v)^2
+$$
+
+For our example:
+
+$$
+x^\top Lx=4+16+4+16=40
+$$
+
+This connects graph learning with spectral analysis, signal processing and smoothness regularization.
+
+### 9\. Fundamental mathematical properties of GNNs
+
+#### 9.1 Permutation equivariance
+
+The numbering of nodes is arbitrary and should not affect graph learning.
+
+For a permutation matrix $P$:
+
+$$
+A'=PAP^\top,\qquad X'=PX
+$$
+
+A permutation-equivariant GNN satisfies
+
+$$
+\boxed{f(A',X')=Pf(A,X)}
+$$
+
+#### Proof for a GCN layer
+
+Since $\hat A'=P\hat AP^\top$,
+
+$$
+\begin{aligned}
+H'&=\sigma(\hat A'X'W)\\
+&=\sigma(P\hat AP^\top PXW)\\
+&=\sigma(P\hat AXW)\\
+&=P\sigma(\hat AXW)
+\end{aligned}
+$$
+
+Therefore, GCN is permutation equivariant.
+
+#### 9.2 Permutation invariance
+
+Graph-level predictions should be independent of node ordering.
+
+$$
+\boxed{f(PAP^\top,PX)=f(A,X)}
+$$
+
+Sum, mean and max readout functions are permutation invariant.
+
+#### 9.3 Receptive field
+
+For standard local message-passing GNNs:
+
+$$
+h_v^{(L)}=
+f\left(\{x_u:\operatorname{dist}(u,v)\le L\},
+\text{local graph structure}\right)
+$$
+
+An $L$\-layer GNN receives information from its $L$\-hop neighborhood.
+
+#### 9.4 Oversmoothing vs. oversquashing
+
+| Property | Oversmoothing | Oversquashing |
+|--------|--------|--------|
+| Problem | Embeddings become similar | Too much information is compressed |
+| Cause | Repeated neighborhood propagation | Fixed-dimensional embeddings and graph bottlenecks |
+| Effect | Loss of node identity | Loss of distant information |
+| Solutions | Residual connections, normalization, Jumping Knowledge | Graph rewiring, global attention, larger representations |
+
+---
+
+### 10\. Training objectives
+
+GNN architectures can be used for multiple learning tasks.
+
+#### Node classification
+
+$$
+\hat y_v=\operatorname{softmax}(W_ch_v+b_c)
+$$
+
+$$
+\mathcal L=-\sum_{v\in V_{\text{labeled}}}
+\sum_{c=1}^C y_{vc}\log\hat y_{vc}
+$$
+
+#### Link prediction
+
+Dot-product decoder:
+
+$$
+p(A_{uv}=1\mid h_u,h_v)=\sigma(h_u^\top h_v)
+$$
+
+#### Graph classification
+
+$$
+h_G=\operatorname{READOUT}(\{h_v:v\in V\})
+$$
+
+$$
+\hat y_G=\operatorname{softmax}(W_Gh_G+b_G)
+$$
+
+#### Graph regression
+
+$$
+\mathcal L=\frac1N\sum_{i=1}^N
+(y_{G_i}-\hat y_{G_i})^2
+$$
+
+#### Graph contrastive learning
+
+For positive graph representations $z_i,z_i^+$:
+
+$$
+\mathcal L_i=
+-\log
+\frac{\exp(\operatorname{sim}(z_i,z_i^+)/\tau)}
+{\sum_{j\in\mathcal C_i}
+\exp(\operatorname{sim}(z_i,z_j)/\tau)}
+$$
+
+where the candidate set includes the positive and negative examples.
+
+---
+
+### 11\. Architecture comparison
+
+| Architecture | Core mechanism | Best suited for |
+|--------|--------|--------|
+| GCN | Degree-normalized convolution | Node classification |
+| GAT | Learnable neighborhood attention | Weighted relationships |
+| GATv2 | Dynamic neighborhood attention | Complex node interactions |
+| GraphSAGE | Sampling and aggregation | Large graphs, inductive learning |
+| MPNN | General message-passing framework | Molecular and edge-feature graphs |
+| GIN | Injective multiset aggregation | Structural graph classification |
+| TGN | Temporal memory and messages | Dynamic graphs |
+| GT | Graph-aware self-attention | Long-range dependencies |
+| Graphormer | Structural attention biases | Graph-level prediction |
+| GPS | Local GNN + global attention | Hybrid graph representation learning |
+
+### Computational complexity
+
+Assume $n$ nodes, $m$ edges and embedding dimension $d$\.
+
+| Architecture | Approximate layer complexity |
+|--------|--------|
+| GCN | $O(nd^2+md)$ |
+| GAT | $O(nd^2+md)$ for one standard attention head |
+| GraphSAGE | Depends on sampled neighborhood size |
+| MPNN | Depends on message and update functions |
+| GIN | $O(md+nd^2)$ for a fixed-depth, width-$d$ MLP |
+| Global Graph Transformer | $O(nd^2+n^2d)$ |
+| GPS | Local GNN cost + chosen global attention cost |
+
+These estimates exclude preprocessing and assume sparse graph operations for local GNNs.
+
+---
+
+### 12\. Mathematical practice problems
+
+Use the four-node graph from the mathematical foundations section unless specified otherwise.
+
+### Numerical practice
+
+**1.** Calculate the output of node 3 using one GCN layer with W = 1 and identity activation.
+
+Hint — Node 3 has degree 3 after adding self-loops.
+
+<Solution>
+
+2/3 + 4/√12 + 6/3 ≈ 3.8214
+
+</Solution>
+
+**2.** Calculate the output of node 4 using the same GCN layer.
+
+Hint — Use node 4's self-loop and its edge to node 2.
+
+<Solution>
+
+8/2 + 4/√8 ≈ 5.4142
+
+</Solution>
+
+**3.** For GAT, calculate the attention weights and output for scores (0, 1, 2) and features (2, 4, 6).
+
+Hint — Apply softmax, followed by a weighted sum.
+
+<Solution>
+
+α ≈ (0.0900, 0.2447, 0.6652). Output ≈ 5.1504.
+
+</Solution>
+
+**4.** GraphSAGE uses max aggregation and W = [0.5, 0.5]. Calculate the embedding of node 2.
+
+Hint — Node 2 has neighbors with features 2, 6 and 8.
+
+<Solution>
+
+m₂ = 8. Output = 0.5(4) + 0.5(8) = 6.
+
+</Solution>
+
+**5.** GIN uses ε = 0 and identity MLP. Find the embeddings of all four nodes after one layer.
+
+Hint — Calculate the sum of self and neighbor features.
+
+<Solution>
+
+H = (12, 20, 12, 12)ᵀ.
+
+</Solution>
+
+**6.** A three-layer GraphSAGE model samples 5 neighbors per layer. Find the maximum sampled node occurrences including the target.
+
+Hint — Use a geometric series.
+
+<Solution>
+
+1 + 5 + 25 + 125 = 156.
+
+</Solution>
+
+**7.** Given node embeddings (1, 2) and (3, −1), calculate their link prediction probability.
+
+Hint — Calculate their dot product followed by sigmoid.
+
+<Solution>
+
+Dot product = 1. Probability = sigmoid(1) ≈ 0.7311.
+
+</Solution>
+
+**8.** A temporal memory update is s(t) = 0.8s(t−1) + 0.2m(t). Initial memory is 0 and subsequent messages are 5, 10 and 15. Find the final memory.
+
+Hint — Process messages chronologically.
+
+<Solution>
+
+s₁ = 1, s₂ = 2.8, s₃ = 5.24.
+
+</Solution>
+
+**9.** Graphormer uses unmodified attention logits (2, 3, 4) and shortest-path distances (0, 1, 2). If b(d) = −d, find the attention distribution.
+
+Hint — Add structural biases before softmax.
+
+<Solution>
+
+Adjusted logits = (2, 2, 2). Attention = (1/3, 1/3, 1/3).
+
+</Solution>
+
+**10.** Compare the mean and sum aggregators on multisets $\{2, 4\}$ and $\{2, 2, 4, 4\}$.
+
+Hint — Consider whether multiplicity is preserved.
+
+<Solution>
+
+Means are both 3. Sums are 6 and 12. Only sum distinguishes these multisets.
+
+</Solution>
+
+### 13\. Advanced mathematical exercises
+
+These exercises are especially useful for developing independent model-building and research ability.
+
+1. **Derive GCN\:** Start from spectral graph convolution and derive the first-order Chebyshev approximation leading to the GCN propagation rule.
+2. **Prove oversmoothing\:** Show the convergence of repeated normalized adjacency multiplication using eigendecomposition.
+3. **Derive attention gradients\:** Prove the softmax Jacobian:
+
+$$
+\frac{\partial\alpha_i}{\partial e_j}
+=\alpha_i(\delta_{ij}-\alpha_j)
+$$
+
+4. **GraphSAGE sampling\:** Prove that the sample mean of uniformly sampled neighbors is an unbiased estimator of the full neighborhood mean.
+5. **GIN expressiveness\:** Construct two different neighbor multisets that mean and max aggregation cannot distinguish but sum aggregation can.
+6. **MPNN expressiveness\:** Explain why identical node features on regular graphs can prevent standard message-passing networks from distinguishing different graph structures.
+7. **Temporal learning\:** Derive backpropagation through a sequence of temporal memory updates.
+8. **Graph Transformer\:** Prove permutation equivariance of graph attention when the structural bias transforms as $B'=PBP^\top$\.
+9. **Design your own GNN\:** Introduce edge-dependent gating, attention and residual connections into a single MPNN layer. Derive its forward computation, gradients and complexity.
+
+### 14\. Implementation projects
+
+| Project | Architecture | Dataset |
+|--------|--------|--------|
+| Citation network classification | GCN, GAT | Cora, CiteSeer |
+| Large-scale product recommendation | GraphSAGE | OGBN-Products |
+| Molecular property prediction | MPNN | QM9 |
+| Molecular graph classification | GIN | MUTAG |
+| Temporal interaction prediction | TGN | Wikipedia, Reddit |
+| Molecular graph Transformer | Graphormer | ZINC |
+| Long-range graph learning | GraphGPS | LRGB |
+
+For your mathematical ML reference library, I recommend implementing GCN, GAT, GraphSAGE and GIN from scratch in PyTorch before using PyTorch Geometric.
+
+### 15\. Final revision cheat sheet
+
+$$
+\begin{aligned}
+\text{GCN:}\quad&
+H'=\sigma(\hat AHW)
+\\[8pt]
+\text{GAT:}\quad&
+h_v'=\sigma\left(\sum_u\alpha_{vu}Wh_u\right)
+\\[8pt]
+\text{GATv2:}\quad&
+e_{vu}=a^\top\operatorname{LeakyReLU}
+(W[h_v\Vert h_u])
+\\[8pt]
+\text{GraphSAGE:}\quad&
+h_v'=\sigma(W[h_v\Vert\operatorname{AGG}(h_u)])
+\\[8pt]
+\text{MPNN:}\quad&
+h_v'=U\left(h_v,\bigoplus_uM(h_v,h_u,e_{uv})\right)
+\\[8pt]
+\text{GIN:}\quad&
+h_v'=\operatorname{MLP}\left((1+\epsilon)h_v+\sum_u h_u\right)
+\\[8pt]
+\text{TGN:}\quad&
+s_v(t)=\operatorname{GRU}(\bar m_v(t),s_v(t^-))
+\\[8pt]
+\text{Graphormer:}\quad&
+H'=\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}+B\right)V
+\end{aligned}
+$$
+
+**Central mathematical insight\:** Most GNN architectures differ primarily in how they construct messages, aggregate multisets, update node representations, and incorporate structural or temporal information. Understanding these four operations gives you the foundation to design your own GNN architectures.

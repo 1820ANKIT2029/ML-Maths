@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -39,3 +42,356 @@ Uses repeated 3×3 convolutional layers to construct deeper networks with a unif
 GoogLeNet — Inception v1 (2014)
 
 Extracts multi-scale features through parallel convolutional branches and dimensionality reduction.
+
+## Mathematical revision and practice
+
+### 6\. Classic CNN Architectures
+
+These architectures demonstrate the historical evolution of CNN design, from small sequential networks to deeper networks and parallel feature extraction.
+
+1. **1998 — LeNet-5**
+
+   Trainable convolution and spatial subsampling.
+2. **2012 — AlexNet**
+
+   Large-scale CNNs, ReLU, dropout and GPU training.
+3. **2013 — ZFNet**
+
+   Feature visualization and improved early convolutions.
+4. **2014 — VGG**
+
+   Greater depth using stacked 3×3 convolutions.
+5. **2014 — GoogLeNet**
+
+   Parallel multiscale convolutions and efficient channel bottlenecks.
+
+#### 6.1 LeNet-5
+
+Introduced for handwritten character recognition.
+
+LeNet-5 progressively reduces spatial dimensions while increasing feature channels.
+
+#### Architecture
+
+| Layer | Operation | Output |
+|--------|--------|--------|
+| Input | Grayscale image | 32×32×1 |
+| C1 | 5×5 Conv, 6 filters | 28×28×6 |
+| S2 | Subsampling, stride 2 | 14×14×6 |
+| C3 | 5×5 Conv, 16 filters | 10×10×16 |
+| S4 | Subsampling, stride 2 | 5×5×16 |
+| C5 | 5×5 Conv, 120 filters | 1×1×120 |
+| F6 | Fully connected | 84 |
+| Output | Class scores | 10 |
+
+First convolution:
+
+$$
+H_{\mathrm{out}}=32-5+1=28
+$$
+
+$$
+P=(5\times5\times1+1)\times6=156
+$$
+
+#### Key innovations
+
+- Local receptive fields.
+- Shared convolutional weights.
+- Hierarchical feature extraction.
+- Spatial subsampling.
+
+**Parameters\:** Approximately 60,000.
+
+The original LeNet-5 used partially connected feature maps, trainable subsampling and an RBF-style output layer. Modern educational implementations commonly use average pooling and softmax instead.
+
+---
+
+#### 6.2 AlexNet
+
+Demonstrated the effectiveness of deep CNNs for large-scale image classification on ImageNet.
+
+#### Architecture
+
+Using the commonly illustrated $227\times227$ input convention:
+
+| Layer | Kernel / operation | Output |
+|--------|--------|--------|
+| Input | RGB image | 227×227×3 |
+| Conv1 | 11×11, stride 4 | 55×55×96 |
+| MaxPool1 | 3×3, stride 2 | 27×27×96 |
+| Conv2 | 5×5, padding 2 | 27×27×256 |
+| MaxPool2 | 3×3, stride 2 | 13×13×256 |
+| Conv3 | 3×3, padding 1 | 13×13×384 |
+| Conv4 | 3×3, padding 1 | 13×13×384 |
+| Conv5 | 3×3, padding 1 | 13×13×256 |
+| MaxPool3 | 3×3, stride 2 | 6×6×256 |
+| FC1 | Dense | 4096 |
+| FC2 | Dense | 4096 |
+| FC3 | Classifier | 1000 |
+
+#### Parameter calculation
+
+First convolution:
+
+$$
+P=(11^2\times3+1)\times96
+=34,944
+$$
+
+First fully connected layer:
+
+$$
+P=(6\times6\times256+1)\times4096
+$$
+
+$$
+=37,752,832
+$$
+
+This explains why most AlexNet parameters are concentrated in its fully connected layers.
+
+#### Key innovations
+
+- ReLU activations.
+- Dropout in fully connected layers.
+- GPU-based parallel training.
+- Grouped convolution in selected layers.
+- Overlapping max pooling.
+- Local Response Normalization (LRN).
+- Data augmentation.
+
+**Parameters\:** Approximately 60 million.
+
+---
+
+#### 6.3 ZFNet — Zeiler and Fergus Network
+
+Improves AlexNet by analyzing what intermediate CNN layers learn.
+
+The major architectural change is reducing the early convolution kernel size and stride.
+
+| Early layer design | AlexNet | ZFNet |
+|--------|--------|--------|
+| First kernel | 11×11 | 7×7 |
+| First stride | 4 | 2 |
+| Spatial sampling | Coarser | Finer |
+
+The smaller stride retains more spatial information before subsequent downsampling.
+
+#### Feature visualization
+
+ZFNet used a deconvolutional visualization approach to understand which regions of an input image cause particular feature activations.
+
+The following are illustrative examples of the hierarchy of learned visual features, rather than actual ZFNet activation maps.
+
+**Early layers**
+
+Edges, orientations, color transitions.
+
+**Intermediate layers**
+
+Textures, corners and repeating patterns.
+
+**Deeper layers**
+
+Object parts and complex structures.
+
+**Final layers**
+
+Class-discriminative representations.
+
+#### Mathematical intuition
+
+With stride $S$, the output samples the feature map at positions:
+
+$$
+0,S,2S,3S,\ldots
+$$
+
+Large strides immediately after the input can discard fine-grained information and potentially introduce aliasing.
+
+**Key lesson\:** Architecture design can be guided by examining learned representations, rather than simply increasing network size.
+
+---
+
+#### 6.4 VGG-16 and VGG-19
+
+VGG networks use a simple, homogeneous architecture based on repeated $3\times3$ convolutions.
+
+#### Fundamental mathematical idea
+
+Two stacked $3\times3$ convolutions:
+
+$$
+r=1+2+2=5
+$$
+
+Equivalent theoretical receptive field to one $5\times5$ convolution.
+
+For equal channel width $C$:
+
+$$
+P_{\mathrm{stacked}}=2(3^2C^2)=18C^2
+$$
+
+$$
+P_{\mathrm{large}}=5^2C^2=25C^2
+$$
+
+Parameter reduction:
+
+$$
+1-\frac{18}{25}=28\%
+$$
+
+With activations between layers:
+
+$$
+y=\phi(W_2*\phi(W_1*x))
+$$
+
+This also enables more nonlinear transformations than a single large convolution.
+
+#### Architecture comparison
+
+Each convolutional block is followed by 2×2 max pooling with stride 2.
+
+| Block | VGG-16 convolutions | VGG-19 convolutions | Output after pooling |
+|--------|--------|--------|--------|
+| Input | — | — | 224×224×3 |
+| Block 1 | 2 | 2 | 112×112×64 |
+| Block 2 | 2 | 2 | 56×56×128 |
+| Block 3 | 3 | 4 | 28×28×256 |
+| Block 4 | 3 | 4 | 14×14×512 |
+| Block 5 | 3 | 4 | 7×7×512 |
+| FC1 | 4096 | 4096 | 4096 |
+| FC2 | 4096 | 4096 | 4096 |
+| FC3 | 1000 | 1000 | 1000 |
+
+#### Parameter count
+
+For VGG-16, the first dense layer alone contains:
+
+$$
+(7\times7\times512+1)\times4096
+$$
+
+$$
+=102,764,544
+$$
+
+Total parameters:
+
+- VGG-16: approximately 138 million.
+- VGG-19: approximately 144 million.
+
+#### Advantages and limitations
+
+- Simple architecture.
+- Effective hierarchical learning.
+- Highly reusable pretrained features.
+- Expensive computation and memory consumption.
+- Very large fully connected classifier.
+
+---
+
+#### 6.5 GoogLeNet — Inception v1
+
+GoogLeNet introduces the Inception module to extract features at multiple spatial scales simultaneously.
+
+Instead of choosing a single kernel size, the network learns multiple kernel sizes in parallel.
+
+#### Inception module
+
+Read bottom to top: four parallel branches produce feature maps that are concatenated along the channel dimension.
+
+Mathematically:
+
+$$
+\boxed{
+Y=\operatorname{Concat}
+\left[
+F_1(X),F_2(X),F_3(X),F_4(X)
+\right]
+}
+$$
+
+Where:
+
+$$
+F_1(X)=\operatorname{Conv}_{1\times1}(X)
+$$
+
+$$
+F_2(X)=\operatorname{Conv}_{3\times3}
+(\operatorname{Conv}_{1\times1}(X))
+$$
+
+$$
+F_3(X)=\operatorname{Conv}_{5\times5}
+(\operatorname{Conv}_{1\times1}(X))
+$$
+
+$$
+F_4(X)=\operatorname{Conv}_{1\times1}
+(\operatorname{MaxPool}_{3\times3}(X))
+$$
+
+Padding and stride choices ensure matching spatial dimensions across branches. Activations are omitted from the equations for clarity.
+
+If branch output channel counts are $C_1,C_2,C_3,C_4$:
+
+$$
+C_{\mathrm{out}}=C_1+C_2+C_3+C_4
+$$
+
+#### Computational bottleneck
+
+Suppose the input has 192 channels, and a $5\times5$ convolution produces 32 channels.
+
+Without bottleneck:
+
+$$
+P=5^2\times192\times32
+=153,600
+$$
+
+With a $1\times1$ bottleneck reducing 192 channels to 16:
+
+$$
+P_1=192\times16=3,072
+$$
+
+$$
+P_2=5^2\times16\times32=12,800
+$$
+
+Total:
+
+$$
+P=15,872
+$$
+
+The 1×1 bottleneck reduces the weight count from 153,600 to 15,872, a reduction of **89.7%**.
+
+#### Auxiliary classifiers
+
+GoogLeNet also introduced intermediate classification heads to supply additional training signals.
+
+$$
+\mathcal L_{\mathrm{total}}=
+\mathcal L_{\mathrm{main}}
++0.3\mathcal L_{\mathrm{aux1}}
++0.3\mathcal L_{\mathrm{aux2}}
+$$
+
+Auxiliary classifier outputs are discarded during the standard inference procedure.
+
+#### Architecture characteristics
+
+- 22 trainable layers along the depth-counting convention used in the original architecture.
+- Nine Inception modules.
+- Parallel multiscale feature extraction.
+- Global average pooling before the final classifier.
+- Approximately 6–7 million parameters, depending on counting conventions and whether auxiliary heads are included.

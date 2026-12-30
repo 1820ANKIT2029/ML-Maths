@@ -4,6 +4,9 @@ title: "S4D, S5"
 description: "S4D uses diagonal state dynamics, while S5 organizes a layer as a multi-input, multi-output state-space system."
 status: draft
 references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
   - id: paper
     label: "S5 model overview"
     url: https://github.com/lindermanlab/S5/blob/main/docs/s5_blog.md
@@ -20,3 +23,161 @@ S4D uses diagonal state dynamics, while S5 organizes a layer as a multi-input, m
 ## Compose two updates
 
 For scalar affine steps $(a_1,b_1)$ and $(a_2,b_2)$, substitution yields the associative composition below. With $(2,1)$ followed by $(3,4)$, the combined map is $6h+7$. Associativity allows parallel prefix computation while preserving time order.
+
+## Mathematical revision and practice
+
+### 6\. S4D — Diagonal State Space Model
+
+S4D simplifies S4 by making the state transition matrix entirely diagonal.
+
+$$
+A=\operatorname{diag}(\lambda_1,\dots,\lambda_N)
+$$
+
+The recurrent state update becomes element-wise:
+
+$$
+h_{t,i}=\bar\lambda_i h_{t-1,i}
++\bar B_i u_t
+$$
+
+#### Convolution kernel
+
+$$
+\boxed{
+K_k=\sum_{i=1}^N C_i\bar B_i\bar\lambda_i^k
+}
+$$
+
+This is a Vandermonde-like computation.
+
+#### Complex eigenvalues
+
+A complex diagonal state can be parameterized as
+
+$$
+\lambda_i=-e^{a_i}+\mathrm{i}\omega_i
+$$
+
+After discretization,
+
+$$
+e^{\Delta\lambda_i}
+=e^{-\Delta e^{a_i}}
+\left(\cos(\Delta\omega_i)
++\mathrm{i}\sin(\Delta\omega_i)\right)
+$$
+
+Consequently:
+
+- The real part controls exponential decay.
+- The imaginary part controls oscillation frequency.
+
+A real-valued output can be obtained using conjugate-paired modes or an equivalent real-part formulation.
+
+A complex state-space mode produces a damped oscillation.
+
+| S4 | S4D |
+|--------|--------|
+| Diagonal plus low-rank dynamics | Fully diagonal dynamics |
+| Structured matrix computations | Element-wise computations |
+| More elaborate kernel evaluation | Simpler kernel evaluation |
+| HiPPO-inspired initialization | Carefully designed diagonal initialization |
+
+---
+
+### 7\. S5 — Simplified State Space Layers
+
+S5 extends the S4 approach by using a multi-input, multi-output (MIMO) SSM and efficient parallel scan.
+
+### Mathematical formulation
+
+$$
+u_t\in\mathbb R^d,\qquad h_t\in\mathbb C^N
+$$
+
+$$
+\boxed{
+\begin{aligned}
+h_t&=\bar\Lambda h_{t-1}+\bar Bu_t\\
+y_t&=Ch_t+Du_t
+\end{aligned}}
+$$
+
+where
+
+$$
+\bar B\in\mathbb C^{N\times d},
+\qquad
+C\in\mathbb C^{d\times N}
+$$
+
+with a suitable real-valued output projection in practice.
+
+Conceptually, S4 layers commonly use a bank of independent single-input, single-output (SISO) systems. S5 uses a shared MIMO state-space system.
+
+### Parallel associative scan
+
+Consider a general linear recurrence:
+
+$$
+h_t=A_th_{t-1}+b_t
+$$
+
+Represent each transition as a pair
+
+$$
+p_t=(A_t,b_t)
+$$
+
+Define an associative composition:
+
+$$
+\boxed{
+(A_j,b_j)\circ(A_i,b_i)
+=(A_jA_i,A_jb_i+b_j)
+}
+$$
+
+The composition is associative because ordinary function composition is associative.
+
+Thus, all prefix states can be computed using a parallel prefix scan.
+
+Tree-based associative composition has logarithmic parallel depth. A full prefix scan also computes all intermediate prefixes.
+
+#### Solved practice
+
+Consider
+
+$$
+h_t=0.5h_{t-1}+u_t
+$$
+
+with $h_0=0$ and $u=[1,2,3]$\.
+
+$$
+p_1=(0.5,1),\quad
+p_2=(0.5,2),\quad
+p_3=(0.5,3)
+$$
+
+First composition:
+
+$$
+p_2\circ p_1=(0.25,2.5)
+$$
+
+Next:
+
+$$
+p_3\circ(p_2\circ p_1)
+=(0.125,4.25)
+$$
+
+Hence,
+
+$$
+\boxed{h_3=4.25}
+$$
+
+For diagonal transitions, parallel scan requires $O(LN)$ total work and $O(\log L)$ parallel depth for the recurrence, excluding input and output projections.

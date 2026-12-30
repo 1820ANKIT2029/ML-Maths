@@ -4,6 +4,9 @@ title: "Mamba (selective SSM)"
 description: "Mamba makes parts of the state-space update depend on the current input."
 status: draft
 references:
+  - id: revision
+    label: "Graph Neural Networks, State Space Models and Training Strategies"
+    url: https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6
   - id: paper
     label: "Mamba — Linear-Time Sequence Modeling with Selective State Spaces"
     url: https://arxiv.org/abs/2312.00752
@@ -20,3 +23,242 @@ h_t=\bar A_t h_{t-1}+\bar B_t x_t,\qquad y_t=C_t h_t
 ## Selective retention
 
 For a scalar continuous decay $A=-1$, discretization gives $\bar A_t=e^{-\Delta_t}$. At $\Delta_t=0.1$ the previous state retains about 90.5 percent of its value. At $\Delta_t=2$ it retains about 13.5 percent. Variable coefficients prevent reuse of one fixed convolution kernel.
+
+## Mathematical revision and practice
+
+### 8\. Mamba — Selective State Space Model
+
+#### 8.1 Motivation: Limitation of traditional SSMs
+
+Traditional SSMs are linear time-invariant systems:
+
+$$
+h_t=\bar Ah_{t-1}+\bar Bu_t
+$$
+
+$$
+y_t=Ch_t
+$$
+
+The transition dynamics do not explicitly depend on the current input.
+
+This makes content-dependent information selection difficult.
+
+For example, consider the sequence:
+
+$$
+[A,\;x,\;x,\;B,\;x,\;C]
+$$
+
+A model should be able to remember important tokens $A,B,C$ and suppress irrelevant tokens $x$\.
+
+Mamba achieves this through **input-dependent state-space parameters**\.
+
+#### 8.2 Selective SSM (S6)
+
+In Mamba, $\Delta_t,B_t,C_t$ depend on the current input.
+
+$$
+B_t=s_B(x_t)
+$$
+
+$$
+C_t=s_C(x_t)
+$$
+
+$$
+\Delta_t=\operatorname{softplus}
+(\theta_\Delta+s_\Delta(x_t))
+$$
+
+where $s_B,s_C,s_\Delta$ are learned projections.
+
+The continuous state matrix $A$ remains an input-independent learned parameter.
+
+The discretized transition becomes
+
+$$
+\bar A_t=e^{\Delta_tA}
+$$
+
+Using exact ZOH discretization:
+
+$$
+\bar B_t=\int_0^{\Delta_t}e^{sA}B_t\,ds
+$$
+
+Mamba implementations commonly use a simplified input discretization proportional to $\Delta_tB_t$\.
+
+The selective recurrence is
+
+$$
+\boxed{
+\begin{aligned}
+h_t&=\bar A_th_{t-1}+\bar B_tx_t\\
+y_t&=C_th_t+Dx_t
+\end{aligned}
+}
+$$
+
+#### What does each parameter control?
+
+| Parameter | Selection mechanism |
+|--------|--------|
+| $\Delta_t$ | How quickly the state evolves or forgets |
+| $B_t$ | What information is written |
+| $C_t$ | What information is read |
+| $A$ | Underlying memory dynamics |
+
+Conceptual illustration of content-dependent memory selection. Actual memory contains continuous learned state vectors.
+
+#### 8.3 Connection with gated RNNs
+
+Consider a scalar SSM:
+
+$$
+A=-1,\qquad B=1
+$$
+
+After exact ZOH discretization:
+
+$$
+\bar A_t=e^{-\Delta_t}
+$$
+
+$$
+\bar B_t=1-e^{-\Delta_t}
+$$
+
+Thus,
+
+$$
+h_t=e^{-\Delta_t}h_{t-1}
++(1-e^{-\Delta_t})x_t
+$$
+
+Let
+
+$$
+\Delta_t=\operatorname{softplus}(z_t)
+$$
+
+Using
+
+$$
+e^{-\operatorname{softplus}(z_t)}
+=\frac1{1+e^{z_t}}
+=1-\sigma(z_t)
+$$
+
+we obtain
+
+$$
+\boxed{
+h_t=(1-g_t)h_{t-1}+g_tx_t
+}
+$$
+
+where
+
+$$
+g_t=\sigma(z_t)
+$$
+
+This is a gated recurrent update.
+
+It provides mathematical intuition for Mamba's selection mechanism as a generalized learned gating system.
+
+### Solved practice: Selective memory
+
+Assume
+
+$$
+h_t=(1-g_t)h_{t-1}+g_tx_t
+$$
+
+$$
+x=[10,100,20]
+$$
+
+$$
+g=[0.9,0.01,0.5],\quad h_0=0
+$$
+
+Then
+
+$$
+h_1=0.1(0)+0.9(10)=9
+$$
+
+$$
+h_2=0.99(9)+0.01(100)=9.91
+$$
+
+$$
+h_3=0.5(9.91)+0.5(20)=14.955
+$$
+
+The large but irrelevant input $100$ has little influence because its gate is small.
+
+#### 8.4 Why Mamba cannot use an ordinary convolution
+
+Expanding the selective recurrence gives
+
+$$
+h_t=
+\sum_{k=1}^t
+\left(
+\prod_{j=k+1}^{t}\bar A_j
+\right)\bar B_kx_k
+$$
+
+Therefore,
+
+$$
+y_t=
+\sum_{k=1}^t
+C_t\left(
+\prod_{j=k+1}^{t}\bar A_j
+\right)\bar B_kx_k
+$$
+
+Ignoring the direct skip term, define
+
+$$
+K_{t,k}
+=C_t
+\left(\prod_{j=k+1}^t\bar A_j\right)
+\bar B_k
+$$
+
+Unlike S4, the coefficient depends on both $t$ and $k$, not only on the lag $t-k$\.
+
+Therefore, the system is no longer time-invariant and cannot be evaluated using a single fixed convolution kernel.
+
+Mamba instead uses a hardware-aware selective scan.
+
+#### 8.5 Mamba block architecture
+
+<Diagram file="dl-9-251" label="Mamba block" />
+
+Mathematically, a simplified Mamba block is
+
+$$
+x=W_xX,\qquad z=W_zX
+$$
+
+$$
+x'=\operatorname{SiLU}(\operatorname{Conv1D}(x))
+$$
+
+$$
+y=\operatorname{SelectiveSSM}(x')
+$$
+
+$$
+\boxed{
+O=W_o(y\odot\operatorname{SiLU}(z))
+}
+$$
+
+Its recurrence has linear complexity in sequence length and uses a fixed-size recurrent state for autoregressive inference.

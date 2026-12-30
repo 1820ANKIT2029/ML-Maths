@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Attention and Transformers"
+    url: https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468
   - id: notes
     label: "Deep Learning — Attention and Transformers"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -369,3 +372,683 @@ PagedAttention improves memory management without inherently changing the attent
 | Linear attention | Similarity kernel computation | Reduce sequence-length complexity |
 | GQA / MQA | Number of KV heads | Reduce KV cache size |
 | PagedAttention | KV cache allocation | Reduce memory fragmentation |
+
+## Mathematical revision and practice
+
+### 1\. Mathematical foundation of attention
+
+Attention can be interpreted as a **query-dependent weighted aggregation of information**\.
+
+Consider three matrices:
+
+- **Query ($Q$\)** — What information am I looking for?
+- **Key ($K$\)** — What information does each token represent?
+- **Value ($V$\)** — What information should each token contribute?
+
+Given an input sequence,
+
+$$
+X\in\mathbb R^{n\times d_{\text{model}}}
+$$
+
+we construct:
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+where $W_Q,W_K,W_V$ are learnable projection matrices.
+
+Queries and keys determine the attention weights; values provide the information being aggregated.
+
+The general attention operation is:
+
+$$
+\boxed{
+o_i=\sum_{j=1}^{n}\alpha_{ij}v_j
+}
+$$
+
+where
+
+$$
+\alpha_{ij}
+=
+\frac{\exp(s(q_i,k_j))}
+{\sum_{\ell=1}^{n}\exp(s(q_i,k_\ell))}
+$$
+
+and $s(q_i,k_j)$ is a compatibility or similarity function.
+
+Attention can therefore be viewed as:
+
+- Differentiable information retrieval
+- Learnable weighted averaging
+- Content-based memory addressing
+- Dynamic information routing
+
+---
+
+### 2\. Scaled Dot-Product Attention
+
+The standard attention mechanism used in Transformers.
+
+#### Mathematical formulation
+
+Given
+
+$$
+Q\in\mathbb R^{n_q\times d_k},\quad
+K\in\mathbb R^{n_k\times d_k},\quad
+V\in\mathbb R^{n_k\times d_v}
+$$
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=
+\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+}
+$$
+
+Softmax is applied row-wise.
+
+| Operation | Output dimension |
+|--------|--------|
+| Query-key multiplication $QK^T$ | $n_q\times n_k$ |
+| Scaling | $n_q\times n_k$ |
+| Softmax | $n_q\times n_k$ |
+| Weighted aggregation | $n_q\times d_v$ |
+
+#### Why divide by $\sqrt{d_k}$?
+
+Assume the components of $q$ and $k$ are mutually independent, zero-mean random variables with unit variance.
+
+$$
+q^Tk=\sum_{i=1}^{d_k}q_ik_i
+$$
+
+Then,
+
+$$
+\operatorname{Var}(q^Tk)=d_k
+$$
+
+Therefore,
+
+$$
+\operatorname{Var}
+\left(\frac{q^Tk}{\sqrt{d_k}}\right)=1
+$$
+
+Without scaling, large dot products can saturate softmax and produce very small gradients.
+
+Increasing a dot product concentrates attention on its key. Scaling reduces excessive concentration as key dimensions increase.
+
+#### Masked attention
+
+$$
+A=\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}+M\right)
+$$
+
+For causal attention,
+
+$$
+M_{ij}=
+\begin{cases}
+0 & j\leq i\\
+-\infty & j>i
+\end{cases}
+$$
+
+This prevents a token from accessing future tokens during autoregressive generation.
+
+#### Complexity
+
+For self-attention with sequence length $n$ and head dimension $d$:
+
+- Time: $O(n^2d)$
+- Conventional attention matrix memory: $O(n^2)$
+
+---
+
+### 3\. Multi-Head Attention (MHA)
+
+A single attention head learns one query-key-value interaction space. Multi-head attention allows the network to learn multiple interaction patterns simultaneously.
+
+$$
+\operatorname{head}_i=
+\operatorname{Attention}
+(QW_i^Q,KW_i^K,VW_i^V)
+$$
+
+$$
+\boxed{
+\operatorname{MHA}(Q,K,V)=
+\operatorname{Concat}
+(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O
+}
+$$
+
+Usually,
+
+$$
+d_k=d_v=\frac{d_{\text{model}}}{h}
+$$
+
+#### Example
+
+For
+
+$$
+d_{\text{model}}=768,\qquad h=12
+$$
+
+each head has dimension
+
+$$
+d_k=d_v=64
+$$
+
+Different heads may learn different relationships, such as syntactic dependencies, semantic similarity and long-range contextual relationships. These roles are learned rather than explicitly assigned.
+
+#### MHA variants
+
+| Variant | Query heads | Key/value heads |
+|--------|--------|--------|
+| Multi-Head Attention (MHA) | $h$ | $h$ |
+| Grouped-Query Attention (GQA) | $h$ | $g$, where $1<g<h$ |
+| Multi-Query Attention (MQA) | $h$ | 1 |
+
+MQA and GQA reduce KV-cache memory and memory bandwidth requirements during inference.
+
+---
+
+### 4\. Self-Attention and Cross-Attention
+
+#### Self-Attention
+
+Queries, keys and values originate from the same sequence.
+
+$$
+Q=XW_Q,\quad K=XW_K,\quad V=XW_V
+$$
+
+$$
+Y=\operatorname{Attention}(XW_Q,XW_K,XW_V)
+$$
+
+**Purpose\:** contextualize each token using other tokens in the same sequence.
+
+#### Cross-Attention
+
+Queries originate from one sequence, while keys and values originate from another.
+
+$$
+Q=XW_Q,\quad K=ZW_K,\quad V=ZW_V
+$$
+
+$$
+Y=\operatorname{Attention}(XW_Q,ZW_K,ZW_V)
+$$
+
+**Purpose\:** retrieve relevant information from another sequence or modality.
+
+#### Comparison
+
+| Property | Self-attention | Cross-attention |
+|--------|--------|--------|
+| Query source | Same sequence | Target sequence |
+| Key/value source | Same sequence | Source sequence |
+| Attention matrix | $n\times n$ | $m\times n$ |
+| Complexity | $O(n^2d)$ | $O(mnd)$ |
+| Applications | GPT, BERT, ViT | Translation, multimodal models, encoder-decoder Transformers |
+
+---
+
+### 5\. Sparse Attention
+
+Standard attention connects every query to every key, even when many of those interactions are unnecessary.
+
+Sparse attention restricts the set of keys that each query can attend to.
+
+Let $\mathcal N(i)$ denote the allowed neighbors of token $i$\.
+
+$$
+o_i=
+\sum_{j\in\mathcal N(i)}
+\frac{\exp(q_i^Tk_j/\sqrt{d_k})}
+{\sum_{\ell\in\mathcal N(i)}
+\exp(q_i^Tk_\ell/\sqrt{d_k})}v_j
+$$
+
+If every token attends to at most $s$ tokens,
+
+$$
+\boxed{\text{Time}=O(nsd_k)}
+$$
+
+#### Common attention patterns
+
+| Pattern | Main idea | Time complexity |
+|--------|--------|--------|
+| Full | All tokens | $O(n^2d)$ |
+| Causal | Previous and current tokens | $O(n^2d)$ |
+| Sliding window | Nearby tokens | $O(nwd)$ |
+| Dilated | Strided connections | $O(nsd)$ |
+| Global + local | Local windows and global tokens | $O(n(w+g)d)$ |
+| Block sparse | Selected token blocks | $O(nsd)$ |
+
+Here, $w$ is window size, $g$ is the number of global tokens and $s$ is the maximum number of attended keys per query.
+
+#### Representative models
+
+- **Longformer\:** local window attention combined with global attention.
+- **BigBird\:** local, random and global attention.
+- **Reformer\:** locality-sensitive hashing-based attention.
+- **Sparse Transformer\:** structured sparse attention patterns.
+
+#### Advantages
+
+- Reduced computational cost
+- Longer input sequences
+- Lower intermediate memory requirements
+
+#### Limitations
+
+- Some direct long-range interactions are lost.
+- Effectiveness depends on the sparsity pattern.
+- Efficient sparse kernels are necessary to realize practical speedups.
+
+Merely setting most entries of a dense attention matrix to zero does not reduce its asymptotic computational complexity.
+
+---
+
+### 6\. FlashAttention (v1 / v2 / v3)
+
+FlashAttention accelerates dense attention by optimizing GPU computation and memory movement rather than changing the underlying attention architecture.
+
+#### Problem with conventional attention
+
+Standard implementations may materialize the following large intermediate matrices in GPU high-bandwidth memory (HBM):
+
+$$
+S=\frac{QK^T}{\sqrt{d_k}}
+$$
+
+$$
+P=\operatorname{softmax}(S)
+$$
+
+$$
+O=PV
+$$
+
+Both $S$ and $P$ require $O(n^2)$ elements.
+
+Moving these matrices between GPU memory and compute units can become a major performance bottleneck.
+
+**Conventional attention**
+
+Large intermediate matrices move through HBM.
+
+**FlashAttention**
+
+Block-wise computation avoids storing full score matrices.
+
+#### Core mathematical idea: Online softmax
+
+Let a query have attention scores $s_1,\ldots,s_n$\.
+
+Numerically stable attention can be expressed as
+
+$$
+m=\max_j s_j
+$$
+
+$$
+\ell=\sum_j e^{s_j-m},
+\qquad
+u=\sum_j e^{s_j-m}v_j
+$$
+
+$$
+o=\frac{u}{\ell}
+$$
+
+Suppose a new block $B$ arrives. Update the running statistics:
+
+$$
+m'=\max(m,\max_{j\in B}s_j)
+$$
+
+$$
+\ell'=e^{m-m'}\ell+
+\sum_{j\in B}e^{s_j-m'}
+$$
+
+$$
+u'=e^{m-m'}u+
+\sum_{j\in B}e^{s_j-m'}v_j
+$$
+
+$$
+o'=\frac{u'}{\ell'}
+$$
+
+This allows attention to be computed incrementally without storing the complete attention matrix.
+
+#### FlashAttention versions
+
+| Version | Year | Core innovation |
+|--------|--------|--------|
+| FlashAttention v1 | 2022 | Tiling, online softmax, kernel fusion and IO optimization |
+| FlashAttention v2 | 2023 | Improved GPU parallelism, warp-level work distribution and fewer non-matrix-multiplication operations |
+| FlashAttention v3 | 2024 | Asynchronous execution on Hopper GPUs, overlapping computation and data transfers, FP8 support |
+
+These improvements target progressively better utilization of the GPU memory hierarchy and compute hardware.
+
+#### Complexity
+
+| Property | Conventional dense | FlashAttention |
+|--------|--------|--------|
+| Arithmetic cost | $O(n^2d)$ | $O(n^2d)$ |
+| Sequence-dependent activation memory\* | $O(n^2)$ | $O(n)$ |
+| Full attention matrix stored | Yes | No |
+| Attention approximation | No | No, for standard dense floating-point variants |
+
+\*Holding head dimension fixed and considering conventional implementations. FP8 execution introduces additional numerical approximation.
+
+**Key insight\:** FlashAttention removes the quadratic intermediate memory requirement, not quadratic arithmetic complexity.
+
+---
+
+### 7\. Linear Attention & Kernel Approximations
+
+Linear attention changes the mathematical structure of attention to avoid explicitly computing every query-key pair.
+
+#### Kernel interpretation of softmax attention
+
+$$
+o_i=
+\frac{\sum_{j=1}^{n}\kappa(q_i,k_j)v_j}
+{\sum_{j=1}^{n}\kappa(q_i,k_j)}
+$$
+
+where
+
+$$
+\kappa(q,k)=
+\exp\left(\frac{q^Tk}{\sqrt{d_k}}\right)
+$$
+
+Suppose a feature map $\phi:\mathbb R^{d_k}\to\mathbb R^r$ satisfies
+
+$$
+\kappa(q,k)\approx\phi(q)^T\phi(k)
+$$
+
+Then,
+
+$$
+o_i\approx
+\frac{
+\phi(q_i)^T\sum_j\phi(k_j)v_j^T
+}{
+\phi(q_i)^T\sum_j\phi(k_j)
+}
+$$
+
+Define global summaries:
+
+$$
+S=\sum_{j=1}^{n}\phi(k_j)v_j^T
+\in\mathbb R^{r\times d_v}
+$$
+
+$$
+z=\sum_{j=1}^{n}\phi(k_j)
+\in\mathbb R^r
+$$
+
+Hence,
+
+$$
+\boxed{
+o_i\approx\frac{\phi(q_i)^TS}
+{\phi(q_i)^Tz}
+}
+$$
+
+#### Matrix associativity
+
+Conventional computation:
+
+$$
+(QK^T)V
+$$
+
+Linearized computation:
+
+$$
+\phi(Q)\left(\phi(K)^TV\right)
+$$
+
+The feature-map formulation replaces the large n × n intermediate with a smaller feature-space summary. Normalization is computed separately.
+
+**Important\:** ordinary softmax cannot simply be removed using matrix associativity. A suitable kernel decomposition or a different attention kernel is required.
+
+#### Complexity
+
+- Attention aggregation time: $O(nrd_v)$
+- Global summary memory: $O(rd_v)$
+- Linear scaling with sequence length when feature dimensions remain fixed.
+
+Feature-map computation introduces additional cost.
+
+#### Causal linear attention
+
+Maintain a recurrent state:
+
+$$
+S_t=S_{t-1}+\phi(k_t)v_t^T
+$$
+
+$$
+z_t=z_{t-1}+\phi(k_t)
+$$
+
+$$
+o_t=
+\frac{\phi(q_t)^TS_t}
+{\phi(q_t)^Tz_t}
+$$
+
+This establishes an important connection between **attention and recurrent neural networks**: the entire history is summarized through a fixed-size recurrent state.
+
+#### A. Performer
+
+Performer approximates the softmax kernel using **FAVOR+**, based on positive orthogonal random features.
+
+For appropriately scaled query and key vectors, define:
+
+$$
+\phi(x)=\frac{e^{-\|x\|^2/2}}{\sqrt r}
+\begin{bmatrix}
+e^{\omega_1^Tx}\\
+\vdots\\
+e^{\omega_r^Tx}
+\end{bmatrix}
+$$
+
+For Gaussian random vectors $\omega_i$,
+
+$$
+\mathbb E[\phi(q)^T\phi(k)]=e^{q^Tk}
+$$
+
+The standard attention scaling can be incorporated by transforming both $q$ and $k$ by $d_k^{-1/4}$\.
+
+- Retains dense token connectivity through kernel approximation.
+- Uses linear sequence-length complexity for fixed feature width.
+- Approximation accuracy depends on the feature map and number of random features.
+
+#### B. cosFormer
+
+cosFormer replaces softmax with a non-negative similarity function and cosine-based distance weighting.
+
+$$
+\kappa(q_i,k_j)=
+\operatorname{ReLU}(q_i)^T
+\operatorname{ReLU}(k_j)
+\cos\left(\frac{\pi(i-j)}{2M}\right)
+$$
+
+where $M$ is a suitable sequence-length bound.
+
+Using
+
+$$
+\cos(a-b)=\cos a\cos b+\sin a\sin b
+$$
+
+the kernel can be decomposed into separable features, enabling linear attention computation.
+
+#### Performer vs cosFormer
+
+| Property | Performer | cosFormer |
+|--------|--------|--------|
+| Approach | Random feature approximation | Alternative attention kernel |
+| Softmax | Approximates softmax | Replaces softmax |
+| Positional weighting | Not inherent to FAVOR+ | Cosine-based weighting |
+| Sequence complexity | Linear | Linear |
+| Main limitation | Random feature approximation error | Different behavior from standard softmax |
+
+---
+
+### 8\. PagedAttention & KV Cache Management
+
+PagedAttention primarily addresses **memory management during LLM inference**\.
+
+#### A. KV Cache
+
+In autoregressive generation, a model generates one token at a time:
+
+$$
+p(x_1,\ldots,x_n)=
+\prod_{t=1}^{n}p(x_t\mid x_{<t})
+$$
+
+At generation step $t$,
+
+$$
+q_t=x_tW_Q,\quad
+k_t=x_tW_K,\quad
+v_t=x_tW_V
+$$
+
+The keys and values from previous tokens remain unchanged under standard causal attention. Therefore, they can be cached instead of recomputed.
+
+$$
+K_{\text{cache}}^{(t)}
+=
+\begin{bmatrix}
+K_{\text{cache}}^{(t-1)}\\
+k_t
+\end{bmatrix}
+$$
+
+$$
+V_{\text{cache}}^{(t)}
+=
+\begin{bmatrix}
+V_{\text{cache}}^{(t-1)}\\
+v_t
+\end{bmatrix}
+$$
+
+$$
+o_t=
+\operatorname{softmax}
+\left(
+\frac{q_tK_{\text{cache}}^T}{\sqrt{d_k}}
+\right)V_{\text{cache}}
+$$
+
+#### Computational complexity
+
+For a context of length $t$:
+
+| Method | Attention computation per decoding step |
+|--------|--------|
+| Without caching, recomputing entire prefix | $O(t^2d)$ |
+| With KV cache | $O(td)$ |
+
+The KV cache avoids repeated projection and attention computation for previous tokens, but its memory consumption increases with sequence length.
+
+#### B. KV-cache memory calculation
+
+$$
+\boxed{
+M_{\text{KV}}=
+2BLTh_{\text{KV}}d_hb
+}
+$$
+
+where:
+
+- $B$: batch size
+- $L$: number of Transformer layers
+- $T$: cached sequence length
+- $h_{\text{KV}}$: number of key/value heads
+- $d_h$: head dimension
+- $b$: bytes per element
+- $2$: key and value tensors
+
+#### C. PagedAttention
+
+Traditional contiguous KV-cache allocation can lead to:
+
+- Internal and external memory fragmentation
+- Memory over-reservation
+- Difficulty handling variable-length sequences
+- Reduced concurrent inference capacity
+
+PagedAttention applies the concept of paging from operating systems to KV-cache management. It divides the cache into fixed-size blocks that can be stored non-contiguously in GPU memory.
+
+Logical sequences map to physical blocks through a block table, much like virtual memory and page tables in an operating system.
+
+For block size $B_s$ and token index $t$,
+
+$$
+\text{logical block}=
+\left\lfloor\frac{t}{B_s}\right\rfloor
+$$
+
+$$
+\text{offset}=t\bmod B_s
+$$
+
+$$
+\text{physical block}
+=
+\operatorname{BlockTable}[\text{logical block}]
+$$
+
+#### Related KV-cache optimization techniques
+
+| Technique | Purpose |
+|--------|--------|
+| PagedAttention | Efficient block-based allocation |
+| Prefix caching | Share KV cache for common prefixes |
+| Copy-on-write | Efficient branching and shared sequences |
+| KV-cache quantization | Reduce bytes per cached element |
+| GQA / MQA | Reduce the number of KV heads |
+| Sliding-window cache | Restrict retained attention history |
+| Cache offloading | Move cached data between memory tiers |
+
+**Representative system\:** vLLM.
+
+PagedAttention does not itself reduce attention's mathematical complexity. It improves memory utilization, scheduling flexibility and inference throughput.

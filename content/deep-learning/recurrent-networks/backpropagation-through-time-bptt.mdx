@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Recurrent Neural Networks (RNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -123,3 +126,235 @@ g\leftarrow g\min\left(1,\frac{\tau}{\|g\|_2}\right)
 $$
 
 Truncated BPTT limits gradient propagation to a fixed number of time steps, trading long-range credit assignment for computational efficiency.
+
+## Mathematical revision and practice
+
+### 3\. Backpropagation Through Time (BPTT)
+
+BPTT is the extension of backpropagation to recurrent computational graphs.
+
+The RNN is unrolled across time, and gradients propagate backward through the unrolled network.
+
+#### 3.1 Sequence loss
+
+For a many-to-many prediction problem:
+
+$$
+\mathcal L=
+\sum_{t=1}^{T}\mathcal L_t
+$$
+
+For a many-to-one problem, the loss may only be defined at $t=T$\.
+
+Forward recurrence:
+
+$$
+a_t=W_{xh}x_t+W_{hh}h_{t-1}+b_h
+$$
+
+$$
+h_t=\phi(a_t)
+$$
+
+$$
+o_t=W_{hy}h_t+b_y
+$$
+
+Define:
+
+$$
+e_t=\frac{\partial\mathcal L_t}{\partial o_t}
+$$
+
+For softmax with cross-entropy:
+
+$$
+e_t=\hat y_t-y_t
+$$
+
+#### 3.2 Backward recurrence
+
+Define the hidden preactivation gradient:
+
+$$
+\delta_t=\frac{\partial\mathcal L}{\partial a_t}
+$$
+
+The hidden state influences:
+
+1. The current output.
+2. All future hidden states.
+
+Therefore:
+
+$$
+\boxed{
+\delta_t=
+\left(
+W_{hy}^\top e_t+
+W_{hh}^\top\delta_{t+1}
+\right)\odot\phi'(a_t)
+}
+$$
+
+With:
+
+$$
+\delta_{T+1}=0
+$$
+
+For tanh:
+
+$$
+\phi'(a_t)=1-h_t^2
+$$
+
+Hence:
+
+$$
+\boxed{
+\delta_t=
+(W_{hy}^\top e_t+
+W_{hh}^\top\delta_{t+1})
+\odot(1-h_t^2)
+}
+$$
+
+#### 3.3 Parameter gradients
+
+Since the parameters are shared across time, contributions from every time step are summed.
+
+Input weights:
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial W_{xh}}
+=\sum_{t=1}^{T}\delta_tx_t^\top
+}
+$$
+
+Recurrent weights:
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial W_{hh}}
+=\sum_{t=1}^{T}\delta_th_{t-1}^\top
+}
+$$
+
+Output weights:
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial W_{hy}}
+=\sum_{t=1}^{T}e_th_t^\top
+}
+$$
+
+Biases:
+
+$$
+\frac{\partial\mathcal L}{\partial b_h}
+=\sum_t\delta_t
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial b_y}
+=\sum_te_t
+$$
+
+Finally:
+
+$$
+\theta\leftarrow
+\theta-\eta\nabla_\theta\mathcal L
+$$
+
+---
+
+#### 3.4 Vanishing and exploding gradients
+
+The hidden-state Jacobian is:
+
+$$
+J_t=
+\frac{\partial h_t}{\partial h_{t-1}}
+$$
+
+$$
+\boxed{
+J_t=\operatorname{diag}(\phi'(a_t))W_{hh}
+}
+$$
+
+Gradient propagation from time $t$ to earlier time $s$:
+
+$$
+\boxed{
+\frac{\partial h_t}{\partial h_s}
+=
+J_tJ_{t-1}\cdots J_{s+1}
+}
+$$
+
+Taking matrix norms:
+
+$$
+\left\|
+\frac{\partial h_t}{\partial h_s}
+\right\|
+\leq
+\prod_{j=s+1}^{t}\|J_j\|
+$$
+
+For tanh:
+
+$$
+|\tanh'(a)|\leq1
+$$
+
+If every Jacobian satisfies $\|J_j\|\leq c<1$:
+
+$$
+\left\|\frac{\partial h_t}{\partial h_s}\right\|
+\leq c^{t-s}
+$$
+
+The upper bound decays exponentially as temporal distance increases.
+
+Conversely, repeated amplification along compatible directions can produce exploding gradients.
+
+#### Gradient clipping
+
+Given gradient vector $g$ and maximum norm $\tau$:
+
+$$
+\boxed{
+g_{\mathrm{clip}}=
+g\min\left(1,\frac{\tau}{\|g\|_2+\epsilon}\right)
+}
+$$
+
+Gradient clipping addresses exploding gradients but does not directly solve vanishing gradients.
+
+Other solutions include gated recurrent architectures, orthogonal initialization and carefully designed state transitions.
+
+#### 3.5 Truncated BPTT (TBPTT)
+
+Instead of propagating gradients through the complete sequence of length $T$, backpropagate through windows of $K$ time steps.
+
+$$
+\frac{\partial\mathcal L}{\partial h_s}
+\approx
+\sum_{t=s}^{\min(T,s+K-1)}
+\frac{\partial\mathcal L_t}{\partial h_s}
+$$
+
+Hidden-state values can still be carried across windows, while their computational graphs are detached.
+
+| Property | Full BPTT | Truncated BPTT |
+|--------|--------|--------|
+| Gradient horizon | Complete sequence | Limited window |
+| Activation memory | $O(Tm)$ | $O(Km)$ |
+| Long-term credit assignment | Full | Truncated |
+| Practical use | Shorter sequences | Long sequences |

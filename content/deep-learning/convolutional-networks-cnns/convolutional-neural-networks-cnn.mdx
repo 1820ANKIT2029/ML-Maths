@@ -7,6 +7,9 @@ collections:
   - algorithms
   - derivations
 references:
+  - id: revision
+    label: "Deep Learning Revision Notes"
+    url: https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7
   - id: notes
     label: "Deep Learning — Convolutional Neural Networks (CNNs)"
     url: https://chatgpt.com/share/6b33d232-2704-83e8-bac4-0c6f61415b3a
@@ -53,3 +56,113 @@ Classification, detection or segmentation
 - Translation equivariance: Translating the input approximately translates its feature maps, subject to padding and stride.
 - Hierarchical learning: Deeper layers combine simpler features into complex representations.
 - Receptive field: The region of the original input influencing a feature.
+
+## Mathematical revision and practice
+
+### 1\. Convolutional Neural Networks (CNN)
+
+#### 1.1 Image representation
+
+An input image is represented as a tensor:
+
+$$
+X\in\mathbb R^{H\times W\times C_{\mathrm{in}}}
+$$
+
+Where:
+
+- $H$: image height
+- $W$: image width
+- $C_{\mathrm{in}}$: input channels, e.g. 3 for RGB
+
+A batch of images:
+
+$$
+X\in\mathbb R^{B\times H\times W\times C_{\mathrm{in}}}
+$$
+
+#### 1.2 Convolution operation
+
+For a two-dimensional input and kernel:
+
+$$
+\boxed{
+Y_{i,j}=
+\sum_{u=0}^{K_h-1}
+\sum_{v=0}^{K_w-1}
+X_{i+u,j+v}K_{u,v}+b
+}
+$$
+
+Strictly speaking, this operation is **cross-correlation**, since the kernel is not flipped. Most deep learning libraries refer to it as convolution.
+
+In traditional image processing, kernels are manually designed. In CNNs, kernels are learned through backpropagation.
+
+#### 1.3 Multichannel convolution
+
+Kernel tensor:
+
+$$
+K\in\mathbb R^{K_h\times K_w\times C_{\mathrm{in}}\times C_{\mathrm{out}}}
+$$
+
+The output at channel $o$ is:
+
+$$
+\boxed{
+Y_{i,j,o}=
+b_o+
+\sum_{c=1}^{C_{\mathrm{in}}}
+\sum_{u=0}^{K_h-1}
+\sum_{v=0}^{K_w-1}
+K_{u,v,c,o}X_{i+u,j+v,c}
+}
+$$
+
+Each output channel has a kernel spanning all input channels in a standard convolution.
+
+#### 1.4 Trainable parameters
+
+$$
+\boxed{
+P=K_hK_wC_{\mathrm{in}}C_{\mathrm{out}}
++C_{\mathrm{out}}
+}
+$$
+
+Multiplication-accumulation operations (MACs):
+
+$$
+\boxed{
+\mathrm{MACs}=H_{\mathrm{out}}W_{\mathrm{out}}
+K_hK_wC_{\mathrm{in}}C_{\mathrm{out}}
+}
+$$
+
+One MAC is often counted as approximately two floating-point operations.
+
+#### 1.5 Translation equivariance
+
+Let $T_\Delta$ represent a spatial translation.
+
+For stride-one convolution on an infinite domain, or with compatible boundary conditions:
+
+$$
+\boxed{
+K*(T_\Delta X)=T_\Delta(K*X)
+}
+$$
+
+A pattern can be detected using the same weights regardless of its spatial position.
+
+Equivariance is different from invariance:
+
+$$
+\text{Equivariance: }f(Tx)=Tf(x)
+$$
+
+$$
+\text{Invariance: }f(Tx)=f(x)
+$$
+
+Pooling and aggregation can help produce invariance, but ordinary pooling does not guarantee exact translation invariance.
