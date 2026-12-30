@@ -1,0 +1,201 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.lstm-autoencoder-reconstruction-error
+title: "LSTM / Autoencoder reconstruction error"
+description: "Neural anomaly detection learns the expected behaviour of a system from predominantly normal historical sequences."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Neural anomaly detection learns the expected behaviour of a system from predominantly normal historical sequences.
+
+Anomalous observations are identified when the model cannot predict or reconstruct them accurately.
+
+## 4.1 LSTM forecasting-based anomaly detection
+
+Given a historical window:
+
+$$
+W_{t-1}=[x_{t-w},\ldots,x_{t-1}]
+$$
+
+Compute:
+
+$$
+h_{t-1}=\operatorname{LSTM}(W_{t-1})
+$$
+
+Forecast the next observation:
+
+$$
+\hat x_t=W_oh_{t-1}+b_o
+$$
+
+Anomaly score:
+
+<Equation id="squared-reconstruction-error" name="Squared reconstruction error" model="LSTM / Autoencoder reconstruction error" tex={String.raw`
+\boxed{
+s_t=\|x_t-\hat x_t\|_2^2
+}
+`.trim()} />
+
+For multivariate residuals:
+
+$$
+e_t=x_t-\hat x_t
+$$
+
+A covariance-aware score is:
+
+$$
+\boxed{
+s_t=e_t^\top\Sigma_e^{-1}e_t
+}
+$$
+
+This is the squared Mahalanobis distance and accounts for correlations between residual variables.
+
+Under a correctly specified zero-mean multivariate Gaussian residual distribution with known covariance:
+
+$$
+s_t\sim\chi_C^2
+$$
+
+This permits theoretically motivated thresholds.
+
+## 4.2 Autoencoder reconstruction
+
+For a sequence window:
+
+$$
+W_t\in\mathbb R^{w\times C}
+$$
+
+Encoder:
+
+$$
+z_t=f_\theta(W_t)
+$$
+
+Decoder:
+
+$$
+\hat W_t=g_\phi(z_t)
+$$
+
+Learn the representation by minimizing:
+
+$$
+\boxed{
+\mathcal L(\theta,\phi)=
+\frac1N\sum_{i=1}^{N}
+\|W_i-g_\phi(f_\theta(W_i))\|_F^2
+}
+$$
+
+At inference:
+
+$$
+s_t=
+\frac1{wC}\|W_t-\hat W_t\|_F^2
+$$
+
+## 4.3 LSTM Autoencoder
+
+The LSTM encoder compresses the temporal sequence into a latent state:
+
+$$
+h_j=\operatorname{LSTM}_{enc}(x_j,h_{j-1})
+$$
+
+$$
+z=h_w
+$$
+
+The decoder reconstructs the original sequence:
+
+$$
+\hat x_j=
+\operatorname{LSTM}_{dec}(z,\hat x_{<j})
+$$
+
+## 4.4 Reconstruction score by variable
+
+For variable $j$:
+
+$$
+s_{t,j}=
+\frac1w\sum_{i=1}^{w}
+(x_{i,j}-\hat x_{i,j})^2
+$$
+
+Overall score:
+
+$$
+s_t=\frac1C\sum_{j=1}^{C}s_{t,j}
+$$
+
+Anomaly contributions:
+
+$$
+c_{t,j}=
+\frac{s_{t,j}}
+{\sum_{k=1}^{C}s_{t,k}+\epsilon}
+$$
+
+These contributions can identify variables associated with an anomaly, although they do not establish the actual causal origin.
+
+## 4.5 Variational Autoencoder extension
+
+VAE learns a probabilistic latent representation:
+
+$$
+q_\phi(z\mid W)
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L=
+-\mathbb E_{q_\phi(z\mid W)}
+[\log p_\theta(W\mid z)]
++
+D_{KL}(q_\phi(z\mid W)\|p(z))
+}
+$$
+
+Anomaly scoring options:
+
+- Reconstruction error.
+- Reconstruction negative log-likelihood.
+- Negative ELBO.
+- Latent-space deviation.
+
+## 4.6 Threshold selection
+
+From normal validation errors:
+
+$$
+\mu_e=\operatorname{Mean}(s)
+$$
+
+$$
+\sigma_e=\operatorname{Std}(s)
+$$
+
+A simple threshold:
+
+$$
+\tau=\mu_e+k\sigma_e
+$$
+
+A distribution-independent empirical alternative:
+
+$$
+\tau=\operatorname{Quantile}_{1-\alpha}(s)
+$$
+
+For modelling rare upper-tail errors, use Extreme Value Theory, discussed next.

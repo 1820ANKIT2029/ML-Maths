@@ -1,0 +1,455 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing
+title: "Time Series Decomposition & Preprocessing"
+description: "Time series decomposition transforms a complex temporal signal into simpler, interpretable components."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Time series decomposition transforms a complex temporal signal into simpler, interpretable components. Preprocessing prepares these components for statistical analysis, forecasting, anomaly detection and machine learning.
+
+The fundamental objective is to separate systematic temporal structure from unexplained variation.
+
+## 1. Mathematical Foundations
+
+Given a time series:
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+An additive decomposition is:
+
+$$
+\boxed{
+x_t=T_t+S_t+C_t+R_t
+}
+$$
+
+where:
+
+- $T_t$: Long-term trend.
+- $S_t$: Seasonality with a fixed period.
+- $C_t$: Cyclic fluctuations without a necessarily fixed period.
+- $R_t$: Unexplained residual.
+
+#### Mathematical perspective
+
+Each decomposition method defines a different representation:
+
+| Method | Representation |
+|--------|--------|
+| Classical decomposition | Moving averages and seasonal averages |
+| STL | Locally weighted regression |
+| EMD | Data-adaptive oscillatory functions |
+| EEMD | Noise-assisted ensemble decomposition |
+| Fourier transform | Global sinusoidal basis functions |
+| Wavelet transform | Localized multi-scale basis functions |
+| Change-point detection | Piecewise statistical regimes |
+
+---
+
+## 8. Fourier vs Wavelet vs EMD
+
+| Property | Fourier | Wavelet | EMD |
+|--------|--------|--------|--------|
+| Representation | Frequency | Time-scale | Adaptive oscillations |
+| Basis | Fixed sinusoids | Fixed wavelet family | Data-dependent IMFs |
+| Time localization | No inherent localization | Yes | Yes |
+| Nonstationary signals | Global summary only | Suitable | Suitable |
+| Orthogonality | Yes for standard DFT basis | Depends on wavelet transform | Not guaranteed |
+| Computation | Efficient FFT | Efficient DWT | Iterative sifting |
+| Main limitation | Loses timing information in magnitude spectrum | Wavelet selection | Mode mixing and boundary effects |
+
+---
+
+## 15. Complete Preprocessing Strategy
+
+Different models require different preprocessing assumptions. A single universal preprocessing pipeline is rarely optimal.
+
+### 15.1 Missing values
+
+#### Linear interpolation
+
+For missing $x_t$ between observations $x_a$ and $x_b$:
+
+$$
+\hat x_t=
+x_a+
+\frac{t-a}{b-a}(x_b-x_a)
+$$
+
+This uses future observations and is therefore appropriate for retrospective preprocessing rather than unavailable future data in an online forecast.
+
+#### Forward filling
+
+$$
+\hat x_t=x_{t-1}
+$$
+
+Causal but can introduce artificially flat temporal patterns.
+
+#### Seasonal imputation
+
+$$
+\hat x_t=x_{t-m}
+$$
+
+Preserves recurring seasonal structure when the relevant pattern is stable.
+
+### 15.2 Scaling
+
+#### Standardization
+
+$$
+z_t=\frac{x_t-\mu}{\sigma}
+$$
+
+#### Min-max scaling
+
+$$
+z_t=
+\frac{x_t-x_{\min}}
+{x_{\max}-x_{\min}}
+$$
+
+#### Robust scaling
+
+$$
+z_t=
+\frac{x_t-\operatorname{Median}(X)}
+{Q_{0.75}-Q_{0.25}}
+$$
+
+#### Box-Cox transformation
+
+For positive observations:
+
+$$
+x_t^{(\lambda)}=
+\begin{cases}
+\frac{x_t^\lambda-1}{\lambda},&\lambda\neq0\\
+\log x_t,&\lambda=0
+\end{cases}
+$$
+
+Useful for stabilizing variance and transforming multiplicative relationships.
+
+### 15.3 Preprocessing leakage
+
+| Operation | Possible leakage | Safer approach |
+|--------|--------|--------|
+| Standardization | Mean and variance from test data | Fit scaler on training data |
+| STL | Centered smoothing using future observations | Fit within each training fold or use causal estimates |
+| EMD / Wavelets | Decomposition of the entire series before splitting | Restrict decomposition to available historical data |
+| Fourier features | Dominant periods selected from the full dataset | Discover frequencies on training data |
+| Missing-value interpolation | Unknown future observations | Use causal imputation online |
+| Change-point detection | Future data used to identify historical regimes for training | Separate offline analysis and online detection |
+| Differencing | Incorrect alignment of transformed targets | Align using only available prior observations |
+
+### Recommended forecasting pipeline
+
+<Diagram file="ts-pipeline" label="Time series preprocessing and inverse transformations" />
+
+Not every model needs differencing or explicit decomposition. Tree-based forecasting, Transformers and other neural architectures can often learn directly from appropriately represented nonstationary observations.
+
+---
+
+## 16. Complete Method Comparison
+
+| Method | Mathematical mechanism | Primary purpose |
+|--------|--------|--------|
+| Classical additive | Moving averages | Constant-amplitude decomposition |
+| Classical multiplicative | Ratios and moving averages | Level-dependent seasonality |
+| STL | LOESS and robust regression | Flexible trend-seasonal decomposition |
+| EMD | Iterative envelope sifting | Adaptive oscillatory decomposition |
+| EEMD | Noise-assisted ensemble sifting | Reduce mode mixing |
+| Fourier transform | Complex sinusoidal basis | Global frequency analysis |
+| Wavelet transform | Localized basis functions | Multi-scale temporal analysis |
+| ADF | Augmented unit-root regression | Unit-root testing |
+| KPSS | Cumulative residual statistic | Stationarity testing |
+| PP | Corrected unit-root statistic | Robust unit-root testing |
+| Differencing | Lag-polynomial filtering | Remove integrated structure |
+| Deseasonalisation | Remove estimated seasonal component | Seasonal adjustment |
+| PELT | Pruned dynamic programming | Optimal offline segmentation |
+| BOCPD | Bayesian sequential inference | Online regime-change detection |
+| ruptures | Modular search and cost functions | Offline change-point analysis |
+
+---
+
+## 17. Mathematical Practice Problems
+
+#### 1. Additive decomposition
+
+Given x = 150, trend = 120 and seasonality = 25, calculate the residual.
+
+<Solution>
+
+5.
+
+</Solution>
+
+#### 2. Multiplicative decomposition
+
+Given x = 180, trend = 150 and seasonal factor = 1.2, calculate the residual factor.
+
+<Solution>
+
+1.
+
+</Solution>
+
+#### 3. Moving average
+
+Calculate the three-point centred moving average of [4,7,10].
+
+<Solution>
+
+7.
+
+</Solution>
+
+#### 4. LOESS weighting
+
+Calculate the tricube weight for a normalized distance of 0.5.
+
+<Solution>
+
+(1 − 0.5³)³ ≈ 0.6699.
+
+</Solution>
+
+#### 5. Robust STL
+
+For normalized residual distance u = 0.5, calculate the bisquare robustness weight.
+
+<Solution>
+
+(1 − 0.25)² = 0.5625.
+
+</Solution>
+
+#### 6. EMD
+
+At a given point, the upper envelope is 10, lower envelope is 4 and input value is 12. Find the local mean and sifted value.
+
+<Solution>
+
+Mean = 7; sifted value = 5.
+
+</Solution>
+
+#### 7. EEMD
+
+Independent injected noise has standard deviation 2. What is the standard deviation of the average input noise across 100 trials?
+
+<Solution>
+
+2/sqrt(100) = 0.2.
+
+</Solution>
+
+#### 8. Haar DWT
+
+Calculate approximation and detail coefficients for the pair [6,10].
+
+<Solution>
+
+Approximation = 8√2; detail = −2√2.
+
+</Solution>
+
+#### 9. Wavelet shrinkage
+
+Apply soft thresholding with λ = 2 to coefficients [−4,−1,0,3,5].
+
+<Solution>
+
+[−2,0,0,1,3].
+
+</Solution>
+
+#### 10. Fourier period
+
+A signal of length 360 has its dominant positive frequency at bin 15. Find the period in samples.
+
+<Solution>
+
+360/15 = 24.
+
+</Solution>
+
+#### 11. Spectral centroid
+
+Frequencies are [1,2,4], with corresponding powers [2,4,2]. Calculate the power-weighted centroid.
+
+<Solution>
+
+(2 + 8 + 8)/8 = 2.25.
+
+</Solution>
+
+#### 12. Random walk
+
+For a random walk initialized at a fixed value with innovation variance 4, find the variance after 25 steps.
+
+<Solution>
+
+25 × 4 = 100.
+
+</Solution>
+
+#### 13. ADF and KPSS
+
+ADF gives p = 0.01 and KPSS gives p = 0.10 with compatible deterministic specifications. Interpret at 5%.
+
+<Solution>
+
+Both tests provide evidence consistent with stationarity.
+
+</Solution>
+
+#### 14. Differencing
+
+Find first and second differences of [5,9,15,23,33].
+
+<Solution>
+
+First: [4,6,8,10]; second: [2,2,2].
+
+</Solution>
+
+#### 15. Seasonal differencing
+
+Given xₜ = 35 and xₜ₋₁₂ = 28, calculate the seasonally differenced value.
+
+<Solution>
+
+7.
+
+</Solution>
+
+#### 16. Inverse differencing
+
+Last observation = 50 and forecasted differences are [2,3,4]. Reconstruct the next three observations.
+
+<Solution>
+
+[52,55,59].
+
+</Solution>
+
+#### 17. Segment L2 cost
+
+Calculate the segment cost of [2,4,6] around its fitted mean.
+
+<Solution>
+
+Mean = 4; SSE = 8.
+
+</Solution>
+
+#### 18. PELT recurrence
+
+Given F(s) = 8, segment cost = 14 and penalty = 5, calculate the candidate segmentation cost.
+
+<Solution>
+
+27.
+
+</Solution>
+
+#### 19. BOCPD hazard
+
+A geometric regime-duration prior has expected length 100. Calculate its constant hazard.
+
+<Solution>
+
+0.01.
+
+</Solution>
+
+#### 20. Bayesian updating
+
+Gaussian mean prior = 0 with variance 1, observation variance = 1, and observed values [2,4]. Find the posterior mean and variance.
+
+<Solution>
+
+Posterior mean = 2; posterior variance = 1/3.
+
+</Solution>
+
+## 18. Implementation Projects
+
+For your mathematical ML reference library, implement each fundamental algorithm from scratch before comparing it with established libraries.
+
+| Project | Techniques | Mathematical skills |
+|--------|--------|--------|
+| Electricity demand decomposition | Classical decomposition, STL | Moving averages, weighted regression |
+| Nonstationary sensor analysis | EMD, EEMD | Envelope interpolation, adaptive decomposition |
+| Signal denoising system | DWT, thresholding | Orthogonal bases, multiresolution analysis |
+| Periodicity discovery | FFT features | Complex numbers, spectral analysis |
+| Financial series stationarity analysis | ADF, KPSS, PP | Hypothesis testing, stochastic processes |
+| Automated forecasting preprocessing | Differencing, deseasonalisation | Lag operators, transformation inversion |
+| Infrastructure regime-change detection | PELT, BOCPD | Dynamic programming, Bayesian inference |
+
+### Recommended unified project
+
+**Time Series Signal Processing and Regime Discovery Laboratory**
+
+Implement:
+
+1. Additive and multiplicative decomposition.
+2. Local polynomial regression and robust STL.
+3. EMD envelope sifting and EEMD.
+4. FFT and spectral feature extraction.
+5. Haar DWT and wavelet denoising.
+6. Unit-root and stationarity testing.
+7. Ordinary and seasonal differencing.
+8. Exact segmentation dynamic programming.
+9. PELT candidate pruning.
+10. Bayesian online regime tracking.
+
+Your competitive programming background will be particularly useful for optimizing segment-cost calculations, dynamic programming transitions, FFT and statistical window operations.
+
+---
+
+## 19. Recommended Mathematical Learning Order
+
+1. Stochastic processes, temporal dependence and stationarity
+2. Moving averages and classical decomposition
+3. Weighted least squares, local polynomial regression and STL
+4. Complex numbers, orthogonal bases and Fourier transforms
+5. Wavelets, filter banks and multiresolution analysis
+6. Adaptive oscillatory decomposition, EMD and EEMD
+7. Unit roots, random walks and hypothesis testing
+8. ADF, KPSS and Phillips-Perron tests
+9. Lag operators, differencing and deseasonalisation
+10. Segment-cost functions and dynamic programming
+11. PELT and exact change-point optimization
+12. Bayesian inference, hazard functions and BOCPD
+
+## 20. Fundamental Mathematical Insights
+
+Time series preprocessing can be understood through five reusable mathematical operations.
+
+| Operation | Mathematical principle | Techniques |
+|--------|--------|--------|
+| Smoothing | Weighted averaging and local regression | Moving average, STL |
+| Basis transformation | Projection into alternative coordinates | Fourier, Wavelets |
+| Adaptive decomposition | Data-dependent component extraction | EMD, EEMD |
+| Stationarization | Trend removal and lag-polynomial filtering | Detrending, Differencing |
+| Segmentation | Optimization or Bayesian inference | PELT, BOCPD |
+
+The most important distinction is between three kinds of temporal structure:
+
+- **Continuous variation:** Smoothly evolving trends and seasonal patterns.
+- **Oscillatory variation:** Repeated patterns at particular frequencies and scales.
+- **Discontinuous variation:** Structural breaks and regime changes.
+
+Each requires a different representation and mathematical treatment.
+
+Ultimately, decomposition and preprocessing are not merely data-cleaning steps. They determine which temporal structures a subsequent machine learning model can observe, learn and generalize from.

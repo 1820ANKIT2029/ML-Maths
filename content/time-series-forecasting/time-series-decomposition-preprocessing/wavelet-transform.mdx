@@ -1,0 +1,273 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.wavelet-transform
+title: "Wavelet Transform"
+description: "Wavelets decompose time series into components localized in both time and scale."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Wavelets decompose time series into components localized in both time and scale.
+
+Unlike the Fourier transform, which describes global frequency content, wavelets can represent when particular frequency patterns occur.
+
+## 6.1 Mother wavelet
+
+A mother wavelet $\psi(t)$ is a localized oscillatory function, typically satisfying:
+
+$$
+\int_{-\infty}^{\infty}\psi(t)\,dt=0
+$$
+
+Scaled and translated versions:
+
+<Equation id="scaled-and-translated-wavelet" name="Scaled and translated wavelet" model="Wavelet Transform" tex={String.raw`
+\boxed{
+\psi_{a,b}(t)=
+\frac1{\sqrt{|a|}}
+\psi\left(\frac{t-b}{a}\right)
+}
+`.trim()} />
+
+where:
+
+- $a$: Scale.
+- $b$: Translation or temporal position.
+
+Small scales capture short-duration, high-frequency behaviour.
+
+Large scales capture longer-duration, low-frequency behaviour.
+
+## 6.2 Continuous Wavelet Transform (CWT)
+
+$$
+\boxed{
+W_x(a,b)=
+\frac1{\sqrt{|a|}}
+\int_{-\infty}^{\infty}
+x(t)
+\overline{
+\psi\left(\frac{t-b}{a}\right)
+}
+\,dt
+}
+$$
+
+The wavelet coefficient measures the similarity between a localized waveform and a portion of the original signal.
+
+### Scalogram
+
+Energy at scale $a$ and position $b$:
+
+$$
+\boxed{
+P(a,b)=|W_x(a,b)|^2
+}
+$$
+
+A scalogram shows how the energy of an oscillation shifts across scales as its frequency changes over time.
+
+## 6.3 Discrete Wavelet Transform (DWT)
+
+DWT uses discrete scales and translations, often dyadic:
+
+$$
+a=2^j,\qquad b=k2^j
+$$
+
+The discrete wavelet basis becomes:
+
+$$
+\psi_{j,k}(t)=
+2^{-j/2}\psi(2^{-j}t-k)
+$$
+
+Wavelet coefficients:
+
+$$
+\boxed{
+d_{j,k}=
+\langle x,\psi_{j,k}\rangle
+}
+$$
+
+## 6.4 Multi-resolution analysis
+
+DWT can be implemented using a filter bank:
+
+- Low-pass filter $h$: Approximation coefficients.
+- High-pass filter $g$: Detail coefficients.
+
+At level $j$:
+
+$$
+a_j[k]=
+\sum_n h[n]a_{j-1}[2k-n]
+$$
+
+$$
+d_j[k]=
+\sum_n g[n]a_{j-1}[2k-n]
+$$
+
+Both sequences are downsampled by a factor of two.
+
+<Diagram file="ts-wavelets" label="Three levels of approximation and detail coefficients" />
+
+Using reconstructed components at the original temporal resolution:
+
+$$
+\boxed{
+x=A_J+\sum_{j=1}^{J}D_j
+}
+$$
+
+## 6.5 Haar wavelet — numerical example
+
+Haar low-pass coefficients:
+
+$$
+h=\frac1{\sqrt2}[1,1]
+$$
+
+Haar high-pass coefficients:
+
+$$
+g=\frac1{\sqrt2}[1,-1]
+$$
+
+For:
+
+$$
+x=[4,6,10,12]
+$$
+
+First-level approximation:
+
+$$
+a_1=
+\left[
+\frac{4+6}{\sqrt2},
+\frac{10+12}{\sqrt2}
+\right]
+$$
+
+$$
+a_1=[5\sqrt2,11\sqrt2]
+$$
+
+Detail:
+
+$$
+d_1=
+\left[
+\frac{4-6}{\sqrt2},
+\frac{10-12}{\sqrt2}
+\right]
+$$
+
+$$
+d_1=[-\sqrt2,-\sqrt2]
+$$
+
+Second-level approximation:
+
+$$
+a_2=
+\frac{5\sqrt2+11\sqrt2}{\sqrt2}=16
+$$
+
+Second-level detail:
+
+$$
+d_2=
+\frac{5\sqrt2-11\sqrt2}{\sqrt2}=-6
+$$
+
+Final wavelet representation:
+
+$$
+\boxed{
+[16,-6,-\sqrt2,-\sqrt2]
+}
+$$
+
+For an orthonormal DWT, energy is preserved:
+
+$$
+4^2+6^2+10^2+12^2
+=
+16^2+(-6)^2+2+2
+$$
+
+$$
+296=296
+$$
+
+## 6.6 Wavelet denoising
+
+Assume:
+
+$$
+x(t)=f(t)+\epsilon(t)
+$$
+
+Transform the signal:
+
+$$
+d=W(x)
+$$
+
+Remove small wavelet coefficients.
+
+### Hard thresholding
+
+$$
+\boxed{
+\hat d_i=
+d_i\mathbb1_{\{|d_i|>\lambda\}}
+}
+$$
+
+### Soft thresholding
+
+$$
+\boxed{
+\hat d_i=
+\operatorname{sign}(d_i)
+\max(|d_i|-\lambda,0)
+}
+$$
+
+Universal threshold for independent Gaussian noise:
+
+$$
+\lambda=\hat\sigma\sqrt{2\log N}
+$$
+
+A robust noise-scale estimate from fine-scale detail coefficients:
+
+$$
+\hat\sigma=
+\frac{\operatorname{Median}(|d_1|)}
+{0.6745}
+$$
+
+Finally reconstruct:
+
+$$
+\hat f=W^{-1}(\hat d)
+$$
+
+### Common wavelet families
+
+| Wavelet | Characteristics |
+|--------|--------|
+| Haar | Simple, captures abrupt changes |
+| Daubechies | Compact support and smoothness |
+| Symlets | Near-symmetric compact wavelets |
+| Coiflets | Vanishing moments and smooth approximation |
+| Morlet | Oscillatory time-frequency analysis |
+| Mexican hat | Local peaks and transitions |

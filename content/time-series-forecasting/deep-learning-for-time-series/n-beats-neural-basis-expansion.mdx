@@ -1,0 +1,136 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.n-beats-neural-basis-expansion
+title: "N-BEATS (Neural Basis Expansion)"
+description: "N-BEATS demonstrates that fully connected neural networks can perform forecasting through learned basis expansions and double-residual connections, without recurrence or attention."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+N-BEATS demonstrates that fully connected neural networks can perform forecasting through learned basis expansions and double-residual connections, without recurrence or attention.
+
+## 6.1 Basis expansion
+
+A forecasting function can be represented as a linear combination of basis functions:
+
+$$
+\hat y(t)=\sum_{k=1}^{K}\theta_k\phi_k(t)
+$$
+
+For an entire forecast horizon:
+
+<Equation id="forecast-basis-expansion" name="Forecast basis expansion" model="N-BEATS (Neural Basis Expansion)" tex={String.raw`
+\boxed{
+\hat{\mathbf y}=B_f\boldsymbol\theta_f
+}
+`.trim()} />
+
+where:
+
+$$
+B_f\in\mathbb R^{H\times K}
+$$
+
+The network learns the expansion coefficients from historical observations.
+
+## 6.2 N-BEATS block
+
+Given an input residual:
+
+$$
+r_l\in\mathbb R^L
+$$
+
+Hidden representation:
+
+$$
+h_l=\operatorname{MLP}_l(r_l)
+$$
+
+The block generates two coefficient vectors:
+
+$$
+\theta_l^b=W_l^bh_l+b_l^b
+$$
+
+$$
+\theta_l^f=W_l^fh_l+b_l^f
+$$
+
+Backcast:
+
+$$
+\hat r_l=B_l^b\theta_l^b
+$$
+
+Forecast:
+
+$$
+\hat y_l=B_l^f\theta_l^f
+$$
+
+Residual update:
+
+$$
+\boxed{
+r_{l+1}=r_l-\hat r_l
+}
+$$
+
+Final forecast:
+
+$$
+\boxed{
+\hat{\mathbf y}=\sum_{l=1}^{M}\hat y_l
+}
+$$
+
+Each block explains part of the remaining historical signal and contributes an additive future forecast.
+
+## 6.3 Interpretable N-BEATS
+
+### Trend basis
+
+Polynomial basis functions:
+
+$$
+\phi_k(t)=t^k
+$$
+
+The trend forecast becomes:
+
+$$
+\boxed{
+\hat y_{\mathrm{trend}}(t)=
+\sum_{k=0}^{K}\theta_kt^k
+}
+$$
+
+### Seasonality basis
+
+Fourier basis functions:
+
+$$
+\hat y_{\mathrm{seasonal}}(t)=
+\sum_{k=1}^{K}
+\left[
+a_k\cos(2\pi kt/P)+
+b_k\sin(2\pi kt/P)
+\right]
+$$
+
+Combined forecast:
+
+$$
+\hat y(t)=
+\hat y_{\mathrm{trend}}(t)+
+\hat y_{\mathrm{seasonal}}(t)
+$$
+
+### Generic N-BEATS
+
+Instead of enforcing polynomial and Fourier structures, generic N-BEATS learns unrestricted backcast and forecast mappings.
+
+**Core mathematical idea:** Iteratively decompose the input residual and construct the future signal through additive basis expansions.

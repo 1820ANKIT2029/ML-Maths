@@ -1,0 +1,203 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.deepar-autoregressive-probabilistic
+title: "DeepAR (autoregressive probabilistic)"
+description: "DeepAR learns a global probabilistic forecasting model from many related time series using autoregressive recurrent neural networks."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+DeepAR learns a global probabilistic forecasting model from many related time series using autoregressive recurrent neural networks.
+
+Instead of directly predicting a number, the network predicts the parameters of a probability distribution.
+
+## 4.1 Autoregressive factorization
+
+For future observations:
+
+<Equation id="autoregressive-predictive-distribution" name="Autoregressive predictive distribution" model="DeepAR (autoregressive probabilistic)" tex={String.raw`
+\boxed{
+p_\theta(y_{t+1:t+H}\mid\mathcal F_t)
+=
+\prod_{h=1}^{H}
+p_\theta
+(y_{t+h}\mid y_{1:t+h-1},X)
+}
+`.trim()} />
+
+The hidden state summarizes previous observations and covariates:
+
+$$
+h_t=
+\operatorname{RNN}_\theta
+(h_{t-1},[y_{t-1},x_t])
+$$
+
+The distribution parameters are:
+
+$$
+\phi_t=g_\theta(h_t)
+$$
+
+$$
+y_t\mid h_t\sim p(y_t\mid\phi_t)
+$$
+
+Sampled future values are fed back into the recurrent model during autoregressive prediction.
+
+## 4.2 Gaussian likelihood
+
+For continuous targets:
+
+$$
+y_t\sim\mathcal N(\mu_t,\sigma_t^2)
+$$
+
+Output parameterization:
+
+$$
+\mu_t=w_\mu^\top h_t+b_\mu
+$$
+
+$$
+\sigma_t=
+\operatorname{softplus}(w_\sigma^\top h_t+b_\sigma)+\epsilon
+$$
+
+Gaussian probability density:
+
+$$
+p(y_t\mid\mu_t,\sigma_t)=
+\frac1{\sqrt{2\pi}\sigma_t}
+\exp\left(
+-\frac{(y_t-\mu_t)^2}{2\sigma_t^2}
+\right)
+$$
+
+Negative log-likelihood:
+
+$$
+\boxed{
+\mathcal L_t=
+\frac12\log(2\pi)
++\log\sigma_t
++\frac{(y_t-\mu_t)^2}{2\sigma_t^2}
+}
+$$
+
+### Gradient intuition
+
+$$
+\frac{\partial\mathcal L_t}{\partial\mu_t}
+=
+\frac{\mu_t-y_t}{\sigma_t^2}
+$$
+
+$$
+\frac{\partial\mathcal L_t}{\partial\sigma_t}
+=
+\frac1{\sigma_t}
+-\frac{(y_t-\mu_t)^2}{\sigma_t^3}
+$$
+
+The model simultaneously learns the conditional mean and the uncertainty appropriate for each observation.
+
+## 4.3 Negative binomial likelihood
+
+For nonnegative count data, such as daily product demand:
+
+$$
+Y_t\sim\operatorname{NB}(r_t,p_t)
+$$
+
+Using the convention:
+
+$$
+P(Y=y)=
+\frac{\Gamma(y+r)}
+{\Gamma(r)\Gamma(y+1)}
+p^r(1-p)^y
+$$
+
+Its mean and variance are:
+
+$$
+\mu=\frac{r(1-p)}p
+$$
+
+$$
+\operatorname{Var}(Y)=
+\mu+\frac{\mu^2}{r}
+$$
+
+Using dispersion $\kappa=1/r$:
+
+$$
+\boxed{
+\operatorname{Var}(Y)=\mu+\kappa\mu^2
+}
+$$
+
+Unlike Poisson regression, the negative binomial distribution can model count data whose variance exceeds its mean.
+
+## 4.4 Training with teacher forcing
+
+During training, use observed previous targets:
+
+$$
+h_t=\operatorname{RNN}(h_{t-1},[y_{t-1},x_t])
+$$
+
+Optimize across all series and timestamps:
+
+$$
+\boxed{
+\theta^*=
+\arg\min_\theta
+-\sum_{i=1}^{N}
+\sum_{t=1}^{T_i}
+\log p_\theta(y_{i,t}\mid h_{i,t})
+}
+$$
+
+## 4.5 Inference using ancestral sampling
+
+Generate sample path $m$:
+
+$$
+y_{t+1}^{(m)}
+\sim
+p_\theta(y_{t+1}\mid\mathcal F_t)
+$$
+
+$$
+y_{t+2}^{(m)}
+\sim
+p_\theta(y_{t+2}\mid\mathcal F_t,y_{t+1}^{(m)})
+$$
+
+Continue for the full forecast horizon.
+
+After generating $M$ trajectories, estimate:
+
+$$
+\hat\mu_{t+h}
+=
+\frac1M\sum_{m=1}^{M}y_{t+h}^{(m)}
+$$
+
+$$
+\hat q_\tau(t+h)=
+\operatorname{Quantile}_\tau
+\left(
+\{y_{t+h}^{(m)}\}_{m=1}^{M}
+\right)
+$$
+
+Uncertainty propagates through the autoregressive predictions in each sampled trajectory.
+
+### Key advantage
+
+DeepAR learns a joint distribution over the forecast horizon through autoregressive factorization. This is useful when forecasting cumulative demand or other quantities that depend on relationships between future timestamps.

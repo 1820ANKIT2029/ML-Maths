@@ -1,0 +1,155 @@
+---
+id: time-series-forecasting.classical-statistical-models.arch-garch-volatility-modelling
+title: "ARCH / GARCH (volatility modelling)"
+description: "ARCH and GARCH forecast conditional variance using past shocks and volatility."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Most previously discussed models forecast the conditional mean. ARCH and GARCH forecast the **conditional variance**.
+
+Let:
+
+$$
+y_t=\mu_t+\epsilon_t
+$$
+
+$$
+\epsilon_t=\sigma_tz_t
+$$
+
+where:
+
+$$
+z_t\overset{iid}{\sim}\mathcal N(0,1)
+$$
+
+Consequently:
+
+$$
+\mathbb E[\epsilon_t\mid\mathcal F_{t-1}]=0
+$$
+
+$$
+\operatorname{Var}(\epsilon_t\mid\mathcal F_{t-1})
+=\sigma_t^2
+$$
+
+## 9.1 ARCH(q)
+
+Autoregressive Conditional Heteroskedasticity.
+
+<Equation id="arch-conditional-variance" name="ARCH conditional variance" model="ARCH / GARCH (volatility modelling)" tex={String.raw`
+\boxed{
+\sigma_t^2=\omega+
+\sum_{i=1}^{q}\alpha_i\epsilon_{t-i}^2
+}
+`.trim()} />
+
+Constraints:
+
+$$
+\omega>0,\qquad\alpha_i\geq0
+$$
+
+Finite unconditional variance requires:
+
+$$
+\sum_{i=1}^{q}\alpha_i<1
+$$
+
+## 9.2 GARCH(p,q)
+
+Generalized ARCH introduces previous conditional variances.
+
+$$
+\boxed{
+\sigma_t^2=
+\omega+
+\sum_{i=1}^{q}\alpha_i\epsilon_{t-i}^2+
+\sum_{j=1}^{p}\beta_j\sigma_{t-j}^2
+}
+$$
+
+Here $q$ denotes the ARCH order and $p$ the GARCH order.
+
+### GARCH(1,1)
+
+$$
+\sigma_t^2=
+\omega+\alpha\epsilon_{t-1}^2+
+\beta\sigma_{t-1}^2
+$$
+
+Interpretation:
+
+- $\omega$: Variance intercept.
+- $\alpha$: Sensitivity to new shocks.
+- $\beta$: Persistence of previous volatility.
+- $\alpha+\beta$: Volatility persistence.
+
+The unconditional variance is:
+
+$$
+\boxed{
+\bar\sigma^2=\frac{\omega}{1-\alpha-\beta}
+}
+$$
+
+provided $\alpha+\beta<1$.
+
+#### Volatility clustering
+
+Large fluctuations tend to cluster together. GARCH models persistence in their magnitude rather than direction.
+
+### Gaussian log-likelihood
+
+$$
+\log L=
+-\frac12\sum_{t=1}^{T}
+\left[
+\log(2\pi)+\log\sigma_t^2+
+\frac{\epsilon_t^2}{\sigma_t^2}
+\right]
+$$
+
+Parameters are estimated through constrained maximum likelihood.
+
+### Numerical problem
+
+Given:
+
+$$
+\omega=0.01,\quad\alpha=0.1,\quad\beta=0.85
+$$
+
+$$
+\epsilon_t=0.4,\quad\sigma_t^2=0.09
+$$
+
+$$
+\sigma_{t+1}^2
+=0.01+0.1(0.4)^2+0.85(0.09)
+$$
+
+$$
+\boxed{\sigma_{t+1}^2=0.1025}
+$$
+
+Long-run variance:
+
+$$
+\bar\sigma^2=\frac{0.01}{1-0.95}=0.2
+$$
+
+### Extensions
+
+- **EGARCH:** Models logarithmic variance and asymmetric shocks.
+- **GJR-GARCH:** Models asymmetric responses to positive and negative shocks.
+- **TGARCH:** Threshold-based volatility modelling.
+- **DCC-GARCH:** Dynamic conditional correlation between multiple series.
+
+Applications include market risk, return volatility, portfolio modelling and uncertainty forecasting.

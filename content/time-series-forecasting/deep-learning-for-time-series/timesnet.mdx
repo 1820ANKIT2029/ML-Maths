@@ -1,0 +1,128 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.timesnet
+title: "TimesNet"
+description: "TimesNet transforms one-dimensional time series into two-dimensional representations based on multiple detected periods, allowing 2D convolutional networks to learn both within-period and across-period variations."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+TimesNet transforms one-dimensional time series into two-dimensional representations based on multiple detected periods, allowing 2D convolutional networks to learn both within-period and across-period variations.
+
+## 9.1 Discover dominant periods using FFT
+
+For:
+
+$$
+X\in\mathbb R^{L\times C}
+$$
+
+Compute the average magnitude spectrum:
+
+$$
+A=
+\operatorname{Mean}_C
+\left(
+|\operatorname{FFT}(X)|
+\right)
+$$
+
+Select the dominant nonzero frequency indices:
+
+$$
+f_1,\ldots,f_k=
+\operatorname{TopK}(A)
+$$
+
+Corresponding approximate periods:
+
+<Equation id="period-from-a-frequency-index" name="Period from a frequency index" model="TimesNet" tex={String.raw`
+\boxed{
+p_i=\left\lceil\frac{L}{f_i}\right\rceil
+}
+`.trim()} />
+
+## 9.2 Transform 1D series into 2D tensors
+
+Pad the sequence to a multiple of period $p_i$:
+
+$$
+L_i=\left\lceil\frac{L}{p_i}\right\rceil p_i
+$$
+
+Reshape:
+
+$$
+X_i^{2D}\in
+\mathbb R^{(L_i/p_i)\times p_i\times C}
+$$
+
+#### From temporal sequence to periodic grid
+
+Columns represent positions within a cycle; rows represent successive cycles.
+
+## 9.3 TimesBlock
+
+Extract 2D features using an Inception-style convolutional block:
+
+$$
+Z_i^{2D}=
+\operatorname{Inception}(X_i^{2D})
+$$
+
+Convert back to a 1D sequence:
+
+$$
+Z_i=\operatorname{Reshape}(Z_i^{2D})
+$$
+
+Calculate importance weights from the selected frequency amplitudes:
+
+$$
+\alpha_i=
+\frac{\exp(A[f_i])}
+{\sum_j\exp(A[f_j])}
+$$
+
+Aggregate different periodic representations:
+
+$$
+\boxed{
+Z_{\mathrm{out}}=
+X+\sum_{i=1}^{k}\alpha_iZ_i
+}
+$$
+
+### Numerical example
+
+Given a sequence of length:
+
+$$
+L=120
+$$
+
+with dominant frequency indices:
+
+$$
+f_1=5,\qquad f_2=10
+$$
+
+Detected periods are:
+
+$$
+p_1=24,\qquad p_2=12
+$$
+
+The corresponding 2D shapes, ignoring channels, are:
+
+$$
+X_1^{2D}\in\mathbb R^{5\times24}
+$$
+
+$$
+X_2^{2D}\in\mathbb R^{10\times12}
+$$
+
+**Core mathematical idea:** Convert temporal periodicity into spatial structure that can be learned using 2D convolutions.

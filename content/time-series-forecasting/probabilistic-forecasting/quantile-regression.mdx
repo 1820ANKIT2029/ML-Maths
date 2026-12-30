@@ -1,0 +1,194 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.quantile-regression
+title: "Quantile Regression"
+description: "Quantile regression estimates conditional quantiles by minimizing pinball loss."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Ordinary least squares estimates the conditional mean.
+
+$$
+f^*(x)=\mathbb E[Y\mid X=x]
+$$
+
+Quantile regression estimates a specific conditional quantile:
+
+<Equation id="conditional-quantile" name="Conditional quantile" model="Quantile Regression" tex={String.raw`
+\boxed{
+q_\tau(x)=F^{-1}_{Y\mid X=x}(\tau)
+}
+`.trim()} />
+
+where:
+
+$$
+0<\tau<1
+$$
+
+For continuous predictive distributions:
+
+$$
+P(Y\leq q_\tau(X)\mid X)=\tau
+$$
+
+Examples:
+
+- $q_{0.1}$: 10th percentile.
+- $q_{0.5}$: Median.
+- $q_{0.9}$: 90th percentile.
+
+## 2.1 Pinball loss
+
+Quantile regression uses an asymmetric absolute error loss.
+
+Let:
+
+$$
+u=y-\hat y
+$$
+
+Then:
+
+$$
+\boxed{
+\rho_\tau(u)=
+u(\tau-\mathbb1_{\{u<0\}})
+}
+$$
+
+Equivalently:
+
+$$
+L_\tau(y,\hat y)=
+\begin{cases}
+\tau(y-\hat y),&y\geq\hat y\\
+(1-\tau)(\hat y-y),&y<\hat y
+\end{cases}
+$$
+
+## 2.2 Why pinball loss estimates quantiles
+
+Consider the population risk for a constant prediction $q$:
+
+$$
+R(q)=\mathbb E[\rho_\tau(Y-q)]
+$$
+
+Expanding the expectation:
+
+$$
+R(q)=
+(1-\tau)\int_{-\infty}^{q}(q-y)p(y)\,dy
++
+\tau\int_q^\infty(y-q)p(y)\,dy
+$$
+
+Differentiate with respect to $q$:
+
+$$
+\frac{dR}{dq}
+=(1-\tau)F(q)-\tau[1-F(q)]
+$$
+
+Simplify:
+
+$$
+\boxed{
+\frac{dR}{dq}=F(q)-\tau
+}
+$$
+
+At the optimum:
+
+$$
+F(q^*)=\tau
+$$
+
+Therefore:
+
+$$
+\boxed{
+q^*=F^{-1}(\tau)
+}
+$$
+
+This explains mathematically why minimizing pinball loss estimates the desired quantile.
+
+## 2.3 Linear quantile regression
+
+Using lag features:
+
+$$
+q_\tau(X_t)=
+\beta_{\tau,0}+
+\sum_{j=1}^{p}\beta_{\tau,j}y_{t-j}
+$$
+
+Optimization:
+
+$$
+\boxed{
+\hat\beta_\tau=
+\arg\min_{\beta}
+\sum_{i=1}^{n}
+\rho_\tau(y_i-X_i^\top\beta)
+}
+$$
+
+Unlike ordinary least squares, standard linear quantile regression generally has no normal-equation closed-form solution. It can be formulated as a linear program.
+
+## 2.4 Neural multi-quantile forecasting
+
+Predict several quantiles simultaneously:
+
+$$
+f_\theta(X_t)\in\mathbb R^{H\times K}
+$$
+
+where $K$ is the number of quantiles.
+
+$$
+\mathcal L=
+\frac1{NHK}
+\sum_{i=1}^{N}
+\sum_{h=1}^{H}
+\sum_{k=1}^{K}
+\rho_{\tau_k}
+(y_{i,h}-\hat q_{i,h,\tau_k})
+$$
+
+## 2.5 Quantile crossing
+
+Valid quantiles must satisfy:
+
+$$
+\tau_i<\tau_j
+\implies
+q_{\tau_i}(x)\leq q_{\tau_j}(x)
+$$
+
+Separately trained quantile models may violate this relationship.
+
+One solution is to parameterize nonnegative differences:
+
+$$
+q_{\tau_1}=f_1(X)
+$$
+
+$$
+q_{\tau_k}=
+q_{\tau_{k-1}}+
+\operatorname{softplus}(f_k(X))
+$$
+
+A penalty-based alternative is:
+
+$$
+\mathcal L_{\mathrm{cross}}=
+\lambda\sum_{k=1}^{K-1}
+\max(0,q_{\tau_k}-q_{\tau_{k+1}})
+$$

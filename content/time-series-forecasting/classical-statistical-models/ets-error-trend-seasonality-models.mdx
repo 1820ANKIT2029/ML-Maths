@@ -1,0 +1,107 @@
+---
+id: time-series-forecasting.classical-statistical-models.ets-error-trend-seasonality-models
+title: "ETS (Error-Trend-Seasonality) Models"
+description: "ETS provides a probabilistic state-space framework for exponential smoothing."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+ETS provides a probabilistic state-space framework for exponential smoothing.
+
+$$
+ETS(E,T,S)
+$$
+
+| Component | Possible forms |
+|--------|--------|
+| Error (E) | Additive, Multiplicative |
+| Trend (T) | None, Additive, Damped additive |
+| Seasonality (S) | None, Additive, Multiplicative |
+
+## ETS(A,N,N)
+
+Additive error, no trend, no seasonality.
+
+Observation equation:
+
+<Equation id="ets-a-n-n-observation-equation" name="ETS(A,N,N) observation equation" model="ETS (Error-Trend-Seasonality) Models" tex={String.raw`
+y_t=\ell_{t-1}+\epsilon_t
+`.trim()} />
+
+State equation:
+
+$$
+\ell_t=\ell_{t-1}+\alpha\epsilon_t
+$$
+
+Substitute:
+
+$$
+\epsilon_t=y_t-\ell_{t-1}
+$$
+
+Then:
+
+$$
+\ell_t=\alpha y_t+(1-\alpha)\ell_{t-1}
+$$
+
+This is precisely simple exponential smoothing.
+
+## ETS(A,A,N)
+
+Additive error and additive trend.
+
+$$
+y_t=\ell_{t-1}+b_{t-1}+\epsilon_t
+$$
+
+$$
+\ell_t=\ell_{t-1}+b_{t-1}+\alpha\epsilon_t
+$$
+
+$$
+b_t=b_{t-1}+\beta\epsilon_t
+$$
+
+## ETS(M,N,N)
+
+Multiplicative error:
+
+$$
+y_t=\ell_{t-1}(1+\epsilon_t)
+$$
+
+$$
+\ell_t=\ell_{t-1}(1+\alpha\epsilon_t)
+$$
+
+## Parameter estimation
+
+Parameters can be estimated by maximizing the likelihood:
+
+$$
+\hat{\boldsymbol\theta}
+=
+\arg\max_{\boldsymbol\theta}
+\log p(y_{1:T}\mid\boldsymbol\theta)
+$$
+
+Model selection often uses:
+
+$$
+AIC=2k-2\log L
+$$
+
+$$
+AIC_c=AIC+
+\frac{2k(k+1)}{n-k-1}
+$$
+
+### Key distinction
+
+- **Exponential smoothing:** Recursive forecasting method.
+- **ETS:** Statistical model specifying the underlying error distribution and state evolution, enabling likelihood estimation and prediction intervals.

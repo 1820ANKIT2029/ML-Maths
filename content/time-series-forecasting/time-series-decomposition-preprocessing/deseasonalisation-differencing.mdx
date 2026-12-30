@@ -1,0 +1,283 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.deseasonalisation-differencing
+title: "Deseasonalisation & Differencing"
+description: "Remove recurring seasonal patterns and difference the series to reduce temporal dependence."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+## 10.1 Deseasonalisation
+
+Given an additive decomposition:
+
+$$
+x_t=T_t+S_t+R_t
+$$
+
+Remove the seasonal component:
+
+<Equation id="additive-seasonal-adjustment" name="Additive seasonal adjustment" model="Deseasonalisation &amp; Differencing" tex={String.raw`
+\boxed{
+x_t^{SA}=x_t-S_t
+}
+`.trim()} />
+
+For multiplicative decomposition:
+
+$$
+x_t=T_tS_tR_t
+$$
+
+$$
+\boxed{
+x_t^{SA}=\frac{x_t}{S_t}
+}
+$$
+
+To restore seasonality after forecasting:
+
+$$
+\hat x_{t+h}
+=
+\hat x_{t+h}^{SA}+\hat S_{t+h}
+$$
+
+or for multiplicative decomposition:
+
+$$
+\hat x_{t+h}
+=
+\hat x_{t+h}^{SA}\hat S_{t+h}
+$$
+
+## 10.2 Deterministic detrending
+
+Fit a regression trend:
+
+$$
+x_t=\alpha+\beta t+\epsilon_t
+$$
+
+Remove it:
+
+$$
+\boxed{
+z_t=x_t-\hat\alpha-\hat\beta t
+}
+$$
+
+The fitted deterministic trend can be extrapolated and restored to future predictions.
+
+## 10.3 First-order differencing
+
+$$
+\boxed{
+\Delta x_t=x_t-x_{t-1}
+}
+$$
+
+Using the backshift operator:
+
+$$
+Bx_t=x_{t-1}
+$$
+
+$$
+\Delta x_t=(1-B)x_t
+$$
+
+## 10.4 Second-order differencing
+
+$$
+\Delta^2x_t=
+\Delta x_t-\Delta x_{t-1}
+$$
+
+$$
+\boxed{
+\Delta^2x_t=x_t-2x_{t-1}+x_{t-2}
+}
+$$
+
+General differencing:
+
+$$
+\boxed{
+(1-B)^dx_t=
+\sum_{k=0}^{d}
+(-1)^k
+\binom dk
+x_{t-k}
+}
+$$
+
+## 10.5 Seasonal differencing
+
+For seasonal period $m$:
+
+$$
+\boxed{
+\Delta_mx_t=x_t-x_{t-m}
+}
+$$
+
+Combined ordinary and seasonal differencing:
+
+$$
+(1-B)(1-B^m)x_t
+$$
+
+$$
+\boxed{
+x_t-x_{t-1}-x_{t-m}+x_{t-m-1}
+}
+$$
+
+## 10.6 Mathematical connection to unit roots
+
+An integrated process of order $d$, denoted $I(d)$, requires $d$ ordinary differences to become stationary.
+
+$$
+x_t\sim I(d)
+$$
+
+$$
+\Delta^dx_t\sim I(0)
+$$
+
+Seasonal differencing removes the roots associated with the seasonal polynomial:
+
+$$
+1-B^m
+$$
+
+Some of these roots correspond to seasonal frequencies, including the ordinary unit root at frequency zero.
+
+### Differencing as a frequency-domain filter
+
+The transfer function of first-order differencing is:
+
+$$
+H(\omega)=1-e^{-i\omega}
+$$
+
+Magnitude response:
+
+$$
+\boxed{
+|H(\omega)|=2|\sin(\omega/2)|
+}
+$$
+
+First differencing suppresses low-frequency components while emphasizing higher-frequency changes.
+
+Seasonal differencing:
+
+$$
+H_m(\omega)=1-e^{-im\omega}
+$$
+
+$$
+|H_m(\omega)|=
+2|\sin(m\omega/2)|
+$$
+
+Its zeros occur at:
+
+$$
+\omega=\frac{2\pi k}{m}
+$$
+
+Thus seasonal differencing suppresses the corresponding seasonal harmonics.
+
+Zero-response frequencies correspond to components removed by the differencing filter.
+
+## 10.7 Inverse differencing
+
+Given:
+
+$$
+y_t=\Delta x_t
+$$
+
+Reconstruct future observations using:
+
+$$
+\boxed{
+\hat x_{t+h}
+=x_t+\sum_{j=1}^{h}\hat y_{t+j}
+}
+$$
+
+### Numerical example
+
+Original time series:
+
+$$
+x=[10,13,18,25,34]
+$$
+
+First difference:
+
+$$
+\Delta x=[3,5,7,9]
+$$
+
+Second difference:
+
+$$
+\Delta^2x=[2,2,2]
+$$
+
+If the next two predicted second differences are both 2:
+
+$$
+\Delta\hat x_{t+1}=9+2=11
+$$
+
+$$
+\hat x_{t+1}=34+11=45
+$$
+
+$$
+\Delta\hat x_{t+2}=11+2=13
+$$
+
+$$
+\boxed{\hat x_{t+2}=58}
+$$
+
+## 10.8 Over-differencing
+
+Suppose the original process is stationary white noise:
+
+$$
+x_t=\epsilon_t
+$$
+
+After unnecessary differencing:
+
+$$
+z_t=\epsilon_t-\epsilon_{t-1}
+$$
+
+This creates an MA(1) process with coefficient $-1$.
+
+Its lag-one autocorrelation is:
+
+$$
+\rho(1)=
+\frac{-1}{1+(-1)^2}
+=-0.5
+$$
+
+Variance doubles:
+
+$$
+\operatorname{Var}(z_t)=2\sigma^2
+$$
+
+Unnecessary differencing can amplify noise and introduce artificial dependence. A strongly negative lag-one ACF is one possible warning sign.

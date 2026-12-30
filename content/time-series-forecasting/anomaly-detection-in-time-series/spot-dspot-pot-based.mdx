@@ -1,0 +1,246 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.spot-dspot-pot-based
+title: "SPOT / DSPOT (POT-based)"
+description: "SPOT (Streaming Peaks Over Threshold) and DSPOT (Drift SPOT) apply Extreme Value Theory (EVT) to detect unusual observations in streaming data."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+SPOT (Streaming Peaks Over Threshold) and DSPOT (Drift SPOT) apply Extreme Value Theory (EVT) to detect unusual observations in streaming data.
+
+Rather than modelling the entire data distribution, EVT focuses on the extreme tail where anomalies occur.
+
+## 5.1 Peaks Over Threshold (POT)
+
+Let normal anomaly scores be:
+
+$$
+X_1,X_2,\ldots,X_n
+\sim F
+$$
+
+Choose a sufficiently high preliminary threshold $u$.
+
+Define excesses:
+
+$$
+Y=X-u\mid X>u
+$$
+
+The conditional excess distribution is:
+
+$$
+F_u(y)=
+P(X-u\leq y\mid X>u)
+$$
+
+$$
+F_u(y)=
+\frac{F(u+y)-F(u)}
+{1-F(u)}
+$$
+
+The Pickands–Balkema–de Haan theorem establishes that, for a broad class of distributions and sufficiently high thresholds, the excess distribution can be approximated by a Generalized Pareto Distribution.
+
+## 5.2 Generalized Pareto Distribution (GPD)
+
+<Equation id="generalized-pareto-distribution" name="Generalized Pareto distribution" model="SPOT / DSPOT (POT-based)" tex={String.raw`
+\boxed{
+G_{\xi,\beta}(y)=
+1-
+\left(1+\frac{\xi y}{\beta}\right)^{-1/\xi}
+}
+`.trim()} />
+
+where:
+
+- $\xi$: Shape parameter.
+- $\beta>0$: Scale parameter.
+- $y\geq0$.
+- $1+\xi y/\beta>0$.
+
+When $\xi=0$, the limiting form is exponential:
+
+$$
+G_{0,\beta}(y)=1-e^{-y/\beta}
+$$
+
+### Shape parameter interpretation
+
+| Shape | Tail behaviour |
+|--------|--------|
+| $\xi>0$ | Heavy, unbounded tail |
+| $\xi=0$ | Exponentially decaying tail |
+| $\xi<0$ | Bounded upper tail |
+
+## 5.3 Maximum likelihood estimation
+
+Given $N_u$ observed threshold excesses:
+
+$$
+y_i=x_i-u
+$$
+
+The GPD density is:
+
+$$
+g(y)=
+\frac1\beta
+\left(1+\frac{\xi y}{\beta}\right)^{-1/\xi-1}
+$$
+
+The log-likelihood for $\xi\neq0$ is:
+
+$$
+\boxed{
+\ell(\xi,\beta)=
+-N_u\log\beta
+-
+\left(1+\frac1\xi\right)
+\sum_{i=1}^{N_u}
+\log\left(1+\frac{\xi y_i}{\beta}\right)
+}
+$$
+
+Estimate:
+
+$$
+(\hat\xi,\hat\beta)=
+\arg\max_{\xi,\beta}\ell(\xi,\beta)
+$$
+
+subject to the GPD support constraints.
+
+## 5.4 Extreme anomaly threshold
+
+Suppose the desired upper-tail probability is $q$.
+
+Estimate the probability of an extreme observation:
+
+$$
+P(X>z)\approx
+\frac{N_u}{n}
+\left(
+1+\frac{\xi(z-u)}{\beta}
+\right)^{-1/\xi}
+$$
+
+Set:
+
+$$
+P(X>z_q)=q
+$$
+
+Solving for $z_q$:
+
+$$
+\boxed{
+z_q=u+
+\frac{\beta}{\xi}
+\left[
+\left(\frac{nq}{N_u}\right)^{-\xi}-1
+\right]
+}
+$$
+
+For $\xi=0$:
+
+$$
+\boxed{
+z_q=u+\beta\log
+\left(\frac{N_u}{nq}\right)
+}
+$$
+
+These formulas extrapolate beyond the preliminary threshold when the target tail probability is smaller than the empirical exceedance rate $N_u/n$.
+
+## 5.5 SPOT algorithm
+
+SPOT updates the estimated extreme quantile as new observations arrive.
+
+1. Use an initial window to estimate the GPD and extreme threshold.
+2. If $x_t\leq u$, accept it as normal.
+3. If $u<x_t\leq z_q$, add its excess to the tail sample and update the GPD.
+4. If $x_t>z_q$, flag it as anomalous and exclude it from normal-tail updates.
+
+## 5.6 DSPOT — Drift SPOT
+
+SPOT assumes approximately stationary normal-score behaviour.
+
+DSPOT adapts to changes in the local baseline.
+
+Calculate the mean of recently accepted observations:
+
+$$
+m_t=
+\frac1d\sum_{i\in W_t^{\mathrm{accepted}}}x_i
+$$
+
+where the window contains the latest $d$ accepted observations.
+
+Detrended residual:
+
+$$
+\boxed{
+r_t=x_t-m_t
+}
+$$
+
+Apply SPOT to the residual stream:
+
+$$
+r_t>z_q^{(r)}
+$$
+
+The corresponding threshold in the original space is:
+
+$$
+\boxed{
+z_{q,t}=m_t+z_q^{(r)}
+}
+$$
+
+In the original DSPOT mechanism, observations identified as anomalous do not update the accepted-observation baseline, reducing contamination from detected anomalies.
+
+### SPOT vs DSPOT
+
+| SPOT | DSPOT |
+|--------|--------|
+| Approximately stationary baseline | Slowly changing baseline |
+| Models raw scores | Models deviations from a local mean |
+| Updates extreme-tail distribution | Updates baseline and extreme-tail distribution |
+| Designed for streaming | Designed for streaming with drift |
+
+## 5.7 Numerical example
+
+Given:
+
+$$
+n=1000,\quad N_u=50,\quad u=10
+$$
+
+$$
+\xi=0,\quad\beta=2,\quad q=0.001
+$$
+
+The extreme threshold is:
+
+$$
+z_q=
+10+2\log\left(
+\frac{50}{1000(0.001)}
+\right)
+$$
+
+$$
+z_q=10+2\log50
+$$
+
+$$
+\boxed{z_q\approx17.824}
+$$
+
+The nominal upper-tail probability is 0.1%, subject to the adequacy of the fitted tail model.

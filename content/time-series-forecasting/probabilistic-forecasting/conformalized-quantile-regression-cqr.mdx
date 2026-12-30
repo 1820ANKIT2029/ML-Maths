@@ -1,0 +1,152 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.conformalized-quantile-regression-cqr
+title: "Conformalized Quantile Regression (CQR)"
+description: "CQR adjusts estimated quantiles using scores from a calibration set."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Quantile regression estimates conditional quantiles, but the resulting prediction intervals may not achieve their nominal coverage.
+
+CQR combines quantile regression with a distribution-free conformal calibration step. Under exchangeability assumptions, it provides finite-sample marginal coverage guarantees.
+
+## 3.1 Step 1: Train two quantile models
+
+For desired coverage $1-\alpha$:
+
+$$
+\hat q_l(x)=\hat q_{\alpha/2}(x)
+$$
+
+$$
+\hat q_u(x)=\hat q_{1-\alpha/2}(x)
+$$
+
+Initial interval:
+
+$$
+I_0(x)=[\hat q_l(x),\hat q_u(x)]
+$$
+
+## 3.2 Step 2: Calculate calibration scores
+
+Using a separate calibration dataset of size $n$:
+
+<Equation id="quantile-nonconformity-score" name="Quantile nonconformity score" model="Conformalized Quantile Regression (CQR)" tex={String.raw`
+\boxed{
+s_i=
+\max
+\left(
+\hat q_l(x_i)-y_i,\;
+y_i-\hat q_u(x_i)
+\right)
+}
+`.trim()} />
+
+Interpretation:
+
+- Positive score: Observation lies outside the estimated interval.
+- Negative score: Observation lies inside the interval.
+- Zero score: Observation lies on a boundary.
+
+## 3.3 Step 3: Compute the conformal correction
+
+Sort the calibration scores:
+
+$$
+s_{(1)}\leq s_{(2)}
+\leq\cdots\leq s_{(n)}
+$$
+
+Calculate:
+
+$$
+k=\left\lceil(n+1)(1-\alpha)\right\rceil
+$$
+
+The conformal correction is:
+
+$$
+\boxed{
+\hat Q=s_{(k)}
+}
+$$
+
+If $k>n$, use an infinite correction under the standard finite-sample construction.
+
+## 3.4 Step 4: Construct the calibrated interval
+
+$$
+\boxed{
+I_{\mathrm{CQR}}(x)=
+[\hat q_l(x)-\hat Q,\;
+\hat q_u(x)+\hat Q]
+}
+$$
+
+A positive correction expands the interval. A negative correction can shrink it.
+
+## 3.5 Numerical example
+
+Suppose the calibration scores are:
+
+$$
+[-3,-2,-1,0,1,2,3,4,7]
+$$
+
+For 80% nominal coverage:
+
+$$
+n=9,\qquad\alpha=0.2
+$$
+
+$$
+k=\lceil10(0.8)\rceil=8
+$$
+
+Therefore:
+
+$$
+\hat Q=s_{(8)}=4
+$$
+
+If the original prediction interval is:
+
+$$
+[90,110]
+$$
+
+The conformalized interval becomes:
+
+$$
+\boxed{[86,114]}
+$$
+
+## 3.6 Coverage guarantee
+
+Under exchangeability of calibration and test observations, with the base model fitted independently of those observations:
+
+$$
+\boxed{
+P(Y_{\mathrm{new}}\in
+I_{\mathrm{CQR}}(X_{\mathrm{new}}))
+\geq1-\alpha
+}
+$$
+
+### Mathematical intuition
+
+Under exchangeability, the rank of the new test score among the $n+1$ scores is uniform when there are no ties.
+
+With $k=\lceil(n+1)(1-\alpha)\rceil$:
+
+$$
+P(s_{\mathrm{new}}\leq s_{(k)})
+\geq\frac{k}{n+1}
+\geq1-\alpha
+$$
+
+**Important:** Standard CQR provides marginal coverage, not guaranteed conditional coverage for every input. Moreover, autocorrelated time series are generally not exchangeable, so the standard guarantee does not automatically transfer to chronological forecasting.

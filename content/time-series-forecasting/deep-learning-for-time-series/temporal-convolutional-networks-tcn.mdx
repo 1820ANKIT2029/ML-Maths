@@ -1,0 +1,89 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.temporal-convolutional-networks-tcn
+title: "Temporal Convolutional Networks (TCN)"
+description: "A TCN captures temporal dependencies using causal, dilated convolutions and residual connections."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+A TCN captures temporal dependencies using causal, dilated convolutions and residual connections.
+
+## 3.1 Causal convolution
+
+<Equation id="causal-convolution" name="Causal convolution" model="Temporal Convolutional Networks (TCN)" tex={String.raw`
+\boxed{
+y_t=\sum_{j=0}^{K-1}w_jx_{t-j}
+}
+`.trim()} />
+
+Only current and previous observations are used.
+
+## 3.2 Dilated causal convolution
+
+$$
+\boxed{
+y_t=\sum_{j=0}^{K-1}w_jx_{t-dj}
+}
+$$
+
+where:
+
+- $K$: Kernel size.
+- $d$: Dilation factor.
+
+Dilation expands the receptive field without proportionally increasing the number of weights.
+
+## 3.3 Receptive field
+
+For $N$ convolutional layers, stride 1 and dilations $d_l$:
+
+$$
+R=1+\sum_{l=0}^{N-1}(K_l-1)d_l
+$$
+
+For constant kernel size $K$ and exponential dilation:
+
+$$
+d_l=2^l
+$$
+
+$$
+\boxed{
+R=1+(K-1)(2^N-1)
+}
+$$
+
+If each residual block contains two convolutions at the same dilation:
+
+$$
+\boxed{
+R=1+2(K-1)(2^N-1)
+}
+$$
+
+### Example
+
+For four layers with kernel size 3 and dilation factors $1,2,4,8$:
+
+$$
+R=1+2(1+2+4+8)=\boxed{31}
+$$
+
+## 3.4 Residual block
+
+$$
+h^{(l+1)}=
+\sigma\left(h^{(l)}+F_l(h^{(l)})\right)
+$$
+
+where $F_l$ contains dilated causal convolutions, activation functions and optional normalization or dropout.
+
+### Advantages
+
+- Parallel sequence processing during training.
+- Explicit temporal receptive field.
+- Stable residual gradient pathways.
+- Suitable for long historical windows.

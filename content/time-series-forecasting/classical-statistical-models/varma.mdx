@@ -1,0 +1,50 @@
+---
+id: time-series-forecasting.classical-statistical-models.varma
+title: "VARMA"
+description: "Multivariate generalization of ARMA."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Multivariate generalization of ARMA.
+
+<Equation id="vector-arma-process" name="Vector ARMA process" model="VARMA" tex={String.raw`
+\boxed{
+\mathbf y_t=
+\mathbf c+
+\sum_{i=1}^{p}A_i\mathbf y_{t-i}
++\boldsymbol\epsilon_t+
+\sum_{j=1}^{q}M_j\boldsymbol\epsilon_{t-j}
+}
+`.trim()} />
+
+Matrix polynomial representation:
+
+$$
+A(B)\mathbf y_t=\mathbf c+M(B)\boldsymbol\epsilon_t
+$$
+
+where:
+
+$$
+A(B)=I-\sum_{i=1}^{p}A_iB^i
+$$
+
+$$
+M(B)=I+\sum_{j=1}^{q}M_jB^j
+$$
+
+### VAR vs VARMA
+
+| Property | VAR | VARMA |
+|--------|--------|--------|
+| Previous observations | Yes | Yes |
+| Previous innovations | No | Yes |
+| Estimation | Relatively simple | More difficult |
+| Parameter efficiency | Sometimes lower | Can be higher |
+| Identifiability | Easier | Requires additional restrictions |
+
+VARMA can represent complex multivariate dependencies with fewer lag terms, but estimation and identification are significantly more challenging.

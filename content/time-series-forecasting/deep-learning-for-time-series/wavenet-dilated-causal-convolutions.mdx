@@ -1,0 +1,65 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.wavenet-dilated-causal-convolutions
+title: "WaveNet (dilated causal convolutions)"
+description: "Originally designed for autoregressive audio waveform generation, WaveNet's architecture can also be adapted to time series forecasting."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Originally designed for autoregressive audio waveform generation, WaveNet's architecture can also be adapted to time series forecasting.
+
+## 4.1 Autoregressive factorization
+
+<Equation id="autoregressive-factorization" name="Autoregressive factorization" model="WaveNet (dilated causal convolutions)" tex={String.raw`
+\boxed{
+p(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}p(x_t\mid x_{1:t-1})
+}
+`.trim()} />
+
+## 4.2 Gated activation
+
+WaveNet uses a gated convolutional unit:
+
+$$
+\boxed{
+z=
+\tanh(W_f*X)\odot
+\sigma(W_g*X)
+}
+$$
+
+where $*$ denotes dilated causal convolution.
+
+## 4.3 Residual and skip connections
+
+$$
+h_{l+1}=h_l+W_r^{(l)}z_l
+$$
+
+$$
+s_l=W_s^{(l)}z_l
+$$
+
+Final output is generated from accumulated skip features:
+
+$$
+\hat Y=
+g_\theta\left(\sum_{l=1}^{N}s_l\right)
+$$
+
+Stacks with exponentially increasing dilation allow access to progressively longer temporal history.
+
+### TCN vs WaveNet
+
+| TCN | WaveNet |
+|--------|--------|
+| General temporal convolutional architecture | Originally probabilistic autoregressive architecture |
+| Commonly uses ReLU-based residual blocks | Gated tanh-sigmoid activation |
+| Direct multi-horizon forecasting possible | Originally sequential generation |
+| Causal dilated convolution | Causal dilated convolution |
+| Residual connections | Residual and extensive skip connections |

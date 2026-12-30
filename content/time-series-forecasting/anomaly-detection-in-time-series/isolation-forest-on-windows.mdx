@@ -1,0 +1,171 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.isolation-forest-on-windows
+title: "Isolation Forest on windows"
+description: "Isolation Forest identifies anomalies based on how easily observations can be isolated using random decision trees."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Isolation Forest identifies anomalies based on how easily observations can be isolated using random decision trees.
+
+For time series, rather than applying Isolation Forest directly to individual observations, construct temporal windows.
+
+## 3.1 Window transformation
+
+Given:
+
+$$
+X=(x_1,\ldots,x_T)
+$$
+
+Construct:
+
+$$
+W_t=[x_{t-w+1},\ldots,x_t]^\top
+$$
+
+For multivariate observations:
+
+$$
+W_t\in\mathbb R^{w\times C}
+$$
+
+Flatten:
+
+$$
+\mathbf z_t=\operatorname{vec}(W_t)
+\in\mathbb R^{wC}
+$$
+
+Alternatively, extract statistical features:
+
+$$
+\mathbf z_t=
+[\mu_t,\sigma_t,\min W_t,\max W_t,
+\operatorname{Slope}(W_t),\ldots]
+$$
+
+## 3.2 Isolation tree
+
+At each tree node:
+
+1. Randomly choose a feature $j$.
+2. Randomly sample a split value:
+
+$$
+s\sim U(\min x_j,\max x_j)
+$$
+
+3. Partition the observations:
+
+$$
+S_L=\{x:x_j<s\}
+$$
+
+$$
+S_R=\{x:x_j\geq s\}
+$$
+
+Repeat until isolation or the tree stopping criterion is reached.
+
+An unusual window may be isolated with very few random splits, while dense normal observations require deeper partitions.
+
+## 3.3 Anomaly score
+
+Let $h(x)$ be the isolation path length.
+
+$$
+\mathbb E[h(x)]=
+\frac1M\sum_{i=1}^{M}h_i(x)
+$$
+
+Expected path length normalization:
+
+$$
+c(n)=2H_{n-1}-\frac{2(n-1)}n
+$$
+
+where:
+
+$$
+H_n=\sum_{k=1}^{n}\frac1k
+$$
+
+The original Isolation Forest score is:
+
+<Equation id="isolation-score" name="Isolation score" model="Isolation Forest on windows" tex={String.raw`
+\boxed{
+s(x,n)=2^{-\mathbb E[h(x)]/c(n)}
+}
+`.trim()} />
+
+Interpretation:
+
+- Score near 1: Easily isolated, potentially anomalous.
+- Score near 0.5: Approximately average isolation depth.
+- Score substantially below 0.5: Difficult to isolate.
+
+## 3.4 Numerical example
+
+Suppose:
+
+$$
+c(n)=10
+$$
+
+For an anomalous window:
+
+$$
+\mathbb E[h(W_a)]=3
+$$
+
+$$
+s(W_a)=2^{-0.3}\approx0.812
+$$
+
+For a normal window:
+
+$$
+\mathbb E[h(W_n)]=12
+$$
+
+$$
+s(W_n)=2^{-1.2}\approx0.435
+$$
+
+## 3.5 Window-to-timestamp score aggregation
+
+Overlapping windows produce multiple anomaly scores for the same timestamp.
+
+For offline detection, one option is:
+
+$$
+a_t=
+\frac1{|\mathcal W_t|}
+\sum_{j\in\mathcal W_t}s(W_j)
+$$
+
+Another is:
+
+$$
+a_t=\max_{j\in\mathcal W_t}s(W_j)
+$$
+
+For online detection, use only windows whose observations are already available.
+
+### Advantages
+
+- Unsupervised.
+- Efficient for large datasets.
+- Can capture unusual combinations of temporal features.
+- No Gaussian distribution assumption.
+
+### Limitations
+
+- Does not explicitly learn temporal dynamics.
+- Quality depends heavily on window length and feature representation.
+- High-dimensional flattened windows can make meaningful isolation difficult.
+- May assign anomaly scores to entire windows even when only one timestamp is abnormal.

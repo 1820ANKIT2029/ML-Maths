@@ -1,0 +1,156 @@
+---
+id: time-series-forecasting.ml-based-forecasting.support-vector-regression-svr-for-ts
+title: "Support Vector Regression (SVR) for TS"
+description: "Support vector regression fits a forecast with an epsilon-insensitive margin around the predicted value."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+SVR learns a forecasting function while allowing small errors inside an $\epsilon$\-insensitive margin.
+
+## 5.1 Linear SVR
+
+$$
+f(\mathbf x)=\mathbf w^\top\mathbf x+b
+$$
+
+### Epsilon-insensitive loss
+
+<Equation id="epsilon-insensitive-loss" name="Epsilon-insensitive loss" model="Support Vector Regression (SVR) for TS" tex={String.raw`
+\boxed{
+L_\epsilon(y,f(\mathbf x))
+=\max(0,|y-f(\mathbf x)|-\epsilon)
+}
+`.trim()} />
+
+Errors smaller than $\epsilon$ receive zero loss.
+
+## 5.2 Primal optimization
+
+$$
+\boxed{
+\min_{\mathbf w,b,\xi,\xi^*}
+\frac12\|\mathbf w\|_2^2+
+C\sum_{i=1}^{n}(\xi_i+\xi_i^*)
+}
+$$
+
+Subject to:
+
+$$
+y_i-(\mathbf w^\top\mathbf x_i+b)
+\leq\epsilon+\xi_i
+$$
+
+$$
+(\mathbf w^\top\mathbf x_i+b)-y_i
+\leq\epsilon+\xi_i^*
+$$
+
+$$
+\xi_i,\xi_i^*\geq0
+$$
+
+where:
+
+- $C$: Penalty for margin violations.
+- $\epsilon$: Insensitive margin width.
+- $\xi_i,\xi_i^*$: Slack variables.
+
+## 5.3 Dual optimization
+
+$$
+\max_{\alpha,\alpha^*}
+-\frac12
+\sum_{i,j}
+(\alpha_i-\alpha_i^*)
+(\alpha_j-\alpha_j^*)K(\mathbf x_i,\mathbf x_j)
+$$
+
+$$
+-\epsilon\sum_i(\alpha_i+\alpha_i^*)
++\sum_i y_i(\alpha_i-\alpha_i^*)
+$$
+
+Subject to:
+
+$$
+\sum_i(\alpha_i-\alpha_i^*)=0
+$$
+
+$$
+0\leq\alpha_i,\alpha_i^*\leq C
+$$
+
+## 5.4 Kernel SVR
+
+The forecasting function becomes:
+
+$$
+\boxed{
+\hat y_t=
+\sum_{i=1}^{n}
+(\alpha_i-\alpha_i^*)
+K(\mathbf x_i,\mathbf x_t)+b
+}
+$$
+
+### Linear kernel
+
+$$
+K(\mathbf x,\mathbf z)=\mathbf x^\top\mathbf z
+$$
+
+### Polynomial kernel
+
+$$
+K(\mathbf x,\mathbf z)=
+(\gamma\mathbf x^\top\mathbf z+c)^d
+$$
+
+### RBF kernel
+
+$$
+\boxed{
+K(\mathbf x,\mathbf z)=
+\exp(-\gamma\|\mathbf x-\mathbf z\|_2^2)
+}
+$$
+
+RBF SVR can learn nonlinear similarities between historical observation windows.
+
+## 5.5 Hyperparameter intuition
+
+| Parameter | Small value | Large value |
+|--------|--------|--------|
+| $C$ | Stronger regularization | Penalizes errors more heavily |
+| $\epsilon$ | Narrow insensitive region | Wider insensitive region |
+| $\gamma$ | Smoother RBF function | More localized RBF function |
+
+### Numerical example
+
+Given:
+
+$$
+y_t=105,\quad\hat y_t=100,\quad\epsilon=2
+$$
+
+The SVR loss is:
+
+$$
+L_\epsilon=\max(0,|105-100|-2)
+$$
+
+$$
+\boxed{L_\epsilon=3}
+$$
+
+### Important considerations
+
+- Standardize lag features before applying RBF SVR.
+- Fit the scaler using training data only.
+- Kernel SVR becomes computationally expensive for large datasets.
+- RBF kernels have limited ability to extrapolate far outside the training feature distribution.

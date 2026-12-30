@@ -1,0 +1,186 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.lstm-gru-bidirectional-rnn-forecasting
+title: "LSTM / GRU / Bidirectional RNN forecasting"
+description: "A recurrent network maintains a hidden representation of the historical sequence."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+## 2.1 Vanilla RNN forecasting
+
+A recurrent network maintains a hidden representation of the historical sequence.
+
+$$
+h_t=\tanh(W_xx_t+W_hh_{t-1}+b_h)
+$$
+
+A direct multi-horizon forecasting head is:
+
+$$
+\hat{\mathbf y}_{t+1:t+H}=W_oh_t+b_o
+$$
+
+The hidden state compresses historical observations:
+
+$$
+h_t=f_\theta(x_t,x_{t-1},\ldots,x_1)
+$$
+
+### Limitation
+
+Backpropagation through time involves products of Jacobians:
+
+$$
+\frac{\partial h_t}{\partial h_k}
+=
+\prod_{j=k+1}^{t}
+\frac{\partial h_j}{\partial h_{j-1}}
+$$
+
+Repeated multiplication can cause vanishing or exploding gradients.
+
+## 2.2 LSTM Forecasting
+
+LSTM introduces a memory cell and learnable gates.
+
+Forget gate:
+
+$$
+f_t=\sigma(W_fx_t+U_fh_{t-1}+b_f)
+$$
+
+Input gate:
+
+$$
+i_t=\sigma(W_ix_t+U_ih_{t-1}+b_i)
+$$
+
+Candidate memory:
+
+$$
+\tilde c_t=\tanh(W_cx_t+U_ch_{t-1}+b_c)
+$$
+
+Memory update:
+
+<Equation id="lstm-cell-update" name="LSTM cell update" model="LSTM / GRU / Bidirectional RNN forecasting" tex={String.raw`
+\boxed{
+c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t
+}
+`.trim()} />
+
+Output gate:
+
+$$
+o_t=\sigma(W_ox_t+U_oh_{t-1}+b_o)
+$$
+
+Hidden state:
+
+$$
+h_t=o_t\odot\tanh(c_t)
+$$
+
+LSTM maintains a dedicated memory pathway, controlling what information is retained, updated and exposed.
+
+The additive cell-state update creates a direct gradient pathway:
+
+$$
+\left.
+\frac{\partial c_t}{\partial c_{t-1}}
+\right|_{\text{gates fixed}}
+=\operatorname{diag}(f_t)
+$$
+
+This helps preserve information across long sequences.
+
+### Numerical example
+
+Given scalar values:
+
+$$
+c_{t-1}=0.8,\quad f_t=0.9
+$$
+
+$$
+i_t=0.4,\quad\tilde c_t=0.5,\quad o_t=0.7
+$$
+
+Then:
+
+$$
+c_t=0.9(0.8)+0.4(0.5)=0.92
+$$
+
+$$
+h_t=0.7\tanh(0.92)\approx\boxed{0.508}
+$$
+
+## 2.3 GRU Forecasting
+
+GRU combines the memory and hidden states, using fewer gates.
+
+Update gate:
+
+$$
+z_t=\sigma(W_zx_t+U_zh_{t-1}+b_z)
+$$
+
+Reset gate:
+
+$$
+r_t=\sigma(W_rx_t+U_rh_{t-1}+b_r)
+$$
+
+Candidate state:
+
+$$
+\tilde h_t=
+\tanh(W_hx_t+U_h(r_t\odot h_{t-1})+b_h)
+$$
+
+Hidden state:
+
+$$
+\boxed{
+h_t=(1-z_t)\odot h_{t-1}
++z_t\odot\tilde h_t
+}
+$$
+
+Here $z_t$ denotes the weight assigned to the new candidate; some implementations use the complementary convention.
+
+### LSTM vs GRU
+
+| Property | LSTM | GRU |
+|--------|--------|--------|
+| Memory state | Separate cell state | Combined hidden state |
+| Gates | Three | Two |
+| Parameter count | Higher | Lower |
+| Long-range memory | Yes | Yes |
+| Computational cost | Relatively higher | Relatively lower |
+
+## 2.4 Bidirectional RNN Forecasting
+
+A bidirectional network processes the historical window in both directions:
+
+$$
+\overrightarrow h_t=
+f_\theta(x_t,\overrightarrow h_{t-1})
+$$
+
+$$
+\overleftarrow h_t=
+g_\phi(x_t,\overleftarrow h_{t+1})
+$$
+
+$$
+h_t=[\overrightarrow h_t;\overleftarrow h_t]
+$$
+
+Forward and backward processing of observations inside the available historical window.
+
+**Important:** Bidirectional processing is valid when both directions access only the history available at the forecast origin. Accessing unknown future target observations creates data leakage.

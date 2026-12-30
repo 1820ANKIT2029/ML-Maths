@@ -1,0 +1,149 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.monte-carlo-dropout-forecasting
+title: "Monte Carlo Dropout forecasting"
+description: "Monte Carlo Dropout approximates uncertainty in neural network predictions by retaining dropout during inference and performing multiple stochastic forward passes."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Monte Carlo Dropout approximates uncertainty in neural network predictions by retaining dropout during inference and performing multiple stochastic forward passes. It is motivated by approximate Bayesian inference.
+
+## 7.1 Standard neural forecasting
+
+$$
+\hat Y=f_\theta(X)
+$$
+
+Normally, dropout is disabled during inference, producing one deterministic prediction.
+
+## 7.2 Dropout as stochastic parameter sampling
+
+For hidden features $h_l$:
+
+$$
+m_l^{(k)}\sim\operatorname{Bernoulli}(1-p)
+$$
+
+Using inverted dropout:
+
+$$
+\tilde h_l^{(k)}
+=
+\frac{m_l^{(k)}\odot h_l}{1-p}
+$$
+
+Each sampled mask generates a different prediction:
+
+$$
+\hat Y^{(k)}=
+f_{\theta,m^{(k)}}(X)
+$$
+
+Approximate posterior predictive distribution:
+
+<Equation id="monte-carlo-predictive-distribution" name="Monte Carlo predictive distribution" model="Monte Carlo Dropout forecasting" tex={String.raw`
+\boxed{
+p(Y\mid X,\mathcal D)
+\approx
+\frac1M\sum_{k=1}^{M}
+p(Y\mid X,\theta^{(k)})
+}
+`.trim()} />
+
+## 7.3 Predictive mean
+
+$$
+\boxed{
+\hat\mu=
+\frac1M\sum_{k=1}^{M}\hat Y^{(k)}
+}
+$$
+
+## 7.4 Epistemic variance
+
+Using a biased Monte Carlo moment estimator:
+
+$$
+\boxed{
+\hat\sigma_{\mathrm{epi}}^2=
+\frac1M\sum_{k=1}^{M}
+(\hat Y^{(k)}-\hat\mu)^2
+}
+$$
+
+An unbiased sample variance uses $M-1$ in the denominator.
+
+## 7.5 Total uncertainty
+
+If the network also predicts observation variance:
+
+$$
+(\mu_k,\sigma_k^2)=
+f_{\theta^{(k)}}(X)
+$$
+
+Then:
+
+$$
+\boxed{
+\hat\sigma_{\mathrm{total}}^2
+=
+\underbrace{
+\frac1M\sum_{k=1}^{M}\sigma_k^2
+}_{\text{Aleatoric}}
++
+\underbrace{
+\frac1M\sum_{k=1}^{M}\mu_k^2-
+\hat\mu^2
+}_{\text{Epistemic}}
+}
+$$
+
+## 7.6 Numerical example
+
+Five stochastic forward passes produce:
+
+$$
+[19,20,21,22,18]
+$$
+
+Predictive mean:
+
+$$
+\mu=\frac{19+20+21+22+18}{5}=20
+$$
+
+Monte Carlo variance:
+
+$$
+\sigma^2=
+\frac{1+0+1+4+4}{5}
+=2
+$$
+
+$$
+\boxed{\sigma=\sqrt2\approx1.414}
+$$
+
+An approximate Gaussian 95% interval based on those moments is:
+
+$$
+20\pm1.96\sqrt2
+$$
+
+$$
+\boxed{[17.23,\;22.77]}
+$$
+
+This interval only captures the variability represented by these stochastic predictions. It is not automatically calibrated and may omit aleatoric uncertainty.
+
+### Advantages and limitations
+
+- Easy to incorporate into dropout-trained LSTM, TCN and Transformer architectures.
+- Requires repeated inference instead of retraining separate networks.
+- Provides an approximate model-uncertainty estimate.
+- Quality depends on dropout placement, rate and training.
+- Does not provide distribution-free coverage guarantees.

@@ -1,0 +1,98 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.n-hits
+title: "N-HiTS"
+description: "N-HiTS extends the residual forecasting architecture using multi-resolution input sampling and hierarchical interpolation of forecast outputs."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+N-HiTS extends the residual forecasting architecture using multi-resolution input sampling and hierarchical interpolation of forecast outputs.
+
+## 7.1 Multi-rate sampling
+
+Different blocks receive different temporal resolutions:
+
+$$
+r_l^{\mathrm{pool}}=
+\operatorname{MaxPool}_{k_l}(r_l)
+$$
+
+For non-overlapping pooling:
+
+$$
+r_l^{\mathrm{pool}}[j]=
+\max_{0\leq i<k_l}r_l[jk_l+i]
+$$
+
+Large pooling kernels emphasize coarser temporal structure.
+
+Small kernels preserve finer temporal details.
+
+## 7.2 Hierarchical interpolation
+
+Instead of directly predicting all $H$ future values, a block predicts a smaller coefficient vector:
+
+$$
+\theta_l^f\in\mathbb R^{K_l}
+$$
+
+where $K_l$ may be much smaller than $H$.
+
+The complete forecast is reconstructed through interpolation:
+
+<Equation id="hierarchical-interpolation" name="Hierarchical interpolation" model="N-HiTS" tex={String.raw`
+\boxed{
+\hat y_l=
+\operatorname{Interpolate}(\theta_l^f,H)
+}
+`.trim()} />
+
+For linear interpolation between two adjacent knots:
+
+$$
+\hat y(t)=
+(1-\alpha)\theta_j+\alpha\theta_{j+1}
+$$
+
+$$
+\alpha=\frac{t-t_j}{t_{j+1}-t_j}
+$$
+
+Final forecast:
+
+$$
+\hat y=\sum_{l=1}^{M}\hat y_l
+$$
+
+Different interpolation resolutions allow blocks to contribute coarse and fine structures to the same forecast horizon.
+
+## 7.3 Numerical example
+
+Suppose a block predicts two forecast knots:
+
+$$
+\theta^f=[10,18]
+$$
+
+For a forecast horizon of five points, linear interpolation gives:
+
+$$
+\boxed{
+\hat y=[10,12,14,16,18]
+}
+$$
+
+The model only predicts two coefficients instead of five separate output values.
+
+### N-BEATS vs N-HiTS
+
+| N-BEATS | N-HiTS |
+|--------|--------|
+| Basis expansion | Hierarchical interpolation |
+| Original residual input resolution | Multi-rate pooling |
+| Backcast and forecast residual architecture | Retains residual architecture |
+| Polynomial/Fourier interpretability available | Multi-resolution decomposition |
+| Full basis-based forecasting | Reduced forecast coefficient resolution |

@@ -1,0 +1,147 @@
+---
+id: time-series-forecasting.classical-statistical-models.structural-time-series-models-harvey
+title: "Structural Time Series Models (Harvey)"
+description: "Structural time series models explicitly represent interpretable components as evolving stochastic processes."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Structural time series models explicitly represent interpretable components as evolving stochastic processes.
+
+<Equation id="structural-observation-equation" name="Structural observation equation" model="Structural Time Series Models (Harvey)" tex={String.raw`
+\boxed{
+y_t=\mu_t+\gamma_t+c_t+\epsilon_t
+}
+`.trim()} />
+
+where:
+
+- $\mu_t$: Stochastic trend.
+- $\gamma_t$: Seasonal component.
+- $c_t$: Cyclical component.
+- $\epsilon_t$: Irregular component.
+
+## 11.1 Local Level Model
+
+Observation equation:
+
+$$
+y_t=\mu_t+\epsilon_t
+$$
+
+State equation:
+
+$$
+\mu_t=\mu_{t-1}+\eta_t
+$$
+
+where:
+
+$$
+\epsilon_t\sim\mathcal N(0,\sigma_\epsilon^2)
+$$
+
+$$
+\eta_t\sim\mathcal N(0,\sigma_\eta^2)
+$$
+
+The underlying level follows a random walk.
+
+## 11.2 Local Linear Trend Model
+
+$$
+y_t=\mu_t+\epsilon_t
+$$
+
+$$
+\mu_t=\mu_{t-1}+\beta_{t-1}+\eta_t
+$$
+
+$$
+\beta_t=\beta_{t-1}+\zeta_t
+$$
+
+Both the level and slope evolve over time.
+
+State-space representation:
+
+$$
+\mathbf x_t=
+\begin{bmatrix}
+\mu_t\\
+\beta_t
+\end{bmatrix}
+$$
+
+$$
+A=
+\begin{bmatrix}
+1&1\\
+0&1
+\end{bmatrix}
+,\qquad
+H=
+\begin{bmatrix}
+1&0
+\end{bmatrix}
+$$
+
+## 11.3 Stochastic Seasonal Model
+
+For a seasonal period $s$:
+
+$$
+\gamma_t=
+-\sum_{j=1}^{s-1}\gamma_{t-j}
++\omega_t
+$$
+
+Without seasonal noise, the seasonal effects sum to zero over one complete period.
+
+## 11.4 Stochastic Cycle Model
+
+A damped stochastic cycle can be represented using a rotation matrix:
+
+$$
+\begin{bmatrix}
+c_t\\
+c_t^*
+\end{bmatrix}
+=
+\rho
+\begin{bmatrix}
+\cos\lambda&\sin\lambda\\
+-\sin\lambda&\cos\lambda
+\end{bmatrix}
+\begin{bmatrix}
+c_{t-1}\\
+c_{t-1}^*
+\end{bmatrix}
++
+\boldsymbol\kappa_t
+$$
+
+where:
+
+$$
+0<\rho\leq1
+$$
+
+and the cycle period is:
+
+$$
+P=\frac{2\pi}{\lambda}
+$$
+
+### ARIMA vs Structural Time Series
+
+| ARIMA | Structural Time Series |
+|--------|--------|
+| Models lag dependencies | Models latent components |
+| Relatively implicit structure | Explicit trend and seasonality |
+| Differencing handles integration | Stochastic states handle evolving components |
+| Forecast-oriented | Forecasting and interpretation |
+| Lag-polynomial formulation | State-space formulation |

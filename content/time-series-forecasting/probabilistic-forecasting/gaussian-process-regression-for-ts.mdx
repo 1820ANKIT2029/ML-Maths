@@ -1,0 +1,329 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.gaussian-process-regression-for-ts
+title: "Gaussian Process regression for TS"
+description: "A Gaussian Process (GP) defines a probability distribution over functions."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+A Gaussian Process (GP) defines a probability distribution over functions.
+
+Instead of learning one deterministic function $f(t)$, GP regression considers many possible functions consistent with the observations.
+
+## 6.1 Gaussian process definition
+
+<Equation id="gaussian-process-prior" name="Gaussian process prior" model="Gaussian Process regression for TS" tex={String.raw`
+\boxed{
+f(t)\sim\mathcal{GP}(m(t),k(t,t'))
+}
+`.trim()} />
+
+where:
+
+$$
+m(t)=\mathbb E[f(t)]
+$$
+
+$$
+k(t,t')=
+\operatorname{Cov}(f(t),f(t'))
+$$
+
+Any finite collection of function values follows a multivariate Gaussian distribution:
+
+$$
+[f(t_1),\ldots,f(t_n)]^\top
+\sim\mathcal N(m,K)
+$$
+
+with:
+
+$$
+K_{ij}=k(t_i,t_j)
+$$
+
+## 6.2 Observation model
+
+$$
+y_i=f(t_i)+\epsilon_i
+$$
+
+$$
+\epsilon_i\sim\mathcal N(0,\sigma_n^2)
+$$
+
+Consequently:
+
+$$
+y\sim\mathcal N(m,K+\sigma_n^2I)
+$$
+
+## 6.3 Kernel functions for temporal modelling
+
+### RBF kernel
+
+$$
+\boxed{
+k(t,t')=
+\sigma_f^2
+\exp\left(
+-\frac{(t-t')^2}{2\ell^2}
+\right)
+}
+$$
+
+The length scale $\ell$ controls how quickly temporal correlation decays.
+
+Larger length scales allow correlations to persist over longer temporal distances.
+
+### Matérn $3/2$ kernel
+
+$$
+k(t,t')=
+\sigma_f^2
+\left(
+1+\frac{\sqrt3r}{\ell}
+\right)
+\exp\left(-\frac{\sqrt3r}{\ell}\right)
+$$
+
+where:
+
+$$
+r=|t-t'|
+$$
+
+It permits rougher functions than the RBF kernel.
+
+### Periodic kernel
+
+$$
+\boxed{
+k_{\mathrm{per}}(t,t')=
+\sigma_p^2
+\exp\left(
+-\frac{
+2\sin^2(\pi|t-t'|/P)
+}{\ell_p^2}
+\right)
+}
+$$
+
+Captures recurring seasonal similarities.
+
+### Linear kernel
+
+$$
+k_{\mathrm{lin}}(t,t')=
+\sigma_b^2+\sigma_v^2(t-c)(t'-c)
+$$
+
+Captures uncertain linear trends.
+
+### Rational quadratic kernel
+
+$$
+k_{\mathrm{RQ}}(t,t')=
+\sigma_f^2
+\left(
+1+\frac{(t-t')^2}{2a\ell^2}
+\right)^{-a}
+$$
+
+Can be interpreted as a mixture of RBF kernels with different length scales.
+
+## 6.4 Composite kernels
+
+Complex time series can be represented by combining kernels:
+
+$$
+\boxed{
+k_{\mathrm{total}}=
+k_{\mathrm{trend}}
++k_{\mathrm{seasonal}}
++k_{\mathrm{local}}
+}
+$$
+
+Example:
+
+$$
+k=
+k_{\mathrm{lin}}+
+k_{\mathrm{per}}k_{\mathrm{RBF}}+
+k_{\mathrm{RQ}}
+$$
+
+The product $k_{\mathrm{per}}k_{\mathrm{RBF}}$ produces locally periodic behaviour: seasonal patterns that gradually change over time.
+
+Conceptual examples of function shapes encouraged by different covariance kernels, not numerical GP samples.
+
+## 6.5 Joint Gaussian distribution
+
+Let training inputs be $T$, and future inputs be $T_*$.
+
+Assuming zero prior mean:
+
+$$
+\begin{bmatrix}
+y\\f_*
+\end{bmatrix}
+\sim
+\mathcal N
+\left(
+0,
+\begin{bmatrix}
+K+\sigma_n^2I&K_*\\
+K_*^\top&K_{**}
+\end{bmatrix}
+\right)
+$$
+
+where:
+
+$$
+K=k(T,T)
+$$
+
+$$
+K_*=k(T,T_*)
+$$
+
+$$
+K_{**}=k(T_*,T_*)
+$$
+
+## 6.6 Posterior predictive distribution
+
+Using conditional Gaussian identities:
+
+$$
+f_*\mid T,y,T_*
+\sim
+\mathcal N(\mu_*,\Sigma_*)
+$$
+
+Posterior mean:
+
+$$
+\boxed{
+\mu_*=K_*^\top(K+\sigma_n^2I)^{-1}y
+}
+$$
+
+Posterior covariance:
+
+$$
+\boxed{
+\Sigma_*=
+K_{**}-
+K_*^\top(K+\sigma_n^2I)^{-1}K_*
+}
+$$
+
+For forecasting noisy future observations rather than the latent function:
+
+$$
+\boxed{
+\operatorname{Cov}(y_*)=
+\Sigma_*+\sigma_n^2I
+}
+$$
+
+Schematic GP prediction: uncertainty generally grows away from observed data, with the specific shape determined by the kernel.
+
+## 6.7 Log marginal likelihood
+
+Let:
+
+$$
+K_y=K+\sigma_n^2I
+$$
+
+Kernel hyperparameters are estimated by maximizing:
+
+$$
+\boxed{
+\log p(y\mid T,\theta)
+=
+-\frac12y^\top K_y^{-1}y
+-\frac12\log|K_y|
+-\frac n2\log(2\pi)
+}
+$$
+
+Interpretation:
+
+- First term: Data fit.
+- Second term: Model complexity.
+- Third term: Normalization.
+
+For a kernel parameter $\theta_j$:
+
+$$
+\frac{\partial\log p(y)}{\partial\theta_j}
+=
+\frac12\operatorname{tr}
+\left[
+(\alpha\alpha^\top-K_y^{-1})
+\frac{\partial K_y}{\partial\theta_j}
+\right]
+$$
+
+where:
+
+$$
+\alpha=K_y^{-1}y
+$$
+
+## 6.8 Numerical example
+
+Consider one training observation:
+
+$$
+y=2,\quad K=1,\quad\sigma_n^2=0.25
+$$
+
+For a future point:
+
+$$
+K_*=0.8,\qquad K_{**}=1
+$$
+
+Posterior mean:
+
+$$
+\mu_*=\frac{0.8}{1.25}(2)
+=\boxed{1.28}
+$$
+
+Latent posterior variance:
+
+$$
+\sigma_*^2=
+1-\frac{0.8^2}{1.25}
+=\boxed{0.488}
+$$
+
+Future noisy observation variance:
+
+$$
+0.488+0.25=\boxed{0.738}
+$$
+
+### Computational complexity
+
+Exact dense GP regression generally requires:
+
+$$
+O(n^3)\text{ time}
+$$
+
+$$
+O(n^2)\text{ memory}
+$$
+
+Scalable extensions include sparse inducing-point GPs, structured kernel interpolation and state-space representations for suitable temporal kernels.

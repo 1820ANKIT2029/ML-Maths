@@ -1,0 +1,200 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.stl-decomposition-seasonal-trend-via-loess
+title: "STL Decomposition (Seasonal-Trend via LOESS)"
+description: "STL improves classical decomposition by using locally weighted polynomial regression to estimate trend and seasonality."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+STL improves classical decomposition by using locally weighted polynomial regression to estimate trend and seasonality.
+
+It allows seasonal patterns to evolve over time and can reduce the influence of outliers through robust weighting.
+
+<Equation id="additive-stl-decomposition" name="Additive STL decomposition" model="STL Decomposition (Seasonal-Trend via LOESS)" tex={String.raw`
+\boxed{
+x_t=T_t+S_t+R_t
+}
+`.trim()} />
+
+## 3.1 LOESS — Locally Estimated Scatterplot Smoothing
+
+Instead of fitting a single global regression function, LOESS fits a polynomial in the neighbourhood of each target point $t_0$.
+
+For a local polynomial of degree $p$:
+
+$$
+f(t)=
+\beta_0+\beta_1(t-t_0)+
+\cdots+\beta_p(t-t_0)^p
+$$
+
+Estimate coefficients by minimizing the locally weighted squared error:
+
+$$
+\boxed{
+\hat{\boldsymbol\beta}(t_0)=
+\arg\min_{\boldsymbol\beta}
+\sum_{i=1}^{n}
+w_i(t_0)
+\left[
+x_i-\sum_{j=0}^{p}\beta_j(t_i-t_0)^j
+\right]^2
+}
+$$
+
+### Tricube weighting function
+
+Define the normalized distance:
+
+$$
+d_i=\frac{|t_i-t_0|}{h}
+$$
+
+where $h$ is the local bandwidth.
+
+$$
+\boxed{
+w_i=
+\begin{cases}
+(1-d_i^3)^3,&0\leq d_i<1\\
+0,&d_i\geq1
+\end{cases}
+}
+$$
+
+Observations closer to the target point receive higher weights.
+
+### Weighted linear regression solution
+
+$$
+\hat{\boldsymbol\beta}=
+(X^\top WX)^{-1}X^\top Wy
+$$
+
+assuming the local weighted design matrix has sufficient rank.
+
+The fitted value at $t_0$ is:
+
+$$
+\boxed{\hat f(t_0)=\hat\beta_0}
+$$
+
+## 3.2 STL inner loop
+
+Initialize the trend estimate:
+
+$$
+T_t^{(0)}=0
+$$
+
+The inner loop progressively updates seasonal and trend estimates.
+
+### Step 1: Remove the current trend
+
+$$
+D_t^{(k)}=x_t-T_t^{(k)}
+$$
+
+### Step 2: Construct seasonal subseries
+
+For period $m$, create:
+
+$$
+D_j,D_{j+m},D_{j+2m},\ldots
+$$
+
+Apply LOESS to each seasonal subseries.
+
+This estimates how the effect associated with a particular seasonal position evolves across cycles.
+
+### Step 3: Low-pass filtering
+
+Remove low-frequency variation from the intermediate seasonal estimate $C_t$:
+
+$$
+L_t=\operatorname{LowPass}(C_t)
+$$
+
+The low-pass step in the original STL procedure includes moving average filters followed by LOESS.
+
+### Step 4: Update seasonality
+
+$$
+S_t^{(k+1)}=C_t-L_t
+$$
+
+### Step 5: Deseasonalize
+
+$$
+A_t=x_t-S_t^{(k+1)}
+$$
+
+### Step 6: Update trend
+
+$$
+\boxed{
+T_t^{(k+1)}=
+\operatorname{LOESS}(A_t)
+}
+$$
+
+Repeat the inner loop until the components stabilize sufficiently or the iteration limit is reached.
+
+## 3.3 Robust STL outer loop
+
+Calculate the remainder:
+
+$$
+R_t=x_t-T_t-S_t
+$$
+
+Define a robust residual scale:
+
+$$
+h=6\operatorname{Median}(|R_t|)
+$$
+
+Calculate:
+
+$$
+u_t=\frac{|R_t|}{h}
+$$
+
+Robust bisquare weights:
+
+$$
+\boxed{
+\rho_t=
+\begin{cases}
+(1-u_t^2)^2,&u_t<1\\
+0,&u_t\geq1
+\end{cases}
+}
+$$
+
+These weights multiply the ordinary LOESS neighbourhood weights:
+
+$$
+w_i^{\mathrm{robust}}=\rho_iw_i
+$$
+
+Consequently, extreme residual observations receive little or no influence on subsequent component estimates.
+
+## 3.4 STL vs classical decomposition
+
+| Classical decomposition | STL |
+|--------|--------|
+| Moving average trend | Local regression trend |
+| Relatively fixed seasonal pattern | Time-varying seasonal pattern |
+| Sensitive to outliers | Optional robust estimation |
+| Limited smoothing flexibility | Adjustable smoothing windows |
+| Additive and multiplicative forms | Fundamentally additive |
+
+For multiple seasonal periods, MSTL extends the STL idea by iteratively estimating multiple seasonal components:
+
+$$
+x_t=T_t+\sum_{j=1}^{K}S_{j,t}+R_t
+$$

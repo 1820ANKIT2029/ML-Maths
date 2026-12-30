@@ -1,0 +1,496 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series
+title: "Anomaly Detection in Time Series"
+description: "Time series anomaly detection identifies observations or subsequences that significantly deviate from the expected temporal behaviour of a system."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Time series anomaly detection identifies observations or subsequences that significantly deviate from the expected temporal behaviour of a system.
+
+Unlike ordinary tabular anomaly detection, a time series observation may be anomalous because of its **temporal context**, even when its numerical value is not unusual.
+
+## 1. Mathematical Foundations
+
+Given a multivariate time series:
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+where:
+
+$$
+x_t\in\mathbb R^C
+$$
+
+Learn an anomaly scoring function:
+
+$$
+\boxed{
+s_t=f_\theta(x_t,\mathcal F_{t-1})
+}
+$$
+
+An anomaly is detected when:
+
+$$
+\boxed{
+a_t=\mathbb1_{\{s_t>\tau_t\}}
+}
+$$
+
+where:
+
+- $s_t$: Anomaly score.
+- $\tau_t$: Fixed or adaptive detection threshold.
+- $\mathcal F_{t-1}$: Available historical information.
+- $a_t\in\{0,1\}$: Anomaly indicator.
+
+### 1.1 Types of temporal anomalies
+
+| Type | Interpretation |
+| --- | --- |
+| Point anomaly | An individual observation is unusually large or small. |
+| Contextual anomaly | An observation is abnormal in its temporal context. |
+| Collective anomaly | A sequence of observations exhibits abnormal behaviour. |
+| Change point | The underlying data-generating process changes. |
+
+### 1.2 Major anomaly scoring approaches
+
+#### Statistical deviation
+
+$$
+s_t=\frac{|x_t-\mu_t|}{\sigma_t+\epsilon}
+$$
+
+#### Forecasting error
+
+$$
+s_t=\|x_t-\hat x_{t|t-1}\|
+$$
+
+#### Reconstruction error
+
+$$
+s_t=\|x_t-\operatorname{Decoder}(\operatorname{Encoder}(x_t))\|
+$$
+
+#### Probability-based anomaly
+
+$$
+s_t=-\log p_\theta(x_t\mid\mathcal F_{t-1})
+$$
+
+#### Distance-based anomaly
+
+$$
+s_t=\min_{j\in\mathcal N_t}
+d(X_t,X_j)
+$$
+
+---
+
+## 9. Anomaly Detection Evaluation
+
+Since anomalous timestamps are usually rare, accuracy alone is misleading.
+
+### 9.1 Precision, recall and F1-score
+
+$$
+\operatorname{Precision}=
+\frac{TP}{TP+FP}
+$$
+
+$$
+\operatorname{Recall}=
+\frac{TP}{TP+FN}
+$$
+
+$$
+\boxed{
+F_1=
+2\frac{
+\operatorname{Precision}\operatorname{Recall}
+}{
+\operatorname{Precision}+\operatorname{Recall}
+}
+}
+$$
+
+### 9.2 False alarm rate
+
+$$
+FPR=\frac{FP}{FP+TN}
+$$
+
+For continuous monitoring, false alarms per hour, day or other unit of time can be more operationally meaningful.
+
+### 9.3 Detection delay
+
+For an anomalous event beginning at $t_a$:
+
+$$
+\boxed{
+\Delta_t=t_{\mathrm{detect}}-t_a
+}
+$$
+
+where $t_{\mathrm{detect}}$ is the first detection during the relevant event.
+
+<Diagram file="ts-delay" label="Detection delay from event onset to the first alert" />
+
+### 9.4 Average Run Length (ARL)
+
+An important measurement for statistical process control:
+
+$$
+ARL_0=
+\mathbb E[T_{\mathrm{false\ alarm}}\mid H_0]
+$$
+
+$$
+ARL_1=
+\mathbb E[T_{\mathrm{detection}}\mid H_1]
+$$
+
+A good detector generally aims for:
+
+- High $ARL_0$: Infrequent false alarms.
+- Low $ARL_1$: Rapid detection after a process shift.
+
+### 9.5 Event-level metrics
+
+An anomaly may last for many timestamps.
+
+Event-level recall:
+
+$$
+\operatorname{Recall}_{\mathrm{event}}=
+\frac{
+\text{Detected anomalous events}
+}{
+\text{Total anomalous events}
+}
+$$
+
+Evaluate event detection, temporal overlap and detection latency separately from timestamp-level performance.
+
+**Important:** Point-adjusted F1, where detecting one timestamp causes an entire anomaly segment to be counted as correctly detected, can substantially inflate performance. Report unadjusted metrics alongside carefully defined event-level metrics.
+
+### 9.6 Threshold selection experiment
+
+Use the following anomaly scores, indexed from zero. The anomalous observations are at indices 10 through 13.
+
+~~~text
+0.12  0.21  0.35  0.19  0.58  0.27  0.38  0.71  0.45  0.18
+0.91  0.83  0.74  0.62  0.32  0.24  0.52  0.68  0.15  0.29
+~~~
+
+A score strictly above $0.65$ triggers an alert. Indices 10, 11 and 12 are true positives, 7 and 17 are false positives, and 13 is missed.
+
+$$
+\mathrm{Precision}=\frac35,\qquad
+\mathrm{Recall}=\frac34,\qquad
+F_1=\frac{6}{9}=\frac23.
+$$
+
+---
+
+## 10. Complete Model Comparison
+
+| Method | Mathematical mechanism | Best suited for |
+|--------|--------|--------|
+| CUSUM | Cumulative likelihood-ratio deviations | Persistent mean shifts |
+| EWMA | Exponentially weighted statistics | Gradual process changes |
+| Isolation Forest | Random tree isolation depth | Unusual feature windows |
+| LSTM forecasting | Temporal prediction error | Unexpected next observations |
+| Autoencoder | Reconstruction error | Abnormal sequence patterns |
+| SPOT | Extreme-value tail modelling | Rare high anomaly scores |
+| DSPOT | Adaptive baseline and EVT | Streaming data with drift |
+| MSCRED | Multi-scale signature reconstruction | Cross-sensor relationship anomalies |
+| Spectral Residual | Fourier spectral surprise | Local unexpected temporal patterns |
+| MERLIN | Multi-length discord discovery | Unusual subsequence shapes |
+
+### Online vs offline detection
+
+| Method | Online detection | Model training |
+|--------|--------|--------|
+| CUSUM | Yes | Normal process estimation |
+| EWMA | Yes | Normal process estimation |
+| Isolation Forest | Yes, with causal windows | Yes |
+| LSTM / Autoencoder | Yes, with causal processing | Yes |
+| SPOT / DSPOT | Yes | Initial tail estimation |
+| MSCRED | Yes, with causal windows | Yes |
+| Spectral Residual | Yes, with suitable windowing | No for basic SR |
+| MERLIN | Primarily offline | No |
+
+### Model selection strategy
+
+**What kind of abnormal behaviour do you expect?**
+
+## 11. Mathematical Practice Problems
+
+#### 1. Shewhart
+
+A normal process has mean 100 and standard deviation 5. Calculate its three-sigma control limits.
+
+<Solution>
+
+[85, 115].
+
+</Solution>
+
+#### 2. CUSUM
+
+Given previous positive CUSUM = 2, standardized observation = 1.8 and reference value = 0.5, calculate the updated CUSUM.
+
+<Solution>
+
+3.3.
+
+</Solution>
+
+#### 3. CUSUM derivation
+
+For the alternative mean shift δ = 1.5 standard deviations, find the likelihood-ratio reference value k.
+
+<Solution>
+
+k = δ/2 = 0.75.
+
+</Solution>
+
+#### 4. EWMA
+
+Given previous EWMA = 20, observation = 30 and λ = 0.2, find the updated EWMA.
+
+<Solution>
+
+22.
+
+</Solution>
+
+#### 5. EWMA variance
+
+Given process variance = 9 and λ = 0.2, find the steady-state EWMA variance.
+
+<Solution>
+
+9 × 0.2/1.8 = 1.
+
+</Solution>
+
+#### 6. Isolation Forest
+
+Given average isolation depth = 4 and normalization c(n) = 8, calculate the anomaly score.
+
+<Solution>
+
+2^(-4/8) ≈ 0.7071.
+
+</Solution>
+
+#### 7. Autoencoder
+
+Given actual window [2,4,6] and reconstruction [1,4,8], calculate mean squared reconstruction error.
+
+<Solution>
+
+(1 + 0 + 4)/3 = 5/3.
+
+</Solution>
+
+#### 8. Mahalanobis score
+
+Given residual e = [2,3] and covariance matrix diag(4,9), calculate squared Mahalanobis distance.
+
+<Solution>
+
+4/4 + 9/9 = 2.
+
+</Solution>
+
+#### 9. GPD
+
+For shape ξ = 0 and scale β = 2, calculate the probability that an excess is greater than 4.
+
+<Solution>
+
+exp(−4/2) ≈ 0.1353.
+
+</Solution>
+
+#### 10. SPOT
+
+Given threshold u = 5, n = 1000, 100 excesses, scale β = 2, shape ξ = 0 and target q = 0.01, compute the extreme threshold.
+
+<Solution>
+
+5 + 2 log(10) ≈ 9.605.
+
+</Solution>
+
+#### 11. DSPOT
+
+Given local baseline = 50 and residual extreme threshold = 8, find the threshold in the original space.
+
+<Solution>
+
+58.
+
+</Solution>
+
+#### 12. MSCRED
+
+Given two sensors [1,2] and [3,4], calculate their signature matrix using window length 2.
+
+<Solution>
+
+[[2.5, 5.5], [5.5, 12.5]].
+
+</Solution>
+
+#### 13. Spectral Residual
+
+Given log amplitude = 3.2 and averaged log amplitude = 2.1, find the spectral residual.
+
+<Solution>
+
+1.1.
+
+</Solution>
+
+#### 14. SR anomaly score
+
+Given current saliency = 15 and local average = 5, calculate the relative saliency score.
+
+<Solution>
+
+(15 − 5)/5 = 2.
+
+</Solution>
+
+#### 15. MERLIN distance
+
+Two z-normalized subsequences of length 20 have correlation 0.8. Calculate their Euclidean distance.
+
+<Solution>
+
+sqrt(2 × 20 × 0.2) = sqrt(8) ≈ 2.828.
+
+</Solution>
+
+#### 16. Discord discovery
+
+Given nearest-neighbour distances [2,1,5,3,2], identify the discord index using one-based indexing.
+
+<Solution>
+
+Index 3, with discord distance 5.
+
+</Solution>
+
+#### 17. Evaluation
+
+Given TP = 30, FP = 10 and FN = 20, calculate precision, recall and F1-score.
+
+<Solution>
+
+Precision = 0.75; recall = 0.6; F1 ≈ 0.667.
+
+</Solution>
+
+#### 18. Detection delay
+
+An anomalous event begins at timestamp 80, and the detector first alerts at timestamp 87. Calculate the delay.
+
+<Solution>
+
+7 sampling intervals.
+
+</Solution>
+
+## 12. Implementation Projects
+
+These projects are suitable for your mathematical ML reference library and can also be integrated with your Enterprise Linux Infrastructure Lab.
+
+| Project | Models | Mathematical knowledge |
+|--------|--------|--------|
+| CPU and memory anomaly monitoring | CUSUM, EWMA | Sequential hypothesis testing |
+| Server resource anomaly detection | Isolation Forest | Random partitioning, window features |
+| Network traffic forecasting anomalies | LSTM, Autoencoder | Sequence prediction, reconstruction |
+| Adaptive alert thresholding | SPOT, DSPOT | Extreme Value Theory |
+| Correlated infrastructure metrics diagnosis | MSCRED | Gram matrices, CNN, ConvLSTM |
+| Real-time metric spike detection | Spectral Residual | FFT, spectral analysis |
+| Historical system-behaviour discovery | MERLIN | Nearest-neighbour search, correlation, subsequence distances |
+
+### Recommended unified project
+
+**Intelligent Time Series Anomaly Detection and Observability Platform**
+
+<Diagram file="ts-monitoring" label="From system metrics to anomaly alerts" />
+
+Suggested datasets:
+
+- Numenta Anomaly Benchmark (NAB).
+- Yahoo Webscope anomaly datasets.
+- NASA SMAP and MSL telemetry.
+- SMD — Server Machine Dataset.
+- SWaT and WADI industrial process datasets.
+- Your own Linux lab's CPU, memory, disk, network and service-latency metrics.
+
+Evaluate every detector using identical chronological test periods and event definitions.
+
+---
+
+## 13. Recommended Mathematical Learning Order
+
+1. Probability distributions, residuals and statistical hypothesis testing
+2. Sequential likelihood ratios, CUSUM and EWMA
+3. Sliding window representations and multivariate distance metrics
+4. Isolation Forest and random tree partitioning
+5. Neural forecasting and autoencoder reconstruction
+6. Extreme Value Theory and Generalized Pareto Distribution
+7. POT, SPOT and DSPOT
+8. Gram matrices, convolutional networks and ConvLSTM
+9. MSCRED anomaly detection and diagnosis
+10. Discrete Fourier transform and Spectral Residual
+11. Subsequence distances, Matrix Profile and MERLIN
+12. Threshold optimization, event-level evaluation and streaming alerts
+
+## 14. Fundamental Mathematical Insights
+
+All the discussed algorithms can be classified by their definition of abnormality.
+
+| Definition of abnormality | Mathematical principle | Models |
+|--------|--------|--------|
+| Unexpected process deviation | Sequential statistics | CUSUM, EWMA |
+| Easily isolated observation | Random partitioning | Isolation Forest |
+| Unpredictable observation | Forecasting residual | LSTM |
+| Unrepresentable pattern | Reconstruction residual | Autoencoder |
+| Rare extreme event | Tail probability | SPOT, DSPOT |
+| Abnormal variable relationship | Signature matrix residual | MSCRED |
+| Unexpected frequency information | Spectral residual | SR |
+| Unusual subsequence shape | Nearest-neighbour distance | MERLIN |
+
+A reusable anomaly detection framework is:
+
+$$
+\boxed{
+X_t
+\xrightarrow{\text{Representation}}
+Z_t
+\xrightarrow{\text{Normality model}}
+s_t
+\xrightarrow{\text{Calibration}}
+a_t
+}
+$$
+
+The central idea is that **an anomaly is not an intrinsic property of an observation alone. It is a deviation relative to a mathematical representation of expected behaviour.**
+
+To develop your own anomaly detection models, decide which kind of normal structure to learn, how to measure deviations from that structure, and how to calibrate those deviations into reliable alerts.

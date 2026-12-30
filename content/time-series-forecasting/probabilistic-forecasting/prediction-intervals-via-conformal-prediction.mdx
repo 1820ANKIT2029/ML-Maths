@@ -1,0 +1,370 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.prediction-intervals-via-conformal-prediction
+title: "Prediction Intervals via Conformal Prediction"
+description: "Conformal prediction is a model-agnostic calibration methodology that converts predictions into prediction sets."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Conformal prediction is a model-agnostic calibration methodology that converts predictions into prediction sets.
+
+Unlike GP regression or DeepAR, it does not require the forecasting model to specify a probability distribution.
+
+It can be applied to:
+
+- ARIMA.
+- Linear regression.
+- Random Forest.
+- XGBoost and LightGBM.
+- LSTM, Transformer and Mamba.
+- Pretrained time series foundation models.
+
+## 8.1 Split conformal prediction
+
+Divide data into training, calibration and test sets.
+
+Training
+
+Calibration
+
+Test
+
+Fit forecasting model.
+
+Estimate forecast errors.
+
+Evaluate calibrated intervals.
+
+Use chronological partitions for time series forecasting. Chronological splitting alone does not establish exchangeability.
+
+### Step 1: Fit a point forecasting model
+
+$$
+\hat f=\operatorname{Train}(X_{\mathrm{train}},Y_{\mathrm{train}})
+$$
+
+### Step 2: Compute nonconformity scores
+
+Absolute residual scores:
+
+<Equation id="absolute-residual-conformity-score" name="Absolute residual conformity score" model="Prediction Intervals via Conformal Prediction" tex={String.raw`
+\boxed{
+s_i=|y_i-\hat f(x_i)|
+}
+`.trim()} />
+
+### Step 3: Determine the conformal quantile
+
+For $n$ calibration observations:
+
+$$
+k=\left\lceil(n+1)(1-\alpha)\right\rceil
+$$
+
+$$
+\hat Q=s_{(k)}
+$$
+
+If $k>n$, use an infinite correction in the standard construction.
+
+### Step 4: Construct prediction interval
+
+$$
+\boxed{
+I(x_{\mathrm{new}})=
+[\hat f(x_{\mathrm{new}})-\hat Q,\;
+\hat f(x_{\mathrm{new}})+\hat Q]
+}
+$$
+
+### Numerical example
+
+Calibration residuals:
+
+$$
+[1,2,2,3,3,4,5,6,8]
+$$
+
+For nominal coverage of 80%:
+
+$$
+k=\lceil10(0.8)\rceil=8
+$$
+
+$$
+\hat Q=6
+$$
+
+If:
+
+$$
+\hat y_{\mathrm{new}}=100
+$$
+
+then:
+
+$$
+\boxed{I_{\mathrm{new}}=[94,106]}
+$$
+
+## 8.2 Locally adaptive conformal prediction
+
+Ordinary absolute residual conformal prediction produces intervals of constant width.
+
+To capture heteroscedasticity, normalize each residual by a predicted uncertainty scale:
+
+$$
+\boxed{
+s_i=
+\frac{|y_i-\hat f(x_i)|}
+{\hat\sigma(x_i)+\epsilon}
+}
+$$
+
+The calibrated interval becomes:
+
+$$
+I(x)=
+\left[
+\hat f(x)-\hat Q(\hat\sigma(x)+\epsilon),
+\hat f(x)+\hat Q(\hat\sigma(x)+\epsilon)
+\right]
+$$
+
+This generates narrower intervals in predictable regions and wider intervals in uncertain regions.
+
+## 8.3 Why ordinary conformal prediction is challenging for time series
+
+Standard split conformal prediction assumes exchangeability:
+
+$$
+(Z_1,\ldots,Z_n,Z_{n+1})
+\overset d=
+(Z_{\pi(1)},\ldots,Z_{\pi(n+1)})
+$$
+
+for any permutation $\pi$.
+
+Time series generally exhibit:
+
+- Serial dependence.
+- Temporal distribution shifts.
+- Seasonality.
+- Volatility clustering.
+- Concept drift.
+
+Permuting observations can destroy their underlying dependence structure.
+
+Therefore, the standard exchangeability-based finite-sample guarantee does not necessarily hold.
+
+This motivates specialized time series conformal methods.
+
+## 8.4 Rolling conformal prediction
+
+Maintain a recent window of historical forecast errors:
+
+$$
+S_t=
+\{s_{t-W+1},\ldots,s_t\}
+$$
+
+Calculate the rolling conformal quantile:
+
+$$
+Q_t=
+\operatorname{Quantile}_{1-\alpha}(S_t)
+$$
+
+Generate the next interval:
+
+$$
+I_{t+1}=
+[\hat y_{t+1}-Q_t,\hat y_{t+1}+Q_t]
+$$
+
+Once the true value becomes available:
+
+$$
+s_{t+1}=|y_{t+1}-\hat y_{t+1}|
+$$
+
+Update the calibration window.
+
+This tracks changing uncertainty but does not, by itself, restore the exact exchangeability-based guarantee.
+
+## 8.5 Adaptive Conformal Inference (ACI)
+
+ACI dynamically adjusts the effective miscoverage level based on previous interval failures.
+
+Define:
+
+$$
+e_t=\mathbb1_{\{y_t\notin I_t\}}
+$$
+
+Update:
+
+$$
+\boxed{
+\alpha_{t+1}
+=
+\alpha_t+\gamma(\alpha-e_t)
+}
+$$
+
+where:
+
+- $\alpha$: Desired long-run miscoverage.
+- $\alpha_t$: Current adaptive miscoverage parameter.
+- $\gamma$: Adaptation learning rate.
+
+If the observation falls outside the interval:
+
+$$
+e_t=1
+$$
+
+then $\alpha_t$ decreases, encouraging a wider next interval.
+
+If the observation falls inside:
+
+$$
+e_t=0
+$$
+
+then $\alpha_t$ increases, encouraging a narrower interval.
+
+For a target miscoverage of 10%, the example clips the effective parameter for visualization. Theoretical guarantees depend on the precise algorithm and boundary handling.
+
+Without clipping the update, summing it across $T$ observations gives:
+
+$$
+\alpha_{T+1}-\alpha_1
+=
+\gamma\sum_{t=1}^{T}(\alpha-e_t)
+$$
+
+Rearrange:
+
+$$
+\boxed{
+\frac1T\sum_{t=1}^{T}e_t
+=
+\alpha+
+\frac{\alpha_1-\alpha_{T+1}}{\gamma T}
+}
+$$
+
+If the adaptive parameter remains bounded, the average miscoverage converges toward $\alpha$. This is a long-run calibration property, not a conditional coverage guarantee at each timestamp.
+
+## 8.6 EnbPI — Ensemble Batch Prediction Intervals
+
+EnbPI uses bootstrap ensemble predictions and sequential residual updates to construct time series prediction intervals without requiring ordinary data exchangeability. Its theoretical coverage bounds rely on additional assumptions about the data and forecasting errors.
+
+### Ensemble model
+
+$$
+\hat f(x)=
+\frac1B\sum_{b=1}^{B}\hat f_b(x)
+$$
+
+### Out-of-bag predictor
+
+For observation $i$, let $B_i$ contain the ensemble members that did not train on that observation.
+
+$$
+\hat f_{-i}(x_i)=
+\frac1{|B_i|}
+\sum_{b\in B_i}\hat f_b(x_i)
+$$
+
+Calculate signed residuals:
+
+$$
+r_i=y_i-\hat f_{-i}(x_i)
+$$
+
+A simplified residual-quantile interval is:
+
+$$
+I_{t+1}=
+\left[
+\hat y_{t+1}+q_\beta(r),
+\hat y_{t+1}+q_{1-\alpha+\beta}(r)
+\right]
+$$
+
+where $\beta\in[0,\alpha]$ can be selected to minimize interval width.
+
+Residuals are updated as observations arrive.
+
+## 8.7 Horizon-specific conformal prediction
+
+Forecasting error distributions usually differ across prediction horizons.
+
+For each horizon $h$:
+
+$$
+s_{i,h}=
+|y_{i+h}-\hat y_{i+h|i}|
+$$
+
+Calculate:
+
+$$
+Q_h=
+\operatorname{ConformalQuantile}
+(\{s_{i,h}\},1-\alpha)
+$$
+
+Construct:
+
+$$
+\boxed{
+I_{t,h}=
+[\hat y_{t+h|t}-Q_h,\;
+\hat y_{t+h|t}+Q_h]
+}
+$$
+
+This produces horizon-dependent interval widths.
+
+### Simultaneous coverage
+
+Marginal coverage for every horizon does not imply coverage of the entire future path.
+
+For simultaneous intervals, construct a joint score:
+
+$$
+s_i=
+\max_{1\leq h\leq H}
+\frac{
+|y_{i+h}-\hat y_{i+h|i}|
+}{
+\hat\sigma_{i,h}+\epsilon
+}
+$$
+
+Calibrate this maximum score to obtain bands across all horizons:
+
+$$
+I_{t,h}=
+\left[
+\hat y_{t+h|t}-Q(\hat\sigma_{t,h}+\epsilon),
+\hat y_{t+h|t}+Q(\hat\sigma_{t,h}+\epsilon)
+\right]
+$$
+
+Under suitable exchangeability assumptions on calibration and test forecast-window scores:
+
+$$
+P\left(
+\bigcap_{h=1}^{H}
+\{Y_{t+h}\in I_{t,h}\}
+\right)\geq1-\alpha
+$$
+
+Overlapping time series windows require particular care because they can be strongly dependent.

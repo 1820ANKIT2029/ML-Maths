@@ -1,0 +1,597 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.change-point-detection-pelt-bocpd-ruptures
+title: "Change-Point Detection (PELT, BOCPD, ruptures)"
+description: "Change-point detection identifies timestamps where the underlying statistical behaviour of a time series changes."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+## 11. Change-Point Detection
+
+Change-point detection identifies timestamps where the underlying statistical behaviour of a time series changes.
+
+Suppose:
+
+$$
+x_t\sim
+\begin{cases}
+P_{\theta_1},&t\leq\tau\\
+P_{\theta_2},&t>\tau
+\end{cases}
+$$
+
+where:
+
+$$
+\theta_1\neq\theta_2
+$$
+
+The objective is to estimate the change-point location $\tau$.
+
+A change point can affect the mean, variance, trend, frequency content or other distributional characteristics.
+
+### 11.1 General segmentation objective
+
+For $K$ change points:
+
+$$
+0=\tau_0<\tau_1<\cdots<\tau_K<\tau_{K+1}=n
+$$
+
+Partition the series into segments.
+
+The optimal segmentation minimizes:
+
+<Equation id="penalized-segmentation-objective" name="Penalized segmentation objective" model="Change-Point Detection (PELT, BOCPD, ruptures)" tex={String.raw`
+\boxed{
+\min_{K,\tau_{1:K}}
+\left[
+\sum_{j=0}^{K}
+\mathcal C
+(x_{\tau_j+1:\tau_{j+1}})
++\beta K
+\right]
+}
+`.trim()} />
+
+where:
+
+- $\mathcal C$: Segment cost function.
+- $\beta$: Penalty per change point.
+
+The penalty prevents excessive segmentation.
+
+### 11.2 Segment cost functions
+
+#### Mean-shift detection — L2 cost
+
+$$
+\boxed{
+\mathcal C_{\mathrm{L2}}(s,t)=
+\sum_{i=s+1}^{t}(x_i-\bar x_{s:t})^2
+}
+$$
+
+Using prefix sums:
+
+$$
+A_t=\sum_{i=1}^{t}x_i
+$$
+
+$$
+B_t=\sum_{i=1}^{t}x_i^2
+$$
+
+The cost can be evaluated in constant time:
+
+$$
+\boxed{
+\mathcal C(s,t)=
+B_t-B_s-
+\frac{(A_t-A_s)^2}{t-s}
+}
+$$
+
+This is useful for competitive programming implementations of change-point algorithms.
+
+#### Robust mean/location shift — L1 cost
+
+$$
+\mathcal C_{\mathrm{L1}}(s,t)=
+\sum_{i=s+1}^{t}
+|x_i-\operatorname{Median}(x_{s+1:t})|
+$$
+
+#### Gaussian mean and variance change
+
+For a segment of length $m$, its maximized negative log-likelihood, ignoring constants independent of segmentation, is:
+
+$$
+\mathcal C(s,t)=
+\frac m2\log\hat\sigma_{s:t}^2
+$$
+
+A variance floor or appropriate constraints are needed for degenerate segments.
+
+#### Kernel-based cost
+
+Map observations to a feature space:
+
+$$
+x_i\longrightarrow\phi(x_i)
+$$
+
+Minimize within-segment dispersion:
+
+$$
+\mathcal C(s,t)=
+\sum_i\|\phi(x_i)-\bar\phi\|^2
+$$
+
+Using kernel identities:
+
+$$
+\boxed{
+\mathcal C(s,t)=
+\sum_i k(x_i,x_i)
+-\frac1m\sum_{i,j}k(x_i,x_j)
+}
+$$
+
+This can detect changes beyond simple linear mean shifts.
+
+---
+
+## 12. PELT — Pruned Exact Linear Time
+
+PELT finds an optimal offline segmentation for a penalized objective using dynamic programming and candidate pruning. The original algorithm achieves expected linear computational cost under appropriate assumptions, while its worst-case complexity can remain quadratic.
+
+### 12.1 Dynamic programming formulation
+
+Let:
+
+$$
+F(t)=
+\text{Minimum penalized segmentation cost of }x_{1:t}
+$$
+
+The recurrence is:
+
+$$
+\boxed{
+F(t)=
+\min_{0\leq s<t}
+[F(s)+\mathcal C(s,t)+\beta]
+}
+$$
+
+Initialize:
+
+$$
+F(0)=-\beta
+$$
+
+This ensures that the first segment does not introduce an unnecessary change-point penalty.
+
+Store the optimal predecessor:
+
+$$
+s^*(t)=
+\arg\min_s
+[F(s)+\mathcal C(s,t)+\beta]
+$$
+
+Backtrack through stored predecessors to recover all change points.
+
+### 12.2 Pruning condition
+
+Assume the segment cost satisfies:
+
+$$
+\mathcal C(s,t)+\mathcal C(t,u)+K
+\leq\mathcal C(s,u)
+$$
+
+for $s<t<u$, with a suitable constant $K$.
+
+If:
+
+$$
+\boxed{
+F(s)+\mathcal C(s,t)+K\geq F(t)
+}
+$$
+
+then $s$ can be removed from the candidate set for later positions.
+
+#### Mathematical intuition
+
+For a future endpoint $u>t$:
+
+$$
+F(s)+\mathcal C(s,u)+\beta
+$$
+
+is bounded below by:
+
+$$
+F(s)+\mathcal C(s,t)+\mathcal C(t,u)+K+\beta
+$$
+
+Using the pruning condition:
+
+$$
+\geq F(t)+\mathcal C(t,u)+\beta
+$$
+
+Therefore, the candidate $s$ cannot outperform using $t$ as a predecessor at a future endpoint.
+
+This is the essential mathematical justification for safe pruning.
+
+### 12.3 Pseudocode
+
+```text
+F[0] = -beta
+R = {0}
+
+for t = 1 to n:
+    F[t] = infinity
+
+    for s in R:
+        value = F[s] + Cost(s, t) + beta
+
+        if value < F[t]:
+            F[t] = value
+            parent[t] = s
+
+    R = {
+        s in R:
+        F[s] + Cost(s, t) + K < F[t]
+    } union {t}
+
+recover changepoints using parent
+```
+
+This is a simplified presentation. Practical implementations handle minimum segment lengths, candidate grids and tie conditions.
+
+### 12.4 Numerical example
+
+Given:
+
+$$
+x=[2,2,3,9,10,9]
+$$
+
+Without segmentation, the global mean is:
+
+$$
+\bar x=\frac{35}{6}
+$$
+
+Total sum of squared errors:
+
+$$
+\mathcal C(0,6)
+=\frac{449}{6}
+\approx74.833
+$$
+
+Split after the third observation:
+
+$$
+[2,2,3]\quad|\quad[9,10,9]
+$$
+
+Segment means:
+
+$$
+\mu_1=\frac73,\qquad
+\mu_2=\frac{28}3
+$$
+
+Combined segment SSE:
+
+$$
+\mathcal C(0,3)+\mathcal C(3,6)
+=\frac43
+$$
+
+With penalty:
+
+$$
+\beta=10
+$$
+
+Total segmentation objective:
+
+$$
+J=\frac43+10
+=\boxed{11.333}
+$$
+
+This is much smaller than the unsegmented cost, supporting the change point after observation 3.
+
+---
+
+## 13. BOCPD — Bayesian Online Change-Point Detection
+
+BOCPD recursively estimates the posterior probability distribution of the time elapsed since the most recent change point.
+
+Unlike PELT, which performs retrospective segmentation, BOCPD is designed for sequential inference as observations arrive.
+
+### 13.1 Run length
+
+Define:
+
+$$
+r_t=\text{Number of time steps since the last change point}
+$$
+
+Two possible transitions:
+
+#### Growth
+
+$$
+r_t=r_{t-1}+1
+$$
+
+#### Reset
+
+$$
+r_t=0
+$$
+
+A reset represents a change-point transition under the model's indexing convention.
+
+### 13.2 Hazard function
+
+The hazard function determines the prior probability of a change point given the current regime duration.
+
+For a regime length $G$:
+
+$$
+H(r)=
+P(G=r\mid G\geq r)
+$$
+
+For a geometric regime-duration prior with expected length $\lambda$:
+
+$$
+\boxed{
+H(r)=\frac1\lambda
+}
+$$
+
+A constant hazard assigns the same prior change probability at every transition.
+
+### 13.3 Predictive distribution
+
+For each possible previous run length:
+
+$$
+\pi_t^{(r)}=
+p(x_t\mid r_{t-1}=r,x_{1:t-1})
+$$
+
+Different run lengths correspond to different sets of observations used to infer the current regime.
+
+### 13.4 Joint probability recursion
+
+Define:
+
+$$
+J_t(r)=p(r_t=r,x_{1:t})
+$$
+
+#### Growth probability
+
+$$
+\boxed{
+J_t(r+1)=
+J_{t-1}(r)
+\pi_t^{(r)}
+[1-H(r+1)]
+}
+$$
+
+#### Change-point probability
+
+Under the original transition convention:
+
+$$
+\boxed{
+J_t(0)=
+\sum_r
+J_{t-1}(r)
+\pi_t^{(r)}
+H(r+1)
+}
+$$
+
+#### Normalize
+
+$$
+p(x_{1:t})=\sum_rJ_t(r)
+$$
+
+$$
+\boxed{
+p(r_t=r\mid x_{1:t})=
+\frac{J_t(r)}
+{\sum_jJ_t(j)}
+}
+$$
+
+##### Run-length posterior representation
+
+Schematic run-length posterior: probability mass moves toward longer regimes until evidence supports a new, shorter regime.
+
+#### Important subtlety
+
+With a constant hazard and the original BOCPD recursion above:
+
+$$
+P(r_t=0\mid x_{1:t})=H
+$$
+
+because the same predictive likelihood appears in both growth and reset updates.
+
+Therefore, detecting change points solely by thresholding this immediate reset probability is not generally useful under that convention.
+
+Instead, examine:
+
+- Sudden shifts in the maximum a posteriori run length.
+- Posterior mass assigned to short runs.
+- Inferred location of the latest change point.
+- Alternative observation-transition formulations where new observations are generated directly from a reset regime.
+
+### 13.5 Gaussian conjugate model
+
+Suppose observations within each segment satisfy:
+
+$$
+x_i\sim\mathcal N(\mu,\sigma^2)
+$$
+
+with known observation variance $\sigma^2$.
+
+Prior:
+
+$$
+\mu\sim\mathcal N(\mu_0,\tau_0^2)
+$$
+
+After observing $r$ points:
+
+Posterior variance:
+
+$$
+\boxed{
+\tau_r^2=
+\left(
+\frac1{\tau_0^2}
++\frac r{\sigma^2}
+\right)^{-1}
+}
+$$
+
+Posterior mean:
+
+$$
+\boxed{
+\mu_r=
+\tau_r^2
+\left(
+\frac{\mu_0}{\tau_0^2}
++\frac{\sum_{i=1}^{r}x_i}{\sigma^2}
+\right)
+}
+$$
+
+Predictive distribution:
+
+$$
+\boxed{
+x_{\mathrm{new}}\mid x_{1:r}
+\sim\mathcal N
+(\mu_r,\sigma^2+\tau_r^2)
+}
+$$
+
+If both mean and variance are unknown, a Normal-Inverse-Gamma prior leads to a Student's t posterior predictive distribution.
+
+### 13.6 PELT vs BOCPD
+
+| Property | PELT | BOCPD |
+|--------|--------|--------|
+| Operation | Offline | Online |
+| Mathematical framework | Dynamic programming | Bayesian filtering |
+| Output | Optimal segmentation | Run-length posterior |
+| Main prior or regularizer | Change-point penalty | Hazard function |
+| Uncertainty representation | Not inherent | Probabilistic |
+| Objective | Global penalized cost reduction | Sequential posterior inference |
+
+Standard BOCPD retains an increasing number of possible run lengths, giving approximately $O(T^2)$ total computation over $T$ observations. Truncation and posterior pruning can improve scalability.
+
+---
+
+## 14. ruptures — Change-Point Detection Framework
+
+`ruptures` is a Python library for offline change-point detection with interchangeable search algorithms and segment cost functions. It is not itself one particular detection algorithm.
+
+### 14.1 Available algorithms
+
+| Algorithm | Principle |
+|--------|--------|
+| PELT | Penalized dynamic programming with pruning |
+| Dynp | Exact dynamic programming for a given number of changes |
+| Binseg | Recursive binary segmentation |
+| BottomUp | Merge neighbouring segments |
+| Window | Sliding-window cost discrepancy |
+| KernelCPD | Kernel-based change-point detection |
+
+### 14.2 Cost functions
+
+| Cost | Detects |
+|--------|--------|
+| `l1` | Robust location changes |
+| `l2` | Mean changes |
+| `rbf` | General distributional changes in kernel space |
+| `normal` | Gaussian mean and covariance changes |
+| `linear` | Regression coefficient changes |
+| `ar` | Autoregressive dynamics changes |
+
+### 14.3 Binary segmentation
+
+For candidate change point $t$ inside interval $(s,u]$, define the improvement:
+
+$$
+\boxed{
+G(t)=
+\mathcal C(s,u)-
+\mathcal C(s,t)-
+\mathcal C(t,u)
+}
+$$
+
+Choose:
+
+$$
+t^*=\arg\max_tG(t)
+$$
+
+Then recursively search both resulting segments.
+
+Unlike exact global optimization, binary segmentation can miss combinations of changes that are weak when considered individually.
+
+### 14.4 Python example
+
+```python
+import numpy as np
+import ruptures as rpt
+
+rng = np.random.default_rng(42)
+
+signal = np.concatenate([
+    rng.normal(0, 0.5, 100),
+    rng.normal(3, 0.5, 100),
+    rng.normal(-2, 0.5, 100)
+])
+
+algorithm = rpt.Pelt(
+    model="l2",
+    min_size=10,
+    jump=1
+).fit(signal)
+
+breakpoints = algorithm.predict(pen=10)
+
+print(breakpoints)
+```
+
+The intended regime boundaries are approximately 100 and 200. The returned list also includes the final signal endpoint, 300.
+
+This is an illustrative code example, not a locally executed benchmark.

@@ -1,0 +1,179 @@
+---
+id: time-series-forecasting.ml-based-forecasting.k-nn-regression-for-ts
+title: "k-NN Regression for TS"
+description: "k-NN forecasting predicts future values by identifying similar historical patterns."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+k-NN forecasting predicts future values by identifying similar historical patterns.
+
+It is a form of **nonparametric analogue forecasting**.
+
+## 6.1 Window representation
+
+Define a historical window ending at time $t$:
+
+$$
+\mathbf x_t=
+[y_{t-p+1},\ldots,y_t]^\top
+$$
+
+Training examples associate windows with subsequent observations:
+
+$$
+\mathcal D=
+\{(\mathbf x_i,y_{i+h})\}_{i=p}^{T-h}
+$$
+
+Given a current window $\mathbf x_t$, find the $k$ nearest historical windows.
+
+## 6.2 Distance functions
+
+### Euclidean distance
+
+$$
+d(\mathbf x,\mathbf z)=
+\sqrt{\sum_{j=1}^{p}(x_j-z_j)^2}
+$$
+
+### Manhattan distance
+
+$$
+d(\mathbf x,\mathbf z)=
+\sum_{j=1}^{p}|x_j-z_j|
+$$
+
+### Minkowski distance
+
+$$
+d_r(\mathbf x,\mathbf z)=
+\left(
+\sum_{j=1}^{p}|x_j-z_j|^r
+\right)^{1/r}
+$$
+
+### Dynamic Time Warping (DTW)
+
+DTW allows similar patterns occurring at different speeds to be matched.
+
+Define the dynamic programming recurrence:
+
+<Equation id="dynamic-time-warping-recurrence" name="Dynamic time warping recurrence" model="k-NN Regression for TS" tex={String.raw`
+\boxed{
+D(i,j)=
+|x_i-z_j|+
+\min
+\begin{cases}
+D(i-1,j)\\
+D(i,j-1)\\
+D(i-1,j-1)
+\end{cases}
+}
+`.trim()} />
+
+with:
+
+$$
+D(0,0)=0
+$$
+
+$$
+D(i,0)=D(0,j)=\infty
+$$
+
+for positive $i,j$.
+
+The DTW distance is:
+
+$$
+DTW(\mathbf x,\mathbf z)=D(p,q)
+$$
+
+Time complexity:
+
+$$
+O(pq)
+$$
+
+#### Dynamic Time Warping
+
+DTW can align similar shapes even when their peaks and transitions occur at different positions.
+
+## 6.3 Forecasting function
+
+### Uniform averaging
+
+$$
+\boxed{
+\hat y_{t+h}=
+\frac1k\sum_{i\in N_k(\mathbf x_t)}y_{i+h}
+}
+$$
+
+### Distance-weighted averaging
+
+$$
+\boxed{
+\hat y_{t+h}=
+\frac{
+\sum_{i\in N_k}w_i y_{i+h}
+}{
+\sum_{i\in N_k}w_i
+}
+}
+$$
+
+where:
+
+$$
+w_i=\frac1{d(\mathbf x_t,\mathbf x_i)+\delta}
+$$
+
+and $\delta$ is a small positive constant preventing division by zero.
+
+## 6.4 Numerical example
+
+Given the current window:
+
+$$
+\mathbf x_t=[10,12,15]
+$$
+
+Historical patterns:
+
+| Historical window | Next value | Euclidean distance |
+|--------|--------|--------|
+| \[10, 11, 15\] | 17 | 1 |
+| \[9, 12, 15\] | 18 | 1 |
+| \[13, 14, 18\] | 20 | $\sqrt{22}$ |
+| \[5, 6, 7\] | 8 | $\sqrt{125}$ |
+
+For $k=2$:
+
+$$
+\hat y_{t+1}=\frac{17+18}{2}
+$$
+
+$$
+\boxed{\hat y_{t+1}=17.5}
+$$
+
+Increasing k can reduce variance but may include less relevant historical patterns. Here, the distance tie at k = 1 is resolved by table order.
+
+### Advantages
+
+- No explicit parametric model.
+- Naturally captures recurring historical patterns.
+- Supports alternative similarity metrics.
+- Simple to implement.
+
+### Limitations
+
+- Prediction complexity increases with dataset size.
+- Sensitive to normalization and distance selection.
+- Suffers from the curse of dimensionality.
+- Poor at forecasting patterns not represented historically.

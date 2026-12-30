@@ -1,0 +1,242 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.merlin-discord-discovery
+title: "MERLIN (discord discovery)"
+description: "MERLIN identifies anomalous subsequences across a range of possible lengths using the mathematical concept of a time series discord."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+MERLIN identifies anomalous subsequences across a range of possible lengths using the mathematical concept of a time series **discord**.
+
+Unlike reconstruction-based models, it does not require training a neural network or estimating a normal probability distribution.
+
+## 8.1 Subsequence representation
+
+Given a univariate time series:
+
+$$
+T=(t_1,t_2,\ldots,t_n)
+$$
+
+Construct subsequences of length $m$:
+
+$$
+C_i=
+[t_i,t_{i+1},\ldots,t_{i+m-1}]
+$$
+
+There are:
+
+$$
+n-m+1
+$$
+
+possible subsequences.
+
+## 8.2 Z-normalized Euclidean distance
+
+Normalize each subsequence:
+
+$$
+\tilde C_i=
+\frac{C_i-\mu_i}{\sigma_i}
+$$
+
+Then:
+
+<Equation id="distance-between-normalized-subsequences" name="Distance between normalized subsequences" model="MERLIN (discord discovery)" tex={String.raw`
+\boxed{
+d(C_i,C_j)=
+\sqrt{
+\sum_{k=1}^{m}
+(\tilde C_{i,k}-\tilde C_{j,k})^2
+}
+}
+`.trim()} />
+
+Z-normalization removes differences caused solely by level and scale.
+
+Constant subsequences require special handling because their standard deviation is zero.
+
+## 8.3 Relationship with Pearson correlation
+
+For two nonconstant normalized subsequences:
+
+$$
+\|\tilde C_i\|^2=
+\|\tilde C_j\|^2=m
+$$
+
+Expanding the squared distance:
+
+$$
+d^2=
+\|\tilde C_i\|^2+
+\|\tilde C_j\|^2-
+2\tilde C_i^\top\tilde C_j
+$$
+
+Since:
+
+$$
+\tilde C_i^\top\tilde C_j=m\rho_{ij}
+$$
+
+Therefore:
+
+$$
+\boxed{
+d(C_i,C_j)=
+\sqrt{2m(1-\rho_{ij})}
+}
+$$
+
+Cases:
+
+- $\rho=1$: Identical normalized shapes.
+- $\rho=0$: Uncorrelated shapes.
+- $\rho=-1$: Opposite shapes.
+
+## 8.4 Nearest nontrivial neighbour
+
+For subsequence $C_i$, find the nearest non-overlapping subsequence:
+
+$$
+NN_i=
+\min_{j:|i-j|\geq m}
+d(C_i,C_j)
+$$
+
+The exclusion condition prevents a subsequence from matching itself or trivially overlapping neighbours.
+
+## 8.5 Time series discord
+
+The discord is the subsequence whose nearest nontrivial neighbour is farthest away:
+
+$$
+\boxed{
+i^*=
+\arg\max_i
+\min_{j:|i-j|\geq m}
+d(C_i,C_j)
+}
+$$
+
+Its anomaly score is:
+
+$$
+D_m=
+\max_i NN_i
+$$
+
+A discord corresponds to a subsequence with no closely matching shape elsewhere in the time series.
+
+## 8.6 Matrix Profile connection
+
+The nearest-neighbour distance profile is closely related to the Matrix Profile:
+
+$$
+P_i=\min_{j\in\mathcal N_i}d(C_i,C_j)
+$$
+
+- A small profile value indicates a repeated pattern or motif.
+- A large profile value indicates an unusual pattern or possible discord.
+
+The precise result depends on the normalization and exclusion-zone definitions.
+
+## 8.7 Multi-length discord discovery
+
+Traditional discord discovery requires a predefined subsequence length $m$.
+
+This is problematic because anomalies may have unknown durations.
+
+MERLIN searches over a range:
+
+$$
+m\in[m_{\min},m_{\max}]
+$$
+
+For each length:
+
+$$
+\boxed{
+D_m=
+\max_i\min_{j\in\mathcal N_i}
+d_m(C_i,C_j)
+}
+$$
+
+MERLIN uses efficient radius-based discord searching and information from previously examined lengths to avoid independently performing a complete brute-force search at every length.
+
+Searching multiple lengths makes it possible to detect anomalies with different durations.
+
+## 8.8 DRAG-style radius-based search
+
+The underlying search considers a distance radius $r$.
+
+A candidate discord must satisfy:
+
+$$
+d(C_i,C_j)\geq r
+\quad\forall j\in\mathcal N_i
+$$
+
+The search can prune any candidate that has a valid neighbour at distance smaller than $r$.
+
+Conceptually:
+
+1. Generate candidate subsequences.
+2. Compare candidates against nontrivial neighbours.
+3. Eliminate candidates with a close match.
+4. Refine remaining candidates to determine their nearest-neighbour distances.
+5. Adapt the search radius and repeat as needed.
+6. Expand to the next subsequence length.
+
+This describes the core mathematical search principle rather than the complete optimized MERLIN implementation.
+
+## 8.9 Numerical example
+
+Suppose six subsequences have the following nearest-neighbour distances:
+
+$$
+P=[0.5,0.7,3.8,0.9,0.4,1.0]
+$$
+
+Then:
+
+$$
+i^*=\arg\max_iP_i=3
+$$
+
+using one-based indexing.
+
+$$
+\boxed{D_m=3.8}
+$$
+
+The third subsequence is the discord.
+
+### Computational complexity
+
+A naive fixed-length search requires approximately:
+
+$$
+O((n-m+1)^2m)
+$$
+
+with direct distance calculations.
+
+MERLIN accelerates multi-length discovery using candidate pruning, early abandoning and radius estimation.
+
+### Advantages and limitations
+
+- Does not require labelled anomalies.
+- Detects unusual subsequence shapes.
+- Searches for anomalies of different lengths.
+- Useful for large historical time series archives.
+- Primarily suited to retrospective discovery rather than immediate streaming alerts.
+- Z-normalization can hide anomalies caused purely by amplitude or level changes.
+- Although described as parameter-free relative to tuning the exact anomaly length, implementations still require a search-length range and other practical configuration choices.

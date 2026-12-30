@@ -1,0 +1,167 @@
+---
+id: time-series-forecasting.ml-based-forecasting.linear-regression-on-lag-features
+title: "Linear Regression on lag features"
+description: "The simplest ML-based forecasting model expresses the predicted value as a linear combination of historical features."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+The simplest ML-based forecasting model expresses the predicted value as a linear combination of historical features.
+
+## 2.1 Mathematical formulation
+
+<Equation id="linear-forecast-from-lagged-features" name="Linear forecast from lagged features" model="Linear Regression on lag features" tex={String.raw`
+\boxed{
+\hat y_t=b+\mathbf w^\top\mathbf x_t
+}
+`.trim()} />
+
+Using only lag features:
+
+$$
+\hat y_t=b+\sum_{i=1}^{p}w_i y_{t-i}
+$$
+
+This has the same functional form as an AR(p) model.
+
+However, linear regression can include arbitrary engineered features:
+
+$$
+\hat y_t=
+b+\sum_{i=1}^{p}w_i y_{t-i}
++\sum_{j=1}^{k}\beta_j z_{j,t}
+$$
+
+## 2.2 Objective function
+
+Ordinary least squares minimizes squared forecasting error:
+
+$$
+\boxed{
+J(\mathbf w)=
+\frac1{2n}\sum_{t=1}^{n}
+(y_t-\mathbf w^\top\mathbf x_t)^2
+}
+$$
+
+Matrix representation:
+
+$$
+J(\mathbf w)=
+\frac1{2n}\|Y-X\mathbf w\|_2^2
+$$
+
+Gradient:
+
+$$
+\nabla_{\mathbf w}J=
+\frac1nX^\top(X\mathbf w-Y)
+$$
+
+Setting the gradient to zero:
+
+$$
+X^\top X\mathbf w=X^\top Y
+$$
+
+Closed-form solution, assuming full column rank:
+
+$$
+\boxed{
+\hat{\mathbf w}=(X^\top X)^{-1}X^\top Y
+}
+$$
+
+Here an intercept can be incorporated by adding a column of ones to $X$.
+
+## 2.3 Regularized linear forecasting
+
+Historical observations are often strongly correlated, creating multicollinearity.
+
+### Ridge Regression
+
+$$
+J(\mathbf w)=
+\|Y-X\mathbf w\|_2^2+
+\lambda\|\mathbf w\|_2^2
+$$
+
+Assuming the intercept is handled separately:
+
+$$
+\boxed{
+\hat{\mathbf w}=
+(X^\top X+\lambda I)^{-1}X^\top Y
+}
+$$
+
+Useful when many correlated lags are present.
+
+### Lasso Regression
+
+$$
+J(\mathbf w)=
+\|Y-X\mathbf w\|_2^2+
+\lambda\|\mathbf w\|_1
+$$
+
+Lasso can automatically select important lags by setting unnecessary coefficients to zero.
+
+### Elastic Net
+
+$$
+J(\mathbf w)=
+\|Y-X\mathbf w\|_2^2+
+\lambda_1\|\mathbf w\|_1+
+\lambda_2\|\mathbf w\|_2^2
+$$
+
+Combines feature selection with coefficient stabilization.
+
+## 2.4 Numerical example
+
+Suppose:
+
+$$
+\hat y_t=2+0.6y_{t-1}+0.3y_{t-2}
+$$
+
+Given:
+
+$$
+y_{t-1}=20,\qquad y_{t-2}=15
+$$
+
+Then:
+
+$$
+\hat y_t=2+0.6(20)+0.3(15)
+$$
+
+$$
+\boxed{\hat y_t=18.5}
+$$
+
+For the subsequent forecast, recursively substitute the prediction:
+
+$$
+\hat y_{t+1}=2+0.6(18.5)+0.3(20)
+$$
+
+$$
+\boxed{\hat y_{t+1}=19.1}
+$$
+
+### AR vs Linear Regression
+
+| Property | Classical AR | Linear regression on lag features |
+|--------|--------|--------|
+| Historical observations | Yes | Yes |
+| Arbitrary window features | Not standard | Yes |
+| External variables | ARX extension | Yes |
+| Regularization | Optional | Ridge, Lasso, Elastic Net |
+| Stationarity constraints | Often imposed | Not automatically imposed |
+| Prediction | Linear | Linear unless features are transformed |

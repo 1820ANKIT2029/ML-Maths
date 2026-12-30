@@ -1,0 +1,134 @@
+---
+id: time-series-forecasting.classical-statistical-models.var-vector-autoregression
+title: "VAR (Vector Autoregression)"
+description: "VAR models several interacting time series using their lagged values."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+AR models a single time series. VAR models multiple interacting time series.
+
+Let:
+
+$$
+\mathbf y_t=
+\begin{bmatrix}
+y_{1,t}\\
+y_{2,t}\\
+\vdots\\
+y_{n,t}
+\end{bmatrix}
+$$
+
+## VAR(p) formulation
+
+<Equation id="vector-autoregressive-process" name="Vector autoregressive process" model="VAR (Vector Autoregression)" tex={String.raw`
+\boxed{
+\mathbf y_t=
+\mathbf c+
+\sum_{i=1}^{p}A_i\mathbf y_{t-i}
++\boldsymbol\epsilon_t
+}
+`.trim()} />
+
+where:
+
+$$
+A_i\in\mathbb R^{n\times n}
+$$
+
+$$
+\operatorname{Cov}(\boldsymbol\epsilon_t)=\Sigma
+$$
+
+## VAR(1) with two variables
+
+$$
+\begin{bmatrix}
+x_t\\
+y_t
+\end{bmatrix}
+=
+\begin{bmatrix}
+a_{11}&a_{12}\\
+a_{21}&a_{22}
+\end{bmatrix}
+\begin{bmatrix}
+x_{t-1}\\
+y_{t-1}
+\end{bmatrix}
++
+\begin{bmatrix}
+\epsilon_{1,t}\\
+\epsilon_{2,t}
+\end{bmatrix}
+$$
+
+Each variable depends on its own history and the histories of other variables.
+
+### Stationarity
+
+For VAR(1), all eigenvalues of $A$ must lie inside the unit circle:
+
+$$
+\rho(A)=\max_i|\lambda_i(A)|<1
+$$
+
+### Multi-step forecasting
+
+Ignoring the intercept:
+
+$$
+\hat{\mathbf y}_{t+h|t}=A^h\mathbf y_t
+$$
+
+### Parameter estimation
+
+Using multivariate ordinary least squares:
+
+$$
+Y=XB+E
+$$
+
+$$
+\hat B=(X^\top X)^{-1}X^\top Y
+$$
+
+assuming $X$ has full column rank.
+
+### Practice problem
+
+$$
+A=
+\begin{bmatrix}
+0.6&0.2\\
+0.1&0.7
+\end{bmatrix},
+\qquad
+\mathbf y_t=
+\begin{bmatrix}
+10\\
+20
+\end{bmatrix}
+$$
+
+$$
+\hat{\mathbf y}_{t+1}
+=
+\begin{bmatrix}
+10\\15
+\end{bmatrix}
+$$
+
+$$
+\hat{\mathbf y}_{t+2}
+=
+\begin{bmatrix}
+9\\11.5
+\end{bmatrix}
+$$
+
+**Applications:** GDP, inflation, interest rates, financial markets and multivariate sensor forecasting.

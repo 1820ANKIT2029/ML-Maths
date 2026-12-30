@@ -1,0 +1,91 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.tide-time-series-dense-encoder
+title: "TiDE (Time-series Dense Encoder)"
+description: "TiDE is an MLP-based encoder-decoder architecture designed for efficient long-horizon forecasting with external covariates."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+TiDE is an MLP-based encoder-decoder architecture designed for efficient long-horizon forecasting with external covariates.
+
+## 8.1 Inputs
+
+Historical observations:
+
+$$
+y_{t-L+1:t}\in\mathbb R^L
+$$
+
+Dynamic covariates:
+
+$$
+X_{t-L+1:t+H}\in\mathbb R^{(L+H)\times D_x}
+$$
+
+Static covariates:
+
+$$
+a\in\mathbb R^{D_a}
+$$
+
+Future dynamic covariates must be available at the forecast origin.
+
+## 8.2 Feature projection
+
+Compress each covariate vector using a residual MLP:
+
+$$
+g_j=\operatorname{ResidualMLP}(x_j)
+$$
+
+## 8.3 Dense encoder
+
+Concatenate historical observations and projected covariates:
+
+$$
+u=
+[y_{t-L+1:t};
+\operatorname{vec}(G);a]
+$$
+
+$$
+z=\operatorname{EncoderMLP}(u)
+$$
+
+## 8.4 Dense decoder
+
+$$
+D=\operatorname{reshape}
+(\operatorname{DecoderMLP}(z))
+$$
+
+where:
+
+$$
+D\in\mathbb R^{H\times D_h}
+$$
+
+## 8.5 Temporal decoder
+
+For each future time step:
+
+$$
+\tilde y_{t+h}=
+\operatorname{TemporalDecoder}
+([D_h;g_{t+h}])
+$$
+
+Add the global linear residual connection:
+
+<Equation id="forecast-with-a-linear-skip-connection" name="Forecast with a linear skip connection" model="TiDE (Time-series Dense Encoder)" tex={String.raw`
+\boxed{
+\hat Y=
+\tilde Y+W_{\mathrm{skip}}y_{t-L+1:t}
++b_{\mathrm{skip}}
+}
+`.trim()} />
+
+**Core mathematical idea:** Combine a learnable nonlinear encoder-decoder with a direct linear mapping from historical observations to future predictions.

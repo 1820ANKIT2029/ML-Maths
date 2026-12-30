@@ -1,0 +1,541 @@
+---
+id: time-series-forecasting.ml-based-forecasting
+title: "ML-Based Forecasting"
+description: "Lagged observations and rolling statistics turn forecasting into supervised regression."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Unlike classical statistical models such as ARIMA, which explicitly model temporal dependencies, traditional machine learning models generally transform time series forecasting into a **supervised regression problem**.
+
+The objective is to learn:
+
+$$
+\boxed{\hat y_{t+h}=f_\theta(\mathbf x_t)}
+$$
+
+where $\mathbf x_t$ contains historical observations, statistical features and external variables available at time $t$.
+
+## 1. Time Series Feature Engineering
+
+### 1.1 Lag features
+
+Given a time series:
+
+$$
+y_1,y_2,\ldots,y_T
+$$
+
+Construct the input vector:
+
+$$
+\mathbf x_t=
+\begin{bmatrix}
+y_{t-1}&y_{t-2}&\cdots&y_{t-p}
+\end{bmatrix}^{\top}
+$$
+
+The supervised learning problem becomes:
+
+$$
+y_t=f_\theta(y_{t-1},\ldots,y_{t-p})+\epsilon_t
+$$
+
+#### Example
+
+Original time series:
+
+$$
+10,\;15,\;12,\;18,\;20,\;25,\;22
+$$
+
+Using three lag features:
+
+| Lag 1 | Lag 2 | Lag 3 | Target |
+|--------|--------|--------|--------|
+| 12 | 15 | 10 | 18 |
+| 18 | 12 | 15 | 20 |
+| 20 | 18 | 12 | 25 |
+| 25 | 20 | 18 | 22 |
+
+### 1.2 Rolling window features
+
+#### Rolling mean
+
+$$
+\mu_t^{(w)}=\frac1w\sum_{i=1}^{w}y_{t-i}
+$$
+
+Extracts local level information.
+
+#### Rolling variance
+
+$$
+\sigma_t^{2(w)}=
+\frac1w\sum_{i=1}^{w}
+(y_{t-i}-\mu_t^{(w)})^2
+$$
+
+Extracts local variability.
+
+#### Rolling minimum and maximum
+
+$$
+m_t^{(w)}=\min_{1\leq i\leq w}y_{t-i}
+$$
+
+$$
+M_t^{(w)}=\max_{1\leq i\leq w}y_{t-i}
+$$
+
+#### Rolling rate of change
+
+$$
+ROC_t^{(w)}=
+\frac{y_{t-1}-y_{t-w-1}}{y_{t-w-1}}
+$$
+
+#### Exponentially weighted mean
+
+$$
+z_t=\alpha y_{t-1}+(1-\alpha)z_{t-1}
+$$
+
+### 1.3 Seasonal and calendar features
+
+Periodic variables should often be represented using cyclical transformations.
+
+For a period $P$:
+
+$$
+x_{\sin}(t)=\sin\left(\frac{2\pi t}{P}\right)
+$$
+
+$$
+x_{\cos}(t)=\cos\left(\frac{2\pi t}{P}\right)
+$$
+
+Cyclical encoding preserves the proximity between 23:00 and 00:00, which ordinary numerical encoding does not.
+
+### 1.4 Complete feature vector
+
+$$
+\mathbf x_t=
+\begin{bmatrix}
+y_{t-1}\\
+\vdots\\
+y_{t-p}\\
+\mu_t^{(7)}\\
+\sigma_t^{(7)}\\
+\mu_t^{(30)}\\
+\sin(2\pi t/P)\\
+\cos(2\pi t/P)\\
+\mathbf z_t
+\end{bmatrix}
+$$
+
+where $\mathbf z_t$ represents available external predictors such as weather, prices, holidays and promotions.
+
+**Important:** Every feature must be computable using information available at the forecast origin. Otherwise, future-information leakage occurs.
+
+---
+
+## 7. Multi-Step Forecasting Strategies
+
+Traditional ML models are typically trained to predict one or more target values from a fixed feature vector. There are several ways to extend them to multiple forecast horizons.
+
+### 7.1 Recursive forecasting
+
+Train a one-step model:
+
+$$
+\hat y_{t+1}=f_\theta(y_t,y_{t-1},\ldots)
+$$
+
+Feed the predictions back into the model:
+
+$$
+\hat y_{t+2}=f_\theta(\hat y_{t+1},y_t,\ldots)
+$$
+
+$$
+\hat y_{t+3}=f_\theta(\hat y_{t+2},\hat y_{t+1},\ldots)
+$$
+
+**Problem:** Prediction errors propagate through subsequent forecast steps.
+
+### 7.2 Direct forecasting
+
+Train an independent model for each forecast horizon:
+
+$$
+\hat y_{t+h}=f_{\theta_h}(\mathbf x_t)
+$$
+
+For three forecast horizons:
+
+$$
+\hat y_{t+1}=f_{\theta_1}(\mathbf x_t)
+$$
+
+$$
+\hat y_{t+2}=f_{\theta_2}(\mathbf x_t)
+$$
+
+$$
+\hat y_{t+3}=f_{\theta_3}(\mathbf x_t)
+$$
+
+Avoids feeding previous predictions back into the model, but requires multiple models.
+
+### 7.3 Multi-output forecasting (MIMO)
+
+Train a single model to predict the entire future sequence.
+
+$$
+\boxed{
+f_\theta:\mathbb R^p\rightarrow\mathbb R^H
+}
+$$
+
+$$
+\hat{\mathbf y}_t=
+f_\theta(\mathbf x_t)=
+\begin{bmatrix}
+\hat y_{t+1}\\
+\hat y_{t+2}\\
+\vdots\\
+\hat y_{t+H}
+\end{bmatrix}
+$$
+
+Objective:
+
+$$
+\mathcal L=
+\frac1{nH}
+\sum_{i=1}^{n}\sum_{h=1}^{H}
+(y_{i+h}-\hat y_{i+h})^2
+$$
+
+Requires a model or wrapper supporting multiple outputs.
+
+| Strategy | Models required | Recursive error propagation | Horizon-specific learning |
+|--------|--------|--------|--------|
+| Recursive | 1 | Yes | No |
+| Direct | $H$ | No | Yes |
+| Multi-output | 1 | No | Yes |
+
+---
+
+## 8. Probabilistic ML Forecasting
+
+Point forecasting estimates a single future value:
+
+$$
+\hat y_{t+h}
+$$
+
+Probabilistic forecasting estimates the uncertainty associated with that value.
+
+### Quantile regression
+
+The conditional quantile is:
+
+$$
+q_\tau(\mathbf x)=
+\arg\min_q
+\mathbb E[L_\tau(Y,q)\mid\mathbf X=\mathbf x]
+$$
+
+#### Pinball loss
+
+$$
+\boxed{
+L_\tau(y,\hat y)=
+\begin{cases}
+\tau(y-\hat y),&y\geq\hat y\\
+(1-\tau)(\hat y-y),&y<\hat y
+\end{cases}
+}
+$$
+
+where:
+
+$$
+0<\tau<1
+$$
+
+- $\tau=0.5$: Conditional median.
+- $\tau=0.05$: Lower forecast quantile.
+- $\tau=0.95$: Upper forecast quantile.
+
+Higher quantiles penalize underprediction more strongly.
+
+#### Prediction intervals
+
+Train models to estimate lower, median and upper quantiles:
+
+$$
+\hat q_{0.05},\quad\hat q_{0.5},\quad\hat q_{0.95}
+$$
+
+Compatible approaches include:
+
+- LightGBM quantile regression.
+- XGBoost quantile regression.
+- Quantile Regression Forest.
+- Linear quantile regression.
+- Quantiles of historical neighbors.
+
+---
+
+## 9. Training and Evaluation Pipeline
+
+<Diagram file="ts-validation" label="Chronological training and walk-forward validation" />
+
+### Walk-forward evaluation
+
+For each forecast origin $t$, train using only available historical data and evaluate subsequent predictions.
+
+$$
+CV(H)=
+\frac1K\sum_{k=1}^{K}
+\left[
+\frac1H\sum_{h=1}^{H}
+L(y_{t_k+h},\hat y_{t_k+h|t_k})
+\right]
+$$
+
+Hyperparameter optimization:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta CV(H;\theta)
+}
+$$
+
+#### Important leakage sources
+
+| Incorrect practice | Correct approach |
+|--------|--------|
+| Random train-test splitting | Chronological splitting |
+| Rolling statistics including target | Shift statistics before calculating features |
+| Scaling using the entire dataset | Fit scaler on training data |
+| Using actual unavailable future lags | Use recursive predictions or direct forecasting |
+| Unknown future external variables | Forecast them or use scenario inputs |
+| Training examples whose labels extend past cutoff | Exclude overlapping future targets |
+
+---
+
+## 10. Complete Model Comparison
+
+| Property | Linear Regression | Random Forest | XGBoost / LightGBM | SVR | k-NN |
+|--------|--------|--------|--------|--------|--------|
+| Model family | Linear | Bagging | Boosting | Kernel | Instance-based |
+| Nonlinear learning | With transformed features | Yes | Yes | Yes | Yes |
+| Feature scaling needed | Often beneficial | No | No | Yes | Yes |
+| Training complexity | Low | Moderate | Moderate | High for kernel SVR | Low |
+| Prediction complexity | Low | Moderate | Moderate | Depends on support vectors | High for naive search |
+| Trend extrapolation | Possible | Limited | Limited | Kernel-dependent | Limited |
+| Interpretability | High | Moderate | Moderate | Low | Moderate |
+| Large tabular datasets | Good | Good | Excellent candidate | Limited | Limited |
+
+### Classical statistical vs ML-based forecasting
+
+| Classical statistical forecasting | ML-based forecasting |
+|--------|--------|
+| Explicit temporal assumptions | Learns input-output relationships |
+| Often linear dynamics | Can capture nonlinear dynamics |
+| Strong statistical interpretation | Feature-dependent interpretation |
+| Relatively data efficient | Flexible models often require more data |
+| Explicit lag structure | Engineered temporal features |
+| Probability model often available | Uncertainty requires suitable objectives or extensions |
+
+---
+
+## 11. Mathematical Practice Problems
+
+#### 1. Lag features
+
+Construct three lag features and a target from the sequence [3, 5, 8, 12, 17] for the final observation.
+
+<Solution>
+
+Input = [12, 8, 5]; target = 17.
+
+</Solution>
+
+#### 2. Rolling statistics
+
+Calculate the rolling mean and population variance of [4, 6, 8].
+
+<Solution>
+
+Mean = 6; variance = 8/3.
+
+</Solution>
+
+#### 3. Linear regression
+
+Given forecast = 3 + 0.7(lag 1) + 0.2(lag 2), with lag 1 = 20 and lag 2 = 15, calculate the forecast.
+
+<Solution>
+
+20.
+
+</Solution>
+
+#### 4. Gradient boosting
+
+The current forecast is 80 and actual value is 100. A new tree predicts the full residual with learning rate 0.2. Find the updated forecast.
+
+<Solution>
+
+Residual = 20; updated forecast = 84.
+
+</Solution>
+
+#### 5. XGBoost
+
+Given G = −12, H = 4 and λ = 2, find the optimal leaf weight.
+
+<Solution>
+
+w = −G/(H + λ) = 2.
+
+</Solution>
+
+#### 6. Random Forest
+
+Four trees predict 100, 110, 120 and 130. Calculate the ensemble prediction.
+
+<Solution>
+
+115.
+
+</Solution>
+
+#### 7. Random Forest variance
+
+Individual tree variance = 100, correlation = 0.2, number of trees = 10. Calculate ensemble variance.
+
+<Solution>
+
+100 × (0.2 + 0.8/10) = 28.
+
+</Solution>
+
+#### 8. SVR
+
+Actual value = 15, prediction = 10 and ε = 2. Calculate epsilon-insensitive loss.
+
+<Solution>
+
+3.
+
+</Solution>
+
+#### 9. RBF kernel
+
+Given x = [1,2], z = [3,2] and γ = 0.5, calculate the kernel.
+
+<Solution>
+
+exp(−2) ≈ 0.1353.
+
+</Solution>
+
+#### 10. k-NN regression
+
+Nearest neighbors have target values 15, 20 and 25. Their distances are 1, 2 and 4. Calculate inverse-distance weighted prediction.
+
+<Solution>
+
+(15 + 10 + 6.25)/(1 + 0.5 + 0.25) ≈ 17.86.
+
+</Solution>
+
+#### 11. Quantile loss
+
+Given τ = 0.9, actual value = 100 and forecast = 80, calculate pinball loss.
+
+<Solution>
+
+0.9 × 20 = 18.
+
+</Solution>
+
+#### 12. Recursive forecasting
+
+Given ŷₜ₊₁ = 2 + 0.5yₜ and yₜ = 10, find the next three recursive forecasts.
+
+<Solution>
+
+7, 5.5, 4.75.
+
+</Solution>
+
+## 12. Implementation Projects
+
+For your mathematical ML reference library, implement the core algorithms from scratch and then compare them with established libraries.
+
+| Project | Models | Mathematical focus |
+|--------|--------|--------|
+| Electricity demand forecasting | Ridge, XGBoost, LightGBM | Lag transformations, regularized optimization |
+| Retail sales prediction | Random Forest, LightGBM | Regression trees, nonlinear feature interactions |
+| Network traffic forecasting | SVR | Convex optimization, kernel methods |
+| Seasonal pattern forecasting | k-NN, DTW | Distance metrics, dynamic programming |
+| Probabilistic demand forecasting | Quantile LightGBM | Asymmetric loss, conditional quantiles |
+| Multi-horizon forecast benchmark | All five models | Recursive, direct and MIMO strategies |
+
+### Recommended unified project
+
+Build a **Time Series Forecasting Benchmark Framework** that:
+
+- Generates lag, seasonal and rolling window features.
+- Implements chronological and walk-forward validation.
+- Supports classical models and ML-based models.
+- Benchmarks multiple forecast horizons.
+- Evaluates MAE, RMSE, MASE and pinball loss.
+- Generates calibrated prediction intervals where supported.
+- Compares performance against naive and seasonal naive baselines.
+
+## 13. Fundamental Mathematical Understanding
+
+All five models share the same supervised forecasting formulation:
+
+$$
+\boxed{
+f^*=\arg\min_{f\in\mathcal H}
+\mathbb E[L(Y_{t+h},f(\mathbf X_t))]
+}
+$$
+
+They differ primarily in their hypothesis space $\mathcal H$, optimization procedure and inductive bias.
+
+| Model | Mathematical inductive bias |
+|--------|--------|
+| Linear Regression | Linear combinations of historical information |
+| Random Forest | Averaging piecewise-constant functions |
+| Gradient Boosting | Sequential functional optimization |
+| SVR | Regularized regression in a kernel feature space |
+| k-NN | Local similarity in historical feature space |
+
+Under squared error, the theoretically optimal forecasting function is:
+
+$$
+\boxed{
+f^*(\mathbf X_t)=
+\mathbb E[Y_{t+h}\mid\mathbf X_t]
+}
+$$
+
+Under absolute error, it is the conditional median.
+
+Under pinball loss, it is the conditional quantile.
+
+**The central insight:** Time series feature engineering determines what historical information the model receives; the learning algorithm determines how that information is transformed into a forecast; and the loss function determines which statistical property of the future distribution is being estimated.

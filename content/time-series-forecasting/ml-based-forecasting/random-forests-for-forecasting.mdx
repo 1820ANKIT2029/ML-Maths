@@ -1,0 +1,144 @@
+---
+id: time-series-forecasting.ml-based-forecasting.random-forests-for-forecasting
+title: "Random Forests for forecasting"
+description: "Random Forest is an ensemble of decorrelated decision trees trained using bootstrap sampling and random feature selection."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Random Forest is an ensemble of decorrelated decision trees trained using bootstrap sampling and random feature selection.
+
+Unlike boosting, trees are trained independently.
+
+## 4.1 Mathematical formulation
+
+Let the forecasting trees be:
+
+$$
+f_1(\mathbf x),f_2(\mathbf x),\ldots,f_M(\mathbf x)
+$$
+
+The ensemble prediction is:
+
+<Equation id="mean-prediction-across-trees" name="Mean prediction across trees" model="Random Forests for forecasting" tex={String.raw`
+\boxed{
+\hat y_t=
+\frac1M\sum_{m=1}^{M}f_m(\mathbf x_t)
+}
+`.trim()} />
+
+## 4.2 Regression tree objective
+
+At a node with sample set $S$, the optimal constant prediction under squared error is:
+
+$$
+c_S=\frac1{|S|}\sum_{i\in S}y_i
+$$
+
+Node impurity:
+
+$$
+I(S)=\frac1{|S|}\sum_{i\in S}(y_i-c_S)^2
+$$
+
+For feature $j$ and threshold $s$:
+
+$$
+S_L=\{i:x_{ij}\leq s\}
+$$
+
+$$
+S_R=\{i:x_{ij}>s\}
+$$
+
+Choose the split that maximizes impurity reduction:
+
+$$
+\boxed{
+\Delta I=
+I(S)
+-\frac{|S_L|}{|S|}I(S_L)
+-\frac{|S_R|}{|S|}I(S_R)
+}
+$$
+
+## 4.3 Training algorithm
+
+1. Construct chronological lag-feature training data.
+2. Draw a bootstrap sample for each tree.
+3. Randomly select candidate features at each split.
+4. Train each regression tree.
+5. Average predictions across all trees.
+
+## 4.4 Why Random Forest reduces variance
+
+Assume every tree has:
+
+$$
+\operatorname{Var}(f_m)=\sigma^2
+$$
+
+and the pairwise correlation between tree predictions is $\rho$.
+
+Then:
+
+$$
+\operatorname{Var}
+\left(\frac1M\sum_{m=1}^{M}f_m\right)
+=
+\frac1{M^2}
+\left[
+M\sigma^2+M(M-1)\rho\sigma^2
+\right]
+$$
+
+Therefore:
+
+$$
+\boxed{
+\operatorname{Var}(\hat y)=
+\rho\sigma^2+
+\frac{1-\rho}{M}\sigma^2
+}
+$$
+
+As $M\rightarrow\infty$:
+
+$$
+\operatorname{Var}(\hat y)\rightarrow\rho\sigma^2
+$$
+
+Random feature selection reduces correlation between trees.
+
+## 4.5 Quantile Random Forest
+
+Ordinary Random Forest predicts conditional means:
+
+$$
+\hat y_t\approx\mathbb E[Y_t\mid\mathbf x_t]
+$$
+
+Quantile Regression Forest estimates conditional quantiles:
+
+$$
+\hat q_\tau(\mathbf x_t)=
+\inf\{y:\hat F(y\mid\mathbf x_t)\geq\tau\}
+$$
+
+This enables probabilistic forecasting.
+
+For example:
+
+$$
+\left[
+\hat q_{0.05}(\mathbf x_t),
+\hat q_{0.95}(\mathbf x_t)
+\right]
+$$
+
+is an estimated central 90% prediction interval, whose empirical coverage should be validated.
+
+**Important:** Ordinary out-of-bag evaluation is not a substitute for chronological forecast validation, because later observations may enter the training trees.

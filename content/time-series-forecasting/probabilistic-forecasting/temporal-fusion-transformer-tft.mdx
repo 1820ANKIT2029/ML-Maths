@@ -1,0 +1,237 @@
+---
+id: time-series-forecasting.probabilistic-forecasting.temporal-fusion-transformer-tft
+title: "Temporal Fusion Transformer (TFT)"
+description: "TFT combines recurrent sequence processing, variable selection, gating mechanisms, static context and interpretable temporal attention for multi-horizon quantile forecasting."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+TFT combines recurrent sequence processing, variable selection, gating mechanisms, static context and interpretable temporal attention for multi-horizon quantile forecasting.
+
+It is particularly useful when forecasting involves heterogeneous inputs.
+
+## 5.1 Input categories
+
+| Input type | Examples | Availability |
+|--------|--------|--------|
+| Static covariates | Store location, product category | Time-independent |
+| Observed temporal inputs | Sales, measured temperature | Historical |
+| Known future inputs | Holidays, planned prices, calendar features | Past and future |
+
+Let:
+
+$$
+s\in\mathbb R^{D_s}
+$$
+
+represent static variables.
+
+Historical inputs:
+
+$$
+X^{\mathrm{obs}}_{t-L+1:t}
+$$
+
+Known temporal inputs:
+
+$$
+X^{\mathrm{known}}_{t-L+1:t+H}
+$$
+
+Forecasting function:
+
+<Equation id="multi-horizon-quantile-forecast" name="Multi-horizon quantile forecast" model="Temporal Fusion Transformer (TFT)" tex={String.raw`
+\boxed{
+\hat q_{t+h,\tau}
+=
+f_\theta(
+s,X^{\mathrm{obs}}_{t-L+1:t},
+X^{\mathrm{known}}_{t-L+1:t+H}
+)
+}
+`.trim()} />
+
+## 5.2 Gated Residual Network (GRN)
+
+A GRN allows nonlinear transformations to be enabled or suppressed dynamically.
+
+Given input $a$ and optional context $c$:
+
+$$
+\eta_2=
+\operatorname{ELU}(W_2a+W_cc+b_2)
+$$
+
+$$
+\eta_1=W_1\eta_2+b_1
+$$
+
+Gated Linear Unit:
+
+$$
+\operatorname{GLU}(x)=
+\sigma(W_gx+b_g)\odot(W_vx+b_v)
+$$
+
+GRN output:
+
+$$
+\boxed{
+\operatorname{GRN}(a,c)=
+\operatorname{LayerNorm}
+(a+\operatorname{GLU}(\eta_1))
+}
+$$
+
+A residual projection is used when the input and output dimensions differ.
+
+The gate learns when a nonlinear transformation contributes useful information.
+
+## 5.3 Variable Selection Network (VSN)
+
+Suppose $M$ input variables have embeddings:
+
+$$
+\xi_t^{(1)},\ldots,\xi_t^{(M)}
+$$
+
+Concatenate embeddings:
+
+$$
+\Xi_t=[
+\xi_t^{(1)};\ldots;\xi_t^{(M)}
+]
+$$
+
+Calculate variable selection weights:
+
+$$
+\boxed{
+v_t=
+\operatorname{softmax}
+(\operatorname{GRN}(\Xi_t,c_s))
+}
+$$
+
+Transform each variable:
+
+$$
+\tilde\xi_t^{(j)}=
+\operatorname{GRN}_j(\xi_t^{(j)})
+$$
+
+Weighted combination:
+
+$$
+\boxed{
+z_t=\sum_{j=1}^{M}
+v_t^{(j)}\tilde\xi_t^{(j)}
+}
+$$
+
+#### Dynamic variable selection
+
+Selection weights can change between observations and time steps. They do not measure causal effects.
+
+## 5.4 Local temporal processing
+
+TFT uses an LSTM encoder-decoder to capture local sequential dependencies:
+
+$$
+h_t=\operatorname{LSTM}(z_t,h_{t-1},c_{t-1})
+$$
+
+Static context can initialize the recurrent hidden states.
+
+## 5.5 Static enrichment
+
+The temporal features are enriched with static context:
+
+$$
+\tilde h_t=
+\operatorname{GRN}(h_t,c_{\mathrm{static}})
+$$
+
+This allows the same temporal pattern to be interpreted differently depending on the entity being forecast.
+
+## 5.6 Interpretable multi-head attention
+
+Unlike standard multi-head attention, TFT uses a shared value projection across heads and aggregates their attention maps.
+
+For head $j$:
+
+$$
+A_j=
+\operatorname{softmax}
+\left(
+\frac{Q_jK_j^\top}{\sqrt{d_k}}+M
+\right)
+$$
+
+where $M$ is a temporal mask.
+
+Average attention:
+
+$$
+\bar A=\frac1J\sum_{j=1}^{J}A_j
+$$
+
+Output:
+
+$$
+\boxed{
+Z=\bar A VW_O
+}
+$$
+
+The mask prevents access to disallowed future positions.
+
+#### Interpreting temporal attention
+
+Attention can highlight recent observations and recurring seasonal positions, although attention weights do not establish causality.
+
+## 5.7 Quantile forecasting output
+
+For horizon $h$ and quantile $\tau$:
+
+$$
+\hat q_{t+h,\tau}
+=
+w_\tau^\top\psi_{t,h}+b_\tau
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L=
+\sum_{i=1}^{N}
+\sum_{h=1}^{H}
+\sum_{\tau\in\mathcal Q}
+\rho_\tau(y_{i,h}-\hat q_{i,h,\tau})
+}
+$$
+
+Common quantile choices:
+
+$$
+\mathcal Q=\{0.1,0.5,0.9\}
+$$
+
+## 5.8 Overall architecture
+
+<Diagram file="ts-tft" label="Temporal Fusion Transformer data flow" />
+
+### DeepAR vs TFT
+
+| DeepAR | TFT |
+|--------|--------|
+| Autoregressive recurrent model | Hybrid recurrent-attention model |
+| Parametric distribution output | Quantile output |
+| Sequential trajectory generation | Direct multi-horizon forecasting |
+| Models a joint path distribution | Primarily predicts marginal horizon quantiles |
+| Shared model across related series | Rich static and dynamic covariates |
+| Ancestral sampling | Variable selection and temporal attention |

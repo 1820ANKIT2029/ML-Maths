@@ -1,0 +1,317 @@
+---
+id: time-series-forecasting.classical-statistical-models
+title: "Classical Statistical Models"
+description: "Classical models describe temporal dependence, trends, seasonality, hidden states and changing variance."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+## 1. Mathematical foundations
+
+### Components of a time series
+
+- **Trend $T_t$:** Long-term movement.
+- **Seasonality $S_t$:** Repeating patterns at fixed intervals.
+- **Cyclic component $C_t$:** Fluctuations without a fixed period.
+- **Residual $R_t$:** Unexplained variation.
+
+Additive decomposition:
+
+$$
+y_t=T_t+S_t+C_t+R_t
+$$
+
+Multiplicative decomposition:
+
+$$
+y_t=T_tS_tC_tR_t
+$$
+
+### Stationarity
+
+A weakly stationary process satisfies:
+
+$$
+\mathbb E[y_t]=\mu
+$$
+
+$$
+\operatorname{Var}(y_t)=\sigma^2
+$$
+
+$$
+\operatorname{Cov}(y_t,y_{t-k})=\gamma(k)
+$$
+
+Its mean and variance are constant, and its autocovariance depends only on the lag.
+
+### Autocorrelation function (ACF)
+
+$$
+\rho(k)=\frac{\gamma(k)}{\gamma(0)}
+$$
+
+Measures the correlation between $y_t$ and $y_{t-k}$.
+
+### Partial autocorrelation function (PACF)
+
+Measures the linear relationship between $y_t$ and $y_{t-k}$ after controlling for the intermediate lags.
+
+### Backshift operator
+
+$$
+By_t=y_{t-1},\qquad B^ky_t=y_{t-k}
+$$
+
+### Differencing
+
+Used to remove certain forms of non-stationarity.
+
+$$
+\Delta y_t=(1-B)y_t=y_t-y_{t-1}
+$$
+
+Second-order differencing:
+
+$$
+\Delta^2y_t=y_t-2y_{t-1}+y_{t-2}
+$$
+
+Seasonal differencing:
+
+$$
+\Delta_s y_t=(1-B^s)y_t=y_t-y_{t-s}
+$$
+
+---
+
+## 13. Forecast Evaluation Metrics
+
+Let:
+
+$$
+e_t=y_t-\hat y_t
+$$
+
+| Metric | Mathematical formulation |
+|--------|--------|
+| MAE | $\frac1n\sum_t\vert e_t\vert $ |
+| MSE | $\frac1n\sum_te_t^2$ |
+| RMSE | $\sqrt{\frac1n\sum_te_t^2}$ |
+| MAPE | $\frac{100}{n}\sum_t\vert \frac{e_t}{y_t}\vert $ |
+| sMAPE | $\frac{100}{n}\sum_t\frac{2\vert e_t\vert }{\vert y_t\vert +\vert \hat y_t\vert }$ |
+| Bias | $\frac1n\sum_te_t$ |
+
+MAPE is undefined for zero actual values and can be unstable near zero.
+
+### Mean Absolute Scaled Error (MASE)
+
+Compares forecast error against a naive historical forecasting baseline.
+
+$$
+MASE=
+\frac{
+\frac1n\sum_{t=1}^{n}|y_t-\hat y_t|
+}{
+\frac1{T-m}\sum_{t=m+1}^{T}|y_t-y_{t-m}|
+}
+$$
+
+- $m=1$: Non-seasonal naive baseline.
+- $m=s$: Seasonal naive baseline.
+- MASE below 1 indicates improvement over the average in-sample naive error.
+
+### Time series cross-validation
+
+Random train-test splitting can introduce future-information leakage. Use chronological splitting instead.
+
+#### Walk-forward validation
+
+Train on the historical observations and validate on the next time window. Move the forecast origin forward and repeat, keeping future observations out of training.
+
+## 14. Complete Model Comparison
+
+| Model | Mathematical mechanism | Primary use |
+|--------|--------|--------|
+| ARIMA | Lag polynomials and differencing | Univariate forecasting |
+| SARIMA | Seasonal lag polynomials | Seasonal forecasting |
+| SARIMAX | Regression and SARIMA errors | Forecasting with external features |
+| VAR | Matrix autoregression | Interacting time series |
+| VARMA | Matrix AR and MA polynomials | Multivariate temporal dynamics |
+| SES | Exponentially weighted averages | Constant level |
+| Holt | Level and slope recursion | Trending series |
+| Holt-Winters | Level, slope and seasonal recursion | Trending seasonal series |
+| ETS | Probabilistic innovations state space | Forecasting and uncertainty |
+| ARCH | Lagged squared innovations | Volatility |
+| GARCH | Recursive conditional variance | Persistent volatility |
+| Kalman Filter | Recursive Bayesian estimation | Hidden state estimation |
+| Kalman Smoother | Forward-backward inference | Historical state estimation |
+| Structural TS | Stochastic latent components | Interpretable time series |
+| Granger Causality | Nested-model hypothesis testing | Predictive relationships |
+
+## 15. Model Selection Strategy
+
+| Forecasting objective | Model or test |
+| --- | --- |
+| Future observation | ARIMA / ETS |
+| Seasonal observation | SARIMA / Holt-Winters |
+| External factor effects | SARIMAX |
+| Multiple dependent series | VAR / VARMA |
+| Conditional variance | ARCH / GARCH |
+| Hidden state | Kalman Filter |
+| Interpretable latent components | Structural Time Series |
+| Predictive influence | Granger Causality |
+
+## 16. Mathematical Practice Problems
+
+### 1. AR(1)
+
+Given yₜ = 4 + 0.8yₜ₋₁ + εₜ, find the stationary mean and variance if the innovation variance is 9.
+
+<Solution>
+
+Mean = 20; variance = 25.
+
+</Solution>
+
+### 2. MA(1)
+
+For θ = 0.5 and innovation variance = 4, calculate the variance and lag-1 autocorrelation.
+
+<Solution>
+
+Variance = 5; autocorrelation = 0.4.
+
+</Solution>
+
+### 3. ARIMA
+
+For Δyₜ = 0.5Δyₜ₋₁ + εₜ, with yₜ₋₁ = 10 and yₜ = 14, forecast the next three values.
+
+<Solution>
+
+16, 17, 17.5.
+
+</Solution>
+
+### 4. SARIMA
+
+Find the result of applying (1 − B)(1 − B¹²) to yₜ.
+
+<Solution>
+
+yₜ − yₜ₋₁ − yₜ₋₁₂ + yₜ₋₁₃.
+
+</Solution>
+
+### 5. VAR
+
+Find the stationary condition for A = [[0.7, 0.2], [0.2, 0.7]].
+
+<Solution>
+
+Eigenvalues = 0.9, 0.5. The VAR(1) is stationary under standard white-noise assumptions.
+
+</Solution>
+
+### 6. SES
+
+Given α = 0.4, previous level = 80 and new observation = 100, find the next forecast.
+
+<Solution>
+
+88.
+
+</Solution>
+
+### 7. Holt
+
+Given level = 50 and trend = 4, find the five-step forecast.
+
+<Solution>
+
+70.
+
+</Solution>
+
+### 8. GARCH
+
+Given ω = 0.05, α = 0.1 and β = 0.8, find the unconditional variance.
+
+<Solution>
+
+0.05 / (1 − 0.9) = 0.5.
+
+</Solution>
+
+### 9. Kalman Filter
+
+Given predicted mean = 8, predicted variance = 6, observation = 11 and measurement variance = 3, compute the gain, posterior mean and posterior variance.
+
+<Solution>
+
+K = 2/3; posterior mean = 10; posterior variance = 2.
+
+</Solution>
+
+### 10. Structural Time Series
+
+For a deterministic local linear trend with level = 20 and slope = 3, find the four-step forecast.
+
+<Solution>
+
+32.
+
+</Solution>
+
+### 11. Granger Causality
+
+Given restricted RSS = 100, unrestricted RSS = 80, N = 85 and p = 2, calculate the F-statistic.
+
+<Solution>
+
+F = (20/2)/(80/80) = 10.
+
+</Solution>
+
+## 17. Implementation Projects
+
+To develop independent mathematical model-building ability, implement these from scratch using NumPy and linear algebra before using forecasting libraries.
+
+| Project | Models | Mathematical skills |
+|--------|--------|--------|
+| Electricity demand forecasting | ARIMA, SARIMA, SARIMAX | Lag operators, differencing, likelihood |
+| Retail sales forecasting | SES, Holt, Holt-Winters, ETS | Recursive estimation, optimization |
+| Macroeconomic forecasting | VAR, VARMA, Granger causality | Matrix regression, eigenvalues, hypothesis testing |
+| Financial volatility forecasting | ARCH, GARCH | Conditional variance, maximum likelihood |
+| Noisy vehicle trajectory estimation | Kalman Filter, RTS smoother | Bayesian inference, Gaussian distributions |
+| Interpretable demand forecasting | Structural Time Series | Latent variables, stochastic processes |
+
+## 18. Recommended Mathematical Learning Order
+
+1. Stochastic processes, stationarity, white noise and random walks
+2. Autocovariance, ACF, PACF and lag operators
+3. AR, MA, ARMA and ARIMA
+4. SARIMA and SARIMAX
+5. Exponential smoothing and ETS
+6. VAR, VARMA and Granger causality
+7. Conditional probability and heteroskedasticity
+8. ARCH and GARCH
+9. State-space representation and Bayesian filtering
+10. Kalman Filter, Kalman Smoother and Structural Time Series
+
+### Fundamental mathematical insight
+
+Nearly all these models can be understood through four reusable principles:
+
+| Principle | Models |
+|--------|--------|
+| Linear dependence on historical information | ARIMA, VAR, VARMA |
+| Recursive weighted estimation | SES, Holt, Holt-Winters |
+| Conditional distribution modelling | ARCH, GARCH, ETS |
+| Latent dynamical systems and probabilistic inference | Kalman Filter, Structural Time Series |
+
+Mastering these principles provides the mathematical foundation for understanding modern forecasting architectures, including DeepAR, N-BEATS, Temporal Fusion Transformers and neural state-space models.

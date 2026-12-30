@@ -1,0 +1,283 @@
+---
+id: time-series-forecasting.ml-based-forecasting.gradient-boosting-lightgbm-xgboost-with-lag-window-features
+title: "Gradient Boosting (LightGBM, XGBoost) with lag/window features"
+description: "Gradient boosting learns a nonlinear forecasting function by sequentially combining weak decision trees."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Gradient boosting learns a nonlinear forecasting function by sequentially combining weak decision trees.
+
+<Equation id="additive-tree-ensemble" name="Additive tree ensemble" model="Gradient Boosting (LightGBM, XGBoost) with lag/window features" tex={String.raw`
+\boxed{
+\hat y_t=F_M(\mathbf x_t)
+=\sum_{m=0}^{M}f_m(\mathbf x_t)
+}
+`.trim()} />
+
+It can capture:
+
+- Nonlinear temporal relationships.
+- Interaction between different lags.
+- Threshold effects.
+- Seasonal patterns.
+- Interactions between external variables and historical observations.
+
+## 3.1 Gradient Boosting Machine (GBM)
+
+Define the empirical risk:
+
+$$
+\mathcal L(F)=\sum_{i=1}^{n}L(y_i,F(\mathbf x_i))
+$$
+
+### Step 1: Initialize the model
+
+For squared error loss:
+
+$$
+F_0(\mathbf x)=\frac1n\sum_{i=1}^{n}y_i
+$$
+
+### Step 2: Calculate pseudo-residuals
+
+$$
+r_{im}=
+-\left[
+\frac{\partial L(y_i,F(\mathbf x_i))}
+{\partial F(\mathbf x_i)}
+\right]_{F=F_{m-1}}
+$$
+
+For squared error:
+
+$$
+L(y_i,\hat y_i)=\frac12(y_i-\hat y_i)^2
+$$
+
+Therefore:
+
+$$
+r_{im}=y_i-F_{m-1}(\mathbf x_i)
+$$
+
+### Step 3: Fit a weak learner
+
+$$
+h_m=
+\arg\min_h
+\sum_{i=1}^{n}(r_{im}-h(\mathbf x_i))^2
+$$
+
+### Step 4: Update the model
+
+$$
+\boxed{
+F_m(\mathbf x)=
+F_{m-1}(\mathbf x)+\eta\gamma_mh_m(\mathbf x)
+}
+$$
+
+where:
+
+- $\eta$: Learning rate.
+- $\gamma_m$: Step size.
+- $h_m$: New decision tree.
+
+#### Sequential residual correction
+
+Successive learners correct errors made by the existing ensemble.
+
+## 3.2 XGBoost — Extreme Gradient Boosting
+
+XGBoost improves gradient boosting using regularization and second-order optimization.
+
+### Objective function
+
+$$
+\boxed{
+\mathcal L=
+\sum_{i=1}^{n}L(y_i,\hat y_i)
++\sum_{m=1}^{M}\Omega(f_m)
+}
+$$
+
+Tree regularization:
+
+$$
+\Omega(f)=\gamma T+
+\frac12\lambda\sum_{j=1}^{T}w_j^2
+$$
+
+where:
+
+- $T$: Number of leaves.
+- $w_j$: Prediction weight of leaf $j$.
+- $\gamma$: Leaf complexity penalty.
+- $\lambda$: L2 regularization coefficient.
+
+### Second-order Taylor expansion
+
+At boosting iteration $m$:
+
+$$
+\hat y_i^{(m)}
+=\hat y_i^{(m-1)}+f_m(\mathbf x_i)
+$$
+
+The approximate objective is:
+
+$$
+\tilde{\mathcal L}^{(m)}
+=
+\sum_{i=1}^{n}
+\left[
+g_if_m(\mathbf x_i)
++\frac12h_if_m^2(\mathbf x_i)
+\right]
++\Omega(f_m)
+$$
+
+where:
+
+$$
+g_i=\frac{\partial L}{\partial\hat y_i}
+$$
+
+$$
+h_i=\frac{\partial^2 L}{\partial\hat y_i^2}
+$$
+
+For squared error using the half-squared loss:
+
+$$
+g_i=\hat y_i-y_i,\qquad h_i=1
+$$
+
+### Optimal leaf prediction
+
+Let $I_j$ denote the observations falling into leaf $j$.
+
+$$
+G_j=\sum_{i\in I_j}g_i
+$$
+
+$$
+H_j=\sum_{i\in I_j}h_i
+$$
+
+The optimal weight is:
+
+$$
+\boxed{
+w_j^*=-\frac{G_j}{H_j+\lambda}
+}
+$$
+
+### Tree split gain
+
+$$
+\boxed{
+Gain=
+\frac12
+\left[
+\frac{G_L^2}{H_L+\lambda}
++
+\frac{G_R^2}{H_R+\lambda}
+-
+\frac{(G_L+G_R)^2}
+{H_L+H_R+\lambda}
+\right]-\gamma
+}
+$$
+
+A split is useful if it reduces the regularized objective.
+
+## 3.3 LightGBM — Light Gradient Boosting Machine
+
+LightGBM uses the same general gradient boosting framework but improves computational efficiency.
+
+### Histogram-based split finding
+
+Continuous feature values are grouped into discrete bins:
+
+$$
+x_i\longrightarrow b(x_i)\in\{1,\ldots,B\}
+$$
+
+For every bin $b$, aggregate:
+
+$$
+G_b=\sum_{i:b(x_i)=b}g_i
+$$
+
+$$
+H_b=\sum_{i:b(x_i)=b}h_i
+$$
+
+The algorithm evaluates candidate splits using these aggregated statistics instead of every unique feature value.
+
+### Leaf-wise tree growth
+
+**Level-wise growth**
+
+Expands trees by depth.
+
+**Leaf-wise growth**
+
+Expands the leaf offering the largest gain.
+
+Leaf-wise growth can reduce training loss more quickly, but may increase overfitting when data is limited.
+
+### Additional techniques
+
+- **GOSS:** Gradient-based One-Side Sampling retains large-gradient observations and samples smaller-gradient ones with appropriate weighting.
+- **EFB:** Exclusive Feature Bundling combines features that are rarely active simultaneously.
+
+These are LightGBM techniques, not requirements for every training configuration.
+
+## 3.4 Application to forecasting
+
+Example feature vector for daily demand forecasting:
+
+$$
+\mathbf x_t=
+\begin{bmatrix}
+y_{t-1},&
+y_{t-7},&
+y_{t-14},&
+y_{t-28},&
+\mu_t^{(7)},&
+\sigma_t^{(7)},&
+z_t
+\end{bmatrix}^{\top}
+$$
+
+The model learns:
+
+$$
+\hat y_t=\sum_{m=1}^{M}\eta f_m(\mathbf x_t)+b
+$$
+
+Unlike ARIMA, the mapping is not restricted to linear dependence.
+
+A regression tree can first split on whether the value seven steps ago exceeded 100. Its next splits can use a holiday indicator and a rolling mean threshold of 120.
+
+### Advantages and limitations
+
+**Advantages**
+
+- Excellent for structured tabular forecasting.
+- Handles nonlinear relationships.
+- Does not require feature standardization.
+- Supports rich external and calendar features.
+
+**Limitations**
+
+- Standard regression trees do not naturally extrapolate unseen target trends.
+- Temporal memory must generally be represented explicitly.
+- Recursive multi-step forecasting may accumulate errors.
+- Improper lag generation causes data leakage.

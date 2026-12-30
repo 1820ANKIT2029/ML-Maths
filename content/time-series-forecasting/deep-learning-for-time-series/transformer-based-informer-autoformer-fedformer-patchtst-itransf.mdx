@@ -1,0 +1,408 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.transformer-based-informer-autoformer-fedformer-patchtst-itransf
+title: "Transformer-based: Informer, Autoformer, FEDformer, PatchTST, iTransformer"
+description: "Informer, Autoformer, FEDformer, PatchTST and iTransformer adapt attention to time series."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+The fundamental mechanism is self-attention.
+
+Given:
+
+$$
+X\in\mathbb R^{L\times C}
+$$
+
+Embed the input into a $D$\-dimensional representation:
+
+$$
+Z=XW_e+P
+$$
+
+where $P$ represents positional information.
+
+Compute:
+
+$$
+Q=ZW_Q,\qquad K=ZW_K,\qquad V=ZW_V
+$$
+
+Self-attention:
+
+<Equation id="scaled-dot-product-attention" name="Scaled dot-product attention" model="Transformer-based: Informer, Autoformer, FEDformer, PatchTST, iTransformer" tex={String.raw`
+\boxed{
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+}
+`.trim()} />
+
+Standard temporal attention constructs:
+
+$$
+QK^\top\in\mathbb R^{L\times L}
+$$
+
+Its attention computation scales quadratically with sequence length.
+
+Most time series Transformer variants change one of the following:
+
+- Which dimensions become tokens.
+- How temporal dependencies are discovered.
+- How attention computations are reduced.
+- How trend and seasonality are represented.
+
+## 5.1 Informer
+
+Informer introduces **ProbSparse attention**, sequence distillation and direct long-horizon decoding.
+
+### ProbSparse attention
+
+For query $q_i$, define the sparsity score:
+
+$$
+M(q_i,K)=
+\log\sum_{j=1}^{L_K}
+e^{q_i k_j^\top/\sqrt{d_k}}
+-
+\frac1{L_K}
+\sum_{j=1}^{L_K}
+\frac{q_i k_j^\top}{\sqrt{d_k}}
+$$
+
+A practical approximation uses:
+
+$$
+\overline M(q_i,K)=
+\max_j
+\left(\frac{q_i k_j^\top}{\sqrt{d_k}}\right)
+-
+\frac1{L_K}\sum_j
+\frac{q_i k_j^\top}{\sqrt{d_k}}
+$$
+
+Only the most informative queries are selected for full attention:
+
+$$
+u=c\log L_Q
+$$
+
+Full dot-product attention is concentrated on selected query rows. Other queries receive an approximate context.
+
+Using sampled sparsity estimation, the proposed attention mechanism achieves approximately:
+
+$$
+O(L\log L)
+$$
+
+time and memory complexity in the sequence length.
+
+### Self-attention distillation
+
+Informer progressively reduces the temporal resolution:
+
+$$
+X^{l+1}
+=
+\operatorname{MaxPool}
+\left(
+\operatorname{ELU}
+(\operatorname{Conv1D}(X^l))
+\right)
+$$
+
+### Direct decoder
+
+Instead of predicting one timestamp at a time, the decoder produces the forecast horizon in a single forward pass.
+
+**Core mathematical idea:** Approximate dense attention using a small subset of dominant queries.
+
+---
+
+## 5.2 Autoformer
+
+Autoformer combines progressive trend-seasonal decomposition with an autocorrelation-based temporal aggregation mechanism.
+
+### Series decomposition
+
+$$
+X_{\mathrm{trend}}=\operatorname{MovingAvg}(X)
+$$
+
+$$
+X_{\mathrm{seasonal}}=X-X_{\mathrm{trend}}
+$$
+
+This decomposition is applied repeatedly inside the architecture.
+
+### Autocorrelation mechanism
+
+For lag $\tau$:
+
+$$
+R_{QK}(\tau)=
+\frac1L\sum_{t=0}^{L-1}
+Q_tK_{(t+\tau)\bmod L}^{\top}
+$$
+
+The correlation can be computed efficiently using the discrete Fourier transform:
+
+$$
+\boxed{
+R_{QK}=
+\mathcal F^{-1}
+\left(
+\overline{\mathcal F(Q)}\odot\mathcal F(K)
+\right)
+}
+$$
+
+up to normalization and lag-sign conventions.
+
+Select the most important delays:
+
+$$
+\tau_1,\ldots,\tau_k=
+\operatorname{TopK}(R_{QK})
+$$
+
+Aggregate shifted value sequences:
+
+$$
+\boxed{
+Z=\sum_{i=1}^{k}
+\alpha_i\operatorname{Roll}(V,\tau_i)
+}
+$$
+
+where:
+
+$$
+\alpha_i=
+\frac{\exp(R_{QK}(\tau_i))}
+{\sum_j\exp(R_{QK}(\tau_j))}
+$$
+
+Repeated patterns produce strong correlation at corresponding periodic delays.
+
+**Core mathematical idea:** Discover repeating subseries and aggregate them according to their temporal delays rather than attending independently to every pair of timestamps.
+
+---
+
+## 5.3 FEDformer
+
+Frequency Enhanced Decomposed Transformer combines trend-seasonal decomposition with frequency-domain processing. The original work proposes Fourier-based and wavelet-based variants.
+
+### Discrete Fourier transform
+
+$$
+\boxed{
+X_k=
+\sum_{t=0}^{L-1}
+x_t e^{-i2\pi kt/L}
+}
+$$
+
+Inverse transform:
+
+$$
+x_t=
+\frac1L\sum_{k=0}^{L-1}
+X_k e^{i2\pi kt/L}
+$$
+
+Many periodic signals can be approximated using a relatively small subset of frequency components:
+
+$$
+x_t\approx
+\frac1L\sum_{k\in\mathcal S}
+X_ke^{i2\pi kt/L}
+$$
+
+### Fourier-enhanced block
+
+A simplified mathematical representation is:
+
+$$
+\tilde X=\mathcal F(X)
+$$
+
+$$
+\tilde Z_k=
+\begin{cases}
+\tilde X_kW_k,&k\in\mathcal S\\
+0,&k\notin\mathcal S
+\end{cases}
+$$
+
+$$
+\boxed{Z=\mathcal F^{-1}(\tilde Z)}
+$$
+
+where $W_k$ is a learnable complex-valued transformation.
+
+#### Frequency-domain representation
+
+A signal composed of periodic patterns may have a compact representation in the Fourier domain.
+
+Unlike simply keeping the largest-amplitude frequencies, the Fourier variant of FEDformer uses sampled frequency modes.
+
+**Core mathematical idea:** Exploit sparsity in frequency representations to learn global temporal structure efficiently.
+
+---
+
+## 5.4 PatchTST — Patch Time Series Transformer
+
+PatchTST divides each univariate channel into local subseries and treats these patches as Transformer tokens. The original model processes channels independently using shared network parameters.
+
+### Patching operation
+
+Given:
+
+$$
+x\in\mathbb R^L
+$$
+
+Patch length $P$ and stride $S$:
+
+$$
+p_i=
+[x_{iS},x_{iS+1},\ldots,x_{iS+P-1}]
+$$
+
+Without padding, the number of patches is:
+
+$$
+\boxed{
+N_p=
+\left\lfloor\frac{L-P}{S}\right\rfloor+1
+}
+$$
+
+Patch embedding:
+
+$$
+z_i=W_pp_i+b_p+e_i
+$$
+
+where:
+
+$$
+W_p\in\mathbb R^{D\times P}
+$$
+
+and $e_i$ is the positional embedding.
+
+### Channel-independent attention
+
+For channel $c$:
+
+$$
+Z^{(c)}=\operatorname{PatchEmbed}(X^{(c)})
+$$
+
+$$
+H^{(c)}=\operatorname{Transformer}_\theta(Z^{(c)})
+$$
+
+$$
+\hat Y^{(c)}=
+W_o\operatorname{vec}(H^{(c)})+b_o
+$$
+
+Attention operates over the patch dimension.
+
+Total attention complexity across $C$ channels is approximately:
+
+$$
+O(CN_p^2D)
+$$
+
+### Advantages
+
+- Longer historical context with fewer tokens.
+- Preservation of local temporal patterns.
+- Shared parameters across channels.
+- Support for masked-patch self-supervised pretraining.
+
+### Limitation
+
+The original channel-independent architecture does not explicitly model cross-variable attention.
+
+---
+
+## 5.5 iTransformer — Inverted Transformer
+
+Standard Transformers attend across timestamps. iTransformer changes the tokenization axis so that each variable becomes a token containing its entire observed history.
+
+Given:
+
+$$
+X\in\mathbb R^{L\times C}
+$$
+
+Transpose:
+
+$$
+X^\top\in\mathbb R^{C\times L}
+$$
+
+Embed each variable:
+
+$$
+Z=X^\top W_e+b_e
+$$
+
+$$
+Z\in\mathbb R^{C\times D}
+$$
+
+Attention becomes:
+
+$$
+A=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)
+$$
+
+where:
+
+$$
+\boxed{A\in\mathbb R^{C\times C}}
+$$
+
+Attention discovers relationships between variables instead of directly comparing timestamps.
+
+### Forecast head
+
+$$
+\hat Y=(ZW_o+b_o)^\top
+$$
+
+where:
+
+$$
+W_o\in\mathbb R^{D\times H}
+$$
+
+The attention computation scales as:
+
+$$
+O(C^2D)
+$$
+
+Temporal embedding also incurs a cost depending on the lookback length.
+
+### Transformer architecture comparison
+
+| Model | Attention or interaction axis | Main innovation |
+|--------|--------|--------|
+| Informer | Selected timestamp queries | ProbSparse attention |
+| Autoformer | Temporal delays | Autocorrelation and decomposition |
+| FEDformer | Frequency components | Fourier or wavelet processing |
+| PatchTST | Local temporal patches | Patching and channel independence |
+| iTransformer | Variables | Inverted tokenization |

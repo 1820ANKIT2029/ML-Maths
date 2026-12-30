@@ -1,0 +1,92 @@
+---
+id: time-series-forecasting.classical-statistical-models.granger-causality
+title: "Granger Causality"
+description: "A statistical hypothesis test determining whether the history of one variable improves the prediction of another."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+A statistical hypothesis test determining whether the history of one variable improves the prediction of another.
+
+Variable $X$ Granger-causes variable $Y$ if previous values of $X$ provide additional predictive information about $Y$, beyond the information already available in the chosen model.
+
+## Restricted model
+
+Uses only the history of $Y$:
+
+$$
+y_t=c+\sum_{i=1}^{p}\alpha_i y_{t-i}+\epsilon_t
+$$
+
+## Unrestricted model
+
+Includes the history of $X$:
+
+$$
+y_t=c+
+\sum_{i=1}^{p}\alpha_i y_{t-i}
++\sum_{i=1}^{p}\beta_i x_{t-i}
++\epsilon_t
+$$
+
+## Hypothesis testing
+
+Null hypothesis:
+
+$$
+H_0:\beta_1=\beta_2=\cdots=\beta_p=0
+$$
+
+Alternative hypothesis:
+
+$$
+H_1:\exists i,\;\beta_i\neq0
+$$
+
+## F-statistic
+
+<Equation id="granger-causality-f-statistic" name="Granger causality F-statistic" model="Granger Causality" tex={String.raw`
+\boxed{
+F=
+\frac{(RSS_R-RSS_U)/p}
+{RSS_U/(N-2p-1)}
+}
+`.trim()} />
+
+where:
+
+- $RSS_R$: Restricted residual sum of squares.
+- $RSS_U$: Unrestricted residual sum of squares.
+- $N$: Number of usable observations.
+- $p$: Number of lags.
+
+Reject $H_0$ when the test statistic exceeds the appropriate critical value, or the p-value is below the selected significance level.
+
+<Diagram file="ts-granger" label="Does the history of X add information about future Y?" />
+
+### Numerical example
+
+Given:
+
+$$
+RSS_R=120,\quad RSS_U=90
+$$
+
+$$
+N=100,\qquad p=2
+$$
+
+$$
+F=\frac{(120-90)/2}{90/95}
+$$
+
+$$
+\boxed{F\approx15.83}
+$$
+
+This exceeds the conventional 5% critical value for an $F(2,95)$ distribution under the standard test assumptions.
+
+**Important:** Granger causality indicates predictive precedence, not necessarily actual cause-and-effect. Confounding variables, non-stationarity and incorrect lag selection can produce misleading results.

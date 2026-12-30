@@ -1,0 +1,162 @@
+---
+id: time-series-forecasting.classical-statistical-models.exponential-smoothing-ses-holt-holt-winters
+title: "Exponential Smoothing (SES, Holt, Holt-Winters)"
+description: "Forecasting using exponentially decreasing weights on previous observations."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Forecasting using exponentially decreasing weights on previous observations.
+
+Recent observations receive more importance than older observations.
+
+## 7.1 Simple Exponential Smoothing (SES)
+
+Suitable for time series without substantial trend or seasonality.
+
+### Level update
+
+<Equation id="simple-exponential-smoothing-update" name="Simple exponential smoothing update" model="Exponential Smoothing (SES, Holt, Holt-Winters)" tex={String.raw`
+\boxed{
+\ell_t=\alpha y_t+(1-\alpha)\ell_{t-1}
+}
+`.trim()} />
+
+### Forecast
+
+$$
+\hat y_{t+h|t}=\ell_t
+$$
+
+where:
+
+$$
+0\leq\alpha\leq1
+$$
+
+Expanding the recursion:
+
+$$
+\ell_t=
+\alpha\sum_{k=0}^{t-1}(1-\alpha)^ky_{t-k}
++(1-\alpha)^t\ell_0
+$$
+
+A smaller smoothing factor gives older observations more weight. A larger one makes the estimate more sensitive to recent observations.
+
+### Numerical example
+
+Given:
+
+$$
+\ell_{t-1}=100,\quad y_t=120,\quad\alpha=0.3
+$$
+
+$$
+\ell_t=0.3(120)+0.7(100)=106
+$$
+
+Therefore:
+
+$$
+\hat y_{t+1|t}=106
+$$
+
+## 7.2 Holt's Linear Trend Method
+
+Adds a separate trend component.
+
+### Level
+
+$$
+\ell_t=\alpha y_t+
+(1-\alpha)(\ell_{t-1}+b_{t-1})
+$$
+
+### Trend
+
+$$
+b_t=\beta(\ell_t-\ell_{t-1})
++(1-\beta)b_{t-1}
+$$
+
+### Forecast
+
+$$
+\boxed{
+\hat y_{t+h|t}=\ell_t+hb_t
+}
+$$
+
+### Damped trend extension
+
+$$
+\hat y_{t+h|t}
+=
+\ell_t+\left(\sum_{i=1}^{h}\phi^i\right)b_t
+$$
+
+where $0<\phi<1$.
+
+Damping prevents the estimated trend from being extrapolated indefinitely at the same rate.
+
+## 7.3 Holt-Winters Method
+
+Models level, trend and seasonality simultaneously.
+
+### Additive Holt-Winters
+
+Suitable when the seasonal amplitude stays approximately constant.
+
+$$
+\ell_t=\alpha(y_t-s_{t-m})
++(1-\alpha)(\ell_{t-1}+b_{t-1})
+$$
+
+$$
+b_t=\beta(\ell_t-\ell_{t-1})
++(1-\beta)b_{t-1}
+$$
+
+$$
+s_t=\gamma(y_t-\ell_t)
++(1-\gamma)s_{t-m}
+$$
+
+Forecast:
+
+$$
+\boxed{
+\hat y_{t+h|t}=\ell_t+hb_t+s_{t+h-m(k+1)}
+}
+$$
+
+where $k=\lfloor(h-1)/m\rfloor$.
+
+### Multiplicative Holt-Winters
+
+Suitable for positive-valued series whose seasonal amplitude is proportional to the level.
+
+$$
+\ell_t=\alpha\frac{y_t}{s_{t-m}}
++(1-\alpha)(\ell_{t-1}+b_{t-1})
+$$
+
+$$
+b_t=\beta(\ell_t-\ell_{t-1})
++(1-\beta)b_{t-1}
+$$
+
+$$
+s_t=\gamma\frac{y_t}{\ell_t}
++(1-\gamma)s_{t-m}
+$$
+
+$$
+\boxed{
+\hat y_{t+h|t}=(\ell_t+hb_t)s_{t+h-m(k+1)}
+}
+$$

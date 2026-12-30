@@ -1,0 +1,157 @@
+---
+id: time-series-forecasting.classical-statistical-models.arima-autoregressive-integrated-moving-average
+title: "ARIMA (AutoRegressive Integrated Moving Average)"
+description: "ARIMA combines autoregression, differencing and moving averages."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+ARIMA combines three mathematical operations:
+
+- **AR:** Dependence on previous observations.
+- **I:** Differencing to achieve stationarity.
+- **MA:** Dependence on previous prediction errors.
+
+## 2.1 Autoregressive model — AR(p)
+
+$$
+y_t=c+\sum_{i=1}^{p}\phi_i y_{t-i}+\epsilon_t
+$$
+
+where:
+
+- $p$: Autoregressive order.
+- $\phi_i$: Autoregressive coefficients.
+- $\epsilon_t$: White noise.
+
+For AR(1):
+
+$$
+y_t=c+\phi y_{t-1}+\epsilon_t
+$$
+
+Stationarity condition:
+
+$$
+|\phi|<1
+$$
+
+Stationary mean and variance:
+
+$$
+\mu=\frac{c}{1-\phi}
+$$
+
+$$
+\operatorname{Var}(y_t)=\frac{\sigma_\epsilon^2}{1-\phi^2}
+$$
+
+The $h$\-step forecast is:
+
+$$
+\hat y_{t+h|t}=\mu+\phi^h(y_t-\mu)
+$$
+
+Positive coefficients produce gradual convergence, while negative coefficients produce oscillations around the mean.
+
+## 2.2 Moving Average — MA(q)
+
+$$
+y_t=\mu+\epsilon_t+
+\sum_{j=1}^{q}\theta_j\epsilon_{t-j}
+$$
+
+For MA(1):
+
+$$
+y_t=\mu+\epsilon_t+\theta\epsilon_{t-1}
+$$
+
+Variance:
+
+$$
+\operatorname{Var}(y_t)
+=\sigma_\epsilon^2(1+\theta^2)
+$$
+
+Autocorrelation:
+
+$$
+\rho(k)=
+\begin{cases}
+1 & k=0\\
+\frac{\theta}{1+\theta^2}&|k|=1\\
+0 & |k|>1
+\end{cases}
+$$
+
+## 2.3 ARMA(p,q)
+
+Combines autoregression and moving average.
+
+$$
+y_t=c+
+\sum_{i=1}^{p}\phi_i y_{t-i}
++\epsilon_t+
+\sum_{j=1}^{q}\theta_j\epsilon_{t-j}
+$$
+
+Using lag polynomials:
+
+$$
+\Phi(B)y_t=c+\Theta(B)\epsilon_t
+$$
+
+## 2.4 ARIMA(p,d,q)
+
+<Equation id="arima-lag-polynomial" name="ARIMA lag polynomial" model="ARIMA (AutoRegressive Integrated Moving Average)" tex={String.raw`
+\boxed{
+\Phi(B)(1-B)^dy_t
+=c+\Theta(B)\epsilon_t
+}
+`.trim()} />
+
+where $d$ is the differencing order.
+
+### ACF/PACF model identification
+
+Idealized population ACF and PACF patterns. Actual sample estimates contain noise.
+
+| Model | ACF | PACF |
+|--------|--------|--------|
+| AR(p) | Tails off | Cuts off after $p$ |
+| MA(q) | Cuts off after $q$ | Tails off |
+| ARMA(p,q) | Tails off | Tails off |
+
+### Practice problem
+
+Given the ARIMA(1,1,0) model:
+
+$$
+\Delta y_t=0.6\Delta y_{t-1}+\epsilon_t
+$$
+
+and:
+
+$$
+y_{t-1}=100,\qquad y_t=110
+$$
+
+Find the next two forecasts.
+
+**Solution:**
+
+$$
+\Delta y_t=110-100=10
+$$
+
+$$
+\hat y_{t+1}=110+0.6(10)=116
+$$
+
+$$
+\hat y_{t+2}=116+0.6(6)=119.6
+$$

@@ -1,0 +1,164 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.classical-decomposition-additive-multiplicative
+title: "Classical Decomposition (additive, multiplicative)"
+description: "Classical decomposition separates a time series into trend, seasonal and residual components using moving averages."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Classical decomposition separates a time series into trend, seasonal and residual components using moving averages.
+
+## 2.1 Additive decomposition
+
+<Equation id="additive-decomposition" name="Additive decomposition" model="Classical Decomposition (additive, multiplicative)" tex={String.raw`
+\boxed{
+x_t=T_t+S_t+R_t
+}
+`.trim()} />
+
+Suitable when the seasonal amplitude remains approximately constant regardless of the underlying level.
+
+## 2.2 Multiplicative decomposition
+
+$$
+\boxed{
+x_t=T_tS_tR_t
+}
+$$
+
+Suitable for positive-valued time series where seasonal amplitude grows or shrinks proportionally to the level.
+
+Taking logarithms:
+
+$$
+\log x_t=\log T_t+\log S_t+\log R_t
+$$
+
+Therefore, multiplicative decomposition can be transformed into additive decomposition in log space.
+
+**Additive**
+
+Constant seasonal amplitude.
+
+**Multiplicative**
+
+Changing seasonal amplitude.
+
+## 2.3 Trend estimation
+
+For an odd seasonal period:
+
+$$
+m=2k+1
+$$
+
+Use a centered moving average:
+
+$$
+\boxed{
+\hat T_t=
+\frac1m\sum_{j=-k}^{k}x_{t+j}
+}
+$$
+
+For an even seasonal period $m=2k$, such as monthly observations with yearly seasonality, use a centered $2\times m$ moving average:
+
+$$
+\hat T_t=
+\frac{
+\frac12x_{t-k}
++\sum_{j=-k+1}^{k-1}x_{t+j}
++\frac12x_{t+k}
+}{m}
+$$
+
+## 2.4 Detrending
+
+For additive decomposition:
+
+$$
+D_t=x_t-\hat T_t
+$$
+
+For multiplicative decomposition:
+
+$$
+D_t=\frac{x_t}{\hat T_t}
+$$
+
+## 2.5 Seasonal component estimation
+
+For each seasonal position $j$:
+
+$$
+\hat S_j=
+\frac1{N_j}
+\sum_{t:\,t\bmod m=j}D_t
+$$
+
+For additive decomposition, normalize seasonal effects to sum to zero:
+
+$$
+\sum_{j=1}^{m}\hat S_j=0
+$$
+
+For multiplicative decomposition, normalize their arithmetic mean to one:
+
+$$
+\frac1m\sum_{j=1}^{m}\hat S_j=1
+$$
+
+## 2.6 Residual estimation
+
+Additive:
+
+$$
+\boxed{
+\hat R_t=x_t-\hat T_t-\hat S_t
+}
+$$
+
+Multiplicative:
+
+$$
+\boxed{
+\hat R_t=\frac{x_t}{\hat T_t\hat S_t}
+}
+$$
+
+### Numerical example
+
+Suppose:
+
+$$
+x_t=130,\qquad \hat T_t=100,\qquad\hat S_t=20
+$$
+
+Then:
+
+$$
+\hat R_t=130-100-20=\boxed{10}
+$$
+
+For multiplicative decomposition, if:
+
+$$
+\hat S_t=1.2
+$$
+
+then:
+
+$$
+\hat R_t=\frac{130}{100(1.2)}
+\approx\boxed{1.0833}
+$$
+
+### Limitations
+
+- Seasonal effects are assumed constant across cycles.
+- Centered moving averages cannot directly estimate all boundary observations.
+- Sensitive to missing observations and abrupt changes.
+- Centered filtering can cause future-information leakage when used incorrectly for forecasting.

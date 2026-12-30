@@ -1,0 +1,60 @@
+---
+id: time-series-forecasting.classical-statistical-models.sarimax-with-exogenous-variables
+title: "SARIMAX (with exogenous variables)"
+description: "Forecasting using historical observations and external information."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Forecasting using historical observations and external information.
+
+For example, electricity consumption depends on:
+
+- Previous consumption.
+- Temperature.
+- Holidays.
+- Electricity prices.
+
+## Mathematical formulation
+
+A common regression-with-SARIMA-errors formulation is:
+
+<Equation id="regression-with-sarima-errors" name="Regression with SARIMA errors" model="SARIMAX (with exogenous variables)" tex={String.raw`
+y_t=\boldsymbol\beta^\top\mathbf x_t+u_t
+`.trim()} />
+
+$$
+\Phi(B)\Phi_s(B^s)
+(1-B)^d(1-B^s)^Du_t
+=
+\Theta(B)\Theta_s(B^s)\epsilon_t
+$$
+
+Here, $\mathbf x_t\in\mathbb R^k$ contains the external predictors.
+
+For a simple ARX(1) model:
+
+$$
+y_t=c+\phi y_{t-1}+\beta x_t+\epsilon_t
+$$
+
+### Practice problem
+
+$$
+y_t=10+0.7y_{t-1}+2x_t+\epsilon_t
+$$
+
+Given:
+
+$$
+y_{t-1}=50,\qquad x_t=30
+$$
+
+$$
+\hat y_t=10+35+60=\boxed{105}
+$$
+
+**Limitation:** Future exogenous variables must be known, forecast separately, or supplied through scenarios. Otherwise, the model cannot directly generate conditional future forecasts.

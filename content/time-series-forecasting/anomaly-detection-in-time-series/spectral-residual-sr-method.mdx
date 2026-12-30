@@ -1,0 +1,181 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.spectral-residual-sr-method
+title: "Spectral Residual (SR) method"
+description: "The Spectral Residual method detects unusual temporal observations by identifying unexpected information in the frequency spectrum."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+The Spectral Residual method detects unusual temporal observations by identifying unexpected information in the frequency spectrum.
+
+Originally inspired by visual saliency detection, it was adapted to time series anomaly detection in Microsoft's anomaly detection service.
+
+## 7.1 Fourier transform
+
+Given:
+
+$$
+X=(x_0,x_1,\ldots,x_{N-1})
+$$
+
+Compute the discrete Fourier transform:
+
+<Equation id="discrete-fourier-transform" name="Discrete Fourier transform" model="Spectral Residual (SR) method" tex={String.raw`
+\boxed{
+F_k=\sum_{t=0}^{N-1}
+x_te^{-i2\pi kt/N}
+}
+`.trim()} />
+
+Decompose the complex spectrum:
+
+$$
+F_k=A_ke^{iP_k}
+$$
+
+where:
+
+$$
+A_k=|F_k|
+$$
+
+$$
+P_k=\arg(F_k)
+$$
+
+are the amplitude and phase spectra.
+
+## 7.2 Log amplitude spectrum
+
+$$
+L_k=\log(A_k+\epsilon)
+$$
+
+The logarithmic transformation compresses differences in amplitude.
+
+## 7.3 Average log spectrum
+
+Apply a local averaging filter:
+
+$$
+\bar L_k=(h*L)_k
+$$
+
+For a moving average kernel of width $m$:
+
+$$
+h=\frac1m[1,1,\ldots,1]
+$$
+
+## 7.4 Spectral residual
+
+Subtract the average spectral structure:
+
+$$
+\boxed{
+R_k=L_k-\bar L_k
+}
+$$
+
+This emphasizes frequency components whose amplitudes differ from neighbouring frequencies.
+
+## 7.5 Saliency map
+
+Reconstruct a modified complex spectrum:
+
+$$
+\tilde F_k=e^{R_k+iP_k}
+$$
+
+Transform back to the temporal domain:
+
+$$
+\boxed{
+S_t=
+\left|
+\mathcal F^{-1}
+\left(e^{R+iP}\right)_t
+\right|
+}
+$$
+
+The phase is retained to preserve temporal localization.
+
+## 7.6 Anomaly score
+
+Compute a local average saliency:
+
+$$
+\mu_{S,t}=
+\frac1w\sum_{j=0}^{w-1}S_{t-j}
+$$
+
+Then define:
+
+$$
+\boxed{
+a_t=
+\frac{S_t-\mu_{S,t}}
+{\mu_{S,t}+\epsilon}
+}
+$$
+
+Anomaly decision:
+
+$$
+a_t>\tau
+$$
+
+### Numerical example
+
+Given:
+
+$$
+S_t=18,\qquad \mu_{S,t}=3
+$$
+
+$$
+a_t=\frac{18-3}{3}
+$$
+
+$$
+\boxed{a_t=5}
+$$
+
+If the threshold is 3, the point is classified as anomalous.
+
+## 7.7 SR-CNN extension
+
+Instead of applying a fixed threshold directly to saliency scores, SR-CNN passes the saliency representation into a convolutional classifier:
+
+$$
+\hat a_t=
+\sigma\left(
+\operatorname{CNN}_\theta(S)
+\right)
+$$
+
+Training may use generated anomalous examples to learn the mapping from saliency patterns to anomaly probabilities.
+
+### Computational complexity
+
+The FFT and inverse FFT require:
+
+$$
+O(N\log N)
+$$
+
+for a window of size $N$.
+
+Other operations are generally linear for fixed-size filters.
+
+### Advantages and limitations
+
+- No neural model training required for basic SR.
+- Efficient for detecting unusual spikes and local patterns.
+- Can be applied across differently scaled time series.
+- Sensitive to window length, boundary effects and spectral smoothing.
+- Since FFT operates on an entire window, using centered windows can inadvertently introduce future-data leakage in online detection.

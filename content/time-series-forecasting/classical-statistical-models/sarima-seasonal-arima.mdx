@@ -1,0 +1,54 @@
+---
+id: time-series-forecasting.classical-statistical-models.sarima-seasonal-arima
+title: "SARIMA (Seasonal ARIMA)"
+description: "Extends ARIMA to capture periodic dependence."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Extends ARIMA to capture periodic dependence.
+
+## Model notation
+
+$$
+\operatorname{SARIMA}(p,d,q)(P,D,Q)_s
+$$
+
+| Parameter | Meaning |
+|--------|--------|
+| $p,d,q$ | Non-seasonal AR, differencing, MA orders |
+| $P,D,Q$ | Seasonal AR, differencing, MA orders |
+| $s$ | Seasonal period |
+
+For example, monthly data with yearly seasonality has $s=12$.
+
+## Mathematical formulation
+
+<Equation id="seasonal-arima-lag-polynomial" name="Seasonal ARIMA lag polynomial" model="SARIMA (Seasonal ARIMA)" tex={String.raw`
+\boxed{
+\Phi_p(B)\Phi_P(B^s)
+(1-B)^d(1-B^s)^Dy_t
+=
+c+\Theta_q(B)\Theta_Q(B^s)\epsilon_t
+}
+`.trim()} />
+
+### Example: Seasonal autoregression
+
+$$
+y_t=\phi y_{t-1}+\Phi y_{t-12}
+-\phi\Phi y_{t-13}+\epsilon_t
+$$
+
+The interaction term arises from multiplying lag polynomials:
+
+$$
+(1-\phi B)(1-\Phi B^{12})
+$$
+
+SARIMA captures both short-term dependencies and repeating seasonal relationships.
+
+**Applications:** Electricity demand, monthly sales, tourism demand and seasonal traffic forecasting.

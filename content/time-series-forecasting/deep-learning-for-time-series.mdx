@@ -1,0 +1,363 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series
+title: "Deep Learning for Time Series"
+description: "Deep learning forecasting replaces manually specified temporal relationships with learnable neural representations."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Deep learning forecasting replaces manually specified temporal relationships with learnable neural representations.
+
+Unlike classical ARIMA or feature-based XGBoost, neural networks can learn representations of:
+
+- Short-term and long-term dependencies.
+- Trends, seasonality and multiple periodicities.
+- Nonlinear dynamics.
+- Interactions between variables.
+- Multi-scale temporal patterns.
+- Conditional future distributions.
+
+## 1. Mathematical Framework
+
+Let a multivariate time series be:
+
+$$
+\mathbf X=(\mathbf x_1,\mathbf x_2,\ldots,\mathbf x_T)
+$$
+
+where:
+
+$$
+\mathbf x_t\in\mathbb R^C
+$$
+
+and $C$ is the number of variables or channels.
+
+Given a lookback window of length $L$:
+
+$$
+X_t=
+\begin{bmatrix}
+\mathbf x_{t-L+1}\\
+\vdots\\
+\mathbf x_t
+\end{bmatrix}
+\in\mathbb R^{L\times C}
+$$
+
+The forecasting target for horizon $H$ is:
+
+$$
+Y_t=
+\begin{bmatrix}
+\mathbf x_{t+1}\\
+\vdots\\
+\mathbf x_{t+H}
+\end{bmatrix}
+\in\mathbb R^{H\times C}
+$$
+
+The neural forecasting function is:
+
+$$
+\boxed{
+f_\theta:\mathbb R^{L\times C}
+\rightarrow\mathbb R^{H\times C}
+}
+$$
+
+#### Training objective
+
+For point forecasting:
+
+$$
+\boxed{
+\theta^*=
+\arg\min_\theta
+\frac1N\sum_{i=1}^{N}
+\|Y_i-f_\theta(X_i)\|_F^2
+}
+$$
+
+For probabilistic forecasting:
+
+$$
+\boxed{
+\theta^*=
+\arg\min_\theta
+-\sum_{i=1}^{N}\log p_\theta(Y_i\mid X_i)
+}
+$$
+
+---
+
+## 13. Complete Architecture Comparison
+
+| Model | Core mathematical mechanism | Primary inductive bias |
+|--------|--------|--------|
+| LSTM | Gated recurrent memory | Persistent temporal state |
+| GRU | Gated state interpolation | Efficient recurrent memory |
+| Bidirectional RNN | Forward and backward recurrence | Whole-window context |
+| TCN | Dilated causal convolution | Locality and temporal hierarchy |
+| WaveNet | Gated dilated convolution | Autoregressive temporal dynamics |
+| Informer | ProbSparse attention | Sparse query interactions |
+| Autoformer | FFT-based autocorrelation | Periodic dependencies |
+| FEDformer | Frequency-domain transformation | Spectral sparsity |
+| PatchTST | Patch-based attention | Local temporal structure |
+| iTransformer | Variable-based attention | Cross-variable relationships |
+| N-BEATS | Residual basis expansion | Additive signal decomposition |
+| N-HiTS | Hierarchical interpolation | Multi-resolution forecasting |
+| TiDE | Dense residual encoder-decoder | Nonlinear global history mapping |
+| TimesNet | Period-based 2D convolution | Multi-periodicity |
+| DLinear | Decomposition and linear mapping | Trend-remainder separation |
+| NLinear | Last-value normalization | Translation equivariance |
+| S-Mamba | Selective state-space scan | Efficient latent state interactions |
+| TimesFM | Pretrained continuous patch decoder | Transferable forecasting |
+| Moirai | Masked any-variate Transformer | Universal probabilistic modelling |
+| Chronos | Quantization and categorical prediction | Generative sequence modelling |
+
+## 14. Computational Complexity
+
+Ignoring batch size and treating model widths, channel sizes or kernel sizes as fixed where appropriate:
+
+| Architecture | Principal sequence computation |
+|--------|--------|
+| RNN / LSTM / GRU | $O(LD^2)$ |
+| TCN | $O(NLKD^2)$ |
+| Standard Transformer attention | $O(L^2D)$ |
+| Informer sparse attention | $O(L\log L\cdot D)$ |
+| Autoformer correlation | Approximately $O(L\log L\cdot D)$ |
+| PatchTST attention | $O(CN_p^2D)$ |
+| iTransformer attention | $O(C^2D)$ |
+| Selective SSM scan | Near-linear in scanned token count |
+| Linear forecasting | $O(LHC)$ for channel-independent application |
+
+Here $N$ is the number of convolutional layers, $D$ is the hidden width and $N_p$ is the number of patches.
+
+These are dominant-operation estimates, not complete runtime equations. Projections, feed-forward layers, preprocessing, hardware and decoding strategies also affect actual performance.
+
+---
+
+## 15. Mathematical Practice Problems
+
+#### 1. LSTM
+
+Given previous memory 2, forget gate 0.8, input gate 0.5 and candidate memory 0.4, calculate the updated memory.
+
+<Solution>
+
+cₜ = 0.8 × 2 + 0.5 × 0.4 = 1.8.
+
+</Solution>
+
+#### 2. GRU
+
+Given previous hidden state 0.8, candidate state 0.2 and update gate 0.25, calculate the new state using h = (1 − z)hprev + z hcandidate.
+
+<Solution>
+
+0.75 × 0.8 + 0.25 × 0.2 = 0.65.
+
+</Solution>
+
+#### 3. Dilated convolution
+
+Given kernel weights [1, 2, 3], dilation = 2, and x₆ = 6, x₄ = 4, x₂ = 2, compute the convolution at t = 6.
+
+<Solution>
+
+6 + 8 + 6 = 20.
+
+</Solution>
+
+#### 4. TCN receptive field
+
+Find the receptive field of five convolutional layers with kernel size 3 and dilations 1, 2, 4, 8, 16.
+
+<Solution>
+
+R = 1 + 2 × (1 + 2 + 4 + 8 + 16) = 63.
+
+</Solution>
+
+#### 5. Autoformer decomposition
+
+Given x = [2, 5, 8], calculate the central trend and remainder using a centered moving average of width 3.
+
+<Solution>
+
+Central trend = 5; remainder = 5 − 5 = 0.
+
+</Solution>
+
+#### 6. Fourier period
+
+A sequence of length 240 has a dominant DFT frequency index of 10. Find the period in samples.
+
+<Solution>
+
+240/10 = 24.
+
+</Solution>
+
+#### 7. PatchTST
+
+Given lookback 128, patch length 16 and stride 8, find the number of patches without padding.
+
+<Solution>
+
+Floor((128 − 16)/8) + 1 = 15.
+
+</Solution>
+
+#### 8. iTransformer
+
+A multivariate sequence has shape 96 × 12 and embedding dimension 64. Find the token matrix and attention matrix shapes.
+
+<Solution>
+
+Tokens: 12 × 64. Attention: 12 × 12.
+
+</Solution>
+
+#### 9. N-BEATS
+
+Given a trend basis y(t) = 2 + 3t + t², calculate forecasts for normalized times 0, 0.5 and 1.
+
+<Solution>
+
+[2, 3.75, 6].
+
+</Solution>
+
+#### 10. N-HiTS
+
+Interpolate five equally spaced predictions between forecast knots 20 and 40.
+
+<Solution>
+
+[20, 25, 30, 35, 40].
+
+</Solution>
+
+#### 11. TimesNet
+
+Given sequence length 144 and dominant frequency index 6, find the period and corresponding 2D shape.
+
+<Solution>
+
+Period = 24; shape = 6 × 24, excluding channels.
+
+</Solution>
+
+#### 12. NLinear
+
+Given x = [4, 7, 10], find the normalized input after subtracting the last observation.
+
+<Solution>
+
+[−6, −3, 0].
+
+</Solution>
+
+#### 13. State-space model
+
+Given hₜ = 0.9hₜ₋₁ + 0.5xₜ, previous state = 2 and input = 4, find the updated state.
+
+<Solution>
+
+0.9 × 2 + 0.5 × 4 = 3.8.
+
+</Solution>
+
+#### 14. Mamba discretization
+
+Given scalar continuous transition A = −2 and Δ = 0.5, calculate the discrete transition coefficient.
+
+<Solution>
+
+exp(−2 × 0.5) = e⁻¹ ≈ 0.3679.
+
+</Solution>
+
+#### 15. Chronos
+
+Given normalized value 0.72 and quantization centers [0, 0.25, 0.5, 0.75, 1], find the nearest center and error.
+
+<Solution>
+
+Center = 0.75; absolute error = 0.03.
+
+</Solution>
+
+## 16. Implementation Projects
+
+For your mathematical ML reference library, build each project around the fundamental principle of the corresponding architecture.
+
+| Project | Models | Mathematical skills |
+|--------|--------|--------|
+| Network traffic forecasting | LSTM, GRU | Recurrence, gated memory, BPTT |
+| Long-context sensor forecasting | TCN, WaveNet | Causal convolution, receptive fields |
+| Periodic electricity demand | Autoformer, FEDformer | Autocorrelation, FFT, wavelets |
+| Multivariate weather forecasting | PatchTST, iTransformer | Tokenization, attention, matrix operations |
+| Interpretable sales forecasting | N-BEATS, DLinear | Basis functions, decomposition |
+| Long-horizon forecasting | N-HiTS, TiDE | Interpolation, residual learning |
+| Multi-period forecasting | TimesNet | Spectral analysis, tensor reshaping |
+| Large sensor network forecasting | S-Mamba | State-space models, selective scan |
+| Zero-shot forecast benchmarking | TimesFM, Moirai, Chronos | Transfer learning, probabilistic inference |
+
+#### Recommended research-oriented project
+
+**Unified Neural Time Series Forecasting Laboratory**
+
+Implement:
+
+1. Linear and DLinear baselines from scratch.
+2. LSTM and GRU with manually derived gradients.
+3. Dilated temporal convolutions.
+4. Standard temporal attention, PatchTST and variable attention.
+5. Fourier-based decomposition and autocorrelation.
+6. N-BEATS residual basis expansion.
+7. N-HiTS interpolation.
+8. A simplified selective state-space model.
+9. Zero-shot foundation model benchmarking.
+
+Use identical chronological splits, forecasting horizons and evaluation metrics for all architectures. Compare accuracy, parameter count, training time, inference latency and prediction-interval coverage.
+
+## 17. Mathematical Learning Order
+
+1. Linear dynamical systems and direct multi-horizon regression
+2. Recurrent networks, BPTT, LSTM and GRU
+3. Causal convolution, dilation and receptive fields
+4. Polynomial bases, Fourier bases and interpolation
+5. N-BEATS, N-HiTS, DLinear and TiDE
+6. Self-attention, patching and variable embeddings
+7. Informer, PatchTST and iTransformer
+8. FFT, autocorrelation, Autoformer, FEDformer and TimesNet
+9. State-space discretization, selective scan and S-Mamba
+10. Probabilistic forecasting, quantization and foundation models
+
+## 18. Fundamental Mathematical Insights
+
+There are six major mechanisms behind modern deep time series forecasting.
+
+| Mechanism | Mathematical form | Examples |
+|--------|--------|--------|
+| Recurrence | $h_t=f(h_{t-1},x_t)$ | LSTM, GRU |
+| Convolution | $y_t=\sum_kw_kx_{t-dk}$ | TCN, WaveNet |
+| Attention | $Z=\operatorname{softmax}(QK^\top/\sqrt d)V$ | Informer, PatchTST |
+| Basis expansion | $\hat y=B\theta$ | N-BEATS, N-HiTS |
+| Spectral processing | $Z=\mathcal F^{-1}(G(\mathcal F(X)))$ | FEDformer, TimesNet |
+| State-space modelling | $h_t=A_th_{t-1}+B_tx_t$ | Mamba, S-Mamba |
+
+Rather than memorizing individual architectures, understand how each model answers four fundamental questions:
+
+1. **Representation:** How is the historical sequence encoded?
+2. **Dependency modelling:** How does information propagate across time and variables?
+3. **Inductive bias:** What assumptions does the architecture make about temporal structure?
+4. **Decoding:** How does the learned representation become a future point forecast or probability distribution?
+
+Understanding these four design decisions allows you to reason about existing models, identify their limitations and eventually construct your own forecasting architectures.

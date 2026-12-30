@@ -1,0 +1,208 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.mamba-for-time-series-s-mamba
+title: "Mamba for time series (S-Mamba)"
+description: "Mamba is based on selective state-space models that dynamically determine which information should be retained or forgotten."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Mamba is based on selective state-space models that dynamically determine which information should be retained or forgotten.
+
+## 11.1 Continuous-time state-space model
+
+$$
+\frac{dh(t)}{dt}=Ah(t)+Bx(t)
+$$
+
+$$
+y(t)=Ch(t)+Dx(t)
+$$
+
+where:
+
+$$
+h(t)\in\mathbb R^N
+$$
+
+The hidden state compresses previous inputs.
+
+## 11.2 Discretization
+
+Using zero-order hold with step size $\Delta$:
+
+$$
+\bar A=\exp(\Delta A)
+$$
+
+$$
+\bar B=
+\int_0^\Delta\exp(sA)B\,ds
+$$
+
+If $A$ is invertible:
+
+$$
+\bar B=A^{-1}
+(\exp(\Delta A)-I)B
+$$
+
+The discrete system becomes:
+
+<Equation id="discretized-state-transition" name="Discretized state transition" model="Mamba for time series (S-Mamba)" tex={String.raw`
+\boxed{
+h_t=\bar Ah_{t-1}+\bar Bx_t
+}
+`.trim()} />
+
+$$
+y_t=Ch_t+Dx_t
+$$
+
+## 11.3 State-space convolution
+
+For zero initial state, expand the recurrence:
+
+$$
+h_t=\sum_{i=0}^{t-1}\bar A^i\bar Bx_{t-i}
+$$
+
+Therefore:
+
+$$
+y_t=
+\sum_{i=0}^{t-1}
+C\bar A^i\bar Bx_{t-i}
++Dx_t
+$$
+
+The convolution kernel is:
+
+$$
+\boxed{
+K=(C\bar B,C\bar A\bar B,
+C\bar A^2\bar B,\ldots)
+}
+$$
+
+This connects state-space modelling with convolutional forecasting.
+
+## 11.4 Selective state-space model
+
+Mamba makes selected state-space parameters dependent on the current input:
+
+$$
+B_t=f_B(x_t)
+$$
+
+$$
+C_t=f_C(x_t)
+$$
+
+$$
+\Delta_t=\operatorname{softplus}(f_\Delta(x_t))
+$$
+
+The recurrent update becomes:
+
+$$
+\boxed{
+h_t=\bar A_th_{t-1}+\bar B_tx_t
+}
+$$
+
+$$
+y_t=C_th_t
+$$
+
+Because the parameters vary with input, this is no longer an ordinary fixed convolution.
+
+For a scalar continuous transition parameter $A=-1$, the state retains a fraction $e^{-\Delta}$ per step. An input-dependent $\Delta$ controls the rate of forgetting.
+
+## 11.5 Parallel selective scan
+
+A recurrence can be expressed as affine transformations:
+
+$$
+h_t=a_th_{t-1}+b_t
+$$
+
+Two transformations can be composed:
+
+$$
+(a_2,b_2)\circ(a_1,b_1)
+=
+(a_2a_1,a_2b_1+b_2)
+$$
+
+This composition is associative, enabling parallel scan algorithms.
+
+For fixed model and state dimensions, selective scanning scales approximately linearly with the number of scanned tokens.
+
+## 11.6 S-Mamba architecture
+
+The original S-Mamba forecasting model embeds the entire history of each variable into a token. It uses bidirectional Mamba for inter-variable relationships and a feed-forward network for temporal representations.
+
+Given:
+
+$$
+X\in\mathbb R^{L\times C}
+$$
+
+Variable embedding:
+
+$$
+Z=X^\top W_e
+$$
+
+$$
+Z\in\mathbb R^{C\times D}
+$$
+
+Bidirectional state-space encoding:
+
+$$
+Z_f=\operatorname{Mamba}(Z)
+$$
+
+$$
+Z_b=
+\operatorname{Reverse}
+\left(
+\operatorname{Mamba}(\operatorname{Reverse}(Z))
+\right)
+$$
+
+Combine these representations:
+
+$$
+Z'=\operatorname{Combine}(Z_f,Z_b)
+$$
+
+Temporal feature processing:
+
+$$
+H=\operatorname{FFN}(Z')
+$$
+
+Forecast projection:
+
+$$
+\boxed{
+\hat Y=(HW_o+b_o)^\top
+}
+$$
+
+### iTransformer vs S-Mamba
+
+| iTransformer | S-Mamba |
+|--------|--------|
+| Variable-based tokens | Variable-based tokens |
+| Self-attention across variables | Bidirectional selective scan across variables |
+| Pairwise interaction computation | Recurrent state summarization |
+| Quadratic interaction cost in $C$ | Approximately linear scan cost in $C$ |
+| Explicit variable attention matrix | Implicit latent state interactions |
+
+The distinction is important: the original S-Mamba scans the variable-token axis rather than simply applying an ordinary temporal Mamba directly to timestamps.

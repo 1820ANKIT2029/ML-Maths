@@ -1,0 +1,260 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.emd-eemd-empirical-mode-decomposition
+title: "EMD / EEMD (Empirical Mode Decomposition)"
+description: "EMD decomposes nonlinear and nonstationary signals into oscillatory components without requiring predetermined sinusoidal or wavelet basis functions."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+## 4. EMD — Empirical Mode Decomposition
+
+EMD decomposes nonlinear and nonstationary signals into oscillatory components without requiring predetermined sinusoidal or wavelet basis functions.
+
+<Equation id="intrinsic-mode-functions-and-residual" name="Intrinsic mode functions and residual" model="EMD / EEMD (Empirical Mode Decomposition)" tex={String.raw`
+\boxed{
+x(t)=\sum_{k=1}^{K}c_k(t)+r_K(t)
+}
+`.trim()} />
+
+where:
+
+- $c_k(t)$: Intrinsic Mode Function (IMF).
+- $r_K(t)$: Final residual trend.
+
+### 4.1 Intrinsic Mode Function conditions
+
+An IMF approximately satisfies two conditions:
+
+1. The number of extrema and zero crossings differs by at most one.
+2. The local mean of the upper and lower envelopes is approximately zero.
+
+If:
+
+$$
+u(t)=\text{Upper envelope}
+$$
+
+$$
+l(t)=\text{Lower envelope}
+$$
+
+then:
+
+$$
+\boxed{
+\frac{u(t)+l(t)}2\approx0
+}
+$$
+
+### 4.2 EMD sifting process
+
+Start with:
+
+$$
+h^{(0)}(t)=x(t)
+$$
+
+#### Step 1: Identify local extrema
+
+Find all local maxima and minima.
+
+#### Step 2: Construct envelopes
+
+Interpolate maxima using a spline:
+
+$$
+u(t)=\operatorname{Spline}(\text{maxima})
+$$
+
+Interpolate minima:
+
+$$
+l(t)=\operatorname{Spline}(\text{minima})
+$$
+
+#### Step 3: Compute local mean
+
+$$
+m(t)=\frac{u(t)+l(t)}2
+$$
+
+#### Step 4: Remove local mean
+
+$$
+h^{(j+1)}(t)=h^{(j)}(t)-m^{(j)}(t)
+$$
+
+Repeat until an IMF satisfies the stopping conditions.
+
+#### Step 5: Extract IMF
+
+$$
+c_1(t)=h^{(J)}(t)
+$$
+
+#### Step 6: Update residual
+
+$$
+r_1(t)=x(t)-c_1(t)
+$$
+
+Apply the same process to $r_1(t)$.
+
+Conceptual EMD sifting: subtracting the mean envelope isolates a faster oscillatory component.
+
+### 4.3 Sifting stopping criterion
+
+One possible criterion is the relative change between successive sifted functions:
+
+$$
+SD=
+\frac{
+\sum_t
+|h^{(j-1)}(t)-h^{(j)}(t)|^2
+}{
+\sum_t|h^{(j-1)}(t)|^2+\epsilon
+}
+$$
+
+Stop when $SD$ is sufficiently small and the relevant IMF conditions are satisfied.
+
+### 4.4 EMD decomposition
+
+Illustrative IMF decomposition from faster to slower oscillatory components. EMD does not guarantee strictly separated frequency bands.
+
+### 4.5 Hilbert-Huang Transform (HHT)
+
+EMD can be combined with the Hilbert transform to estimate instantaneous frequency.
+
+For IMF $c_k(t)$:
+
+$$
+\mathcal H[c_k](t)=
+\frac1\pi
+\operatorname{PV}
+\int_{-\infty}^{\infty}
+\frac{c_k(\tau)}{t-\tau}\,d\tau
+$$
+
+Construct the analytic signal:
+
+$$
+z_k(t)=
+c_k(t)+i\mathcal H[c_k](t)
+$$
+
+Represent it as:
+
+$$
+z_k(t)=a_k(t)e^{i\theta_k(t)}
+$$
+
+Instantaneous amplitude:
+
+$$
+a_k(t)=|z_k(t)|
+$$
+
+Instantaneous frequency:
+
+$$
+\boxed{
+f_k(t)=
+\frac1{2\pi}\frac{d\theta_k(t)}{dt}
+}
+$$
+
+This allows oscillatory frequencies to vary across time.
+
+### 4.6 Limitations
+
+- Mode mixing: Different scales can appear in the same IMF.
+- Endpoint effects from envelope interpolation.
+- Sensitivity to noise and stopping criteria.
+- No predetermined orthogonal basis.
+- Computational cost depends on sifting iterations.
+
+---
+
+## 5. EEMD — Ensemble Empirical Mode Decomposition
+
+EEMD reduces mode mixing through noise-assisted ensemble decomposition. It performs EMD repeatedly on noise-perturbed versions of the original signal and averages corresponding components.
+
+### 5.1 Add Gaussian white noise
+
+For ensemble member $j$:
+
+$$
+x^{(j)}(t)=x(t)+\sigma_n\epsilon_j(t)
+$$
+
+where:
+
+$$
+\epsilon_j(t)\sim\mathcal N(0,1)
+$$
+
+### 5.2 Apply EMD independently
+
+$$
+x^{(j)}(t)=
+\sum_{k=1}^{K_j}c_k^{(j)}(t)+r^{(j)}(t)
+$$
+
+Align corresponding IMF components across ensemble realizations.
+
+### 5.3 Ensemble averaging
+
+$$
+\boxed{
+\bar c_k(t)=
+\frac1M\sum_{j=1}^{M}
+c_k^{(j)}(t)
+}
+$$
+
+Final decomposition:
+
+$$
+x(t)\approx
+\sum_k\bar c_k(t)+\bar r(t)
+$$
+
+#### Why noise-assisted decomposition works
+
+Adding independently generated noise produces additional extrema and provides more uniform references across temporal scales.
+
+For independent additive noise before decomposition:
+
+$$
+\bar\epsilon(t)=
+\frac1M\sum_{j=1}^{M}\epsilon_j(t)
+$$
+
+$$
+\operatorname{Var}(\sigma_n\bar\epsilon)
+=\frac{\sigma_n^2}{M}
+$$
+
+Thus the standard deviation of averaged input noise decreases as:
+
+$$
+\boxed{\frac{\sigma_n}{\sqrt M}}
+$$
+
+Because EMD is nonlinear, this formula does not guarantee the same residual-noise reduction within every estimated IMF.
+
+#### EMD vs EEMD
+
+| EMD | EEMD |
+|--------|--------|
+| Single decomposition | Ensemble of decompositions |
+| More susceptible to mode mixing | Designed to reduce mode mixing |
+| Lower computational cost | Higher computational cost |
+| Deterministic for fixed settings | Depends on noise realizations |
+| No injected noise | Finite-amplitude injected noise |
+
+CEEMDAN is a related extension designed to obtain more complete reconstruction while using adaptive noise during successive decomposition stages.

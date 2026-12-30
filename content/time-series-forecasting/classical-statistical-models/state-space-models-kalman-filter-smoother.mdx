@@ -1,0 +1,175 @@
+---
+id: time-series-forecasting.classical-statistical-models.state-space-models-kalman-filter-smoother
+title: "State Space Models (Kalman Filter / Smoother)"
+description: "State space models assume that observations are generated from an underlying hidden dynamical system."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+State space models assume that observations are generated from an underlying hidden dynamical system.
+
+## 10.1 Mathematical formulation
+
+### State transition equation
+
+<Equation id="state-transition-equation" name="State transition equation" model="State Space Models (Kalman Filter / Smoother)" tex={String.raw`
+\boxed{
+\mathbf x_t=A\mathbf x_{t-1}
++B\mathbf u_t+\mathbf w_t
+}
+`.trim()} />
+
+### Observation equation
+
+$$
+\boxed{
+\mathbf y_t=H\mathbf x_t+\mathbf v_t
+}
+$$
+
+where:
+
+- $\mathbf x_t$: Hidden state.
+- $\mathbf y_t$: Observed measurement.
+- $\mathbf u_t$: External control input.
+- $A$: State transition matrix.
+- $H$: Observation matrix.
+- $Q$: Process noise covariance.
+- $R$: Measurement noise covariance.
+
+$$
+\mathbf w_t\sim\mathcal N(0,Q)
+$$
+
+$$
+\mathbf v_t\sim\mathcal N(0,R)
+$$
+
+## 10.2 Kalman Filter
+
+Recursively computes the posterior distribution of the hidden state:
+
+$$
+p(\mathbf x_t\mid\mathbf y_{1:t})
+$$
+
+Under linear Gaussian assumptions, this posterior is exactly Gaussian.
+
+### Step 1: Prediction
+
+Predicted state:
+
+$$
+\hat{\mathbf x}_{t|t-1}
+=A\hat{\mathbf x}_{t-1|t-1}+B\mathbf u_t
+$$
+
+Predicted covariance:
+
+$$
+P_{t|t-1}=AP_{t-1|t-1}A^\top+Q
+$$
+
+### Step 2: Innovation
+
+$$
+\mathbf e_t=
+\mathbf y_t-H\hat{\mathbf x}_{t|t-1}
+$$
+
+Innovation covariance:
+
+$$
+S_t=HP_{t|t-1}H^\top+R
+$$
+
+### Step 3: Kalman gain
+
+$$
+\boxed{
+K_t=P_{t|t-1}H^\top S_t^{-1}
+}
+$$
+
+### Step 4: Correction
+
+$$
+\boxed{
+\hat{\mathbf x}_{t|t}
+=
+\hat{\mathbf x}_{t|t-1}+K_t\mathbf e_t
+}
+$$
+
+Updated covariance:
+
+$$
+P_{t|t}=(I-K_tH)P_{t|t-1}
+$$
+
+### Mathematical intuition
+
+Kalman filtering combines two uncertain estimates:
+
+- Model prediction.
+- Observed measurement.
+
+The estimate with lower uncertainty receives greater weight.
+
+### Scalar Kalman update
+
+With prior mean $10$, prior variance $4$, measurement $16$ and measurement variance $2$, the update gives
+
+$$
+K=\frac{4}{4+2}=\frac23,\qquad
+\mu_{\mathrm{post}}=10+\frac23(16-10)=14,\qquad
+P_{\mathrm{post}}=\left(1-\frac23\right)4=\frac43.
+$$
+
+Increasing the measurement variance moves the posterior mean toward the prior.
+
+## 10.3 Kalman Smoother
+
+Filtering estimates the current state using past and current observations. Smoothing estimates past states using all available observations, including future ones.
+
+| Operation | Distribution |
+|--------|--------|
+| Prediction | $p(x_{t+h}\mid y_{1:t})$ |
+| Filtering | $p(x_t\mid y_{1:t})$ |
+| Smoothing | $p(x_t\mid y_{1:T})$ |
+
+### Rauch–Tung–Striebel (RTS) smoother
+
+Smoothing gain:
+
+$$
+J_t=P_{t|t}A^\top P_{t+1|t}^{-1}
+$$
+
+Smoothed state:
+
+$$
+\hat x_{t|T}
+=
+\hat x_{t|t}
++
+J_t(\hat x_{t+1|T}-\hat x_{t+1|t})
+$$
+
+Smoothed covariance:
+
+$$
+P_{t|T}=P_{t|t}
++J_t(P_{t+1|T}-P_{t+1|t})J_t^\top
+$$
+
+### Extensions
+
+- Extended Kalman Filter (EKF): Nonlinear dynamics using local linearization.
+- Unscented Kalman Filter (UKF): Nonlinear transformations using sigma points.
+- Particle Filter: Approximate inference for nonlinear, non-Gaussian systems.
+
+**Applications:** GPS tracking, robotics, sensor fusion, financial state estimation and missing-data reconstruction.

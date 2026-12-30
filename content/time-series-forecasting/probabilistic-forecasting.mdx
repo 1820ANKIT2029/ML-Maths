@@ -1,0 +1,597 @@
+---
+id: time-series-forecasting.probabilistic-forecasting
+title: "Probabilistic Forecasting"
+description: "Probabilistic forecasts describe a conditional distribution over future observations."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Traditional point forecasting estimates a single future observation:
+
+$$
+\hat y_{t+h}=f_\theta(X_t)
+$$
+
+Probabilistic forecasting estimates the entire conditional distribution of future observations:
+
+$$
+\boxed{
+p_\theta(y_{t+h}\mid X_t)
+}
+$$
+
+For multi-step forecasting, the full objective is to estimate:
+
+$$
+\boxed{
+p_\theta(y_{t+1},\ldots,y_{t+H}\mid X_t)
+}
+$$
+
+This allows us to answer not only *what will happen*, but also *how uncertain the prediction is* and *how likely different future outcomes are*.
+
+## 1. Mathematical Foundations
+
+### 1.1 Conditional predictive distribution
+
+Given historical information $\mathcal F_t$:
+
+$$
+Y_{t+h}\mid\mathcal F_t\sim F_{t,h}
+$$
+
+From this distribution, we can derive:
+
+| Forecast quantity | Mathematical definition |
+|--------|--------|
+| Conditional mean | $\mathbb E[Y_{t+h}\mid\mathcal F_t]$ |
+| Conditional variance | $\operatorname{Var}(Y_{t+h}\mid\mathcal F_t)$ |
+| Conditional median | $F_{t,h}^{-1}(0.5)$ |
+| Conditional quantile | $F_{t,h}^{-1}(\tau)$ |
+| Exceedance probability | $1-F_{t,h}(a)$ |
+
+### 1.2 Aleatoric vs epistemic uncertainty
+
+#### Aleatoric uncertainty
+
+Uncertainty caused by inherent randomness in the data-generating process.
+
+$$
+Y=f(X)+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2)
+$$
+
+Even perfect knowledge of $f$ cannot eliminate this randomness.
+
+#### Epistemic uncertainty
+
+Uncertainty caused by incomplete knowledge of the model or underlying process.
+
+Represent model parameters probabilistically:
+
+$$
+\theta\sim p(\theta\mid\mathcal D)
+$$
+
+The posterior predictive distribution is:
+
+$$
+\boxed{
+p(y\mid x,\mathcal D)=
+\int p(y\mid x,\theta)
+p(\theta\mid\mathcal D)\,d\theta
+}
+$$
+
+#### Total predictive uncertainty
+
+Using the law of total variance:
+
+$$
+\boxed{
+\operatorname{Var}(Y\mid x,\mathcal D)
+=
+\underbrace{
+\mathbb E_\theta[\operatorname{Var}(Y\mid x,\theta)]
+}_{\text{Aleatoric}}
++
+\underbrace{
+\operatorname{Var}_\theta(\mathbb E[Y\mid x,\theta])
+}_{\text{Epistemic}}
+}
+$$
+
+### 1.3 Prediction interval
+
+A central prediction interval with nominal coverage $1-\alpha$ is:
+
+$$
+\boxed{
+I_{t,h}=
+\left[
+q_{\alpha/2},
+q_{1-\alpha/2}
+\right]
+}
+$$
+
+For a 90% interval:
+
+$$
+I_{t,h}=[q_{0.05},q_{0.95}]
+$$
+
+For a Gaussian predictive distribution:
+
+$$
+Y\sim\mathcal N(\mu,\sigma^2)
+$$
+
+$$
+I_{1-\alpha}=
+[\mu-z_{1-\alpha/2}\sigma,\;
+\mu+z_{1-\alpha/2}\sigma]
+$$
+
+#### Confidence interval vs prediction interval
+
+| Confidence interval | Prediction interval |
+|--------|--------|
+| Estimates uncertainty about a parameter | Estimates uncertainty about a future observation |
+| Example: unknown population mean | Example: tomorrow's electricity demand |
+| Usually narrows with more training observations | Retains irreducible observation uncertainty |
+
+---
+
+## 9. Probabilistic Forecast Evaluation Metrics
+
+Point forecast metrics such as MAE and RMSE are insufficient for assessing predictive distributions.
+
+A good probabilistic forecast must balance **calibration** and **sharpness**.
+
+- Calibration: Predicted probabilities agree with observed frequencies.
+- Sharpness: Predictive distributions are as concentrated as possible, subject to calibration.
+
+### 9.1 Prediction Interval Coverage Probability (PICP)
+
+$$
+\boxed{
+PICP=
+\frac1N\sum_{i=1}^{N}
+\mathbb1_{\{l_i\leq y_i\leq u_i\}}
+}
+$$
+
+For an advertised 90% prediction interval, PICP should be approximately 0.9 over an appropriate evaluation dataset.
+
+### 9.2 Mean Prediction Interval Width (MPIW)
+
+$$
+MPIW=
+\frac1N\sum_{i=1}^{N}(u_i-l_i)
+$$
+
+Smaller intervals are preferable when coverage is comparable.
+
+### 9.3 Winkler interval score
+
+Combines interval width with penalties for observations outside the interval.
+
+$$
+\boxed{
+IS_\alpha(l,u;y)=
+(u-l)
++\frac2\alpha(l-y)\mathbb1_{\{y<l\}}
++\frac2\alpha(y-u)\mathbb1_{\{y>u\}}
+}
+$$
+
+Lower is better.
+
+Wider intervals incur a width penalty, while missed observations incur an additional error penalty.
+
+### 9.4 Continuous Ranked Probability Score (CRPS)
+
+CRPS measures the distance between the entire predicted cumulative distribution and the observed outcome.
+
+$$
+\boxed{
+CRPS(F,y)=
+\int_{-\infty}^{\infty}
+\left(
+F(z)-\mathbb1_{\{y\leq z\}}
+\right)^2dz
+}
+$$
+
+Equivalent expectation form:
+
+$$
+\boxed{
+CRPS(F,y)=
+\mathbb E|X-y|-
+\frac12\mathbb E|X-X'|
+}
+$$
+
+where $X,X'$ are independent samples from $F$.
+
+For $M$ forecast samples:
+
+$$
+\widehat{CRPS}=
+\frac1M\sum_{i=1}^{M}|x_i-y|
+-\frac1{2M^2}\sum_{i,j=1}^{M}|x_i-x_j|
+$$
+
+#### Gaussian CRPS
+
+Given:
+
+$$
+F=\mathcal N(\mu,\sigma^2)
+$$
+
+and:
+
+$$
+z=\frac{y-\mu}{\sigma}
+$$
+
+Then:
+
+$$
+\boxed{
+CRPS=
+\sigma
+\left[
+z(2\Phi(z)-1)+
+2\phi(z)-\frac1{\sqrt\pi}
+\right]
+}
+$$
+
+where $\Phi$ and $\phi$ denote the standard Gaussian CDF and PDF.
+
+### 9.5 Weighted Interval Score (WIS)
+
+For $K$ central prediction intervals:
+
+$$
+\boxed{
+WIS=
+\frac1{K+\frac12}
+\left[
+\frac12|y-m|
++
+\sum_{k=1}^{K}
+\frac{\alpha_k}{2}
+IS_{\alpha_k}(l_k,u_k;y)
+\right]
+}
+$$
+
+where $m$ is the predicted median.
+
+WIS generalizes interval scoring across different coverage levels and approximates CRPS as quantile coverage becomes sufficiently dense.
+
+### 9.6 Probability Integral Transform (PIT)
+
+For a correctly specified continuous predictive distribution:
+
+$$
+\boxed{
+u_i=F_i(y_i)\sim U(0,1)
+}
+$$
+
+PIT histograms diagnose calibration problems.
+
+U-shaped histograms suggest insufficient uncertainty; hump-shaped histograms suggest excessive uncertainty. Skew can indicate forecast bias.
+
+For discrete distributions, a randomized PIT is generally needed to obtain a uniform transform.
+
+#### Evaluation summary
+
+| Metric | Measures | Preferred value |
+|--------|--------|--------|
+| Pinball loss | Quantile accuracy | Lower |
+| Negative log-likelihood | Assigned probability density or mass | Lower |
+| PICP | Empirical interval coverage | Near nominal |
+| MPIW | Average interval width | Lower at comparable coverage |
+| Winkler score | Interval quality | Lower |
+| CRPS | Distribution quality | Lower |
+| WIS | Multi-interval distribution quality | Lower |
+| PIT | Marginal calibration | Approximately uniform |
+
+---
+
+## 10. Complete Method Comparison
+
+| Method | Uncertainty representation | Principal mathematical mechanism |
+|--------|--------|--------|
+| Quantile Regression | Conditional quantiles | Pinball loss minimization |
+| CQR | Calibrated quantile intervals | Quantile regression and score ranking |
+| DeepAR | Joint predictive distribution | Autoregressive likelihood and sampling |
+| TFT | Multi-horizon marginal quantiles | Gated networks and temporal attention |
+| Gaussian Process | Joint Gaussian posterior | Kernel covariance and Bayesian conditioning |
+| MC Dropout | Approximate model uncertainty | Stochastic neural inference |
+| Split Conformal | Calibrated prediction intervals | Distribution-free score ranking |
+| Rolling Conformal | Adaptive recent-error intervals | Sliding residual quantiles |
+| ACI | Long-run adaptive calibration | Feedback-based miscoverage control |
+| EnbPI | Sequential ensemble-based intervals | Bootstrap ensemble residuals |
+
+#### Important distinctions
+
+| Question | Suitable approach |
+|--------|--------|
+| What is the 90th percentile of future demand? | Quantile Regression, TFT |
+| How can I calibrate existing quantile forecasts? | CQR |
+| How can I generate complete stochastic future paths? | DeepAR, Gaussian Process |
+| How can I estimate uncertainty in an existing neural model? | MC Dropout |
+| How can I add intervals to a point forecaster? | Conformal Prediction |
+| How can I adapt intervals during distribution shifts? | ACI, rolling approaches |
+| How can I model uncertainty on a small seasonal dataset? | Gaussian Process with suitable kernels |
+
+---
+
+## 11. Mathematical Practice Problems
+
+#### 1. Conditional quantile
+
+The 90th percentile of tomorrow's demand is 120. Assuming a continuous, calibrated predictive distribution, what is the probability demand exceeds 120?
+
+<Solution>
+
+0.10 or 10%.
+
+</Solution>
+
+#### 2. Gaussian prediction interval
+
+Given mean = 50 and standard deviation = 4, compute the central 95% Gaussian prediction interval.
+
+<Solution>
+
+50 ± 1.96 × 4 = [42.16, 57.84].
+
+</Solution>
+
+#### 3. Pinball loss
+
+Given actual = 120, forecast = 100 and τ = 0.8, find the loss.
+
+<Solution>
+
+0.8 × 20 = 16.
+
+</Solution>
+
+#### 4. Quantile regression
+
+What statistical quantity is estimated by minimizing pinball loss with τ = 0.5?
+
+<Solution>
+
+The conditional median.
+
+</Solution>
+
+#### 5. CQR score
+
+Given predicted interval [20,30] and observed value 34, calculate the nonconformity score.
+
+<Solution>
+
+max(20 − 34, 34 − 30) = 4.
+
+</Solution>
+
+#### 6. CQR calibration
+
+Given an initial interval [40,60] and conformal correction 3.5, construct the calibrated interval.
+
+<Solution>
+
+[36.5, 63.5].
+
+</Solution>
+
+#### 7. DeepAR likelihood
+
+Given y = 12, μ = 10 and σ = 2, calculate the Gaussian negative log-likelihood.
+
+<Solution>
+
+0.5 log(2π) + log(2) + 4/8 ≈ 2.112.
+
+</Solution>
+
+#### 8. Negative binomial
+
+Given mean = 20 and dispersion κ = 0.1, calculate the variance.
+
+<Solution>
+
+20 + 0.1 × 400 = 60.
+
+</Solution>
+
+#### 9. TFT variable selection
+
+Two transformed feature values are 10 and 20, with selection weights 0.7 and 0.3. Find the weighted representation.
+
+<Solution>
+
+0.7 × 10 + 0.3 × 20 = 13.
+
+</Solution>
+
+#### 10. Gaussian Process
+
+Given K = 2, noise variance = 0.5, cross-covariance = 1, target = 5 and test prior variance = 2, calculate posterior mean and latent variance.
+
+<Solution>
+
+Mean = 1 × 5/2.5 = 2; variance = 2 − 1/2.5 = 1.6.
+
+</Solution>
+
+#### 11. RBF kernel
+
+Given signal variance = 1, length scale = 2 and temporal distance = 2, calculate the covariance.
+
+<Solution>
+
+exp(−4/8) = exp(−0.5) ≈ 0.6065.
+
+</Solution>
+
+#### 12. MC Dropout
+
+Three stochastic predictions are 8, 10 and 12. Calculate the predictive mean and Monte Carlo variance using denominator M.
+
+<Solution>
+
+Mean = 10; variance = 8/3.
+
+</Solution>
+
+#### 13. Total uncertainty
+
+Mean predicted observation variance = 4 and variance of predicted means = 3. Find total predictive variance.
+
+<Solution>
+
+7.
+
+</Solution>
+
+#### 14. Split conformal
+
+Nine sorted calibration scores are [1,2,3,4,5,6,7,8,9]. Find the conformal correction at 80% coverage.
+
+<Solution>
+
+Rank = ceil(10 × 0.8) = 8; correction = 8.
+
+</Solution>
+
+#### 15. ACI
+
+Given target α = 0.1, current αₜ = 0.12, γ = 0.02 and an observation outside the interval, calculate the updated α.
+
+<Solution>
+
+0.12 + 0.02(0.1 − 1) = 0.102.
+
+</Solution>
+
+#### 16. Interval coverage
+
+Out of 200 test observations, 176 fall inside their prediction intervals. Find PICP.
+
+<Solution>
+
+176/200 = 0.88 or 88%.
+
+</Solution>
+
+#### 17. Winkler score
+
+Given a 90% interval [90,110] and actual value 115, find the interval score.
+
+<Solution>
+
+20 + (2/0.1) × 5 = 120.
+
+</Solution>
+
+#### 18. CRPS
+
+Given predictive samples [1,3] and actual y = 2, calculate the empirical CRPS using denominator 2M².
+
+<Solution>
+
+Mean absolute error = 1; pairwise correction = 0.5; CRPS = 0.5.
+
+</Solution>
+
+## 12. Implementation Projects
+
+For your mathematical ML reference library, these projects will help connect probability theory, optimization and forecasting.
+
+| Project | Models | Mathematical knowledge |
+|--------|--------|--------|
+| Probabilistic electricity demand forecasting | Quantile LightGBM, CQR | Conditional quantiles, order statistics |
+| Retail inventory demand forecasting | DeepAR | Autoregressive distributions, maximum likelihood |
+| Multi-store sales forecasting | TFT | Gating, attention, multi-horizon loss |
+| Seasonal environmental forecasting | Gaussian Process | Kernels, multivariate Gaussian conditioning |
+| Bayesian neural forecasting | LSTM with MC Dropout | Monte Carlo integration, total variance |
+| Adaptive network traffic intervals | ACI, EnbPI | Sequential calibration, ensemble estimation |
+
+### Recommended unified project
+
+**Probabilistic Forecasting and Uncertainty Calibration Framework**
+
+Implement the following pipeline:
+
+<Diagram file="ts-probability" label="Calibration and evaluation of probabilistic forecasts" />
+
+Benchmark using:
+
+- Identical training and testing periods.
+- Multiple forecast horizons.
+- Nominal coverage levels of 50%, 80%, 90% and 95%.
+- Pinball loss, CRPS, WIS and interval scores.
+- Empirical coverage before and after calibration.
+- Temporal distribution-shift experiments.
+- Interval widths at equal empirical coverage.
+
+---
+
+## 13. Recommended Mathematical Learning Order
+
+1. Conditional probability, CDFs and quantile functions
+2. Conditional expectation and law of total variance
+3. Quantile regression and pinball loss derivation
+4. Order statistics, exchangeability and conformal prediction
+5. Conformalized Quantile Regression
+6. Multivariate Gaussian distributions and covariance kernels
+7. Gaussian Process regression
+8. Maximum likelihood and autoregressive factorization
+9. DeepAR and Temporal Fusion Transformer
+10. Bayesian inference and Monte Carlo Dropout
+11. Sequential conformal prediction and adaptive calibration
+12. Proper scoring rules and probabilistic forecast evaluation
+
+## 14. Fundamental Mathematical Insights
+
+Probabilistic forecasting consists of four complementary mathematical problems.
+
+| Problem | Mathematical objective | Methods |
+|--------|--------|--------|
+| Estimating a distribution | $p(Y\mid X)$ | DeepAR, Gaussian Process |
+| Estimating conditional quantiles | $F^{-1}_{Y\mid X}(\tau)$ | Quantile Regression, TFT |
+| Estimating model uncertainty | $\int p(Y\mid X,\theta)p(\theta\mid\mathcal D)d\theta$ | MC Dropout, Bayesian models |
+| Calibrating uncertainty | $P(Y\in I(X))\geq1-\alpha$ under suitable assumptions | Conformal Prediction, CQR |
+
+The most important distinction is between **predictive accuracy, uncertainty estimation and calibration**.
+
+A model may have excellent point forecast accuracy while producing poorly calibrated uncertainty estimates. Conversely, a forecasting interval may achieve high coverage simply by being excessively wide.
+
+The fundamental probabilistic forecasting objective is therefore:
+
+$$
+\boxed{
+\text{Maximize sharpness subject to reliable calibration}
+}
+$$
+
+Understanding this relationship provides the mathematical foundation for risk-aware forecasting, uncertainty-aware decision systems and developing your own probabilistic machine learning models.

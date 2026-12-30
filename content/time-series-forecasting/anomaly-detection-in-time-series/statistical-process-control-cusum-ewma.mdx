@@ -1,0 +1,272 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.statistical-process-control-cusum-ewma
+title: "Statistical Process Control (CUSUM, EWMA)"
+description: "Statistical Process Control monitors whether a process remains within its expected operating distribution."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+Statistical Process Control monitors whether a process remains within its expected operating distribution.
+
+Assume the normal process has:
+
+$$
+X_t\sim\mathcal N(\mu_0,\sigma_0^2)
+$$
+
+A standardized observation is:
+
+$$
+z_t=\frac{x_t-\mu_0}{\sigma_0}
+$$
+
+## 2.1 Shewhart control chart
+
+Define upper and lower control limits:
+
+$$
+UCL=\mu_0+3\sigma_0
+$$
+
+$$
+LCL=\mu_0-3\sigma_0
+$$
+
+An anomaly is detected when:
+
+$$
+x_t>UCL\quad\text{or}\quad x_t<LCL
+$$
+
+Under independent Gaussian observations and known process parameters, approximately 0.27% of normal observations fall outside these limits.
+
+**Limitation:** Shewhart charts are effective for sudden large deviations but less sensitive to persistent small shifts.
+
+---
+
+## 2.2 CUSUM — Cumulative Sum Control Chart
+
+CUSUM accumulates small deviations over time, allowing a persistent change in the mean to be detected.
+
+### One-sided positive CUSUM
+
+<Equation id="upper-cusum-statistic" name="Upper CUSUM statistic" model="Statistical Process Control (CUSUM, EWMA)" tex={String.raw`
+\boxed{
+C_t^+=\max(0,C_{t-1}^++z_t-k)
+}
+`.trim()} />
+
+### One-sided negative CUSUM
+
+$$
+\boxed{
+C_t^-=\max(0,C_{t-1}^--z_t-k)
+}
+$$
+
+Initialize:
+
+$$
+C_0^+=C_0^-=0
+$$
+
+Trigger an alarm when:
+
+$$
+C_t^+>h\quad\text{or}\quad C_t^->h
+$$
+
+where:
+
+- $k$: Reference value controlling sensitivity.
+- $h$: Decision threshold.
+
+### Mathematical derivation from likelihood ratio
+
+Suppose:
+
+$$
+H_0:z_t\sim\mathcal N(0,1)
+$$
+
+$$
+H_1:z_t\sim\mathcal N(\delta,1)
+$$
+
+The log-likelihood ratio is:
+
+$$
+r_t=\log\frac{p_1(z_t)}{p_0(z_t)}
+$$
+
+Substitute the Gaussian densities:
+
+$$
+r_t=
+-\frac{(z_t-\delta)^2}{2}
++\frac{z_t^2}{2}
+$$
+
+$$
+\boxed{
+r_t=\delta z_t-\frac{\delta^2}{2}
+}
+$$
+
+The likelihood-ratio CUSUM is:
+
+$$
+S_t=\max(0,S_{t-1}+r_t)
+$$
+
+Dividing by $\delta>0$ gives:
+
+$$
+C_t=\max(0,C_{t-1}+z_t-\delta/2)
+$$
+
+Thus:
+
+$$
+\boxed{k=\delta/2}
+$$
+
+CUSUM is fundamentally a sequential likelihood-ratio change detection method.
+
+### Numerical example
+
+Given:
+
+$$
+z=[0.2,0.8,1.2,1.5,2.0]
+$$
+
+$$
+k=0.5,\qquad h=3
+$$
+
+| $t$ | $z_t$ | $C_t^+$ |
+|--------|--------|--------|
+| 1 | 0.2 | 0 |
+| 2 | 0.8 | 0.3 |
+| 3 | 1.2 | 1.0 |
+| 4 | 1.5 | 2.0 |
+| 5 | 2.0 | 3.5 |
+
+Since:
+
+$$
+C_5^+>3
+$$
+
+An alarm is triggered at $t=5$.
+
+---
+
+## 2.3 EWMA — Exponentially Weighted Moving Average
+
+EWMA detects anomalies by monitoring an exponentially smoothed representation of the process.
+
+$$
+\boxed{
+Z_t=\lambda x_t+(1-\lambda)Z_{t-1}
+}
+$$
+
+where:
+
+$$
+0<\lambda\leq1
+$$
+
+Initialize:
+
+$$
+Z_0=\mu_0
+$$
+
+Expanding the recurrence:
+
+$$
+Z_t=(1-\lambda)^tZ_0+
+\lambda\sum_{i=0}^{t-1}
+(1-\lambda)^ix_{t-i}
+$$
+
+### Expected value
+
+Under the normal process:
+
+$$
+\mathbb E[Z_t]=\mu_0
+$$
+
+### Variance
+
+Assuming independent observations:
+
+$$
+\operatorname{Var}(Z_t)=
+\lambda^2\sigma_0^2
+\sum_{i=0}^{t-1}(1-\lambda)^{2i}
+$$
+
+Using the geometric series:
+
+$$
+\boxed{
+\operatorname{Var}(Z_t)=
+\sigma_0^2
+\frac{\lambda}{2-\lambda}
+[1-(1-\lambda)^{2t}]
+}
+$$
+
+### Time-dependent control limits
+
+$$
+\boxed{
+UCL_t=
+\mu_0+
+L\sigma_0
+\sqrt{
+\frac{\lambda}{2-\lambda}
+[1-(1-\lambda)^{2t}]
+}
+}
+$$
+
+$$
+\boxed{
+LCL_t=
+\mu_0-
+L\sigma_0
+\sqrt{
+\frac{\lambda}{2-\lambda}
+[1-(1-\lambda)^{2t}]
+}
+}
+$$
+
+As $t\rightarrow\infty$:
+
+$$
+UCL_\infty=
+\mu_0+L\sigma_0
+\sqrt{\frac{\lambda}{2-\lambda}}
+$$
+
+### CUSUM vs EWMA
+
+| Property | CUSUM | EWMA |
+|--------|--------|--------|
+| Mathematical operation | Accumulated deviations | Weighted moving average |
+| Sensitivity | Persistent targeted shifts | Gradual changes |
+| Memory | Accumulation with reset | Exponential decay |
+| Main parameters | $k,h$ | $\lambda,L$ |
+| Interpretation | Sequential evidence | Smoothed process deviation |
+
+**Important:** Autocorrelated time series may violate standard SPC assumptions. One practical approach is to first fit a forecasting model and apply control charts to approximately independent residuals.

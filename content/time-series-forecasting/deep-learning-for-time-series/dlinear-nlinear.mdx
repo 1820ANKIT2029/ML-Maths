@@ -1,0 +1,210 @@
+---
+id: time-series-forecasting.deep-learning-for-time-series.dlinear-nlinear
+title: "DLinear / NLinear"
+description: "DLinear and NLinear were introduced as simple forecasting baselines that challenge the assumption that increasingly complex Transformer architectures are always necessary."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+DLinear and NLinear were introduced as simple forecasting baselines that challenge the assumption that increasingly complex Transformer architectures are always necessary.
+
+Although often studied alongside deep learning models, these are fundamentally linear forecasting architectures.
+
+## 10.1 Linear forecasting baseline
+
+For a univariate historical window:
+
+$$
+x\in\mathbb R^L
+$$
+
+Predict an entire horizon:
+
+<Equation id="linear-forecasting-baseline" name="Linear forecasting baseline" model="DLinear / NLinear" tex={String.raw`
+\boxed{
+\hat y=Wx+b
+}
+`.trim()} />
+
+where:
+
+$$
+W\in\mathbb R^{H\times L}
+$$
+
+Each forecast step has its own learned combination of all historical observations.
+
+## 10.2 DLinear — Decomposition Linear
+
+Decompose the input:
+
+$$
+x_{\mathrm{trend}}=
+\operatorname{MovingAvg}(x)
+$$
+
+$$
+x_{\mathrm{remainder}}=
+x-x_{\mathrm{trend}}
+$$
+
+Apply separate linear transformations:
+
+$$
+\hat y_{\mathrm{trend}}=
+W_Tx_{\mathrm{trend}}+b_T
+$$
+
+$$
+\hat y_{\mathrm{remainder}}=
+W_Rx_{\mathrm{remainder}}+b_R
+$$
+
+Final forecast:
+
+$$
+\boxed{
+\hat y=
+W_Tx_{\mathrm{trend}}+
+W_Rx_{\mathrm{remainder}}+b
+}
+$$
+
+### Important mathematical insight
+
+Let the moving average be represented by a fixed linear operator:
+
+$$
+A\in\mathbb R^{L\times L}
+$$
+
+Then:
+
+$$
+x_{\mathrm{trend}}=Ax
+$$
+
+$$
+x_{\mathrm{remainder}}=(I-A)x
+$$
+
+Substitute into DLinear:
+
+$$
+\hat y=
+W_TAx+W_R(I-A)x+b
+$$
+
+$$
+\boxed{
+\hat y=
+[W_TA+W_R(I-A)]x+b
+}
+$$
+
+Define:
+
+$$
+W_{\mathrm{eff}}=
+W_TA+W_R(I-A)
+$$
+
+Therefore:
+
+$$
+\hat y=W_{\mathrm{eff}}x+b
+$$
+
+**DLinear remains a linear model.** Its benefit comes from the decomposition-based parameterization and associated learning bias, not greater nonlinear expressiveness.
+
+## 10.3 NLinear — Normalized Linear
+
+NLinear subtracts the last observed value before applying the linear model and restores that value afterward.
+
+$$
+\tilde x=x-x_L\mathbf1_L
+$$
+
+$$
+\tilde y=W\tilde x+b
+$$
+
+$$
+\boxed{
+\hat y=\tilde y+x_L\mathbf1_H
+}
+$$
+
+This encourages the model to learn changes relative to the latest observed level.
+
+### Translation equivariance
+
+Suppose the input is shifted by a constant:
+
+$$
+x'=x+c\mathbf1_L
+$$
+
+Then:
+
+$$
+\tilde x'=x+c\mathbf1_L-(x_L+c)\mathbf1_L
+=\tilde x
+$$
+
+Consequently:
+
+$$
+\boxed{
+f(x+c\mathbf1_L)=f(x)+c\mathbf1_H
+}
+$$
+
+This is a useful inductive bias when a time series undergoes level shifts.
+
+### Numerical example
+
+Given:
+
+$$
+x=[10,12,15]^\top
+$$
+
+Normalization:
+
+$$
+\tilde x=[-5,-3,0]^\top
+$$
+
+Suppose:
+
+$$
+W=
+\begin{bmatrix}
+-0.2&-0.4&0\\
+-0.4&-0.8&0
+\end{bmatrix}
+$$
+
+With zero bias:
+
+$$
+\tilde y=
+\begin{bmatrix}
+2.2\\4.4
+\end{bmatrix}
+$$
+
+Restore the last value:
+
+$$
+\boxed{
+\hat y=
+\begin{bmatrix}
+17.2\\19.4
+\end{bmatrix}
+}
+$$

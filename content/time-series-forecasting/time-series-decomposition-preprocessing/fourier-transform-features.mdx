@@ -1,0 +1,285 @@
+---
+id: time-series-forecasting.time-series-decomposition-preprocessing.fourier-transform-features
+title: "Fourier Transform features"
+description: "The Fourier transform represents a temporal signal as a superposition of sinusoidal frequency components."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+The Fourier transform represents a temporal signal as a superposition of sinusoidal frequency components.
+
+## 7.1 Discrete Fourier Transform (DFT)
+
+For a discrete signal $x_0,\ldots,x_{N-1}$:
+
+<Equation id="discrete-fourier-transform" name="Discrete Fourier transform" model="Fourier Transform features" tex={String.raw`
+\boxed{
+X_k=\sum_{n=0}^{N-1}
+x_ne^{-i2\pi kn/N}
+}
+`.trim()} />
+
+Inverse transform:
+
+$$
+\boxed{
+x_n=\frac1N\sum_{k=0}^{N-1}
+X_ke^{i2\pi kn/N}
+}
+$$
+
+Using Euler's formula:
+
+$$
+e^{i\theta}=\cos\theta+i\sin\theta
+$$
+
+Therefore, each Fourier coefficient combines sine and cosine projections.
+
+## 7.2 DFT matrix formulation
+
+Define:
+
+$$
+F_{kn}=e^{-i2\pi kn/N}
+$$
+
+Then:
+
+$$
+X=Fx
+$$
+
+Because:
+
+$$
+F^HF=NI
+$$
+
+the inverse is:
+
+$$
+F^{-1}=\frac1NF^H
+$$
+
+## 7.3 Frequency and period
+
+Given a sampling frequency $f_s$:
+
+$$
+f_k=\frac{kf_s}{N}
+$$
+
+For positive nonzero frequencies:
+
+$$
+P_k=\frac1{f_k}
+$$
+
+Measured in samples:
+
+$$
+\boxed{
+P_k=\frac Nk
+}
+$$
+
+The frequency resolution is:
+
+$$
+\Delta f=\frac{f_s}{N}
+$$
+
+The Nyquist frequency is:
+
+$$
+f_{\mathrm{Nyquist}}=\frac{f_s}{2}
+$$
+
+### Numerical example
+
+Given:
+
+$$
+N=240,\qquad f_s=1\text{ sample/hour}
+$$
+
+The dominant frequency bin is:
+
+$$
+k=10
+$$
+
+Then:
+
+$$
+f_k=\frac{10}{240}
+=\frac1{24}\text{ cycles/hour}
+$$
+
+$$
+\boxed{P_k=24\text{ hours}}
+$$
+
+## 7.4 Amplitude and phase
+
+$$
+X_k=A_ke^{i\phi_k}
+$$
+
+$$
+A_k=|X_k|
+$$
+
+$$
+\phi_k=\arg(X_k)
+$$
+
+For a real-valued signal, the one-sided amplitude corresponding to a non-DC, non-Nyquist frequency is:
+
+$$
+A_k^{(1)}=\frac{2|X_k|}{N}
+$$
+
+## 7.5 Power spectrum
+
+A simple periodogram with sample-frequency units is:
+
+$$
+P_k=\frac1N|X_k|^2
+$$
+
+The normalization can be adjusted to express spectral density per physical frequency unit.
+
+### Parseval's identity
+
+$$
+\boxed{
+\sum_{n=0}^{N-1}|x_n|^2
+=
+\frac1N\sum_{k=0}^{N-1}|X_k|^2
+}
+$$
+
+Signal energy is preserved under the corresponding Fourier representation.
+
+## 7.6 Spectral feature extraction
+
+Useful Fourier-based ML features include:
+
+### Dominant frequency
+
+$$
+f_{\mathrm{dom}}=
+f_{\arg\max_{k>0}P_k}
+$$
+
+### Spectral centroid
+
+$$
+\boxed{
+f_c=
+\frac{\sum_k f_kP_k}
+{\sum_kP_k}
+}
+$$
+
+### Spectral bandwidth
+
+$$
+BW=
+\sqrt{
+\frac{\sum_k(f_k-f_c)^2P_k}
+{\sum_kP_k}
+}
+$$
+
+### Spectral entropy
+
+Normalize spectral power:
+
+$$
+p_k=\frac{P_k}{\sum_jP_j}
+$$
+
+$$
+\boxed{
+H_{\mathrm{spec}}=
+-\sum_kp_k\log p_k
+}
+$$
+
+Low spectral entropy indicates concentrated frequency content; high entropy indicates more dispersed spectral energy.
+
+### Band power
+
+$$
+E_{[f_a,f_b]}=
+\sum_{k:f_a\leq f_k\leq f_b}P_k
+$$
+
+### Fourier seasonal features
+
+For a known seasonal period $P$:
+
+$$
+x_{k,t}^{\sin}=
+\sin\left(\frac{2\pi kt}{P}\right)
+$$
+
+$$
+x_{k,t}^{\cos}=
+\cos\left(\frac{2\pi kt}{P}\right)
+$$
+
+Seasonal regression:
+
+$$
+S_t=
+\sum_{k=1}^{K}
+\left[
+a_kx_{k,t}^{\sin}
++b_kx_{k,t}^{\cos}
+\right]
+$$
+
+## 7.7 Spectral leakage and windowing
+
+When an observation window does not contain an integer number of signal periods, spectral energy spreads across adjacent bins.
+
+Apply a window function before computing the DFT.
+
+### Hann window
+
+$$
+w_n=
+\frac12
+\left(
+1-\cos\frac{2\pi n}{N-1}
+\right)
+$$
+
+Windowed signal:
+
+$$
+\tilde x_n=w_nx_n
+$$
+
+Windowing reduces sidelobe leakage but may broaden spectral peaks and alter their amplitudes.
+
+## 7.8 FFT complexity
+
+Direct DFT:
+
+$$
+O(N^2)
+$$
+
+Fast Fourier Transform:
+
+$$
+\boxed{O(N\log N)}
+$$

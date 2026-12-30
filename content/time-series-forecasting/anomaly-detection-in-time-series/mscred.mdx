@@ -1,0 +1,190 @@
+---
+id: time-series-forecasting.anomaly-detection-in-time-series.mscred
+title: "MSCRED"
+description: "MSCRED is designed for multivariate time series anomaly detection and diagnosis by learning patterns in the relationships between variables over multiple temporal scales."
+status: draft
+references:
+  - id: notes
+    label: "Explain Time Series Models — supplied notes"
+    url: https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6
+---
+
+MSCRED is designed for multivariate time series anomaly detection and diagnosis by learning patterns in the relationships between variables over multiple temporal scales.
+
+## 6.1 Motivation
+
+Suppose two sensors usually satisfy:
+
+$$
+x_t^{(2)}\approx2x_t^{(1)}
+$$
+
+Both observations might remain within their normal individual ranges while their relationship becomes abnormal.
+
+MSCRED models cross-variable relationships rather than relying solely on individual feature values.
+
+## 6.2 Multi-scale signature matrices
+
+Given:
+
+$$
+X_t\in\mathbb R^{w\times C}
+$$
+
+Construct a signature matrix:
+
+<Equation id="window-signature-matrix" name="Window signature matrix" model="MSCRED" tex={String.raw`
+\boxed{
+M_t^{(w)}=
+\frac1wX_t^\top X_t
+}
+`.trim()} />
+
+Individual entries are:
+
+$$
+M_{t,ij}^{(w)}=
+\frac1w
+\sum_{\tau=t-w+1}^{t}
+x_\tau^{(i)}x_\tau^{(j)}
+$$
+
+where:
+
+$$
+M_t^{(w)}\in\mathbb R^{C\times C}
+$$
+
+This is an uncentered second-moment or Gram matrix. It is not automatically a Pearson correlation matrix.
+
+For window sizes:
+
+$$
+w_1,w_2,\ldots,w_K
+$$
+
+Stack matrices:
+
+$$
+\boxed{
+\mathcal M_t\in\mathbb R^{C\times C\times K}
+}
+$$
+
+#### Multi-scale sensor signature representation
+
+Each scale summarizes relationships between sensors over a different historical window.
+
+## 6.3 Convolutional encoder
+
+The signature matrix behaves like a multi-channel image.
+
+$$
+H_t^{(l)}=
+\operatorname{SELU}
+(W_l*H_t^{(l-1)}+b_l)
+$$
+
+The CNN encodes spatial relationships within the sensor signature matrices.
+
+## 6.4 ConvLSTM temporal modelling
+
+Traditional LSTM uses matrix-vector products. ConvLSTM replaces key transformations with convolutions that preserve spatial dimensions.
+
+Input gate:
+
+$$
+i_t=\sigma(W_{xi}*X_t+W_{hi}*H_{t-1}+b_i)
+$$
+
+Forget gate:
+
+$$
+f_t=\sigma(W_{xf}*X_t+W_{hf}*H_{t-1}+b_f)
+$$
+
+Candidate cell state:
+
+$$
+\tilde C_t=
+\tanh(W_{xc}*X_t+W_{hc}*H_{t-1}+b_c)
+$$
+
+Cell update:
+
+$$
+C_t=f_t\odot C_{t-1}+i_t\odot\tilde C_t
+$$
+
+Output:
+
+$$
+H_t=o_t\odot\tanh(C_t)
+$$
+
+These are simplified ConvLSTM equations; variants may include additional peephole connections.
+
+## 6.5 Temporal attention
+
+The model aggregates historical feature maps:
+
+$$
+\alpha_j=
+\frac{\exp(e_j)}
+{\sum_i\exp(e_i)}
+$$
+
+$$
+\tilde H_t=\sum_j\alpha_jH_j
+$$
+
+Similarity scores $e_j$ determine the importance of previous encoded system states.
+
+## 6.6 Convolutional decoder
+
+Reconstruct the original signature tensor:
+
+$$
+\hat{\mathcal M}_t=
+g_\phi(\tilde H_t)
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L=
+\sum_t
+\|\mathcal M_t-\hat{\mathcal M}_t\|_F^2
+}
+$$
+
+## 6.7 Anomaly detection and diagnosis
+
+Residual signature matrix:
+
+$$
+R_t^{(w)}=
+|M_t^{(w)}-\hat M_t^{(w)}|
+$$
+
+A continuous reconstruction score is:
+
+$$
+s_t=\sum_w\|R_t^{(w)}\|_F^2
+$$
+
+The original MSCRED detection approach also uses counts of signature-matrix residual entries exceeding learned thresholds.
+
+Variable-level contribution:
+
+$$
+r_{t,i}^{(w)}=
+\sum_{j=1}^{C}R_{t,ij}^{(w)}
+$$
+
+### Complete architecture
+
+<Diagram file="ts-mscred" label="Reconstruction and diagnosis with MSCRED" />
+
+**Computational consideration:** Signature matrices have $C^2$ entries per scale. This quadratic representation can become expensive when the number of sensors is very large.
