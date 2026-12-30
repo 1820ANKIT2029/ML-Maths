@@ -1,0 +1,258 @@
+---
+id: graph-machine-learning.combinatorial-optimization-on-graphs.neurolkh
+title: "NeuroLKH"
+description: "NeuroLKH combines a graph neural network with the classical Lin-Kernighan-Helsgaun (LKH) heuristic for solving the Traveling Salesman Problem."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "NeuroLKH: Combining Deep Learning with Lin-Kernighan-Helsgaun"
+    url: https://papers.nips.cc/paper_files/paper/2021/hash/3d863b367aa379f71c7afc0c9cdca41d-Abstract.html
+---
+
+## 6. NeuroLKH — Neural Network Enhanced Lin-Kernighan-Helsgaun
+
+NeuroLKH combines a graph neural network with the classical Lin-Kernighan-Helsgaun (LKH) heuristic for solving the Traveling Salesman Problem.
+
+Rather than directly generating the complete solution, the neural network predicts promising edges and node penalties that guide the conventional search procedure. <Citation id="source-1" />
+
+This is an example of **learning to optimize an optimization algorithm**.
+
+### 6.1 Classical local search: K-opt
+
+Given a tour, a K-opt operation removes $k$ edges and reconnects the resulting paths into a new tour.
+
+For 2-opt, remove edges
+
+$$
+(a,b),\qquad(c,d)
+$$
+
+and replace them with
+
+$$
+(a,c),\qquad(b,d)
+$$
+
+when this reconnection forms a valid tour.
+
+The change in objective is
+
+$$
+\boxed{
+\Delta C=
+d_{ac}+d_{bd}-d_{ab}-d_{cd}
+}
+$$
+
+An improvement occurs when
+
+$$
+\Delta C<0
+$$
+
+<Diagram file="graph-ml-two-opt-exchange" label="Tour with crossing edges before the 2-opt move" />
+
+<Diagram file="graph-ml-two-opt-exchange-2" label="Tour after the 2-opt move removes the crossing" />
+
+The example replaces the crossing edges $(a,b)$ and $(c,d)$ with $(a,c)$ and $(b,d)$.
+
+LKH extends this idea through variable-depth exchanges, candidate edge sets, and sophisticated search heuristics.
+
+### 6.2 NeuroLKH architecture
+
+The sparse graph network predicts edge scores $\beta_{ij}$ for candidate edge selection and node penalties $\pi_i$ for cost transformation. Both outputs feed the LKH search.
+
+### 6.3 Sparse graph representation
+
+The complete TSP graph contains
+
+$$
+\frac{n(n-1)}2
+$$
+
+undirected edges.
+
+NeuroLKH constructs a sparse directed candidate graph based on nearby cities.
+
+With $k$ nearest neighbors per city, this reduces the number of directed edges to approximately
+
+$$
+O(nk)
+$$
+
+A sparse GNN learns node and edge embeddings:
+
+$$
+(H,Z_E)=\operatorname{SGN}_\theta(G,X,E_f)
+$$
+
+### 6.4 Edge score prediction
+
+Given an edge embedding $z_{ij}$, predict its suitability for inclusion in a good tour.
+
+A normalized formulation is
+
+$$
+\boxed{
+\beta_{ij}=
+\frac{\exp(g_\theta(z_{ij}))}
+{\sum_{k\in N(i)}\exp(g_\theta(z_{ik}))}
+}
+$$
+
+The highest-scoring edges form a candidate set:
+
+$$
+\mathcal C(i)=
+\operatorname{TopK}_{j\in N(i)}\beta_{ij}
+$$
+
+This guides LKH toward promising edge exchanges.
+
+Given reference tour labels $y_{ij}$, a supervised edge loss is
+
+$$
+\mathcal L_{\mathrm{edge}}=
+-\sum_i\sum_{j\in N(i)}
+y_{ij}\log\beta_{ij}
+$$
+
+### 6.5 Node penalty prediction
+
+The neural network also predicts a penalty for each node:
+
+$$
+\pi_i=C\tanh(w^\top h_i)
+$$
+
+Transform the original edge distances:
+
+$$
+\boxed{
+d'_{ij}=d_{ij}+\pi_i+\pi_j
+}
+$$
+
+#### Why does this preserve the optimal tour?
+
+Every node appears in exactly two edges of a Hamiltonian cycle $T$.
+
+Therefore,
+
+$$
+\begin{aligned}
+C'(T)
+&=\sum_{(i,j)\in T}d'_{ij}\\
+&=\sum_{(i,j)\in T}
+(d_{ij}+\pi_i+\pi_j)\\
+&=C(T)+2\sum_{i=1}^{n}\pi_i
+\end{aligned}
+$$
+
+The added term is constant across all feasible tours.
+
+Consequently,
+
+$$
+\boxed{
+\arg\min_T C'(T)=\arg\min_T C(T)
+}
+$$
+
+This is a particularly important mathematical technique: **transform the search landscape without changing the optimal feasible solution.**
+
+### 6.6 Minimum 1-tree and Lagrangian relaxation
+
+A 1-tree consists of:
+
+1. A spanning tree over $V\setminus\{v_0\}$.
+2. Two edges connecting $v_0$ to the spanning tree.
+
+Every Hamiltonian cycle is a 1-tree, but not every 1-tree is a Hamiltonian cycle.
+
+<Diagram file="graph-ml-neurolkh-one-tree" label="NeuroLKH one tree" />
+
+**1-tree.** The example uses edges $(1,2)$, $(1,3)$, $(3,4)$, $(0,2)$ and $(0,3)$. Node degrees can differ from two.
+
+<Diagram file="graph-ml-hamiltonian-cycle" label="Hamiltonian cycle" />
+
+**Hamiltonian cycle.** Each node has degree two.
+
+Relax the degree constraints using Lagrange multipliers:
+
+$$
+L(\pi)=
+\min_{T\in\mathcal T_1}
+\left[
+\sum_{(i,j)\in T}d_{ij}
++\sum_i\pi_i(\deg_T(i)-2)
+\right]
+$$
+
+Equivalently,
+
+$$
+\boxed{
+L(\pi)=
+\min_{T\in\mathcal T_1}
+\sum_{(i,j)\in T}(d_{ij}+\pi_i+\pi_j)
+-2\sum_i\pi_i
+}
+$$
+
+For any penalty vector,
+
+$$
+L(\pi)\leq C^*
+$$
+
+where $C^*$ is the optimal TSP cost.
+
+The corresponding dual problem is
+
+$$
+\max_\pi L(\pi)
+$$
+
+A supergradient is
+
+$$
+g_i=\deg_T(i)-2
+$$
+
+Classical subgradient optimization updates the penalties using
+
+$$
+\pi_i\leftarrow
+\pi_i+\eta(\deg_T(i)-2)
+$$
+
+- Nodes with excessive degree receive increased penalties.
+- Nodes with insufficient degree receive decreased penalties.
+
+NeuroLKH learns to predict effective penalties using this degree-based optimization signal, alongside supervised edge-score learning.
+
+### 6.7 Combined learning objective
+
+A representative expression of the edge and penalty objectives is
+
+$$
+\mathcal L=
+\mathcal L_{\mathrm{edge}}
++\lambda\mathcal L_{\mathrm{penalty}}
+$$
+
+where the penalty learning signal uses the degree deviations of the minimum 1-tree induced by the predicted penalties.
+
+#### Advantages
+
+- Combines neural predictions with effective classical search.
+- Generalizes to different problem sizes.
+- Retains conventional feasibility checks.
+- Improves candidate-edge selection.
+- Does not require the neural network to construct every route decision.
+
+**Key innovation:** The GNN predicts optimization guidance, while LKH remains responsible for searching for the final solution.

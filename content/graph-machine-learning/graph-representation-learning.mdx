@@ -1,0 +1,296 @@
+---
+id: graph-machine-learning.graph-representation-learning
+title: "Graph Representation Learning"
+description: "Graph representation learning converts nodes, edges, subgraphs, or entire graphs into low-dimensional numerical vectors while preserving important structural and semantic relationships."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+Graph representation learning converts nodes, edges, subgraphs, or entire graphs into low-dimensional numerical vectors while preserving important structural and semantic relationships.
+
+The central question is:
+
+**How can we transform irregular graph structures into vector spaces where ordinary machine learning algorithms can operate?**
+
+
+
+## 1. Mathematical foundations
+
+Given a graph
+
+$$
+G=(V,E),\qquad |V|=n,\quad |E|=m
+$$
+
+we want to learn an embedding function
+
+$$
+f:V\rightarrow \mathbb R^d,\qquad d\ll n
+$$
+
+The resulting embedding matrix is
+
+$$
+Z\in\mathbb R^{n\times d}
+$$
+
+where $z_u$ represents node $u$.
+
+<Diagram file="graph-ml-embedding-space" label="Embedding space" />
+
+Two triangles on nodes $(0,1,2)$ and $(3,4,5)$ are joined by the edge $(1,3)$. Each triangle forms a cluster in the embedding space.
+
+#### What properties should embeddings preserve?
+
+- **First-order proximity:** Directly connected nodes.
+- **Second-order proximity:** Nodes having similar neighborhoods.
+- **Higher-order proximity:** Nodes connected through longer paths.
+- **Homophily:** Nodes with similar characteristics.
+- **Structural equivalence:** Nodes performing similar roles.
+- **Semantic similarity:** Relationships based on node and edge types.
+
+#### General optimization framework
+
+Most graph embedding algorithms can be understood through:
+
+$$
+\boxed{
+\min_{\theta}\sum_{u,v}
+\ell\left(S_G(u,v),S_Z(z_u,z_v)\right)
+}
+$$
+
+Where:
+
+- $S_G(u,v)$: Similarity in the original graph.
+- $S_Z(z_u,z_v)$: Similarity in the embedding space.
+- $\ell$: Reconstruction or divergence loss.
+
+Different algorithms primarily differ in how they define and preserve graph similarity.
+
+---
+
+<Topic id="graph-machine-learning.graph-representation-learning.deepwalk-random-walk-skip-gram">2. DeepWalk</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.node2vec">3. Node2Vec</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.line-large-scale-information-network-embedding">4. LINE — Large-scale Information Network Embedding</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.sdne-structural-deep-network-embedding">5. SDNE — Structural Deep Network Embedding</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.metapath2vec-heterogeneous-graphs">6. Metapath2Vec</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.ope-verse">7. OPE — Online Proximity Embedding</Topic>
+
+<Topic id="graph-machine-learning.graph-representation-learning.ope-verse">8. VERSE — Versatile Graph Embeddings from Similarity Measures</Topic>
+
+## 9. Comparison
+
+| Model | Main technique | Preserved information |
+|---|---|---|
+| DeepWalk | Random walk + Skip-Gram | Higher-order co-occurrence |
+| Node2Vec | Biased random walk + Skip-Gram | Local and global structure |
+| LINE | Edge-distribution modeling | First- and second-order proximity |
+| SDNE | Deep autoencoder | Nonlinear structural proximity |
+| Metapath2Vec | Type-constrained random walks | Heterogeneous semantic relationships |
+| Online embedding | Incremental optimization | Time-varying proximity |
+| VERSE | KL-divergence minimization | Arbitrary similarity distributions |
+
+### Mathematical relationships
+
+<Diagram file="graph-ml-embedding-families" label="Embedding families" />
+
+The comparison groups DeepWalk, Node2Vec and Metapath2Vec under random walks, LINE and VERSE under proximity, and SDNE under reconstruction.
+
+---
+
+## 10. Downstream machine learning tasks
+
+After learning $Z$, graph problems can be transformed into conventional ML problems.
+
+| Task | Mathematical formulation |
+|---|---|
+| Node classification | $\hat y_u=\operatorname{softmax}(Wz_u+b)$ |
+| Link prediction | $P((u,v)\in E)=\sigma(z_u^\top z_v)$ |
+| Node clustering | K-Means on $Z$ |
+| Node similarity | $\cos(z_u,z_v)$ |
+| Recommendation | $\arg\max_v z_u^\top z_v$ |
+| Anomaly detection | Outlier detection in embedding space |
+| Graph classification | Pool node embeddings, then classify |
+
+An edge embedding can also be constructed using:
+
+$$
+z_{uv}=
+\begin{cases}
+(z_u+z_v)/2 & \text{Average}\\
+z_u\odot z_v & \text{Hadamard}\\
+|z_u-z_v| & \text{Weighted L1}\\
+(z_u-z_v)^2 & \text{Weighted L2}
+\end{cases}
+$$
+
+---
+
+## 11. Mathematical practice
+
+### Problem 1 — Random walk
+
+Consider a chain graph:
+
+$$
+A-B-C-D
+$$
+
+Construct its transition matrix.
+
+**Solution:**
+
+$$
+P=
+\begin{bmatrix}
+0&1&0&0\\
+\frac12&0&\frac12&0\\
+0&\frac12&0&\frac12\\
+0&0&1&0
+\end{bmatrix}
+$$
+
+The probability of reaching $C$ from $A$ in two steps is
+
+$$
+(P^2)_{AC}=1\times\frac12=\boxed{0.5}
+$$
+
+### Problem 2 — Node2Vec
+
+Given $p=2,\ q=0.5$, and one candidate of each distance type, calculate transition probabilities.
+
+Unnormalized weights:
+
+$$
+\left[\frac12,1,2\right]
+$$
+
+Normalization constant:
+
+$$
+C=0.5+1+2=3.5
+$$
+
+Therefore,
+
+$$
+\boxed{
+P=\left[\frac17,\frac27,\frac47\right]
+}
+$$
+
+Outward exploration is preferred.
+
+### Problem 3 — LINE
+
+Given
+
+$$
+z_u=[1,2],\qquad z_v=[2,1]
+$$
+
+calculate the first-order similarity score.
+
+$$
+z_u^\top z_v=1(2)+2(1)=4
+$$
+
+$$
+p_1(u,v)=\sigma(4)
+=\frac{1}{1+e^{-4}}
+\approx\boxed{0.982}
+$$
+
+### Problem 4 — SDNE
+
+Two connected nodes have embeddings
+
+$$
+z_1=[1,2],\qquad z_2=[4,6]
+$$
+
+with edge weight $A_{12}=2$.
+
+The contribution for the ordered pair $(1,2)$ to the first-order loss is
+
+$$
+\mathcal L=2\|(1,2)-(4,6)\|^2
+$$
+
+$$
+=2(9+16)=\boxed{50}
+$$
+
+For a symmetric graph, counting both ordered pairs gives $100$.
+
+### Problem 5 — VERSE
+
+Given target and learned similarity distributions,
+
+$$
+P=[0.8,0.2],\qquad Q=[0.5,0.5]
+$$
+
+calculate their KL divergence:
+
+$$
+D_{\mathrm{KL}}(P\Vert Q)
+=0.8\ln\frac{0.8}{0.5}
++0.2\ln\frac{0.2}{0.5}
+$$
+
+$$
+\boxed{D_{\mathrm{KL}}\approx0.1927}
+$$
+
+---
+
+## 12. Implementation projects
+
+For developing independent mathematical reasoning and model-building ability, implement these algorithms from scratch using NumPy before using specialized graph libraries.
+
+| Project | Mathematical concepts |
+|---|---|
+| DeepWalk from scratch | Markov chains, Skip-Gram, negative sampling |
+| Node2Vec embedding engine | Second-order Markov chains, biased sampling |
+| LINE implementation | Bernoulli likelihood, KL divergence |
+| SDNE autoencoder | Nonlinear optimization, Laplacian regularization |
+| Academic network embedding | Heterogeneous graphs, conditional distributions |
+| Dynamic graph embedding | Incremental optimization, temporal regularization |
+| VERSE implementation | PageRank, distribution matching, NCE |
+
+Use datasets such as Zachary's Karate Club, Cora, CiteSeer, PubMed, and DBLP.
+
+## 13. Graph embeddings vs Graph Neural Networks
+
+| Property | Classical graph embeddings | GNNs |
+|---|---|---|
+| Learning mechanism | Proximity optimization | Message passing |
+| Node features | Often topology only | Naturally supported |
+| Unseen nodes | Typically transductive | Can be inductive |
+| Representation | Usually node-specific parameters | Shared neural transformation |
+| Neighborhood | Sampled walks or similarity measure | Aggregated neighbor representations |
+
+Classical graph embeddings typically learn:
+
+$$
+z_u=\text{learnable parameter for node }u
+$$
+
+Graph neural networks learn:
+
+$$
+z_u=f_\theta(x_u,\{x_v:v\in N(u)\})
+$$
+
+**The fundamental idea to remember:** Graph representation learning is the process of choosing a meaningful relationship in graph space and constructing an embedding space that approximately preserves that relationship. Once you understand how to design the similarity function, sampling strategy, and optimization objective, you can construct your own graph embedding algorithms.

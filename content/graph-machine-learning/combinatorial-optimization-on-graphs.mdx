@@ -1,0 +1,534 @@
+---
+id: graph-machine-learning.combinatorial-optimization-on-graphs
+title: "Combinatorial Optimization on Graphs"
+description: "Combinatorial optimization finds the best feasible solution from a discrete, often exponentially large, set of possibilities."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+Combinatorial optimization finds the best feasible solution from a discrete, often exponentially large, set of possibilities.
+
+In graph machine learning, neural networks learn to construct solutions, guide search algorithms, or approximate expensive optimization decisions.
+
+Unlike conventional supervised learning, the output is usually a structured solution such as a route, permutation, matching, partition, or variable assignment.
+
+
+
+## 1. Mathematical foundations
+
+Given a graph
+
+$$
+G=(V,E,W)
+$$
+
+the general optimization problem is
+
+$$
+\boxed{
+s^*=\arg\min_{s\in\mathcal S(G)}C(G,s)
+}
+$$
+
+where:
+
+- $G$: Input problem instance.
+- $\mathcal S(G)$: Set of feasible solutions.
+- $C(G,s)$: Objective or cost function.
+- $s^*$: Optimal solution.
+
+A neural combinatorial optimization model learns a policy or solution distribution:
+
+$$
+p_\theta(s\mid G)
+$$
+
+such that
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+\mathbb E_{G\sim\mathcal D}
+\mathbb E_{s\sim p_\theta(\cdot\mid G)}
+[C(G,s)]
+}
+$$
+
+The model learns from a distribution of problem instances rather than optimizing only one fixed instance.
+
+### 1.1 Common graph optimization problems
+
+| Problem | Objective |
+|---|---|
+| Traveling Salesman Problem (TSP) | Minimum-cost Hamiltonian cycle |
+| Vehicle Routing Problem (VRP) | Minimum routing cost under vehicle constraints |
+| Minimum Vertex Cover | Cover all edges with minimum nodes |
+| Maximum Independent Set | Maximum set of mutually nonadjacent nodes |
+| Maximum Cut | Maximize weight across a graph partition |
+| Graph Coloring | Minimize colors while respecting adjacency |
+| Maximum Matching | Select maximum-weight disjoint edges |
+| Satisfiability (SAT) | Find a satisfying Boolean assignment |
+
+### 1.2 Why neural optimization?
+
+| Classical optimization | Neural optimization |
+|---|---|
+| Solves each instance individually | Learns across many instances |
+| Uses mathematical search and heuristics | Learns construction or search policies |
+| Can provide optimality guarantees | Usually approximate |
+| Often expensive for difficult instances | Can amortize computation through training |
+
+Hybrid neural-classical solvers combine learned predictions with conventional search algorithms to improve solution quality and efficiency.
+
+---
+
+## 2. Traveling Salesman Problem (TSP)
+
+Given $n$ cities and pairwise distances $d_{ij}$, find a minimum-cost closed tour visiting every city exactly once.
+
+$$
+\boxed{
+\pi^*=
+\arg\min_{\pi\in S_n}
+\sum_{i=1}^{n}
+d_{\pi_i,\pi_{i+1}}
+}
+$$
+
+where
+
+$$
+\pi_{n+1}=\pi_1
+$$
+
+For Euclidean TSP:
+
+$$
+d_{ij}=\|x_i-x_j\|_2
+$$
+
+<Diagram file="graph-ml-tsp-tour" label="An illustrative tour through six cities" />
+
+For cities 1 through 6 at $(30,35)$, $(125,20)$, $(255,45)$, $(280,135)$, $(160,165)$ and $(35,140)$, compare the Euclidean tours $1\to2\to3\to4\to5\to6\to1$ and $1\to4\to2\to6\to3\to5\to1$.
+
+### 2.1 Integer programming formulation
+
+Define a binary decision variable
+
+$$
+x_{ij}=
+\begin{cases}
+1 & \text{if edge }(i,j)\text{ is selected}\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Objective:
+
+$$
+\min_x\sum_{i\neq j}d_{ij}x_{ij}
+$$
+
+Subject to one outgoing edge per node:
+
+$$
+\sum_{j\neq i}x_{ij}=1
+$$
+
+One incoming edge per node:
+
+$$
+\sum_{j\neq i}x_{ji}=1
+$$
+
+Subtour elimination:
+
+$$
+\sum_{i\in S}\sum_{j\notin S}x_{ij}\geq1
+$$
+
+for every nonempty proper subset $S\subset V$.
+
+For a symmetric TSP with $n\geq3$, the number of distinct tours is
+
+$$
+\boxed{\frac{(n-1)!}{2}}
+$$
+
+Neural construction policies avoid explicitly enumerating all permutations.
+
+---
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.pointer-networks">3. Pointer Networks</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.attention-model-for-vrp">4. Attention Model for VRP</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.pomo">5. POMO — Policy Optimization with Multiple Optima</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.neurolkh">6. NeuroLKH — Neural Network Enhanced Lin-Kernighan-Helsgaun</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.gnn-based-satisfiability-solving">7. GNN-Based Satisfiability Solving</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.gnn-based-satisfiability-solving">8. Differentiable SAT and Max-SAT</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs.gnn-based-satisfiability-solving">9. Encoding graph problems as SAT</Topic>
+
+## 10. Unified comparison
+
+| Model | Neural mechanism | Primary role | Training |
+|---|---|---|---|
+| Pointer Network | RNN + pointer attention | Construct a permutation | Supervised or RL |
+| Attention Model | Self-attention encoder + decoder | Construct feasible routes | REINFORCE |
+| POMO | Multiple conditioned rollouts | Improve policy learning and inference | Modified REINFORCE |
+| NeuroLKH | Sparse GNN | Guide classical local search | Supervised + unsupervised |
+| NeuroSAT | Literal-clause message passing | Learn Boolean reasoning | Binary supervision |
+
+### Three major approaches
+
+Pointer Networks and the Attention Model learn solution construction. POMO uses multiple rollouts and sampling-based search. NeuroLKH and neural-guided CDCL guide classical search.
+
+---
+
+## 11. Evaluation metrics
+
+### 11.1 Optimality gap
+
+For a minimization problem with known positive optimal cost $C^*$:
+
+$$
+\boxed{
+\operatorname{Gap}(\%)=
+100\frac{C_{\mathrm{model}}-C^*}{C^*}
+}
+$$
+
+When the optimum is unavailable, a best-known solution may be used as a reference, but that result should be labeled a best-known-solution gap.
+
+### 11.2 Feasibility rate
+
+$$
+\mathrm{Feasibility}=
+\frac{N_{\mathrm{feasible}}}{N_{\mathrm{total}}}
+$$
+
+### 11.3 Other metrics
+
+- Average solution cost.
+- Worst-case optimality gap.
+- Inference time.
+- Training time.
+- Search iterations.
+- Generalization to larger problem sizes.
+- Generalization to different instance distributions.
+
+For SAT solvers:
+
+- Number of solved instances.
+- Assignment validity.
+- Time to solve.
+- Timeout rate.
+- Verification of UNSAT results.
+
+### 11.4 Interactive optimality calculator
+
+For a positive reference cost of $1000$ and a feasible model solution of cost $1035$, the additional cost is $35$ and the relative gap is $3.5\%$. A feasible solution below the reference shows that the reference is above the optimum.
+
+---
+
+## 12. Mathematical practice
+
+### Problem 1 — Pointer attention
+
+Given logits
+
+$$
+u=[2,1,3]
+$$
+
+and assuming city 3 has already been visited, compute the selection probabilities.
+
+Applying the feasibility mask:
+
+$$
+\tilde u=[2,1,-\infty]
+$$
+
+Therefore,
+
+$$
+p_1=\frac{e^2}{e^2+e}
+$$
+
+$$
+p_2=\frac{e}{e^2+e}
+$$
+
+$$
+\boxed{p=[0.731,0.269,0]}
+$$
+
+### Problem 2 — CVRP capacity
+
+Given
+
+$$
+Q=10
+$$
+
+and customer demands
+
+$$
+q=[2,4,6,3]
+$$
+
+Suppose customers 1 and 2 have been visited.
+
+Remaining capacity:
+
+$$
+Q_t=10-2-4=4
+$$
+
+Customer 3 requires 6 units and must be masked.
+
+Customer 4 requires 3 units and remains feasible.
+
+### Problem 3 — POMO shared baseline
+
+Given four tour costs
+
+$$
+C=[12,14,10,16]
+$$
+
+Mean cost:
+
+$$
+\bar C=\frac{52}{4}=13
+$$
+
+Using reward $R=-C$:
+
+$$
+A_i=\bar C-C_i
+$$
+
+$$
+\boxed{A=[1,-1,3,-3]}
+$$
+
+The third rollout receives the strongest positive learning signal.
+
+### Problem 4 — 2-opt improvement
+
+Suppose the removed edges have total cost
+
+$$
+d_{ab}+d_{cd}=18
+$$
+
+and the new edges have total cost
+
+$$
+d_{ac}+d_{bd}=11
+$$
+
+Then
+
+$$
+\Delta C=11-18=-7
+$$
+
+$$
+\boxed{\text{Tour cost decreases by 7 units}}
+$$
+
+### Problem 5 — NeuroLKH penalty transformation
+
+Given a four-node tour with cost
+
+$$
+C(T)=20
+$$
+
+and penalties
+
+$$
+\pi=[1,-2,3,2]
+$$
+
+The transformed tour cost is
+
+$$
+C'(T)=20+2(1-2+3+2)
+$$
+
+$$
+\boxed{C'(T)=28}
+$$
+
+The same additional cost of 8 applies to every feasible tour, preserving their relative ordering.
+
+### Problem 6 — Minimum 1-tree degree update
+
+Suppose the degrees of a minimum 1-tree are
+
+$$
+d=[2,3,1,2]
+$$
+
+Then the degree-based supergradient is
+
+$$
+g=d-2=[0,1,-1,0]
+$$
+
+For learning rate $\eta=0.5$ and initial penalties of zero:
+
+$$
+\pi'=\pi+\eta g
+$$
+
+$$
+\boxed{\pi'=[0,0.5,-0.5,0]}
+$$
+
+### Problem 7 — Differentiable SAT loss
+
+Given clause
+
+$$
+C=(x_1\lor\neg x_2)
+$$
+
+with
+
+$$
+p_1=0.8,\qquad p_2=0.4
+$$
+
+Literal probabilities are
+
+$$
+p(x_1)=0.8
+$$
+
+$$
+p(\neg x_2)=0.6
+$$
+
+The unsatisfied-clause probability becomes
+
+$$
+P(C=0)=(1-0.8)(1-0.6)=0.08
+$$
+
+Therefore,
+
+$$
+\boxed{P(C=1)=0.92}
+$$
+
+---
+
+## 13. Implementation projects
+
+Given your background in competitive programming, graph algorithms, and mathematical machine learning, this topic is particularly useful for connecting classical algorithmic optimization with neural models.
+
+| Project | Mathematical concepts | Classical baseline |
+|---|---|---|
+| Pointer Network TSP solver | Attention, autoregression | Held-Karp DP |
+| Attention-based VRP solver | Transformers, constrained RL | Clarke-Wright savings |
+| POMO implementation | Policy gradients, symmetry | Greedy decoding |
+| Neural 2-opt optimizer | Local search, learned heuristics | Standard 2-opt |
+| NeuroLKH-inspired solver | Graph embeddings, Lagrangian relaxation | LKH |
+| NeuroSAT from scratch | Boolean logic, message passing | DPLL / CDCL |
+| GNN-based Max-Cut solver | Quadratic optimization, relaxation | Greedy cut |
+| Neural graph coloring | Constraint satisfaction | DSATUR |
+
+#### Benchmark datasets
+
+- **TSPLIB:** Traveling salesman problems.
+- **CVRPLIB:** Capacitated vehicle routing.
+- **Solomon benchmarks:** Routing with time windows.
+- **SATLIB:** Boolean satisfiability problems.
+- **DIMACS graph benchmarks:** Coloring and other combinatorial graph problems.
+- **Gset:** Max-Cut problems.
+
+#### Implementation sequence
+
+1. **Classical solvers** Implement exact exponential-time algorithms and conventional heuristics to establish reliable baselines.
+1. **Pointer Networks** Learn sequential construction through supervised learning.
+1. **Attention Model** Replace recurrent encoding with permutation-compatible attention and train using policy gradients.
+1. **POMO** Add multi-start training, shared advantages, and augmented inference.
+1. **NeuroLKH** Learn edge rankings and node penalties to guide classical search.
+1. **NeuroSAT** Extend neural optimization to graph-structured constraint satisfaction.
+
+---
+
+## 14. Original research papers
+
+| Model | Research paper |
+|---|---|
+| Pointer Networks (2015) | [Vinyals et al. — Pointer Networks](https://arxiv.org/abs/1506.03134) |
+| Attention Model (2019) | [Kool et al. — Attention, Learn to Solve Routing Problems!](https://arxiv.org/abs/1803.08475) |
+| POMO (2020) | [Kwon et al. — Policy Optimization with Multiple Optima](https://proceedings.neurips.cc/paper_files/paper/2020/hash/f231f2107df69eab0a3862d50018a9b2-Abstract.html) |
+| NeuroLKH (2021) | [Xin et al. — Combining Deep Learning with Lin-Kernighan-Helsgaun](https://papers.nips.cc/paper_files/paper/2021/hash/3d863b367aa379f71c7afc0c9cdca41d-Abstract.html) |
+| NeuroSAT (2019) | [Selsam et al. — Learning a SAT Solver from Single-Bit Supervision](https://arxiv.org/abs/1802.03685) |
+
+## 15. How to develop your own neural combinatorial optimizer
+
+Every neural combinatorial optimizer can be understood through six mathematical components.
+
+#### 1. Problem representation
+
+$$
+H=f_\theta(G)
+$$
+
+#### 2. Partial solution state
+
+$$
+s_t=(G,\pi_{<t},\text{remaining resources})
+$$
+
+#### 3. Feasible action space
+
+$$
+a_t\in\mathcal A(s_t)
+$$
+
+#### 4. Learned policy
+
+$$
+a_t\sim p_\theta(a_t\mid s_t)
+$$
+
+#### 5. Objective function
+
+$$
+R(\tau)=-C(\tau)
+$$
+
+#### 6. Search or improvement operator
+
+$$
+\tau'=I_\phi(\tau,G)
+$$
+
+The unified optimization objective becomes
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\mathbb E_{G,\tau\sim p_\theta}
+[C(G,I_\phi(\tau,G))]
+}
+$$
+
+This formulation combines neural construction with learned or classical improvement.
+
+**Fundamental insight:** The strongest application of machine learning to combinatorial optimization is not necessarily replacing classical algorithms. It is learning which decisions, representations, candidate sets, cost transformations, and search strategies make those algorithms more effective.

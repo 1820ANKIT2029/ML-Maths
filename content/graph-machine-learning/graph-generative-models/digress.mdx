@@ -1,0 +1,272 @@
+---
+id: graph-machine-learning.graph-generative-models.digress
+title: "DiGress"
+description: "DiGress performs diffusion directly over categorical node and edge attributes instead of converting them into continuous Gaussian variables."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "DiGress: Discrete Denoising Diffusion for Graph Generation"
+    url: https://arxiv.org/abs/2209.14734
+---
+
+## 7. DiGress — Discrete Denoising Diffusion for Graph Generation
+
+DiGress performs diffusion directly over categorical node and edge attributes instead of converting them into continuous Gaussian variables.
+
+A graph transformer learns to reverse a random graph-editing process. <Citation id="source-1" />
+
+### 7.1 Discrete graph representation
+
+Let
+
+$$
+X\in\{0,1\}^{n\times a}
+$$
+
+and
+
+$$
+E\in\{0,1\}^{n\times n\times b}
+$$
+
+where $a$ and $b$ are the numbers of node and edge categories.
+
+One edge category explicitly represents the absence of an edge.
+
+This allows the diffusion process to:
+
+- Change node categories.
+- Add edges.
+- Remove edges.
+- Change edge categories.
+
+### 7.2 Forward categorical diffusion
+
+For a one-hot categorical variable $x_t$, define a transition matrix
+
+$$
+Q_t\in\mathbb R^{k\times k}
+$$
+
+with
+
+$$
+[Q_t]_{ij}=
+P(x_t=j\mid x_{t-1}=i)
+$$
+
+Then
+
+$$
+\boxed{
+q(x_t\mid x_{t-1})
+=\operatorname{Cat}(x_{t-1}Q_t)
+}
+$$
+
+For multiple steps:
+
+$$
+\bar Q_t=Q_1Q_2\cdots Q_t
+$$
+
+$$
+q(x_t\mid x_0)=
+\operatorname{Cat}(x_0\bar Q_t)
+$$
+
+Node and edge categories have separate transition matrices:
+
+$$
+Q_t^X,\qquad Q_t^E
+$$
+
+### 7.3 Marginal-preserving noise
+
+A uniform categorical transition would be
+
+$$
+Q_t=\alpha_tI+
+(1-\alpha_t)\frac{\mathbf1\mathbf1^\top}{k}
+$$
+
+However, real graphs are often sparse, so uniform edge noise may produce excessively dense graphs.
+
+DiGress instead uses the empirical marginal category distribution $m$:
+
+$$
+\boxed{
+Q_t=\alpha_tI+(1-\alpha_t)\mathbf1m^\top
+}
+$$
+
+where
+
+$$
+\sum_i m_i=1
+$$
+
+Consequently,
+
+$$
+\bar Q_t=
+\bar\alpha_tI+
+(1-\bar\alpha_t)\mathbf1m^\top
+$$
+
+with
+
+$$
+\bar\alpha_t=\prod_{s=1}^{t}\alpha_s
+$$
+
+As $\bar\alpha_t\rightarrow0$:
+
+$$
+q(x_t\mid x_0)\rightarrow\operatorname{Cat}(m)
+$$
+
+### 7.4 Interactive categorical diffusion
+
+For noise strength $1-\alpha=0.3$ and terminal marginal $m=(0.9,0.1)$, rows and columns ordered as no edge and edge give:
+
+$$
+Q=\begin{bmatrix}0.97 & 0.03 \\ 0.27 & 0.73\end{bmatrix}.
+$$
+
+With the uniform marginal $m=(0.5,0.5)$, the diagonal entries become $0.85$ and the off-diagonal entries become $0.15$.
+
+### 7.5 Exact categorical posterior
+
+Using Bayes' theorem:
+
+$$
+q(x_{t-1}\mid x_t,x_0)
+=
+\frac{
+q(x_t\mid x_{t-1})
+q(x_{t-1}\mid x_0)
+}{
+q(x_t\mid x_0)
+}
+$$
+
+In one-hot matrix notation:
+
+$$
+\boxed{
+q(x_{t-1}\mid x_t,x_0)
+\propto
+(x_tQ_t^\top)
+\odot
+(x_0\bar Q_{t-1})
+}
+$$
+
+Normalize the resulting vector to obtain a categorical probability distribution.
+
+### 7.6 Graph transformer denoiser
+
+The neural network predicts the original node and edge categories:
+
+$$
+(\hat X_0,\hat E_0)=
+\phi_\theta(X_t,E_t,t)
+$$
+
+For each node:
+
+$$
+\hat p_i^X=
+\operatorname{softmax}(z_i^X)
+$$
+
+For every candidate edge:
+
+$$
+\hat p_{ij}^E=
+\operatorname{softmax}(z_{ij}^E)
+$$
+
+DiGress also uses auxiliary graph-level and structural features to enhance the denoising network.
+
+### 7.7 Training objective
+
+Node classification loss:
+
+$$
+\mathcal L_X=
+-\sum_i\sum_c
+X_{0,ic}\log\hat p_{ic}^X
+$$
+
+Edge classification loss:
+
+$$
+\mathcal L_E=
+-\sum_{i,j}\sum_r
+E_{0,ijr}\log\hat p_{ijr}^E
+$$
+
+Combined denoising loss:
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_X+\lambda\mathcal L_E
+}
+$$
+
+### 7.8 Reverse diffusion
+
+For a categorical variable:
+
+$$
+p_\theta(x_{t-1}\mid x_t)
+=
+\sum_{x_0}
+q(x_{t-1}\mid x_t,x_0)
+p_\theta(x_0\mid G_t)
+$$
+
+The same construction applies to node and edge categories, using the graph transformer predictions.
+
+Starting with noise:
+
+$$
+G_T\sim p_{\mathrm{prior}}
+$$
+
+generate graphs iteratively:
+
+$$
+G_{T-1}\sim p_\theta(G_{T-1}\mid G_T)
+$$
+
+$$
+\cdots
+$$
+
+$$
+G_0\sim p_\theta(G_0\mid G_1)
+$$
+
+<Diagram file="graph-ml-digress-reverse-process" label="DiGress reverse process" />
+
+The reverse process progressively revises categorical node attributes and edges to produce a structured graph. The final illustrated graph is the four-cycle $(0,1,2,3,0)$.
+
+#### Advantages
+
+- Operates directly on discrete graph structures.
+- Avoids continuous-to-discrete thresholding.
+- Models node and edge dependencies through global attention.
+- Supports different graph-level conditioning signals.
+
+#### Limitations
+
+- Multiple denoising steps are required.
+- Dense edge prediction has quadratic memory requirements.
+- Valid categorical graphs are not necessarily chemically or semantically valid graphs.

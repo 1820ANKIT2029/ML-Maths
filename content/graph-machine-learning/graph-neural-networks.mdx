@@ -1,0 +1,316 @@
+---
+id: graph-machine-learning.graph-neural-networks
+title: "Graph Neural Networks"
+description: "Graph Neural Networks are neural architectures designed to learn representations of graph-structured data by combining node features, edge features, and graph topology."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+Graph Neural Networks are neural architectures designed to learn representations of graph-structured data by combining node features, edge features, and graph topology.
+
+Unlike classical graph embeddings such as DeepWalk and Node2Vec, GNNs learn a **parameterized aggregation function** that can generate node embeddings from their neighborhoods.
+
+
+
+## 1. Mathematical foundations
+
+Consider a graph:
+
+$$
+G=(V,E,X)
+$$
+
+where
+
+- $V$: Set of $n$ nodes.
+- $E$: Set of edges.
+- $A\in\mathbb R^{n\times n}$: Adjacency matrix.
+- $X\in\mathbb R^{n\times d}$: Node feature matrix.
+- $D$: Degree matrix.
+- $H^{(l)}$: Node representations at layer $l$.
+
+Initially:
+
+$$
+H^{(0)}=X
+$$
+
+A GNN learns the transformation
+
+$$
+\boxed{Z=f_\theta(A,X)}
+$$
+
+where $Z\in\mathbb R^{n\times d_z}$ contains learned node embeddings.
+
+### 1.1 Message passing
+
+Every node receives information from its neighbors, aggregates it, and updates its own representation.
+
+<Diagram file="graph-ml-message-aggregation" label="Message aggregation" />
+
+Neighbor representations are aggregated to update the representation of the central node.
+
+#### Message function
+
+$$
+m_{uv}^{(l)}=
+M_\theta(h_u^{(l)},h_v^{(l)},e_{uv})
+$$
+
+#### Aggregation function
+
+$$
+m_u^{(l)}=
+\operatorname{AGG}
+\left(\{m_{uv}^{(l)}:v\in N(u)\}\right)
+$$
+
+#### Update function
+
+$$
+h_u^{(l+1)}=
+U_\theta(h_u^{(l)},m_u^{(l)})
+$$
+
+The aggregation function must be permutation invariant, since graph neighbors have no natural ordering.
+
+Common aggregation functions:
+
+$$
+\operatorname{SUM}(H)=\sum_i h_i
+$$
+
+$$
+\operatorname{MEAN}(H)=\frac1n\sum_i h_i
+$$
+
+$$
+\operatorname{MAX}(H)=\max_i h_i
+$$
+
+### 1.2 Receptive field
+
+After $L$ message-passing layers, a node can incorporate information from nodes up to $L$ hops away.
+
+<Diagram file="graph-ml-gnn-receptive-field" label="The nodes reached by one message-passing layer" />
+
+The illustrated graph has three nodes one hop from the target, six more at two hops and four more at three hops. One, two and three layers reach 3, 9 and 13 other nodes, respectively.
+
+---
+
+<Topic id="graph-machine-learning.graph-neural-networks.see-for-full-gnn-listing">2. GNN architecture reference</Topic>
+
+<Topic id="graph-machine-learning.graph-neural-networks.node-classification-link-prediction-graph-classification">3. Node Classification</Topic>
+
+<Topic id="graph-machine-learning.graph-neural-networks.node-classification-link-prediction-graph-classification">4. Link Prediction</Topic>
+
+<Topic id="graph-machine-learning.graph-neural-networks.node-classification-link-prediction-graph-classification">5. Graph Classification</Topic>
+
+<Topic id="graph-machine-learning.graph-neural-networks.inductive-vs-transductive-gnns">6. Inductive vs Transductive GNNs</Topic>
+
+## 7. Unified mathematical framework
+
+All three tasks can use the same GNN encoder while changing the prediction head.
+
+<Diagram file="graph-ml-gnn-readout-and-decoders" label="GNN readout and decoders" />
+
+The node head maps $z_u$ to a node class. The edge decoder maps $(z_u,z_v)$ to a link probability. Global pooling computes $\operatorname{READOUT}(Z)$ for graph classification.
+
+| Component | Node classification | Link prediction | Graph classification |
+|---|---|---|---|
+| Input | Node and graph | Node pair and graph | Entire graph |
+| Representation | $z_u$ | $z_u,z_v$ | $z_G$ |
+| Prediction head | Classifier | Edge decoder | Readout + classifier |
+| Output | $n\times C$ | Pair scores | $C$ per graph |
+| Common loss | Cross-entropy | Binary cross-entropy | Cross-entropy |
+
+---
+
+## 8. Fundamental mathematical challenges
+
+### 8.1 Oversmoothing
+
+Repeated message passing can make node embeddings increasingly similar.
+
+For simplified linear propagation:
+
+$$
+H^{(L)}=\hat A^L X
+$$
+
+For a connected graph with appropriate self-loops and normalized adjacency, repeated propagation can concentrate representations into a low-dimensional stationary subspace.
+
+<Diagram file="graph-ml-oversmoothing" label="Oversmoothing" />
+
+The oversmoothing illustration shows two initially separate groups of node embeddings becoming less distinct with repeated aggregation.
+
+Solutions include residual connections, APPNP, normalization, and carefully chosen network depth.
+
+### 8.2 Oversquashing
+
+Information from an exponentially growing number of distant nodes must be compressed into fixed-dimensional embeddings.
+
+This creates an information bottleneck.
+
+Possible solutions:
+
+- Graph rewiring.
+- Global attention.
+- Hierarchical representations.
+- Long-range communication edges.
+
+### 8.3 Heterophily
+
+Standard neighborhood smoothing often assumes neighboring nodes are similar.
+
+In heterophilous graphs, neighboring nodes may belong to different classes.
+
+Solutions include separating ego and neighbor representations, higher-order aggregation, and adaptive graph filters.
+
+### 8.4 Expressivity
+
+Standard message-passing GNNs are generally limited by the distinguishing power of the one-dimensional Weisfeiler–Lehman graph isomorphism test.
+
+GIN achieves this level of expressivity under suitable injective aggregation and modeling assumptions.
+
+---
+
+## 9. Mathematical practice
+
+### Problem 1 — Message aggregation
+
+Given
+
+$$
+h_u=[1,2],\quad
+h_v=[3,1],\quad
+h_w=[2,3]
+$$
+
+calculate mean aggregation over the neighbors of $u$.
+
+$$
+m_u=\frac{[3,1]+[2,3]}2
+$$
+
+$$
+\boxed{m_u=[2.5,2]}
+$$
+
+GraphSAGE concatenation produces:
+
+$$
+[h_u\Vert m_u]=[1,2,2.5,2]
+$$
+
+### Problem 2 — Graph classification pooling
+
+Given
+
+$$
+Z=
+\begin{bmatrix}
+1&2\\
+3&4\\
+5&0
+\end{bmatrix}
+$$
+
+calculate different graph embeddings.
+
+$$
+z_{\mathrm{sum}}=[9,6]
+$$
+
+$$
+z_{\mathrm{mean}}=[3,2]
+$$
+
+$$
+z_{\mathrm{max}}=[5,4]
+$$
+
+### Problem 3 — Link prediction loss
+
+Given a true edge with prediction $\hat A_{uv}=0.8$ and a negative edge with prediction $\hat A_{uw}=0.3$:
+
+$$
+\mathcal L=
+-\frac12[\ln(0.8)+\ln(1-0.3)]
+$$
+
+$$
+\boxed{\mathcal L\approx0.2899}
+$$
+
+### Problem 4 — GNN permutation equivariance
+
+Let $P$ be a permutation matrix. Show that a GCN satisfies
+
+$$
+f_\theta(PAP^\top,PX)=Pf_\theta(A,X)
+$$
+
+**Proof:**
+
+The normalized adjacency matrix transforms as
+
+$$
+\hat A'=P\hat AP^\top
+$$
+
+Therefore,
+
+$$
+H'=\sigma(\hat A'PXW)
+$$
+
+$$
+=\sigma(P\hat AP^\top PXW)
+$$
+
+Since $P^\top P=I$:
+
+$$
+H'=\sigma(P\hat AXW)
+$$
+
+Element-wise activation commutes with row permutation:
+
+$$
+\boxed{H'=PH}
+$$
+
+Consequently, node-level representations are permutation equivariant, while permutation-invariant pooling produces graph-level representations that are independent of node ordering.
+
+---
+
+## 10. Implementation projects
+
+| Project | Task | Dataset | Architecture |
+|---|---|---|---|
+| Research paper classifier | Node classification | Cora | GCN, GAT |
+| Social network recommendation | Link prediction | SNAP networks | GraphSAGE |
+| Graph autoencoder | Link prediction | CiteSeer | GAE, VGAE |
+| Molecular classification | Graph classification | MUTAG | GIN |
+| Molecular property prediction | Graph regression | QM9 | MPNN |
+| New-user classification | Inductive node classification | Reddit | GraphSAGE |
+| Intrusion detection | Node or edge classification | Network-flow graphs | GAT, GraphSAGE |
+
+For your mathematical ML reference library, a particularly useful exercise is implementing **one reusable message-passing encoder with three interchangeable prediction heads**.
+
+$$
+\boxed{
+\text{GNN}=
+\text{Message}
++\text{Aggregation}
++\text{Update}
++\text{Task-specific Readout}
+}
+$$
+
+Once you understand these four mathematical components, you can design your own graph neural architectures rather than merely selecting existing models.

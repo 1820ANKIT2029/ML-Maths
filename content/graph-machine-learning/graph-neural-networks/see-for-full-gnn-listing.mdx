@@ -1,0 +1,79 @@
+---
+id: graph-machine-learning.graph-neural-networks.see-for-full-gnn-listing
+title: "See for full GNN listing"
+description: "The following architectures differ primarily in how they define message, aggregation, and update functions."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 2. GNN architecture reference
+
+The following architectures differ primarily in how they define message, aggregation, and update functions.
+
+| Architecture | Core mathematical operation |
+|---|---|
+| GCN | Normalized adjacency aggregation |
+| GAT / GATv2 | Attention-weighted aggregation |
+| GraphSAGE | Learnable neighborhood aggregation and sampling |
+| MPNN | General message-passing framework |
+| GIN | Sum aggregation with MLP |
+| ChebNet | Chebyshev polynomial graph convolution |
+| SGC | Simplified linear graph propagation |
+| APPNP | Personalized PageRank propagation |
+| R-GCN | Relation-specific transformations |
+| HGT | Heterogeneous graph attention |
+| Gated GNN | GRU-based updates |
+| Temporal GNN | Time-dependent message passing |
+| Graphormer | Transformer with graph structural biases |
+| GraphGPS | Local message passing and global attention |
+| Graph Autoencoder | Graph representation and reconstruction |
+| VGAE | Variational probabilistic graph embedding |
+| E(n)-GNN | Equivariant graph message passing |
+
+#### Representative equations
+
+**GCN**
+
+$$
+H^{(l+1)}=
+\sigma\left(
+\tilde D^{-1/2}\tilde A\tilde D^{-1/2}
+H^{(l)}W^{(l)}
+\right)
+$$
+
+**GAT**
+
+$$
+h_u^{(l+1)}=
+\sigma\left(
+\sum_{v\in N(u)\cup\{u\}}
+\alpha_{uv}Wh_v^{(l)}
+\right)
+$$
+
+**GraphSAGE**
+
+$$
+h_u^{(l+1)}=
+\sigma\left(
+W^{(l)}
+\left[
+h_u^{(l)}\Vert
+\operatorname{AGG}\{h_v^{(l)}\}
+\right]\right)
+$$
+
+**GIN**
+
+$$
+h_u^{(l+1)}=
+\operatorname{MLP}^{(l)}
+\left(
+(1+\epsilon^{(l)})h_u^{(l)}
++\sum_{v\in N(u)}h_v^{(l)}
+\right)
+$$

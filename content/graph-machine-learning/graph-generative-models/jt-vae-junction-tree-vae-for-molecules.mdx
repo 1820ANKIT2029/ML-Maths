@@ -1,0 +1,189 @@
+---
+id: graph-machine-learning.graph-generative-models.jt-vae-junction-tree-vae-for-molecules
+title: "JT-VAE (Junction Tree VAE for molecules)"
+description: "JT-VAE generates molecules hierarchically using chemically meaningful substructures rather than constructing every molecule atom by atom."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "Junction Tree Variational Autoencoder for Molecular Graph Generation"
+    url: https://proceedings.mlr.press/v80/jin18a.html
+---
+
+## 5. JT-VAE — Junction Tree Variational Autoencoder
+
+JT-VAE generates molecules hierarchically using chemically meaningful substructures rather than constructing every molecule atom by atom. It first creates a tree of molecular components and then assembles those components into a graph. <Citation id="source-1" />
+
+### 5.1 Tree decomposition
+
+Let a molecular graph be
+
+$$
+G=(V,E)
+$$
+
+Decompose it into clusters
+
+$$
+\mathcal C=\{C_1,C_2,\ldots,C_k\}
+$$
+
+such as rings and bonds.
+
+The corresponding junction tree is
+
+$$
+T_G=(\mathcal C,E_T)
+$$
+
+It satisfies graph coverage:
+
+$$
+\bigcup_{i=1}^{k}V(C_i)=V
+$$
+
+$$
+\bigcup_{i=1}^{k}E(C_i)=E
+$$
+
+And the running intersection property:
+
+$$
+V(C_i)\cap V(C_j)\subseteq V(C_l)
+$$
+
+for every cluster $C_l$ on the tree path between $C_i$ and $C_j$.
+
+<Diagram file="graph-ml-jt-vae-tree-decomposition" label="JT-VAE tree decomposition" />
+
+Overlapping molecular components become nodes of the junction tree. A connection in the tree represents shared atoms between components.
+
+### 5.2 Dual latent representations
+
+JT-VAE separates coarse molecular structure from fine-grained graph assembly:
+
+$$
+z_T\sim q_\phi(z_T\mid T_G)
+$$
+
+$$
+z_G\sim q_\phi(z_G\mid G)
+$$
+
+with approximate posterior distributions:
+
+$$
+q_\phi(z_T\mid T_G)=
+\mathcal N(\mu_T,\operatorname{diag}(\sigma_T^2))
+$$
+
+$$
+q_\phi(z_G\mid G)=
+\mathcal N(\mu_G,\operatorname{diag}(\sigma_G^2))
+$$
+
+Using the reparameterization trick:
+
+$$
+z_T=\mu_T+\sigma_T\odot\epsilon_T
+$$
+
+$$
+z_G=\mu_G+\sigma_G\odot\epsilon_G
+$$
+
+where
+
+$$
+\epsilon_T,\epsilon_G\sim\mathcal N(0,I)
+$$
+
+### 5.3 Two-stage decoder
+
+The tree latent vector $z_T$ controls tree decoding. The graph latent vector $z_G$ guides molecular graph assembly.
+
+Tree generation:
+
+$$
+T\sim p_\theta(T\mid z_T)
+$$
+
+Graph assembly:
+
+$$
+G\sim p_\theta(G\mid T,z_G)
+$$
+
+Joint likelihood:
+
+$$
+\boxed{
+p_\theta(G,T\mid z_G,z_T)=
+p_\theta(T\mid z_T)
+p_\theta(G\mid T,z_G)
+}
+$$
+
+### 5.4 ELBO objective
+
+For independent Gaussian priors:
+
+$$
+p(z_G)=p(z_T)=\mathcal N(0,I)
+$$
+
+The evidence lower bound is
+
+$$
+\begin{aligned}
+\mathcal L_{\mathrm{ELBO}}
+={}&
+\mathbb E_q[
+\log p_\theta(T\mid z_T)
++\log p_\theta(G\mid T,z_G)]\\
+&-D_{\mathrm{KL}}(q_\phi(z_T\mid T)\Vert p(z_T))\\
+&-D_{\mathrm{KL}}(q_\phi(z_G\mid G)\Vert p(z_G))
+\end{aligned}
+$$
+
+Training minimizes the negative ELBO.
+
+### 5.5 Gaussian KL divergence
+
+For a diagonal Gaussian posterior:
+
+$$
+D_{\mathrm{KL}}(q\Vert p)=
+\frac12\sum_{j=1}^{d}
+\left(
+\mu_j^2+\sigma_j^2-\log\sigma_j^2-1
+\right)
+$$
+
+### 5.6 Assembly probability
+
+Given a set $\mathcal A_i$ of candidate valid local assemblies:
+
+$$
+P(a_i\mid T,z_G)=
+\frac{\exp(s_\theta(a_i,T,z_G))}
+{\sum_{a\in\mathcal A_i}
+\exp(s_\theta(a,T,z_G))}
+$$
+
+The model chooses among chemically compatible assemblies.
+
+#### Advantages
+
+- Strong chemical validity constraints.
+- Meaningful continuous latent space.
+- Supports molecular interpolation and optimization.
+- Reduces the difficulty of atom-level graph construction.
+
+#### Limitations
+
+- Requires domain-specific graph decomposition.
+- Assembly can be computationally expensive.
+- Depends on the learned substructure vocabulary.

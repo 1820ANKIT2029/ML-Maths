@@ -1,0 +1,134 @@
+---
+id: graph-machine-learning.graph-generative-models.gran-graph-recurrent-attention-network
+title: "GRAN (Graph Recurrent Attention Network)"
+description: "GRAN extends autoregressive graph generation by producing blocks of nodes and associated edges rather than generating every edge through a separate recurrent step."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "Efficient Graph Generation with Graph Recurrent Attention Networks"
+    url: https://papers.nips.cc/paper_files/paper/2019/hash/d0921d442ee91b896ad95059d13df618-Abstract.html
+---
+
+## 3. GRAN — Graph Recurrent Attention Network
+
+GRAN extends autoregressive graph generation by producing blocks of nodes and associated edges rather than generating every edge through a separate recurrent step.
+
+It uses attention-based graph neural networks to condition new graph components on the graph already generated. <Citation id="source-1" />
+
+### 3.1 Block-wise generation
+
+Let $B$ denote the block size.
+
+For an ordered adjacency matrix, partition its lower-triangular rows into blocks:
+
+$$
+L=(L_1,L_2,\ldots,L_K)
+$$
+
+where
+
+$$
+K=\left\lceil\frac nB\right\rceil
+$$
+
+For a non-overlapping block factorization:
+
+$$
+\boxed{
+p_\theta(L)=
+\prod_{k=1}^{K}
+p_\theta(L_k\mid L_{<k})
+}
+$$
+
+<Diagram file="graph-ml-gran-generation-blocks" label="GRAN generation blocks" />
+
+For eight nodes and block size $B$, the number of blocks is $\lceil 8/B\rceil$. At $B=2$ there are four blocks. Larger blocks reduce the number of sequential stages and leave more within-block dependencies to model.
+
+### 3.2 Attention-based message passing
+
+Let $h_i^{(l)}$ represent node $i$ at GNN layer $l$.
+
+A simplified attention-message formulation is
+
+$$
+m_{ij}^{(l)}=
+f_\theta(h_i^{(l)},h_j^{(l)})
+$$
+
+$$
+a_{ij}^{(l)}=
+\sigma(g_\phi(h_i^{(l)},h_j^{(l)},e_{ij}))
+$$
+
+$$
+h_i^{(l+1)}=
+\operatorname{GRU}\left(
+h_i^{(l)},
+\sum_{j\in N(i)}a_{ij}^{(l)}m_{ij}^{(l)}
+\right)
+$$
+
+The augmented graph includes candidate connections for the new block.
+
+### 3.3 Mixture of Bernoulli distributions
+
+If all candidate edges were sampled independently,
+
+$$
+p(L_k\mid L_{<k})=
+\prod_{(i,j)\in\mathcal B_k}
+\operatorname{Bern}(A_{ij};p_{ij})
+$$
+
+then correlations among edges within the same block would be limited.
+
+GRAN introduces a shared latent mixture component:
+
+$$
+\boxed{
+p(L_k\mid L_{<k})=
+\sum_{c=1}^{C}
+\alpha_c
+\prod_{(i,j)\in\mathcal B_k}
+\operatorname{Bern}(A_{ij};p_{c,ij})
+}
+$$
+
+where
+
+$$
+\sum_{c=1}^{C}\alpha_c=1
+$$
+
+and
+
+$$
+p_{c,ij}=\sigma(f_c(h_i,h_j))
+$$
+
+The edges are conditionally independent given the mixture component, but marginally dependent.
+
+### 3.4 Training
+
+$$
+\mathcal L=
+-\sum_{G\in\mathcal D}
+\sum_k
+\log p_\theta(L_k\mid L_{<k})
+$$
+
+GRAN also accounts for multiple canonical node orderings.
+
+#### GraphRNN vs GRAN
+
+| Property | GraphRNN | GRAN |
+|---|---|---|
+| Generation unit | Node and individual edges | Block of nodes and edges |
+| Context model | RNN | Attention-based GNN |
+| Edge correlations | Sequential edge recurrence | Mixture distribution |
+| Parallel generation | Limited | Within a block |
+| Scalability | More sequential | Better block-level parallelism |

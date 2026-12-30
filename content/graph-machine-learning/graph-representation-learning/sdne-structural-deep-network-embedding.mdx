@@ -1,0 +1,110 @@
+---
+id: graph-machine-learning.graph-representation-learning.sdne-structural-deep-network-embedding
+title: "SDNE (Structural Deep Network Embedding)"
+description: "SDNE uses a deep autoencoder to learn nonlinear graph representations while preserving first-order and second-order proximity."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 5. SDNE — Structural Deep Network Embedding
+
+SDNE uses a deep autoencoder to learn nonlinear graph representations while preserving first-order and second-order proximity.
+
+### 5.1 Architecture
+
+Each node is represented by its adjacency vector:
+
+$$
+x_i=A_{i,:}\in\mathbb R^n
+$$
+
+<Diagram file="graph-ml-sdne-autoencoder" label="SDNE autoencoder" />
+
+The example autoencoder has layer widths $5 \to 4 \to 2 \to 4 \to 5$. The middle layer is the two-dimensional embedding.
+
+Encoder:
+
+$$
+h_i^{(k)}=\sigma(W^{(k)}h_i^{(k-1)}+b^{(k)})
+$$
+
+$$
+z_i=f_\theta(x_i)
+$$
+
+Decoder:
+
+$$
+\hat x_i=g_\phi(z_i)
+$$
+
+### 5.2 Second-order proximity loss
+
+Reconstruct adjacency vectors using weighted reconstruction:
+
+$$
+\mathcal L_{\mathrm{2nd}}=
+\left\|(\hat A-A)\odot B\right\|_F^2
+$$
+
+where
+
+$$
+B_{ij}=
+\begin{cases}
+\beta & A_{ij}>0\\
+1 & A_{ij}=0
+\end{cases},
+\qquad \beta>1
+$$
+
+Larger weights on nonzero entries prevent the model from trivially reconstructing a sparse adjacency matrix as all zeros.
+
+### 5.3 First-order proximity loss
+
+Connected nodes should have similar embeddings:
+
+$$
+\mathcal L_{\mathrm{1st}}=
+\sum_{i,j}A_{ij}\|z_i-z_j\|_2^2
+$$
+
+For an undirected graph:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{1st}}=
+2\operatorname{Tr}(Z^\top LZ)
+}
+$$
+
+where
+
+$$
+L=D-A
+$$
+
+is the graph Laplacian.
+
+### 5.4 Combined objective
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\mathrm{2nd}}
++\alpha\mathcal L_{\mathrm{1st}}
++\nu\mathcal L_{\mathrm{reg}}
+}
+$$
+
+#### Limitations
+
+- High-dimensional adjacency-vector inputs.
+- Expensive reconstruction for large graphs.
+- Sensitive to graph sparsity and hyperparameters.
+- Not naturally inductive.
+
+**Key innovation:** Combines nonlinear autoencoder reconstruction with graph Laplacian regularization.

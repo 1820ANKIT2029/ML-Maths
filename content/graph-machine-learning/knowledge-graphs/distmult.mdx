@@ -1,0 +1,91 @@
+---
+id: graph-machine-learning.knowledge-graphs.distmult
+title: "DistMult"
+description: "DistMult represents the compatibility of entities and relations using a multiplicative scoring function."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 7. DistMult — Diagonal Bilinear Model
+
+DistMult represents the compatibility of entities and relations using a multiplicative scoring function.
+
+$$
+h,r,t\in\mathbb R^d
+$$
+
+### 7.1 Scoring function
+
+$$
+\boxed{
+f_r(h,t)=
+\sum_{i=1}^{d}h_ir_it_i
+}
+$$
+
+Equivalently,
+
+$$
+f_r(h,t)=h^\top\operatorname{diag}(r)t
+$$
+
+DistMult can be interpreted as a constrained version of RESCAL:
+
+$$
+f_{\mathrm{RESCAL}}(h,r,t)=h^\top W_rt
+$$
+
+where DistMult restricts $W_r$ to a diagonal matrix.
+
+### 7.2 Numerical example
+
+Given
+
+$$
+h=[1,2,3]
+$$
+
+$$
+r=[2,1,-1]
+$$
+
+$$
+t=[3,2,1]
+$$
+
+The score becomes
+
+$$
+f_r(h,t)
+=(1)(2)(3)+(2)(1)(2)+(3)(-1)(1)
+$$
+
+$$
+\boxed{f_r(h,t)=7}
+$$
+
+### 7.3 Symmetry limitation
+
+Because element-wise multiplication is commutative:
+
+$$
+\sum_i h_ir_it_i=
+\sum_i t_ir_ih_i
+$$
+
+Therefore,
+
+$$
+\boxed{f_r(h,t)=f_r(t,h)}
+$$
+
+DistMult cannot distinguish the directions of asymmetric relations using the same relation embedding.
+
+<Diagram file="graph-ml-distmult-and-complex" label="DistMult scores both edge directions identically" />
+
+<Diagram file="graph-ml-distmult-and-complex-2" label="ComplEx can distinguish edge directions" />
+
+DistMult gives identical scores to both directions of an edge. ComplEx can distinguish the directions.

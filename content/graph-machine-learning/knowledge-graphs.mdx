@@ -1,0 +1,471 @@
+---
+id: graph-machine-learning.knowledge-graphs
+title: "Knowledge Graphs"
+description: "A Knowledge Graph represents structured knowledge as entities connected through semantic relationships."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+A Knowledge Graph represents structured knowledge as entities connected through semantic relationships.
+
+Unlike ordinary graphs, where edges may simply indicate connectivity, knowledge graphs explicitly model different types of relationships between entities.
+
+The primary objective of **Knowledge Graph Embedding (KGE)** is to represent entities and relations in continuous vector spaces while preserving their semantic and relational structures.
+
+
+
+## 1. Mathematical foundations
+
+A knowledge graph is defined as
+
+$$
+\mathcal G=(\mathcal E,\mathcal R,\mathcal T)
+$$
+
+where:
+
+- $\mathcal E$: Set of entities.
+- $\mathcal R$: Set of relation types.
+- $\mathcal T\subseteq\mathcal E\times\mathcal R\times\mathcal E$: Set of factual triples.
+
+Each fact is represented as
+
+$$
+\boxed{(h,r,t)}
+$$
+
+where $h$ is the head entity, $r$ is the relation, and $t$ is the tail entity.
+
+<Diagram file="graph-ml-knowledge-graph-triples" label="Knowledge graph triples" />
+
+Ankit **studies at** MNNIT and **studies** Machine Learning. MNNIT is **located in** Prayagraj, and Machine Learning is **part of** AI.
+
+Example triples:
+
+$$
+(\text{Ankit},\text{studiesAt},\text{MNNIT})
+$$
+
+$$
+(\text{MNNIT},\text{locatedIn},\text{Prayagraj})
+$$
+
+### 1.1 Knowledge graph embeddings
+
+Learn entity and relation representations:
+
+$$
+e:\mathcal E\rightarrow\mathbb R^d
+$$
+
+$$
+r:\mathcal R\rightarrow\mathbb R^{d_r}
+$$
+
+Some models instead use complex-valued vector spaces.
+
+A scoring function measures the plausibility of a triple:
+
+$$
+\boxed{f_\theta(h,r,t)\rightarrow\mathbb R}
+$$
+
+For a higher-is-better scoring convention:
+
+$$
+f_\theta(h,r,t)\gg f_\theta(h',r,t')
+$$
+
+when the first triple represents a valid fact and the second is an invalid one.
+
+### 1.2 Relation patterns
+
+A strong KGE model should capture different logical properties.
+
+| Pattern | Mathematical property | Example |
+|---|---|---|
+| Symmetry | $r(a,b)\Rightarrow r(b,a)$ | SiblingOf |
+| Antisymmetry | $r(a,b)\Rightarrow\neg r(b,a)$, for distinct entities | ParentOf |
+| Inversion | $r_1(a,b)\Rightarrow r_2(b,a)$ | ParentOf / ChildOf |
+| Composition | $r_1(a,b)\land r_2(b,c)\Rightarrow r_3(a,c)$ | ParentOf ∘ ParentOf |
+| One-to-many | $r(a,b_1),r(a,b_2)$ | HasChild |
+| Many-to-one | $r(a_1,b),r(a_2,b)$ | BornIn |
+| Many-to-many | Multiple entities on both sides | CollaboratesWith |
+
+---
+
+<Topic id="graph-machine-learning.knowledge-graphs.transe-transr-transh-translational-embeddings">2. TransE — Translational Embedding</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.transe-transr-transh-translational-embeddings">3. TransH — Translation on Hyperplanes</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.transe-transr-transh-translational-embeddings">4. TransR — Relation-Specific Vector Spaces</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.rotate">5. RotatE — Rotation in Complex Space</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.complex">6. ComplEx — Complex Embeddings</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.distmult">7. DistMult — Diagonal Bilinear Model</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.r-gcn-relational-gcn">8. R-GCN — Relational Graph Convolutional Network</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.kgbert">9. KG-BERT — Transformer-based Knowledge Graph Completion</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs.kge-for-question-answering">10. KGE for Question Answering</Topic>
+
+## 11. Training Knowledge Graph Embeddings
+
+Most KGE methods follow a common training framework.
+
+### 11.1 Positive triples
+
+$$
+\mathcal T^+=
+\{(h,r,t)\text{ observed in KG}\}
+$$
+
+### 11.2 Negative sampling
+
+Corrupt the head:
+
+$$
+(h',r,t)
+$$
+
+Or corrupt the tail:
+
+$$
+(h,r,t')
+$$
+
+Because knowledge graphs are incomplete, an unobserved triple is not necessarily false.
+
+### 11.3 Common loss functions
+
+#### Margin-ranking loss
+
+$$
+\mathcal L=
+\sum_{(\tau^+,\tau^-)}
+[\gamma-f(\tau^+)+f(\tau^-)]_+
+$$
+
+#### Logistic loss
+
+$$
+\mathcal L=
+-\sum_{\tau^+}\log\sigma(f(\tau^+))
+-\sum_{\tau^-}\log\sigma(-f(\tau^-))
+$$
+
+#### Softmax cross-entropy
+
+$$
+\mathcal L=
+-\log
+\frac{\exp(f(h,r,t))}
+{\sum_{v\in\mathcal E}\exp(f(h,r,v))}
+$$
+
+#### Self-adversarial negative sampling
+
+Used in RotatE to assign greater importance to difficult negative samples:
+
+$$
+p_i=
+\frac{\exp(\alpha f(\tau_i^-))}
+{\sum_j\exp(\alpha f(\tau_j^-))}
+$$
+
+$$
+\mathcal L=
+-\log\sigma(f(\tau^+))
+-\sum_i p_i\log\sigma(-f(\tau_i^-))
+$$
+
+The sampling weights are typically detached from gradient computation.
+
+**Core intuition:** A model learns more from plausible but incorrect triples than from obviously unrelated triples.
+
+---
+
+## 12. Evaluation metrics
+
+Knowledge graph completion is usually evaluated by ranking candidate entities for queries such as
+
+$$
+(h,r,?)
+$$
+
+### 12.1 Mean Rank (MR)
+
+$$
+\mathrm{MR}=
+\frac1N\sum_{i=1}^{N}\operatorname{rank}_i
+$$
+
+Lower is better.
+
+### 12.2 Mean Reciprocal Rank (MRR)
+
+$$
+\boxed{
+\mathrm{MRR}=
+\frac1N\sum_{i=1}^{N}
+\frac1{\operatorname{rank}_i}
+}
+$$
+
+Higher is better.
+
+### 12.3 Hits@K
+
+$$
+\mathrm{Hits@K}=
+\frac1N
+\sum_{i=1}^{N}
+\mathbf1[\operatorname{rank}_i\le K]
+$$
+
+For ranks $(1,3,2,10,5)$, mean rank is $4.20$ and MRR is approximately $0.427$. Hits@1, Hits@3 and Hits@10 are $20\%$, $60\%$ and $100\%$, respectively.
+
+### 12.4 Raw vs filtered evaluation
+
+- **Raw:** Rank the correct entity against all candidate entities.
+- **Filtered:** Remove alternative candidates corresponding to other known valid triples.
+
+Filtered evaluation prevents the model from being penalized for predicting an alternative known correct fact.
+
+---
+
+<Topic id="graph-machine-learning.knowledge-graphs.openke-pykeen-frameworks">13. OpenKE and PyKEEN Frameworks</Topic>
+
+## 14. Unified mathematical comparison
+
+| Model | Space | Higher-is-better scoring function |
+|---|---|---|
+| TransE | Real | $-\Vert h+r-t\Vert $ |
+| TransH | Real hyperplane | $-\Vert P_rh+d_r-P_rt\Vert ^2$ |
+| TransR | Relation space | $-\Vert M_rh+r-M_rt\Vert ^2$ |
+| RotatE | Complex | $\gamma-\Vert h\odot r-t\Vert $ |
+| DistMult | Real | $\sum_i h_ir_it_i$ |
+| ComplEx | Complex | $\operatorname{Re}\sum_i h_ir_i\bar t_i$ |
+| R-GCN | Relational graph | Learned encoder + decoder |
+| KG-BERT | Contextual text | Transformer classification score |
+
+### Parameter complexity
+
+Let $n=|\mathcal E|$, $m=|\mathcal R|$, and $d$ represent the embedding dimension.
+
+| Model | Trainable embedding parameters |
+|---|---|
+| TransE | $nd+md$ |
+| TransH | $nd+2md$ |
+| TransR | $nd+mk+mkd$ |
+| DistMult | $nd+md$ |
+| ComplEx | $2nd+2md$ real scalars |
+| RotatE | $2nd+md$ real scalars with phase-parameterized relations |
+
+### Model families
+
+<Diagram file="graph-ml-kge-model-families" label="KGE model families" />
+
+Geometric models include TransE, TransH, TransR and RotatE. Bilinear models include RESCAL, DistMult and ComplEx. Neural models include R-GCN and KG-BERT.
+
+---
+
+## 15. Mathematical practice
+
+### Problem 1 — TransE
+
+Given
+
+$$
+h=[2,1],\quad r=[1,3],\quad t=[4,5]
+$$
+
+calculate the Euclidean translation error.
+
+$$
+h+r-t=[-1,-1]
+$$
+
+$$
+\boxed{d=\sqrt2}
+$$
+
+### Problem 2 — TransH projection
+
+Given
+
+$$
+h=[3,4],\quad w_r=[0,1]
+$$
+
+$$
+h_\perp=h-(w_r^\top h)w_r
+$$
+
+$$
+=[3,4]-4[0,1]
+$$
+
+$$
+\boxed{h_\perp=[3,0]}
+$$
+
+### Problem 3 — TransR projection
+
+Given
+
+$$
+h=
+\begin{bmatrix}1\\2\\3\end{bmatrix},
+\qquad
+M_r=
+\begin{bmatrix}
+1&0&1\\
+0&1&0
+\end{bmatrix}
+$$
+
+Then
+
+$$
+h_r=M_rh=
+\boxed{
+\begin{bmatrix}4\\2\end{bmatrix}
+}
+$$
+
+### Problem 4 — RotatE composition
+
+Two relations correspond to rotations of $60^\circ$ and $90^\circ$.
+
+$$
+r_1=e^{i\pi/3},\qquad
+r_2=e^{i\pi/2}
+$$
+
+Their composition becomes
+
+$$
+r_3=r_1r_2=e^{i5\pi/6}
+$$
+
+$$
+\boxed{r_3=-\frac{\sqrt3}{2}+\frac12i}
+$$
+
+The resulting rotation is $150^\circ$.
+
+### Problem 5 — Margin-ranking loss
+
+Given
+
+$$
+f(\tau^+)=3,\qquad
+f(\tau^-)=2,\qquad \gamma=2
+$$
+
+$$
+\mathcal L=
+\max(0,2-3+2)
+$$
+
+$$
+\boxed{\mathcal L=1}
+$$
+
+The positive triple should score at least two units higher than the corrupted triple.
+
+### Problem 6 — R-GCN parameter reduction
+
+Suppose
+
+$$
+|\mathcal R|=100,\quad
+d_{\mathrm{in}}=d_{\mathrm{out}}=64
+$$
+
+Without basis decomposition:
+
+$$
+100(64)(64)=409600
+$$
+
+Using $B=5$ shared bases:
+
+$$
+5(64)(64)+100(5)=20980
+$$
+
+The reduction in relation transformation parameters is approximately
+
+$$
+\boxed{94.88\%}
+$$
+
+This calculation excludes self-loop weights and biases.
+
+---
+
+## 16. Implementation projects
+
+| Project | Mathematical concepts |
+|---|---|
+| TransE from scratch | Vector geometry, norm-based optimization |
+| TransH implementation | Orthogonal projections |
+| TransR implementation | Linear transformations |
+| RotatE embedding engine | Complex algebra and rotations |
+| DistMult and ComplEx comparison | Bilinear forms and conjugation |
+| Relational graph autoencoder | R-GCN and edge decoding |
+| KG-BERT triple classifier | Contextual transformer encoding |
+| Multi-hop question answering | Relation composition and path reasoning |
+| PyKEEN benchmarking suite | Negative sampling and ranking metrics |
+
+Recommended datasets:
+
+- **FB15k-237:** General relational knowledge graph completion.
+- **WN18RR:** Lexical and semantic relationships.
+- **CoDEx:** Knowledge graph completion.
+- **YAGO3-10:** Real-world entity relationships.
+- **MetaQA:** Multi-hop knowledge graph question answering.
+- **WebQuestionsSP:** Semantic parsing and KGQA.
+
+## 17. Fundamental mathematical insight
+
+The evolution of KGE models can be understood by asking which mathematical transformation best represents a relation.
+
+$$
+\begin{aligned}
+\text{TransE:}\quad &t\approx h+r\\
+\text{TransH:}\quad &P_rt\approx P_rh+d_r\\
+\text{TransR:}\quad &M_rt\approx M_rh+r\\
+\text{RotatE:}\quad &t\approx h\odot r
+\end{aligned}
+$$
+
+More generally, define a relation-dependent transformation:
+
+$$
+\boxed{t\approx T_r(h)}
+$$
+
+or a compatibility function:
+
+$$
+\boxed{f_r(h,t)=\operatorname{Compatibility}(T_r(h),t)}
+$$
+
+To develop your own knowledge graph embedding model, investigate:
+
+1. **Representation space:** Real, complex, hyperbolic, quaternion, or manifold.
+2. **Relation transformation:** Translation, rotation, projection, reflection, or nonlinear mapping.
+3. **Scoring function:** Distance, bilinear form, similarity, or neural network.
+4. **Algebraic properties:** Symmetry, inversion, composition, and relation cardinality.
+5. **Optimization:** Loss function, negative sampling, regularization, and geometric constraints.
+
+These five design decisions provide a reusable framework for understanding existing KGE architectures and constructing new ones.

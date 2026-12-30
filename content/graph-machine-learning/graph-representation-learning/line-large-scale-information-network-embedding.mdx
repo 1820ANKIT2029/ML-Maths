@@ -1,0 +1,97 @@
+---
+id: graph-machine-learning.graph-representation-learning.line-large-scale-information-network-embedding
+title: "LINE (Large-scale Information Network Embedding)"
+description: "LINE explicitly preserves first-order and second-order proximity without requiring long random walks."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 4. LINE — Large-scale Information Network Embedding
+
+LINE explicitly preserves first-order and second-order proximity without requiring long random walks.
+
+<Diagram file="graph-ml-line-first-order" label="First-order proximity between adjacent nodes" />
+
+**First-order proximity** compares nodes directly connected by an edge.
+
+<Diagram file="graph-ml-line-second-order" label="Second-order proximity between nodes with shared neighbors" />
+
+**Second-order proximity** compares nodes sharing similar neighborhoods.
+
+### 4.1 First-order proximity
+
+Model the relationship between connected nodes:
+
+$$
+p_1(u,v)=\sigma(z_u^\top z_v)
+$$
+
+Empirical edge distribution:
+
+$$
+\hat p_1(u,v)=\frac{w_{uv}}{W}
+$$
+
+where $W=\sum_{(u,v)\in E}w_{uv}$.
+
+The corresponding first-order objective is
+
+$$
+\boxed{
+\mathcal L_1=
+-\sum_{(u,v)\in E}
+w_{uv}\log\sigma(z_u^\top z_v)
+}
+$$
+
+Negative sampling provides contrast against unobserved relationships during training.
+
+### 4.2 Second-order proximity
+
+For a source node $u$, model its neighborhood distribution:
+
+$$
+p_2(v\mid u)=
+\frac{\exp(c_v^\top z_u)}
+{\sum_{k\in V}\exp(c_k^\top z_u)}
+$$
+
+Empirical distribution:
+
+$$
+\hat p_2(v\mid u)=
+\frac{w_{uv}}{\sum_{k\in N(u)}w_{uk}}
+$$
+
+Minimize neighborhood distribution divergence:
+
+$$
+\mathcal L_2=
+\sum_{u\in V}d_u
+D_{\mathrm{KL}}
+\left(\hat p_2(\cdot\mid u)\Vert
+p_2(\cdot\mid u)\right)
+$$
+
+Ignoring constants:
+
+$$
+\boxed{
+\mathcal L_2=
+-\sum_{(u,v)\in E}
+w_{uv}\log p_2(v\mid u)
+}
+$$
+
+### 4.3 Final embedding
+
+Train first-order and second-order embeddings separately and concatenate:
+
+$$
+z_u=z_u^{(1)}\Vert z_u^{(2)}
+$$
+
+**Key advantage:** Efficient edge-sampling training suitable for large-scale and weighted networks.

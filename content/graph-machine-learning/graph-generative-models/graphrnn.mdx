@@ -1,0 +1,140 @@
+---
+id: graph-machine-learning.graph-generative-models.graphrnn
+title: "GraphRNN"
+description: "GraphRNN is an autoregressive graph generation model that converts graph construction into a sequence of node and edge generation decisions."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "GraphRNN: Generating Realistic Graphs with Deep Auto-regressive Models"
+    url: https://proceedings.mlr.press/v80/you18a.html
+---
+
+## 2. GraphRNN
+
+GraphRNN is an autoregressive graph generation model that converts graph construction into a sequence of node and edge generation decisions. It uses recurrent networks to model dependencies between those decisions. <Citation id="source-1" />
+
+### 2.1 Graph-to-sequence transformation
+
+Given an ordering of nodes
+
+$$
+\pi=(v_1,v_2,\ldots,v_n)
+$$
+
+represent the graph using the lower-triangular part of its adjacency matrix.
+
+For node $v_i$:
+
+$$
+S_i^\pi=
+[A_{i1}^\pi,A_{i2}^\pi,\ldots,A_{i,i-1}^\pi]
+$$
+
+The complete graph sequence is
+
+$$
+S^\pi=(S_1^\pi,S_2^\pi,\ldots,S_n^\pi)
+$$
+
+<Diagram file="graph-ml-graphrnn-node-sequence" label="GraphRNN node sequence" />
+
+The illustrated GraphRNN sequence adds nodes $0,1,2,3$ in order. Node 1 connects to 0, node 2 connects to 0 and 1, and node 3 connects to 2.
+
+### 2.2 Autoregressive factorization
+
+For a fixed node ordering:
+
+$$
+\boxed{
+p_\theta(S^\pi)=
+\prod_{i=1}^{n+1}
+p_\theta(S_i^\pi\mid S_{<i}^\pi)
+}
+$$
+
+Here, $S_{n+1}$ represents an end-of-sequence token.
+
+The probability of an unordered graph requires accounting for its possible ordered representations.
+
+In practice, GraphRNN uses breadth-first search (BFS) orderings to reduce the number and length of relevant adjacency sequences.
+
+### 2.3 Hierarchical recurrent architecture
+
+GraphRNN contains two recurrent components.
+
+#### Graph-level RNN
+
+Captures the structure generated so far:
+
+$$
+h_i=\operatorname{GRU}_{\mathrm{graph}}
+(h_{i-1},S_{i-1})
+$$
+
+#### Edge-level RNN
+
+Generates the edges associated with the next node:
+
+$$
+g_{i,j}=
+\operatorname{GRU}_{\mathrm{edge}}
+(g_{i,j-1},S_{i,j-1})
+$$
+
+The initial edge-level state is conditioned on the graph-level hidden state.
+
+$$
+g_{i,0}=f(h_i)
+$$
+
+Edge probability:
+
+$$
+p_{i,j}=\sigma(W_og_{i,j}+b_o)
+$$
+
+Therefore,
+
+$$
+p(S_i\mid S_{<i})=
+\prod_{j=1}^{i-1}
+p(S_{i,j}\mid S_{i,<j},S_{<i})
+$$
+
+<Diagram file="graph-ml-graphrnn-hierarchical-recurrence" label="GraphRNN hierarchical recurrence" />
+
+Graph-level recurrence models the generation history. Edge-level recurrence models dependencies among edges as the new node is added.
+
+### 2.4 Training objective
+
+Maximum likelihood estimation:
+
+$$
+\mathcal L_{\mathrm{NLL}}
+=-\sum_{G\in\mathcal D}\log p_\theta(S^\pi)
+$$
+
+For the binary edge decisions:
+
+$$
+\mathcal L_{\mathrm{edges}}=
+-\sum_{i,j}
+\left[
+A_{ij}\log p_{ij}
++(1-A_{ij})\log(1-p_{ij})
+\right]
+$$
+
+The training objective also accounts for graph termination.
+
+#### Limitations
+
+- Sequential generation is computationally expensive.
+- Sensitive to node ordering.
+- RNNs may struggle with long-range dependencies.
+- Unrestricted adjacency generation requires $O(n^2)$ edge decisions.
+
+**Key innovation:** Transforms graph generation into hierarchical sequence modeling.

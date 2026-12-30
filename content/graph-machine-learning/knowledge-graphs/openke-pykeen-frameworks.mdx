@@ -1,0 +1,77 @@
+---
+id: graph-machine-learning.knowledge-graphs.openke-pykeen-frameworks
+title: "OpenKE, PyKEEN frameworks"
+description: "OpenKE is an open-source knowledge graph embedding toolkit."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "OpenKE GitHub repository"
+    url: https://github.com/thunlp/OpenKE
+  - id: source-2
+    label: "PyKEEN documentation"
+    url: https://pykeen.readthedocs.io/en/latest/
+---
+
+## 13. OpenKE and PyKEEN Frameworks
+
+### 13.1 OpenKE
+
+OpenKE is an open-source knowledge graph embedding toolkit. Its PyTorch implementation uses C++ for selected operations such as preprocessing and negative sampling. <Citation id="source-1" />
+
+It provides implementations of classical embedding models including TransE, TransH, TransR, DistMult, and ComplEx.
+
+- [OpenKE GitHub repository](https://github.com/thunlp/OpenKE)
+
+### 13.2 PyKEEN
+
+PyKEEN provides a modular Python framework for training, evaluating, and comparing knowledge graph embedding models. Its pipeline API integrates models, datasets, training strategies, negative samplers, losses, and evaluators. <Citation id="source-2" />
+
+- [PyKEEN documentation](https://pykeen.readthedocs.io/en/stable/)
+- [PyKEEN website](https://pykeen.github.io/)
+
+Installation:
+
+```bash
+pip install pykeen
+```
+
+Training example:
+
+```python
+from pykeen.pipeline import pipeline
+
+result = pipeline(
+    dataset="FB15k237",
+    model="RotatE",
+    model_kwargs={
+        "embedding_dim": 128
+    },
+    training_kwargs={
+        "num_epochs": 100,
+        "batch_size": 256
+    },
+    random_seed=42
+)
+
+print(result.get_metric("mean_reciprocal_rank"))
+print(result.get_metric("hits@10"))
+
+result.save_to_directory("results/rotate")
+```
+
+The pipeline handles dataset loading, model initialization, training, negative sampling, and evaluation. This example is illustrative and has not been executed here.
+
+### 13.3 Framework comparison
+
+| Property | OpenKE | PyKEEN |
+|---|---|---|
+| Main focus | Efficient KGE implementations | Modular KGE experimentation |
+| Backend | PyTorch with selected C++ operations | PyTorch |
+| Custom models | Supported | Supported |
+| Model benchmarking | Supported | Extensive configurable pipeline |
+| Suitable for | Classical KGE experiments | Reproducible research and model comparison |
+
+For your mathematical ML curriculum, implement the fundamental scoring functions from scratch first, then use PyKEEN to benchmark them.

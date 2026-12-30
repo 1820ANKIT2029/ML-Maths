@@ -1,0 +1,150 @@
+---
+id: graph-machine-learning.combinatorial-optimization-on-graphs.pointer-networks
+title: "Pointer Networks"
+description: "Pointer Networks learn to output sequences of positions that point to elements of the input."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 3. Pointer Networks
+
+Pointer Networks learn to output sequences of positions that point to elements of the input.
+
+Unlike ordinary sequence-to-sequence models with a fixed output vocabulary, the output vocabulary of a Pointer Network depends on the input size.
+
+For TSP, the model sequentially points to cities.
+
+### 3.1 Architecture
+
+<Diagram file="graph-ml-pointer-decoder" label="Pointer decoder" />
+
+The decoder attends over four encoded input positions and predicts the next position in the permutation.
+
+### 3.2 Encoder
+
+For an input sequence of city coordinates:
+
+$$
+X=(x_1,x_2,\ldots,x_n)
+$$
+
+an RNN encoder learns representations:
+
+$$
+e_i=\operatorname{LSTM}_{\mathrm{enc}}(x_i,e_{i-1})
+$$
+
+### 3.3 Decoder
+
+At decoding step $t$:
+
+$$
+d_t=
+\operatorname{LSTM}_{\mathrm{dec}}
+(e_{\pi_{t-1}},d_{t-1})
+$$
+
+Attention score:
+
+$$
+u_{ti}=
+v^\top\tanh(W_ee_i+W_dd_t)
+$$
+
+Pointer probability:
+
+$$
+\boxed{
+P(\pi_t=i\mid\pi_{<t},X)=
+\frac{\exp(u_{ti})}
+{\sum_{j=1}^{n}\exp(u_{tj})}
+}
+$$
+
+### 3.4 Feasibility masking
+
+Previously visited cities are not valid actions.
+
+$$
+\tilde u_{ti}=
+\begin{cases}
+u_{ti} & i\notin\{\pi_1,\ldots,\pi_{t-1}\}\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+Thus
+
+$$
+P(\pi_t=i)=\operatorname{softmax}(\tilde u_t)_i
+$$
+
+For cities A through E, use logits $(1.3,1.8,2.5,0.8,1.1)$. If B has already been visited, its probability is zero, and the softmax denominator only includes A, C, D and E. After all five cities are visited, the tour returns to the starting city.
+
+### 3.5 Autoregressive solution distribution
+
+$$
+\boxed{
+p_\theta(\pi\mid X)=
+\prod_{t=1}^{n}
+p_\theta(\pi_t\mid\pi_{<t},X)
+}
+$$
+
+### 3.6 Supervised training
+
+Given optimal or high-quality solution permutations $\pi^*$:
+
+$$
+\mathcal L_{\mathrm{SL}}=
+-\sum_{t=1}^{n}
+\log p_\theta(\pi_t^*\mid\pi_{<t}^*,X)
+$$
+
+The disadvantage is that obtaining high-quality target solutions can be computationally expensive.
+
+### 3.7 Reinforcement learning training
+
+Instead of using optimal labels, minimize expected tour cost:
+
+$$
+J(\theta)=
+\mathbb E_{\pi\sim p_\theta(\cdot\mid X)}
+[C(\pi,X)]
+$$
+
+Using the likelihood-ratio identity:
+
+$$
+\begin{aligned}
+\nabla_\theta J
+&=\sum_\pi C(\pi,X)\nabla_\theta p_\theta(\pi\mid X)\\
+&=\sum_\pi C(\pi,X)p_\theta(\pi\mid X)
+\nabla_\theta\log p_\theta(\pi\mid X)
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\nabla_\theta J=
+\mathbb E_\pi[
+(C(\pi,X)-b(X))
+\nabla_\theta\log p_\theta(\pi\mid X)]
+}
+$$
+
+where $b(X)$ is a baseline that reduces variance.
+
+The autoregressive log-probability is
+
+$$
+\log p_\theta(\pi\mid X)=
+\sum_t\log p_\theta(\pi_t\mid\pi_{<t},X)
+$$
+
+**Key innovation:** Learn a variable-length, input-dependent output vocabulary suitable for permutations and discrete selection problems.

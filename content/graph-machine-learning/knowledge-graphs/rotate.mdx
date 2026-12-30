@@ -1,0 +1,141 @@
+---
+id: graph-machine-learning.knowledge-graphs.rotate
+title: "RotatE"
+description: "RotatE represents entities as complex vectors and relations as rotations in complex space."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 5. RotatE — Rotation in Complex Space
+
+RotatE represents entities as complex vectors and relations as rotations in complex space.
+
+$$
+h,t,r\in\mathbb C^d
+$$
+
+Each relation component satisfies
+
+$$
+|r_i|=1
+$$
+
+Therefore,
+
+$$
+r_i=e^{i\theta_i}
+=\cos\theta_i+i\sin\theta_i
+$$
+
+For a valid triple:
+
+$$
+\boxed{t\approx h\odot r}
+$$
+
+where $\odot$ denotes element-wise complex multiplication.
+
+### 5.1 Geometric interpretation
+
+<Diagram file="graph-ml-rotate-complex-plane" label="RotatE complex plane" />
+
+For $h=1$ and $\theta=90^\circ$, the relation is $r=\cos\theta+i\sin\theta=i$, so $t=h\cdot r=i$.
+
+### 5.2 Scoring function
+
+$$
+\boxed{
+f_r(h,t)=\gamma-\|h\odot r-t\|
+}
+$$
+
+where $\gamma$ is a margin hyperparameter.
+
+### 5.3 Modeling relation patterns
+
+#### Symmetry
+
+For a symmetric relation:
+
+$$
+t=h\odot r
+$$
+
+$$
+h=t\odot r
+$$
+
+Substituting:
+
+$$
+h=h\odot r\odot r
+$$
+
+Therefore, component-wise,
+
+$$
+r_i^2=1
+$$
+
+$$
+\boxed{r_i\in\{-1,1\}}
+$$
+
+#### Inversion
+
+If $r_1$ and $r_2$ are inverse relations:
+
+$$
+t=h\odot r_1
+$$
+
+$$
+h=t\odot r_2
+$$
+
+Then
+
+$$
+\boxed{r_2=\overline{r_1}}
+$$
+
+because unit complex numbers satisfy
+
+$$
+r_1^{-1}=\overline{r_1}
+$$
+
+#### Composition
+
+If
+
+$$
+b=a\odot r_1
+$$
+
+$$
+c=b\odot r_2
+$$
+
+then
+
+$$
+c=a\odot(r_1\odot r_2)
+$$
+
+Thus
+
+$$
+\boxed{r_3=r_1\odot r_2}
+$$
+
+In angular form:
+
+$$
+\theta_3=\theta_1+\theta_2\pmod{2\pi}
+$$
+
+**Key innovation:** Complex rotations naturally represent symmetry, antisymmetry, inversion, and composition, although the element-wise rotations commute and cannot express every possible relational composition.

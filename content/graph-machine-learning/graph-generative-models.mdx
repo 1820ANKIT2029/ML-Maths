@@ -1,0 +1,511 @@
+---
+id: graph-machine-learning.graph-generative-models
+title: "Graph Generative Models"
+description: "Graph generative models learn the underlying probability distribution of graph-structured data and generate new graphs with similar structural, statistical, or semantic properties."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+Graph generative models learn the underlying probability distribution of graph-structured data and generate new graphs with similar structural, statistical, or semantic properties.
+
+Unlike Graph Neural Networks, which primarily learn representations of existing graphs, graph generative models learn **how to construct new graphs**.
+
+Applications include:
+
+- Molecular and drug discovery.
+- Protein design.
+- Synthetic social networks.
+- Circuit and network topology generation.
+- Knowledge graph generation.
+- Material discovery.
+
+
+
+## 1. Mathematical foundations
+
+Given a dataset of graphs,
+
+$$
+\mathcal D=\{G_1,G_2,\ldots,G_M\}
+$$
+
+where
+
+$$
+G=(V,E,X)
+$$
+
+we want to learn a probability distribution
+
+$$
+\boxed{p_\theta(G)\approx p_{\mathrm{data}}(G)}
+$$
+
+After training, generate new graphs:
+
+$$
+G_{\mathrm{new}}\sim p_\theta(G)
+$$
+
+For a graph with node and edge attributes:
+
+$$
+p_\theta(G)=p_\theta(n,A,X,E_f)
+$$
+
+where:
+
+- $n$: Number of nodes.
+- $A$: Adjacency matrix.
+- $X$: Node feature matrix.
+- $E_f$: Edge features.
+
+<Diagram file="graph-ml-graph-distribution" label="Graph distribution" />
+
+The example uses a triangle, a four-cycle and a four-node tree as training graphs. Samples include two triangles sharing an edge and a five-cycle.
+
+### 1.1 Challenges in graph generation
+
+#### Variable graph size
+
+Different graphs contain different numbers of nodes and edges.
+
+#### Permutation invariance
+
+Two differently ordered adjacency matrices can represent the same graph:
+
+$$
+A'=PAP^\top
+$$
+
+A graph distribution should satisfy
+
+$$
+p_\theta(A)=p_\theta(PAP^\top)
+$$
+
+when representing unlabeled graphs.
+
+#### Discrete combinatorial structure
+
+For a simple undirected graph with $n$ labeled nodes, there are
+
+$$
+\boxed{2^{n(n-1)/2}}
+$$
+
+possible graphs.
+
+For only 20 nodes:
+
+$$
+2^{190}\approx1.57\times10^{57}
+$$
+
+#### Structural constraints
+
+Generated graphs may need to satisfy:
+
+- Connectivity constraints.
+- Maximum node degrees.
+- Chemical valency.
+- Valid node and edge types.
+- Domain-specific rules.
+
+### 1.2 Main generative approaches
+
+| Family | Mathematical approach | Models |
+|---|---|---|
+| Autoregressive | Sequential probability factorization | GraphRNN, GRAN |
+| Adversarial | Distribution matching through a discriminator | MolGAN |
+| Variational | Latent-variable likelihood approximation | JT-VAE |
+| Continuous diffusion | Learning continuous graph score functions | GDSS |
+| Discrete diffusion | Categorical corruption and denoising | DiGress |
+
+---
+
+<Topic id="graph-machine-learning.graph-generative-models.graphrnn">2. GraphRNN</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models.gran-graph-recurrent-attention-network">3. GRAN — Graph Recurrent Attention Network</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models.molgan">4. MolGAN — Molecular Generative Adversarial Network</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models.jt-vae-junction-tree-vae-for-molecules">5. JT-VAE — Junction Tree Variational Autoencoder</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models.gdss-graph-diffusion-score-based">6. GDSS — Graph Diffusion with a System of SDEs</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models.digress">7. DiGress — Discrete Denoising Diffusion for Graph Generation</Topic>
+
+## 8. GDSS vs DiGress
+
+<Diagram file="graph-ml-gdss-continuous-adjacency" label="GDSS continuous adjacency" />
+
+**GDSS.** A continuous-valued noisy adjacency follows $dG=f(G,t)dt+g(t)dW$. Reversal uses score estimation.
+
+<Diagram file="graph-ml-digress-categorical-adjacency" label="DiGress categorical adjacency" />
+
+**DiGress.** A discrete categorical adjacency follows $q(x_t\mid x_{t-1})=x_{t-1}Q_t$. Reversal uses denoising classification.
+
+| Property | GDSS | DiGress |
+|---|---|---|
+| State space | Continuous | Discrete |
+| Noise | Gaussian | Categorical |
+| Time | Continuous | Discrete |
+| Mathematical foundation | Stochastic differential equations | Markov chains |
+| Neural objective | Score matching | Cross-entropy denoising |
+| Generation | Reverse SDE integration | Reverse transition sampling |
+| Output conversion | Discretization needed | Categorical outputs directly |
+
+---
+
+## 9. Unified model comparison
+
+| Model | Generation strategy | Core mathematical objective |
+|---|---|---|
+| GraphRNN | Sequential node and edge construction | Negative log-likelihood |
+| GRAN | Block-wise graph construction | Mixture likelihood |
+| MolGAN | One-shot generation | Wasserstein adversarial loss + reward |
+| JT-VAE | Hierarchical substructure decoding | ELBO |
+| GDSS | Continuous reverse diffusion | Denoising score matching |
+| DiGress | Discrete reverse diffusion | Categorical denoising loss |
+
+### Generative modeling principles
+
+$$
+\begin{array}{ll}
+\text{Autoregressive:}&
+p(G)=\prod_i p(g_i\mid g_{<i})\\[6pt]
+\text{GAN:}&
+G=G_\theta(z),\quad z\sim p(z)\\[6pt]
+\text{VAE:}&
+p(G)=\int p_\theta(G\mid z)p(z)\,dz\\[6pt]
+\text{Score-based:}&
+s_\theta(G,t)\approx\nabla_G\log p_t(G)\\[6pt]
+\text{Discrete diffusion:}&
+p_\theta(G_{t-1}\mid G_t)
+\end{array}
+$$
+
+---
+
+## 10. Evaluation metrics
+
+Unlike classification, graph generation cannot be evaluated using ordinary prediction accuracy alone.
+
+### 10.1 Structural distribution similarity
+
+Compare generated and real graph distributions using:
+
+- Degree distribution.
+- Clustering coefficient.
+- Shortest-path statistics.
+- Graph diameter.
+- Connected components.
+- Motif and orbit counts.
+- Graph Laplacian spectrum.
+
+### 10.2 Maximum Mean Discrepancy (MMD)
+
+Let $P$ be the distribution of real graph statistics and $Q$ the generated distribution.
+
+$$
+\begin{aligned}
+\mathrm{MMD}^2(P,Q)
+={}&\mathbb E_{x,x'\sim P}[k(x,x')]\\
+&+\mathbb E_{y,y'\sim Q}[k(y,y')]\\
+&-2\mathbb E_{x\sim P,y\sim Q}[k(x,y)]
+\end{aligned}
+$$
+
+For a characteristic kernel:
+
+$$
+\mathrm{MMD}(P,Q)=0
+\iff P=Q
+$$
+
+This equality concerns the distributions of the representations or statistics being compared, not necessarily the full graph distribution.
+
+### 10.3 Molecular generation metrics
+
+| Metric | Definition |
+|---|---|
+| Validity | Fraction of generated molecules that are chemically valid |
+| Uniqueness | Fraction of valid generations that are distinct |
+| Novelty | Fraction of distinct valid generations absent from training data |
+| Diversity | Structural differences between generated molecules |
+| FCD | Distance between distributions of molecular representations |
+| Property distribution | Agreement with target molecular properties |
+| Scaffold similarity | Agreement in underlying chemical structures |
+
+For generated molecular samples:
+
+$$
+\mathrm{Validity}=
+\frac{N_{\mathrm{valid}}}{N_{\mathrm{generated}}}
+$$
+
+$$
+\mathrm{Uniqueness}=
+\frac{N_{\mathrm{unique,valid}}}{N_{\mathrm{valid}}}
+$$
+
+$$
+\mathrm{Novelty}=
+\frac{N_{\mathrm{novel,unique,valid}}}
+{N_{\mathrm{unique,valid}}}
+$$
+
+Exact metric conventions should be reported when comparing models.
+
+---
+
+## 11. Mathematical practice
+
+### Problem 1 — GraphRNN sequence representation
+
+Given adjacency matrix
+
+$$
+A=
+\begin{bmatrix}
+0&1&1&0\\
+1&0&1&0\\
+1&1&0&1\\
+0&0&1&0
+\end{bmatrix}
+$$
+
+Find its GraphRNN sequence.
+
+**Solution:**
+
+$$
+S_1=[]
+$$
+
+$$
+S_2=[1]
+$$
+
+$$
+S_3=[1,1]
+$$
+
+$$
+S_4=[0,0,1]
+$$
+
+Therefore,
+
+$$
+\boxed{S=([],[1],[1,1],[0,0,1])}
+$$
+
+### Problem 2 — GRAN mixture probability
+
+Suppose two candidate edges are generated using a two-component Bernoulli mixture.
+
+$$
+\alpha_1=0.6,\qquad\alpha_2=0.4
+$$
+
+$$
+p_1=[0.9,0.8],\qquad
+p_2=[0.2,0.3]
+$$
+
+Determine the probability that both edges exist.
+
+$$
+P(1,1)=
+0.6(0.9)(0.8)+0.4(0.2)(0.3)
+$$
+
+$$
+\boxed{P(1,1)=0.456}
+$$
+
+### Problem 3 — MolGAN combined loss
+
+Given
+
+$$
+\mathcal L_{\mathrm{adv}}=0.8
+$$
+
+$$
+\mathcal L_{\mathrm{reward}}=-0.6
+$$
+
+$$
+\lambda=0.7
+$$
+
+Then
+
+$$
+\mathcal L_G=
+0.7(0.8)+0.3(-0.6)
+$$
+
+$$
+\boxed{\mathcal L_G=0.38}
+$$
+
+### Problem 4 — JT-VAE KL divergence
+
+For a one-dimensional approximate posterior,
+
+$$
+q(z)=\mathcal N(1,1)
+$$
+
+and prior
+
+$$
+p(z)=\mathcal N(0,1)
+$$
+
+The KL divergence is
+
+$$
+D_{\mathrm{KL}}
+=\frac12(1^2+1-\log1-1)
+$$
+
+$$
+\boxed{D_{\mathrm{KL}}=0.5}
+$$
+
+### Problem 5 — GDSS denoising score
+
+Given
+
+$$
+x_0=2,\quad \alpha_t=0.8,\quad
+\sigma_t=0.6,\quad x_t=2.2
+$$
+
+The conditional score is
+
+$$
+s^*=
+-\frac{x_t-\alpha_tx_0}{\sigma_t^2}
+$$
+
+$$
+=-\frac{2.2-1.6}{0.36}
+$$
+
+$$
+\boxed{s^*\approx-1.667}
+$$
+
+### Problem 6 — DiGress transition matrix
+
+Given a marginal edge distribution
+
+$$
+m=[0.8,0.2]
+$$
+
+and
+
+$$
+\alpha=0.6
+$$
+
+The transition matrix is
+
+$$
+Q=0.6I+
+0.4
+\begin{bmatrix}
+0.8&0.2\\
+0.8&0.2
+\end{bmatrix}
+$$
+
+$$
+\boxed{
+Q=
+\begin{bmatrix}
+0.92&0.08\\
+0.32&0.68
+\end{bmatrix}
+}
+$$
+
+An existing edge remains present with probability $0.68$, while an absent edge is added with probability $0.08$.
+
+Verify that $m$ is stationary:
+
+$$
+[0.8,0.2]Q=[0.8,0.2]
+$$
+
+---
+
+## 12. Implementation projects
+
+For your mathematical ML reference library, implement graph generators in increasing order of mathematical complexity.
+
+| Project | Mathematical concepts | Dataset |
+|---|---|---|
+| Classical random graph generator | Bernoulli distributions, preferential attachment | Synthetic graphs |
+| GraphRNN from scratch | Autoregressive likelihood, GRU | Grid and community graphs |
+| GRAN implementation | Attention, mixture distributions | Community graphs |
+| MolGAN implementation | WGAN-GP, differentiable sampling | QM9 |
+| JT-VAE implementation | ELBO, message passing, tree decomposition | ZINC |
+| GDSS implementation | SDEs, reverse-time diffusion, score matching | Synthetic graphs |
+| DiGress implementation | Markov chains, Bayes posterior, Transformers | Planar graphs or QM9 |
+
+### Recommended research papers
+
+| Model | Original paper |
+|---|---|
+| GraphRNN (2018) | [Generating Realistic Graphs with Deep Auto-regressive Models](https://proceedings.mlr.press/v80/you18a.html) |
+| GRAN (2019) | [Efficient Graph Generation with Graph Recurrent Attention Networks](https://arxiv.org/abs/1910.00760) |
+| MolGAN (2018) | [An Implicit Generative Model for Small Molecular Graphs](https://arxiv.org/abs/1805.11973) |
+| JT-VAE (2018) | [Junction Tree Variational Autoencoder for Molecular Graph Generation](https://proceedings.mlr.press/v80/jin18a.html) |
+| GDSS (2022) | [Score-based Generative Modeling of Graphs via the System of SDEs](https://arxiv.org/abs/2202.02514) |
+| DiGress (2023) | [Discrete Denoising Diffusion for Graph Generation](https://arxiv.org/abs/2209.14734) |
+
+## 13. How to design your own graph generative model
+
+Independent model-building requires understanding six fundamental decisions.
+
+| Design component | Possible choices |
+|---|---|
+| Graph representation | Adjacency, edge list, substructures |
+| Generative distribution | Autoregressive, latent variable, diffusion |
+| Generation granularity | Edge, node, block, motif, entire graph |
+| Neural architecture | RNN, GNN, Transformer |
+| Constraints | Connectivity, sparsity, validity, valency |
+| Optimization | MLE, ELBO, adversarial loss, score matching |
+
+A general constrained conditional generation problem can be formulated as
+
+$$
+\boxed{
+G\sim p_\theta(G\mid c),
+\qquad G\in\mathcal G_{\mathrm{valid}}
+}
+$$
+
+where $c$ represents desired graph properties.
+
+One possible training objective is
+
+$$
+\mathcal L=
+\mathcal L_{\mathrm{generation}}
++\lambda_1\mathcal L_{\mathrm{constraint}}
++\lambda_2\mathcal L_{\mathrm{property}}
+$$
+
+**Fundamental insight:** Graph generative modeling combines probability distribution learning with combinatorial structure generation. The most important design choice is not simply the neural network architecture, but how the probability distribution, graph representation, generation process, and validity constraints interact mathematically.

@@ -1,0 +1,213 @@
+---
+id: graph-machine-learning.combinatorial-optimization-on-graphs.attention-model-for-vrp
+title: "Attention Model for VRP"
+description: "The Attention Model introduced by Kool, van Hoof, and Welling replaces recurrent encoding with attention-based encoding and uses reinforcement learning to train routing heuristics."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "Attention, Learn to Solve Routing Problems!"
+    url: https://arxiv.org/abs/1803.08475
+---
+
+## 4. Attention Model for VRP
+
+The Attention Model introduced by Kool, van Hoof, and Welling replaces recurrent encoding with attention-based encoding and uses reinforcement learning to train routing heuristics. <Citation id="source-1" />
+
+### 4.1 Capacitated Vehicle Routing Problem (CVRP)
+
+Given:
+
+- Depot $v_0$.
+- Customers $v_1,\ldots,v_n$.
+- Customer demands $q_i$.
+- Vehicle capacity $Q$.
+- Travel distances $d_{ij}$.
+
+Find a collection of vehicle routes
+
+$$
+\mathcal R=\{R_1,R_2,\ldots,R_K\}
+$$
+
+minimizing total travel distance:
+
+$$
+\boxed{
+\min_{\mathcal R}
+\sum_{k=1}^{K}
+\sum_{(i,j)\in R_k}d_{ij}
+}
+$$
+
+Subject to:
+
+1. Every customer is visited exactly once.
+2. Every route starts and ends at the depot.
+3. Each route satisfies vehicle capacity:
+
+$$
+\sum_{i\in R_k}q_i\leq Q
+$$
+
+4. If fleet size is limited, $K\leq K_{\max}$.
+
+<Diagram file="graph-ml-cvrp-vehicle-routes" label="CVRP vehicle routes" />
+
+With capacity $Q=10$, the three illustrated routes have demands $(2,3,4)$, $(1,5,2)$ and $(3,4,3)$. Their total loads are $9$, $8$ and $10$, respectively.
+
+### 4.2 Attention encoder
+
+Represent each customer using coordinates and normalized demand:
+
+$$
+x_i=
+\begin{bmatrix}
+p_i^x&p_i^y&q_i/Q
+\end{bmatrix}^{\top}
+$$
+
+Initial embedding:
+
+$$
+h_i^{(0)}=W_xx_i+b_x
+$$
+
+The depot has its own input embedding.
+
+For each encoder layer, multi-head self-attention calculates:
+
+$$
+Q=HW_Q,\quad K=HW_K,\quad V=HW_V
+$$
+
+$$
+\operatorname{Attention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+With residual, normalization, and feed-forward operations:
+
+$$
+H'= \operatorname{Norm}(H+\operatorname{MHA}(H))
+$$
+
+$$
+H^{(l+1)}=
+\operatorname{Norm}(H'+\operatorname{FFN}(H'))
+$$
+
+The original Attention Model uses batch normalization in its encoder.
+
+Graph-level embedding:
+
+$$
+\bar h=\frac1{n+1}\sum_{i=0}^{n}h_i
+$$
+
+### 4.3 Decoder context
+
+At step $t$, the available vehicle capacity is $Q_t$.
+
+The decoder context is constructed from:
+
+$$
+\boxed{
+c_t=
+[\bar h\Vert h_{\pi_{t-1}}\Vert Q_t/Q]
+}
+$$
+
+For TSP, the context instead includes representations of the first and most recently selected nodes.
+
+After an attention-based context update, candidate logits are calculated using dot-product compatibility:
+
+$$
+u_{ti}=
+C\tanh\left(
+\frac{q_t^\top k_i}{\sqrt{d_k}}
+\right)
+$$
+
+where $C$ controls logit clipping.
+
+### 4.4 Dynamic feasibility mask
+
+A customer $i$ is invalid if
+
+$$
+i\in V_{\mathrm{visited}}
+$$
+
+or
+
+$$
+q_i>Q_t
+$$
+
+The decoder applies
+
+$$
+M_{ti}=
+\begin{cases}
+0 & \text{if action }i\text{ is feasible}\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+Then
+
+$$
+\boxed{
+p_\theta(\pi_t=i\mid s_t)
+=
+\operatorname{softmax}(u_t+M_t)_i
+}
+$$
+
+The remaining capacity is updated by
+
+$$
+Q_{t+1}=
+\begin{cases}
+Q_t-q_i & i\neq0\\
+Q & i=0
+\end{cases}
+$$
+
+Returning to the depot starts another route.
+
+### 4.5 Interactive CVRP simulation
+
+With vehicle capacity $10$, customers A through E have demands $(3,4,5,2,6)$. After visiting A and B on one route, the vehicle has $3$ units left. C and E are masked until the vehicle returns to the depot, while D still fits.
+
+### 4.6 REINFORCE with greedy rollout baseline
+
+The expected objective is
+
+$$
+J(\theta)=
+\mathbb E_{G,\pi\sim p_\theta}[C(\pi,G)]
+$$
+
+The policy-gradient estimator is
+
+$$
+\nabla_\theta J\approx
+\frac1B\sum_{i=1}^{B}
+(C(\pi_i,G_i)-b(G_i))
+\nabla_\theta\log p_\theta(\pi_i\mid G_i)
+$$
+
+The Attention Model uses a deterministic greedy rollout of a baseline policy:
+
+$$
+b(G)=C(\operatorname{Greedy}(p_{\theta_{\mathrm{BL}}},G),G)
+$$
+
+The baseline policy is periodically replaced when the current policy demonstrates a statistically significant improvement.
+
+This avoids training a separate value network.

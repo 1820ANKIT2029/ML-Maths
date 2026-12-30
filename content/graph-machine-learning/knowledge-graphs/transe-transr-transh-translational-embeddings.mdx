@@ -1,0 +1,208 @@
+---
+id: graph-machine-learning.knowledge-graphs.transe-transr-transh-translational-embeddings
+title: "TransE / TransR / TransH (translational embeddings)"
+description: "TransE interprets relations as translation vectors."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 2. TransE — Translational Embedding
+
+TransE interprets relations as translation vectors.
+
+For a valid triple:
+
+$$
+\boxed{h+r\approx t}
+$$
+
+<Diagram file="graph-ml-transe-translation" label="TransE translation" />
+
+The relation vector $r$ translates $h$ toward the target $t$. The translation error is the distance from $h+r$ to $t$.
+
+### 2.1 Scoring function
+
+$$
+\boxed{
+f_r(h,t)=-\|h+r-t\|_p
+}
+$$
+
+where $p=1$ or $2$.
+
+Smaller distance means a more plausible triple.
+
+### 2.2 Training objective
+
+Generate corrupted triples by replacing the head or tail:
+
+$$
+(h',r,t),\qquad(h,r,t')
+$$
+
+Define distance:
+
+$$
+d(h,r,t)=\|h+r-t\|_p
+$$
+
+Margin-ranking loss:
+
+$$
+\boxed{
+\mathcal L=
+\sum_{\tau^+\in\mathcal T}
+\sum_{\tau^-\in\mathcal N(\tau^+)}
+[\gamma+d(\tau^+)-d(\tau^-)]_+
+}
+$$
+
+where
+
+$$
+[x]_+=\max(0,x)
+$$
+
+### 2.3 Interactive mathematical example
+
+<Diagram file="graph-ml-transe-translation-error" label="TransE translation error" />
+
+For $h=(1,1)$, $t=(3,3)$ and $r=(2,1)$, the predicted tail is $(3,2)$ and the Euclidean error is $1$. Setting $r=(2,2)$ gives zero error.
+
+### 2.4 Limitation: one-to-many relations
+
+Suppose two valid triples exist:
+
+$$
+(h,r,t_1),\qquad(h,r,t_2)
+$$
+
+TransE tries to satisfy
+
+$$
+h+r\approx t_1
+$$
+
+$$
+h+r\approx t_2
+$$
+
+Therefore,
+
+$$
+t_1\approx t_2
+$$
+
+Distinct entities may be forced toward nearly identical embeddings.
+
+This motivates relation-specific entity transformations.
+
+## 3. TransH — Translation on Hyperplanes
+
+TransH allows the same entity to have different representations under different relations.
+
+Each relation defines:
+
+- A hyperplane normal vector $w_r$.
+- A translation vector $d_r$ lying in that hyperplane.
+
+### 3.1 Projection onto relation hyperplane
+
+Assuming $\|w_r\|_2=1$:
+
+$$
+h_\perp=h-(w_r^\top h)w_r
+$$
+
+$$
+t_\perp=t-(w_r^\top t)w_r
+$$
+
+<Diagram file="graph-ml-transh-hyperplane" label="TransH hyperplane" />
+
+TransH projects the head and tail onto the relation hyperplane before applying the translation in that plane.
+
+### 3.2 Scoring function
+
+$$
+\boxed{
+f_r(h,t)=
+-\|h_\perp+d_r-t_\perp\|_2^2
+}
+$$
+
+Subject to constraints:
+
+$$
+\|w_r\|_2=1,\qquad w_r^\top d_r\approx0
+$$
+
+### 3.3 Matrix interpretation
+
+The projection matrix is
+
+$$
+P_r=I-w_rw_r^\top
+$$
+
+Therefore,
+
+$$
+f_r(h,t)=
+-\|P_rh+d_r-P_rt\|_2^2
+$$
+
+**Key innovation:** Entities are projected differently for different semantic relationships, improving flexibility for complex relation cardinalities.
+
+## 4. TransR — Relation-Specific Vector Spaces
+
+TransR separates entity space from relation space.
+
+$$
+h,t\in\mathbb R^d
+$$
+
+$$
+r\in\mathbb R^k
+$$
+
+Each relation has a projection matrix:
+
+$$
+M_r\in\mathbb R^{k\times d}
+$$
+
+### 4.1 Entity projection
+
+$$
+h_r=M_rh
+$$
+
+$$
+t_r=M_rt
+$$
+
+<Diagram file="graph-ml-transr-relation-space" label="TransR relation space" />
+
+TransR maps the head and tail from entity space to relation space using $M_r$ before testing the translation.
+
+### 4.2 Scoring function
+
+$$
+\boxed{
+f_r(h,t)=-\|M_rh+r-M_rt\|_2^2
+}
+$$
+
+### 4.3 Comparison of translational models
+
+| Model | Transformation | Relation parameters |
+|---|---|---|
+| TransE | Translation in shared space | $O(d)$ |
+| TransH | Hyperplane projection | $O(d)$ |
+| TransR | General linear projection | $O(kd+k)$ |
+
+TransH uses a constrained projection matrix, whereas TransR learns a more general relation-specific linear transformation.

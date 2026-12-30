@@ -1,0 +1,147 @@
+---
+id: graph-machine-learning.graph-representation-learning.ope-verse
+title: "OPE, VERSE"
+description: "Online proximity embedding generally refers to learning proximity-preserving embeddings incrementally as graph data arrives or changes."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 7. OPE — Online Proximity Embedding
+
+Online proximity embedding generally refers to learning proximity-preserving embeddings incrementally as graph data arrives or changes.
+
+Unlike static embedding methods:
+
+$$
+G\rightarrow Z
+$$
+
+online methods consider a graph sequence:
+
+$$
+G_1,G_2,\ldots,G_t
+$$
+
+and corresponding embeddings:
+
+$$
+Z_1,Z_2,\ldots,Z_t
+$$
+
+A representative online optimization formulation is
+
+$$
+\min_{Z_t}
+\mathcal L_{\mathrm{proximity}}(G_t,Z_t)
++\lambda\|Z_t-Z_{t-1}\|_F^2
+$$
+
+The second term penalizes excessive changes in existing node embeddings.
+
+Using incremental gradient descent:
+
+$$
+Z_t\leftarrow Z_{t-1}
+-\eta\nabla_Z\mathcal L_t
+$$
+
+#### Applications
+
+- Dynamic social networks.
+- Real-time recommendation systems.
+- Financial transaction graphs.
+- Network intrusion detection.
+- Streaming knowledge graphs.
+
+**Terminology note:** OPE is an ambiguous acronym in graph representation literature and is not as universally standardized as DeepWalk or Node2Vec. The formulation above describes a general online proximity-preserving approach, not the verified objective of a particular OPE paper.
+
+## 8. VERSE — Versatile Graph Embeddings from Similarity Measures
+
+VERSE provides a unified framework for preserving arbitrary graph similarity distributions.
+
+### 8.1 Target similarity distribution
+
+Define
+
+$$
+s_G(v\mid u)\geq0
+$$
+
+such that
+
+$$
+\sum_{v\in V}s_G(v\mid u)=1
+$$
+
+Possible similarity functions include:
+
+- Personalized PageRank.
+- Adjacency-based similarity.
+- SimRank.
+
+### 8.2 Personalized PageRank similarity
+
+Let $P=D^{-1}A$.
+
+For source node $u$, its Personalized PageRank distribution satisfies
+
+$$
+\pi_u=\alpha e_u+(1-\alpha)P^\top\pi_u
+$$
+
+Therefore,
+
+$$
+\boxed{
+\pi_u=
+\alpha\left(I-(1-\alpha)P^\top\right)^{-1}e_u
+}
+$$
+
+where $\alpha$ is the restart probability.
+
+This captures higher-order graph relationships.
+
+### 8.3 Embedding similarity distribution
+
+$$
+s_Z(v\mid u)=
+\frac{\exp(z_u^\top z_v)}
+{\sum_{k\in V}\exp(z_u^\top z_k)}
+$$
+
+### 8.4 KL-divergence objective
+
+$$
+\boxed{
+\mathcal L_{\mathrm{VERSE}}=
+\sum_{u\in V}
+D_{\mathrm{KL}}
+\left(s_G(\cdot\mid u)\Vert
+s_Z(\cdot\mid u)\right)
+}
+$$
+
+Expanding:
+
+$$
+\mathcal L=
+\sum_{u,v}
+s_G(v\mid u)
+\log\frac{s_G(v\mid u)}{s_Z(v\mid u)}
+$$
+
+Ignoring constants:
+
+$$
+\mathcal L=
+-\sum_{u,v}
+s_G(v\mid u)\log s_Z(v\mid u)
+$$
+
+Noise-contrastive estimation allows scalable approximate training.
+
+**Key innovation:** Decouples the definition of graph similarity from the embedding model.

@@ -1,0 +1,120 @@
+---
+id: graph-machine-learning.graph-neural-networks.inductive-vs-transductive-gnns
+title: "Inductive vs Transductive GNNs"
+description: "The main difference concerns whether the model must generalize to nodes or graphs unseen during training."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 6. Inductive vs Transductive GNNs
+
+The main difference concerns whether the model must generalize to nodes or graphs unseen during training.
+
+<Diagram file="graph-ml-transductive-learning" label="Transductive learning" />
+
+**Transductive learning.** Training and test nodes belong to the same observed graph. Test labels are hidden during training.
+
+<Diagram file="graph-ml-inductive-learning" label="Inductive learning" />
+
+**Inductive learning.** The learned aggregation function is applied to previously unseen nodes or graphs.
+
+### 6.1 Transductive learning
+
+Given a fixed observed graph:
+
+$$
+G=(V,E,X)
+$$
+
+Partition its nodes:
+
+$$
+V=V_{\mathrm{train}}\cup
+V_{\mathrm{val}}\cup V_{\mathrm{test}}
+$$
+
+Learn parameters using training labels:
+
+$$
+\theta^*=
+\arg\min_\theta
+\sum_{u\in V_{\mathrm{train}}}
+\ell(f_\theta(G,u),y_u)
+$$
+
+Predict labels on the remaining nodes:
+
+$$
+\hat y_u=f_{\theta^*}(G,u),
+\qquad u\in V_{\mathrm{test}}
+$$
+
+The structure and features of test nodes may already be accessible during training, but their labels are withheld.
+
+Examples:
+
+- DeepWalk.
+- Node2Vec.
+- Classical Cora node-classification benchmark.
+- GCN trained under a transductive protocol.
+
+### 6.2 Inductive learning
+
+Learn a function that can generate embeddings for previously unseen nodes or graphs.
+
+$$
+\theta^*=
+\arg\min_\theta
+\sum_{G_i\in\mathcal G_{\mathrm{train}}}
+\mathcal L(f_\theta(G_i),Y_i)
+$$
+
+For an unseen graph $G_{\mathrm{new}}$:
+
+$$
+\boxed{
+Z_{\mathrm{new}}=
+f_{\theta^*}(A_{\mathrm{new}},X_{\mathrm{new}})
+}
+$$
+
+No model retraining is necessarily required if the input feature space and model assumptions remain compatible.
+
+#### GraphSAGE example
+
+For a previously unseen node $u$:
+
+$$
+m_u=
+\frac1{|N(u)|}
+\sum_{v\in N(u)}h_v
+$$
+
+$$
+z_u=\sigma\left(W[h_u\Vert m_u]+b\right)
+$$
+
+The learned parameters $W,b$ are shared across nodes, allowing the model to calculate a new embedding from available features and neighbors.
+
+Examples:
+
+- GraphSAGE.
+- GIN for molecular graph classification.
+- GAT evaluated on unseen graphs.
+- MPNNs for unseen molecules.
+
+### 6.3 Comparison
+
+| Property | Transductive | Inductive |
+|---|---|---|
+| Graph during training | Observed graph | One or more training graphs |
+| Test nodes | Already observed | Previously unseen |
+| Test labels | Hidden | Hidden |
+| Generalization target | Known nodes with unknown labels | New nodes or graphs |
+| Node-specific parameters | Permitted | Usually avoided |
+| Typical application | Static citation networks | Dynamic networks and new molecules |
+
+**Important distinction:** GCN, GAT, and other shared-parameter architectures can support both inductive and transductive settings. The distinction is not solely determined by architecture; it also depends on the training and evaluation protocol.

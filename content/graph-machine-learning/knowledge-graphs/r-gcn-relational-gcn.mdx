@@ -1,0 +1,115 @@
+---
+id: graph-machine-learning.knowledge-graphs.r-gcn-relational-gcn
+title: "R-GCN (Relational GCN)"
+description: "Traditional GCNs generally aggregate neighbors using the same transformation regardless of relation type."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 8. R-GCN — Relational Graph Convolutional Network
+
+Traditional GCNs generally aggregate neighbors using the same transformation regardless of relation type.
+
+R-GCN introduces **relation-specific message passing**.
+
+### 8.1 Relational convolution
+
+For node $u$:
+
+$$
+\boxed{
+h_u^{(l+1)}=
+\sigma\left(
+\sum_{r\in\mathcal R}
+\sum_{v\in N_r(u)}
+\frac1{c_{u,r}}W_r^{(l)}h_v^{(l)}
++W_0^{(l)}h_u^{(l)}
+\right)
+}
+$$
+
+where:
+
+- $N_r(u)$: Neighbors connected through relation $r$.
+- $W_r^{(l)}$: Relation-specific weight matrix.
+- $W_0^{(l)}$: Self-loop weight matrix.
+- $c_{u,r}$: Normalization constant.
+
+Directed KGs commonly include inverse edge types for message passing.
+
+<Diagram file="graph-ml-rgcn-relation-weights" label="R-GCN relation weights" />
+
+Neighbors $v_1$ and $v_2$ send messages through $W_1$. Neighbor $v_3$ sends its message through $W_2$.
+
+### 8.2 Matrix formulation
+
+$$
+H^{(l+1)}=
+\sigma\left(
+\sum_{r\in\mathcal R}
+D_r^{-1}A_rH^{(l)}W_r^{(l)}
++H^{(l)}W_0^{(l)}
+\right)
+$$
+
+where $A_r$ is an adjacency matrix for relation type $r$, using an orientation consistent with incoming-message aggregation.
+
+### 8.3 Parameter explosion
+
+If every relation has an independent weight matrix:
+
+$$
+N_{\mathrm{params}}
+=|\mathcal R|d_{\mathrm{in}}d_{\mathrm{out}}
+$$
+
+This becomes expensive for KGs with thousands of relation types.
+
+#### Basis decomposition
+
+$$
+\boxed{
+W_r^{(l)}=
+\sum_{b=1}^{B}a_{rb}^{(l)}V_b^{(l)}
+}
+$$
+
+where $V_b$ are shared basis matrices.
+
+The parameter count reduces to
+
+$$
+Bd_{\mathrm{in}}d_{\mathrm{out}}
++|\mathcal R|B
+$$
+
+#### Block-diagonal decomposition
+
+$$
+W_r=
+\bigoplus_{b=1}^{B}Q_{br}
+$$
+
+This restricts interactions between feature groups, reducing the number of trainable parameters.
+
+### 8.4 Knowledge graph completion
+
+R-GCN can be combined with a KGE decoder.
+
+Encoder:
+
+$$
+Z=\operatorname{RGCN}(G,X)
+$$
+
+DistMult decoder:
+
+$$
+f(h,r,t)=
+z_h^\top\operatorname{diag}(r)z_t
+$$
+
+The encoder learns from relational neighborhoods, while the decoder predicts missing triples.

@@ -1,0 +1,215 @@
+---
+id: graph-machine-learning.graph-generative-models.gdss-graph-diffusion-score-based
+title: "GDSS (Graph Diffusion Score-based)"
+description: "GDSS is a continuous-time score-based generative model that jointly models node features and graph adjacency using a system of stochastic differential equations."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "Score-based Generative Modeling of Graphs via the System of SDEs"
+    url: https://arxiv.org/abs/2202.02514
+---
+
+## 6. GDSS — Graph Diffusion with a System of SDEs
+
+GDSS is a continuous-time score-based generative model that jointly models node features and graph adjacency using a system of stochastic differential equations. <Citation id="source-1" />
+
+It extends the mathematical framework of score-based image generation to graph-structured data.
+
+### 6.1 Continuous graph representation
+
+Represent a graph as
+
+$$
+G_0=(X_0,A_0)
+$$
+
+Treat node features and adjacency values as continuous tensors during diffusion.
+
+The goal is to learn
+
+$$
+p_t(X_t,A_t)
+$$
+
+for varying noise levels $t$.
+
+### 6.2 Forward stochastic differential equations
+
+$$
+\boxed{
+\begin{aligned}
+dX_t&=f_X(X_t,t)\,dt+g_X(t)\,dW_X\\
+dA_t&=f_A(A_t,t)\,dt+g_A(t)\,dW_A
+\end{aligned}
+}
+$$
+
+where:
+
+- $f_X,f_A$: Drift functions.
+- $g_X,g_A$: Diffusion coefficients.
+- $W_X,W_A$: Wiener processes.
+
+The two components can use different noise schedules.
+
+### 6.3 Variance-preserving SDE example
+
+$$
+dX_t=
+-\frac12\beta_X(t)X_t\,dt
++\sqrt{\beta_X(t)}\,dW_X
+$$
+
+Similarly,
+
+$$
+dA_t=
+-\frac12\beta_A(t)A_t\,dt
++\sqrt{\beta_A(t)}\,dW_A
+$$
+
+For a variance-preserving process, the node feature transition is
+
+$$
+X_t=\alpha_X(t)X_0+\sigma_X(t)\epsilon_X
+$$
+
+where
+
+$$
+\alpha_X(t)=
+\exp\left(-\frac12\int_0^t\beta_X(s)\,ds\right)
+$$
+
+$$
+\sigma_X^2(t)=1-\alpha_X^2(t)
+$$
+
+Analogous expressions hold for adjacency diffusion with a variance-preserving schedule.
+
+<Diagram file="graph-ml-gdss-forward-diffusion" label="GDSS forward diffusion" />
+
+Continuous diffusion perturbs feature values and adjacency weights. Generation reverses the perturbations to recover a discrete graph.
+
+### 6.4 Joint score functions
+
+The joint graph score is
+
+$$
+\nabla_G\log p_t(G_t)
+$$
+
+Split it into two partial scores:
+
+$$
+s_X^*(X_t,A_t,t)=
+\nabla_{X_t}\log p_t(X_t,A_t)
+$$
+
+$$
+s_A^*(X_t,A_t,t)=
+\nabla_{A_t}\log p_t(X_t,A_t)
+$$
+
+Neural networks approximate these functions:
+
+$$
+s_{\theta,X}\approx s_X^*
+$$
+
+$$
+s_{\phi,A}\approx s_A^*
+$$
+
+Crucially, both score networks can condition on node features and adjacency, preserving dependencies between them.
+
+### 6.5 Denoising score matching
+
+For Gaussian noise:
+
+$$
+\nabla_{X_t}\log q(X_t\mid X_0)
+=
+-\frac{X_t-\alpha_X(t)X_0}{\sigma_X^2(t)}
+$$
+
+Using
+
+$$
+X_t=\alpha_X(t)X_0+\sigma_X(t)\epsilon_X
+$$
+
+gives
+
+$$
+\nabla_{X_t}\log q(X_t\mid X_0)
+=
+-\frac{\epsilon_X}{\sigma_X(t)}
+$$
+
+Therefore, a score matching objective is
+
+$$
+\mathcal L_X=
+\mathbb E
+\left[
+\lambda_X(t)
+\left\|
+s_{\theta,X}(X_t,A_t,t)
++\frac{\epsilon_X}{\sigma_X(t)}
+\right\|_F^2
+\right]
+$$
+
+Similarly,
+
+$$
+\mathcal L_A=
+\mathbb E
+\left[
+\lambda_A(t)
+\left\|
+s_{\phi,A}(X_t,A_t,t)
++\frac{\epsilon_A}{\sigma_A(t)}
+\right\|_F^2
+\right]
+$$
+
+Combined objective:
+
+$$
+\boxed{\mathcal L_{\mathrm{GDSS}}=\mathcal L_X+\mathcal L_A}
+$$
+
+### 6.6 Reverse-time SDEs
+
+$$
+\begin{aligned}
+dX_t={}&
+[f_X(X_t,t)-g_X^2(t)s_{\theta,X}(G_t,t)]\,dt\\
+&+g_X(t)\,d\bar W_X
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+dA_t={}&
+[f_A(A_t,t)-g_A^2(t)s_{\phi,A}(G_t,t)]\,dt\\
+&+g_A(t)\,d\bar W_A
+\end{aligned}
+$$
+
+These equations are integrated backward in time from the terminal noise distribution.
+
+After reverse diffusion, the continuous outputs are discretized into graph structures.
+
+#### Limitations
+
+- Iterative sampling is computationally expensive.
+- Continuous diffusion requires discretization of categorical graph attributes.
+- Dense adjacency representations have quadratic scaling.
+
+**Key innovation:** Joint continuous-time score learning for node and edge distributions.

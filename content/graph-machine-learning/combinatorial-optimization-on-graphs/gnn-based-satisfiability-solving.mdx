@@ -1,0 +1,450 @@
+---
+id: graph-machine-learning.combinatorial-optimization-on-graphs.gnn-based-satisfiability-solving
+title: "GNN-based Satisfiability Solving"
+description: "Boolean Satisfiability (SAT) asks whether a Boolean formula admits an assignment that makes the entire formula true."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "Learning a SAT Solver from Single-Bit Supervision"
+    url: https://arxiv.org/abs/1802.03685
+---
+
+## 7. GNN-Based Satisfiability Solving
+
+Boolean Satisfiability (SAT) asks whether a Boolean formula admits an assignment that makes the entire formula true.
+
+NeuroSAT is an important example of using message-passing neural networks to learn SAT-solving behavior from satisfiability labels. <Citation id="source-1" />
+
+### 7.1 Mathematical formulation
+
+Let
+
+$$
+x_1,x_2,\ldots,x_n\in\{0,1\}
+$$
+
+A conjunctive normal form (CNF) formula is
+
+$$
+\boxed{
+F(x)=\bigwedge_{j=1}^{m}C_j(x)
+}
+$$
+
+Each clause is a disjunction of literals:
+
+$$
+C_j=\bigvee_{\ell\in C_j}\ell
+$$
+
+A literal is either
+
+$$
+x_i
+$$
+
+or its negation
+
+$$
+\neg x_i
+$$
+
+The SAT problem is
+
+$$
+\exists x\in\{0,1\}^n:F(x)=1?
+$$
+
+### 7.2 Example CNF formula
+
+$$
+F=
+(x_1\lor\neg x_2)
+\land
+(x_2\lor x_3)
+\land
+(\neg x_1\lor\neg x_3)
+$$
+
+This formula contains:
+
+- Three Boolean variables.
+- Six possible literals.
+- Three clauses.
+
+### 7.3 Literal-clause graph
+
+Convert the formula into a bipartite graph:
+
+$$
+G=(V_L\cup V_C,E)
+$$
+
+where
+
+$$
+V_L=\{x_1,\neg x_1,\ldots,x_n,\neg x_n\}
+$$
+
+and
+
+$$
+V_C=\{C_1,\ldots,C_m\}
+$$
+
+An edge connects literal $\ell_i$ to clause $C_j$ if that literal appears in the clause.
+
+<Diagram file="graph-ml-literal-clause-graph" label="Literal clause graph" />
+
+The literal–clause graph connects each clause to its constituent literals and links each literal to its negation.
+
+Define incidence matrix
+
+$$
+M\in\{0,1\}^{m\times2n}
+$$
+
+where
+
+$$
+M_{ji}=
+\begin{cases}
+1 & \ell_i\in C_j\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+For the literal ordering
+
+$$
+[x_1,\neg x_1,x_2,\neg x_2,x_3,\neg x_3]
+$$
+
+the incidence matrix is
+
+$$
+M=
+\begin{bmatrix}
+1&0&0&1&0&0\\
+0&0&1&0&1&0\\
+0&1&0&0&0&1
+\end{bmatrix}
+$$
+
+### 7.4 NeuroSAT message passing
+
+Maintain embeddings for literals:
+
+$$
+L^{(t)}\in\mathbb R^{2n\times d}
+$$
+
+and clauses:
+
+$$
+C^{(t)}\in\mathbb R^{m\times d}
+$$
+
+#### Literal-to-clause messages
+
+$$
+M_C^{(t)}=
+M\operatorname{MLP}_L(L^{(t)})
+$$
+
+Clause update:
+
+$$
+C^{(t+1)}=
+\operatorname{LSTM}_C
+(C^{(t)},M_C^{(t)})
+$$
+
+#### Clause-to-literal messages
+
+$$
+M_L^{(t)}=
+M^\top\operatorname{MLP}_C(C^{(t+1)})
+$$
+
+Define a flip function that exchanges embeddings of positive and negative literals:
+
+$$
+\operatorname{Flip}(h_{x_i})=h_{\neg x_i}
+$$
+
+Literal update:
+
+$$
+\boxed{
+L^{(t+1)}=
+\operatorname{LSTM}_L
+\left(
+L^{(t)},
+[M_L^{(t)}\Vert\operatorname{Flip}(L^{(t)})]
+\right)
+}
+$$
+
+Repeated message passing allows clauses to influence literals and literals to influence other clauses.
+
+### 7.5 Satisfiability prediction
+
+After $T$ iterations, each literal produces a vote:
+
+$$
+v_i=\operatorname{MLP}_{\mathrm{vote}}(L_i^{(T)})
+$$
+
+Average the votes:
+
+$$
+\hat y=
+\sigma\left(
+\frac1{2n}\sum_{i=1}^{2n}v_i
+\right)
+$$
+
+Train using binary cross-entropy:
+
+$$
+\boxed{
+\mathcal L=
+-y\log\hat y-(1-y)\log(1-\hat y)
+}
+$$
+
+where $y=1$ means satisfiable.
+
+Although NeuroSAT is trained with SAT/UNSAT labels rather than complete assignments, satisfying assignments can sometimes be recovered by clustering its learned literal embeddings.
+
+Any recovered assignment must be checked against the original formula.
+
+### 7.6 Interactive SAT assignment
+
+For $(x_1\lor
+eg x_2)\land(x_2\lor x_3)\land(
+eg x_1\lor
+eg x_3)$, the assignment $(0,0,0)$ satisfies the first and third clauses only. The assignment $(0,0,1)$ satisfies all three.
+
+A failed assignment does not establish that the formula is unsatisfiable. Proving UNSAT requires ruling out every possible satisfying assignment, usually through a sound symbolic solving procedure.
+
+## 8. Differentiable SAT and Max-SAT
+
+A second approach to neural satisfiability solving replaces Boolean variables with continuous probabilities.
+
+Let
+
+$$
+p_i=\sigma(z_i)\in[0,1]
+$$
+
+For a literal:
+
+$$
+p(\ell)=
+\begin{cases}
+p_i & \ell=x_i\\
+1-p_i & \ell=\neg x_i
+\end{cases}
+$$
+
+Assuming independent Bernoulli variable assignments and distinct variables within a clause, its satisfaction probability is
+
+$$
+\boxed{
+P(C_j=1)=
+1-\prod_{\ell\in C_j}(1-p(\ell))
+}
+$$
+
+The expected number of unsatisfied clauses is
+
+$$
+\mathcal L_{\mathrm{SAT}}=
+\sum_{j=1}^{m}
+\prod_{\ell\in C_j}(1-p(\ell))
+$$
+
+A neural network can minimize this differentiable objective.
+
+### 8.1 Weighted Max-SAT
+
+Unlike SAT, Max-SAT asks for an assignment satisfying as many clauses as possible.
+
+For weighted clauses:
+
+$$
+\max_{x\in\{0,1\}^n}
+\sum_{j=1}^{m}w_jC_j(x)
+$$
+
+A continuous relaxation is
+
+$$
+\boxed{
+\mathcal L_{\mathrm{MaxSAT}}=
+\sum_jw_j
+\prod_{\ell\in C_j}(1-p(\ell))
+}
+$$
+
+The predicted assignment is obtained through rounding or sampling:
+
+$$
+\hat x_i=\mathbf1[p_i\geq0.5]
+$$
+
+The discrete result must then be evaluated directly.
+
+### 8.2 Hybrid GNN and CDCL solving
+
+A GNN can also guide a classical Conflict-Driven Clause Learning (CDCL) solver.
+
+Possible learned decisions include:
+
+- Variable branching priorities.
+- Assignment polarity.
+- Clause deletion priorities.
+- Restart decisions.
+
+For variable branching:
+
+$$
+s_i=g_\theta(h_i)
+$$
+
+$$
+x^*=
+\arg\max_{x_i\in V_{\mathrm{unassigned}}}s_i
+$$
+
+The symbolic solver still performs propagation, conflict analysis, clause learning, and backtracking.
+
+| Pure neural SAT solver | Neural-guided CDCL |
+|---|---|
+| Predicts satisfiability or assignments | Predicts promising search decisions |
+| Can return incorrect predictions | Classical solver verifies conclusions |
+| Fast approximate reasoning | Explicit symbolic reasoning |
+| No general completeness guarantee | Can retain solver completeness |
+
+This hybrid approach is mathematically analogous to NeuroLKH: learning useful search guidance without replacing the entire optimization algorithm.
+
+## 9. Encoding graph problems as SAT
+
+Many combinatorial graph problems can be reduced to Boolean constraints.
+
+### 9.1 Maximum Independent Set
+
+Introduce one variable per vertex:
+
+$$
+x_i=
+\begin{cases}
+1 & i\text{ belongs to the independent set}\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Adjacent vertices cannot both be selected:
+
+$$
+(\neg x_i\lor\neg x_j),
+\qquad(i,j)\in E
+$$
+
+Optimization objective:
+
+$$
+\boxed{
+\max_x\sum_{i\in V}x_i
+}
+$$
+
+Subject to
+
+$$
+x_i+x_j\leq1
+$$
+
+### 9.2 Minimum Vertex Cover
+
+Every edge must have at least one selected endpoint:
+
+$$
+(x_i\lor x_j),\qquad(i,j)\in E
+$$
+
+Objective:
+
+$$
+\boxed{\min_x\sum_i x_i}
+$$
+
+### 9.3 Graph Coloring
+
+For $k$ colors, define
+
+$$
+x_{ic}=1
+$$
+
+if vertex $i$ is assigned color $c$.
+
+Every node receives at least one color:
+
+$$
+\bigvee_{c=1}^{k}x_{ic}
+$$
+
+At most one color:
+
+$$
+\neg x_{ic}\lor\neg x_{ic'}
+$$
+
+for $c\neq c'$.
+
+Adjacent nodes must have different colors:
+
+$$
+\neg x_{ic}\lor\neg x_{jc},
+\quad(i,j)\in E
+$$
+
+For a fixed $k$, a SAT solver determines whether a valid $k$-coloring exists.
+
+### 9.4 Maximum Cut
+
+Let
+
+$$
+x_i\in\{-1,+1\}
+$$
+
+represent a graph partition.
+
+The objective becomes
+
+$$
+\boxed{
+\max_x
+\frac14\sum_{i,j}w_{ij}(1-x_ix_j)
+}
+$$
+
+for symmetric edge weights.
+
+Using the graph Laplacian $L=D-W$:
+
+$$
+\boxed{
+\max_{x\in\{-1,+1\}^n}
+\frac14x^\top Lx
+}
+$$
+
+This formulation connects graph optimization with quadratic programming, spectral methods, and differentiable relaxation.

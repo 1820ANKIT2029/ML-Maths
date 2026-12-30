@@ -1,0 +1,389 @@
+---
+id: graph-machine-learning.graph-neural-networks.node-classification-link-prediction-graph-classification
+title: "Node Classification, Link Prediction, Graph Classification"
+description: "Predict a label for each node using its attributes and graph neighborhood."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 3. Node Classification
+
+### 3.1 Problem definition
+
+Predict a label for each node using its attributes and graph neighborhood.
+
+$$
+f_\theta(G,u)\rightarrow y_u
+$$
+
+Examples:
+
+- Classify users in social networks.
+- Classify research papers by topic.
+- Detect fraudulent financial accounts.
+- Identify malicious devices in computer networks.
+
+<Diagram file="graph-ml-node-classification" label="Node classification" />
+
+In the node classification illustration, known labels on some nodes are used to train a classifier that predicts labels for the remaining nodes.
+
+### 3.2 Model formulation
+
+Let the final GNN layer produce
+
+$$
+Z=\operatorname{GNN}_\theta(A,X)
+$$
+
+A classification head generates logits:
+
+$$
+S=ZW_c+b_c
+$$
+
+where
+
+$$
+W_c\in\mathbb R^{d_z\times C}
+$$
+
+For node $u$:
+
+$$
+\boxed{
+P(y_u=c\mid G,X)=
+\frac{\exp(s_{uc})}
+{\sum_{j=1}^{C}\exp(s_{uj})}
+}
+$$
+
+### 3.3 Loss function
+
+Let $V_L\subseteq V$ be the set of labeled training nodes.
+
+$$
+\boxed{
+\mathcal L_{\mathrm{node}}=
+-\frac1{|V_L|}
+\sum_{u\in V_L}
+\sum_{c=1}^{C}
+y_{uc}\log\hat y_{uc}
+}
+$$
+
+Unlabeled nodes need not contribute directly to the loss but can participate in message passing.
+
+### 3.4 Numerical example
+
+Given node embedding
+
+$$
+z_u=
+\begin{bmatrix}2\\1\end{bmatrix}
+$$
+
+and classifier weights
+
+$$
+W_c=
+\begin{bmatrix}
+1&0\\
+0&1
+\end{bmatrix}
+$$
+
+the logits are
+
+$$
+s_u=[2,1]
+$$
+
+Applying softmax:
+
+$$
+\hat y_u=
+\left[
+\frac{e^2}{e^2+e},
+\frac{e}{e^2+e}
+\right]
+$$
+
+Predicted label: **Class 0**.
+
+If the true class is 0:
+
+$$
+\mathcal L=-\ln(0.731)\approx0.313
+$$
+
+#### Evaluation metrics
+
+- Accuracy.
+- Macro and Micro F1-score.
+- Precision and recall.
+- ROC-AUC for binary classification.
+
+## 4. Link Prediction
+
+### 4.1 Problem definition
+
+Predict whether an edge exists or is likely to form between two nodes.
+
+$$
+f_\theta(G,u,v)\rightarrow[0,1]
+$$
+
+Examples:
+
+- Friend recommendation.
+- User-item recommendation.
+- Knowledge graph completion.
+- Protein interaction prediction.
+- Predicting communication relationships.
+
+<Diagram file="graph-ml-link-prediction" label="Link prediction" />
+
+The illustration marks the unobserved edge between $u$ and $v$ as the prediction target.
+
+### 4.2 Encoder-decoder architecture
+
+Encoder:
+
+$$
+Z=\operatorname{GNN}_\theta(A,X)
+$$
+
+Edge decoder:
+
+$$
+\hat A_{uv}=g_\phi(z_u,z_v)
+$$
+
+#### Inner-product decoder
+
+$$
+\boxed{
+\hat A_{uv}=\sigma(z_u^\top z_v)
+}
+$$
+
+For the entire graph:
+
+$$
+\hat A=\sigma(ZZ^\top)
+$$
+
+#### Bilinear decoder
+
+$$
+\hat A_{uv}=\sigma(z_u^\top Wz_v)
+$$
+
+#### MLP decoder
+
+$$
+\hat A_{uv}=
+\sigma\left(
+\operatorname{MLP}(z_u\Vert z_v)
+\right)
+$$
+
+For undirected graphs, symmetric combinations such as $z_u\odot z_v$ can ensure consistent predictions when node order changes.
+
+### 4.3 Positive and negative sampling
+
+Positive samples:
+
+$$
+E^+=\{(u,v):(u,v)\in E_{\mathrm{train}}\}
+$$
+
+Negative samples:
+
+$$
+E^-\subseteq
+\{(u,v):(u,v)\notin E\}
+$$
+
+Binary cross-entropy:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{link}}=
+-\frac{1}{|E^+|+|E^-|}
+\left[
+\sum_{(u,v)\in E^+}\log\hat A_{uv}
++
+\sum_{(u,v)\in E^-}\log(1-\hat A_{uv})
+\right]
+}
+$$
+
+An unobserved edge is not necessarily a true negative, particularly in incomplete graphs.
+
+### 4.4 Interactive mathematical example
+
+<Diagram file="graph-ml-link-embedding-vectors" label="Link embedding vectors" />
+
+For $z_u=(1,2)$ and $z_v=(2,1)$, the dot product is $4$. The link probability is $\sigma(4)\approx 0.9820$.
+
+### 4.5 Ranking-based objective
+
+For a triplet $(u,v^+,v^-)$, the positive edge should score higher than the negative edge.
+
+Bayesian Personalized Ranking loss:
+
+$$
+\mathcal L_{\mathrm{BPR}}=
+-\sum_{(u,v^+,v^-)}
+\log\sigma\left(s_{uv^+}-s_{uv^-}\right)
+$$
+
+#### Evaluation metrics
+
+- ROC-AUC.
+- Average Precision.
+- Mean Reciprocal Rank (MRR).
+- Hits@K.
+- Precision@K and Recall@K.
+
+**Important:** Validation and test edges must be excluded from the training message-passing graph when evaluating standard held-out edge prediction. Otherwise, information leakage may inflate performance.
+
+## 5. Graph Classification
+
+### 5.1 Problem definition
+
+Predict a label for an entire graph.
+
+$$
+f_\theta(G)\rightarrow y_G
+$$
+
+Unlike node classification, each training example is a graph.
+
+$$
+\mathcal D=\{(G_i,y_i)\}_{i=1}^{M}
+$$
+
+Applications:
+
+- Molecular toxicity prediction.
+- Chemical property prediction.
+- Protein classification.
+- Malware behavior classification.
+- Program control-flow graph classification.
+
+<Diagram file="graph-ml-graph-classification" label="Graph classification" />
+
+Each graph is independently mapped to a graph-level prediction through readout, including when the inputs differ in structure or size.
+
+### 5.2 Graph-level readout
+
+First, learn node embeddings:
+
+$$
+Z=\operatorname{GNN}_\theta(A,X)
+$$
+
+Then combine all node embeddings into a fixed-dimensional graph representation:
+
+$$
+\boxed{
+z_G=\operatorname{READOUT}
+\left(\{z_u:u\in V\}\right)
+}
+$$
+
+The readout must be invariant to node ordering.
+
+#### Sum pooling
+
+$$
+z_G=\sum_{u\in V}z_u
+$$
+
+Preserves graph-size information, but the magnitude can grow with graph size.
+
+#### Mean pooling
+
+$$
+z_G=\frac1{|V|}\sum_{u\in V}z_u
+$$
+
+Normalizes graph size but may lose multiplicity information.
+
+#### Max pooling
+
+$$
+z_{G,j}=\max_{u\in V}z_{u,j}
+$$
+
+Captures the strongest activation of each feature dimension.
+
+#### Attention pooling
+
+$$
+\alpha_u=
+\frac{\exp(a_\theta(z_u))}
+{\sum_{v\in V}\exp(a_\theta(z_v))}
+$$
+
+$$
+z_G=\sum_{u\in V}\alpha_u z_u
+$$
+
+#### Hierarchical pooling
+
+Learn clusters of nodes using
+
+$$
+S\in\mathbb R^{n\times k}
+$$
+
+and construct a coarsened graph:
+
+$$
+Z'=S^\top Z
+$$
+
+$$
+A'=S^\top AS
+$$
+
+This forms the central coarsening operation in approaches such as DiffPool.
+
+### 5.3 Interactive pooling example
+
+For node features $(1,2,0)$, $(3,1,2)$, $(2,4,1)$ and $(0,1,3)$, sum pooling gives $(6,8,6)$, mean pooling gives $(1.5,2,1.5)$, and max pooling gives $(3,4,3)$.
+
+### 5.4 Classification head
+
+$$
+\hat y_G=
+\operatorname{softmax}(W_cz_G+b_c)
+$$
+
+Cross-entropy loss:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{graph}}=
+-\frac1M\sum_{i=1}^{M}
+\sum_{c=1}^{C}
+y_{ic}\log\hat y_{ic}
+}
+$$
+
+For graph regression, replace the classification head with a regression head and use an appropriate regression loss.
+
+$$
+\hat y_G=W_rz_G+b_r
+$$
+
+$$
+\mathcal L_{\mathrm{MSE}}=
+\frac1M\sum_{i=1}^{M}(y_i-\hat y_i)^2
+$$

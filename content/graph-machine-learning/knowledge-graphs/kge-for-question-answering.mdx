@@ -1,0 +1,115 @@
+---
+id: graph-machine-learning.knowledge-graphs.kge-for-question-answering
+title: "KGE for question answering"
+description: "Knowledge graph question answering (KGQA) answers natural-language questions using entities, relations, and facts from a knowledge graph."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+---
+
+## 10. KGE for Question Answering
+
+Knowledge graph question answering (KGQA) answers natural-language questions using entities, relations, and facts from a knowledge graph.
+
+### 10.1 Single-hop question answering
+
+Question:
+
+> Where is MNNIT located?
+
+Map the question to an incomplete triple:
+
+$$
+(\text{MNNIT},\text{locatedIn},?)
+$$
+
+Find the highest-scoring candidate:
+
+$$
+\boxed{
+t^*=\arg\max_{t\in\mathcal E}
+f_\theta(h,r,t)
+}
+$$
+
+### 10.2 KGQA pipeline
+
+Entity linking gives **MNNIT** and relation prediction gives **locatedIn**. For $f(\text{MNNIT},\text{locatedIn},t)$, the illustrative scores are Prayagraj $0.94$, Delhi $0.15$ and Mumbai $0.09$.
+
+### 10.3 Learning relation representations from questions
+
+Instead of selecting a predefined relation directly, encode the question:
+
+$$
+q=f_{\mathrm{LM}}(Q)
+$$
+
+Project it into relation embedding space:
+
+$$
+r_q=W_q q+b_q
+$$
+
+Score each answer:
+
+$$
+s(t\mid Q,h)=f_{\mathrm{KGE}}(h,r_q,t)
+$$
+
+Train with answer supervision:
+
+$$
+\mathcal L=
+-\log
+\frac{\exp(s(t^*\mid Q,h))}
+{\sum_{t\in\mathcal E}\exp(s(t\mid Q,h))}
+$$
+
+### 10.4 Multi-hop question answering
+
+Question:
+
+> In which country is the university that Ankit attends?
+
+<Diagram file="graph-ml-kgqa-multihop" label="KGQA multihop" />
+
+The illustrated multi-hop chain visits Ankit, MNNIT, Prayagraj and India in that order.
+
+#### TransE composition
+
+For a path of length $L$:
+
+$$
+h+r_1+r_2+\cdots+r_L\approx t
+$$
+
+Then
+
+$$
+t^*=
+\arg\min_{t\in\mathcal E}
+\left\|h+\sum_{i=1}^{L}r_i-t\right\|
+$$
+
+#### RotatE composition
+
+$$
+h\odot r_1\odot\cdots\odot r_L\approx t
+$$
+
+#### Probabilistic reasoning
+
+For a two-hop query:
+
+$$
+P(t\mid h,r_1,r_2)=
+\sum_{v\in\mathcal E}
+P(v\mid h,r_1)
+P(t\mid v,r_2)
+$$
+
+This marginalizes over intermediate entities.
+
+However, embedding-based path composition is approximate and does not guarantee logical correctness. For exact factual retrieval, symbolic graph traversal and query languages such as SPARQL or Cypher are useful.

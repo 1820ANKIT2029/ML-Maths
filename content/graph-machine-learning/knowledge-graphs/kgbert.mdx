@@ -1,0 +1,84 @@
+---
+id: graph-machine-learning.knowledge-graphs.kgbert
+title: "KGBERT"
+description: "KG-BERT converts knowledge graph triples into textual sequences and uses a pretrained BERT model to estimate their plausibility."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "KG-BERT: BERT for Knowledge Graph Completion"
+    url: https://arxiv.org/abs/1909.03193
+---
+
+## 9. KG-BERT — Transformer-based Knowledge Graph Completion
+
+KG-BERT converts knowledge graph triples into textual sequences and uses a pretrained BERT model to estimate their plausibility. <Citation id="source-1" />
+
+Unlike classical KGE models, it can use entity names and descriptions in addition to graph facts.
+
+### 9.1 Input representation
+
+Given a triple
+
+$$
+(h,r,t)
+$$
+
+convert it into:
+
+$$
+[\mathrm{CLS}],\,T_h,\,
+[\mathrm{SEP}],\,T_r,\,
+[\mathrm{SEP}],\,T_t,\,
+[\mathrm{SEP}]
+$$
+
+where $T_h,T_r,T_t$ denote tokenized textual descriptions.
+
+The sequence $[\mathrm{CLS}]$ Ankit $[\mathrm{SEP}]$ studies at $[\mathrm{SEP}]$ MNNIT $[\mathrm{SEP}]$ is processed using bidirectional self-attention.
+
+### 9.2 Transformer encoding
+
+$$
+H=\operatorname{BERT}_\theta(T_h,T_r,T_t)
+$$
+
+Extract the classification vector:
+
+$$
+z_{\mathrm{CLS}}=H_0
+$$
+
+Binary prediction:
+
+$$
+\hat y=\sigma(w^\top z_{\mathrm{CLS}}+b)
+$$
+
+### 9.3 Training objective
+
+$$
+\boxed{
+\mathcal L=
+-\sum_{i=1}^{N}
+\left[
+y_i\log\hat y_i+
+(1-y_i)\log(1-\hat y_i)
+\right]
+}
+$$
+
+### 9.4 Comparison with conventional KGE
+
+| Property | Traditional KGE | KG-BERT |
+|---|---|---|
+| Input | Entity and relation IDs | Textual descriptions |
+| Representation | Static learned embeddings | Contextual embeddings |
+| Scoring | Algebraic function | Transformer classifier |
+| Inference | Efficient candidate scoring | Repeated transformer computation |
+| Text semantics | Usually unavailable | Explicitly modeled |
+| Unseen entities | Generally difficult | Potentially supported through descriptions |
+
+KG-BERT's main limitation is computational cost when ranking a large number of candidate entities.

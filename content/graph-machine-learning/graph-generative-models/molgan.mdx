@@ -1,0 +1,174 @@
+---
+id: graph-machine-learning.graph-generative-models.molgan
+title: "MolGAN"
+description: "MolGAN uses adversarial learning to generate small molecular graphs directly from continuous latent noise."
+status: draft
+references:
+  - id: notes
+    label: "Graph Machine Learning — supplied notes"
+    url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: source-1
+    label: "MolGAN: An Implicit Generative Model for Small Molecular Graphs"
+    url: https://arxiv.org/abs/1805.11973
+---
+
+## 4. MolGAN — Molecular Generative Adversarial Network
+
+MolGAN uses adversarial learning to generate small molecular graphs directly from continuous latent noise. It additionally incorporates a reward-based objective for optimizing desired molecular properties. <Citation id="source-1" />
+
+### 4.1 Molecular graph representation
+
+Represent a molecule using
+
+$$
+G=(X,A)
+$$
+
+where
+
+$$
+X\in\{0,1\}^{n\times T}
+$$
+
+describes atom types, and
+
+$$
+A\in\{0,1\}^{n\times n\times R}
+$$
+
+describes bond types.
+
+Possible node types include carbon, nitrogen, oxygen, and padding. Edge categories include no bond, single bond, double bond, and other supported bond types.
+
+### 4.2 Architecture
+
+<Diagram file="graph-ml-molgan-objectives" label="MolGAN objectives" />
+
+The generator takes $z\sim\mathcal N(0,I)$ and predicts atom and bond tensors. The critic scores graph realism and the reward network scores desired properties. Both objectives influence the generator.
+
+### 4.3 Generator
+
+Sample latent noise:
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+Generator outputs:
+
+$$
+(\hat X,\hat A)=G_\theta(z)
+$$
+
+Node probabilities:
+
+$$
+P^X_{ik}=
+\operatorname{softmax}(\hat X_i)_k
+$$
+
+Edge probabilities:
+
+$$
+P^A_{ijr}=
+\operatorname{softmax}(\hat A_{ij})_r
+$$
+
+For undirected molecular graphs:
+
+$$
+A_{ijr}=A_{jir}
+$$
+
+### 4.4 Differentiable categorical sampling
+
+Discrete graph sampling is not ordinarily differentiable. A common relaxation is Gumbel-Softmax:
+
+$$
+y_k=
+\frac{
+\exp((\ell_k+g_k)/\tau)
+}{
+\sum_j\exp((\ell_j+g_j)/\tau)
+}
+$$
+
+where
+
+$$
+g_k=-\log(-\log u_k),
+\quad u_k\sim U(0,1)
+$$
+
+and $\tau$ is the temperature.
+
+As $\tau\rightarrow0$, samples become approximately one-hot.
+
+### 4.5 Wasserstein GAN objective
+
+MolGAN uses Wasserstein adversarial training with a gradient penalty.
+
+Using a minimization convention for the critic:
+
+$$
+\mathcal L_D=
+\mathbb E_{\tilde G\sim p_g}[D_\phi(\tilde G)]
+-\mathbb E_{G\sim p_{\mathrm{data}}}[D_\phi(G)]
++\lambda_{\mathrm{GP}}\mathcal L_{\mathrm{GP}}
+$$
+
+where
+
+$$
+\mathcal L_{\mathrm{GP}}=
+\mathbb E_{\bar G}
+\left[
+(\|\nabla_{\bar G}D_\phi(\bar G)\|_2-1)^2
+\right]
+$$
+
+Generator adversarial loss:
+
+$$
+\mathcal L_{\mathrm{adv}}=
+-\mathbb E_z[D_\phi(G_\theta(z))]
+$$
+
+### 4.6 Property optimization
+
+Let $R(G)$ represent a molecular property reward.
+
+Train a differentiable reward estimator:
+
+$$
+\mathcal L_R=
+\mathbb E_G
+[(\hat R_\psi(G)-R(G))^2]
+$$
+
+The generator minimizes
+
+$$
+\mathcal L_{\mathrm{reward}}=
+-\mathbb E_z[\hat R_\psi(G_\theta(z))]
+$$
+
+Combined objective:
+
+$$
+\boxed{
+\mathcal L_G=
+\lambda\mathcal L_{\mathrm{adv}}
++(1-\lambda)\mathcal L_{\mathrm{reward}}
+}
+$$
+
+#### Limitations
+
+- Mode collapse.
+- Fixed maximum graph size.
+- Chemical validity is not guaranteed by unconstrained categorical generation.
+- Dense adjacency tensors require $O(n^2R)$ storage.
+- Reward optimization may reduce molecular diversity.
+
+**Key innovation:** One-shot graph generation combined with property-directed optimization.
