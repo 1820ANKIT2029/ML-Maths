@@ -6,6 +6,15 @@ A static Next.js reference library built from [ML overview.txt](ML%20overview.tx
 
 The [Types of learning conversation](https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa) supplies the overview and five paradigms. The [supervised learning conversation](https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a) supplies linear, instance-based, probabilistic, kernel, ensemble and classical neural network notes, plus the decision tree prerequisite. Shared notation, revision tables and practice prompts live on the family pages. Each draft links back to its source.
 
+The deep learning drafts include worked examples, derivations and practice problems from four shared conversations.
+
+- [Deep Learning Revision Notes](https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7) covers core building blocks, convolutional architectures and recurrent networks.
+- [Attention and Transformers](https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468) covers attention mechanisms, positional encoding, transformer blocks and encoder-decoder models.
+- [Graph neural networks and sequence models](https://chatgpt.com/share/6b34b034-8800-83ec-9ef3-8b32ef9907f6) covers graph networks, state space models and training strategies.
+- [Autoencoders and generative architectures](https://chatgpt.com/share/6b34b03b-7d18-83ee-b73a-2efec44cc7e5) covers reconstruction, latent representations, normalizing flows and autoregressive generation.
+
+The [Time Series and Forecasting conversation](https://chatgpt.com/share/6b34b0ba-5888-83ee-81e4-120738f304d6) covers classical, machine learning, deep learning and probabilistic forecasts, anomaly detection, decomposition and preprocessing. Each of the six family pages includes practice problems with expandable solutions.
+
 ## Run locally
 
 Use Node 22.18 or later with npm. Run these commands in the project root.

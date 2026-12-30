@@ -62,8 +62,8 @@ function Highlight({ value, query }: { value: string; query: string }) {
 }
 export default function Finder({ page = false }: { page?: boolean }) {
   const [list, setList] = useState<Entry[]>([]);
-  const [query, setQuery] = useState(""),
-    [category, filter] = useState("");
+  const [query, setQuery] = useState<string>(),
+    [selectedCategory, filter] = useState<string>();
   const [hits, results] = useState<Hit[]>([]),
     [active, select] = useState(-1),
     [limit, more] = useState(25);
@@ -77,13 +77,14 @@ export default function Finder({ page = false }: { page?: boolean }) {
       .then((entries) => {
         setList(entries);
         if (page) {
-          setQuery(params.get("q") || "");
-          filter(params.get("category") || "");
+          setQuery((value) => value ?? params.get("q") ?? "");
+          filter((value) => value ?? params.get("category") ?? "");
         }
       })
       .catch(() => status("Could not load the topic index."));
   }, [page]);
-  const q = query.trim();
+  const q = query?.trim() ?? "";
+  const category = selectedCategory ?? "";
   const find = useMemo(() => createSearch(list), [list]);
   useEffect(() => {
     let live = true;
@@ -152,7 +153,7 @@ export default function Finder({ page = false }: { page?: boolean }) {
           type="search"
           ref={box}
           placeholder="Topics, aliases, or article text"
-          value={query}
+          value={query ?? ""}
           onChange={(e) => {
             setQuery(e.target.value);
             select(-1);
