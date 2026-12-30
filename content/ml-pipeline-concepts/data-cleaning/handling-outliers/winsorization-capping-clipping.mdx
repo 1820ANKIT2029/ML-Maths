@@ -1,0 +1,69 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.winsorization-capping-clipping
+title: "Winsorization (Capping / Clipping)"
+description: "Winsorization limits extreme values rather than removing observations."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 6. Winsorization (Capping / Clipping)
+
+Winsorization limits extreme values rather than removing observations.
+
+Given lower and upper bounds $L,U$:
+
+$$
+\boxed{
+\tilde x_i=\min(\max(x_i,L),U)
+}
+$$
+
+Equivalently:
+
+$$
+\tilde x_i=
+\begin{cases}
+L & x_i<L\\
+x_i & L\leq x_i\leq U\\
+U & x_i>U
+\end{cases}
+$$
+
+### Percentile-based winsorization
+
+$$
+L=F^{-1}(\alpha)
+$$
+
+$$
+U=F^{-1}(1-\beta)
+$$
+
+For symmetric 5% winsorization:
+
+$$
+L=Q_{0.05},\qquad U=Q_{0.95}
+$$
+
+<Diagram file="mlp-winsorization-capping-clipping-25" label="Extreme values are moved to the threshold while the number of observations remains unchanged." />
+
+#### Winsorization vs trimming
+
+| Winsorization | Trimming |
+|---|---|
+| Caps extreme values | Removes extreme observations |
+| Preserves dataset size | Reduces dataset size |
+| Creates boundary values | Eliminates tail observations |
+| Modifies variance and distribution | Changes the sampled population |
+
+```python
+lower = X_train["income"].quantile(0.01)
+upper = X_train["income"].quantile(0.99)
+
+X_train["income"] = X_train["income"].clip(lower, upper)
+X_test["income"] = X_test["income"].clip(lower, upper)
+```
+
+---

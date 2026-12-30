@@ -1,0 +1,260 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies
+title: "HANDLING DUPLICATES & INCONSISTENCIES"
+description: "Duplicate and inconsistency handling transforms noisy, redundant and heterogeneous records into a consistent representation of real-world entities."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning: Duplicates & Inconsistencies — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## Data Cleaning — Handling Duplicates & Inconsistencies
+
+Duplicate and inconsistency handling transforms noisy, redundant and heterogeneous records into a consistent representation of real-world entities.
+
+The objective is to preserve meaningful information while eliminating unintended redundancy, correcting representation errors and enforcing data integrity.
+
+---
+
+## 1. Mathematical Foundation
+
+Consider a dataset:
+
+$$
+\mathcal D=\{x_1,x_2,\ldots,x_n\}
+$$
+
+Each record contains $d$ attributes:
+
+$$
+x_i=(x_{i1},x_{i2},\ldots,x_{id})
+$$
+
+Assume a set of underlying real-world entities:
+
+$$
+\mathcal E=\{e_1,e_2,\ldots,e_m\}
+$$
+
+Multiple observations may represent the same entity:
+
+$$
+x_i=g(e_k,\epsilon_i)
+$$
+
+where $g$ is the observation process and $\epsilon_i$ represents noise, formatting differences, measurement errors or missing information.
+
+The objective is to identify the mapping:
+
+$$
+f:\mathcal D\rightarrow\mathcal E
+$$
+
+<Diagram file="mlp-handling-duplicates-inconsistenc-9" label="Multiple inconsistent observations may correspond to the same underlying entity." />
+
+---
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.exact-duplicate-removal">1. Exact Duplicate Removal</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.fuzzy-duplicate-detection-levenshtein-distance-jaccard-similarit">2. Fuzzy Duplicate Detection (Levenshtein Distance, Jaccard Similarity)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.record-deduplication-blocking-sorted-neighbourhood">3. Record Deduplication (Blocking, Sorted Neighbourhood)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.entity-resolution-record-linkage">4. Entity Resolution / Record Linkage</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.typo-correction-spell-checking">5. Typo Correction & Spell Checking</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.standardization-of-categories-e-g-us-vs-usa-vs-united-states">6. Standardization of Categories (e.g., 'US' vs 'USA' vs 'United States')</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.case-normalization">7. Case Normalization</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.whitespace-special-character-removal">8. Whitespace & Special Character Removal</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.data-type-casting-validation">9. Data Type Casting & Validation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.schema-enforcement">10. Schema Enforcement</Topic>
+
+## 12. Evaluation Metrics
+
+### 12.1 Duplicate detection metrics
+
+Treat each record pair as a classification problem.
+
+$$
+\text{Precision}=\frac{TP}{TP+FP}
+$$
+
+$$
+\text{Recall}=\frac{TP}{TP+FN}
+$$
+
+$$
+F_1=\frac{2PR}{P+R}
+$$
+
+False positives cause **false merges** of different entities. False negatives cause **false splits**, leaving duplicate entities unresolved.
+
+### 12.2 Blocking evaluation
+
+Pair completeness:
+
+$$
+PC=
+\frac{|\text{True matches}\cap\mathcal C|}
+{|\text{True matches}|}
+$$
+
+Reduction ratio:
+
+$$
+RR=1-\frac{|\mathcal C|}{\binom n2}
+$$
+
+An effective blocking algorithm achieves high candidate recall while maintaining a high reduction ratio.
+
+### 12.3 Data quality metrics
+
+Duplicate rate:
+
+$$
+R_{\text{dup}}=
+\frac{n-n_{\text{unique}}}{n}
+$$
+
+Schema validity rate:
+
+$$
+R_{\text{valid}}=
+\frac1n\sum_{i=1}^{n}V_{\mathcal S}(x_i)
+$$
+
+Categorical consistency rate:
+
+$$
+R_{\text{consistent}}=
+\frac{\text{Valid canonical category entries}}
+{\text{Total evaluated category entries}}
+$$
+
+---
+
+---
+
+## 13. Tools & Libraries
+
+| Tool | Application |
+|---|---|
+| Pandas / Polars | Normalization, exact deduplication |
+| RapidFuzz | Fuzzy string matching |
+| Python Record Linkage Toolkit | Blocking and record linkage |
+| Splink | Probabilistic entity resolution |
+| Dedupe | Learned record matching |
+| SymSpell | Spell correction |
+| Pandera | Schema validation |
+| Great Expectations | Data quality enforcement |
+| TFX Data Validation | ML data validation |
+
+---
+
+---
+
+## 14. Practical Project — Entity Resolution Engine
+
+Build a scalable entity resolution engine for customer, user or network asset records.
+
+### Mathematical data generation
+
+Generate canonical entities:
+
+$$
+\mathcal E=\{e_1,e_2,\ldots,e_n\}
+$$
+
+Create corrupted records:
+
+$$
+x_{ij}=g(e_i,\epsilon_{ij})
+$$
+
+where corruption operations include:
+
+- Character insertion, deletion and substitution.
+- Case variation.
+- Category aliases.
+- Missing attributes.
+- Whitespace differences.
+- Repeated records.
+
+### Implementation stages
+
+1. Implement hash-based exact duplicate removal.
+2. Implement Levenshtein distance using dynamic programming.
+3. Implement Jaccard similarity using character n-grams.
+4. Compare brute-force matching with blocking and sorted neighbourhood.
+5. Train a probabilistic record linkage classifier.
+6. Construct a graph of predicted matches.
+7. Resolve entities using graph clustering.
+8. Generate canonical records and preserve their source lineage.
+9. Enforce the output schema.
+10. Evaluate pairwise precision, recall, F1-score and computational cost.
+
+### Mathematical exercises
+
+- Prove that Levenshtein distance satisfies the triangle inequality.
+- Prove that Jaccard distance is a metric over finite sets, with an appropriate empty-set convention.
+- Derive the Fellegi-Sunter likelihood ratio using Bayesian decision theory.
+- Derive the expected number of comparisons for uniformly distributed blocking keys.
+- Construct a counterexample demonstrating non-transitivity of threshold-based similarity.
+- Formulate entity resolution as a clustering optimization problem.
+
+---
+
+---
+
+## 15. Quick Revision
+
+| Technique | Core mathematical concept |
+|---|---|
+| Exact duplicate removal | Equivalence relations, hashing |
+| Levenshtein distance | Dynamic programming |
+| Jaccard similarity | Set theory |
+| Blocking | Search space partitioning |
+| Sorted neighbourhood | Sorting, sliding window |
+| Entity resolution | Bayesian inference, classification, clustering |
+| Typo correction | Noisy channel model |
+| Category standardization | Many-to-one mapping |
+| Case normalization | Canonical representation |
+| Text cleaning | Function composition, idempotence |
+| Type casting | Domain transformation |
+| Schema enforcement | Constraint satisfaction |
+
+### Fundamental mathematical intuition
+
+Duplicate handling can be viewed as learning a latent equivalence relation between noisy records:
+
+$$
+\boxed{
+P(e_i=e_j\mid x_i,x_j)
+}
+$$
+
+Data normalization constructs consistent representations:
+
+$$
+\boxed{
+f(x_i)=f(x_j)
+}
+$$
+
+for semantically equivalent inputs, when a suitable canonical mapping exists.
+
+Schema validation restricts data to a feasible domain:
+
+$$
+\boxed{
+\mathcal X_{\text{valid}}
+=\{x:C_k(x)=\text{True},\;\forall k\}
+}
+$$
+
+Together, these concepts connect data cleaning to **metric spaces, probability theory, dynamic programming, graph algorithms, classification and constraint satisfaction**.

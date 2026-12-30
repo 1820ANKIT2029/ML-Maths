@@ -1,0 +1,80 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.k-nearest-neighbors-imputation-knn-imputer
+title: "K-Nearest Neighbors Imputation (KNN Imputer)"
+description: "KNN imputation estimates missing entries using similar observations."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 4. K-Nearest Neighbors Imputation
+
+KNN imputation estimates missing entries using similar observations.
+
+### Mathematical formulation
+
+For observations $x_a,x_b$, let
+
+$$
+J_{ab}=\{j:M_{aj}=M_{bj}=1\}
+$$
+
+be their commonly observed features.
+
+A missing-aware Euclidean distance is:
+
+$$
+d(x_a,x_b)=
+\sqrt{
+\frac{d}{|J_{ab}|}
+\sum_{j\in J_{ab}}(x_{aj}-x_{bj})^2
+}
+$$
+
+provided at least one feature is commonly observed.
+
+For missing feature $j$:
+
+$$
+\hat x_{ij}=
+\frac{\sum_{k\in N_K(i,j)}w_kx_{kj}}
+{\sum_{k\in N_K(i,j)}w_k}
+$$
+
+Where $N_K(i,j)$ contains up to $K$ nearby observations with feature $j$ observed.
+
+Distance-based weights:
+
+$$
+w_k=\frac1{d(x_i,x_k)+\epsilon}
+$$
+
+### Example
+
+| Feature 1 | Feature 2 | Feature 3 |
+|---:|---:|---:|
+| 1 | 2 | 10 |
+| 2 | 3 | 20 |
+| 3 | 4 | 30 |
+| 2 | 4 | ? |
+
+For $K=2$, using the first two features, the closest observations have target values 20 and 30.
+
+$$
+\hat x_{43}=\frac{20+30}{2}=25
+$$
+
+#### Advantages
+
+- Captures local nonlinear relationships.
+- Does not require an explicit parametric model.
+
+#### Limitations
+
+- Sensitive to feature scaling.
+- Computationally expensive.
+- Suffers from the curse of dimensionality.
+- May perform poorly with high missingness rates.
+
+---

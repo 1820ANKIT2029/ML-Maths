@@ -1,0 +1,55 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.multivariate-imputation-by-chained-equations-mice-iterativeimput
+title: "Multivariate Imputation by Chained Equations (MICE / IterativeImputer)"
+description: "MICE estimates each incomplete variable conditionally on the remaining variables through repeated iterations."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 5. Multivariate Imputation by Chained Equations (MICE)
+
+MICE estimates each incomplete variable conditionally on the remaining variables through repeated iterations.
+
+- Initialize missing entries
+- Estimate X₁ using X₂, X₃, …
+- Estimate X₂ using updated X₁, X₃, …
+- Estimate remaining variables
+- Repeat conditional estimation
+- Completed dataset(s)
+
+### Conditional models
+
+For each feature $j$:
+
+$$
+X_j\sim p_{\theta_j}(X_j\mid X_{-j})
+$$
+
+At iteration $t$, sample or estimate missing values using:
+
+$$
+X_{j,\text{mis}}^{(t)}
+\sim
+p_{\theta_j}
+\left(
+X_j\mid
+X_{<j}^{(t)},X_{>j}^{(t-1)}
+\right)
+$$
+
+Different features can use different conditional models:
+
+- Linear regression
+- Logistic regression
+- Decision trees
+- Predictive mean matching
+
+#### MICE vs IterativeImputer
+
+MICE is a general chained-equations framework. Scikit-learn's `IterativeImputer` implements a related iterative conditional estimation procedure.
+
+A deterministic iterative imputer produces one completed dataset. Stochastic posterior sampling can be used to produce multiple imputations.
+
+---

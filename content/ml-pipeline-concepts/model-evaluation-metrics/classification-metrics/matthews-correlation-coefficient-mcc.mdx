@@ -1,0 +1,55 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.matthews-correlation-coefficient-mcc
+title: "Matthews Correlation Coefficient (MCC)"
+description: "MCC measures the correlation between actual and predicted binary labels while accounting for all four confusion matrix values."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.13 Matthews Correlation Coefficient (MCC)
+
+MCC measures the correlation between actual and predicted binary labels while accounting for all four confusion matrix values.
+
+$$
+\boxed{
+MCC=
+\frac{TP\cdot TN-FP\cdot FN}
+{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+}
+$$
+
+It is equivalent to Pearson correlation between binary actual and predicted labels when both have nonzero variance.
+
+$$
+MCC=\operatorname{Corr}(Y,\hat Y)
+$$
+
+| MCC | Interpretation |
+|---:|---|
+| +1 | Perfect prediction |
+| 0 | No linear correlation |
+| −1 | Perfectly incorrect prediction |
+
+**Example:**
+
+$$
+MCC=
+\frac{80(870)-30(20)}
+{\sqrt{110(100)(900)(890)}}
+$$
+
+$$
+MCC\approx0.7351
+$$
+
+**Advantages:**
+
+- Considers TP, TN, FP and FN.
+- Useful for imbalanced datasets.
+- Provides a symmetric evaluation of binary classification.
+
+If the denominator is zero, the mathematical correlation is undefined; some implementations return zero by convention.
+
+---

@@ -1,0 +1,123 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.weight-of-evidence-woe-encoding
+title: "Weight of Evidence (WoE) Encoding"
+description: "Encodes categorical features using the logarithm of a likelihood ratio between two target classes."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 10. Weight of Evidence (WoE) Encoding
+
+Encodes categorical features using the logarithm of a likelihood ratio between two target classes.
+
+Widely used in credit scoring and logistic regression.
+
+#### Mathematical formulation
+
+Let $Y\in\{0,1\}$.
+
+Using the convention that class $1$ represents the event:
+
+$$
+\boxed{
+\operatorname{WoE}(c)=
+\ln\left(
+\frac{P(X=c\mid Y=1)}
+{P(X=c\mid Y=0)}
+\right)
+}
+$$
+
+Using observed counts:
+
+$$
+\operatorname{WoE}(c)=
+\ln\left(
+\frac{n_{c,1}/N_1}{n_{c,0}/N_0}
+\right)
+$$
+
+Some credit-scoring systems use the opposite sign convention.
+
+#### Example
+
+| Category | Events | Non-events | WoE |
+|---|---:|---:|---:|
+| A | 50 | 200 | -0.693 |
+| B | 100 | 200 | 0 |
+| C | 150 | 200 | 0.405 |
+| Total | 300 | 600 | — |
+
+For category A:
+
+$$
+\operatorname{WoE}(A)=
+\ln\left(\frac{50/300}{200/600}\right)
+=\ln(0.5)
+=-0.693
+$$
+
+### Connection with Bayes' theorem
+
+$$
+\frac{P(Y=1\mid c)}{P(Y=0\mid c)}
+=
+\frac{P(c\mid Y=1)}{P(c\mid Y=0)}
+\frac{P(Y=1)}{P(Y=0)}
+$$
+
+Taking logarithms:
+
+$$
+\boxed{
+\operatorname{logit}(P(Y=1\mid c))
+=
+\operatorname{WoE}(c)
++
+\operatorname{logit}(P(Y=1))
+}
+$$
+
+Therefore, WoE represents the contribution of a category to the posterior log-odds relative to the prior.
+
+### Information Value (IV)
+
+Measures how differently the categories are distributed between the two classes.
+
+$$
+\boxed{
+IV=
+\sum_c
+(p_{c,1}-p_{c,0})
+\ln\left(\frac{p_{c,1}}{p_{c,0}}\right)
+}
+$$
+
+Interestingly,
+
+$$
+IV=
+D_{\mathrm{KL}}(P_1\|P_0)
++
+D_{\mathrm{KL}}(P_0\|P_1)
+$$
+
+This is the **Jeffreys divergence**, a symmetrized KL divergence.
+
+#### Zero-count problem
+
+If one class has zero observations for a category, WoE may become infinite.
+
+Use additive smoothing:
+
+$$
+\hat p_{c,y}=
+\frac{n_{c,y}+\epsilon}
+{N_y+K\epsilon}
+$$
+
+**Applications:** Credit risk, fraud detection, binary classification, interpretable scorecards.
+
+---

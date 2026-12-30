@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.binning-bucketing
+title: "Binning / Bucketing"
+description: "Binning discretizes continuous data into groups and optionally replaces observations with representative values."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 4. Binning / Bucketing
+
+Binning discretizes continuous data into groups and optionally replaces observations with representative values.
+
+### 4.1 Equal-width binning
+
+Given minimum $a$, maximum $b$ and $K$ bins:
+
+$$
+w=\frac{b-a}{K}
+$$
+
+The bin index for $x\in[a,b]$:
+
+$$
+B(x)=
+\min\left(K-1,
+\left\lfloor\frac{x-a}{w}\right\rfloor\right)
+$$
+
+### 4.2 Equal-frequency binning
+
+Define the boundaries using empirical quantiles:
+
+$$
+b_j=\hat F^{-1}\left(\frac jK\right)
+$$
+
+Each bin contains approximately the same number of observations, subject to ties.
+
+### 4.3 Smoothing by bin means
+
+For observations inside bin $B_j$:
+
+$$
+\mu_j=\frac1{|B_j|}
+\sum_{x_i\in B_j}x_i
+$$
+
+Replace:
+
+$$
+x_i\leftarrow\mu_j
+$$
+
+### 4.4 Smoothing by bin medians
+
+$$
+x_i\leftarrow
+\operatorname{median}(B_j)
+$$
+
+### 4.5 Smoothing by bin boundaries
+
+$$
+\hat x_i=
+\arg\min_{b\in\{\min B_j,\max B_j\}}
+|x_i-b|
+$$
+
+#### Example
+
+Sorted dataset:
+
+$$
+X=[2,4,6,9,11,13,20,24,28]
+$$
+
+Divide into three equal-frequency bins.
+
+- Mean smoothing
+
+#### Mathematical interpretation
+
+Mean-based binning minimizes within-bin squared reconstruction error:
+
+$$
+\min_{\mu_1,\ldots,\mu_K}
+\sum_{j=1}^{K}
+\sum_{x_i\in B_j}(x_i-\mu_j)^2
+$$
+
+Binning is related to scalar quantization and one-dimensional clustering.
+
+#### Limitation
+
+It introduces discretization error and can destroy ordering information within a bin.
+
+---

@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.listwise-deletion-complete-case-analysis
+title: "Listwise Deletion (Complete Case Analysis)"
+description: "Also called Complete Case Analysis (CCA)."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 11. Listwise Deletion
+
+Also called **Complete Case Analysis (CCA)**.
+
+Remove every observation containing any required missing value.
+
+$$
+\mathcal D_{\text{complete}}=
+\{x_i:\prod_{j=1}^{d}M_{ij}=1\}
+$$
+
+Number of retained observations:
+
+$$
+n_{\text{complete}}=
+\sum_{i=1}^{n}\prod_{j=1}^{d}M_{ij}
+$$
+
+If missingness is independent across features and each feature has missingness probability $p$:
+
+$$
+\mathbb E[n_{\text{complete}}]=n(1-p)^d
+$$
+
+- **Complete case data loss**
+- Missingness per feature: \{p\}%
+- Number of features: \{d\}
+- Expected retained rows
+- **\{retained.toFixed(2)\}%**
+- Expected discarded rows
+- **\{(100-retained).toFixed(2)\}%**
+- Assuming independent missingness with the same probability for each feature.
+
+#### Limitations
+
+- Large information loss in high-dimensional datasets.
+- Reduced statistical power.
+- Potential selection bias when complete cases are not representative.
+
+MCAR is a sufficient condition for many complete-case estimates to be unbiased, though some models permit weaker assumptions.
+
+---

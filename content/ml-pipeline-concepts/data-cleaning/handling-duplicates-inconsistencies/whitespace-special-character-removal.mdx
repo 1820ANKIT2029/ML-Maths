@@ -1,0 +1,75 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.whitespace-special-character-removal
+title: "Whitespace & Special Character Removal"
+description: "Text normalization applies transformations to eliminate unwanted formatting differences."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 9. Whitespace & Special Character Removal
+
+Text normalization applies transformations to eliminate unwanted formatting differences.
+
+A general normalization function is:
+
+$$
+f=f_k\circ f_{k-1}\circ\cdots\circ f_1
+$$
+
+Possible transformations:
+
+1. Unicode normalization.
+2. Leading and trailing whitespace removal.
+3. Repeated whitespace collapsing.
+4. Case folding.
+5. Domain-specific punctuation removal.
+
+### Unicode normalization
+
+Unicode provides several normalization forms:
+
+| Form | Purpose |
+|---|---|
+| NFC | Canonical composition |
+| NFD | Canonical decomposition |
+| NFKC | Compatibility composition |
+| NFKD | Compatibility decomposition |
+
+Visually equivalent characters can have different underlying Unicode representations.
+
+### Interactive text normalization
+
+- Original string
+- Normalized result
+- Original length: \{raw.length\}
+- Normalized length: \{result.length\}
+
+Python implementation:
+
+```python
+import re
+import unicodedata
+
+def normalize_text(text):
+    text = unicodedata.normalize("NFKC", text)
+    text = text.casefold()
+    text = text.strip()
+    text = re.sub(r"\s+", " ", text)
+    return text
+```
+
+Do not indiscriminately remove special characters. Symbols in email addresses, phone numbers, decimal values and programming code can contain essential information.
+
+### Idempotence property
+
+A well-designed canonicalization function should generally satisfy:
+
+$$
+\boxed{f(f(x))=f(x)}
+$$
+
+Repeated cleaning should not continue changing already normalized values.
+
+---

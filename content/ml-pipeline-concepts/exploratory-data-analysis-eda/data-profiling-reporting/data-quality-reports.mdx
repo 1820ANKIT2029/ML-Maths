@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.data-quality-reports
+title: "Data Quality Reports"
+description: "A data quality report quantifies how suitable a dataset is for its intended application."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.6 Data Quality Reports
+
+A data quality report quantifies how suitable a dataset is for its intended application.
+
+The major dimensions of data quality are completeness, uniqueness, validity, consistency, accuracy and timeliness.
+
+### A. Completeness
+
+Measures the proportion of required values that are present.
+
+$$
+Q_{\text{completeness}}=
+1-\frac{\text{Missing required values}}
+{\text{Total required values}}
+$$
+
+### B. Uniqueness
+
+For a column expected to contain unique identifiers,
+
+$$
+Q_{\text{uniqueness}}=
+\frac{|\operatorname{Unique}(X_{\text{obs}})|}
+{|X_{\text{obs}}|}
+$$
+
+For exact duplicate records, another useful statistic is
+
+$$
+r_{\text{duplicate}}=
+\frac{n-|\operatorname{UniqueRows}(\mathcal D)|}{n}
+$$
+
+### C. Validity
+
+Given validation rules $R_1,\ldots,R_k$, define
+
+$$
+v_{ij}=\mathbf 1(R_j(\mathbf x_i)\text{ is satisfied})
+$$
+
+For rules applicable to every observation,
+
+$$
+Q_{\text{validity}}=
+\frac{1}{nk}
+\sum_{i=1}^{n}\sum_{j=1}^{k}v_{ij}
+$$
+
+Examples:
+
+- Age is nonnegative.
+- Email follows the expected format.
+- Product ID exists in the product table.
+- Booking status belongs to an allowed category.
+
+### D. Consistency
+
+Measures the absence of contradictions within and across datasets.
+
+$$
+Q_{\text{consistency}}=
+1-\frac{\text{Failed consistency checks}}
+{\text{Applicable consistency checks}}
+$$
+
+Example:
+
+$$
+\text{checkout\_date}\geq\text{checkin\_date}
+$$
+
+### E. Accuracy
+
+Measures agreement with verified ground truth.
+
+For categorical values,
+
+$$
+Q_{\text{accuracy}}=
+\frac1n\sum_{i=1}^{n}
+\mathbf 1(x_i=x_i^*)
+$$
+
+For numerical values, tolerance-based accuracy can be defined as
+
+$$
+Q_{\text{accuracy}}(\epsilon)=
+\frac1n\sum_{i=1}^{n}
+\mathbf 1(|x_i-x_i^*|\leq\epsilon)
+$$
+
+Without trusted reference values, actual data accuracy cannot be directly established.
+
+### F. Timeliness
+
+Given record timestamp $t_i$ and reference time $t_{\text{now}}$,
+
+$$
+\Delta t_i=t_{\text{now}}-t_i
+$$
+
+For an acceptable freshness threshold $T$,
+
+$$
+Q_{\text{timeliness}}=
+\frac1n\sum_{i=1}^{n}
+\mathbf 1(\Delta t_i\leq T)
+$$
+
+### Composite data quality score
+
+$$
+Q_{\text{overall}}=
+\sum_{j=1}^{k}w_jQ_j
+$$
+
+where
+
+$$
+w_j\geq0,\qquad \sum_jw_j=1
+$$
+
+The weights and acceptable thresholds depend on business requirements.
+
+<Diagram file="mlp-data-quality-reports-147" label="Illustrative data quality report" />
+
+### Useful data quality frameworks
+
+| Framework | Primary use |
+|---|---|
+| Great Expectations | Data validation and expectation suites |
+| Pandera | DataFrame schema validation |
+| Soda | Data quality monitoring |
+| Deequ | Large-scale data quality checks |

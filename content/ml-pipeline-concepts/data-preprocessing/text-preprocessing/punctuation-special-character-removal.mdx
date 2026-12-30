@@ -1,0 +1,67 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.punctuation-special-character-removal
+title: "Punctuation & Special Character Removal"
+description: "Removes or replaces selected characters considered irrelevant to the task."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 2. Punctuation & Special Character Removal
+
+Removes or replaces selected characters considered irrelevant to the task.
+
+#### Mathematical formulation
+
+Let $\Sigma$ be the character alphabet and $P\subseteq\Sigma$ be the set of removable characters.
+
+$$
+\boxed{
+T_P(s)=
+\operatorname{concat}
+\left(c_i:c_i\notin P\right)
+}
+$$
+
+#### Example
+
+| Original | Cleaned |
+|---|---|
+| Hello, world! | Hello world |
+| AI & ML | AI ML |
+| Learn Python!!! | Learn Python |
+
+#### Python implementation
+
+```python
+import re
+import string
+
+text = "Hello, World! Learning ML @2026."
+
+# Remove ASCII punctuation
+cleaned = text.translate(
+    str.maketrans("", "", string.punctuation)
+)
+
+# Replace non-word characters with spaces
+cleaned = re.sub(r"[^\w\s]", " ", text)
+```
+
+#### Important limitations
+
+Punctuation can encode meaningful linguistic structure.
+
+| Text | Information potentially lost |
+|---|---|
+| `Don't go` | Negation and contraction |
+| `C++` | Programming language identity |
+| `3.14` | Decimal value |
+| `₹1,000` | Monetary information |
+| `Great!!!` | Emotional intensity |
+| `192.168.1.1` | IP address structure |
+
+For network logs, programming text, financial documents and sentiment analysis, indiscriminate punctuation removal can destroy important information.
+
+---

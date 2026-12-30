@@ -1,0 +1,335 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization
+title: "DIMENSIONALITY REDUCTION FOR VISUALIZATION"
+description: "High-dimensional datasets are difficult to visualize directly."
+status: draft
+references:
+  - id: notes
+    label: "EDA: Dimensionality Reduction for Visualization — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## Exploratory Data Analysis (EDA)
+
+## 3. Dimensionality Reduction for Visualization
+
+High-dimensional datasets are difficult to visualize directly. Dimensionality reduction transforms observations from a high-dimensional feature space into a lower-dimensional representation while preserving selected properties of the original data.
+
+Given
+
+$$
+X\in\mathbb R^{n\times d}
+$$
+
+we seek a mapping
+
+$$
+f:\mathbb R^d\rightarrow\mathbb R^k,\qquad k\ll d
+$$
+
+such that
+
+$$
+Z=f(X)\in\mathbb R^{n\times k}
+$$
+
+For visualization, typically $k=2$ or $k=3$.
+
+<Diagram file="mlp-dimensionality-reduction-for-vis-126" label="dimensionality reduction for vis" />
+
+The central question is: **What information should the lower-dimensional representation preserve?**
+
+- Variance — PCA
+- Local neighborhoods — t-SNE, UMAP
+- Manifold geometry — Isomap
+- Class separability — LDA
+- Pairwise distances — MDS
+- Latent factors — Factor Analysis
+- Reconstruction information — Autoencoders
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.pca-principal-component-analysis-2d-3d-plots">1. PCA (Principal Component Analysis) — 2D/3D plots</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.t-sne">2. t-SNE</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.umap">3. UMAP</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.isomap">4. Isomap</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.lda-linear-discriminant-analysis-for-class-separation">5. LDA (Linear Discriminant Analysis) for class separation</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.mds-multidimensional-scaling">6. MDS (Multidimensional Scaling)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.factor-analysis">7. Factor Analysis</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.autoencoders-for-high-dim-visualization">8. Autoencoders (for high-dim visualization)</Topic>
+
+## 4. Comparison of Dimensionality Reduction Techniques
+
+| Method | Type | Preserves primarily | Supervised | Transform new data |
+|---|---|---|---|---|
+| PCA | Linear | Variance | No | Yes |
+| t-SNE | Nonlinear | Local neighborhoods | No | Not standard |
+| UMAP | Nonlinear | Neighborhood graph | Optional | Yes |
+| Isomap | Nonlinear | Geodesic distances | No | Yes |
+| LDA | Linear | Class separability | Yes | Yes |
+| MDS | Distance-based | Dissimilarities | No | Not standard |
+| Factor Analysis | Probabilistic linear | Shared covariance | No | Yes |
+| Autoencoder | Neural nonlinear | Reconstruction | Usually no | Yes |
+
+---
+
+## 5. Mathematical Evaluation of Embedding Quality
+
+A visually attractive embedding is not necessarily a faithful representation.
+
+### 5.1 Reconstruction Error
+
+Suitable for PCA and autoencoders:
+
+$$
+RE=\frac1n
+\sum_{i=1}^{n}
+\|\mathbf x_i-\hat{\mathbf x}_i\|^2
+$$
+
+Lower values indicate better reconstruction.
+
+### 5.2 Trustworthiness
+
+Measures whether neighbors in the low-dimensional space were also nearby in the original space.
+
+$$
+\boxed{
+T(k)=1-
+\frac{2}{nk(2n-3k-1)}
+\sum_{i=1}^{n}
+\sum_{j\in U_i^{(k)}}
+(r(i,j)-k)
+}
+$$
+
+where:
+
+- $U_i^{(k)}$: unexpected neighbors introduced by the embedding
+- $r(i,j)$: original-space neighbor rank
+- $k$: neighborhood size, chosen sufficiently small relative to $n$
+
+Higher values indicate that the embedding introduces fewer false neighbors.
+
+### 5.3 Neighborhood Preservation
+
+Let $N_X^k(i)$ and $N_Z^k(i)$ represent the $k$ nearest neighbors in the original and embedded spaces.
+
+$$
+NP(k)=
+\frac1n\sum_{i=1}^{n}
+\frac{|N_X^k(i)\cap N_Z^k(i)|}{k}
+$$
+
+### 5.4 Distance Preservation
+
+Calculate correlation between original and embedded pairwise distances:
+
+$$
+\rho_D=
+\operatorname{Corr}
+\left(
+\{d_X(i,j)\}_{i<j},
+\{d_Z(i,j)\}_{i<j}
+\right)
+$$
+
+Alternatively, calculate normalized stress:
+
+$$
+S=
+\sqrt{
+\frac{\sum_{i<j}(d_X(i,j)-d_Z(i,j))^2}
+{\sum_{i<j}d_X(i,j)^2}
+}
+$$
+
+The appropriate evaluation metric depends on what the algorithm is designed to preserve.
+
+---
+
+---
+
+## 6. Python Implementation
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA, FactorAnalysis
+from sklearn.manifold import TSNE, Isomap, MDS
+from sklearn.discriminant_analysis import (
+    LinearDiscriminantAnalysis
+)
+from sklearn.manifold import trustworthiness
+
+import umap
+
+# X: numerical feature matrix
+# y: optional class labels
+
+X_scaled = StandardScaler().fit_transform(X)
+
+models = {
+    "PCA": PCA(n_components=2),
+
+    "t-SNE": TSNE(
+        n_components=2,
+        perplexity=30,
+        random_state=42
+    ),
+
+    "UMAP": umap.UMAP(
+        n_components=2,
+        n_neighbors=15,
+        min_dist=0.1,
+        random_state=42
+    ),
+
+    "Isomap": Isomap(
+        n_neighbors=10,
+        n_components=2
+    ),
+
+    "MDS": MDS(
+        n_components=2,
+        random_state=42
+    ),
+
+    "Factor Analysis": FactorAnalysis(
+        n_components=2,
+        random_state=42
+    )
+}
+
+fig, axes = plt.subplots(2, 3, figsize=(15, 10))
+
+for ax, (name, model) in zip(axes.flat, models.items()):
+    Z = model.fit_transform(X_scaled)
+
+    ax.scatter(
+        Z[:, 0], Z[:, 1],
+        c=y, cmap="tab10", s=12
+    )
+
+    score = trustworthiness(
+        X_scaled, Z, n_neighbors=10
+    )
+
+    ax.set_title(f"{name}: T={score:.3f}")
+
+plt.tight_layout()
+plt.show()
+```
+
+The parameters assume a dataset with sufficiently many observations and suitable nonconstant numerical features.
+
+#### LDA visualization
+
+```python
+n_classes = len(np.unique(y))
+
+lda = LinearDiscriminantAnalysis(
+    n_components=min(2, n_classes - 1, X_scaled.shape[1])
+)
+
+Z_lda = lda.fit_transform(X_scaled, y)
+
+if Z_lda.shape[1] == 1:
+    plt.scatter(
+        Z_lda[:, 0],
+        np.zeros(len(Z_lda)),
+        c=y
+    )
+else:
+    plt.scatter(Z_lda[:, 0], Z_lda[:, 1], c=y)
+
+plt.show()
+```
+
+#### Autoencoder visualization using PyTorch
+
+```python
+import torch
+import torch.nn as nn
+
+class Autoencoder(nn.Module):
+    def __init__(self, input_dim, latent_dim=2):
+        super().__init__()
+
+        self.encoder = nn.Sequential(
+            nn.Linear(input_dim, 128),
+            nn.ReLU(),
+            nn.Linear(128, 32),
+            nn.ReLU(),
+            nn.Linear(32, latent_dim)
+        )
+
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, 32),
+            nn.ReLU(),
+            nn.Linear(32, 128),
+            nn.ReLU(),
+            nn.Linear(128, input_dim)
+        )
+
+    def forward(self, x):
+        z = self.encoder(x)
+        return self.decoder(z)
+```
+
+Training:
+
+```python
+Xt = torch.tensor(X_scaled, dtype=torch.float32)
+
+model = Autoencoder(Xt.shape[1])
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+criterion = nn.MSELoss()
+
+for epoch in range(200):
+    optimizer.zero_grad()
+
+    reconstruction = model(Xt)
+    loss = criterion(reconstruction, Xt)
+
+    loss.backward()
+    optimizer.step()
+
+model.eval()
+
+with torch.no_grad():
+    Z = model.encoder(Xt).numpy()
+
+plt.scatter(Z[:, 0], Z[:, 1], c=y)
+plt.show()
+```
+
+This uses full-batch training for illustration. For larger datasets, use mini-batches. If dimensionality reduction is part of a predictive ML pipeline, fit preprocessing and embedding models only on the training data to avoid leakage.
+
+---
+
+## 7. Which Method Should You Use?
+
+- **What should the visualization preserve?**
+
+---
+
+## 8. Mathematical Practice Project
+
+### Build a dimensionality reduction benchmark from scratch
+
+Generate or obtain the following datasets:
+
+<Diagram file="mlp-dimensionality-reduction-for-vis-127" label="Linear structure" />
+
+<Diagram file="mlp-dimensionality-reduction-for-vis-128" label="Nonlinear manifold" />
+
+<Diagram file="mlp-dimensionality-reduction-for-vis-129" label="Nonlinear class geometry" />
+
+<Diagram file="mlp-dimensionality-reduction-for-vis-130" label="Cluster structure" />

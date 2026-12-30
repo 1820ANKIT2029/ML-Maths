@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.lowercasing
+title: "Lowercasing"
+description: "Converts uppercase characters into lowercase characters to reduce vocabulary redundancy."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 1. Lowercasing
+
+Converts uppercase characters into lowercase characters to reduce vocabulary redundancy.
+
+#### Mathematical formulation
+
+Given a character sequence:
+
+$$
+s=(c_1,c_2,\ldots,c_n)
+$$
+
+Define:
+
+$$
+\boxed{
+T_{\text{lower}}(s)=
+(\ell(c_1),\ell(c_2),\ldots,\ell(c_n))
+}
+$$
+
+where $\ell$ maps characters to their lowercase equivalents in a simplified character-level formulation.
+
+#### Example
+
+| Original | Lowercased |
+|---|---|
+| Machine Learning | machine learning |
+| MACHINE LEARNING | machine learning |
+| Machine LEARNING | machine learning |
+
+All three variants map to the same representation.
+
+#### Properties
+
+Lowercasing is a many-to-one mapping:
+
+$$
+T(\text{Apple})=T(\text{apple})
+$$
+
+It is also idempotent:
+
+$$
+T(T(s))=T(s)
+$$
+
+#### Advantages
+
+- Reduces vocabulary size.
+- Reduces feature sparsity.
+- Improves frequency statistics for case-insensitive tasks.
+
+#### Limitations
+
+Capitalization can contain semantic information.
+
+- `US` vs `us`
+- `Apple` vs `apple`
+- `CAT` vs `cat`
+
+Unicode lowercasing can also be context-dependent; case folding is often more appropriate for case-insensitive matching.
+
+```python
+text = "Machine LEARNING"
+
+text.lower()
+text.casefold()
+```
+
+---

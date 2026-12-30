@@ -1,0 +1,307 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values
+title: "HANDLING MISSING VALUES"
+description: "Missing value handling is the process of estimating, representing or removing unavailable observations while preserving the underlying statistical structure of the dataset."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning: Handling Missing Values — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## Data Cleaning — Handling Missing Values
+
+Missing value handling is the process of estimating, representing or removing unavailable observations while preserving the underlying statistical structure of the dataset.
+
+The objective is not simply to eliminate missing values, but to minimize information loss, estimation bias and distortion of the joint probability distribution.
+
+---
+
+---
+
+## 1. Mathematical Foundation
+
+Consider a dataset:
+
+$$
+X\in\mathbb R^{n\times d}
+$$
+
+Define a missingness mask:
+
+$$
+M_{ij}=
+\begin{cases}
+1 & x_{ij}\text{ is observed}\\
+0 & x_{ij}\text{ is missing}
+\end{cases}
+$$
+
+The observed dataset is represented by the pair $(M\odot X,M)$, where unobserved entries are encoded as zero in the product.
+
+The general imputation problem is:
+
+$$
+\hat X_{\text{mis}}
+=f(X_{\text{obs}},M;\theta)
+$$
+
+The completed dataset is:
+
+$$
+\tilde X=M\odot X+(1-M)\odot\hat X
+$$
+
+- The missingness mask identifies unavailable entries. Imputation estimates those entries using observed information.
+
+### 1.1 Missingness mechanisms
+
+Let $X_o$ and $X_m$ represent observed and missing data.
+
+| Mechanism | Mathematical definition | Example |
+|---|---|---|
+| MCAR | $P(M\mid X_o,X_m)=P(M)$ | Random sensor failure |
+| MAR | $P(M\mid X_o,X_m)=P(M\mid X_o)$ | Income missingness depends on observed age |
+| MNAR | Missingness depends on unobserved values | High-income individuals are less likely to disclose income |
+
+- **MCAR:** Missing Completely at Random.
+- **MAR:** Missing at Random.
+- **MNAR:** Missing Not at Random.
+
+MNAR is particularly difficult because the missingness mechanism itself usually requires additional modeling assumptions or external information.
+
+---
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.mean-median-mode-imputation">1. Mean / Median / Mode Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.forward-fill-ffill-backward-fill-bfill">2. Forward Fill (ffill) & Backward Fill (bfill)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.k-nearest-neighbors-imputation-knn-imputer">3. K-Nearest Neighbors Imputation (KNN Imputer)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.multivariate-imputation-by-chained-equations-mice-iterativeimput">4. Multivariate Imputation by Chained Equations (MICE / IterativeImputer)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.regression-imputation">5. Regression Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.random-sample-imputation">6. Random Sample Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.hot-deck-imputation">7. Hot-Deck Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.multiple-imputation">8. Multiple Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.indicator-missing-flag-imputation">9. Indicator (Missing Flag) Imputation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.listwise-deletion-complete-case-analysis">10. Listwise Deletion (Complete Case Analysis)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.pairwise-deletion">11. Pairwise Deletion</Topic>
+
+<Topic id="ml-pipeline-concepts.data-cleaning.handling-missing-values.deep-learning-imputation-gain-missforest">12. Deep Learning Imputation (GAIN, MissForest)</Topic>
+
+## 14. Comparison of Imputation Methods
+
+| Method | Multivariate | Stochastic | Main application |
+|---|---|---|---|
+| Mean | No | No | Simple numerical baseline |
+| Median | No | No | Skewed numerical data |
+| Mode | No | No | Categorical data |
+| Forward fill | Temporal | No | Time series |
+| Backward fill | Temporal | No | Retrospective analysis |
+| KNN | Yes | Usually no | Similar observations |
+| MICE | Yes | Can be | Statistical inference |
+| Regression | Yes | Optional | Predictable missing features |
+| Random sample | No | Yes | Marginal distribution preservation |
+| Hot-deck | Usually | Optional | Survey and tabular data |
+| Multiple imputation | Depends on model | Yes | Uncertainty estimation |
+| Missing indicator | Depends on model | No | Informative missingness |
+| Listwise deletion | — | No | Complete case analysis |
+| Pairwise deletion | — | No | Statistical calculations |
+| GAIN | Yes | Yes | Complex multivariate data |
+| MissForest | Yes | Model-dependent | Mixed tabular data |
+
+---
+
+---
+
+## 15. Evaluating Imputation Quality
+
+Actual missing values are unknown. Therefore, evaluation generally requires artificially masking known observations.
+
+Let:
+
+$$
+\Omega_{\text{test}}
+\subseteq\{(i,j):M_{ij}=1\}
+$$
+
+Hide these entries, perform imputation and compare the estimates with their known values.
+
+### Reconstruction RMSE
+
+$$
+RMSE_{\text{imp}}=
+\sqrt{
+\frac1{|\Omega_{\text{test}}|}
+\sum_{(i,j)\in\Omega_{\text{test}}}
+(x_{ij}-\hat x_{ij})^2
+}
+$$
+
+### Normalized RMSE
+
+$$
+NRMSE=
+\frac{RMSE_{\text{imp}}}{\sigma_{\text{test}}}
+$$
+
+### Categorical proportion falsely classified
+
+$$
+PFC=
+\frac1{|\Omega_{\text{test}}|}
+\sum_{(i,j)\in\Omega_{\text{test}}}
+\mathbb1(x_{ij}\neq\hat x_{ij})
+$$
+
+### Distribution preservation
+
+$$
+D_{JS}(P_{\text{original}},P_{\text{imputed}})
+$$
+
+### Correlation preservation
+
+$$
+E_{\text{corr}}=
+\|R_{\text{original}}-R_{\text{imputed}}\|_F
+$$
+
+### Downstream prediction
+
+Compare the predictive performance of models trained using different imputation methods.
+
+A low reconstruction error does not necessarily imply the best downstream classification or regression performance.
+
+---
+
+---
+
+## 16. Avoiding Data Leakage
+
+The imputer must be fitted only on training data.
+
+- Incorrect
+- Entire dataset
+- Fit imputer
+- Train/test split
+- Test data influences the fitted imputer.
+- Correct
+- Train/test split
+- Fit on training data
+- Transform both sets
+- Test data remains unseen during fitting.
+- Use a pipeline to ensure correct behavior during cross-validation:
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+pipeline = Pipeline([
+    ("imputer", SimpleImputer(
+        strategy="median",
+        add_indicator=True
+    )),
+    ("scaler", StandardScaler()),
+    ("model", LogisticRegression())
+])
+
+pipeline.fit(X_train, y_train)
+predictions = pipeline.predict(X_test)
+```
+
+---
+
+---
+
+## 17. Mathematical Practice Project
+
+### Comparative Study of Missing Value Imputation
+
+Generate synthetic data with known relationships:
+
+$$
+X_1\sim\mathcal N(0,1)
+$$
+
+$$
+X_2=2X_1+\epsilon_2
+$$
+
+$$
+X_3=X_1^2+\epsilon_3
+$$
+
+$$
+\epsilon_2,\epsilon_3\sim\mathcal N(0,0.1)
+$$
+
+Generate different missingness mechanisms:
+
+**MCAR**
+
+$$
+P(M_2=0)=p
+$$
+
+**MAR**
+
+$$
+P(M_2=0\mid X_1)=\sigma(aX_1+b)
+$$
+
+**MNAR**
+
+$$
+P(M_2=0\mid X_2)=\sigma(aX_2+b)
+$$
+
+Experiment with missingness rates of 5%, 10%, 20%, 40% and 60%.
+
+Compare:
+
+- Mean and median imputation
+- KNN
+- Regression
+- MICE
+- MissForest
+- GAIN
+
+Evaluate reconstruction error, variance preservation, correlation preservation and downstream predictive accuracy.
+
+### Fundamental mathematical intuition
+
+Most missing value imputation methods can be understood as approximations of the conditional distribution:
+
+$$
+\boxed{p(X_{\text{mis}}\mid X_{\text{obs}},M)}
+$$
+
+Under squared reconstruction loss, the optimal point estimate is:
+
+$$
+\boxed{
+\hat X_{\text{mis}}=
+\mathbb E[X_{\text{mis}}\mid X_{\text{obs}},M]
+}
+$$
+
+Under absolute error, the optimal point estimate is the conditional median.
+
+When the objective is to preserve uncertainty rather than produce a single point estimate:
+
+$$
+\boxed{
+X_{\text{mis}}^{(k)}
+\sim p(X_{\text{mis}}\mid X_{\text{obs}},M)
+}
+$$
+
+This unified probabilistic perspective connects statistical imputation, regression, Bayesian inference, nearest-neighbor methods and generative machine learning.

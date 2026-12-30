@@ -1,0 +1,59 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.bleurt
+title: "BLEURT"
+description: "BLEURT is a learned evaluation metric that predicts human judgments of text quality using a pretrained language encoder and supervised fine-tuning. <Cite..."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.9 BLEURT
+
+BLEURT is a learned evaluation metric that predicts human judgments of text quality using a pretrained language encoder and supervised fine-tuning. \<Cite ref="turn145775580search0"/>
+
+### Input representation
+
+$$
+z=
+\operatorname{Encoder}_\theta([R;C])
+$$
+
+### Regression head
+
+$$
+\boxed{
+S_\theta(C,R)=w^\top z+b
+}
+$$
+
+Given human assessment scores $h_i$, a simplified training objective is
+
+$$
+\mathcal L(\theta,w,b)=
+\frac1N\sum_{i=1}^{N}
+(S_\theta(C_i,R_i)-h_i)^2
+$$
+
+The actual training framework includes pretraining on synthetic examples before learning from human judgments.
+
+### Training pipeline
+
+```mermaid
+flowchart TD
+    A[Pretrained language encoder] --> B[Synthetic text perturbations]
+    B --> C[Metric pretraining]
+    C --> D[Human quality ratings]
+    D --> E[Supervised fine-tuning]
+    E --> F[Learned quality score]
+```
+
+**Advantages:**
+
+- Learns beyond word overlap.
+- Can capture aspects of quality reflected in human ratings.
+- Useful for translation and text generation evaluation.
+
+**Limitations:** The score depends on the checkpoint and training distribution. It has no universal theoretical range of zero to one.
+
+---

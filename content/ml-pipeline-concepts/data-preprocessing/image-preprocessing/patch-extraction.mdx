@@ -1,0 +1,173 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.patch-extraction
+title: "Patch Extraction"
+description: "Patch extraction divides an image into smaller spatial regions for local feature processing."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 9. Patch Extraction
+
+Patch extraction divides an image into smaller spatial regions for local feature processing.
+
+Given:
+
+$$
+I\in\mathbb R^{H\times W\times C}
+$$
+
+extract patches of size:
+
+$$
+P_h\times P_w\times C
+$$
+
+using stride:
+
+$$
+(S_h,S_w)
+$$
+
+### Mathematical formulation
+
+The patch at grid position $(i,j)$ is:
+
+$$
+\boxed{
+X_{i,j}(u,v,c)=
+I(iS_h+u,jS_w+v,c)
+}
+$$
+
+where
+
+$$
+0\leq u<P_h,\qquad0\leq v<P_w
+$$
+
+For extraction without padding:
+
+$$
+N_h=
+\left\lfloor
+\frac{H-P_h}{S_h}
+\right\rfloor+1
+$$
+
+$$
+N_w=
+\left\lfloor
+\frac{W-P_w}{S_w}
+\right\rfloor+1
+$$
+
+Total number of patches:
+
+$$
+\boxed{N=N_hN_w}
+$$
+
+assuming the image is at least as large as the patch.
+
+### Interactive patch extraction
+
+<Diagram file="mlp-patch-extraction-99" label="Total patches" />
+
+### Overlapping vs Non-overlapping Patches
+
+| Condition | Representation |
+|---|---|
+| $S=P$ | Non-overlapping patches |
+| $S<P$ | Overlapping patches |
+| $S>P$ | Patches with spatial gaps |
+
+Overlapping patches preserve more information about local transitions but increase memory requirements and redundant computation.
+
+### Connection to CNNs: im2col
+
+Image-to-column transformation converts all receptive-field patches into rows or columns of a matrix.
+
+$$
+X_{\text{patches}}\in
+\mathbb R^{N\times(P_hP_wC)}
+$$
+
+Flatten convolution filters:
+
+$$
+W\in\mathbb R^{(P_hP_wC)\times C_{\text{out}}}
+$$
+
+Then convolution can be expressed as matrix multiplication:
+
+$$
+\boxed{
+Y=X_{\text{patches}}W
+}
+$$
+
+This formulation connects convolution to efficient linear algebra operations.
+
+### Connection to Vision Transformers (ViT)
+
+For square, non-overlapping patches of size $P\times P$, assuming the image dimensions are divisible by $P$:
+
+$$
+N=\frac{HW}{P^2}
+$$
+
+Flatten each patch:
+
+$$
+\mathbf x_i\in\mathbb R^{P^2C}
+$$
+
+Apply linear projection:
+
+$$
+\boxed{
+\mathbf z_i=\mathbf x_iW_E+\mathbf b_E
+}
+$$
+
+where
+
+$$
+W_E\in\mathbb R^{P^2C\times d}
+$$
+
+Add positional embeddings:
+
+$$
+Z_0=
+[\mathbf z_{\text{CLS}};
+\mathbf z_1;\ldots;\mathbf z_N]+E_{\text{pos}}
+$$
+
+<Diagram file="mlp-patch-extraction-100" label="Image patches become a sequence of embedding tokens processed by a Transformer. Positional embeddings and the " />
+
+#### Example
+
+For an image of size $224\times224\times3$ and patch size $16\times16$:
+
+$$
+N=\frac{224^2}{16^2}=196
+$$
+
+Raw patch dimension:
+
+$$
+16^2\cdot3=768
+$$
+
+A ViT using embedding dimension $768$ produces:
+
+$$
+Z\in\mathbb R^{196\times768}
+$$
+
+before adding any special tokens.
+
+---

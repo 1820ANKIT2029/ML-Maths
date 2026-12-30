@@ -1,0 +1,120 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.fuzzy-duplicate-detection-levenshtein-distance-jaccard-similarit
+title: "Fuzzy Duplicate Detection (Levenshtein Distance, Jaccard Similarity)"
+description: "Fuzzy matching identifies records that are similar but not exactly identical."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 3. Fuzzy Duplicate Detection
+
+Fuzzy matching identifies records that are similar but not exactly identical.
+
+Define a similarity function:
+
+$$
+s(x_i,x_j)\in[0,1]
+$$
+
+A candidate duplicate pair satisfies:
+
+$$
+s(x_i,x_j)\geq\tau
+$$
+
+where $\tau$ is a similarity threshold.
+
+### 3.1 Levenshtein Distance
+
+The minimum number of single-character insertions, deletions and substitutions required to transform one string into another.
+
+Let $a$ and $b$ be strings of lengths $m$ and $n$.
+
+#### Dynamic programming recurrence
+
+$$
+D(i,0)=i,\qquad D(0,j)=j
+$$
+
+$$
+D(i,j)=\min
+\begin{cases}
+D(i-1,j)+1\\
+D(i,j-1)+1\\
+D(i-1,j-1)+\mathbb1[a_i\neq b_j]
+\end{cases}
+$$
+
+Normalized similarity:
+
+$$
+s_{\text{lev}}(a,b)
+=1-\frac{D(m,n)}{\max(m,n)}
+$$
+
+For two empty strings, define similarity as 1.
+
+### Interactive Levenshtein distance
+
+<Diagram file="mlp-fuzzy-duplicate-detection-levens-10" label="Edit distance" />
+
+#### Complexity
+
+- Time: $O(mn)$
+- Space: $O(mn)$
+- Optimized space for distance calculation: $O(\min(m,n))$
+
+Useful for spelling errors, names and short textual identifiers.
+
+### 3.2 Jaccard Similarity
+
+Measures overlap between two sets.
+
+$$
+J(A,B)=\frac{|A\cap B|}{|A\cup B|}
+$$
+
+Jaccard distance:
+
+$$
+d_J(A,B)=1-J(A,B)
+$$
+
+<Diagram file="mlp-fuzzy-duplicate-detection-levens-11" label="fuzzy duplicate detection levens" />
+
+Strings can be represented using:
+
+- Word tokens
+- Character n-grams
+- Character sets
+- Word shingles
+
+Character n-grams are particularly useful for detecting typographical differences.
+
+### 3.3 Other similarity measures
+
+| Measure | Fundamental idea |
+|---|---|
+| Hamming distance | Count positional mismatches |
+| Damerau-Levenshtein | Edit distance including adjacent transpositions |
+| Jaro-Winkler | Character matches, transpositions and common prefixes |
+| Cosine similarity | Angle between feature vectors |
+| Jaccard similarity | Set overlap |
+| Soundex / Metaphone | Phonetic encoding |
+
+Cosine similarity:
+
+$$
+s_{\cos}(a,b)=
+\frac{a^\top b}{\|a\|_2\|b\|_2}
+$$
+
+Hamming distance for equal-length strings:
+
+$$
+d_H(a,b)=\sum_{i=1}^{n}\mathbb1[a_i\neq b_i]
+$$
+
+---

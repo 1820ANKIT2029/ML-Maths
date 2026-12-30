@@ -1,0 +1,262 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.mixup-cutmix
+title: "Mixup / CutMix"
+description: "Mixup and CutMix combine training observations and their labels."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 11. Mixup / CutMix
+
+Mixup and CutMix combine training observations and their labels.
+
+These techniques perform data augmentation beyond independent transformations of individual images.
+
+### 11.1 Mixup
+
+Constructs virtual training observations using convex combinations of two images and their targets.
+
+#### Mathematical formulation
+
+Given:
+
+$$
+(\mathbf x_i,\mathbf y_i),
+\qquad
+(\mathbf x_j,\mathbf y_j)
+$$
+
+where the classification targets are one-hot vectors.
+
+Sample:
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Then:
+
+$$
+\boxed{
+\tilde{\mathbf x}=
+\lambda\mathbf x_i+(1-\lambda)\mathbf x_j
+}
+$$
+
+$$
+\boxed{
+\tilde{\mathbf y}=
+\lambda\mathbf y_i+(1-\lambda)\mathbf y_j
+}
+$$
+
+Because
+
+$$
+0\leq\lambda\leq1
+$$
+
+both synthetic inputs and targets are convex combinations.
+
+### Beta distribution
+
+$$
+p(\lambda)=
+\frac{\lambda^{\alpha-1}(1-\lambda)^{\alpha-1}}
+{B(\alpha,\alpha)}
+$$
+
+For the symmetric Beta distribution:
+
+$$
+\mathbb E[\lambda]=\frac12
+$$
+
+$$
+\operatorname{Var}(\lambda)=
+\frac1{4(2\alpha+1)}
+$$
+
+<Diagram file="mlp-mixup-cutmix-102" label="α =" />
+
+- $\alpha<1$: Mixtures favor one original image.
+- $\alpha=1$: Mixing coefficient is uniform.
+- $\alpha>1$: Mixtures concentrate around equal proportions.
+
+### Interactive Mixup and CutMix comparison
+
+<Diagram file="mlp-mixup-cutmix-103" label="Soft classification target" />
+
+### Mixup loss
+
+For predicted probabilities $\hat{\mathbf p}$, cross-entropy with a soft target is:
+
+$$
+\mathcal L=
+-\sum_{c=1}^{K}\tilde y_c\log\hat p_c
+$$
+
+Substitute the mixed target:
+
+$$
+\boxed{
+\mathcal L_{\text{mixup}}=
+\lambda\mathcal L(\hat{\mathbf p},\mathbf y_i)
++(1-\lambda)\mathcal L(\hat{\mathbf p},\mathbf y_j)
+}
+$$
+
+For softmax logits $\mathbf z$:
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial z_c}
+=
+\hat p_c-\tilde y_c
+}
+$$
+
+### Mathematical interpretation
+
+Mixup encourages approximately linear model behavior between training observations:
+
+$$
+f_\theta(
+\lambda\mathbf x_i+(1-\lambda)\mathbf x_j
+)
+\approx
+\lambda\mathbf y_i+(1-\lambda)\mathbf y_j
+$$
+
+It regularizes the behavior of the learned function in regions between observed samples.
+
+### Connection to Vicinal Risk Minimization
+
+Empirical risk minimization uses the discrete empirical distribution:
+
+$$
+P_{\text{ERM}}=
+\frac1N\sum_{i=1}^{N}
+\delta_{(\mathbf x_i,\mathbf y_i)}
+$$
+
+Mixup replaces isolated empirical points with a distribution over interpolated observations:
+
+$$
+\boxed{
+P_{\text{mixup}}=
+\mathbb E_{i,j,\lambda}
+\left[
+\delta_{
+(\lambda\mathbf x_i+(1-\lambda)\mathbf x_j,\,
+\lambda\mathbf y_i+(1-\lambda)\mathbf y_j)
+}
+\right]
+}
+$$
+
+The training objective becomes:
+
+$$
+R_{\text{mixup}}(\theta)=
+\mathbb E_{(\tilde{\mathbf x},\tilde{\mathbf y})
+\sim P_{\text{mixup}}}
+[\mathcal L(f_\theta(\tilde{\mathbf x}),\tilde{\mathbf y})]
+$$
+
+### 11.2 CutMix
+
+CutMix replaces a rectangular region of one image with the corresponding region from another image.
+
+#### Mathematical formulation
+
+Let
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+be a spatial binary mask.
+
+Then:
+
+$$
+\boxed{
+\tilde{\mathbf x}=
+M\odot\mathbf x_i+
+(1-M)\odot\mathbf x_j
+}
+$$
+
+The label is mixed according to the fraction of pixels retained from the first image:
+
+$$
+\boxed{
+\lambda_{\text{actual}}=
+\frac1{HW}\sum_{x,y}M(x,y)
+}
+$$
+
+Thus:
+
+$$
+\boxed{
+\tilde{\mathbf y}=
+\lambda_{\text{actual}}\mathbf y_i
++(1-\lambda_{\text{actual}})\mathbf y_j
+}
+$$
+
+#### Bounding box construction
+
+Initially sample:
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+A standard rectangle construction uses:
+
+$$
+w_{\text{cut}}=W\sqrt{1-\lambda}
+$$
+
+$$
+h_{\text{cut}}=H\sqrt{1-\lambda}
+$$
+
+Therefore:
+
+$$
+A_{\text{cut}}=
+WH(1-\lambda)
+$$
+
+Randomly choose the rectangle center and clip the bounding box to the image boundaries.
+
+After clipping, recalculate the actual label coefficient:
+
+$$
+\boxed{
+\lambda_{\text{actual}}=
+1-\frac{A_{\text{actual cut}}}{HW}
+}
+$$
+
+This correction is important because the sampled box may extend beyond the image.
+
+#### Mixup vs CutMix vs Cutout
+
+| Property | Cutout | Mixup | CutMix |
+|---|---|---|---|
+| Uses two images | No | Yes | Yes |
+| Pixel blending | No | Global | Spatial replacement |
+| Label mixing | No | Yes | Yes |
+| Preserves local textures | Outside mask | Partially | Generally yes |
+| Main regularization | Occlusion | Linear interpolation | Local compositional learning |
+
+**Important assumption:** CutMix uses spatial area as an approximation of semantic contribution. The amount of visible object information is not always proportional to patch area.
+
+---

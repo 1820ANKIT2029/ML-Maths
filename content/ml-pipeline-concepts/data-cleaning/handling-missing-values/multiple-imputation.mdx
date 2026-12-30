@@ -1,0 +1,67 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.multiple-imputation
+title: "Multiple Imputation"
+description: "Rather than producing one completed dataset, multiple imputation produces several plausible completed datasets to represent uncertainty about missing values."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 9. Multiple Imputation
+
+Rather than producing one completed dataset, multiple imputation produces several plausible completed datasets to represent uncertainty about missing values.
+
+$$
+X_{\text{mis}}^{(m)}
+\sim p(X_{\text{mis}}\mid X_{\text{obs}})
+$$
+
+for $m=1,\ldots,K$.
+
+<Diagram file="mlp-multiple-imputation-7" label="multiple imputation" />
+
+### Rubin's rules
+
+Let $Q_m$ be a parameter estimate from imputed dataset $m$.
+
+Pooled estimate:
+
+$$
+\bar Q=\frac1K\sum_{m=1}^{K}Q_m
+$$
+
+Within-imputation variance:
+
+$$
+\bar U=\frac1K\sum_{m=1}^{K}U_m
+$$
+
+Between-imputation variance:
+
+$$
+B=\frac1{K-1}\sum_{m=1}^{K}(Q_m-\bar Q)^2
+$$
+
+Total variance:
+
+$$
+T=\bar U+\left(1+\frac1K\right)B
+$$
+
+Standard error:
+
+$$
+SE(\bar Q)=\sqrt T
+$$
+
+#### Key intuition
+
+Multiple imputation captures two types of uncertainty:
+
+1. Uncertainty of parameter estimation within each dataset.
+2. Uncertainty caused by unknown missing values.
+
+It is particularly valuable for statistical inference and confidence interval estimation.
+
+---

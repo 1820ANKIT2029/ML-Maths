@@ -1,0 +1,132 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.gaussian-blur
+title: "Gaussian Blur"
+description: "Gaussian blur smooths an image using a weighted neighborhood average."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 7. Gaussian Blur
+
+Gaussian blur smooths an image using a weighted neighborhood average.
+
+It is a linear, low-pass spatial filter.
+
+### Gaussian function
+
+One-dimensional Gaussian:
+
+$$
+G_\sigma(x)=
+\frac1{\sqrt{2\pi}\sigma}
+\exp\left(-\frac{x^2}{2\sigma^2}\right)
+$$
+
+Two-dimensional Gaussian:
+
+$$
+\boxed{
+G_\sigma(x,y)=
+\frac1{2\pi\sigma^2}
+\exp\left(
+-\frac{x^2+y^2}{2\sigma^2}
+\right)
+}
+$$
+
+### Convolution formulation
+
+$$
+\boxed{
+I'(x,y)=
+(G_\sigma*I)(x,y)
+}
+$$
+
+For a discrete kernel of radius $r$:
+
+$$
+I'(x,y)=
+\sum_{i=-r}^{r}
+\sum_{j=-r}^{r}
+K(i,j)I(x-i,y-j)
+$$
+
+The truncated discrete Gaussian kernel is normalized such that:
+
+$$
+\sum_{i,j}K(i,j)=1
+$$
+
+### Interactive Gaussian kernel
+
+<Diagram file="mlp-gaussian-blur-94" label="7 × 7 normalized discrete Gaussian kernel. Larger σ spreads weight over more neighboring pixels." />
+
+### Separability
+
+A two-dimensional Gaussian is separable:
+
+$$
+G_\sigma(x,y)=g_\sigma(x)g_\sigma(y)
+$$
+
+Thus,
+
+$$
+G_\sigma*I=
+g_{\sigma,y}*
+(g_{\sigma,x}*I)
+$$
+
+For kernel size $k\times k$:
+
+- Direct convolution: $O(HWk^2)$.
+- Separable convolution: $O(HWk)$.
+
+This significantly reduces computation.
+
+### Frequency-domain interpretation
+
+The Fourier transform of a Gaussian is another Gaussian.
+
+Using frequencies measured in cycles per spatial unit:
+
+$$
+\boxed{
+\widehat G_\sigma(u,v)=
+\exp[-2\pi^2\sigma^2(u^2+v^2)]
+}
+$$
+
+By the convolution theorem:
+
+$$
+\widehat I'=
+\widehat G_\sigma\widehat I
+$$
+
+High-frequency components are attenuated more strongly than low-frequency components.
+
+<Diagram file="mlp-gaussian-blur-95" label="Noisy signal" />
+
+#### Gaussian composition property
+
+$$
+\boxed{
+G_{\sigma_1}*G_{\sigma_2}
+=
+G_{\sqrt{\sigma_1^2+\sigma_2^2}}
+}
+$$
+
+This follows from the addition of variances when independent Gaussian distributions are convolved.
+
+#### Limitations
+
+- Removes fine textures and edges.
+- Not ideal for impulse noise, where median filtering may perform better.
+- Excessive smoothing can suppress small objects.
+
+---

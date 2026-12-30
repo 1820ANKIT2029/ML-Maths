@@ -1,0 +1,74 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.calibration-curve-reliability-diagram
+title: "Calibration Curve (Reliability Diagram)"
+description: "A probabilistic classifier is perfectly calibrated if"
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.18 Calibration Curve (Reliability Diagram)
+
+A probabilistic classifier is perfectly calibrated if
+
+$$
+\boxed{
+P(Y=1\mid \hat p(X)=p)=p
+}
+$$
+
+Among observations assigned a predicted probability of 0.8, approximately 80% should actually be positive.
+
+### Construction
+
+Partition predicted probabilities into $M$ bins.
+
+For bin $B_k$,
+
+$$
+\operatorname{Confidence}(B_k)
+=\frac1{|B_k|}\sum_{i\in B_k}p_i
+$$
+
+$$
+\operatorname{Frequency}(B_k)
+=\frac1{|B_k|}\sum_{i\in B_k}y_i
+$$
+
+Plot predicted confidence against observed positive frequency.
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-2-7-1" label="Construction" />
+
+### Expected Calibration Error (ECE)
+
+A commonly used scalar calibration metric is
+
+$$
+\boxed{
+ECE=\sum_{k=1}^{M}
+\frac{|B_k|}{N}
+\left|\bar y_k-\bar p_k\right|
+}
+$$
+
+Maximum Calibration Error:
+
+$$
+MCE=\max_k|\bar y_k-\bar p_k|
+$$
+
+ECE depends on the binning strategy and can hide calibration errors within individual bins.
+
+### Discrimination vs Calibration
+
+A classifier can rank every observation correctly and still produce inaccurate probabilities.
+
+- ROC-AUC measures discrimination.
+- Calibration measures probability reliability.
+
+They are different properties.
+
+---

@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.log-transformation-to-reduce-skew
+title: "Log Transformation to Reduce Skew"
+description: "Log transformation compresses large positive values while preserving their ordering."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 7. Log Transformation to Reduce Skew
+
+Log transformation compresses large positive values while preserving their ordering.
+
+$$
+\boxed{y=\log(x)}
+$$
+
+For nonnegative data containing zeros:
+
+$$
+y=\log(1+x)
+$$
+
+Since:
+
+$$
+\frac{dy}{dx}=\frac1x
+$$
+
+large values experience greater compression.
+
+### Log-normal distribution
+
+If
+
+$$
+X\sim\operatorname{LogNormal}(\mu,\sigma^2)
+$$
+
+then
+
+$$
+\log X\sim\mathcal N(\mu,\sigma^2)
+$$
+
+<Diagram file="mlp-log-transformation-to-reduce-ske-26" label="log transformation to reduce ske" />
+
+### Mathematical effect on relative differences
+
+$$
+\log x_2-\log x_1=
+\log\left(\frac{x_2}{x_1}\right)
+$$
+
+Multiplicative relationships become additive:
+
+$$
+Y=AB\implies\log Y=\log A+\log B
+$$
+
+Log transformation is particularly useful for income, transaction amounts, population counts and network traffic volumes.
+
+**Note:** Transformation changes the feature representation; it does not prove that an observation was erroneous or remove it.
+
+---

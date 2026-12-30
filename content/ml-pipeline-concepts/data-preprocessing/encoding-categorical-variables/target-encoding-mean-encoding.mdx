@@ -1,0 +1,137 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.target-encoding-mean-encoding
+title: "Target Encoding (Mean Encoding)"
+description: "Replaces a category with a statistic of its associated target values."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 8. Target Encoding (Mean Encoding)
+
+Replaces a category with a statistic of its associated target values.
+
+#### Mathematical formulation
+
+Let
+
+$$
+I_c=\{i:x_i=c\}
+$$
+
+and
+
+$$
+n_c=|I_c|
+$$
+
+Then:
+
+$$
+\boxed{
+\phi(c)=\frac1{n_c}\sum_{i\in I_c}y_i
+}
+$$
+
+For binary classification:
+
+$$
+\phi(c)=\hat P(Y=1\mid X=c)
+$$
+
+For regression:
+
+$$
+\phi(c)=\widehat{\mathbb E}[Y\mid X=c]
+$$
+
+#### Example
+
+Predicting loan default from occupation:
+
+| Occupation | Observations | Defaults | Target encoding |
+|---|---:|---:|---:|
+| Engineer | 100 | 10 | 0.10 |
+| Teacher | 50 | 15 | 0.30 |
+| Business | 40 | 20 | 0.50 |
+| Freelancer | 2 | 2 | 1.00 |
+
+The estimated probability for Freelancer is unreliable because only two observations are available.
+
+### Smoothed target encoding
+
+Introduce the global target mean:
+
+$$
+\mu=\frac1n\sum_{i=1}^{n}y_i
+$$
+
+and smoothing parameter $\alpha$:
+
+$$
+\boxed{
+\phi(c)=\frac{n_c\bar y_c+\alpha\mu}{n_c+\alpha}
+}
+$$
+
+Equivalently,
+
+$$
+\phi(c)=w_c\bar y_c+(1-w_c)\mu
+$$
+
+where
+
+$$
+w_c=\frac{n_c}{n_c+\alpha}
+$$
+
+#### Bayesian interpretation
+
+For binary classification:
+
+$$
+p_c\sim\operatorname{Beta}(a,b)
+$$
+
+$$
+Y_c\mid p_c\sim\operatorname{Binomial}(n_c,p_c)
+$$
+
+The posterior distribution becomes:
+
+$$
+p_c\mid Y_c
+\sim\operatorname{Beta}(a+s_c,b+n_c-s_c)
+$$
+
+where $s_c$ is the number of positive outcomes.
+
+The posterior mean is:
+
+$$
+\mathbb E[p_c\mid Y_c]
+=
+\frac{s_c+a}{n_c+a+b}
+$$
+
+Setting
+
+$$
+a=\alpha\mu,\qquad b=\alpha(1-\mu)
+$$
+
+produces the smoothed target encoding formula.
+
+#### Interactive smoothing
+
+<Diagram file="mlp-target-encoding-mean-encoding-60" label="Global target mean: 0.25" />
+
+#### Major limitation: Target leakage
+
+If a training sample's target contributes directly to its own encoded feature, the model receives information that will not be available during inference.
+
+Use out-of-fold encoding, smoothing and appropriate validation splits.
+
+---

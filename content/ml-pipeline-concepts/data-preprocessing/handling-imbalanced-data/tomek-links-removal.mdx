@@ -1,0 +1,64 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.tomek-links-removal
+title: "Tomek Links Removal"
+description: "Identifies pairs of opposite-class observations that are mutual nearest neighbors."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 7. Tomek Links Removal
+
+Identifies pairs of opposite-class observations that are mutual nearest neighbors.
+
+It is primarily a data-cleaning technique for reducing class overlap.
+
+#### Mathematical formulation
+
+Two observations $\mathbf x_i,\mathbf x_j$ form a Tomek link if:
+
+$$
+y_i\neq y_j
+$$
+
+and
+
+$$
+NN(\mathbf x_i)=\mathbf x_j
+$$
+
+$$
+NN(\mathbf x_j)=\mathbf x_i
+$$
+
+Equivalently, assuming unique nearest neighbors:
+
+$$
+\boxed{
+d(\mathbf x_i,\mathbf x_j)
+<
+\min\left(
+d(\mathbf x_i,\mathbf x_k),
+d(\mathbf x_j,\mathbf x_k)
+\right)
+}
+$$
+
+for every $k\notin\{i,j\}$.
+
+<Diagram file="mlp-tomek-links-removal-68" label="Mutual nearest neighbors from opposite classes indicate possible overlap. Majority-only removal eliminates the" />
+
+#### Removal strategies
+
+- Remove only the majority observation.
+- Remove both observations, depending on the cleaning configuration.
+
+#### Properties
+
+- Targets ambiguous and overlapping observations.
+- Preserves most interior majority samples.
+- Does not guarantee balanced class counts.
+- May remove valid observations belonging to intrinsically overlapping distributions.
+
+---

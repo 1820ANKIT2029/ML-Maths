@@ -1,0 +1,115 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.ensemble-methods-for-imbalance-balancedbaggingclassifier
+title: "Ensemble Methods for Imbalance (BalancedBaggingClassifier)"
+description: "Ensemble methods combine multiple models trained using different balanced subsets or sampling strategies."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 15. Ensemble Methods for Imbalance
+
+Ensemble methods combine multiple models trained using different balanced subsets or sampling strategies.
+
+### BalancedBaggingClassifier
+
+Traditional bagging trains multiple estimators on randomly sampled datasets.
+
+Balanced bagging additionally applies a resampling operation to the training subset of each estimator.
+
+#### Mathematical formulation
+
+For $B$ base estimators:
+
+$$
+D_b=\operatorname{Resample}
+(\operatorname{Bootstrap}_b(D))
+$$
+
+Train:
+
+$$
+h_b=\operatorname{Train}(D_b)
+$$
+
+For hard voting:
+
+$$
+\boxed{
+\hat y=
+\arg\max_c
+\sum_{b=1}^{B}\mathbf1(h_b(\mathbf x)=c)
+}
+$$
+
+For soft voting:
+
+$$
+\boxed{
+\hat p(c\mid\mathbf x)=
+\frac1B\sum_{b=1}^{B}p_b(c\mid\mathbf x)
+}
+$$
+
+<Diagram file="mlp-ensemble-methods-for-imbalance-b-77" label="Each estimator is trained on a separately resampled subset, allowing the ensemble to use different majority ob" />
+
+### Why balanced bagging reduces information loss
+
+Assume that each balanced estimator independently selects $M$ majority observations uniformly without replacement from $N_{\text{maj}}$ available observations.
+
+For a particular majority observation, the probability of not being selected by one estimator is:
+
+$$
+1-\frac{M}{N_{\text{maj}}}
+$$
+
+The probability of being selected at least once across $B$ estimators is:
+
+$$
+\boxed{
+P(\text{selected})
+=
+1-\left(1-\frac{M}{N_{\text{maj}}}\right)^B
+}
+$$
+
+#### Interactive coverage experiment
+
+- Majority samples
+- Samples per model
+- Estimators
+- Expected majority data coverage
+- **\{(coverage*100).toFixed(2)\}%**
+- Expected unique observations used: \{Math.round(coverage*majN).toLocaleString()\} of \{majN.toLocaleString()\}
+
+A single undersampled dataset may discard most majority observations. Multiple independent subsets can recover much of that coverage across the ensemble.
+
+### Bias-variance interpretation
+
+Assuming equal estimator variance $\sigma^2$ and pairwise prediction correlation $\rho$:
+
+$$
+\boxed{
+\operatorname{Var}(\bar h)
+=
+\sigma^2\left(
+\rho+\frac{1-\rho}{B}
+\right)
+}
+$$
+
+Increasing the number and diversity of estimators can reduce ensemble variance.
+
+### Related ensemble methods
+
+| Method | Core idea |
+|---|---|
+| Balanced Bagging | Resampling within each bag |
+| Balanced Random Forest | Balanced subsets for individual trees |
+| EasyEnsemble | Boosting models trained on different balanced subsets |
+| RUSBoost | Random undersampling combined with boosting |
+| SMOTEBoost | Synthetic oversampling combined with boosting |
+| BalanceCascade | Sequential majority selection using previous classifiers |
+
+---

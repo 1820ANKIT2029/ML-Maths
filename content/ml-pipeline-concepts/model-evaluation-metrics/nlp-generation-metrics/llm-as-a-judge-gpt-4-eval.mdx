@@ -1,0 +1,109 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.llm-as-a-judge-gpt-4-eval
+title: "LLM-as-a-Judge (GPT-4 Eval)"
+description: "Uses a language model as an evaluator of another model's outputs."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.10 LLM-as-a-Judge (GPT-4 Eval)
+
+Uses a language model as an evaluator of another model's outputs.
+
+Define:
+
+- $q$: Original user request.
+- $c$: Candidate response.
+- $r$: Optional reference response.
+- $\rho$: Evaluation rubric.
+
+The evaluator produces
+
+$$
+\boxed{
+S=J_\phi(q,c,r,\rho)
+}
+$$
+
+Unlike BLEU or ROUGE, there is no single mathematical formula defining an LLM judge.
+
+### Pointwise evaluation
+
+Each response is scored independently.
+
+$$
+S_A=J_\phi(q,A,\rho)
+$$
+
+$$
+S_B=J_\phi(q,B,\rho)
+$$
+
+### Pairwise evaluation
+
+The judge directly compares two candidate responses.
+
+$$
+J_\phi(q,A,B,\rho)\in
+\{A,B,\text{Tie}\}
+$$
+
+A model's pairwise win rate can be defined as
+
+$$
+WR=
+\frac{W+0.5T}{W+L+T}
+$$
+
+where $W,L,T$ denote wins, losses and ties.
+
+### Multi-dimensional evaluation
+
+The judge evaluates separate criteria:
+
+$$
+\mathbf s=
+(s_{\text{correctness}},
+s_{\text{relevance}},
+s_{\text{clarity}},
+s_{\text{faithfulness}})
+$$
+
+An aggregate score is
+
+$$
+S=\sum_{k=1}^{K}w_ks_k
+$$
+
+subject to
+
+$$
+w_k\geq0,\qquad \sum_kw_k=1
+$$
+
+### Example evaluation rubric
+
+| Criterion | Weight | Score out of 5 |
+|---|---:|---:|
+| Correctness | 40% | 4 |
+| Relevance | 25% | 5 |
+| Faithfulness | 25% | 3 |
+| Clarity | 10% | 4 |
+
+$$
+S=0.4(4)+0.25(5)+0.25(3)+0.1(4)=4
+$$
+
+### Major limitations
+
+- Position bias in pairwise comparison.
+- Preference for verbose responses.
+- Possible bias toward outputs from related models.
+- Sensitivity to prompt wording.
+- Inconsistent or incorrect factual judgments.
+
+Mitigation includes randomized answer order, explicit rubrics, repeated evaluation, human validation and external factual verification.
+
+---

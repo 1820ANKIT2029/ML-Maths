@@ -1,0 +1,74 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.skewness-kurtosis-profiling
+title: "Skewness & Kurtosis Profiling"
+description: "Skewness and kurtosis profiling evaluates the distribution shape and extreme-value behavior of numerical features."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.9 Skewness & Kurtosis Profiling
+
+Skewness and kurtosis profiling evaluates the distribution shape and extreme-value behavior of numerical features.
+
+### Central moments
+
+$$
+\mu_r=\mathbb E[(X-\mu)^r]
+$$
+
+Empirical central moment:
+
+$$
+m_r=\frac1n
+\sum_{i=1}^{n}(x_i-\bar x)^r
+$$
+
+### A. Skewness
+
+$$
+\boxed{\gamma_1=\frac{\mu_3}{\mu_2^{3/2}}}
+$$
+
+Unadjusted sample estimator:
+
+$$
+g_1=\frac{m_3}{m_2^{3/2}}
+$$
+
+Bias-adjusted Fisher–Pearson sample coefficient:
+
+$$
+G_1=\frac{\sqrt{n(n-1)}}{n-2}g_1
+$$
+
+for $n>2$ and nonzero variance.
+
+<Diagram file="mlp-skewness-kurtosis-profiling-148" label="Diagram" />
+
+<Diagram file="mlp-skewness-kurtosis-profiling-149" label="Scaled Student's t (df = 3)" />
+```python
+numeric = df.select_dtypes(include="number")
+
+distribution_profile = pd.DataFrame({
+    "mean": numeric.mean(),
+    "median": numeric.median(),
+    "std": numeric.std(),
+    "skewness": numeric.skew(),
+    "excess_kurtosis": numeric.kurt(),
+    "q01": numeric.quantile(0.01),
+    "q99": numeric.quantile(0.99)
+})
+
+distribution_profile["abs_skew"] = (
+    distribution_profile["skewness"].abs()
+)
+
+print(distribution_profile.sort_values(
+    "abs_skew",
+    ascending=False
+))
+```
+
+---

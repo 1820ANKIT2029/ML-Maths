@@ -1,0 +1,199 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.data-augmentation-flip-rotate-zoom-shear
+title: "Data Augmentation (Flip, Rotate, Zoom, Shear)"
+description: "Data augmentation generates transformed training observations while attempting to preserve the relevant target information."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 4. Geometric Data Augmentation
+
+Data augmentation generates transformed training observations while attempting to preserve the relevant target information.
+
+Mathematically:
+
+$$
+\boxed{
+(I',y')=(T_\alpha(I),S_\alpha(y))
+}
+$$
+
+where:
+
+- $T_\alpha$: Image transformation.
+- $S_\alpha$: Corresponding target transformation.
+- $\alpha$: Random augmentation parameters.
+
+For image classification, $y'=y$ may be appropriate.
+
+For object detection, segmentation and pose estimation, labels must also be geometrically transformed.
+
+### 4.1 Flipping
+
+#### Horizontal flip
+
+$$
+\boxed{
+I'(x,y)=I(W-1-x,y)
+}
+$$
+
+#### Vertical flip
+
+$$
+\boxed{
+I'(x,y)=I(x,H-1-y)
+}
+$$
+
+### 4.2 Rotation
+
+For coordinates relative to the image center:
+
+$$
+\boxed{
+\begin{bmatrix}
+x'\\y'
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}
+\begin{bmatrix}
+x\\y
+\end{bmatrix}
+}
+$$
+
+This matrix uses conventional Cartesian coordinates. Image-coordinate conventions may reverse the visual direction of rotation.
+
+The rotation matrix satisfies:
+
+$$
+R^\top R=I,\qquad\det R=1
+$$
+
+Therefore, pure rotation preserves Euclidean distances and angles before discretization.
+
+### 4.3 Zoom and Scaling
+
+$$
+\boxed{
+\begin{bmatrix}
+x'\\y'
+\end{bmatrix}
+=
+\begin{bmatrix}
+s_x&0\\
+0&s_y
+\end{bmatrix}
+\begin{bmatrix}
+x\\y
+\end{bmatrix}
+}
+$$
+
+For isotropic scaling:
+
+$$
+s_x=s_y=s
+$$
+
+The area changes by factor $s^2$.
+
+### 4.4 Shearing
+
+Horizontal shear:
+
+$$
+\boxed{
+x'=x+ky,\qquad y'=y
+}
+$$
+
+Matrix formulation:
+
+$$
+A=
+\begin{bmatrix}
+1&k\\
+0&1
+\end{bmatrix}
+$$
+
+Since
+
+$$
+\det A=1
+$$
+
+horizontal shear preserves continuous area but not lengths or angles.
+
+### Interactive geometric transformations
+
+<Diagram file="mlp-data-augmentation-flip-rotate-zo-89" label="data augmentation flip rotate zo" />
+
+### Unified affine transformation
+
+Flipping, rotation, scaling, shear and translation can be represented using homogeneous coordinates:
+
+$$
+\boxed{
+\begin{bmatrix}
+x'\\y'\\1
+\end{bmatrix}
+=
+\begin{bmatrix}
+a&b&t_x\\
+c&d&t_y\\
+0&0&1
+\end{bmatrix}
+\begin{bmatrix}
+x\\y\\1
+\end{bmatrix}
+}
+$$
+
+Transformations can be composed through matrix multiplication:
+
+$$
+T=T_kT_{k-1}\cdots T_1
+$$
+
+Matrix multiplication is generally noncommutative, so augmentation order matters.
+
+### Why augmentation improves generalization
+
+The usual empirical risk is:
+
+$$
+J(\theta)=
+\frac1N\sum_i
+\mathcal L(f_\theta(I_i),y_i)
+$$
+
+Augmentation optimizes an expected transformed risk:
+
+$$
+\boxed{
+J_{\text{aug}}(\theta)=
+\frac1N\sum_i
+\mathbb E_{T\sim\mathcal T}
+\left[
+\mathcal L(f_\theta(T(I_i)),S_T(y_i))
+\right]
+}
+$$
+
+For label-preserving transformations, this encourages approximate invariance:
+
+$$
+f_\theta(T(I))\approx f_\theta(I)
+$$
+
+Not all transformations preserve labels. For example, horizontal flipping of text or rotation of handwritten digits may alter the correct target.
+
+---

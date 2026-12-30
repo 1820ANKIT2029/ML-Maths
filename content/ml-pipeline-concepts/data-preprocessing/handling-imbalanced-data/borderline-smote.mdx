@@ -1,0 +1,49 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.borderline-smote
+title: "Borderline-SMOTE"
+description: "Generates synthetic samples primarily around minority observations located close to the class decision boundary."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 4. Borderline-SMOTE
+
+Generates synthetic samples primarily around minority observations located close to the class decision boundary.
+
+#### Minority observation classification
+
+Let $m$ be the number of nearest neighbors and $m_i'$ the number belonging to the majority class.
+
+$$
+r_i=\frac{m_i'}m
+$$
+
+| Condition | Interpretation |
+|---|---|
+| $r_i<0.5$ | Safe |
+| $0.5\leq r_i<1$ | Danger |
+| $r_i=1$ | Noise |
+
+Synthetic samples are primarily generated from the danger set.
+
+<Diagram file="mlp-borderline-smote-66" label="Majority" />
+
+### Variants
+
+#### Borderline-SMOTE1
+
+Interpolates danger points with minority-class neighbors.
+
+#### Borderline-SMOTE2
+
+Also considers majority-class neighbors when generating synthetic observations, restricting movement toward majority neighbors.
+
+#### Mathematical intuition
+
+Instead of allocating synthetic observations throughout the minority distribution, Borderline-SMOTE concentrates them around regions where estimation of the decision boundary is difficult.
+
+**Limitation:** The neighborhood-defined boundary may differ from the true decision boundary, especially with noisy data.
+
+---

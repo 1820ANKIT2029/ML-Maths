@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.modified-z-score-median-absolute-deviation
+title: "Modified Z-Score (Median Absolute Deviation)"
+description: "The modified Z-score replaces non-robust statistics with the median and Median Absolute Deviation (MAD)."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 3. Modified Z-Score (Median Absolute Deviation)
+
+The modified Z-score replaces non-robust statistics with the median and Median Absolute Deviation (MAD).
+
+$$
+m=\operatorname{median}(x_1,\ldots,x_n)
+$$
+
+$$
+MAD=\operatorname{median}_i|x_i-m|
+$$
+
+$$
+\boxed{M_i=\frac{0.67449(x_i-m)}{MAD}}
+$$
+
+A commonly used threshold is:
+
+$$
+|M_i|>3.5
+$$
+
+For a normal distribution:
+
+$$
+MAD\approx0.67449\sigma
+$$
+
+Therefore, a robust estimate of standard deviation is:
+
+$$
+\hat\sigma_{\text{robust}}=1.4826MAD
+$$
+
+### Interactive comparison
+
+- Dataset: 8, 9, 10, 10, 11, 12, \{extreme\}
+- Extreme observation: \{extreme\}
+- Mean
+- **\{mu.toFixed(2)\}**
+- Standard deviation
+- **\{sd.toFixed(2)\}**
+- Median
+- **\{med\}**
+- MAD
+- **\{mad\}**
+- The median and MAD remain stable while the mean and standard deviation are distorted by the extreme observation.
+
+#### Robustness
+
+The median and MAD have an asymptotic breakdown point of approximately 50%, making them much more resistant to contamination than the mean and standard deviation.
+
+If $MAD=0$, the modified Z-score is undefined; alternative robust scales or domain-specific rules are required.
+
+---

@@ -1,0 +1,75 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.mean-absolute-error-mae
+title: "Mean Absolute Error (MAE)"
+description: "Measures the average absolute difference between actual and predicted values."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.1 Mean Absolute Error (MAE)
+
+Measures the average absolute difference between actual and predicted values.
+
+$$
+\boxed{
+MAE=\frac1N\sum_{i=1}^{N}|y_i-\hat y_i|
+}
+$$
+
+**Example:**
+
+$$
+MAE=\frac{1+1+0+2}{4}=1
+$$
+
+### Mathematical properties
+
+- Range: $[0,\infty)$.
+- Perfect prediction: 0.
+- Has the same units as the target variable.
+- Less sensitive to large errors than MSE.
+
+### Gradient
+
+$$
+\frac{\partial |y-\hat y|}
+{\partial\hat y}
+=
+\operatorname{sign}(\hat y-y)
+$$
+
+The derivative is undefined at zero, but a subgradient can be used.
+
+### Why does MAE learn the median?
+
+Consider the expected absolute loss for constant prediction $a$:
+
+$$
+R(a)=\mathbb E[|Y-a|]
+$$
+
+Assuming a continuous target distribution,
+
+$$
+\frac{dR}{da}=2F_Y(a)-1
+$$
+
+Setting it to zero,
+
+$$
+F_Y(a)=\frac12
+$$
+
+Therefore,
+
+$$
+\boxed{
+f^*(x)=\operatorname{Median}(Y\mid X=x)
+}
+$$
+
+MAE minimization estimates the conditional median rather than the conditional mean.
+
+---

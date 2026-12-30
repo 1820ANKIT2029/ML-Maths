@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.hit-rate-k
+title: "Hit Rate@K"
+description: "Measures whether at least one relevant item appears among the top K results."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.5 Hit Rate@K
+
+Measures whether at least one relevant item appears among the top $K$ results.
+
+For an individual query,
+
+$$
+HR@K(q)=
+\mathbb 1\left[
+\sum_{k=1}^{K}r_q(k)>0
+\right]
+$$
+
+Across multiple queries,
+
+$$
+\boxed{
+HR@K=\frac1Q\sum_{q=1}^{Q}HR@K(q)
+}
+$$
+
+### Numerical example
+
+| Query | Relevant results in top 5 | Hit@5 |
+|---|---:|---:|
+| Q1 | 3 | 1 |
+| Q2 | 1 | 1 |
+| Q3 | 0 | 0 |
+| Q4 | 2 | 1 |
+
+$$
+HR@5=\frac34=0.75
+$$
+
+Hit Rate ignores the number of relevant items retrieved and their rank within the cutoff.
+
+### Ranking metrics comparison
+
+| Metric | Position-sensitive | Multiple relevant results | Graded relevance |
+|---|---|---|---|
+| MRR | Yes | No | No |
+| MAP | Yes | Yes | No |
+| NDCG | Yes | Yes | Yes |
+| Precision@K | Cutoff only | Yes | No |
+| Recall@K | Cutoff only | Yes | No |
+| Hit Rate@K | Cutoff only | No | No |
+
+All these metrics typically range from 0 to 1, with higher values being better.
+
+---

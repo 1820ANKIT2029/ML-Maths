@@ -1,0 +1,150 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.class-weight-adjustment
+title: "Class Weight Adjustment"
+description: "Instead of changing the dataset, class weighting modifies the learning objective so that errors on different classes contribute differently."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 14. Class Weight Adjustment
+
+Instead of changing the dataset, class weighting modifies the learning objective so that errors on different classes contribute differently.
+
+### Weighted empirical risk
+
+The original loss is:
+
+$$
+J(\theta)=
+\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,f_\theta(\mathbf x_i))
+$$
+
+Introduce a class weight $w_c$:
+
+$$
+\boxed{
+J_w(\theta)=
+\frac1n\sum_{i=1}^{n}
+w_{y_i}\mathcal L(y_i,f_\theta(\mathbf x_i))
+}
+$$
+
+#### Balanced class weights
+
+For $K$ classes:
+
+$$
+\boxed{
+w_c=\frac{n}{K N_c}
+}
+$$
+
+#### Example
+
+Consider:
+
+$$
+N_0=9900,\qquad N_1=100
+$$
+
+Then:
+
+$$
+w_0=\frac{10000}{2(9900)}
+\approx0.505
+$$
+
+$$
+w_1=\frac{10000}{2(100)}=50
+$$
+
+The relative minority weight is:
+
+$$
+\frac{w_1}{w_0}=99
+$$
+
+- Original contribution by class count
+- 99%
+- Contribution by total balanced class weight
+- 50%
+- 50%
+- Majority
+- Minority
+- Total class weights become equal. Actual loss and gradient contributions still depend on prediction errors.
+
+### Weighted binary cross-entropy
+
+For predicted probability $p_i$:
+
+$$
+\boxed{
+\mathcal L_w(y_i,p_i)=
+-w_1y_i\log p_i
+-w_0(1-y_i)\log(1-p_i)
+}
+$$
+
+If
+
+$$
+p_i=\sigma(z_i)
+$$
+
+then:
+
+$$
+\boxed{
+\frac{\partial\mathcal L_w}{\partial z_i}
+=
+w_{y_i}(p_i-y_i)
+}
+$$
+
+Thus, class weighting directly rescales the gradient associated with an observation.
+
+### Bayes-optimal decision threshold
+
+Suppose:
+
+- $C_{FP}$: Cost of a false positive.
+- $C_{FN}$: Cost of a false negative.
+- $p=P(Y=1\mid X=\mathbf x)$.
+
+Predict class 1 when:
+
+$$
+C_{FP}(1-p)<C_{FN}p
+$$
+
+Rearranging:
+
+$$
+\boxed{
+p>\frac{C_{FP}}{C_{FP}+C_{FN}}
+}
+$$
+
+#### Interactive cost-sensitive classification
+
+<Diagram file="mlp-class-weight-adjustment-76" label="Optimal decision threshold" />
+
+#### Advantages
+
+- No synthetic observations.
+- No loss of original training data.
+- Computationally efficient.
+- Naturally supports asymmetric error costs.
+
+#### Limitations
+
+- Large weights can amplify mislabeled minority observations.
+- Does not directly improve minority feature-space coverage.
+- Weighted models may produce poorly calibrated probabilities relative to the original population.
+
+**Applications:** Logistic regression, SVM, neural networks, Random Forest and gradient boosting.
+
+---

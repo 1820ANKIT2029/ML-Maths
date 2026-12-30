@@ -1,0 +1,76 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.one-hot-encoding-ohe
+title: "One-Hot Encoding (OHE)"
+description: "Represents each category using a unique standard basis vector."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 3. One-Hot Encoding (OHE)
+
+Represents each category using a unique standard basis vector.
+
+#### Mathematical formulation
+
+$$
+\boxed{\phi(c_i)=\mathbf e_i\in\{0,1\}^K}
+$$
+
+where
+
+$$
+(\mathbf e_i)_j=\mathbf1(i=j)
+$$
+
+#### Example
+
+| Category |  |
+| --- | --- |
+|  |  |
+
+#### Geometric interpretation
+
+For any two distinct categories:
+
+$$
+\mathbf e_i^\top\mathbf e_j=0
+$$
+
+$$
+\|\mathbf e_i-\mathbf e_j\|_2
+=\sqrt{1+1}
+=\boxed{\sqrt2}
+$$
+
+Thus, all distinct categories are equally distant and mutually orthogonal.
+
+<Diagram file="mlp-one-hot-encoding-ohe-58" label="Three categorical values represented as orthogonal unit vectors." />
+
+#### Space complexity
+
+For $n$ samples and $K$ categories:
+
+- Dense representation: $O(nK)$.
+- Sparse representation: $O(n+K)$ or better, depending on storage format.
+
+#### Properties
+
+- No artificial ordering.
+- Preserves category identity.
+- Produces sparse representations.
+- Can cause dimensionality explosion for high-cardinality features.
+
+```python
+from sklearn.preprocessing import OneHotEncoder
+
+encoder = OneHotEncoder(
+    handle_unknown="ignore",
+    sparse_output=True
+)
+```
+
+**Applications:** Linear models, low-cardinality nominal features, KNN, SVM.
+
+---

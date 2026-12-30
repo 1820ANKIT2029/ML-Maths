@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.leave-one-out-encoding
+title: "Leave-One-Out Encoding"
+description: "A modification of target encoding that excludes the current observation's target."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 9. Leave-One-Out Encoding
+
+A modification of target encoding that excludes the current observation's target.
+
+#### Mathematical formulation
+
+For the $i$-th observation belonging to category $c$:
+
+$$
+\boxed{
+\phi_i(c)=
+\frac{\sum_{j\in I_c}y_j-y_i}{n_c-1}
+}
+$$
+
+where $n_c>1$.
+
+#### Example
+
+| Category | Target | Mean encoding | Leave-One-Out |
+|---|---:|---:|---:|
+| A | 1 | 0.75 | 0.667 |
+| A | 1 | 0.75 | 0.667 |
+| A | 1 | 0.75 | 0.667 |
+| A | 0 | 0.75 | 1.000 |
+
+#### Smoothed version
+
+$$
+\phi_i(c)=
+\frac{\sum_{j\in I_c}y_j-y_i+\alpha\mu}
+{n_c-1+\alpha}
+$$
+
+#### Properties
+
+- Removes direct self-target contribution.
+- Training observations from the same category can have different encoded values.
+- Single-observation categories require a fallback.
+- Can introduce high variance and indirect target-dependent patterns.
+- Does not fully guarantee leakage-free training.
+
+During inference, category statistics are computed using the available training observations.
+
+**Applications:** High-cardinality categorical features in supervised learning.
+
+---

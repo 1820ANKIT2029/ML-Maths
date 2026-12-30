@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.mean-squared-log-error-msle
+title: "Mean Squared Log Error (MSLE)"
+description: "Measures squared error in logarithmic space."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.6 Mean Squared Log Error (MSLE)
+
+Measures squared error in logarithmic space.
+
+$$
+\boxed{
+MSLE=
+\frac1N\sum_{i=1}^{N}
+\left[
+\log(1+y_i)-\log(1+\hat y_i)
+\right]^2
+}
+$$
+
+Normally used for non-negative targets and predictions.
+
+An equivalent formulation is
+
+$$
+MSLE=\frac1N\sum_{i=1}^{N}
+\left[
+\log\frac{1+y_i}{1+\hat y_i}
+\right]^2
+$$
+
+**Example:**
+
+$$
+MSLE=
+\frac14\left[
+\log^2\frac34+
+\log^2\frac54+
+0+
+\log^2\frac9{11}
+\right]
+\approx0.0432
+$$
+
+### Mathematical intuition
+
+For predictions close to the actual values, using a first-order Taylor approximation,
+
+$$
+\log(1+y)-\log(1+\hat y)
+\approx\frac{y-\hat y}{1+y}
+$$
+
+Therefore,
+
+$$
+MSLE\approx
+\frac1N\sum_i
+\frac{(y_i-\hat y_i)^2}{(1+y_i)^2}
+$$
+
+MSLE behaves approximately like a relative squared error.
+
+**Use cases:**
+
+- Population prediction.
+- Product demand forecasting.
+- Revenue forecasting.
+- Targets spanning multiple orders of magnitude.
+
+Root Mean Squared Log Error:
+
+$$
+RMSLE=\sqrt{MSLE}
+$$
+
+---

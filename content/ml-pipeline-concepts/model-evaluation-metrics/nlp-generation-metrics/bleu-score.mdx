@@ -1,0 +1,111 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.bleu-score
+title: "BLEU Score"
+description: "Bilingual Evaluation Understudy evaluates generated text using modified n-gram precision and a brevity penalty."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.1 BLEU Score
+
+**Bilingual Evaluation Understudy** evaluates generated text using modified n-gram precision and a brevity penalty.
+
+Originally developed for machine translation.
+
+### Step 1: Modified n-gram precision
+
+Let $G_n(C)$ denote the set of distinct candidate n-grams.
+
+$$
+\boxed{
+p_n=
+\frac{
+\sum_{g\in G_n(C)}
+\min\left(\operatorname{count}_C(g),
+\max_j\operatorname{count}_{R_j}(g)\right)
+}{
+\sum_{g\in G_n(C)}\operatorname{count}_C(g)
+}
+}
+$$
+
+Clipping prevents the candidate from receiving extra credit by repeatedly generating words that appear only once in the reference.
+
+### Step 2: Brevity penalty
+
+Let $c$ denote candidate length and $r$ the effective reference length.
+
+$$
+BP=
+\begin{cases}
+1,&c\geq r\\
+e^{1-r/c},&c<r
+\end{cases}
+$$
+
+This prevents short candidates with high precision from receiving unfairly high scores.
+
+### Step 3: Geometric mean
+
+$$
+\boxed{
+BLEU_N=BP\cdot
+\exp\left(\sum_{n=1}^{N}w_n\log p_n\right)
+}
+$$
+
+Usually,
+
+$$
+w_n=\frac1N
+$$
+
+BLEU-4 uses up to four-grams.
+
+### Numerical example
+
+Reference: “the cat sat on the mat”
+
+Candidate: “the cat sat on mat”
+
+- **Reference sentence:** `the` · `cat` · `sat` · `on` · ~~`the`~~ · `mat` (6 tokens)
+- **Candidate sentence:** `the` · `cat` · `sat` · `on` · `mat` (5 tokens — all 5 unigrams match)
+- **Candidate bigrams:** `the cat` (match) · `cat sat` (match) · `sat on` (match) · ~~`on mat`~~ (unmatched)
+
+Unigram precision is $5/5 = 1.0$, while bigram precision is $3/4 = 0.75$.
+
+Unigram precision:
+
+$$
+p_1=\frac55=1
+$$
+
+Bigram precision:
+
+$$
+p_2=\frac34=0.75
+$$
+
+Brevity penalty:
+
+$$
+BP=e^{1-6/5}=e^{-0.2}=0.8187
+$$
+
+Therefore,
+
+$$
+BLEU_2=0.8187\sqrt{1\times0.75}
+\approx0.7090
+$$
+
+### Limitations
+
+- Does not directly measure meaning.
+- Penalizes valid paraphrases.
+- Unsmoothed BLEU becomes zero if a required n-gram precision is zero.
+- Sentence-level BLEU can be unstable; BLEU was primarily designed for corpus-level evaluation.
+
+---

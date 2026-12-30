@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.5x2-cv-paired-t-test-dietterich
+title: "5x2 CV Paired t-Test (Dietterich)"
+description: "Designed to compare two learning algorithms while accounting for variation caused by different training sets. It uses five repetitions of two-fold cross-validation. <Cite..."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.4 Dietterich's 5×2 CV Paired t-Test
+
+Designed to compare two learning algorithms while accounting for variation caused by different training sets. It uses five repetitions of two-fold cross-validation. \<Cite ref="turn466511924search74"/>
+
+### Procedure
+
+**5×2 CV partition layout** (5 repetitions; training and testing halves are swapped between fold 1 and fold 2):
+
+| Repetition | First fold (A \| B) | Second fold (A \| B) |
+|---|---|---|
+| Split 1 | Train \| Test | Test \| Train |
+| Split 2 | Train \| Test | Test \| Train |
+| Split 3 | Train \| Test | Test \| Train |
+| Split 4 | Train \| Test | Test \| Train |
+| Split 5 | Train \| Test | Test \| Train |
+
+For repetition $i$, calculate paired performance differences:
+
+$$
+d_i^{(1)},\qquad d_i^{(2)}
+$$
+
+Mean difference within repetition:
+
+$$
+\bar d_i=\frac{d_i^{(1)}+d_i^{(2)}}2
+$$
+
+Variance estimate:
+
+$$
+s_i^2=
+(d_i^{(1)}-\bar d_i)^2+
+(d_i^{(2)}-\bar d_i)^2
+$$
+
+The Dietterich test statistic is
+
+$$
+\boxed{
+t=
+\frac{d_1^{(1)}}
+{\sqrt{\frac15\sum_{i=1}^{5}s_i^2}}
+}
+$$
+
+It approximately follows
+
+$$
+t\sim t_5
+$$
+
+Notice that the numerator uses the first observed difference, not the average of all ten differences.
+
+### Advantages
+
+- Incorporates variation from resampled training data.
+- Designed specifically for comparing learning algorithms.
+- Avoids treating ordinary overlapping CV fold results as independent.
+
+### Limitations
+
+- Requires ten fits for each algorithm.
+- The test is approximate.
+- Uses half of the dataset for training in each fit.
+
+---

@@ -1,0 +1,100 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.silhouette-score
+title: "Silhouette Score"
+description: "Measures how well an observation fits its assigned cluster compared with its nearest alternative cluster."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.1 Silhouette Score
+
+Measures how well an observation fits its assigned cluster compared with its nearest alternative cluster.
+
+### Intra-cluster distance
+
+For observation $x_i\in C_k$,
+
+$$
+a(i)=\frac1{|C_k|-1}
+\sum_{\substack{x_j\in C_k\\j\neq i}}
+d(x_i,x_j)
+$$
+
+### Nearest other-cluster distance
+
+$$
+b(i)=\min_{\ell\neq k}
+\frac1{|C_\ell|}
+\sum_{x_j\in C_\ell}d(x_i,x_j)
+$$
+
+### Individual silhouette coefficient
+
+$$
+\boxed{
+s(i)=\frac{b(i)-a(i)}
+{\max(a(i),b(i))}
+}
+$$
+
+Overall silhouette score:
+
+$$
+\boxed{
+S=\frac1N\sum_{i=1}^{N}s(i)
+}
+$$
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-6-1" label="Individual silhouette coefficient" />
+
+| Silhouette | Interpretation |
+|---:|---|
+| Near +1 | Well-assigned observation |
+| Near 0 | Near cluster boundary |
+| Negative | Closer on average to another cluster |
+
+### Numerical example
+
+Consider two one-dimensional clusters:
+
+$$
+C_1=\{0,2\},\quad C_2=\{8,10\}
+$$
+
+For observation $x=0$,
+
+$$
+a(0)=|0-2|=2
+$$
+
+$$
+b(0)=\frac{|0-8|+|0-10|}{2}=9
+$$
+
+$$
+s(0)=\frac{9-2}{9}=0.7778
+$$
+
+Similarly,
+
+$$
+s(2)=s(8)=0.7143
+$$
+
+$$
+s(10)=0.7778
+$$
+
+Therefore,
+
+$$
+S\approx0.7460
+$$
+
+Singleton clusters are commonly assigned silhouette coefficient zero by convention.
+
+---

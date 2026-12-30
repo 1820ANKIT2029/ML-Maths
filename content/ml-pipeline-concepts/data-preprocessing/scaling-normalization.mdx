@@ -1,0 +1,249 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.scaling-normalization
+title: "SCALING & NORMALIZATION"
+description: "Scaling and normalization transform numerical features into suitable ranges or distributions without unnecessarily destroying their underlying information."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing: Scaling & Normalization — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## Data Preprocessing — Scaling & Normalization
+
+Scaling and normalization transform numerical features into suitable ranges or distributions without unnecessarily destroying their underlying information.
+
+Let the dataset be
+
+$$
+X\in\mathbb R^{n\times d}
+$$
+
+where $n$ is the number of samples and $d$ is the number of features.
+
+There are three fundamental approaches:
+
+- **Feature scaling:** Change the magnitude of individual features.
+- **Vector normalization:** Change the magnitude of individual samples.
+- **Distribution transformation:** Change the shape of feature distributions.
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.min-max-normalization-minmaxscaler">1. Min-Max Normalization (MinMaxScaler)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.standardization-z-score-scaling-standardscaler">2. Standardization / Z-score Scaling (StandardScaler)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.robust-scaling-robustscaler-iqr-based">3. Robust Scaling (RobustScaler — IQR-based)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.maxabs-scaling">4. MaxAbs Scaling</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.l1-normalization-manhattan">5. L1 Normalization (Manhattan)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.l2-normalization-euclidean">6. L2 Normalization (Euclidean)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.log-transformation">7. Log Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.box-cox-transformation">8. Box-Cox Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.yeo-johnson-transformation">9. Yeo-Johnson Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.power-transformation">10. Power Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.scaling-normalization.quantile-transformation-uniform-normal">11. Quantile Transformation (Uniform / Normal)</Topic>
+
+## 12. Mathematical Comparison
+
+| Method | Central idea | Outlier sensitivity | Changes distribution shape |
+|---|---|---|---|
+| Min-Max | Range | High | No |
+| Standardization | Mean, variance | High | No |
+| Robust | Median, IQR | Low | No |
+| MaxAbs | Maximum magnitude | High | No |
+| L1 | Manhattan norm | Sample-dependent | Potentially |
+| L2 | Euclidean norm | Sample-dependent | Potentially |
+| Log | Logarithmic compression | Compressive | Yes |
+| Box-Cox | Parametric power | Data-dependent | Yes |
+| Yeo-Johnson | Signed power | Data-dependent | Yes |
+| Power | Nonlinear exponentiation | Parameter-dependent | Yes |
+| Quantile | CDF mapping | Low magnitude sensitivity | Yes |
+
+---
+
+### Interactive scaling laboratory
+
+Observe how an extreme value affects different preprocessing methods.
+
+| Method |  |
+| --- | --- |
+|  |  |
+
+---
+
+## 13. Which Algorithms Require Scaling?
+
+| Algorithm | Scaling importance | Mathematical reason |
+|---|---|---|
+| KNN | High | Distance computation |
+| K-means | High | Euclidean distance |
+| DBSCAN | High | Neighborhood distances |
+| SVM | High | Margin, kernel distances |
+| PCA | High when units differ | Covariance and variance |
+| Linear regression | Conditional | Optimization conditioning |
+| Ridge / Lasso | High | Fair coefficient penalization |
+| Logistic regression | Usually beneficial | Optimization and regularization |
+| Neural networks | Usually high | Gradient-based optimization |
+| Decision trees | Generally unnecessary | Ordered threshold splitting |
+| Random Forest | Generally unnecessary | Tree-based partitioning |
+| XGBoost / LightGBM | Generally unnecessary | Tree-based partitioning |
+
+---
+
+### Why scaling improves optimization
+
+Consider linear regression:
+
+$$
+J(\mathbf w)=\frac1{2n}\|X\mathbf w-\mathbf y\|_2^2
+$$
+
+Its Hessian is:
+
+$$
+H=\frac1nX^\top X
+$$
+
+When feature magnitudes differ substantially, the Hessian may become poorly conditioned.
+
+$$
+\kappa(H)=
+\frac{\lambda_{\max}(H)}
+{\lambda_{\min}(H)}
+$$
+
+A large condition number indicates potentially slow gradient-descent convergence.
+
+<Diagram file="mlp-scaling-normalization-49" label="Elongated loss contours; potentially slow convergence." />
+
+<Diagram file="mlp-scaling-normalization-50" label="More balanced contours; potentially faster convergence." />
+```python
+import numpy as np
+
+from sklearn.preprocessing import (
+    MinMaxScaler,
+    StandardScaler,
+    RobustScaler,
+    MaxAbsScaler,
+    Normalizer,
+    FunctionTransformer,
+    PowerTransformer,
+    QuantileTransformer
+)
+
+transformers = {
+    "minmax": MinMaxScaler(),
+    "standard": StandardScaler(),
+    "robust": RobustScaler(),
+    "maxabs": MaxAbsScaler(),
+
+    "l1": Normalizer(norm="l1"),
+    "l2": Normalizer(norm="l2"),
+
+    "log": FunctionTransformer(
+        np.log1p,
+        inverse_func=np.expm1
+    ),
+
+    "boxcox": PowerTransformer(
+        method="box-cox"
+    ),
+
+    "yeojohnson": PowerTransformer(
+        method="yeo-johnson"
+    ),
+
+    "quantile_uniform": QuantileTransformer(
+        output_distribution="uniform"
+    ),
+
+    "quantile_normal": QuantileTransformer(
+        output_distribution="normal"
+    )
+}
+```
+
+#### Preventing data leakage
+
+Always estimate transformation parameters using training data only.
+
+```python
+scaler = StandardScaler()
+
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+```
+
+For cross-validation, use a pipeline:
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+
+model = Pipeline([
+    ("scaler", StandardScaler()),
+    ("classifier", LogisticRegression())
+])
+
+model.fit(X_train, y_train)
+```
+
+Never independently fit the scaler on test data.
+
+Also handle constant features, zero-norm vectors and transformation domain constraints in manual implementations.
+
+---
+
+---
+
+## 16. Mathematical Practice
+
+---
+
+## 17. Practice Project — Scaling Benchmark
+
+Build a **Feature Transformation Benchmark** using NumPy and scikit-learn.
+
+#### Tasks
+
+1. Implement all transformations mathematically from scratch.
+2. Generate Gaussian, lognormal, uniform and heavy-tailed datasets.
+3. Introduce controlled outliers.
+4. Compare distributions before and after transformation.
+5. Train KNN, SVM, logistic regression and K-means.
+6. Measure prediction performance and convergence speed.
+7. Analyze covariance matrices, skewness and Hessian condition numbers.
+8. Compare manual implementations against scikit-learn.
+
+#### Core mathematical takeaway
+
+All these transformations can be understood as mappings:
+
+$$
+T:\mathbb R^d\rightarrow\mathbb R^d
+$$
+
+Feature scaling typically uses an affine mapping:
+
+$$
+T_j(x)=a_jx+b_j
+$$
+
+Vector normalization projects samples onto unit-norm surfaces:
+
+$$
+T(\mathbf x)=\frac{\mathbf x}{\|\mathbf x\|_p}
+$$
+
+Distribution transformation uses nonlinear monotonic mappings:
+
+$$
+T(x)=F_{\text{target}}^{-1}(F_X(x))
+$$
+
+Understanding these three mathematical structures is more valuable than memorizing individual scikit-learn functions. They explain how preprocessing changes the geometry, distribution and optimization landscape of a machine learning problem.

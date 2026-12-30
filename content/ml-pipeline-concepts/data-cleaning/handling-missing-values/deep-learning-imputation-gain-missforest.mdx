@@ -1,0 +1,146 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.deep-learning-imputation-gain-missforest
+title: "Deep Learning Imputation (GAIN, MissForest)"
+description: "GAIN applies adversarial learning to missing value imputation."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 13. Advanced Imputation
+
+### 13.1 GAIN — Generative Adversarial Imputation Nets
+
+GAIN applies adversarial learning to missing value imputation.
+
+<Diagram file="mlp-deep-learning-imputation-gain-mi-8" label="deep learning imputation gain mi" />
+
+#### Generator input
+
+Replace missing entries with random noise:
+
+$$
+\tilde X=M\odot X+(1-M)\odot Z
+$$
+
+Generator output:
+
+$$
+\bar X=G(\tilde X,M)
+$$
+
+Completed dataset:
+
+$$
+\hat X=M\odot X+(1-M)\odot\bar X
+$$
+
+#### Discriminator
+
+$$
+\hat M=D(\hat X,H)
+$$
+
+The discriminator predicts which individual components were observed and which were imputed.
+
+#### Hint mechanism
+
+$$
+H=B\odot M+0.5(1-B)
+$$
+
+where $B$ determines which mask entries are revealed.
+
+#### Discriminator loss
+
+$$
+\mathcal L_D=
+-\mathbb E\left[
+\sum_j
+M_j\log\hat M_j+
+(1-M_j)\log(1-\hat M_j)
+\right]
+$$
+
+#### Generator adversarial loss
+
+$$
+\mathcal L_{\text{adv}}=
+-\mathbb E\left[
+\sum_j(1-M_j)\log\hat M_j
+\right]
+$$
+
+#### Reconstruction loss
+
+$$
+\mathcal L_{\text{rec}}=
+\mathbb E\left[
+\sum_jM_j(X_j-\bar X_j)^2
+\right]
+$$
+
+Combined generator objective:
+
+$$
+\mathcal L_G=
+\mathcal L_{\text{adv}}+
+\alpha\mathcal L_{\text{rec}}
+$$
+
+The generator learns plausible imputations that preserve relationships between variables and are difficult for the discriminator to distinguish from observed values.
+
+### 13.2 MissForest
+
+**MissForest is an iterative random forest imputation method, not a deep learning method.**
+
+It handles nonlinear relationships and mixed numerical/categorical features.
+
+#### Algorithm
+
+1. Initialize missing values with mean or mode.
+2. Sort features by the number of missing entries.
+3. For each incomplete feature $j$, train a random forest on its observed entries.
+4. Predict its missing entries.
+5. Update the completed dataset.
+6. Repeat until the stopping criterion is reached.
+
+For a numerical feature:
+
+$$
+\hat x_{ij}=
+\frac1T\sum_{t=1}^{T}f_t(x_{i,-j})
+$$
+
+For a categorical feature:
+
+$$
+\hat x_{ij}=
+\operatorname{mode}
+\{f_t(x_{i,-j})\}_{t=1}^{T}
+$$
+
+A normalized difference between successive numerical imputations can be used to monitor convergence:
+
+$$
+\Delta_t=
+\frac{
+\|X_{\text{num}}^{(t)}-X_{\text{num}}^{(t-1)}\|_F^2
+}{
+\|X_{\text{num}}^{(t)}\|_F^2
+}
+$$
+
+#### GAIN vs MissForest
+
+| Property | GAIN | MissForest |
+|---|---|---|
+| Model | GAN | Random forest |
+| Approach | Adversarial generation | Iterative prediction |
+| Nonlinear relationships | Yes | Yes |
+| Mixed data | Requires suitable encoding and losses | Naturally supported |
+| Training complexity | High | Moderate to high |
+| Deep learning | Yes | No |
+
+---

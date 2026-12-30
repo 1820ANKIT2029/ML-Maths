@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.exact-match-em
+title: "Exact Match (EM)"
+description: "Measures whether the candidate exactly matches an accepted reference answer."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.7 Exact Match (EM)
+
+Measures whether the candidate exactly matches an accepted reference answer.
+
+For one query,
+
+$$
+EM_i=\mathbb 1[C_i=R_i]
+$$
+
+For $N$ queries,
+
+$$
+\boxed{
+EM=\frac1N\sum_{i=1}^{N}
+\mathbb 1[C_i=R_i]
+}
+$$
+
+With multiple accepted reference answers,
+
+$$
+EM_i=\max_j\mathbb 1[C_i=R_{ij}]
+$$
+
+Evaluation may apply predefined normalization rules before comparison:
+
+- Lowercasing.
+- Whitespace normalization.
+- Removing selected punctuation or articles.
+
+### Example
+
+| Reference | Prediction | Strict EM |
+|---|---|---:|
+| New Delhi | New Delhi | 1 |
+| New Delhi | new delhi | 0 |
+| New Delhi | Delhi | 0 |
+
+EM is appropriate for short, unambiguous answers, structured extraction and deterministic tasks, but is generally too strict for open-ended text generation.
+
+---

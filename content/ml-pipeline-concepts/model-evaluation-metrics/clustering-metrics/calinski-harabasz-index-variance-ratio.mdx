@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.calinski-harabasz-index-variance-ratio
+title: "Calinski-Harabasz Index (Variance Ratio)"
+description: "Measures the ratio of between-cluster dispersion to within-cluster dispersion, adjusted by their degrees of freedom."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.4 Calinski-Harabasz Index (Variance Ratio)
+
+Measures the ratio of between-cluster dispersion to within-cluster dispersion, adjusted by their degrees of freedom.
+
+### Within-cluster dispersion
+
+$$
+W_K=\sum_{k=1}^{K}
+\sum_{x_i\in C_k}\|x_i-\mu_k\|^2
+$$
+
+### Between-cluster dispersion
+
+$$
+B_K=\sum_{k=1}^{K}n_k\|\mu_k-\mu\|^2
+$$
+
+### Calinski-Harabasz score
+
+$$
+\boxed{
+CH=\frac{B_K/(K-1)}{W_K/(N-K)}
+}
+$$
+
+Equivalently,
+
+$$
+CH=\frac{B_K}{W_K}
+\frac{N-K}{K-1}
+$$
+
+**Higher is better.**
+
+### Variance decomposition derivation
+
+Define the total dispersion:
+
+$$
+T=\sum_{i=1}^{N}\|x_i-\mu\|^2
+$$
+
+For each observation,
+
+$$
+x_i-\mu=(x_i-\mu_k)+(\mu_k-\mu)
+$$
+
+Expanding the squared norm and using
+
+$$
+\sum_{x_i\in C_k}(x_i-\mu_k)=0
+$$
+
+gives
+
+$$
+\boxed{T=W_K+B_K}
+$$
+
+This is similar to the variance decomposition used in ANOVA.
+
+### Numerical example
+
+For $C_1=\{0,2\}$ and $C_2=\{8,10\}$,
+
+$$
+\mu=5,\quad W_K=4
+$$
+
+$$
+B_K=2(1-5)^2+2(9-5)^2=64
+$$
+
+$$
+CH=\frac{64/(2-1)}{4/(4-2)}=32
+$$
+
+The standard score requires $2\leq K<N$, with nondegenerate within-cluster dispersion.
+
+---

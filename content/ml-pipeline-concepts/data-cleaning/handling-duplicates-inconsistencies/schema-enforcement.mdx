@@ -1,0 +1,83 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.schema-enforcement
+title: "Schema Enforcement"
+description: "A schema specifies the expected structure, types and integrity constraints of a dataset."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 11. Schema Enforcement
+
+A schema specifies the expected structure, types and integrity constraints of a dataset.
+
+Define:
+
+$$
+\mathcal S=
+\{(f_j,\tau_j,\mathcal A_j,C_j)\}_{j=1}^{d}
+$$
+
+Where:
+
+- $f_j$: feature name.
+- $\tau_j$: expected type.
+- $\mathcal A_j$: admissible domain.
+- $C_j$: additional constraints.
+
+A record is valid when all constraints are satisfied:
+
+$$
+V_{\mathcal S}(x)=
+\prod_{j=1}^{d}
+\mathbb1[x_j\in\mathcal A_j]
+\prod_{\ell=1}^{L}\mathbb1[C_\ell(x)]
+$$
+
+### Types of schema constraints
+
+| Constraint | Example |
+|---|---|
+| Type | Age must be integer |
+| Nullability | ID cannot be missing |
+| Range | Probability between 0 and 1 |
+| Uniqueness | User ID must be unique |
+| Enumeration | Protocol ∈ TCP, UDP, ICMP |
+| Referential integrity | Order references an existing user |
+| Cross-field constraint | End time ≥ Start time |
+
+### Pandera example
+
+```python
+import pandera.pandas as pa
+from pandera import Column, Check
+
+schema = pa.DataFrameSchema(
+    {
+        "flow_id": Column(str, unique=True),
+        "duration": Column(float, Check.ge(0)),
+        "protocol": Column(
+            str,
+            Check.isin(["TCP", "UDP", "ICMP"])
+        ),
+        "source_port": Column(
+            int,
+            Check.in_range(0, 65535)
+        ),
+        "label": Column(int, Check.isin([0, 1]))
+    },
+    strict=True,
+    coerce=True
+)
+
+validated_df = schema.validate(df, lazy=True)
+```
+
+### Enforcement strategies
+
+<Diagram file="mlp-schema-enforcement-17" label="schema enforcement" />
+
+Invalid data can be rejected, quarantined, repaired according to explicit rules, or flagged for manual review.
+
+---

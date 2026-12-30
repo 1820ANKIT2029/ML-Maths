@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.sweetviz
+title: "Sweetviz"
+description: "Sweetviz is an automated EDA tool particularly useful for comparing datasets, visualizing target relationships and identifying distribution differences."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.2 Sweetviz
+
+Sweetviz is an automated EDA tool particularly useful for comparing datasets, visualizing target relationships and identifying distribution differences.
+
+### Core mathematical concepts
+
+Given two datasets $A$ and $B$, compare each feature's empirical distribution:
+
+$$
+\hat P_A(X_j)
+\quad\text{and}\quad
+\hat P_B(X_j)
+$$
+
+Some useful comparison statistics include:
+
+Mean difference:
+
+$$
+\Delta_{\mu,j}=\bar x_{A,j}-\bar x_{B,j}
+$$
+
+Variance ratio:
+
+$$
+R_{\sigma,j}=
+\frac{s_{A,j}^2}{s_{B,j}^2}
+$$
+
+Category proportion difference:
+
+$$
+\Delta_{p,j}(c)=
+\hat P_A(X_j=c)-\hat P_B(X_j=c)
+$$
+
+These illustrate the statistical principles behind comparative profiling; individual tools do not necessarily calculate every statistic listed.
+
+| range | Training data | Test data |
+| --- | --- | --- |
+| 0–20 | 12% | 5% |
+| 20–40 | 30% | 15% |
+| 40–60 | 35% | 28% |
+| 60–80 | 18% | 32% |
+| 80–100 | 5% | 20% |
+
+The example reveals a distribution shift between training and testing datasets.
+
+### Python implementation
+
+```python
+import sweetviz as sv
+
+report = sv.analyze(
+    df,
+    target_feat="target"
+)
+
+report.show_html("sweetviz_report.html")
+```
+
+Compare two datasets:
+
+```python
+report = sv.compare(
+    [train_df, "Training"],
+    [test_df, "Testing"],
+    target_feat="target"
+)
+
+report.show_html("comparison_report.html")
+```
+
+**Applications:** Train–test comparison, target association analysis and preliminary distribution shift investigation.

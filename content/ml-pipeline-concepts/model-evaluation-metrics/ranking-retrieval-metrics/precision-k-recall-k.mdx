@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.precision-k-recall-k
+title: "Precision@K / Recall@K"
+description: "The fraction of the top K retrieved documents that are relevant."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.4 Precision@K and Recall@K
+
+### Precision@K
+
+The fraction of the top $K$ retrieved documents that are relevant.
+
+$$
+\boxed{
+P@K=\frac{\sum_{k=1}^{K}r_q(k)}K
+}
+$$
+
+### Recall@K
+
+The fraction of all relevant documents retrieved within the top $K$.
+
+$$
+\boxed{
+R@K=\frac{\sum_{k=1}^{K}r_q(k)}{R_q}
+}
+$$
+
+For the running example,
+
+$$
+P@5=\frac35=0.6
+$$
+
+$$
+R@5=\frac34=0.75
+$$
+
+### Trade-off
+
+| Cutoff K | Relevant retrieved | Precision@K | Recall@K |
+|---:|---:|---:|---:|
+| 1 | 1 | 1.00 | 0.25 |
+| 2 | 1 | 0.50 | 0.25 |
+| 3 | 2 | 0.667 | 0.50 |
+| 4 | 2 | 0.50 | 0.50 |
+| 5 | 3 | 0.60 | 0.75 |
+
+Recall is non-decreasing as $K$ increases, while precision may increase or decrease.
+
+In RAG systems:
+
+- High Recall@K helps retrieve the necessary evidence.
+- High Precision@K reduces irrelevant context and unnecessary token consumption.
+
+---

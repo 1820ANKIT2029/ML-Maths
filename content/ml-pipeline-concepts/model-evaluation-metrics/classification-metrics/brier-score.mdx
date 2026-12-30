@@ -1,0 +1,79 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.brier-score
+title: "Brier Score"
+description: "Measures the mean squared error between predicted probabilities and actual binary outcomes."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.17 Brier Score
+
+Measures the mean squared error between predicted probabilities and actual binary outcomes.
+
+$$
+\boxed{
+BS=\frac1N\sum_{i=1}^{N}(p_i-y_i)^2
+}
+$$
+
+Range:
+
+$$
+BS\in[0,1]
+$$
+
+Lower is better.
+
+For multiclass classification, a common definition is
+
+$$
+BS=\frac1N\sum_{i=1}^{N}
+\sum_{k=1}^{K}(p_{ik}-y_{ik})^2
+$$
+
+### Numerical example
+
+| Actual $y$ | Probability $p$ | Squared error |
+|---:|---:|---:|
+| 1 | 0.9 | 0.01 |
+| 0 | 0.2 | 0.04 |
+| 1 | 0.6 | 0.16 |
+
+$$
+BS=\frac{0.01+0.04+0.16}{3}=0.07
+$$
+
+### Brier score decomposition
+
+For binary forecasts grouped by distinct forecast probabilities,
+
+$$
+\boxed{
+BS=\text{Reliability}-\text{Resolution}
++\text{Uncertainty}
+}
+$$
+
+$$
+REL=\sum_{k=1}^{M}\frac{n_k}{N}
+(\bar p_k-\bar y_k)^2
+$$
+
+$$
+RES=\sum_{k=1}^{M}\frac{n_k}{N}
+(\bar y_k-\bar y)^2
+$$
+
+$$
+UNC=\bar y(1-\bar y)
+$$
+
+- **Reliability:** Quality of probability calibration.
+- **Resolution:** Ability to distinguish groups with different outcome frequencies.
+- **Uncertainty:** Inherent variability of outcomes.
+
+With arbitrary probability bins, the decomposition applies exactly to the corresponding grouped forecasts.
+
+---

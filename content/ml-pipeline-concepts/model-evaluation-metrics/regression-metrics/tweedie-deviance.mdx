@@ -1,0 +1,115 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.tweedie-deviance
+title: "Tweedie Deviance"
+description: "A distribution-aware regression metric based on the Tweedie family of exponential dispersion models."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.12 Tweedie Deviance
+
+A distribution-aware regression metric based on the Tweedie family of exponential dispersion models.
+
+The variance is related to the mean through a power function:
+
+$$
+\boxed{
+\operatorname{Var}(Y\mid X)=\phi\mu^p
+}
+$$
+
+where:
+
+- $\mu=\mathbb E[Y\mid X]$.
+- $\phi$: Dispersion parameter.
+- $p$: Variance power parameter.
+
+### General unit deviance
+
+For $p\neq1,2$,
+
+$$
+\boxed{
+d_p(y,\mu)=2\left[
+\frac{y^{2-p}}{(1-p)(2-p)}
+-\frac{y\mu^{1-p}}{1-p}
++\frac{\mu^{2-p}}{2-p}
+\right]
+}
+$$
+
+using the appropriate target and prediction domains.
+
+Mean Tweedie Deviance:
+
+$$
+D_p=\frac1N\sum_{i=1}^{N}d_p(y_i,\hat y_i)
+$$
+
+### Distribution selection
+
+| Power $p$ | Distribution | Typical target |
+|---:|---|---|
+| 0 | Normal | Continuous real-valued |
+| 1 | Poisson | Counts |
+| Between 1 and 2 | Compound Poisson-Gamma | Non-negative, including zeros |
+| 2 | Gamma | Positive continuous |
+| 3 | Inverse Gaussian | Positive, skewed continuous |
+
+### Special cases
+
+**Gaussian deviance ($p=0$):**
+
+$$
+d_0(y,\mu)=(y-\mu)^2
+$$
+
+Thus, mean Gaussian deviance equals MSE.
+
+**Poisson deviance ($p=1$):**
+
+$$
+d_1(y,\mu)=
+2\left[
+y\log\frac y\mu-y+\mu
+\right]
+$$
+
+where $y\geq0,\mu>0$, with the logarithmic term taken as zero at $y=0$.
+
+**Gamma deviance ($p=2$):**
+
+$$
+d_2(y,\mu)=
+2\left[
+\frac y\mu-\log\frac y\mu-1
+\right]
+$$
+
+where $y>0,\mu>0$.
+
+### Derivation from the variance function
+
+For positive means and targets in the appropriate domain,
+
+$$
+d_p(y,\mu)=
+2\int_\mu^y\frac{y-t}{t^p}\,dt
+$$
+
+Differentiating with respect to the predicted mean,
+
+$$
+\boxed{
+\frac{\partial d_p(y,\mu)}{\partial\mu}
+=\frac{2(\mu-y)}{\mu^p}
+}
+$$
+
+This reveals the central idea: the squared-error-like gradient is scaled according to the assumed mean-dependent variance.
+
+**Use when:** Prediction errors should reflect the distribution of the target, rather than assuming constant-variance Gaussian noise.
+
+---

@@ -1,0 +1,130 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.adjusted-rand-index-ari
+title: "Adjusted Rand Index (ARI)"
+description: "External clustering metrics compare a predicted partition against a reference partition."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.6 Adjusted Rand Index (ARI)
+
+External clustering metrics compare a predicted partition against a reference partition.
+
+Let
+
+$$
+U=\{U_1,\ldots,U_r\}
+$$
+
+be the true partition and
+
+$$
+V=\{V_1,\ldots,V_s\}
+$$
+
+be the predicted partition.
+
+### Pairwise comparison
+
+For each unordered pair of observations:
+
+| Category | Same true cluster? | Same predicted cluster? |
+|---|---|---|
+| TP | Yes | Yes |
+| TN | No | No |
+| FP | No | Yes |
+| FN | Yes | No |
+
+Total pairs:
+
+$$
+M=\binom N2=\frac{N(N-1)}2
+$$
+
+The ordinary Rand Index is
+
+$$
+RI=\frac{TP+TN}{M}
+$$
+
+However, some agreement may arise purely due to chance.
+
+### Contingency matrix
+
+Define
+
+$$
+n_{ij}=|U_i\cap V_j|
+$$
+
+with marginal cluster sizes
+
+$$
+a_i=\sum_jn_{ij},\qquad
+b_j=\sum_in_{ij}
+$$
+
+Then,
+
+$$
+TP=\sum_{i,j}\binom{n_{ij}}2
+$$
+
+$$
+A=\sum_i\binom{a_i}2,\qquad
+B=\sum_j\binom{b_j}2
+$$
+
+The Adjusted Rand Index is
+
+$$
+\boxed{
+ARI=
+\frac{
+\displaystyle\sum_{ij}\binom{n_{ij}}2-
+\frac{AB}{\binom N2}
+}{
+\displaystyle\frac12(A+B)-
+\frac{AB}{\binom N2}
+}
+}
+$$
+
+### Numerical example
+
+Consider eight observations.
+
+| True / Predicted | Cluster 1 | Cluster 2 |
+|---|---:|---:|
+| Class A | 3 | 1 |
+| Class B | 1 | 3 |
+
+$$
+TP=3+0+0+3=6
+$$
+
+$$
+A=B=\binom42+\binom42=12
+$$
+
+$$
+M=\binom82=28
+$$
+
+$$
+ARI=
+\frac{6-144/28}{12-144/28}
+=0.125
+$$
+
+| ARI | Interpretation |
+|---:|---|
+| 1 | Identical partitions |
+| Approximately 0 | Chance-level agreement under the adjustment model |
+| Negative | Worse than expected chance agreement |
+
+ARI is invariant to permutations of cluster labels.
+
+---

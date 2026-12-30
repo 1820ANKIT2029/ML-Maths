@@ -1,0 +1,104 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.lemmatization-wordnet-spacy
+title: "Lemmatization (WordNet, spaCy)"
+description: "Lemmatization maps a word to its canonical dictionary form, called a lemma."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 6. Lemmatization (WordNet, spaCy)
+
+Lemmatization maps a word to its canonical dictionary form, called a lemma.
+
+Unlike stemming, it incorporates morphological and potentially contextual linguistic information.
+
+#### Mathematical formulation
+
+$$
+\boxed{
+L(w,p,c)=\ell
+}
+$$
+
+where:
+
+- $w$: Observed word.
+- $p$: Part-of-speech tag.
+- $c$: Optional linguistic context.
+- $\ell$: Canonical lemma.
+
+#### Example
+
+| Word | Part of speech | Lemma |
+|---|---|---|
+| Running | Verb | run |
+| Studies | Verb | study |
+| Children | Noun | child |
+| Mice | Noun | mouse |
+| Went | Verb | go |
+| Better | Adjective | good |
+
+### Morphological interpretation
+
+An observed word can be modeled as the result of a morphological transformation:
+
+$$
+w=M(\ell,f)
+$$
+
+where $f$ represents features such as tense, number, person or degree.
+
+Lemmatization attempts to invert this transformation:
+
+$$
+\ell=\arg\max_{\ell'}
+P(\ell'\mid w,p,c)
+$$
+
+This probabilistic expression describes the general inference objective, not the exact implementation of every lemmatizer.
+
+### 6.1 WordNet Lemmatization
+
+Uses lexical databases and morphological rules.
+
+```python
+from nltk.stem import WordNetLemmatizer
+
+lemmatizer = WordNetLemmatizer()
+
+lemmatizer.lemmatize("running", pos="v")
+# run
+
+lemmatizer.lemmatize("better", pos="a")
+# good
+```
+
+### 6.2 spaCy Lemmatization
+
+Uses tokenization and linguistic pipeline components, including contextual POS tagging when required by the configured lemmatizer.
+
+```python
+import spacy
+
+nlp = spacy.load("en_core_web_sm")
+
+doc = nlp("The children were running quickly.")
+
+for token in doc:
+    print(token.text, token.pos_, token.lemma_)
+```
+
+#### Stemming vs Lemmatization
+
+| Property | Stemming | Lemmatization |
+|---|---|---|
+| Approach | Heuristic suffix rules | Morphological analysis |
+| Output | Stem | Dictionary lemma |
+| Uses POS | Usually no | Often yes |
+| Semantic preservation | Lower | Generally better |
+| Computational cost | Usually lower | Usually higher |
+| Example | studies → studi | studies → study |
+
+---

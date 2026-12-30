@@ -1,0 +1,253 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.sentence-transformers
+title: "Sentence Transformers"
+description: "Sentence Transformers produce dense, fixed-dimensional representations of complete sentences, paragraphs or documents."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 11. Sentence Transformers
+
+Sentence Transformers produce dense, fixed-dimensional representations of complete sentences, paragraphs or documents.
+
+Unlike traditional word embeddings, which represent individual words, sentence embeddings are optimized to capture relationships between entire text sequences.
+
+#### Mathematical formulation
+
+$$
+\boxed{
+f_\theta:\Sigma^*\rightarrow\mathbb R^d
+}
+$$
+
+Given two sentences:
+
+$$
+\mathbf z_1=f_\theta(s_1)
+$$
+
+$$
+\mathbf z_2=f_\theta(s_2)
+$$
+
+Their semantic relationship can be measured using cosine similarity:
+
+$$
+\boxed{
+\operatorname{sim}(s_1,s_2)=
+\frac{\mathbf z_1^\top\mathbf z_2}
+{\|\mathbf z_1\|_2\|\mathbf z_2\|_2}
+}
+$$
+
+### Architecture
+
+<Diagram file="mlp-sentence-transformers-82" label="Shared trainable parameters θ" />
+
+### 11.1 Contextual token embeddings
+
+A Transformer processes the token sequence:
+
+$$
+(t_1,\ldots,t_L)
+$$
+
+and outputs:
+
+$$
+H=f_\theta(t_1,\ldots,t_L)
+\in\mathbb R^{L\times d}
+$$
+
+Each row
+
+$$
+\mathbf h_i\in\mathbb R^d
+$$
+
+represents the $i$-th token conditioned on its surrounding sequence.
+
+Thus,
+
+$$
+\mathbf h_i=
+f_\theta(t_i;t_1,\ldots,t_L)
+$$
+
+The same token can now have different representations in different contexts.
+
+### 11.2 Mean pooling
+
+Aggregate token embeddings into one sentence vector:
+
+$$
+\boxed{
+\mathbf z=
+\frac{\sum_{i=1}^{L}m_i\mathbf h_i}
+{\sum_{i=1}^{L}m_i}
+}
+$$
+
+where $m_i\in\{0,1\}$ is the attention mask excluding padding positions.
+
+#### Other pooling strategies
+
+**CLS pooling:**
+
+$$
+\mathbf z=\mathbf h_{\text{CLS}}
+$$
+
+**Max pooling:**
+
+$$
+z_j=\max_{i:m_i=1}H_{ij}
+$$
+
+**Attention-weighted pooling:**
+
+$$
+\mathbf z=\sum_i\alpha_i\mathbf h_i
+$$
+
+$$
+\alpha_i=
+\frac{\exp(s_i)}
+{\sum_{j:m_j=1}\exp(s_j)}
+$$
+
+with masked positions assigned zero weight.
+
+### 11.3 Contrastive learning objective
+
+Given a batch of $B$ paired sentences, let $\mathbf z_i$ be an anchor embedding and $\mathbf z_i^+$ its positive match.
+
+Other sentence embeddings act as negatives.
+
+The InfoNCE-style objective is:
+
+$$
+\boxed{
+\mathcal L_i=
+-\log
+\frac{
+\exp(\operatorname{sim}(\mathbf z_i,\mathbf z_i^+)/\tau)
+}{
+\sum_{j=1}^{B}
+\exp(\operatorname{sim}(\mathbf z_i,\mathbf z_j^+)/\tau)
+}
+}
+$$
+
+where $\tau$ is the temperature parameter.
+
+#### Temperature interpretation
+
+Define:
+
+$$
+p_j=
+\frac{\exp(s_j/\tau)}
+{\sum_k\exp(s_k/\tau)}
+$$
+
+Then:
+
+$$
+\frac{\partial\mathcal L_i}{\partial s_j}
+=
+\frac{p_j-\mathbf1(j=i)}{\tau}
+$$
+
+A smaller temperature creates a sharper probability distribution and emphasizes highly similar competing observations.
+
+- Contrastive learning: similarity scores converted into probabilities
+- Temperature τ
+- **\{temp.toFixed(2)\}**
+- Contrastive loss
+- **\{(-Math.log(probs[0])).toFixed(4)\}**
+
+### 11.4 Triplet loss
+
+Another sentence embedding objective uses:
+
+- Anchor sentence $a$.
+- Semantically similar sentence $p$.
+- Semantically dissimilar sentence $n$.
+
+$$
+\boxed{
+\mathcal L_{\text{triplet}}=
+\max\left(
+0,\,
+d(\mathbf z_a,\mathbf z_p)
+-d(\mathbf z_a,\mathbf z_n)
++m
+\right)
+}
+$$
+
+where $m$ is the margin.
+
+The objective encourages:
+
+$$
+d(\mathbf z_a,\mathbf z_n)
+\geq
+d(\mathbf z_a,\mathbf z_p)+m
+$$
+
+<Diagram file="mlp-sentence-transformers-83" label="Move semantically related sentences closer and unrelated sentences farther apart, subject to the chosen margin" />
+
+### 11.5 Bi-Encoder vs Cross-Encoder
+
+A bi-encoder independently calculates embeddings:
+
+$$
+s(a,b)=
+\operatorname{sim}(f_\theta(a),f_\theta(b))
+$$
+
+A cross-encoder processes both sequences jointly:
+
+$$
+s(a,b)=g_\theta([a;\text{SEP};b])
+$$
+
+| Property | Bi-Encoder | Cross-Encoder |
+|---|---|---|
+| Inputs | Independently processed | Jointly processed |
+| Precomputed embeddings | Yes | No |
+| Large-scale retrieval | Efficient | Expensive |
+| Detailed token interactions | Limited | Strong |
+| Typical application | Candidate retrieval | Candidate reranking |
+
+### Python implementation
+
+```python
+from sentence_transformers import SentenceTransformer
+import numpy as np
+
+model = SentenceTransformer(
+    "all-MiniLM-L6-v2"
+)
+
+documents = [
+    "Machine learning discovers patterns.",
+    "AI systems learn from data.",
+    "The weather is sunny today."
+]
+
+embeddings = model.encode(
+    documents,
+    normalize_embeddings=True
+)
+
+similarity_matrix = embeddings @ embeddings.T
+```
+
+**Applications:** Semantic search, RAG, vector databases, document clustering, duplicate detection, semantic recommendation systems.
+
+---

@@ -1,0 +1,330 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.subword-tokenization-bpe-wordpiece-sentencepiece
+title: "Subword Tokenization (BPE, WordPiece, SentencePiece)"
+description: "Subword tokenization divides words into reusable fragments rather than relying on complete words."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 12. Subword Tokenization
+
+Subword tokenization divides words into reusable fragments rather than relying on complete words.
+
+It provides a compromise between:
+
+- Character-level tokenization: Small vocabulary but long sequences.
+- Word-level tokenization: Shorter sequences but large vocabulary and unknown words.
+
+#### Mathematical formulation
+
+Given word $w$:
+
+$$
+w=s_1\circ s_2\circ\cdots\circ s_m
+$$
+
+where
+
+$$
+s_i\in V_{\text{subword}}
+$$
+
+The tokenizer finds an allowed segmentation according to its learned vocabulary and segmentation rule.
+
+---
+
+---
+
+## 12.1 Byte Pair Encoding (BPE)
+
+Originally a data compression technique, BPE constructs subword vocabularies by repeatedly merging frequently occurring adjacent token pairs.
+
+### Algorithm
+
+1. Initialize the vocabulary using characters or bytes.
+2. Represent the training corpus as sequences of these units.
+3. Count adjacent token-pair occurrences.
+4. Select the most frequent pair.
+5. Merge the pair into a new token.
+6. Repeat until the desired vocabulary size is reached.
+
+#### Mathematical formulation
+
+For pair $(a,b)$, define its frequency:
+
+$$
+C(a,b)=
+\sum_{w\in\mathcal D}
+f(w)C_w(a,b)
+$$
+
+Select:
+
+$$
+\boxed{
+(a^*,b^*)=
+\arg\max_{a,b} C(a,b)
+}
+$$
+
+Add the merged symbol:
+
+$$
+V\leftarrow V\cup\{a^*\circ b^*\}
+$$
+
+Then replace its eligible adjacent occurrences throughout the training representation.
+
+### Interactive BPE training example
+
+- **BPE merge step \{bpeStep\}**
+- Most frequent adjacent pairs
+
+This simplified word-level BPE training example uses explicit end-of-word markers and deterministic tie-breaking.
+
+#### Inference
+
+For unseen text, initialize the base symbols and apply the learned merge rules according to their recorded priorities.
+
+#### Byte-level BPE
+
+Starts from the 256 possible byte values instead of a Unicode character vocabulary.
+
+Since any UTF-8 string can be represented as bytes, byte-level BPE can represent arbitrary text without requiring an unknown-character token.
+
+#### Trade-offs
+
+A larger vocabulary generally produces shorter token sequences but increases the size of the token embedding matrix.
+
+$$
+E\in\mathbb R^{|V|\times d}
+$$
+
+Embedding parameters:
+
+$$
+\boxed{|V|d}
+$$
+
+---
+
+---
+
+## 12.2 WordPiece
+
+WordPiece constructs subwords based on how useful candidate merges are for modeling the training corpus.
+
+It is associated with BERT-style tokenization.
+
+### Mathematical intuition
+
+An often-used explanation of WordPiece merge scoring is:
+
+$$
+\boxed{
+s(a,b)=
+\frac{C(a,b)}{C(a)C(b)}
+}
+$$
+
+Unlike ordinary BPE, this score favors pairs that occur together disproportionately often relative to their individual frequencies.
+
+#### Example
+
+| Pair | Pair count | First count | Second count | Score |
+|---|---:|---:|---:|---:|
+| $a,b$ | 100 | 1,000 | 1,000 | 0.0001 |
+| $c,d$ | 40 | 50 | 50 | 0.016 |
+
+BPE favors $(a,b)$ because its pair frequency is higher.
+
+The displayed WordPiece-style score favors $(c,d)$ because the relative association is stronger.
+
+The exact original vocabulary-training procedure is implementation-dependent; this score is a widely used illustrative reconstruction.
+
+### Greedy longest-match tokenization
+
+WordPiece inference typically uses a longest-match-first strategy.
+
+For example, given a suitable vocabulary:
+
+$$
+\text{unhappiness}
+\rightarrow
+[\text{un},\text{\#\#happi},\text{\#\#ness}]
+$$
+
+The `##` prefix indicates a continuation token in common BERT tokenizers.
+
+#### Algorithm
+
+1. Start at the beginning of a word.
+2. Find the longest matching vocabulary token.
+3. Move to the remaining substring.
+4. Find the longest valid continuation token.
+5. Repeat until the word is segmented.
+6. If segmentation fails, emit an unknown token according to the tokenizer's rule.
+
+---
+
+---
+
+## 12.3 SentencePiece
+
+SentencePiece is a tokenizer framework that trains directly from raw sentences without requiring an external word-tokenization step.
+
+It supports multiple segmentation algorithms, notably:
+
+- BPE.
+- Unigram Language Model.
+
+Therefore, SentencePiece and BPE are not mutually exclusive approaches.
+
+### Whitespace representation
+
+SentencePiece commonly represents whitespace with the symbol `▁`.
+
+Example:
+
+`Machine learning` → `[▁Machine, ▁learning]`
+
+This allows whitespace information to be included explicitly in token sequences.
+
+### Unigram Language Model
+
+Unlike BPE, which builds larger tokens through merging, the Unigram algorithm generally starts with a large candidate vocabulary and iteratively prunes less useful tokens.
+
+#### Probabilistic formulation
+
+Let a segmentation of text $x$ be:
+
+$$
+\mathbf s=(s_1,\ldots,s_m)
+$$
+
+such that:
+
+$$
+x=s_1\circ\cdots\circ s_m
+$$
+
+Assume token independence:
+
+$$
+\boxed{
+P(\mathbf s)=\prod_{i=1}^{m}p(s_i)
+}
+$$
+
+The marginal probability of the text is:
+
+$$
+\boxed{
+P(x)=
+\sum_{\mathbf s\in S(x)}
+\prod_{i=1}^{|\mathbf s|}p(s_i)
+}
+$$
+
+where $S(x)$ is the set of valid segmentations.
+
+The training objective is:
+
+$$
+\max_{\mathbf p}
+\sum_{x\in\mathcal D}
+\log P(x)
+$$
+
+subject to:
+
+$$
+\sum_{s\in V}p(s)=1
+$$
+
+### Expectation-Maximization interpretation
+
+**E-step:** Calculate expected token counts under the posterior distribution over segmentations.
+
+$$
+\gamma(\mathbf s)=
+\frac{P(\mathbf s)}
+{\sum_{\mathbf s'\in S(x)}P(\mathbf s')}
+$$
+
+**M-step:** Update token probabilities using expected counts:
+
+$$
+\boxed{
+p(v)=
+\frac{\mathbb E[C(v)]}
+{\sum_u\mathbb E[C(u)]}
+}
+$$
+
+Low-value vocabulary candidates are subsequently pruned.
+
+### Viterbi decoding
+
+The most probable tokenization is:
+
+$$
+\mathbf s^*=
+\arg\max_{\mathbf s\in S(x)}
+\prod_i p(s_i)
+$$
+
+Taking logarithms:
+
+$$
+\boxed{
+\mathbf s^*=
+\arg\max_{\mathbf s\in S(x)}
+\sum_i\log p(s_i)
+}
+$$
+
+This becomes a dynamic programming problem.
+
+For a string of length $L$, define:
+
+$$
+dp[j]=
+\text{maximum log-probability of segmenting }x_{1:j}
+$$
+
+Then:
+
+$$
+\boxed{
+dp[j]=
+\max_{\substack{i<j\\x_{i+1:j}\in V}}
+\left[
+dp[i]+\log p(x_{i+1:j})
+\right]
+}
+$$
+
+with:
+
+$$
+dp[0]=0
+$$
+
+<Diagram file="mlp-subword-tokenization-bpe-wordpie-84" label="Tokenization lattice for “tokens”. Different paths represent valid alternative segmentations. Viterbi decoding" />
+
+This is closely related to shortest-path and segmentation DP problems in competitive programming: positions are graph vertices and valid subwords define directed edges with negative log-probability costs.
+
+### Subword regularization
+
+Instead of always selecting the highest-probability segmentation, sample a segmentation:
+
+$$
+\mathbf s\sim P(\mathbf s\mid x)
+$$
+
+This exposes the model to different segmentation patterns during training and can improve robustness.
+
+---

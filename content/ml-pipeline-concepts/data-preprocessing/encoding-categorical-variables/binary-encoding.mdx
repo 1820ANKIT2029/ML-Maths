@@ -1,0 +1,64 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.binary-encoding
+title: "Binary Encoding"
+description: "Converts each category into an integer and represents that integer using binary digits."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 5. Binary Encoding
+
+Converts each category into an integer and represents that integer using binary digits.
+
+#### Mathematical formulation
+
+Assign:
+
+$$
+\phi_0(c_i)=i-1
+$$
+
+The required number of bits is:
+
+$$
+\boxed{m=\lceil\log_2K\rceil}
+$$
+
+For $K\geq2$.
+
+Each digit is:
+
+$$
+b_j=\left\lfloor\frac{i-1}{2^j}\right\rfloor\bmod2
+$$
+
+#### Example
+
+| Category | Integer | Binary encoding |
+|---|---:|---|
+| A | 0 | 000 |
+| B | 1 | 001 |
+| C | 2 | 010 |
+| D | 3 | 011 |
+| E | 4 | 100 |
+| F | 5 | 101 |
+| G | 6 | 110 |
+| H | 7 | 111 |
+
+#### Dimensionality comparison
+
+- Categories
+- setK(Math.round(10**v))}/>
+- **\{k.toLocaleString()\}**
+- Dimensionality reduction compared to one-hot encoding
+- **\{(100*(1-Math.ceil(Math.log2(k))/k)).toFixed(2)\}%**
+
+#### Trade-offs
+
+Binary encoding reduces dimensionality substantially but introduces arbitrary relationships between categories through shared bits.
+
+**Applications:** High-cardinality nominal features when one-hot encoding is too expensive.
+
+---

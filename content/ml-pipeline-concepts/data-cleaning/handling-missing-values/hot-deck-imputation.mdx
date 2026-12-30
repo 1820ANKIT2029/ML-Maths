@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.hot-deck-imputation
+title: "Hot-Deck Imputation"
+description: "Hot-deck imputation replaces missing entries using observed values from similar records called donors."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 8. Hot-Deck Imputation
+
+Hot-deck imputation replaces missing entries using observed values from similar records called **donors**.
+
+$$
+D_i=\{k:M_{kj}=1,\;g(x_k)=g(x_i)\}
+$$
+
+Select a donor:
+
+$$
+k^*\sim\operatorname{Uniform}(D_i)
+$$
+
+Then:
+
+$$
+\hat x_{ij}=x_{k^*j}
+$$
+
+Here $g$ defines a matching group using relevant observed characteristics.
+
+#### Example
+
+| Age group | Occupation | Salary |
+|---|---|---:|
+| 20–30 | Engineer | ₹50,000 |
+| 40–50 | Engineer | ₹90,000 |
+| 20–30 | Engineer | ₹60,000 |
+| 20–30 | Engineer | Missing |
+
+The missing salary can be sampled from ₹50,000 or ₹60,000 using matching donors.
+
+#### KNN vs Hot-Deck
+
+| KNN imputation | Hot-deck imputation |
+|---|---|
+| Usually averages neighboring values | Copies an observed donor value |
+| Distance-based matching | Group-based or distance-based matching |
+| May produce synthetic values | Preserves actual observed values |
+
+---

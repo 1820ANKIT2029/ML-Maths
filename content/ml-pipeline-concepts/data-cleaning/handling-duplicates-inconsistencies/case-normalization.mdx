@@ -1,0 +1,44 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.case-normalization
+title: "Case Normalization"
+description: "Case normalization removes unnecessary differences caused by capitalization."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 8. Case Normalization
+
+Case normalization removes unnecessary differences caused by capitalization.
+
+$$
+f(s)=\operatorname{casefold}(s)
+$$
+
+| Original | Normalized |
+|---|---|
+| INDIA | india |
+| India | india |
+| india | india |
+| iNdIa | india |
+
+```python
+df["name_normalized"] = df["name"].str.casefold()
+```
+
+Python's `casefold()` supports more aggressive Unicode-aware caseless matching than `lower()`.
+
+#### Limitations
+
+Case may carry semantic meaning in:
+
+- Passwords
+- Programming identifiers
+- Gene symbols
+- Scientific units
+- Case-sensitive IDs
+
+For example, `MB` and `Mb` represent different quantities.
+
+---

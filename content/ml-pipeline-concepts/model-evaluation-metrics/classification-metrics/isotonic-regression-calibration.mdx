@@ -1,0 +1,96 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.isotonic-regression-calibration
+title: "Isotonic Regression (Calibration)"
+description: "Isotonic regression learns a non-decreasing transformation without assuming a sigmoid or another parametric function."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.20 Isotonic Regression (Calibration)
+
+Isotonic regression learns a non-decreasing transformation without assuming a sigmoid or another parametric function.
+
+$$
+\boxed{
+g^*=\arg\min_{g\text{ non-decreasing}}
+\sum_{i=1}^{N}(y_i-g(s_i))^2
+}
+$$
+
+Sort the classifier scores:
+
+$$
+s_1\leq s_2\leq\cdots\leq s_N
+$$
+
+The optimization becomes
+
+$$
+\min_{z_1,\ldots,z_N}
+\sum_{i=1}^{N}(y_i-z_i)^2
+$$
+
+subject to
+
+$$
+0\leq z_1\leq z_2\leq\cdots\leq z_N\leq1
+$$
+
+### Pool Adjacent Violators Algorithm (PAVA)
+
+Given sorted scores and observed labels:
+
+| Score | Label | Calibrated probability |
+|---:|---:|---:|
+| 0.2 | 0 | 0 |
+| 0.4 | 1 | 0.5 |
+| 0.6 | 0 | 0.5 |
+| 0.8 | 1 | 1 |
+
+The middle two observations violate monotonicity because $1>0$.
+
+PAVA merges the violating blocks and replaces them with their average:
+
+$$
+z_2=z_3=\frac{1+0}{2}=0.5
+$$
+
+The result satisfies the monotonic constraint.
+
+### Platt scaling vs Isotonic regression
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-2-8-1" label="Platt scaling vs Isotonic regression" />
+
+<Diagram file="eval-2-8-2" label="Platt scaling vs Isotonic regression" />
+
+| Property | Platt scaling | Isotonic regression |
+|---|---|---|
+| Type | Parametric | Non-parametric |
+| Function | Sigmoid | Monotonic |
+| Flexibility | Limited | High |
+| Data requirement | Lower | Higher |
+| Overfitting risk | Lower | Higher |
+| Ranking | Preserved if strictly increasing | May introduce ties |
+
+### Calibration pipeline
+
+```mermaid
+flowchart TD
+    A[Training dataset] --> B[Train classifier]
+    B --> C[Trained classifier]
+    D[Calibration dataset] --> E[Generate raw scores]
+    C --> E
+    E --> F[Fit calibration function]
+    C --> G[Calibrated classifier]
+    F --> G
+    H[Independent test dataset] --> I[Final evaluation]
+    G --> I
+```
+
+Never fit the calibration function on the final test dataset. Use a separate calibration dataset or appropriate cross-validation.
+
+---

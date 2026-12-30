@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.platt-scaling-post-hoc-calibration
+title: "Platt Scaling (Post-hoc Calibration)"
+description: "Platt scaling learns a sigmoid transformation of raw model scores."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.19 Platt Scaling (Post-hoc Calibration)
+
+Platt scaling learns a sigmoid transformation of raw model scores.
+
+Let
+
+$$
+s_i=f_\theta(x_i)
+$$
+
+be the uncalibrated classifier score.
+
+The calibrated probability is
+
+$$
+\boxed{
+\hat p_i=\sigma(as_i+b)
+=\frac1{1+e^{-(as_i+b)}}
+}
+$$
+
+Parameters $a,b$ are estimated by minimizing log loss on calibration data:
+
+$$
+(a^*,b^*)=
+\arg\min_{a,b}
+-\sum_{i=1}^{N}
+[y_i\log\hat p_i+(1-y_i)\log(1-\hat p_i)]
+$$
+
+Gradients:
+
+$$
+\frac{\partial\mathcal L}{\partial a}
+=\sum_{i=1}^{N}(\hat p_i-y_i)s_i
+$$
+
+$$
+\frac{\partial\mathcal L}{\partial b}
+=\sum_{i=1}^{N}(\hat p_i-y_i)
+$$
+
+This is equivalent to training a single-feature logistic regression model on classifier scores.
+
+### Mathematical intuition
+
+Platt scaling assumes that the relationship between model scores and true log-odds is approximately linear:
+
+$$
+\log\frac{\hat p}{1-\hat p}=as+b
+$$
+
+If $a>0$, the transformation strictly preserves ranking and therefore preserves ROC-AUC.
+
+**Advantages:**
+
+- Only two parameters.
+- Relatively low calibration-data requirement.
+- Smooth probability transformation.
+
+**Limitation:** Cannot represent arbitrary non-sigmoidal calibration relationships.
+
+---

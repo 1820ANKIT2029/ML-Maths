@@ -1,0 +1,200 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.edge-detection-canny-sobel
+title: "Edge Detection (Canny, Sobel)"
+description: "An image edge is a region where spatial intensity changes rapidly."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 8. Edge Detection (Sobel, Canny)
+
+An image edge is a region where spatial intensity changes rapidly.
+
+For continuous image $I(x,y)$, the gradient is:
+
+$$
+\boxed{
+\nabla I=
+\begin{bmatrix}
+\frac{\partial I}{\partial x}\\
+\frac{\partial I}{\partial y}
+\end{bmatrix}
+}
+$$
+
+Gradient magnitude:
+
+$$
+M(x,y)=
+\sqrt{I_x^2+I_y^2}
+$$
+
+Gradient orientation:
+
+$$
+\theta(x,y)=
+\operatorname{atan2}(I_y,I_x)
+$$
+
+The gradient direction is perpendicular to the local edge.
+
+### 8.1 Sobel Edge Detector
+
+Sobel uses discrete convolution-like operators to approximate first-order spatial derivatives.
+
+#### Horizontal derivative kernel
+
+$$
+\boxed{
+K_x=
+\begin{bmatrix}
+-1&0&1\\
+-2&0&2\\
+-1&0&1
+\end{bmatrix}
+}
+$$
+
+#### Vertical derivative kernel
+
+$$
+\boxed{
+K_y=
+\begin{bmatrix}
+-1&-2&-1\\
+0&0&0\\
+1&2&1
+\end{bmatrix}
+}
+$$
+
+Applying these kernels by cross-correlation:
+
+$$
+G_x=I\star K_x
+$$
+
+$$
+G_y=I\star K_y
+$$
+
+Then:
+
+$$
+\boxed{
+M=\sqrt{G_x^2+G_y^2}
+}
+$$
+
+A computationally inexpensive approximation is:
+
+$$
+M\approx|G_x|+|G_y|
+$$
+
+#### Interactive Sobel example
+
+<Diagram file="mlp-edge-detection-canny-sobel-96" label="Diagram" />
+
+### Sobel separability
+
+The horizontal derivative kernel can be decomposed as:
+
+$$
+K_x=
+\begin{bmatrix}1\\2\\1\end{bmatrix}
+\begin{bmatrix}-1&0&1\end{bmatrix}
+$$
+
+Thus, Sobel combines smoothing in one direction with a discrete derivative in the perpendicular direction.
+
+#### Properties
+
+- Computationally efficient.
+- Provides edge magnitude and orientation.
+- Sensitive to image noise.
+- May produce thick or fragmented edges.
+
+---
+
+### 8.2 Canny Edge Detection
+
+Canny is a multi-stage edge detector designed to produce thin, well-localized edges with noise suppression.
+
+#### Stage 1: Gaussian smoothing
+
+$$
+I_s=G_\sigma*I
+$$
+
+Reduces noise before differentiation.
+
+#### Stage 2: Gradient computation
+
+$$
+G_x=\frac{\partial I_s}{\partial x},
+\qquad
+G_y=\frac{\partial I_s}{\partial y}
+$$
+
+$$
+M=\sqrt{G_x^2+G_y^2}
+$$
+
+$$
+\theta=\operatorname{atan2}(G_y,G_x)
+$$
+
+#### Stage 3: Non-maximum suppression (NMS)
+
+An edge candidate is retained only when its magnitude is locally maximal along the gradient direction.
+
+Let $\mathbf n$ be the unit gradient direction:
+
+$$
+\mathbf n=
+\frac{\nabla I_s}{\|\nabla I_s\|}
+$$
+
+Retain:
+
+$$
+M_{\text{NMS}}(\mathbf x)=
+\begin{cases}
+M(\mathbf x),&
+M(\mathbf x)\geq M(\mathbf x+\mathbf n)\\
+&\text{and }M(\mathbf x)\geq M(\mathbf x-\mathbf n)\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+Appropriate interpolation or orientation quantization is used for discrete coordinates.
+
+<Diagram file="mlp-edge-detection-canny-sobel-97" label="Thick response around edge." />
+
+<Diagram file="mlp-edge-detection-canny-sobel-98" label="Only the local maximum remains." />
+```python
+import cv2
+
+gray = cv2.imread(
+    "image.jpg",
+    cv2.IMREAD_GRAYSCALE
+)
+
+gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+
+magnitude = cv2.magnitude(gx, gy)
+
+smoothed = cv2.GaussianBlur(gray, (5, 5), 1.0)
+
+edges = cv2.Canny(
+    smoothed,
+    threshold1=50,
+    threshold2=150
+)
+```
+
+---

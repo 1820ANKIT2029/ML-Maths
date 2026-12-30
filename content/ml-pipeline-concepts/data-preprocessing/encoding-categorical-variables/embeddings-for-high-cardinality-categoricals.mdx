@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.embeddings-for-high-cardinality-categoricals
+title: "Embeddings for High-Cardinality Categoricals"
+description: "Entity embeddings represent each category as a trainable, dense, low-dimensional vector."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 13. Embeddings for High-Cardinality Categoricals
+
+Entity embeddings represent each category as a trainable, dense, low-dimensional vector.
+
+#### Mathematical formulation
+
+For $K$ unique categories and embedding dimension $d$:
+
+$$
+E\in\mathbb R^{K\times d}
+$$
+
+The embedding of category $c_i$ is:
+
+$$
+\boxed{\phi(c_i)=E_{i,:}}
+$$
+
+Equivalently, using a one-hot vector:
+
+$$
+\boxed{\phi(c_i)=E^\top\mathbf e_i}
+$$
+
+An embedding lookup avoids explicitly constructing the one-hot vector.
+
+<Diagram file="mlp-embeddings-for-high-cardinality--62" label="Multiplying by a one-hot vector selects the corresponding embedding row." />
+
+### Learning embeddings
+
+Consider a supervised prediction model:
+
+$$
+\hat y_i=f_\theta(E_{c_i,:},\mathbf x_i)
+$$
+
+The optimization objective is:
+
+$$
+\boxed{
+\min_{\theta,E}
+\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,\hat y_i)
++\lambda\|E\|_F^2
+}
+$$
+
+Embeddings are learned jointly with other model parameters through backpropagation.
+
+#### Gradient derivation
+
+For category $c_i$:
+
+$$
+\mathbf z_i=E^\top\mathbf e_{c_i}
+$$
+
+Then:
+
+$$
+\boxed{
+\frac{\partial\mathcal L_i}{\partial E}
+=
+\mathbf e_{c_i}
+\left(
+\frac{\partial\mathcal L_i}{\partial\mathbf z_i}
+\right)^\top
+}
+$$
+
+Only the selected embedding row receives a nonzero data-loss gradient from that observation. Regularization may update additional rows.
+
+### Semantic representation
+
+Unlike one-hot encoding, embeddings can learn task-dependent similarity between categories.
+
+<Diagram file="mlp-embeddings-for-high-cardinality--63" label="Illustrative learned embedding space for product categories. Actual relationships depend on the objective and " />
+
+#### Measuring similarity
+
+Euclidean distance:
+
+$$
+d(c_i,c_j)=\|E_i-E_j\|_2
+$$
+
+Cosine similarity:
+
+$$
+s(c_i,c_j)=
+\frac{E_i^\top E_j}{\|E_i\|_2\|E_j\|_2}
+$$
+
+#### Complexity
+
+For $K$ categories:
+
+- Representation dimension: $d$.
+- Trainable embedding parameters: $Kd$.
+- Lookup complexity: $O(d)$.
+
+#### PyTorch implementation
+
+```python
+import torch
+import torch.nn as nn
+
+class CategoricalModel(nn.Module):
+    def __init__(self, num_categories, embedding_dim):
+        super().__init__()
+
+        self.embedding = nn.Embedding(
+            num_categories,
+            embedding_dim
+        )
+
+        self.network = nn.Sequential(
+            nn.Linear(embedding_dim, 32),
+            nn.ReLU(),
+            nn.Linear(32, 1)
+        )
+
+    def forward(self, category_ids):
+        z = self.embedding(category_ids)
+        return self.network(z)
+
+model = CategoricalModel(
+    num_categories=10000,
+    embedding_dim=16
+)
+```
+
+**Applications:** Recommendation systems, search ranking, advertising, user modeling, fraud detection, deep tabular learning.
+
+---

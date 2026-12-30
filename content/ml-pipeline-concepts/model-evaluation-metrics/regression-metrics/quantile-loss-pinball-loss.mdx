@@ -1,0 +1,100 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.quantile-loss-pinball-loss
+title: "Quantile Loss (Pinball Loss)"
+description: "Used to estimate conditional quantiles instead of the conditional mean."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.11 Quantile Loss (Pinball Loss)
+
+Used to estimate conditional quantiles instead of the conditional mean.
+
+For quantile level $\tau\in(0,1)$,
+
+$$
+\boxed{
+L_\tau(e)=
+\begin{cases}
+\tau e,&e\geq0\\
+(\tau-1)e,&e<0
+\end{cases}
+}
+$$
+
+Equivalently,
+
+$$
+L_\tau(e)=\max(\tau e,(\tau-1)e)
+$$
+
+where $e=y-\hat y$.
+
+### Interpretation
+
+- Positive residual: underprediction.
+- Negative residual: overprediction.
+- Higher quantiles penalize underprediction more heavily.
+- Lower quantiles penalize overprediction more heavily.
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-4-1" label="Interpretation" />
+
+### Derivation
+
+Define the expected pinball loss:
+
+$$
+R(a)=\mathbb E[L_\tau(Y-a)]
+$$
+
+For a continuous distribution,
+
+$$
+R(a)=
+(1-\tau)\int_{-\infty}^{a}(a-y)f(y)\,dy
++
+\tau\int_a^\infty(y-a)f(y)\,dy
+$$
+
+Differentiating,
+
+$$
+\frac{dR}{da}=F_Y(a)-\tau
+$$
+
+At the optimum,
+
+$$
+F_Y(a^*)=\tau
+$$
+
+Therefore,
+
+$$
+\boxed{
+f^*(x)=F^{-1}_{Y\mid X=x}(\tau)
+}
+$$
+
+### Special case
+
+$$
+L_{0.5}(e)=\frac12|e|
+$$
+
+Median regression is therefore a special case of quantile regression.
+
+**Applications:**
+
+- Demand forecasting with asymmetric costs.
+- P95 and P99 network latency prediction.
+- Conditional prediction intervals.
+- Uncertainty-aware regression.
+
+For example, estimating the 0.05 and 0.95 conditional quantiles gives a nominal central 90% prediction interval.
+
+---

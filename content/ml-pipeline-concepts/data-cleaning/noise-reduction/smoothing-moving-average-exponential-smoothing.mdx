@@ -1,0 +1,216 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.smoothing-moving-average-exponential-smoothing
+title: "Smoothing (Moving Average, Exponential Smoothing)"
+description: "Moving average smoothing replaces each observation with an average of nearby observations."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 2. Smoothing — Moving Average
+
+Moving average smoothing replaces each observation with an average of nearby observations.
+
+### 2.1 Simple Moving Average (SMA)
+
+For a trailing window of size $k$:
+
+$$
+\boxed{
+\hat y_t=\frac1k\sum_{i=0}^{k-1}y_{t-i}
+}
+$$
+
+For a centered window of size $2m+1$:
+
+$$
+\hat y_t=
+\frac1{2m+1}
+\sum_{i=-m}^{m}y_{t+i}
+$$
+
+#### Example
+
+$$
+y=[4,6,10,8,12]
+$$
+
+For $k=3$:
+
+$$
+\hat y_3=\frac{4+6+10}{3}=6.67
+$$
+
+$$
+\hat y_4=\frac{6+10+8}{3}=8
+$$
+
+$$
+\hat y_5=\frac{10+8+12}{3}=10
+$$
+
+### Interactive moving average
+
+<Diagram file="mlp-smoothing-moving-average-exponen-39" label="Noisy" />
+
+### 2.2 Noise variance reduction
+
+Assume the signal is locally constant:
+
+$$
+y_i=\mu+\epsilon_i
+$$
+
+where the noise is independent with variance $\sigma^2$.
+
+Then:
+
+$$
+\operatorname{Var}\left(
+\frac1k\sum_{i=1}^k\epsilon_i
+\right)=\frac{\sigma^2}{k}
+$$
+
+Thus, averaging $k$ independent observations reduces noise variance by a factor of $k$.
+
+### 2.3 Frequency-domain interpretation
+
+The moving average is a finite impulse response (FIR) filter.
+
+$$
+h[n]=
+\begin{cases}
+1/k & 0\leq n<k\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Its frequency response is:
+
+$$
+H(e^{j\omega})=
+\frac1k\sum_{n=0}^{k-1}e^{-j\omega n}
+$$
+
+$$
+\boxed{
+H(e^{j\omega})=
+e^{-j\omega(k-1)/2}
+\frac{\sin(k\omega/2)}
+{k\sin(\omega/2)}
+}
+$$
+
+It behaves approximately as a low-pass filter, suppressing many high-frequency components.
+
+### 2.4 Weighted Moving Average (WMA)
+
+Assign different importance to nearby observations:
+
+$$
+\hat y_t=\sum_{i=0}^{k-1}w_i y_{t-i}
+$$
+
+subject to:
+
+$$
+w_i\geq0,\qquad\sum_iw_i=1
+$$
+
+The output noise variance becomes:
+
+$$
+\operatorname{Var}(\hat\epsilon_t)
+=\sigma^2\sum_iw_i^2
+$$
+
+---
+
+---
+
+## 3. Exponential Smoothing
+
+Exponential smoothing assigns exponentially decreasing weights to older observations.
+
+$$
+\boxed{
+s_t=\alpha y_t+(1-\alpha)s_{t-1}
+}
+$$
+
+where:
+
+$$
+0<\alpha\leq1
+$$
+
+Expanding the recursion:
+
+$$
+s_t=
+\alpha y_t+
+\alpha(1-\alpha)y_{t-1}+
+\alpha(1-\alpha)^2y_{t-2}+\cdots
+$$
+
+For an infinitely long history:
+
+$$
+\sum_{k=0}^{\infty}\alpha(1-\alpha)^k=1
+$$
+
+### Interactive exponential smoothing
+
+<Diagram file="mlp-smoothing-moving-average-exponen-40" label="Observed" />
+
+### 3.1 Noise variance
+
+For independent stationary noise, after initialization effects vanish:
+
+$$
+\operatorname{Var}(s_t)
+=\sigma^2\alpha^2
+\sum_{k=0}^{\infty}(1-\alpha)^{2k}
+$$
+
+$$
+\boxed{
+\operatorname{Var}(s_t)
+=\frac{\alpha}{2-\alpha}\sigma^2
+}
+$$
+
+### 3.2 Transfer function
+
+Taking the Z-transform:
+
+$$
+S(z)=\alpha Y(z)+(1-\alpha)z^{-1}S(z)
+$$
+
+$$
+\boxed{
+H(z)=\frac{\alpha}{1-(1-\alpha)z^{-1}}
+}
+$$
+
+Exponential smoothing is a first-order infinite impulse response (IIR) filter.
+
+### 3.3 SMA vs EMA
+
+| SMA | EMA |
+|---|---|
+| Finite memory | Exponentially decreasing infinite memory |
+| Equal weights | Recent observations receive greater weight |
+| FIR filter | IIR filter |
+| Fixed window size | Smoothing parameter $\alpha$ |
+| Abruptly drops old observations | Gradually forgets old observations |
+
+An approximate relationship based on effective sample size is:
+
+$$
+\alpha=\frac{2}{k+1}
+$$
+
+---

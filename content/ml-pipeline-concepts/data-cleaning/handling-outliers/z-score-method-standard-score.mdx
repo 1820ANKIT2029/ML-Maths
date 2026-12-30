@@ -1,0 +1,56 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.z-score-method-standard-score
+title: "Z-Score Method (Standard Score)"
+description: "The Z-score measures how many standard deviations an observation lies from the mean."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 2. Z-Score Method (Standard Score)
+
+The Z-score measures how many standard deviations an observation lies from the mean.
+
+$$
+\mu=\frac1n\sum_{i=1}^{n}x_i
+$$
+
+$$
+\sigma=\sqrt{\frac1n\sum_{i=1}^{n}(x_i-\mu)^2}
+$$
+
+$$
+\boxed{z_i=\frac{x_i-\mu}{\sigma}}
+$$
+
+Flag an observation when:
+
+$$
+|z_i|>k
+$$
+
+A common threshold is $k=3$.
+
+### Gaussian interpretation
+
+If $X\sim\mathcal N(\mu,\sigma^2)$, then:
+
+$$
+Z=\frac{X-\mu}{\sigma}\sim\mathcal N(0,1)
+$$
+
+$$
+P(|Z|>k)=2[1-\Phi(k)]
+$$
+
+<Diagram file="mlp-z-score-method-standard-score-23" label="Inside threshold" />
+
+#### Limitations
+
+- Mean and standard deviation are sensitive to outliers.
+- Gaussian tail probabilities do not generally apply to skewed or heavy-tailed data.
+- Cannot reliably identify multivariate anomalies when applied feature by feature.
+- An extreme observation can inflate the standard deviation and mask other outliers.
+
+---

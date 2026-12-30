@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.hampel-filter
+title: "Hampel Filter"
+description: "The Hampel filter combines local median estimation with robust outlier detection."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 10. Hampel Filter
+
+The Hampel filter combines local median estimation with robust outlier detection.
+
+Unlike the median filter, it replaces only observations identified as anomalous.
+
+### Algorithm
+
+For each window $W_t$:
+
+#### Step 1: Local median
+
+$$
+m_t=\operatorname{median}_{i\in W_t}(y_i)
+$$
+
+#### Step 2: Local MAD
+
+$$
+MAD_t=
+\operatorname{median}_{i\in W_t}|y_i-m_t|
+$$
+
+#### Step 3: Robust scale estimate
+
+$$
+\hat\sigma_t=1.4826MAD_t
+$$
+
+#### Step 4: Detect and correct anomalies
+
+$$
+\boxed{
+\hat y_t=
+\begin{cases}
+m_t & |y_t-m_t|>k\hat\sigma_t\\
+y_t & \text{otherwise}
+\end{cases}
+}
+$$
+
+Typically:
+
+$$
+k=3
+$$
+
+The factor 1.4826 makes MAD approximately consistent with Gaussian standard deviation.
+
+### Interactive Hampel filtering
+
+<Diagram file="mlp-hampel-filter-48" label="Window size: 7" />
+
+#### Median filter vs Hampel filter
+
+| Median filter | Hampel filter |
+|---|---|
+| Replaces every observation | Replaces only flagged observations |
+| Uses local median | Uses median and MAD |
+| General-purpose impulse smoothing | Selective anomaly correction |
+| Can alter many valid values | Better preserves unchanged observations |
+
+```python
+import numpy as np
+import pandas as pd
+
+def hampel_filter(series, window_size=7, k=3):
+    median = series.rolling(
+        window_size, center=True
+    ).median()
+
+    mad = series.rolling(
+        window_size, center=True
+    ).apply(
+        lambda x: np.median(
+            np.abs(x - np.median(x))
+        ),
+        raw=True
+    )
+
+    scale = 1.4826 * mad
+    outliers = (series - median).abs() > k * scale
+
+    return series.mask(outliers, median)
+```
+
+The implementation leaves incomplete boundary windows unchanged. In production, the zero-MAD policy should be chosen based on measurement precision and domain requirements.
+
+---

@@ -1,0 +1,138 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.stemming-porter-snowball-lancaster
+title: "Stemming (Porter, Snowball, Lancaster)"
+description: "Stemming reduces inflected or derived words to a common stem by applying heuristic transformation rules."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 5. Stemming (Porter, Snowball, Lancaster)
+
+Stemming reduces inflected or derived words to a common stem by applying heuristic transformation rules.
+
+#### Mathematical formulation
+
+$$
+\boxed{
+S:V\rightarrow V_{\text{stem}}
+}
+$$
+
+Words mapped to the same stem form equivalence classes:
+
+$$
+w_i\sim w_j
+\iff S(w_i)=S(w_j)
+$$
+
+#### Example
+
+| Original word | Possible stem |
+|---|---|
+| Computing | comput |
+| Computer | comput |
+| Computation | comput |
+| Computational | comput |
+
+Stems do not necessarily represent valid dictionary words.
+
+### 5.1 Porter Stemmer
+
+Uses a sequence of suffix-removal and replacement rules.
+
+A rule can be represented as:
+
+$$
+(\text{condition})\quad
+S_1\rightarrow S_2
+$$
+
+#### Porter morphological measure
+
+A word is represented using vowel and consonant patterns:
+
+$$
+[C](VC)^m[V]
+$$
+
+where $m$ counts vowel-consonant sequences.
+
+A suffix rule is applied only when its associated conditions are satisfied.
+
+Example rule:
+
+$$
+(m>0)\quad EED\rightarrow EE
+$$
+
+Other stages remove or modify suffixes such as `ing`, `ational` and `fulness` under appropriate conditions.
+
+### 5.2 Snowball Stemmer
+
+Snowball provides stemming algorithms for multiple languages. Its English algorithm is commonly called Porter2.
+
+It uses improved suffix rules and linguistically defined regions.
+
+#### Region definitions
+
+- $R_1$: Region following an appropriate vowel-consonant transition.
+- $R_2$: Corresponding region within $R_1$.
+
+Many suffixes are removed only if they occur within specific regions, reducing incorrect transformations.
+
+### 5.3 Lancaster Stemmer
+
+Also known as the Paice/Husk stemmer.
+
+Applies iterative suffix transformation rules until a stopping condition is satisfied.
+
+It generally produces more aggressive reductions than Porter.
+
+#### Stemming comparison
+
+| Word | Porter | Snowball English | Lancaster |
+|---|---|---|---|
+| Running | run | run | run |
+| Computing | comput | comput | comput |
+| Organization | organ | organ | org |
+| Maximum | maximum | maximum | maxim |
+
+#### Stemming errors
+
+**Overstemming:** Semantically different words are mapped to the same stem.
+
+$$
+S(w_i)=S(w_j)
+$$
+
+despite their different meanings.
+
+**Understemming:** Morphologically related words are mapped to different stems.
+
+$$
+S(w_i)\neq S(w_j)
+$$
+
+#### Python implementation
+
+```python
+from nltk.stem import (
+    PorterStemmer,
+    SnowballStemmer,
+    LancasterStemmer
+)
+
+porter = PorterStemmer()
+snowball = SnowballStemmer("english")
+lancaster = LancasterStemmer()
+
+word = "computational"
+
+print(porter.stem(word))
+print(snowball.stem(word))
+print(lancaster.stem(word))
+```
+
+---

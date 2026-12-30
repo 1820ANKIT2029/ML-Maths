@@ -1,0 +1,105 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.missing-value-heatmap-missingno
+title: "Missing Value Heatmap (missingno)"
+description: "Missing-value analysis examines not only the quantity of missing data but also its distribution and dependencies."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.5 Missing Value Heatmap (missingno)
+
+Missing-value analysis examines not only the quantity of missing data but also its distribution and dependencies.
+
+### Missingness indicator matrix
+
+For dataset $X\in\mathbb R^{n\times d}$, define
+
+$$
+M_{ij}=
+\begin{cases}
+1,&x_{ij}\text{ is missing}\\
+0,&x_{ij}\text{ is observed}
+\end{cases}
+$$
+
+The missingness matrix is
+
+$$
+M\in\{0,1\}^{n\times d}
+$$
+
+### Missing-value proportion
+
+For feature $j$,
+
+$$
+\boxed{
+m_j=\frac1n\sum_{i=1}^{n}M_{ij}
+}
+$$
+
+Overall dataset missingness:
+
+$$
+m_{\text{global}}=
+\frac{1}{nd}
+\sum_{i=1}^{n}\sum_{j=1}^{d}M_{ij}
+$$
+
+<Diagram file="mlp-missing-value-heatmap-missingno-145" label="Observed" />
+
+### Missingness correlation
+
+Calculate Pearson correlation between binary missingness indicators:
+
+$$
+R_{jk}=\operatorname{Corr}(M_j,M_k)
+$$
+
+For nonconstant indicator columns, this is equivalent to the phi coefficient.
+
+$$
+\phi=
+\frac{n_{11}n_{00}-n_{10}n_{01}}
+{\sqrt{
+(n_{11}+n_{10})(n_{01}+n_{00})
+(n_{11}+n_{01})(n_{10}+n_{00})
+}}
+$$
+
+<Diagram file="mlp-missing-value-heatmap-missingno-146" label="Positive correlation indicates that features tend to be missing together. Negative correlation indicates that " />
+
+### Missing-data mechanisms
+
+| Mechanism | Mathematical condition |
+|---|---|
+| MCAR — Missing Completely at Random | $P(M\mid X)=P(M)$ |
+| MAR — Missing at Random | $P(M\mid X_{\text{obs}},X_{\text{mis}})=P(M\mid X_{\text{obs}})$ |
+| MNAR — Missing Not at Random | Missingness depends on unobserved values, even after conditioning on observed data |
+
+**Important:** A missingness heatmap alone cannot conclusively distinguish MCAR, MAR and MNAR. In particular, MNAR generally requires additional assumptions or external information.
+
+### Python implementation
+
+```python
+import missingno as msno
+import matplotlib.pyplot as plt
+
+# Missingness matrix
+msno.matrix(df)
+plt.show()
+
+# Completeness by feature
+msno.bar(df)
+plt.show()
+
+# Missingness correlations
+msno.heatmap(df)
+plt.show()
+
+# Hierarchical clustering of missingness
+msno.dendrogram(df)
+plt.show()
+```

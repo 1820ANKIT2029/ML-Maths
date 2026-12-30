@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.regression-imputation
+title: "Regression Imputation"
+description: "Treat the incomplete feature as a supervised learning target and the remaining features as predictors."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 6. Regression Imputation
+
+Treat the incomplete feature as a supervised learning target and the remaining features as predictors.
+
+### Linear regression imputation
+
+$$
+X_j=\beta_0+\sum_{k\neq j}\beta_kX_k+\epsilon
+$$
+
+Estimate parameters using observed entries:
+
+$$
+\hat\beta
+=\arg\min_\beta
+\sum_{i:M_{ij}=1}
+(x_{ij}-f_\beta(x_{i,-j}))^2
+$$
+
+Impute:
+
+$$
+\hat x_{ij}=f_{\hat\beta}(x_{i,-j})
+$$
+
+### Stochastic regression imputation
+
+$$
+\hat x_{ij}=f_{\hat\beta}(x_{i,-j})+\epsilon_i
+$$
+
+where, for example,
+
+$$
+\epsilon_i\sim\mathcal N(0,\hat\sigma^2)
+$$
+
+<Diagram file="mlp-regression-imputation-6" label="Deterministic regression uses the conditional mean. Stochastic regression includes residual uncertainty." />
+
+Deterministic regression tends to underestimate residual variance and may artificially strengthen feature correlations.
+
+---

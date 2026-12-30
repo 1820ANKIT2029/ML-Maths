@@ -1,0 +1,94 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.r-squared-r2-coefficient-of-determination
+title: "R-Squared (R2 / Coefficient of Determination)"
+description: "Measures how much better a regression model performs, in squared-error terms, than predicting the mean target value."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.7 R-Squared (Coefficient of Determination)
+
+Measures how much better a regression model performs, in squared-error terms, than predicting the mean target value.
+
+Define the total sum of squares,
+
+$$
+SS_{\text{tot}}=\sum_{i=1}^{N}(y_i-\bar y)^2
+$$
+
+and residual sum of squares,
+
+$$
+SS_{\text{res}}=\sum_{i=1}^{N}(y_i-\hat y_i)^2
+$$
+
+Then,
+
+$$
+\boxed{
+R^2=1-\frac{SS_{\text{res}}}{SS_{\text{tot}}}
+}
+$$
+
+Equivalently,
+
+$$
+R^2=1-\frac{MSE}{\operatorname{Var}(Y)}
+$$
+
+using empirical variance with denominator $N$.
+
+### Numerical example
+
+$$
+\bar y=\frac{2+4+6+8}{4}=5
+$$
+
+$$
+SS_{\text{tot}}=9+1+1+9=20
+$$
+
+$$
+SS_{\text{res}}=1+1+0+4=6
+$$
+
+$$
+R^2=1-\frac6{20}=0.70
+$$
+
+The model reduces squared error by 70% relative to the mean-prediction baseline.
+
+| R² value | Interpretation |
+|---:|---|
+| 1 | Perfect prediction |
+| 0.7 | 70% reduction in squared error from baseline |
+| 0 | Same squared error as mean prediction |
+| Negative | Worse than mean prediction |
+
+The range is
+
+$$
+R^2\in(-\infty,1]
+$$
+
+R² is undefined when the actual target is constant, unless an implementation applies special conventions.
+
+### Connection with variance decomposition
+
+For ordinary least squares fitted with an intercept, evaluated on its training data,
+
+$$
+SS_{\text{tot}}=SS_{\text{reg}}+SS_{\text{res}}
+$$
+
+Consequently,
+
+$$
+R^2=\frac{SS_{\text{reg}}}{SS_{\text{tot}}}
+$$
+
+This decomposition does not hold for arbitrary predictions.
+
+---

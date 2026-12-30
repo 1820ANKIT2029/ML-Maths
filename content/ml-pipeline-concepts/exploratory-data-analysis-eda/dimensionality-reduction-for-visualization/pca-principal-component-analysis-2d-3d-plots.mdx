@@ -1,0 +1,144 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.pca-principal-component-analysis-2d-3d-plots
+title: "PCA (Principal Component Analysis) — 2D/3D plots"
+description: "PCA is an unsupervised linear dimensionality reduction technique that finds orthogonal directions capturing maximum data variance."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.1 PCA (Principal Component Analysis)
+
+PCA is an unsupervised linear dimensionality reduction technique that finds orthogonal directions capturing maximum data variance.
+
+### Mathematical formulation
+
+Given centered observations,
+
+$$
+X_c=X-\mathbf 1\boldsymbol\mu^T
+$$
+
+calculate the covariance matrix:
+
+$$
+\Sigma=\frac{1}{n-1}X_c^TX_c
+$$
+
+For a unit direction $\mathbf w$, the projected variance is
+
+$$
+\operatorname{Var}(X_c\mathbf w)
+=\mathbf w^T\Sigma\mathbf w
+$$
+
+PCA solves
+
+$$
+\boxed{
+\max_{\mathbf w}\mathbf w^T\Sigma\mathbf w
+\quad\text{subject to}\quad
+\mathbf w^T\mathbf w=1
+}
+$$
+
+### Derivation using Lagrange multipliers
+
+$$
+\mathcal L(\mathbf w,\lambda)
+=\mathbf w^T\Sigma\mathbf w
+-\lambda(\mathbf w^T\mathbf w-1)
+$$
+
+Differentiate with respect to $\mathbf w$:
+
+$$
+\nabla_{\mathbf w}\mathcal L
+=2\Sigma\mathbf w-2\lambda\mathbf w=0
+$$
+
+Therefore,
+
+$$
+\boxed{\Sigma\mathbf w=\lambda\mathbf w}
+$$
+
+The principal components are eigenvectors of the covariance matrix.
+
+Order the eigenvalues:
+
+$$
+\lambda_1\geq\lambda_2\geq\cdots\geq\lambda_d
+$$
+
+Select the first $k$ eigenvectors:
+
+$$
+W_k=[\mathbf w_1,\ldots,\mathbf w_k]
+$$
+
+The low-dimensional representation is
+
+$$
+\boxed{Z=X_cW_k}
+$$
+
+<Diagram file="mlp-pca-principal-component-analysis-131" label="Projected variance" />
+
+### Explained variance ratio
+
+$$
+EVR_i=\frac{\lambda_i}{\sum_{j=1}^{d}\lambda_j}
+$$
+
+Cumulative explained variance:
+
+$$
+CEV(k)=\frac{\sum_{i=1}^{k}\lambda_i}
+{\sum_{j=1}^{d}\lambda_j}
+$$
+
+| component | Explained variance |
+| --- | --- |
+| PC1 | 52% |
+| PC2 | 26% |
+| PC3 | 11% |
+| PC4 | 7% |
+| PC5 | 4% |
+
+In this illustrative example, projecting onto PC1 and PC2 retains 78% of the original variance.
+
+### Reconstruction
+
+$$
+\hat X=X_cW_kW_k^T+\mathbf 1\boldsymbol\mu^T
+$$
+
+PCA also minimizes squared linear reconstruction error:
+
+$$
+\min_{W^TW=I_k}\|X_c-X_cWW^T\|_F^2
+$$
+
+### SVD formulation
+
+Instead of explicitly constructing the covariance matrix,
+
+$$
+X_c=U S V^T
+$$
+
+The principal directions are columns of $V$:
+
+$$
+Z=U_kS_k
+$$
+
+$$
+\lambda_i=\frac{s_i^2}{n-1}
+$$
+
+**Applications:** 2D/3D visualization, compression, multicollinearity reduction and denoising.
+
+**Limitations:** Linear transformations cannot always unfold nonlinear manifolds. Directions with low variance may still contain important predictive information.

@@ -1,0 +1,182 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.resizing-cropping
+title: "Resizing & Cropping"
+description: "Changes the spatial dimensions of an image."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 1. Resizing & Cropping
+
+### 1.1 Image Resizing
+
+Changes the spatial dimensions of an image.
+
+$$
+I\in\mathbb R^{H\times W\times C}
+\longrightarrow
+I'\in\mathbb R^{H'\times W'\times C}
+$$
+
+The scaling factors are:
+
+$$
+s_x=\frac{W'}W,\qquad
+s_y=\frac{H'}H
+$$
+
+Using a simple pixel-origin coordinate convention, an output coordinate maps to an input coordinate through:
+
+$$
+\boxed{
+x=\frac{x'}{s_x},
+\qquad y=\frac{y'}{s_y}
+}
+$$
+
+Different interpolation implementations may use pixel-center alignment conventions.
+
+Since mapped coordinates are often nonintegers, interpolation is required.
+
+### Nearest Neighbor Interpolation
+
+Selects the closest original pixel:
+
+$$
+\boxed{
+I'(x',y')=
+I(\operatorname{round}(x),
+\operatorname{round}(y))
+}
+$$
+
+Pixel coordinates are clipped or otherwise handled at image boundaries.
+
+#### Properties
+
+- Computationally inexpensive.
+- Preserves discrete pixel labels.
+- Produces blocky enlargement artifacts.
+
+**Applications:** Segmentation masks, pixel art and categorical image maps.
+
+### Bilinear Interpolation
+
+Uses a weighted average of the four nearest pixels.
+
+Let:
+
+$$
+x=x_0+\alpha,\qquad
+y=y_0+\beta
+$$
+
+where
+
+$$
+\alpha,\beta\in[0,1]
+$$
+
+Then:
+
+$$
+\boxed{
+\begin{aligned}
+I(x,y)=&
+(1-\alpha)(1-\beta)I_{00}\\
+&+\alpha(1-\beta)I_{10}\\
+&+(1-\alpha)\beta I_{01}\\
+&+\alpha\beta I_{11}
+\end{aligned}
+}
+$$
+
+#### Interactive bilinear interpolation
+
+<Diagram file="mlp-resizing-cropping-86" label="Pixel" />
+
+The interpolation weights satisfy:
+
+$$
+\sum_{i,j}w_{ij}=1,\qquad w_{ij}\geq0
+$$
+
+Therefore, bilinear interpolation is a convex combination of neighboring pixel intensities.
+
+### Bicubic Interpolation
+
+Uses a $4\times4$ neighborhood of sixteen pixels.
+
+$$
+\boxed{
+I'(x,y)=
+\sum_{i=-1}^{2}\sum_{j=-1}^{2}
+I(x_0+i,y_0+j)
+K(x-x_0-i)K(y-y_0-j)
+}
+$$
+
+A common cubic convolution kernel is:
+
+$$
+K(t)=
+\begin{cases}
+(a+2)|t|^3-(a+3)|t|^2+1,&|t|\leq1\\
+a|t|^3-5a|t|^2+8a|t|-4a,&1<|t|<2\\
+0,&|t|\geq2
+\end{cases}
+$$
+
+The parameter $a$ controls interpolation behavior.
+
+#### Comparison
+
+| Method | Neighboring pixels | Quality | Computation |
+|---|---:|---|---|
+| Nearest neighbor | 1 | Blocky | Low |
+| Bilinear | 4 | Smooth | Moderate |
+| Bicubic | 16 | Generally smoother/sharper | Higher |
+| Area resampling | Pixel-area dependent | Good for downsampling | Variable |
+
+### Aliasing during downsampling
+
+Downsampling reduces the spatial sampling frequency.
+
+According to the Nyquist sampling theorem, high-frequency components exceeding the new Nyquist frequency can generate aliasing artifacts.
+
+Therefore, a common approach is:
+
+$$
+\boxed{
+I_{\text{down}}=
+\downarrow_s(G_\sigma*I)
+}
+$$
+
+where $G_\sigma$ is a low-pass filter, and $\downarrow_s$ denotes downsampling by factor $s$.
+
+### 1.2 Image Cropping
+
+Extracts a rectangular region from an image.
+
+For crop origin $(x_0,y_0)$, width $w$, and height $h$:
+
+$$
+\boxed{
+I'(x,y,c)=I(x+x_0,y+y_0,c)
+}
+$$
+
+for
+
+$$
+0\leq x<w,\qquad0\leq y<h
+$$
+
+#### Types of cropping
+
+<Diagram file="mlp-resizing-cropping-87" label="Extracts a fixed central region." />
+
+<Diagram file="mlp-resizing-cropping-88" label="Extracts a varying spatial region." />

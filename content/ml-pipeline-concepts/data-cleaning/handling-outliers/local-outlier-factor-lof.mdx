@@ -1,0 +1,74 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.local-outlier-factor-lof
+title: "Local Outlier Factor (LOF)"
+description: "LOF detects observations whose local density is significantly lower than that of their neighboring observations."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 9. Local Outlier Factor (LOF)
+
+LOF detects observations whose local density is significantly lower than that of their neighboring observations.
+
+### 9.1 k-distance
+
+$$
+d_k(p)=\text{distance from }p
+\text{ to its }k\text{-th nearest neighbor}
+$$
+
+Let $N_k(p)$ be its $k$-distance neighborhood, including ties when present.
+
+### 9.2 Reachability distance
+
+$$
+\boxed{
+\operatorname{reachdist}_k(p,o)=
+\max\{d_k(o),d(p,o)\}
+}
+$$
+
+This reduces instability caused by very small distances.
+
+### 9.3 Local reachability density
+
+$$
+LRD_k(p)=
+\left(
+\frac1{|N_k(p)|}
+\sum_{o\in N_k(p)}
+\operatorname{reachdist}_k(p,o)
+\right)^{-1}
+$$
+
+### 9.4 Local outlier factor
+
+$$
+\boxed{
+LOF_k(p)=
+\frac1{|N_k(p)|}
+\sum_{o\in N_k(p)}
+\frac{LRD_k(o)}{LRD_k(p)}
+}
+$$
+
+<Diagram file="mlp-local-outlier-factor-lof-29" label="A point in a sparse cluster can be normal if its density resembles its neighbors. LOF compares relative local " />
+
+#### Interpretation
+
+| LOF score | Meaning |
+|---|---|
+| Approximately 1 | Density similar to neighbors |
+| Much greater than 1 | Lower local density; possible anomaly |
+| Less than 1 | Higher density than neighbors |
+
+#### Limitations
+
+- Sensitive to neighborhood size $k$.
+- Requires appropriate feature scaling.
+- Nearest-neighbor search becomes difficult in high dimensions.
+- Small or sparse legitimate clusters may be misclassified.
+
+---

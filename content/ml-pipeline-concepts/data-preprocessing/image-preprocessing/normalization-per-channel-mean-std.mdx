@@ -1,0 +1,126 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.normalization-per-channel-mean-std
+title: "Normalization (Per-channel Mean/Std)"
+description: "Image normalization changes pixel intensity distributions to improve numerical stability and optimization."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 2. Normalization (Per-channel Mean/Std)
+
+Image normalization changes pixel intensity distributions to improve numerical stability and optimization.
+
+### 2.1 Min-max pixel scaling
+
+For an 8-bit image:
+
+$$
+\boxed{
+I'=\frac{I}{255}
+}
+$$
+
+Thus,
+
+$$
+I'\in[0,1]
+$$
+
+Alternatively:
+
+$$
+I'=\frac{2I}{255}-1
+$$
+
+which maps intensities to $[-1,1]$.
+
+### 2.2 Per-channel standardization
+
+For channel $c$, compute the training dataset mean:
+
+$$
+\mu_c=
+\frac1{NHW}
+\sum_{n=1}^{N}
+\sum_{y=1}^{H}
+\sum_{x=1}^{W}
+I_n(y,x,c)
+$$
+
+and standard deviation:
+
+$$
+\sigma_c=
+\sqrt{
+\frac1{NHW}
+\sum_{n,y,x}
+(I_n(y,x,c)-\mu_c)^2
+}
+$$
+
+assuming equal-sized images.
+
+Then:
+
+$$
+\boxed{
+I_n'(y,x,c)=
+\frac{I_n(y,x,c)-\mu_c}
+{\sigma_c+\epsilon}
+}
+$$
+
+where $\epsilon$ prevents numerical instability.
+
+#### Common ImageNet normalization
+
+Many ImageNet-pretrained models expect the following statistics for input pixels scaled to $[0,1]$:
+
+$$
+\boldsymbol\mu=
+[0.485,\ 0.456,\ 0.406]
+$$
+
+$$
+\boldsymbol\sigma=
+[0.229,\ 0.224,\ 0.225]
+$$
+
+| Channel | Scaled | Normalized |
+| --- | --- | --- |
+| **** |  |  |
+
+#### Inverse transformation
+
+$$
+\boxed{
+I=(I'\odot\boldsymbol\sigma)+\boldsymbol\mu
+}
+$$
+
+where $\odot$ denotes element-wise multiplication.
+
+#### Why normalization helps
+
+Suppose the first neural network layer is:
+
+$$
+\mathbf z=W\mathbf x+\mathbf b
+$$
+
+Its weight gradient is:
+
+$$
+\frac{\partial\mathcal L}{\partial W}
+=
+\frac{\partial\mathcal L}{\partial\mathbf z}
+\mathbf x^\top
+$$
+
+Large differences in input magnitudes can create imbalanced gradient scales. Normalization helps control those differences.
+
+Always follow the preprocessing requirements of the specific pretrained model rather than assuming every model uses ImageNet statistics.
+
+---

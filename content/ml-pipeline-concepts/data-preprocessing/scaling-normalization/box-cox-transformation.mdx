@@ -1,0 +1,72 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.scaling-normalization.box-cox-transformation
+title: "Box-Cox Transformation"
+description: "A parametric family of transformations designed to reduce skewness, stabilize variance and make data approximately Gaussian."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 8. Box-Cox Transformation
+
+A parametric family of transformations designed to reduce skewness, stabilize variance and make data approximately Gaussian.
+
+### Mathematical formulation
+
+$$
+\boxed{
+T_\lambda(x)=
+\begin{cases}
+\dfrac{x^\lambda-1}{\lambda},
+&\lambda\ne0\\[6pt]
+\ln(x),&\lambda=0
+\end{cases}}
+$$
+
+**Constraint:**
+
+$$
+x>0
+$$
+
+### Special cases
+
+| $\lambda$ | Transformation |
+|---:|---|
+| -1 | $1-x^{-1}$ |
+| -0.5 | Reciprocal square-root variant |
+| 0 | Logarithmic |
+| 0.5 | $2(\sqrt{x}-1)$ |
+| 1 | $x-1$ |
+| 2 | $(x^2-1)/2$ |
+
+### Why logarithm appears at $\lambda=0$
+
+Using L'Hôpital's rule:
+
+$$
+\lim_{\lambda\to0}
+\frac{x^\lambda-1}{\lambda}
+=
+\lim_{\lambda\to0}x^\lambda\ln x
+=\ln x
+$$
+
+### Estimating the optimal parameter
+
+The parameter $\lambda$ is commonly estimated using maximum likelihood under a Gaussian assumption.
+
+$$
+\hat\lambda=\arg\max_\lambda
+\left[
+-\frac n2\ln\left(
+\frac1n\sum_{i=1}^{n}(y_i-\bar y)^2
+\right)
++(\lambda-1)\sum_{i=1}^{n}\ln x_i
+\right]
+$$
+
+where $y_i=T_\lambda(x_i)$.
+
+---

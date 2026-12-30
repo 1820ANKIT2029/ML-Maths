@@ -1,0 +1,74 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.cider
+title: "CIDEr"
+description: "Consensus-based Image Description Evaluation measures how closely a generated image caption agrees with multiple human-written captions. <Cite ref=\"turn145775580search1\"/>"
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.8 CIDEr
+
+**Consensus-based Image Description Evaluation** measures how closely a generated image caption agrees with multiple human-written captions. \<Cite ref="turn145775580search1"/>
+
+Unlike simple overlap metrics, CIDEr uses TF-IDF-weighted n-grams.
+
+### Step 1: TF-IDF vector
+
+For n-gram $g$ in caption $s$,
+
+$$
+TF(g,s)=
+\frac{\operatorname{count}(g,s)}
+{\sum_{g'}\operatorname{count}(g',s)}
+$$
+
+$$
+IDF(g)=\log\frac{N}{DF(g)}
+$$
+
+Here $DF(g)$ counts reference-image groups containing the n-gram.
+
+$$
+v_g(s)=TF(g,s)\cdot IDF(g)
+$$
+
+### Step 2: Cosine similarity
+
+For candidate caption $c$ and reference captions $r_1,\ldots,r_M$,
+
+$$
+CIDEr_n(c)=
+\frac1M\sum_{j=1}^{M}
+\frac{
+v_n(c)^\top v_n(r_j)
+}{
+\|v_n(c)\|\|v_n(r_j)\|
+}
+$$
+
+### Step 3: Aggregate over n-gram orders
+
+$$
+\boxed{
+CIDEr(c)=\sum_{n=1}^{N}w_nCIDEr_n(c)
+}
+$$
+
+Typically, n-gram orders from 1 to 4 are used with equal weights.
+
+### Example
+
+**Candidate caption:** A dog catches a frisbee.
+
+**Human reference captions:**
+- A brown dog jumps toward a flying disc.
+- A dog catches a frisbee in the park.
+- A dog playing with a frisbee outdoors.
+
+The candidate should receive credit for describing concepts commonly mentioned in multiple references.
+
+CIDEr-D, a related standardized variant, introduces additional clipping and length penalties. Reported score scales can differ between variants and implementations.
+
+---

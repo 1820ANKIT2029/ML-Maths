@@ -1,0 +1,64 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.standardization-of-categories-e-g-us-vs-usa-vs-united-states
+title: "Standardization of Categories (e.g., 'US' vs 'USA' vs 'United States')"
+description: "Category standardization maps different representations of the same semantic category to a canonical value."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 7. Standardization of Categories
+
+Category standardization maps different representations of the same semantic category to a canonical value.
+
+Define:
+
+$$
+f:\mathcal C_{\text{raw}}\rightarrow\mathcal C_{\text{canonical}}
+$$
+
+This is generally a many-to-one mapping.
+
+<Diagram file="mlp-standardization-of-categories-e--16" label="standardization of categories e" />
+
+Example canonical mapping:
+
+```python
+country_mapping = {
+    "us": "US",
+    "usa": "US",
+    "united states": "US",
+    "u.s.a.": "US",
+    "india": "IN",
+    "ind": "IN"
+}
+
+normalized = df["country"].str.strip().str.lower()
+
+df["country_canonical"] = normalized.map(
+    country_mapping
+)
+```
+
+Unknown categories should be flagged or handled explicitly rather than silently assigned to an unrelated category.
+
+### Impact on one-hot encoding
+
+Before standardization:
+
+$$
+X\in\{0,1\}^{n\times k}
+$$
+
+After standardization:
+
+$$
+X'\in\{0,1\}^{n\times k'}
+$$
+
+where $k'\leq k$.
+
+Standardization reduces unnecessary cardinality and prevents semantically identical categories from being treated as unrelated features.
+
+---

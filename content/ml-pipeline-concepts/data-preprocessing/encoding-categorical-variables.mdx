@@ -1,0 +1,369 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables
+title: "ENCODING CATEGORICAL VARIABLES"
+description: "Categorical encoding converts discrete, non-numerical feature values into numerical representations that machine learning algorithms can process."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing: Encoding Categorical Variables — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## Data Preprocessing — Encoding Categorical Variables
+
+Categorical encoding converts discrete, non-numerical feature values into numerical representations that machine learning algorithms can process.
+
+Let a categorical feature be
+
+$$
+X_j\in\mathcal C=\{c_1,c_2,\ldots,c_K\}
+$$
+
+where $K=|\mathcal C|$ is the cardinality of the feature.
+
+An encoder defines a mapping:
+
+$$
+\boxed{\phi:\mathcal C\rightarrow\mathbb R^m}
+$$
+
+The objective is to construct a representation that preserves useful information about categories while avoiding artificial relationships.
+
+### Types of categorical variables
+
+| Type | Mathematical relationship | Example |
+|---|---|---|
+| Nominal | Equality | Red, Green, Blue |
+| Ordinal | Ordered relationship | Low, Medium, High |
+| Binary | Two possible states | Yes, No |
+| High-cardinality | Large category space | Product ID, User ID |
+| Cyclic | Periodic relationship | Month, Day of week |
+
+### Classification of encoding techniques
+
+<Diagram file="mlp-encoding-categorical-variables-57" label="encoding categorical variables" />
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.label-encoding">1. Label Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.ordinal-encoding">2. Ordinal Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.one-hot-encoding-ohe">3. One-Hot Encoding (OHE)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.dummy-encoding">4. Dummy Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.binary-encoding">5. Binary Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.basen-encoding">6. BaseN Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.hashing-encoding-feature-hashing">7. Hashing Encoding (Feature Hashing)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.target-encoding-mean-encoding">8. Target Encoding (Mean Encoding)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.leave-one-out-encoding">9. Leave-One-Out Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.weight-of-evidence-woe-encoding">10. Weight of Evidence (WoE) Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.james-stein-encoding">11. James-Stein Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.frequency-count-encoding">12. Frequency / Count Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.embeddings-for-high-cardinality-categoricals">13. Embeddings for High-Cardinality Categoricals</Topic>
+
+## 14. Mathematical Comparison
+
+Let $K$ be category cardinality, $B$ the numerical base, $m$ the hash dimension and $d$ the embedding dimension.
+
+| Encoding | Dimensions | Uses target | Preserves identity |
+|---|---:|---|---|
+| Label | 1 | No | Yes |
+| Ordinal | 1 | No | Yes |
+| One-Hot | $K$ | No | Yes |
+| Dummy | $K-1$ | No | Yes |
+| Binary | $\lceil\log_2K\rceil$ | No | Yes |
+| BaseN | $\lceil\log_BK\rceil$ | No | Yes |
+| Hashing | $m$ | No | Not guaranteed |
+| Target | 1 | Yes | No |
+| Leave-One-Out | 1 | Yes | No |
+| WoE | 1 | Yes | No |
+| James-Stein | 1 | Yes | No |
+| Frequency / Count | 1 | No | No |
+| Embeddings | $d$ | Usually* | Not guaranteed |
+
+*Embeddings may also be learned using unsupervised or self-supervised objectives. Target-encoding dimensions shown are for scalar targets or binary classification.
+
+### Encoding and feature geometry
+
+| **** |
+| --- |
+| **** |  |
+
+---
+
+## 15. Preventing Target Leakage
+
+Target encoding, Leave-One-Out, WoE and James-Stein encoding are supervised preprocessing techniques. They require special care during training.
+
+### Out-of-fold target encoding
+
+Divide the training dataset into $M$ folds:
+
+$$
+D=D_1\cup D_2\cup\cdots\cup D_M
+$$
+
+For an observation belonging to fold $D_k$, calculate its encoding using only observations outside that fold.
+
+$$
+\boxed{
+\phi_{-k}(c)=
+\frac{
+\sum_{i\notin D_k}\mathbf1(x_i=c)y_i
++\alpha\mu_{-k}
+}{
+\sum_{i\notin D_k}\mathbf1(x_i=c)+\alpha
+}
+}
+$$
+
+- 5-fold out-of-fold encoding
+- Estimate statistics
+- Encode observations
+- Validation and test observations are encoded using statistics estimated exclusively from the relevant training data.
+
+For time-series data, use chronological splits rather than random folds. For grouped observations, use group-aware splits.
+
+---
+
+---
+
+## 16. Choosing the Correct Encoding
+
+| Scenario | Recommended starting point |
+|---|---|
+| Target class labels | Label encoding |
+| Naturally ordered categories | Ordinal encoding |
+| Low-cardinality nominal categories | One-hot encoding |
+| Interpretable regression coefficients | Dummy encoding |
+| High cardinality and limited memory | Binary / BaseN |
+| Streaming or unbounded categories | Hashing |
+| High-cardinality supervised tabular learning | Smoothed target encoding |
+| Individual target exclusion | Leave-One-Out |
+| Binary classification and scorecards | WoE |
+| Noisy category-specific estimates | James-Stein |
+| Category prevalence is predictive | Frequency / Count |
+| Deep learning and recommendation systems | Entity embeddings |
+
+### Model-specific recommendations
+
+| Model | Suitable encoding |
+|---|---|
+| Linear regression | One-hot, Dummy |
+| Logistic regression | One-hot, Dummy, WoE |
+| KNN | One-hot, task-appropriate embeddings |
+| SVM | One-hot, embeddings |
+| Decision trees | One-hot, meaningful ordinal encoding |
+| Random Forest | One-hot, target, frequency |
+| XGBoost | Native categorical handling or suitable numerical encoding |
+| LightGBM | Native categorical handling, target encoding |
+| CatBoost | Native categorical handling and ordered target statistics |
+| Neural networks | One-hot, embeddings |
+
+These are starting points, not strict rules. The appropriate encoding depends on category cardinality, available data, model assumptions and validation performance.
+
+---
+
+---
+
+## 17. Python Implementation
+
+```bash
+pip install scikit-learn category-encoders
+```
+
+```python
+from sklearn.preprocessing import (
+    LabelEncoder,
+    OrdinalEncoder,
+    OneHotEncoder,
+    TargetEncoder
+)
+
+from category_encoders import (
+    BinaryEncoder,
+    BaseNEncoder,
+    HashingEncoder,
+    LeaveOneOutEncoder,
+    WOEEncoder,
+    JamesSteinEncoder,
+    CountEncoder
+)
+
+encoders = {
+    "label": LabelEncoder(),
+
+    "ordinal": OrdinalEncoder(),
+
+    "onehot": OneHotEncoder(
+        handle_unknown="ignore"
+    ),
+
+    "dummy": OneHotEncoder(
+        drop="first",
+        handle_unknown="ignore"
+    ),
+
+    "binary": BinaryEncoder(),
+
+    "base_n": BaseNEncoder(base=3),
+
+    "hashing": HashingEncoder(
+        n_components=16
+    ),
+
+    "target": TargetEncoder(smooth="auto"),
+
+    "leave_one_out": LeaveOneOutEncoder(),
+
+    "woe": WOEEncoder(),
+
+    "james_stein": JamesSteinEncoder(),
+
+    "count": CountEncoder(normalize=False),
+
+    "frequency": CountEncoder(normalize=True)
+}
+```
+
+#### Using a preprocessing pipeline
+
+```python
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import (
+    StandardScaler,
+    OneHotEncoder,
+    TargetEncoder
+)
+from sklearn.linear_model import LogisticRegression
+
+preprocessor = ColumnTransformer([
+    (
+        "numeric",
+        StandardScaler(),
+        ["age", "income"]
+    ),
+    (
+        "low_cardinality",
+        OneHotEncoder(handle_unknown="ignore"),
+        ["gender", "department"]
+    ),
+    (
+        "high_cardinality",
+        TargetEncoder(smooth="auto"),
+        ["city", "occupation"]
+    )
+])
+
+model = Pipeline([
+    ("preprocessor", preprocessor),
+    ("classifier", LogisticRegression())
+])
+
+model.fit(X_train, y_train)
+predictions = model.predict(X_test)
+```
+
+Scikit-learn's `TargetEncoder.fit_transform()` uses internal cross-fitting. Other target-based encoders may require explicit out-of-fold encoding.
+
+---
+
+---
+
+## 18. Mathematical Practice
+
+---
+
+## 19. Practice Project — Categorical Encoding Benchmark
+
+Build a mathematical benchmarking framework to compare all 13 encoding techniques.
+
+#### Experimental dataset
+
+Generate categorical variables from a Zipf distribution to simulate high-cardinality data with rare categories:
+
+$$
+P(X=c_k)=
+\frac{k^{-s}}{\sum_{j=1}^{K}j^{-s}}
+$$
+
+Generate a latent effect for each category:
+
+$$
+\theta_c\sim\mathcal N(0,\tau^2)
+$$
+
+For binary classification, generate targets using:
+
+$$
+Y_i\sim\operatorname{Bernoulli}(p_i)
+$$
+
+$$
+p_i=\operatorname{sigmoid}
+(\theta_{c_i}+\mathbf w^\top\mathbf x_i)
+$$
+
+This gives you a dataset where the true category effects are known.
+
+#### Implementation tasks
+
+- Implement all encoders from scratch using NumPy.
+- Vary cardinality between 10 and 100,000 categories.
+- Introduce rare and unseen categories.
+- Compare smoothed and unsmoothed target encoding.
+- Analyze pairwise distances and information loss.
+- Measure memory consumption and training time.
+- Compare logistic regression, KNN, gradient boosting and neural networks.
+- Investigate target leakage experimentally.
+- Evaluate how accurately each supervised encoder estimates the true latent category effects.
+
+#### Suggested evaluation metrics
+
+$$
+\text{Encoding estimation error}
+=
+\frac1K\sum_{c=1}^K
+(\hat\theta_c-\theta_c)^2
+$$
+
+Use this metric for encoders whose outputs have been mapped onto the latent-effect scale. For other encoders, compare downstream prediction error, memory usage, distance distortion and runtime.
+
+---
+
+---
+
+## 20. Core Mathematical Takeaway
+
+Categorical encoding can be understood through five mathematical paradigms.
+
+| Paradigm | Mathematical concept | Encoders |
+|---|---|---|
+| Discrete representation | Injective mappings | Label, Ordinal, Binary, BaseN |
+| Geometric representation | Basis vectors | One-Hot, Dummy |
+| Random projection | Hash functions | Feature Hashing |
+| Statistical estimation | Conditional expectation, likelihood ratios, shrinkage | Target, LOO, WoE, James-Stein |
+| Probability estimation | Empirical marginal distribution | Frequency, Count |
+| Representation learning | Trainable vector spaces | Embeddings |
+
+The fundamental questions when designing a categorical encoder are:
+
+$$
+\boxed{\text{What information should be preserved?}}
+$$
+
+- Category identity?
+- Natural ordering?
+- Statistical relationship with the target?
+- Frequency of occurrence?
+- Task-dependent semantic similarity?
+
+Every encoding method makes a different choice about the information and geometry it preserves. Understanding those choices allows you to design your own categorical representations rather than simply selecting an existing preprocessing function.

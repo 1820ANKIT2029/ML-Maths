@@ -1,0 +1,98 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.chi-square-test-of-independence
+title: "Chi-Square Test of Independence"
+description: "Tests whether two categorical variables are statistically independent."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 2.9 Chi-Square Test of Independence
+
+Tests whether two categorical variables are statistically independent.
+
+### Hypotheses
+
+$$
+H_0:P(X,Y)=P(X)P(Y)
+$$
+
+$$
+H_1:P(X,Y)\neq P(X)P(Y)
+$$
+
+Under independence, the expected frequency of each cell is
+
+$$
+E_{ij}=\frac{R_iC_j}{n}
+$$
+
+where $R_i$ and $C_j$ are row and column totals.
+
+The Pearson Chi-square statistic is
+
+$$
+\boxed{
+\chi^2=\sum_{i=1}^{r}\sum_{j=1}^{c}
+\frac{(O_{ij}-E_{ij})^2}{E_{ij}}
+}
+$$
+
+Degrees of freedom:
+
+$$
+df=(r-1)(c-1)
+$$
+
+Under the null hypothesis and appropriate asymptotic conditions,
+
+$$
+\chi^2\sim\chi^2_{df}
+$$
+
+### Numerical example
+
+Using the subscription and retention dataset from Section 2.5:
+
+**Observed frequencies**
+| | Retained | Churned |
+|---|---:|---:|
+| Premium | 30 | 10 |
+| Standard | 20 | 40 |
+**Expected frequencies**
+| | Retained | Churned |
+|---|---:|---:|
+| Premium | 20 | 20 |
+| Standard | 30 | 30 |
+For the first cell,
+$$
+E_{11}=\frac{40\times50}{100}=20
+$$
+Therefore,
+$$
+\begin{aligned}
+\chi^2&=\frac{(30-20)^2}{20}
++\frac{(10-20)^2}{20}\\
+&+\frac{(20-30)^2}{30}
++\frac{(40-30)^2}{30}\\
+&=16.667
+\end{aligned}
+$$
+$$
+df=(2-1)(2-1)=1
+$$
+Chi-square
+**16.667**
+Degrees of freedom
+**1**
+p-value
+**0.000045**
+Statistically significant at 0.05
+Reject the null hypothesis. Subscription type and customer retention show statistical association in this sample.
+### Assumptions
+- Independent observations
+- Mutually exclusive categories
+- Sufficient expected cell frequencies for the Chi-square approximation
+For small, sparse contingency tables, consider Fisher's exact test or an appropriate permutation procedure.
+**Limitation:** Statistical significance does not measure association strength or establish causation.

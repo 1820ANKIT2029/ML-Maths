@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.random-oversampling
+title: "Random Oversampling"
+description: "Randomly duplicates existing minority-class observations until a desired class distribution is achieved."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 1. Random Oversampling
+
+Randomly duplicates existing minority-class observations until a desired class distribution is achieved.
+
+#### Mathematical formulation
+
+Let the minority dataset be
+
+$$
+D_{\min}=\{\mathbf x_1,\ldots,\mathbf x_{N_{\min}}\}
+$$
+
+To achieve a target minority-to-majority ratio $\rho$:
+
+$$
+N_{\min}'=\lceil\rho N_{\text{maj}}\rceil
+$$
+
+The required number of additional samples is:
+
+$$
+\boxed{G=\max(0,N_{\min}'-N_{\min})}
+$$
+
+Each additional observation is sampled with replacement:
+
+$$
+\tilde{\mathbf x}_i\sim
+\operatorname{Uniform}(D_{\min})
+$$
+
+#### Example
+
+| Class | Before | After |
+|---|---:|---:|
+| Majority | 1,000 | 1,000 |
+| Minority | 100 | 1,000 |
+
+900 duplicate minority observations are added.
+
+#### Mathematical interpretation
+
+Duplicating the $i$-th observation $m_i$ times is equivalent to assigning an integer sample weight under an appropriately normalized empirical loss:
+
+$$
+\hat R'(\theta)=
+\frac{\sum_i m_i\mathcal L_i(\theta)}
+{\sum_i m_i}
+$$
+
+#### Advantages
+
+- Simple and computationally inexpensive.
+- No original observations are removed.
+- Does not produce invalid interpolated values.
+
+#### Limitations
+
+- May cause overfitting.
+- Does not introduce new information.
+- Increases training dataset size.
+
+---

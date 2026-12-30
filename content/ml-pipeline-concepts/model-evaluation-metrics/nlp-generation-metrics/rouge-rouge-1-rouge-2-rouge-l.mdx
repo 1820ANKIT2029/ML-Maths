@@ -1,0 +1,120 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.rouge-rouge-1-rouge-2-rouge-l
+title: "ROUGE (ROUGE-1, ROUGE-2, ROUGE-L)"
+description: "Recall-Oriented Understudy for Gisting Evaluation measures overlap between candidate and reference texts."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.2 ROUGE (ROUGE-1, ROUGE-2, ROUGE-L)
+
+**Recall-Oriented Understudy for Gisting Evaluation** measures overlap between candidate and reference texts.
+
+Commonly used for text summarization.
+
+### A. ROUGE-N
+
+For one reference, define clipped n-gram overlap:
+
+$$
+O_n=
+\sum_{g\in G_n(R)}
+\min(\operatorname{count}_R(g),
+\operatorname{count}_C(g))
+$$
+
+Recall:
+
+$$
+\boxed{
+ROUGE\text{-}N_R=
+\frac{O_n}{\sum_g\operatorname{count}_R(g)}
+}
+$$
+
+Precision:
+
+$$
+ROUGE\text{-}N_P=
+\frac{O_n}{\sum_g\operatorname{count}_C(g)}
+$$
+
+F1-score:
+
+$$
+ROUGE\text{-}N_{F1}=
+\frac{2PR}{P+R}
+$$
+
+Using the same candidate and reference:
+
+| Metric | Precision | Recall | F1 |
+|---|---:|---:|---:|
+| ROUGE-1 | 1.000 | 0.833 | 0.909 |
+| ROUGE-2 | 0.750 | 0.600 | 0.667 |
+
+### B. ROUGE-L
+
+Based on the Longest Common Subsequence (LCS).
+
+Let
+
+$$
+L=LCS(C,R)
+$$
+
+Then,
+
+$$
+P_{LCS}=\frac Lm,\qquad
+R_{LCS}=\frac Ln
+$$
+
+$$
+\boxed{
+ROUGE\text{-}L=
+\frac{(1+\beta^2)P_{LCS}R_{LCS}}
+{R_{LCS}+\beta^2P_{LCS}}
+}
+$$
+
+With $\beta=1$, this becomes the F1-score.
+
+### Dynamic programming formulation
+
+Let $D[i][j]$ represent the LCS length between the first $i$ candidate tokens and first $j$ reference tokens.
+
+$$
+D[i][j]=
+\begin{cases}
+D[i-1][j-1]+1,&c_i=r_j\\
+\max(D[i-1][j],D[i][j-1]),&c_i\neq r_j
+\end{cases}
+$$
+
+Boundary condition:
+
+$$
+D[0][j]=D[i][0]=0
+$$
+
+Time complexity:
+
+$$
+O(mn)
+$$
+
+This directly connects ROUGE-L with the classical competitive programming LCS problem.
+
+### BLEU vs ROUGE
+
+| Property | BLEU | ROUGE |
+|---|---|---|
+| Primary emphasis | Precision | Recall |
+| Length handling | Brevity penalty | Precision/recall normalization |
+| Main application | Translation | Summarization |
+| Semantic understanding | Limited | Limited |
+
+---

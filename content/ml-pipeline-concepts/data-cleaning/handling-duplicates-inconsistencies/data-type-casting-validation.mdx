@@ -1,0 +1,87 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.data-type-casting-validation
+title: "Data Type Casting & Validation"
+description: "Data type casting transforms raw values into their intended mathematical domains."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 10. Data Type Casting & Validation
+
+Data type casting transforms raw values into their intended mathematical domains.
+
+$$
+f_j:\mathcal X_{\text{raw}}\rightarrow\mathcal X_j
+$$
+
+Examples:
+
+$$
+\text{"123"}\rightarrow123\in\mathbb Z
+$$
+
+$$
+\text{"2.75"}\rightarrow2.75\in\mathbb R
+$$
+
+### Common data types
+
+| Data | Expected domain |
+|---|---|
+| Count | $\mathbb Z_{\geq0}$ |
+| Temperature | $\mathbb R$ |
+| Probability | $[0,1]$ |
+| Boolean | $\{0,1\}$ |
+| Category | Finite set |
+| Timestamp | Temporal domain |
+| Identifier | String |
+
+### Validation function
+
+$$
+V_j(x)=\mathbb1[x\in\mathcal A_j]
+$$
+
+For a probability:
+
+$$
+V(x)=\mathbb1[0\leq x\leq1]
+$$
+
+For a network port:
+
+$$
+V(x)=\mathbb1[x\in\mathbb Z,\;0\leq x\leq65535]
+$$
+
+### Safe casting in Pandas
+
+```python
+df["age_parsed"] = pd.to_numeric(
+    df["age"],
+    errors="coerce"
+)
+
+invalid_age = (
+    df["age"].notna()
+    & df["age_parsed"].isna()
+)
+
+df["timestamp"] = pd.to_datetime(
+    df["timestamp"],
+    errors="coerce",
+    utc=True
+)
+```
+
+Maintain a separate validation mask to distinguish original missing values from values that failed conversion.
+
+#### Type casting is not semantic validation
+
+The value `-50` can successfully convert to an integer but may be invalid as a person's age.
+
+Also, numerical-looking identifiers such as `"00123"` should often remain strings to preserve leading zeros.
+
+---

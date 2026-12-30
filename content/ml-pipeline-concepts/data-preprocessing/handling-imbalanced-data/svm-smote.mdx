@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.svm-smote
+title: "SVM-SMOTE"
+description: "Uses a Support Vector Machine to identify minority observations near the decision boundary."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 5. SVM-SMOTE
+
+Uses a Support Vector Machine to identify minority observations near the decision boundary.
+
+#### Mathematical formulation
+
+A soft-margin SVM solves:
+
+$$
+\min_{\mathbf w,b,\boldsymbol\xi}
+\frac12\|\mathbf w\|^2+
+C\sum_i\xi_i
+$$
+
+subject to
+
+$$
+y_i(\mathbf w^\top\mathbf x_i+b)
+\geq1-\xi_i
+$$
+
+$$
+\xi_i\geq0
+$$
+
+where the class labels are represented by $\{-1,+1\}$.
+
+### Support vectors
+
+In the dual formulation, support vectors satisfy:
+
+$$
+\alpha_i>0
+$$
+
+These observations help determine the learned margin and decision boundary.
+
+#### Sampling strategy
+
+1. Train an SVM on the imbalanced dataset.
+2. Identify minority support vectors.
+3. Remove support vectors classified as noisy using neighborhood information.
+4. Interpolate within difficult minority regions.
+5. Optionally extrapolate from safer support vectors.
+
+Interpolation:
+
+$$
+\mathbf x_{\text{new}}
+=
+\mathbf x_i+
+\lambda(\mathbf x_j-\mathbf x_i)
+$$
+
+Extrapolation:
+
+$$
+\boxed{
+\mathbf x_{\text{new}}
+=
+\mathbf x_i-
+\lambda(\mathbf x_j-\mathbf x_i)
+}
+$$
+
+where $\lambda$ is restricted by the selected extrapolation step.
+
+<Diagram file="mlp-svm-smote-67" label="Illustrative support-vector-guided generation around the minority-side margin. Green points represent syntheti" />
+
+#### Advantages
+
+- Incorporates a learned classification boundary.
+- Can generate observations in strategically important regions.
+
+#### Limitations
+
+- More computationally expensive than SMOTE.
+- Sensitive to SVM kernel and hyperparameters.
+- Extrapolated observations may violate the original feature domain.
+
+---

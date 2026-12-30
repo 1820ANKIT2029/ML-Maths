@@ -1,0 +1,56 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.mean-absolute-percentage-error-mape
+title: "Mean Absolute Percentage Error (MAPE)"
+description: "Measures prediction errors relative to the actual values."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.4 Mean Absolute Percentage Error (MAPE)
+
+Measures prediction errors relative to the actual values.
+
+$$
+\boxed{
+MAPE=\frac{100}{N}
+\sum_{i=1}^{N}
+\left|\frac{y_i-\hat y_i}{y_i}\right|
+}
+$$
+
+**Example:**
+
+$$
+MAPE=
+\frac{100}{4}
+\left(
+\frac12+\frac14+0+\frac28
+\right)
+=25\%
+$$
+
+### Advantages
+
+- Independent of the target's measurement units.
+- Easy to communicate as a percentage.
+- Useful for positive-valued forecasting tasks.
+
+### Limitations
+
+- Undefined when $y_i=0$.
+- Extremely sensitive to actual values near zero.
+- Can exceed 100%.
+- Can favor underprediction when used as an optimization objective.
+
+For positive targets,
+
+$$
+MAPE\propto
+\sum_i\frac1{y_i}|y_i-\hat y_i|
+$$
+
+Thus, it effectively performs weighted absolute-error evaluation, assigning larger weights to small actual values.
+
+---

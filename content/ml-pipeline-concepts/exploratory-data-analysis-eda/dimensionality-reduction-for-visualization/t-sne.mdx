@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.t-sne
+title: "t-SNE"
+description: "t-SNE is a nonlinear dimensionality reduction technique that primarily preserves local neighborhoods by matching probability distributions."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.2 t-SNE (t-Distributed Stochastic Neighbor Embedding)
+
+t-SNE is a nonlinear dimensionality reduction technique that primarily preserves local neighborhoods by matching probability distributions.
+
+### Step 1: High-dimensional similarities
+
+For observation $\mathbf x_i$, define the conditional probability
+
+$$
+p_{j\mid i}=
+\frac{
+\exp\left(-\frac{\|\mathbf x_i-\mathbf x_j\|^2}{2\sigma_i^2}\right)
+}{
+\sum_{l\neq i}
+\exp\left(-\frac{\|\mathbf x_i-\mathbf x_l\|^2}{2\sigma_i^2}\right)
+}
+$$
+
+Symmetrize:
+
+$$
+p_{ij}=\frac{p_{j\mid i}+p_{i\mid j}}{2n}
+$$
+
+Nearby observations receive larger probabilities.
+
+### Step 2: Perplexity
+
+Perplexity controls the effective neighborhood size.
+
+$$
+\operatorname{Perp}(P_i)=2^{H(P_i)}
+$$
+
+where
+
+$$
+H(P_i)=-\sum_j p_{j\mid i}\log_2p_{j\mid i}
+$$
+
+The bandwidth $\sigma_i$ is adjusted to approximately match the desired perplexity.
+
+### Step 3: Low-dimensional similarities
+
+Use a Student's t-distribution with one degree of freedom:
+
+$$
+q_{ij}=
+\frac{(1+\|\mathbf z_i-\mathbf z_j\|^2)^{-1}}
+{\sum_{a\neq b}(1+\|\mathbf z_a-\mathbf z_b\|^2)^{-1}}
+$$
+
+Its heavy tails help alleviate the crowding problem.
+
+### Step 4: Optimization
+
+Minimize the Kullback–Leibler divergence:
+
+$$
+\boxed{
+\mathcal L=
+D_{KL}(P\|Q)=
+\sum_{i\neq j}p_{ij}\log\frac{p_{ij}}{q_{ij}}
+}
+$$
+
+Gradient:
+
+$$
+\frac{\partial\mathcal L}{\partial\mathbf z_i}
+=
+4\sum_j(p_{ij}-q_{ij})
+\frac{\mathbf z_i-\mathbf z_j}
+{1+\|\mathbf z_i-\mathbf z_j\|^2}
+$$
+
+This produces attractive and repulsive forces between points.
+
+<Diagram file="mlp-t-sne-132" label="Illustration of how nonlinear embedding can reveal local groups that overlap in a linear projection." />
+
+<Diagram file="mlp-t-sne-133" label="Illustration of how nonlinear embedding can reveal local groups that overlap in a linear projection." />

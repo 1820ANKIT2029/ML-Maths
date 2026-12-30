@@ -1,0 +1,83 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.nearmiss-algorithm
+title: "NearMiss Algorithm"
+description: "Undersamples majority observations according to their distances from minority observations."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 10. NearMiss Algorithm
+
+Undersamples majority observations according to their distances from minority observations.
+
+Let
+
+$$
+D_{\min}=\{\mathbf z_1,\ldots,\mathbf z_m\}
+$$
+
+For a majority observation $\mathbf x$, three common variants exist.
+
+### NearMiss-1
+
+Retains majority observations with the smallest average distance to their $k$ nearest minority neighbors.
+
+$$
+\boxed{
+s_1(\mathbf x)=
+\frac1k
+\sum_{\mathbf z\in N_k^{\min}(\mathbf x)}
+d(\mathbf x,\mathbf z)
+}
+$$
+
+Select observations with the smallest $s_1$.
+
+**Intuition:** Preserve majority observations close to minority regions.
+
+### NearMiss-2
+
+Retains majority observations with the smallest average distance to their $k$ farthest minority observations.
+
+$$
+\boxed{
+s_2(\mathbf x)=
+\frac1k
+\sum_{\mathbf z\in F_k^{\min}(\mathbf x)}
+d(\mathbf x,\mathbf z)
+}
+$$
+
+Select observations with the smallest $s_2$.
+
+**Intuition:** Favor majority observations relatively close to the minority distribution as a whole.
+
+### NearMiss-3
+
+Uses two stages:
+
+1. For each minority observation, retain its $m$ nearest majority neighbors as candidates.
+2. From these candidates, retain majority observations having the largest average distance to their $k$ nearest minority neighbors.
+
+$$
+s_3(\mathbf x)=
+\frac1k\sum_{\mathbf z\in N_k^{\min}(\mathbf x)}
+d(\mathbf x,\mathbf z)
+$$
+
+Unlike NearMiss-1, the second stage selects the largest scores.
+
+<Diagram file="mlp-nearmiss-algorithm-72" label="Diagram" />
+
+The diagrams illustrate the different selection intentions rather than exact numerical executions.
+
+#### Trade-offs
+
+- Retains informative majority observations.
+- Can reduce computational costs.
+- Sensitive to outliers, particularly when selection depends on farthest minority observations.
+- May significantly alter the majority density distribution.
+
+---

@@ -1,0 +1,227 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison
+title: "STATISTICAL TESTING FOR MODEL COMPARISON"
+description: "Suppose two machine learning models have the following test results:"
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3. Statistical Testing for Model Comparison
+
+Suppose two machine learning models have the following test results:
+
+| Model | Accuracy |
+|---|---:|
+| Model A | 94.2% |
+| Model B | 94.6% |
+| **Observed improvement** | **+0.4 pp** |
+
+Is Model B genuinely better, or could this difference be explained by sampling randomness?
+
+Statistical testing attempts to answer this question.
+
+## Mathematical foundation
+
+Let $S_A$ and $S_B$ denote model performance metrics.
+
+Define the performance difference:
+
+$$
+\Delta=S_A-S_B
+$$
+
+For a comparison of expected performance, a possible hypothesis is
+
+$$
+H_0:\mathbb E[\Delta]=0
+$$
+
+$$
+H_1:\mathbb E[\Delta]\neq0
+$$
+
+where:
+
+- $H_0$: Null hypothesis.
+- $H_1$: Alternative hypothesis.
+- $\alpha$: Significance level, commonly 0.05.
+
+The precise null hypothesis depends on the statistical test.
+
+### P-value
+
+The probability, assuming the null hypothesis, of observing a test statistic at least as extreme as the one obtained.
+
+$$
+p=P_{H_0}(|T|\geq|T_{\text{obs}}|)
+$$
+
+For a suitable two-sided test,
+
+- If $p\leq\alpha$, reject the null hypothesis.
+- If $p>\alpha$, fail to reject the null hypothesis.
+
+A high p-value does not establish that two models are equivalent.
+
+### Types of errors
+
+| Decision | Null hypothesis true | Null hypothesis false |
+|---|---|---|
+| Reject $H_0$ | Type I error | Correct rejection |
+| Fail to reject $H_0$ | Correct decision | Type II error |
+
+$$
+\alpha=P(\text{Type I error})
+$$
+
+$$
+\beta=P(\text{Type II error})
+$$
+
+$$
+\boxed{\text{Statistical power}=1-\beta}
+$$
+
+---
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.mcnemar-s-test">1. McNemar's Test</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.wilcoxon-signed-rank-test">2. Wilcoxon Signed-Rank Test</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.paired-t-test">3. Paired t-Test</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.5x2-cv-paired-t-test-dietterich">4. 5x2 CV Paired t-Test (Dietterich)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.delong-test-for-auc-comparison">5. DeLong Test (for AUC comparison)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.friedman-test-multiple-models">6. Friedman Test (multiple models)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.nemenyi-post-hoc-test">7. Nemenyi Post-hoc Test</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.bootstrap-confidence-intervals">8. Bootstrap Confidence Intervals</Topic>
+
+## 4. Statistical Tests: Quick Revision Table
+
+| Test | Number of models | Evaluation design | Main objective |
+|---|---:|---|---|
+| McNemar | 2 | Same test observations | Compare classification correctness |
+| Wilcoxon | 2 | Independent paired measurements | Rank-based comparison |
+| Paired t-test | 2 | Independent paired differences | Compare mean performance |
+| 5×2 CV t-test | 2 | Repeated two-fold CV | Compare learning algorithms |
+| DeLong | 2 or more | ROC curves on paired observations | Compare AUC |
+| Friedman | 3+ typically | Multiple independent datasets | Detect overall model differences |
+| Nemenyi | 3+ typically | Post-hoc rank comparisons | Identify different model pairs |
+| Bootstrap CI | Any | Appropriate resampling design | Estimate performance uncertainty |
+
+## Statistical testing selection flow
+
+```mermaid
+flowchart TD
+    A[Compare model performance] --> B{Number of models}
+    B -->|Two| C{Evaluation objective}
+    B -->|Three or more| D[Independent datasets or blocks]
+    D --> E[Friedman test]
+    E --> F{Reject null hypothesis?}
+    F -->|Yes| G[Nemenyi or another corrected post-hoc test]
+    F -->|No| H[Insufficient evidence of differences]
+    C -->|Paired classification correctness| I[McNemar]
+    C -->|Paired ROC-AUC| J[DeLong]
+    C -->|Independent paired scores| K{Differences approximately normal?}
+    K -->|Yes| L[Paired t-test]
+    K -->|Symmetric and rank-based| M[Wilcoxon signed-rank]
+    C -->|Algorithm retraining| N[5x2 CV test]
+    C -->|Metric uncertainty| O[Appropriate paired bootstrap]
+```
+
+---
+
+## 5. Statistical Significance vs Practical Significance
+
+A statistically significant result is not necessarily an important improvement.
+
+For example, a very large dataset could make a small accuracy difference statistically significant, even if that improvement does not meaningfully affect application performance.
+
+### Effect size
+
+For paired differences, Cohen's $d_z$ is
+
+$$
+\boxed{
+d_z=\frac{\bar d}{s_d}
+}
+$$
+
+A good experimental report should include:
+
+- Performance metric values.
+- Absolute or relative improvement.
+- Confidence intervals.
+- Effect sizes.
+- Statistical test and p-value.
+- Evaluation protocol.
+
+### Multiple comparison correction
+
+Comparing $K$ models can produce
+
+$$
+M=\binom K2=\frac{K(K-1)}2
+$$
+
+pairwise comparisons.
+
+With independent tests under true null hypotheses, the probability of at least one false positive is
+
+$$
+FWER=1-(1-\alpha)^M
+$$
+
+For 10 models, there are 45 comparisons. At $\alpha=0.05$, the independent-test illustration gives
+
+$$
+FWER=1-0.95^{45}\approx0.9006
+$$
+
+Actual pairwise model-comparison tests are often dependent, but the example demonstrates the multiple-testing problem.
+
+Bonferroni correction controls the family-wise error rate by using
+
+$$
+\boxed{
+\alpha_{\text{corrected}}=\frac{\alpha}{M}
+}
+$$
+
+Other methods include Holm correction and Benjamini-Hochberg false discovery rate control.
+
+---
+
+## Statistical testing
+
+1. Derive McNemar's exact test using the binomial distribution.
+2. Derive the expectation and variance of the Wilcoxon rank sum under random signs.
+3. Derive the paired t-statistic from its standard error.
+4. Explain why overlapping cross-validation folds invalidate naive independence assumptions.
+5. Derive ROC-AUC as a Mann-Whitney U-statistic.
+6. Derive the variance of the difference between two correlated AUC scores.
+7. Calculate Friedman and Nemenyi statistics manually for five models.
+8. Implement percentile and paired bootstrap confidence intervals from scratch.
+
+---
+
+## Project 2: ML Statistical Benchmarking Framework
+
+This can also support your adversarial intrusion detection research.
+
+- [ ] Train multiple classifiers.
+- [ ] Evaluate accuracy, recall, F1, MCC and ROC-AUC.
+- [ ] Compare paired classifiers using McNemar's test.
+- [ ] Compare ROC-AUC values using DeLong's test.
+- [ ] Implement the 5×2 CV test.
+- [ ] Compare models across multiple benchmark datasets.
+- [ ] Generate Friedman-Nemenyi critical difference diagrams.
+- [ ] Report effect sizes and bootstrap confidence intervals.
+
+---

@@ -1,0 +1,90 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.dummy-encoding
+title: "Dummy Encoding"
+description: "A variation of one-hot encoding that removes one category as a reference category."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 4. Dummy Encoding
+
+A variation of one-hot encoding that removes one category as a reference category.
+
+#### Mathematical formulation
+
+For $K$ categories:
+
+$$
+\boxed{\phi:\mathcal C\rightarrow\{0,1\}^{K-1}}
+$$
+
+#### Example
+
+| Category | One-hot | Dummy encoding |
+|---|---|---|
+| Red | (1,0,0) | (0,0) |
+| Green | (0,1,0) | (1,0) |
+| Blue | (0,0,1) | (0,1) |
+
+Red is the reference category.
+
+### Dummy variable trap
+
+For a complete one-hot representation:
+
+$$
+x_1+x_2+\cdots+x_K=1
+$$
+
+Consider linear regression with an intercept:
+
+$$
+\hat y=\beta_0+\sum_{j=1}^{K}\beta_jx_j
+$$
+
+The intercept column becomes linearly dependent on the categorical columns.
+
+Consequently,
+
+$$
+\operatorname{rank}(X)<K+1
+$$
+
+and
+
+$$
+X^\top X
+$$
+
+is singular.
+
+Removing one category eliminates this specific linear dependency.
+
+#### Regression interpretation
+
+$$
+\hat y=\beta_0+\beta_1x_{\text{Green}}+
+\beta_2x_{\text{Blue}}
+$$
+
+Then:
+
+$$
+\begin{aligned}
+\hat y_{\text{Red}}&=\beta_0\\
+\hat y_{\text{Green}}&=\beta_0+\beta_1\\
+\hat y_{\text{Blue}}&=\beta_0+\beta_2
+\end{aligned}
+$$
+
+Each coefficient represents a difference relative to the reference category.
+
+```python
+encoder = OneHotEncoder(drop="first")
+```
+
+**Applications:** Statistical regression, econometrics, interpretable coefficient estimation.
+
+---

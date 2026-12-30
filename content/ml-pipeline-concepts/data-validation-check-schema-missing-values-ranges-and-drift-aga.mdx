@@ -1,0 +1,237 @@
+---
+id: ml-pipeline-concepts.data-validation-check-schema-missing-values-ranges-and-drift-aga
+title: "Data validation: Check schema, missing values, ranges, and drift against expectations (tools like Great Expectations or TFX Data Validation)."
+description: "Data validation checks whether incoming data satisfies expected structural, statistical and semantic properties."
+status: draft
+references:
+  - id: notes
+    label: "ML Pipeline Concepts — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 3. Data Validation
+
+Data validation checks whether incoming data satisfies expected structural, statistical and semantic properties.
+
+### 3.1 Schema validation
+
+Let the data schema be:
+
+$$
+\mathcal S=\{(f_j,\tau_j,\mathcal A_j)\}_{j=1}^{d}
+$$
+
+Where:
+
+- $f_j$: feature name
+- $\tau_j$: expected data type
+- $\mathcal A_j$: permitted domain
+
+Each observation must satisfy:
+
+$$
+x_{ij}\in\mathcal A_j
+$$
+
+Example:
+
+| Feature | Type | Constraint |
+|---|---|---|
+| duration | Float | $\geq 0$ |
+| protocol | Category | TCP, UDP, ICMP |
+| source_port | Integer | 0–65535 |
+| packet_count | Integer | $\geq 0$ |
+| label | Integer | 0 or 1 |
+
+### 3.2 Missing value validation
+
+Missingness ratio for feature $j$:
+
+$$
+r_j=\frac1n\sum_{i=1}^{n}
+\mathbb 1[x_{ij}\text{ is missing}]
+$$
+
+Reject or flag the data when:
+
+$$
+r_j>\tau_j
+$$
+
+Types of missingness:
+
+- **MCAR:** Missing Completely at Random
+- **MAR:** Missing at Random conditional on observed data
+- **MNAR:** Missing Not at Random
+
+### 3.3 Statistical validation
+
+Compare observed statistics with expected statistics.
+
+Mean:
+
+$$
+\mu_j=\frac1n\sum_{i=1}^nx_{ij}
+$$
+
+Variance:
+
+$$
+\sigma_j^2=\frac1n\sum_{i=1}^{n}(x_{ij}-\mu_j)^2
+$$
+
+Standardized value:
+
+$$
+z_{ij}=\frac{x_{ij}-\mu_j}{\sigma_j}
+$$
+
+An extreme $z$-score may flag a potential outlier, but it does not automatically imply invalid data.
+
+Other checks include:
+
+- Duplicate records
+- Minimum and maximum values
+- Cardinality
+- Class imbalance
+- Feature correlations
+- Referential integrity
+- Domain-specific constraints
+
+### 3.4 Distribution drift
+
+Distribution drift occurs when the statistical properties of data change over time.
+
+<Diagram file="mlp-data-validation-check-schema-mis-2" label="Training distribution" />
+
+#### Covariate shift
+
+$$
+P_{\text{train}}(X)\neq P_{\text{prod}}(X)
+$$
+
+while $P(Y\mid X)$ remains unchanged.
+
+#### Label shift
+
+$$
+P_{\text{train}}(Y)\neq P_{\text{prod}}(Y)
+$$
+
+while $P(X\mid Y)$ remains unchanged.
+
+#### Concept drift
+
+$$
+P_{\text{train}}(Y\mid X)
+\neq P_{\text{prod}}(Y\mid X)
+$$
+
+Concept drift can cause a previously accurate model to become unreliable even when input distributions appear unchanged.
+
+### 3.5 Drift detection methods
+
+#### KL Divergence
+
+$$
+D_{KL}(P\|Q)=
+\sum_x P(x)\log\frac{P(x)}{Q(x)}
+$$
+
+Asymmetric measure of distribution discrepancy.
+
+#### Jensen-Shannon divergence
+
+$$
+M=\frac{P+Q}{2}
+$$
+
+$$
+D_{JS}(P,Q)=
+\frac12D_{KL}(P\|M)+
+\frac12D_{KL}(Q\|M)
+$$
+
+Symmetric and bounded divergence.
+
+#### Kolmogorov-Smirnov statistic
+
+$$
+D_{KS}=\sup_x|F_P(x)-F_Q(x)|
+$$
+
+Compares empirical cumulative distributions.
+
+#### Population Stability Index (PSI)
+
+$$
+PSI=\sum_{i=1}^{k}
+(q_i-p_i)\ln\frac{q_i}{p_i}
+$$
+
+Compares proportions of observations across bins.
+
+#### Wasserstein distance
+
+$$
+W_1(P,Q)=
+\inf_{\gamma\in\Pi(P,Q)}
+\mathbb E_{(X,Y)\sim\gamma}[|X-Y|]
+$$
+
+Measures the minimum transportation cost between distributions.
+
+### Interactive practice: Detect distribution drift
+
+<Diagram file="mlp-data-validation-check-schema-mis-3" label="KL divergence" />
+
+### 3.6 Data validation tools
+
+| Tool | Purpose |
+|---|---|
+| Great Expectations | Declarative data quality checks |
+| TensorFlow Data Validation (TFDV) | Schema inference, anomalies and skew |
+| Pandera | DataFrame schema validation |
+| Deequ | Large-scale statistical data validation |
+| Evidently | Data drift and model monitoring |
+
+---
+
+---
+
+## 4. Practical Project
+
+### Build a data ingestion and validation pipeline for Network Intrusion Detection
+
+This can also complement your GAN-based intrusion detection final-year project.
+
+**Technology stack:** Python, Pandas, Kafka, Pandera, DVC, MinIO and Airflow.
+
+#### Mathematical exercises
+
+1. Derive KL divergence between two univariate Gaussian distributions.
+2. Implement Wasserstein distance using empirical cumulative distributions.
+3. Simulate covariate shift, label shift and concept drift.
+4. Measure the effect of different missingness mechanisms on model performance.
+5. Formulate cost-sensitive intrusion detection as constrained optimization.
+6. Investigate how sampling bias changes empirical risk minimization.
+
+---
+
+---
+
+## 5. Quick Revision
+
+| Concept | Fundamental question |
+|---|---|
+| Problem definition | What function should we learn? |
+| Objective function | What should we optimize? |
+| Success metric | How do we measure performance? |
+| Data collection | From which distribution are observations obtained? |
+| Data ingestion | How do observations enter the pipeline? |
+| Data versioning | Can the training dataset be reproduced? |
+| Schema validation | Is the data structurally correct? |
+| Statistical validation | Is the data statistically reasonable? |
+| Drift detection | Has the underlying distribution changed? |
+| Data leakage | Is unavailable information entering the model? |
+
+**Core mathematical intuition:** An ML model learns from an empirical distribution, but its success depends on generalizing to the target distribution under real-world constraints. The first three stages of an ML pipeline establish whether that learning problem is correctly defined in the first place.

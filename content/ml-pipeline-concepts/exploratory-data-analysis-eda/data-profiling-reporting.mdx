@@ -1,0 +1,212 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting
+title: "DATA PROFILING & REPORTING"
+description: "Data profiling is the systematic process of examining a dataset to understand its structure, statistical properties, relationships, quality and suitability for machine learning."
+status: draft
+references:
+  - id: notes
+    label: "EDA: Data Profiling & Reporting — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## Exploratory Data Analysis (EDA)
+
+## 4. Data Profiling & Reporting
+
+Data profiling is the systematic process of examining a dataset to understand its structure, statistical properties, relationships, quality and suitability for machine learning.
+
+Given a dataset,
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^{n},
+\qquad \mathbf x_i\in\mathbb R^d
+$$
+
+a data profile is a collection of statistical summaries:
+
+$$
+\mathcal P(\mathcal D)=
+\{\mathcal P_{\text{schema}},
+\mathcal P_{\text{quality}},
+\mathcal P_{\text{distribution}},
+\mathcal P_{\text{dependency}},
+\mathcal P_{\text{target}}\}
+$$
+
+- **Raw dataset**
+- Rows, columns, data types and values
+- **Data profiling report**
+- Data understanding → preprocessing decisions → model readiness
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.pandas-profiling-ydata-profiling">1. pandas-profiling / ydata-profiling</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.sweetviz">2. Sweetviz</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.d-tale">3. D-Tale</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.autoviz">4. Autoviz</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.missing-value-heatmap-missingno">5. Missing Value Heatmap (missingno)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.data-quality-reports">6. Data Quality Reports</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.feature-importance-preliminary-check">7. Feature Importance Preliminary Check</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.cardinality-analysis">8. Cardinality Analysis</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.skewness-kurtosis-profiling">9. Skewness & Kurtosis Profiling</Topic>
+
+## 5. Complete Data Profiling Workflow
+
+---
+
+## 6. Build a Data Profiling Engine from Scratch
+
+The following is a basic reusable profiler for tabular ML datasets.
+
+```python
+import numpy as np
+import pandas as pd
+
+def profile_dataset(df):
+    n, d = df.shape
+
+    columns = pd.DataFrame({
+        "dtype": df.dtypes.astype(str),
+        "count": df.count(),
+        "missing_count": df.isna().sum(),
+        "missing_ratio": df.isna().mean(),
+        "unique_count": df.nunique(dropna=True)
+    })
+
+    columns["cardinality_ratio"] = (
+        columns["unique_count"] /
+        columns["count"].replace(0, np.nan)
+    )
+
+    numeric = df.select_dtypes(include="number")
+
+    numeric_stats = pd.DataFrame({
+        "mean": numeric.mean(),
+        "median": numeric.median(),
+        "std": numeric.std(),
+        "min": numeric.min(),
+        "max": numeric.max(),
+        "q1": numeric.quantile(0.25),
+        "q3": numeric.quantile(0.75),
+        "skewness": numeric.skew(),
+        "kurtosis": numeric.kurt()
+    })
+
+    numeric_stats["iqr"] = (
+        numeric_stats["q3"] -
+        numeric_stats["q1"]
+    )
+
+    columns = columns.join(numeric_stats)
+
+    summary = {
+        "rows": n,
+        "columns": d,
+        "duplicate_rows": int(df.duplicated().sum()),
+        "missing_cells": int(df.isna().sum().sum()),
+        "completeness": 1 - df.isna().to_numpy().mean(),
+        "constant_features": columns.index[
+            columns["unique_count"] == 1
+        ].tolist(),
+        "all_missing_features": columns.index[
+            columns["count"] == 0
+        ].tolist()
+    }
+
+    return {
+        "summary": summary,
+        "feature_profiles": columns,
+        "pearson_correlation": numeric.corr(),
+        "spearman_correlation": numeric.corr(method="spearman"),
+        "missingness_correlation": df.isna().astype(int).corr()
+    }
+```
+
+Usage:
+
+```python
+report = profile_dataset(df)
+
+print(report["summary"])
+print(report["feature_profiles"])
+
+report["feature_profiles"].to_csv(
+    "feature_profiles.csv"
+)
+```
+
+The implementation is a starter for nonempty tabular datasets. It does not yet perform domain-specific validation, target analysis or distribution drift detection. Third-party library example APIs may also vary by installed version.
+
+---
+
+## 7. Computational Complexity
+
+Let $n$ be the number of observations, $d$ the number of features and $b$ the number of histogram bins.
+
+| Profiling operation | Typical time complexity |
+|---|---|
+| Missing-value counts | $O(nd)$ |
+| Mean, variance and moments | $O(nd)$ |
+| Cardinality using hashing | Expected $O(nd)$ |
+| Exact duplicate detection using hashing | Expected $O(nd)$ |
+| Quantiles using full sorting | $O(dn\log n)$ |
+| Histograms with uniform bins | $O(nd+db)$ |
+| Pearson correlation matrix | $O(nd^2)$ |
+| Spearman correlation matrix | $O(dn\log n+nd^2)$ |
+| Missingness correlation matrix | $O(nd^2)$ |
+
+Correlation matrices and pairwise analysis often become the major computational bottlenecks for datasets with thousands of features.
+
+---
+
+## 8. Mathematical Practice Project
+
+### Develop an Automated ML Data Quality and EDA Platform
+
+This would be a useful standalone project for your machine learning reference library.
+
+#### Module 1 — Structural profiling
+
+- [ ] Schema inference
+- [ ] Data type validation
+- [ ] Cardinality and entropy
+- [ ] Constant and near-constant feature detection
+
+#### Module 2 — Statistical profiling
+
+- [ ] Central moments
+- [ ] Quantile estimation
+- [ ] Distribution analysis
+- [ ] Correlation matrices
+- [ ] Outlier detection
+
+#### Module 3 — Quality analysis
+
+- [ ] Missingness indicator matrix
+- [ ] Missingness correlation
+- [ ] Duplicate detection
+- [ ] Custom validation rules
+- [ ] Configurable quality score
+
+#### Module 4 — ML readiness
+
+- [ ] Preliminary feature importance
+- [ ] Multicollinearity detection
+- [ ] Class imbalance detection
+- [ ] Potential target leakage warnings
+- [ ] Training and production distribution comparison
+
+#### Module 5 — Reporting
+
+- [ ] Interactive dashboard
+- [ ] HTML and JSON reports
+- [ ] Configurable quality thresholds
+- [ ] Historical data quality monitoring
+- [ ] Preprocessing recommendations with explanations
+
+**Core mathematical perspective:** Data profiling is the approximation of important statistical and structural properties of an unknown data-generating process from finite observations, with the objective of identifying risks before committing to a machine learning model.

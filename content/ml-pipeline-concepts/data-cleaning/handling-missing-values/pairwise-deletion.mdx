@@ -1,0 +1,67 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.pairwise-deletion
+title: "Pairwise Deletion"
+description: "Use all available observations for each individual statistical calculation."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 12. Pairwise Deletion
+
+Use all available observations for each individual statistical calculation.
+
+To estimate covariance between features $j$ and $k$:
+
+$$
+I_{jk}=
+\{i:M_{ij}=1,M_{ik}=1\}
+$$
+
+Let the corresponding feature means be:
+
+$$
+\bar x_j^{(jk)}
+=\frac1{|I_{jk}|}\sum_{i\in I_{jk}}x_{ij}
+$$
+
+The covariance estimate is:
+
+$$
+\hat\Sigma_{jk}=
+\frac{
+\sum_{i\in I_{jk}}
+(x_{ij}-\bar x_j^{(jk)})
+(x_{ik}-\bar x_k^{(jk)})
+}{
+|I_{jk}|-1
+}
+$$
+
+#### Example
+
+| A | B | C |
+|---:|---:|---:|
+| 1 | 2 | Missing |
+| 2 | Missing | 6 |
+| Missing | 6 | 9 |
+| 4 | 8 | 12 |
+
+- Covariance(A, B): rows 1 and 4.
+- Covariance(A, C): rows 2 and 4.
+- Covariance(B, C): rows 3 and 4.
+
+Listwise deletion retains only row 4.
+
+#### Major limitation
+
+Because different covariance entries are estimated using different subsets, the resulting covariance matrix may not be positive semidefinite:
+
+$$
+\hat\Sigma\not\succeq0
+$$
+
+This can cause problems in PCA, Gaussian modeling and covariance matrix inversion.
+
+---

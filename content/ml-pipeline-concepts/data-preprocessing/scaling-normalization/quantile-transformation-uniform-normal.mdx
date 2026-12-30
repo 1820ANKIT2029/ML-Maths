@@ -1,0 +1,79 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.scaling-normalization.quantile-transformation-uniform-normal
+title: "Quantile Transformation (Uniform / Normal)"
+description: "A nonparametric transformation that maps observations to a target distribution using the cumulative distribution function."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 11. Quantile Transformation (Uniform / Normal)
+
+A nonparametric transformation that maps observations to a target distribution using the cumulative distribution function.
+
+### Step 1: Estimate the empirical CDF
+
+$$
+\hat F_X(x)=\frac1n
+\sum_{i=1}^{n}\mathbf1(x_i\leq x)
+$$
+
+### Step 2: Transform into a uniform distribution
+
+$$
+\boxed{u=\hat F_X(x)}
+$$
+
+For a continuous random variable with its true CDF:
+
+$$
+F_X(X)\sim U(0,1)
+$$
+
+### Step 3: Transform into a Gaussian distribution
+
+Apply the inverse standard normal CDF:
+
+$$
+\boxed{z=\Phi^{-1}(u)}
+$$
+
+where
+
+$$
+\Phi(z)=
+\frac1{\sqrt{2\pi}}
+\int_{-\infty}^{z}e^{-t^2/2}\,dt
+$$
+
+In practical implementations, extreme probabilities are handled to avoid infinite transformed values.
+
+### Distribution mapping
+
+<Diagram file="mlp-quantile-transformation-uniform--56" label="Idealized marginal distribution transformation." />
+
+### Example
+
+Using plotting positions $u_i=(i-0.5)/n$ for illustration:
+
+| Original | Uniform | Gaussian |
+|---:|---:|---:|
+| 10 | 0.1 | -1.282 |
+| 20 | 0.3 | -0.524 |
+| 30 | 0.5 | 0 |
+| 40 | 0.7 | 0.524 |
+| 1,000 | 0.9 | 1.282 |
+
+### Properties
+
+- Preserves rank ordering.
+- Reduces the influence of extreme magnitudes.
+- Does not require a parametric distribution assumption.
+- Can distort original distances and linear correlations.
+- Unseen extreme values may be mapped to distribution boundaries.
+- Does not guarantee a multivariate Gaussian distribution.
+
+**Applications:** Highly skewed features, non-Gaussian numerical data, preprocessing for statistical models.
+
+---

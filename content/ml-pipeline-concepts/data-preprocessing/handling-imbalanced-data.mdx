@@ -1,0 +1,674 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data
+title: "HANDLING IMBALANCED DATA"
+description: "Imbalanced data occurs when the number of observations belonging to different classes differs significantly."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing: Handling Imbalanced Data — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## Data Preprocessing — Handling Imbalanced Data
+
+Imbalanced data occurs when the number of observations belonging to different classes differs significantly.
+
+For a binary classification dataset:
+
+$$
+D=\{(\mathbf x_i,y_i)\}_{i=1}^{n},
+\qquad y_i\in\{0,1\}
+$$
+
+Define:
+
+$$
+N_{\text{maj}}=\max(N_0,N_1)
+$$
+
+$$
+N_{\text{min}}=\min(N_0,N_1)
+$$
+
+The **imbalance ratio (IR)** is:
+
+$$
+\boxed{IR=\frac{N_{\text{maj}}}{N_{\text{min}}}}
+$$
+
+For example, consider a fraud detection dataset:
+
+- Normal transactions
+- **9,900**
+- 99% · Majority class
+- Fraudulent transactions
+- **100**
+- 1% · Minority class
+- Imbalance ratio
+- **99:1**
+
+A classifier that predicts every transaction as normal achieves 99% accuracy but detects no fraud.
+
+### Why class imbalance affects learning
+
+Consider empirical risk minimization:
+
+$$
+\hat R(\theta)=\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,f_\theta(\mathbf x_i))
+$$
+
+Decomposing the risk by class:
+
+$$
+\hat R(\theta)=
+\frac{N_0}{n}\hat R_0(\theta)
++
+\frac{N_1}{n}\hat R_1(\theta)
+$$
+
+When $N_0\gg N_1$, the majority class contributes disproportionately to the empirical objective.
+
+Handling imbalance involves modifying one or more of the following:
+
+- Training sample distribution.
+- Minority-class representation.
+- Majority-class representation.
+- Loss function.
+- Decision boundary.
+- Ensemble training strategy.
+
+### Classification of techniques
+
+<Diagram file="mlp-handling-imbalanced-data-64" label="handling imbalanced data" />
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.random-oversampling">1. Random Oversampling</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.smote-synthetic-minority-over-sampling-technique">2. SMOTE (Synthetic Minority Over-sampling Technique)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.adasyn-adaptive-synthetic-sampling">3. ADASYN (Adaptive Synthetic Sampling)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.borderline-smote">4. Borderline-SMOTE</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.svm-smote">5. SVM-SMOTE</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.random-undersampling">6. Random Undersampling</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.tomek-links-removal">7. Tomek Links Removal</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.edited-nearest-neighbours-enn">8. Edited Nearest Neighbours (ENN)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.condensed-nearest-neighbours-cnn">9. Condensed Nearest Neighbours (CNN)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.nearmiss-algorithm">10. NearMiss Algorithm</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.cluster-centroids">11. Cluster Centroids</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.smotetomek-hybrid">12. SMOTETomek (Hybrid)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.smoteenn-hybrid">13. SMOTEENN (Hybrid)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.class-weight-adjustment">14. Class Weight Adjustment</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.ensemble-methods-for-imbalance-balancedbaggingclassifier">15. Ensemble Methods for Imbalance (BalancedBaggingClassifier)</Topic>
+
+## 16. Overall Mathematical Comparison
+
+| Method | Approach | Generates samples | Removes samples |
+|---|---|---|---|
+| Random Oversampling | Random duplication | Duplicates | No |
+| SMOTE | Linear interpolation | Yes | No |
+| ADASYN | Difficulty-weighted interpolation | Yes | No |
+| Borderline-SMOTE | Boundary-focused interpolation | Yes | No |
+| SVM-SMOTE | SVM-guided generation | Yes | No |
+| Random Undersampling | Random selection | No | Yes |
+| Tomek Links | Mutual nearest neighbors | No | Yes |
+| ENN | Neighborhood consistency | No | Yes |
+| CNN | Representative subset selection | No | Yes |
+| NearMiss | Distance-based selection | No | Yes |
+| Cluster Centroids | Vector quantization | Centroids | Yes |
+| SMOTETomek | Interpolation + boundary cleaning | Yes | Yes |
+| SMOTEENN | Interpolation + neighborhood cleaning | Yes | Yes |
+| Class Weight | Weighted empirical risk | No | No |
+| Balanced Bagging | Resampled ensembles | Depends | Depends |
+
+---
+
+## 17. Evaluation Metrics for Imbalanced Classification
+
+Accuracy alone is often misleading.
+
+For binary classification:
+
+| | Predicted positive | Predicted negative |
+|---|---:|---:|
+| Actual positive | TP | FN |
+| Actual negative | FP | TN |
+
+### Important metrics
+
+#### Precision
+
+$$
+\operatorname{Precision}=
+\frac{TP}{TP+FP}
+$$
+
+#### Recall / Sensitivity
+
+$$
+\operatorname{Recall}=
+\frac{TP}{TP+FN}
+$$
+
+#### Specificity
+
+$$
+\operatorname{Specificity}=
+\frac{TN}{TN+FP}
+$$
+
+#### F1-score
+
+$$
+F_1=
+\frac{2TP}{2TP+FP+FN}
+$$
+
+#### Balanced accuracy
+
+$$
+\boxed{
+BA=\frac{\operatorname{TPR}+\operatorname{TNR}}2
+}
+$$
+
+#### Geometric mean
+
+$$
+\boxed{
+G\text{-Mean}=
+\sqrt{\operatorname{TPR}\operatorname{TNR}}
+}
+$$
+
+#### Matthews correlation coefficient (MCC)
+
+$$
+\boxed{
+MCC=
+\frac{TP\cdot TN-FP\cdot FN}
+{\sqrt{
+(TP+FP)(TP+FN)(TN+FP)(TN+FN)
+}}
+}
+$$
+
+MCC considers all four elements of the confusion matrix.
+
+#### Precision-Recall AUC
+
+$$
+PR\text{-}AUC=
+\int_0^1P(R)\,dR
+$$
+
+Measures the trade-off between precision and recall across classification thresholds. It is particularly informative when positive observations are rare.
+
+Average precision (AP) is a related summary using recall-weighted precision values.
+
+### Interactive confusion matrix
+
+| Predicted + | Predicted − |
+| --- | --- |
+| Actual + | TP | FN |
+| Actual − | FP | TN |
+
+---
+
+---
+
+## 18. Probability Calibration After Resampling
+
+Resampling changes the effective class prior in the training dataset.
+
+Original class prior:
+
+$$
+\pi=P(Y=1)
+$$
+
+Resampled class prior:
+
+$$
+\pi_s=P_s(Y=1)
+$$
+
+Suppose a classifier estimates
+
+$$
+p_s=P_s(Y=1\mid X=\mathbf x)
+$$
+
+If the class-conditional feature distributions remain unchanged:
+
+$$
+P_s(X\mid Y)=P(X\mid Y)
+$$
+
+then the original posterior odds can be recovered through:
+
+$$
+\boxed{
+\frac{p}{1-p}
+=
+\frac{p_s}{1-p_s}
+\cdot
+\frac{\pi/(1-\pi)}
+{\pi_s/(1-\pi_s)}
+}
+$$
+
+Equivalently:
+
+$$
+\boxed{
+p=
+\frac{
+p_s\pi(1-\pi_s)
+}{
+p_s\pi(1-\pi_s)
++(1-p_s)(1-\pi)\pi_s
+}
+}
+$$
+
+#### Example
+
+Original minority prevalence:
+
+$$
+\pi=0.01
+$$
+
+Balanced training prevalence:
+
+$$
+\pi_s=0.5
+$$
+
+Model's estimated probability:
+
+$$
+p_s=0.9
+$$
+
+The corrected probability is:
+
+$$
+p=
+\frac{0.9(0.01)(0.5)}
+{0.9(0.01)(0.5)+0.1(0.99)(0.5)}
+$$
+
+$$
+\boxed{p\approx0.0833}
+$$
+
+A 90% prediction under the balanced training distribution may correspond to only an 8.33% probability under the original population.
+
+This correction is exact only under the class-prior-shift assumption and calibrated resampled probabilities. Synthetic sampling methods such as SMOTE can also change class-conditional distributions, so empirical recalibration on representative validation data may be necessary.
+
+---
+
+---
+
+## 19. Which Method Should You Choose?
+
+| Situation | Recommended starting point |
+|---|---|
+| Small training dataset | Class weights, random oversampling |
+| Minority observations are scarce | SMOTE, with domain validation |
+| Minority regions have varying density | ADASYN |
+| Decision boundary is underrepresented | Borderline-SMOTE |
+| SVM-based boundary exploration | SVM-SMOTE |
+| Extremely large majority dataset | Random undersampling |
+| Significant local class overlap | Tomek Links |
+| Noisy and inconsistent labels | ENN, after noise assessment |
+| Redundant majority observations | CNN |
+| Distance-based majority selection | NearMiss |
+| Clustered majority distribution | Cluster Centroids |
+| Moderate imbalance and overlap cleaning | SMOTETomek |
+| Aggressive neighborhood cleaning | SMOTEENN |
+| Preserve all genuine observations | Class weight adjustment |
+| Large dataset with diverse majority samples | Balanced Bagging / Balanced Random Forest |
+
+No method universally dominates the others. Choose based on validation performance, probability calibration, computational cost and domain constraints.
+
+---
+
+---
+
+## 20. Python Implementation
+
+```bash
+pip install imbalanced-learn
+```
+
+```python
+from imblearn.over_sampling import (
+    RandomOverSampler,
+    SMOTE,
+    ADASYN,
+    BorderlineSMOTE,
+    SVMSMOTE
+)
+
+from imblearn.under_sampling import (
+    RandomUnderSampler,
+    TomekLinks,
+    EditedNearestNeighbours,
+    CondensedNearestNeighbour,
+    NearMiss,
+    ClusterCentroids
+)
+
+from imblearn.combine import (
+    SMOTETomek,
+    SMOTEENN
+)
+
+from imblearn.ensemble import (
+    BalancedBaggingClassifier,
+    BalancedRandomForestClassifier,
+    EasyEnsembleClassifier,
+    RUSBoostClassifier
+)
+
+samplers = {
+    "random_over": RandomOverSampler(
+        random_state=42
+    ),
+
+    "smote": SMOTE(
+        k_neighbors=5,
+        random_state=42
+    ),
+
+    "adasyn": ADASYN(
+        n_neighbors=5,
+        random_state=42
+    ),
+
+    "borderline_smote": BorderlineSMOTE(
+        kind="borderline-1",
+        random_state=42
+    ),
+
+    "svm_smote": SVMSMOTE(
+        random_state=42
+    ),
+
+    "random_under": RandomUnderSampler(
+        random_state=42
+    ),
+
+    "tomek": TomekLinks(),
+
+    "enn": EditedNearestNeighbours(
+        n_neighbors=3
+    ),
+
+    "cnn": CondensedNearestNeighbour(
+        random_state=42
+    ),
+
+    "nearmiss": NearMiss(version=1),
+
+    "cluster_centroids": ClusterCentroids(
+        random_state=42
+    ),
+
+    "smote_tomek": SMOTETomek(
+        random_state=42
+    ),
+
+    "smote_enn": SMOTEENN(
+        random_state=42
+    )
+}
+```
+
+### Applying resampling correctly
+
+```python
+from sklearn.model_selection import train_test_split
+from imblearn.over_sampling import SMOTE
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    stratify=y,
+    random_state=42
+)
+
+sampler = SMOTE(random_state=42)
+
+X_train_resampled, y_train_resampled = (
+    sampler.fit_resample(X_train, y_train)
+)
+```
+
+Never resample the entire dataset before performing the train-test split.
+
+### Leakage-free cross-validation pipeline
+
+```python
+from imblearn.pipeline import Pipeline
+from imblearn.over_sampling import SMOTE
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_validate
+)
+
+pipeline = Pipeline([
+    ("scaler", StandardScaler()),
+
+    ("sampler", SMOTE(
+        random_state=42
+    )),
+
+    ("classifier", LogisticRegression(
+        max_iter=1000
+    ))
+])
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+results = cross_validate(
+    pipeline,
+    X,
+    y,
+    cv=cv,
+    scoring=[
+        "balanced_accuracy",
+        "precision",
+        "recall",
+        "f1",
+        "roc_auc",
+        "average_precision",
+        "matthews_corrcoef"
+    ]
+)
+```
+
+Use `imblearn.pipeline.Pipeline` when including resampling operations.
+
+#### Class weighting
+
+```python
+from sklearn.linear_model import LogisticRegression
+
+model = LogisticRegression(
+    class_weight="balanced"
+)
+```
+
+#### Balanced Bagging
+
+```python
+from imblearn.ensemble import BalancedBaggingClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+model = BalancedBaggingClassifier(
+    estimator=DecisionTreeClassifier(),
+    n_estimators=100,
+    sampling_strategy="auto",
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+```
+
+---
+
+---
+
+## 21. Preventing Data Leakage
+
+Incorrect
+Entire dataset
+Resampling
+Train-test split
+Train
+Test
+Synthetic or duplicated information can cross the train-test boundary.
+Correct
+Entire dataset
+Train-test split
+Train
+Resample
+Test unchanged
+Only the training subset is resampled.
+### Important rules
+1. Split the dataset before resampling.
+2. Preserve the genuine class distribution in the test set.
+3. Resample separately inside each cross-validation training fold.
+4. Fit scaling and other preprocessing parameters using training data only.
+5. Choose sampling ratios using validation performance rather than assuming 1:1 balance is optimal.
+6. Respect categorical, integer and domain constraints when generating synthetic observations.
+7. Recalibrate predicted probabilities when necessary.
+8. For time-series or grouped data, use appropriate chronological or group-aware validation.
+---
+---
+## 22. Mathematical Practice
+
+1. **Q:** Generate a SMOTE observation between (2,4,6) and (8,10,12) for λ = 0.25.  
+   **A:** (2,4,6) + 0.25(6,6,6) = (3.5,5.5,7.5).
+2. **Q:** Prove that a SMOTE-generated observation lies within the convex hull of the minority dataset.  
+   **A:** It is a convex combination of two minority observations, with nonnegative coefficients 1−λ and λ summing to one. Every such combination belongs to their convex hull and hence to the convex hull of the entire minority dataset.
+3. **Q:** Derive the expected distance of a SMOTE point from its selected starting observation.  
+   **A:** ‖x_new−x_i‖ = λ‖x_j−x_i‖. Since E[λ] = 1/2, the expected distance is ‖x_j−x_i‖/2.
+4. **Q:** ADASYN difficulty scores are [0.1, 0.3, 0.6]. Allocate 200 synthetic observations.  
+   **A:** The scores already sum to one. Allocation = [20, 60, 120].
+5. **Q:** For a dataset with 9,500 negative and 500 positive observations, calculate balanced class weights.  
+   **A:** w₀ = 10000/(2×9500) ≈ 0.5263. w₁ = 10000/(2×500) = 10.
+6. **Q:** Derive the gradient of weighted binary cross-entropy with respect to the logit.  
+   **A:** Using dp/dz = p(1−p), apply the chain rule to −w₁y log p−w₀(1−y) log(1−p). The result is w_y(p−y).
+7. **Q:** A classifier has sensitivity 0.7 and specificity 0.95. Calculate balanced accuracy and G-Mean.  
+   **A:** Balanced accuracy = (0.7+0.95)/2 = 0.825. G-Mean = √(0.7×0.95) ≈ 0.8155.
+8. **Q:** If a false negative costs 20 times as much as a false positive, derive the minimum-cost classification threshold.  
+   **A:** Set C_FN = 20 and C_FP = 1. The threshold is 1/(1+20) ≈ 0.04762.
+9. **Q:** Prove that the arithmetic mean minimizes the within-cluster sum of squared Euclidean distances.  
+   **A:** Differentiate J(μ) = Σ‖x_i−μ‖². The gradient is 2Nμ−2Σx_i. Setting it to zero gives μ = Σx_i/N. The Hessian is 2NI, which is positive definite.
+10. **Q:** Can SMOTE generate an observation outside the minority convex hull?  
+    **A:** Ordinary SMOTE with λ ∈ [0,1] cannot. Extrapolation-based variants such as SVM-SMOTE may generate observations outside the hull.
+
+---
+
+## 23. Practice Project — Imbalanced Learning Benchmark
+Build a mathematical and experimental framework to compare all 15 techniques.
+For your intrusion detection research, this project would be particularly useful for studying rare attack classes and evaluating whether resampling improves actual detection performance.
+## Generate a controlled dataset
+Define two class-conditional distributions:
+$$
+X\mid Y=0
+\sim\mathcal N(\boldsymbol\mu_0,\Sigma_0)
+$$
+$$
+X\mid Y=1
+\sim\mathcal N(\boldsymbol\mu_1,\Sigma_1)
+$$
+Control the class prior:
+$$
+Y\sim\operatorname{Bernoulli}(\pi)
+$$
+Vary:
+- Imbalance ratio.
+- Distance between class means.
+- Within-class covariance.
+- Number of feature dimensions.
+- Minority noise and outlier rate.
+- Degree of class overlap.
+- Number of minority clusters.
+## Experiment plan
+| Experiment | Objective |
+|---|---|
+| E1 | Compare performance across imbalance ratios |
+| E2 | Analyze synthetic sample validity |
+| E3 | Measure decision-boundary changes |
+| E4 | Study the effect of minority noise |
+| E5 | Analyze class weight versus resampling |
+| E6 | Compare probability calibration |
+| E7 | Measure training time and memory |
+| E8 | Compare performance on network intrusion detection data |
+## Mathematical benchmark
+For Gaussian class-conditional densities, the true posterior is:
+$$
+P(Y=1\mid X=\mathbf x)=
+\frac{
+\pi\mathcal N(\mathbf x;\boldsymbol\mu_1,\Sigma_1)
+}{
+\pi\mathcal N(\mathbf x;\boldsymbol\mu_1,\Sigma_1)
++
+(1-\pi)\mathcal N(\mathbf x;\boldsymbol\mu_0,\Sigma_0)
+}
+$$
+This gives a known ground truth against which learned classifiers can be compared.
+### Research questions
+- Does SMOTE improve minority detection or merely shift classification thresholds?
+- How does synthetic interpolation affect the minority covariance matrix?
+- When does ADASYN amplify minority noise?
+- Does undersampling destroy useful majority information?
+- Can class weighting outperform resampling without modifying feature distributions?
+- How much does probability calibration deteriorate after balancing?
+- How does enforcing feature-domain constraints affect synthetic samples?
+---
+---
+## 24. Core Mathematical Takeaway
+Handling imbalanced data consists of four fundamental mathematical operations.
+| Paradigm | Mathematical operation | Techniques |
+|---|---|---|
+| Distribution modification | Alter empirical class probabilities | Random over/undersampling |
+| Synthetic generation | Interpolate or extrapolate feature vectors | SMOTE and variants |
+| Geometric selection | Retain representative or consistent observations | Tomek, ENN, CNN, NearMiss, Centroids |
+| Risk modification | Reweight the objective function | Class weighting |
+| Ensemble approximation | Aggregate models trained on resampled distributions | Balanced Bagging |
+All of these techniques ultimately attempt to improve the estimation of the minority-class decision region or the decision rule used to classify it.
+However, **class imbalance itself is not necessarily a defect that must be eliminated**. A rare class may genuinely be rare in the population. The mathematical objective is to learn a decision function that minimizes the relevant population risk:
+$$
+\boxed{
+f^*=
+\arg\min_f
+\mathbb E_{(X,Y)\sim P}
+[C(Y,f(X))]
+}
+$$
+Balancing the training dataset is a means toward that objective, not the objective itself.

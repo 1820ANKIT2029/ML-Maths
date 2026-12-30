@@ -1,0 +1,87 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.mean-squared-error-mse
+title: "Mean Squared Error (MSE)"
+description: "Measures the average squared prediction error."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.2 Mean Squared Error (MSE)
+
+Measures the average squared prediction error.
+
+$$
+\boxed{
+MSE=\frac1N\sum_{i=1}^{N}(y_i-\hat y_i)^2
+}
+$$
+
+**Example:**
+
+$$
+MSE=\frac{1+1+0+4}{4}=1.5
+$$
+
+### Gradient
+
+$$
+\frac{\partial MSE}{\partial\hat y_i}
+=\frac2N(\hat y_i-y_i)
+$$
+
+Large errors generate larger gradients, making MSE particularly sensitive to outliers.
+
+### Why does MSE learn the mean?
+
+Consider
+
+$$
+R(a)=\mathbb E[(Y-a)^2]
+$$
+
+Expanding,
+
+$$
+R(a)=\mathbb E[Y^2]-2a\mathbb E[Y]+a^2
+$$
+
+Differentiating,
+
+$$
+\frac{dR}{da}=2a-2\mathbb E[Y]
+$$
+
+Therefore,
+
+$$
+\boxed{
+f^*(x)=\mathbb E[Y\mid X=x]
+}
+$$
+
+MSE minimization estimates the conditional mean.
+
+### Connection with Gaussian maximum likelihood
+
+Assume
+
+$$
+Y=f_\theta(X)+\epsilon,
+\qquad
+\epsilon\sim\mathcal N(0,\sigma^2)
+$$
+
+For independent observations,
+
+$$
+-\log L(\theta)
+=\frac N2\log(2\pi\sigma^2)
++\frac1{2\sigma^2}
+\sum_{i=1}^{N}(y_i-\hat y_i)^2
+$$
+
+With fixed variance, maximizing Gaussian likelihood is equivalent to minimizing MSE.
+
+---

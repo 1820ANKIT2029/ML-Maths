@@ -1,0 +1,96 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.adasyn-adaptive-synthetic-sampling
+title: "ADASYN (Adaptive Synthetic Sampling)"
+description: "ADASYN allocates more synthetic observations to minority samples that are difficult to classify."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 3. ADASYN (Adaptive Synthetic Sampling)
+
+ADASYN allocates more synthetic observations to minority samples that are difficult to classify.
+
+Unlike SMOTE, the number of newly generated observations varies according to local class imbalance.
+
+#### Step 1: Determine the number of synthetic observations
+
+$$
+G=\beta(N_{\text{maj}}-N_{\min})
+$$
+
+where
+
+$$
+\beta\in[0,1]
+$$
+
+controls the desired degree of balancing.
+
+#### Step 2: Measure local difficulty
+
+For minority observation $\mathbf x_i$, find its $k$ nearest neighbors from both classes.
+
+Let $\Delta_i$ be the number of majority observations among those neighbors.
+
+$$
+\boxed{r_i=\frac{\Delta_i}{k}}
+$$
+
+#### Step 3: Normalize difficulty
+
+$$
+\hat r_i=
+\frac{r_i}{\sum_jr_j}
+$$
+
+provided that the denominator is nonzero.
+
+#### Step 4: Allocate synthetic samples
+
+$$
+\boxed{g_i\approx G\hat r_i}
+$$
+
+#### Step 5: Generate observations
+
+Using a minority neighbor:
+
+$$
+\mathbf x_{\text{new}}
+=
+\mathbf x_i+
+\lambda(\mathbf x_j-\mathbf x_i)
+$$
+
+#### Example
+
+Suppose $k=5$ and $G=100$.
+
+| Minority point | Majority neighbors | Difficulty $r_i$ | New samples |
+|---|---:|---:|---:|
+| A | 1 | 0.2 | 10 |
+| B | 2 | 0.4 | 20 |
+| C | 3 | 0.6 | 30 |
+| D | 4 | 0.8 | 40 |
+
+| point | Uniform allocation | ADASYN allocation |
+| --- | --- | --- |
+| A | 25 | 10 |
+| B | 25 | 20 |
+| C | 25 | 30 |
+| D | 25 | 40 |
+
+#### Advantages
+
+- Focuses on underrepresented and difficult regions.
+- Adapts sampling density to local class distributions.
+
+#### Limitations
+
+- May oversample mislabeled points and outliers.
+- Can increase class overlap.
+- Difficulty is estimated using local neighborhoods, not the actual classifier's loss.
+
+---

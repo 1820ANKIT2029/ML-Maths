@@ -1,0 +1,103 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.log-loss-cross-entropy-loss
+title: "Log Loss (Cross-Entropy Loss)"
+description: "Evaluates the quality of predicted class probabilities."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.16 Log Loss (Cross-Entropy Loss)
+
+Evaluates the quality of predicted class probabilities.
+
+### Binary cross-entropy
+
+$$
+\boxed{
+\mathcal L=-\frac1N\sum_{i=1}^{N}
+\left[
+y_i\log p_i+(1-y_i)\log(1-p_i)
+\right]
+}
+$$
+
+### Categorical cross-entropy
+
+For $K$ classes,
+
+$$
+\boxed{
+\mathcal L=-\frac1N\sum_{i=1}^{N}
+\sum_{k=1}^{K}y_{ik}\log p_{ik}
+}
+$$
+
+where
+
+$$
+\sum_{k=1}^{K}p_{ik}=1
+$$
+
+### Derivation from maximum likelihood
+
+Assume independently distributed Bernoulli labels.
+
+$$
+P(y_i\mid x_i;\theta)
+=p_i^{y_i}(1-p_i)^{1-y_i}
+$$
+
+The likelihood is
+
+$$
+L(\theta)=
+\prod_{i=1}^{N}p_i^{y_i}(1-p_i)^{1-y_i}
+$$
+
+Taking the negative log-likelihood and dividing by $N$ produces binary cross-entropy.
+
+**Log loss vs Brier score when actual class $= 1$:**
+
+| Predicted $p$ | Log loss $-\ln(p)$ | Brier score $(1-p)^2$ |
+|---:|---:|---:|
+| 0.01 | 4.6050 | 0.9801 |
+| 0.05 | 2.9957 | 0.9025 |
+| 0.10 | 2.3026 | 0.8100 |
+| 0.20 | 1.6094 | 0.6400 |
+| 0.30 | 1.2040 | 0.4900 |
+| 0.40 | 0.9163 | 0.3600 |
+| 0.50 | 0.6931 | 0.2500 |
+| 0.60 | 0.5108 | 0.1600 |
+| 0.70 | 0.3567 | 0.0900 |
+| 0.80 | 0.2231 | 0.0400 |
+| 0.90 | 0.1054 | 0.0100 |
+| 1.00 | 0.0000 | 0.0000 |
+
+  \<caption>Log loss penalizes confidently incorrect predictions much more heavily than the Brier score.\</caption>
+\</card>
+
+### Expected loss minimization
+
+Let the true positive probability be $q$. The expected log loss for predicted probability $p$ is
+
+$$
+R(p)=-q\log p-(1-q)\log(1-p)
+$$
+
+Differentiating,
+
+$$
+\frac{dR}{dp}=-\frac qp+\frac{1-q}{1-p}
+$$
+
+Setting the derivative equal to zero gives
+
+$$
+\boxed{p^*=q}
+$$
+
+Thus, Log Loss is a strictly proper scoring rule: the expected loss is minimized by reporting the true conditional probability.
+
+---

@@ -1,0 +1,67 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.mean-reciprocal-rank-mrr
+title: "Mean Reciprocal Rank (MRR)"
+description: "Measures how early the first relevant result appears."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.1 Mean Reciprocal Rank (MRR)
+
+Measures how early the first relevant result appears.
+
+For a single query,
+
+$$
+\boxed{
+RR(q)=\frac1{\operatorname{rank}_q}
+}
+$$
+
+where
+
+$$
+\operatorname{rank}_q=\min\{k:r_q(k)=1\}
+$$
+
+If no relevant result is retrieved, reciprocal rank is defined as zero.
+
+For $Q$ queries,
+
+$$
+\boxed{
+MRR=\frac1Q\sum_{q=1}^{Q}
+\frac1{\operatorname{rank}_q}
+}
+$$
+
+### Numerical example
+
+| Query | Rank of first relevant result | Reciprocal rank |
+|---|---:|---:|
+| Q1 | 1 | 1 |
+| Q2 | 2 | 0.5 |
+| Q3 | 5 | 0.2 |
+| Q4 | Not retrieved | 0 |
+
+$$
+MRR=\frac{1+0.5+0.2+0}{4}=0.425
+$$
+
+\<Chart content=\{\{"chartType":"bar","xKey":"rank","series":[\{"dataKey":"rr","label":"Reciprocal rank"}],"data":[\{"rank":"1","rr":1},\{"rank":"2","rr":0.5},\{"rank":"3","rr":0.3333},\{"rank":"4","rr":0.25},\{"rank":"5","rr":0.2},\{"rank":"6","rr":0.1667},\{"rank":"7","rr":0.1429},\{"rank":"8","rr":0.125}]}}/>
+
+### Strengths and limitations
+
+- Strongly rewards the first relevant result appearing near the top.
+- Suitable for question answering and known-item retrieval.
+- Ignores all relevant results after the first.
+
+Range:
+
+$$
+MRR\in[0,1]
+$$
+
+---

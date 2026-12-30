@@ -1,0 +1,54 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.auc-pr-average-precision
+title: "AUC-PR (Average Precision)"
+description: "The area under the precision-recall curve evaluates performance across recall levels."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.12 AUC-PR and Average Precision (AP)
+
+The area under the precision-recall curve evaluates performance across recall levels.
+
+$$
+AUC_{PR}=\int_0^1 P(r)\,dr
+$$
+
+Average Precision uses a recall-weighted sum of precision values:
+
+$$
+\boxed{
+AP=\sum_{k=1}^{m}(R_k-R_{k-1})P_k
+}
+$$
+
+For binary classification, an equivalent ranking formulation in the absence of score ties is
+
+$$
+AP=\frac{1}{N_+}
+\sum_{k=1}^{N}P@k\cdot y_{(k)}
+$$
+
+where $y_{(k)}$ denotes the actual label at rank $k$, with observations sorted by decreasing predicted score.
+
+Using the previous ranking example:
+
+| Rank | Score | Actual | Precision at rank |
+|---:|---:|---:|---:|
+| 1 | 0.95 | 1 | 1/1 |
+| 2 | 0.80 | 0 | 1/2 |
+| 3 | 0.70 | 1 | 2/3 |
+| 4 | 0.60 | 0 | 2/4 |
+| 5 | 0.40 | 1 | 3/5 |
+| 6 | 0.20 | 0 | 3/6 |
+
+$$
+AP=\frac13\left(1+\frac23+\frac35\right)
+=0.7556
+$$
+
+**Important:** Average Precision and trapezoidal PR-AUC are related but not mathematically identical. They use different integration or interpolation conventions.
+
+---

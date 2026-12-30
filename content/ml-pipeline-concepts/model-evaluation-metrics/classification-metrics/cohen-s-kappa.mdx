@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.cohen-s-kappa
+title: "Cohen's Kappa"
+description: "Measures agreement between actual and predicted labels while correcting for expected agreement due to chance."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.14 Cohen's Kappa
+
+Measures agreement between actual and predicted labels while correcting for expected agreement due to chance.
+
+$$
+\boxed{
+\kappa=\frac{p_o-p_e}{1-p_e}
+}
+$$
+
+Observed agreement:
+
+$$
+p_o=\frac{TP+TN}{N}
+$$
+
+Expected agreement based on marginal distributions:
+
+$$
+p_e=
+\frac{(TP+FN)(TP+FP)}{N^2}
++
+\frac{(TN+FP)(TN+FN)}{N^2}
+$$
+
+For multiclass classification,
+
+$$
+p_e=\sum_{k=1}^{K}
+P(Y=k)P(\hat Y=k)
+$$
+
+**Example:**
+
+$$
+p_o=0.95
+$$
+
+$$
+p_e=(0.1)(0.11)+(0.9)(0.89)=0.812
+$$
+
+$$
+\kappa=\frac{0.95-0.812}{1-0.812}
+=0.7340
+$$
+
+Although accuracy is 95%, chance-corrected agreement is approximately 73.4%.
+
+---

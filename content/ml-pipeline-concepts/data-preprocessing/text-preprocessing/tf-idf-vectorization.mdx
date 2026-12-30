@@ -1,0 +1,156 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.tf-idf-vectorization
+title: "TF-IDF Vectorization"
+description: "Term Frequency–Inverse Document Frequency assigns greater importance to terms that occur frequently in a document but relatively rarely across the corpus."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 9. TF-IDF Vectorization
+
+Term Frequency–Inverse Document Frequency assigns greater importance to terms that occur frequently in a document but relatively rarely across the corpus.
+
+$$
+\boxed{
+TFIDF(t,d)=TF(t,d)\cdot IDF(t)
+}
+$$
+
+### 9.1 Term Frequency (TF)
+
+Raw term frequency:
+
+$$
+TF(t,d)=C(t,d)
+$$
+
+Normalized term frequency:
+
+$$
+TF(t,d)=
+\frac{C(t,d)}{\sum_{w\in d}C(w,d)}
+$$
+
+Sublinear term frequency:
+
+$$
+TF(t,d)=
+\begin{cases}
+1+\ln C(t,d),&C(t,d)>0\\
+0,&C(t,d)=0
+\end{cases}
+$$
+
+### 9.2 Inverse Document Frequency (IDF)
+
+Let $N$ be the total number of documents and
+
+$$
+DF(t)=\sum_{i=1}^{N}\mathbf1(t\in d_i)
+$$
+
+The classical IDF is:
+
+$$
+\boxed{
+IDF(t)=\ln\frac{N}{DF(t)}
+}
+$$
+
+Scikit-learn's default smoothed IDF is:
+
+$$
+\boxed{
+IDF(t)=
+\ln\frac{N+1}{DF(t)+1}+1
+}
+$$
+
+### 9.3 Mathematical intuition
+
+If a random document contains term $t$ with probability:
+
+$$
+P(t\in d)\approx\frac{DF(t)}N
+$$
+
+then:
+
+$$
+IDF(t)=-\ln P(t\in d)
+$$
+
+Classical IDF can therefore be interpreted as the **self-information of a document containing the term**.
+
+### Interactive TF-IDF calculation
+
+<Diagram file="mlp-tf-idf-vectorization-78" label="TF" />
+
+### TF-IDF matrix formulation
+
+Given a count matrix:
+
+$$
+X\in\mathbb R^{N\times K}
+$$
+
+Define the diagonal IDF matrix:
+
+$$
+D_{\text{idf}}=
+\operatorname{diag}(idf_1,\ldots,idf_K)
+$$
+
+Then the raw-count TF-IDF matrix is:
+
+$$
+\boxed{Z=XD_{\text{idf}}}
+$$
+
+### L2 normalization
+
+TF-IDF vectors are commonly normalized:
+
+$$
+\hat{\mathbf z}_i=
+\frac{\mathbf z_i}{\|\mathbf z_i\|_2}
+$$
+
+For nonzero normalized vectors:
+
+$$
+\cos(\mathbf z_i,\mathbf z_j)=
+\hat{\mathbf z}_i^\top\hat{\mathbf z}_j
+$$
+
+This makes TF-IDF particularly useful for document similarity.
+
+#### Advantages
+
+- Penalizes globally frequent terms.
+- Sparse and computationally efficient.
+- Highly interpretable.
+- Strong classical text-classification baseline.
+
+#### Limitations
+
+- Does not directly capture semantic similarity.
+- Ignores order unless combined with N-grams.
+- Cannot model polysemy, context or compositional meaning effectively.
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+vectorizer = TfidfVectorizer(
+    ngram_range=(1, 2),
+    smooth_idf=True,
+    sublinear_tf=True,
+    norm="l2"
+)
+
+X = vectorizer.fit_transform(documents)
+```
+
+---

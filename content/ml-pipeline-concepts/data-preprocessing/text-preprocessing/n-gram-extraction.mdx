@@ -1,0 +1,117 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.n-gram-extraction
+title: "N-gram Extraction"
+description: "An N-gram is a contiguous sequence of formula tokens extracted from a larger token sequence."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 7. N-gram Extraction
+
+An N-gram is a contiguous sequence of $n$ tokens extracted from a larger token sequence.
+
+#### Mathematical formulation
+
+Given:
+
+$$
+\mathbf t=(t_1,t_2,\ldots,t_L)
+$$
+
+The set of N-gram occurrences is:
+
+$$
+\boxed{
+G_n(\mathbf t)=
+\left\{
+(t_i,t_{i+1},\ldots,t_{i+n-1})
+\right\}_{i=1}^{L-n+1}
+}
+$$
+
+The number of N-gram occurrences is:
+
+$$
+\boxed{N_n=\max(0,L-n+1)}
+$$
+
+### Interactive N-gram extraction
+
+- Input text
+- N-gram size
+- **\{ng\}**
+- Tokens
+- **\{words.length\}**
+- N-gram occurrences
+- **\{grams.length\}**
+
+### Types
+
+| N | Name | Example |
+|---:|---|---|
+| 1 | Unigram | machine |
+| 2 | Bigram | machine learning |
+| 3 | Trigram | machine learning is |
+| 4 | Four-gram | machine learning is powerful |
+
+### N-gram language model
+
+Using the probability chain rule:
+
+$$
+P(w_1,\ldots,w_T)=
+\prod_{t=1}^{T}
+P(w_t\mid w_1,\ldots,w_{t-1})
+$$
+
+The N-gram assumption approximates the complete history by the previous $n-1$ tokens:
+
+$$
+\boxed{
+P(w_t\mid w_1,\ldots,w_{t-1})
+\approx
+P(w_t\mid w_{t-n+1},\ldots,w_{t-1})
+}
+$$
+
+#### Maximum likelihood estimation
+
+For a bigram language model:
+
+$$
+P(w_t\mid w_{t-1})=
+\frac{C(w_{t-1},w_t)}
+{C(w_{t-1})}
+$$
+
+where $C$ denotes corpus counts.
+
+#### Smoothing
+
+Add-$\alpha$ smoothing avoids zero probabilities for unseen N-grams:
+
+$$
+\boxed{
+\hat P(w\mid h)=
+\frac{C(h,w)+\alpha}
+{C(h)+\alpha|V|}
+}
+$$
+
+where $h$ is the token history.
+
+#### Dimensionality problem
+
+For vocabulary size $K$, the number of possible N-grams is:
+
+$$
+|V_n|\leq K^n
+$$
+
+Thus, the potential feature space grows exponentially with $n$, although only observed N-grams are usually stored.
+
+**Applications:** Text classification, language identification, spam detection, search engines, statistical language modeling.
+
+---

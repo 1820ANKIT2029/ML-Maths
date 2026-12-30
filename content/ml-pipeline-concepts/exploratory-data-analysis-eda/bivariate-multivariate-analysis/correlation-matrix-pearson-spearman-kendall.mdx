@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.correlation-matrix-pearson-spearman-kendall
+title: "Correlation Matrix (Pearson, Spearman, Kendall)"
+description: "Correlation measures the strength and direction of association between variables."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 2.2 Correlation Matrix
+
+Correlation measures the strength and direction of association between variables.
+
+### A. Pearson correlation coefficient
+
+Measures linear association between two numerical variables.
+
+$$
+\operatorname{Cov}(X,Y)=
+\mathbb E[(X-\mu_X)(Y-\mu_Y)]
+$$
+
+$$
+\boxed{
+\rho_{X,Y}=
+\frac{\operatorname{Cov}(X,Y)}
+{\sigma_X\sigma_Y}
+}
+$$
+
+Sample Pearson correlation:
+
+$$
+r=
+\frac{\sum_{i=1}^{n}(x_i-\bar x)(y_i-\bar y)}
+{\sqrt{\sum_{i=1}^{n}(x_i-\bar x)^2
+\sum_{i=1}^{n}(y_i-\bar y)^2}}
+$$
+
+Range:
+
+$$
+-1\leq r\leq 1
+$$
+
+<Diagram file="mlp-correlation-matrix-pearson-spear-115" label="$ linear correlation`}" />
+
+Pearson correlation can also be interpreted geometrically as the cosine similarity between centered vectors.
+
+$$
+r=\frac{\tilde{\mathbf x}^{T}\tilde{\mathbf y}}
+{\|\tilde{\mathbf x}\|_2\|\tilde{\mathbf y}\|_2}
+=\cos\theta
+$$
+
+**Limitations:** Sensitive to outliers and may fail to detect nonlinear dependence.
+
+### B. Spearman rank correlation
+
+Measures monotonic association rather than strictly linear association.
+
+Transform observations into ranks:
+
+$$
+R_X=\operatorname{rank}(X),\qquad
+R_Y=\operatorname{rank}(Y)
+$$
+
+Then calculate Pearson correlation between ranks.
+
+$$
+\boxed{\rho_s=\operatorname{Corr}(R_X,R_Y)}
+$$
+
+When there are no tied ranks:
+
+$$
+\rho_s=1-\frac{6\sum_{i=1}^{n}d_i^2}
+{n(n^2-1)}
+$$
+
+where $d_i=R_{X_i}-R_{Y_i}$.
+
+For example,
+
+$$
+X=[1,2,3,4,5]
+$$
+
+$$
+Y=[1,4,9,16,25]
+$$
+
+Although the relationship $Y=X^2$ is nonlinear, it is strictly increasing over these observations.
+
+Therefore,
+
+$$
+\rho_s=1
+$$
+
+### C. Kendall rank correlation
+
+Measures the agreement between pairwise orderings.
+
+For two observations $i,j$:
+
+- Concordant if $(x_i-x_j)(y_i-y_j)>0$
+- Discordant if $(x_i-x_j)(y_i-y_j)<0$
+
+Without ties,
+
+$$
+\boxed{\tau=\frac{C-D}{\binom n2}}
+$$
+
+where $C$ and $D$ are the numbers of concordant and discordant pairs.
+
+<Diagram file="mlp-correlation-matrix-pearson-spear-116" label="correlation matrix pearson spear" />
+
+<Diagram file="mlp-correlation-matrix-pearson-spear-117" label="correlation matrix pearson spear" />

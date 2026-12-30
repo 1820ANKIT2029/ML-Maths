@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.dbscan-based-outlier-removal
+title: "DBSCAN-based Outlier Removal"
+description: "DBSCAN identifies dense regions separated by low-density regions."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 10. DBSCAN-based Outlier Removal
+
+DBSCAN identifies dense regions separated by low-density regions.
+
+### 10.1 Epsilon neighborhood
+
+$$
+N_\epsilon(p)=
+\{q\in\mathcal D:d(p,q)\leq\epsilon\}
+$$
+
+### 10.2 Point classification
+
+A **core point** satisfies:
+
+$$
+|N_\epsilon(p)|\geq MinPts
+$$
+
+A **border point** is not a core point but lies within the neighborhood of a core point.
+
+A **noise point** belongs to neither category.
+
+<Diagram file="mlp-dbscan-based-outlier-removal-30" label="Core" />
+
+### Algorithm
+
+1. Identify core points.
+2. Connect density-reachable core points.
+3. Assign nearby border points to clusters.
+4. Classify remaining points as noise.
+
+In scikit-learn:
+
+```python
+from sklearn.cluster import DBSCAN
+from sklearn.preprocessing import StandardScaler
+
+X_scaled = StandardScaler().fit_transform(X)
+
+labels = DBSCAN(
+    eps=0.5,
+    min_samples=5
+).fit_predict(X_scaled)
+
+outliers = labels == -1
+```
+
+#### Limitations
+
+- Sensitive to $\epsilon$ and $MinPts$.
+- Struggles with clusters of substantially different densities.
+- Density estimation becomes unreliable in high-dimensional spaces.
+- Standard DBSCAN does not directly support predicting cluster labels for unseen samples.
+
+---

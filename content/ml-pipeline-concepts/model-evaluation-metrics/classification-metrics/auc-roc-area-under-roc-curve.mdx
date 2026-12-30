@@ -1,0 +1,75 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.auc-roc-area-under-roc-curve
+title: "AUC-ROC (Area Under ROC Curve)"
+description: "Measures the overall ranking ability of a classifier."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.10 AUC-ROC (Area Under ROC Curve)
+
+Measures the overall ranking ability of a classifier.
+
+$$
+\boxed{
+AUC_{ROC}=\int_0^1 TPR(u)\,du
+}
+$$
+
+Using trapezoidal numerical integration,
+
+$$
+AUC\approx
+\sum_{k=1}^{m}
+\frac{TPR_k+TPR_{k-1}}{2}
+(FPR_k-FPR_{k-1})
+$$
+
+### Probabilistic interpretation
+
+Let $S^+$ and $S^-$ denote the scores of randomly selected positive and negative observations.
+
+$$
+\boxed{
+AUC=P(S^+>S^-)+\frac12P(S^+=S^-)
+}
+$$
+
+AUC measures the probability that the classifier ranks a positive observation above a negative observation, with half credit for ties.
+
+### Numerical example
+
+| Observation | Score | Actual class |
+|---|---:|---:|
+| A | 0.95 | 1 |
+| B | 0.80 | 0 |
+| C | 0.70 | 1 |
+| D | 0.60 | 0 |
+| E | 0.40 | 1 |
+| F | 0.20 | 0 |
+
+There are three positive and three negative observations, giving nine positive-negative pairs.
+
+Correctly ranked pairs:
+
+- A: 3
+- C: 2
+- E: 1
+
+$$
+AUC=\frac{3+2+1}{3\times3}
+=\frac69=0.6667
+$$
+
+| AUC | Interpretation |
+|---:|---|
+| 1.0 | Perfect ranking |
+| 0.9 | Strong ranking |
+| 0.5 | Random-ranking performance |
+| 0.0 | Perfectly reversed ranking |
+
+**Limitation:** A high ROC-AUC does not necessarily imply high precision, good probability calibration or acceptable performance at a particular threshold.
+
+---

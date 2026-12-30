@@ -1,0 +1,62 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.adjusted-r-squared
+title: "Adjusted R-Squared"
+description: "Ordinary training R² cannot decrease when additional predictors are added to a nested ordinary least squares model. Adjusted R² penalizes unnecessary predictors."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.8 Adjusted R-Squared
+
+Ordinary training R² cannot decrease when additional predictors are added to a nested ordinary least squares model. Adjusted R² penalizes unnecessary predictors.
+
+$$
+\boxed{
+R_{\text{adj}}^2=
+1-(1-R^2)\frac{N-1}{N-p-1}
+}
+$$
+
+where:
+
+- $N$: Number of observations.
+- $p$: Number of predictors, excluding the intercept.
+- $N>p+1$.
+
+The formula follows from comparing residual and total mean squares:
+
+$$
+R_{\text{adj}}^2=
+1-
+\frac{SS_{\text{res}}/(N-p-1)}
+{SS_{\text{tot}}/(N-1)}
+$$
+
+**Example:**
+
+Suppose $N=100$ and $R^2=0.8$.
+
+| Predictors | R² | Adjusted R² |
+|---:|---:|---:|
+| 1 | 0.80 | 0.7980 |
+| 5 | 0.80 | 0.7894 |
+| 20 | 0.80 | 0.7494 |
+| 50 | 0.80 | 0.5959 |
+
+**Adjusted $R^2$ penalty examples** ($R^2 = 0.80$):
+
+| Sample size $n$ | Predictors $p$ | Adjusted $R^2$ |
+|---:|---:|---:|
+| 100 | 1 | 0.7980 |
+| 100 | 10 | 0.7775 |
+| 100 | 40 | 0.6644 |
+| 500 | 10 | 0.7959 |
+| 500 | 40 | 0.7826 |
+
+Formula: $R_{\mathrm{adj}}^2 = 1 - (1 - R^2)\dfrac{n-1}{n-p-1}$.
+
+**Limitation:** Adjusted R² is primarily intended for classical regression models, particularly linear regression. Cross-validation is usually more appropriate for selecting complex ML models.
+
+---

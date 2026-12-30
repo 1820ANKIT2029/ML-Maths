@@ -1,0 +1,107 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.factor-analysis
+title: "Factor Analysis"
+description: "Factor Analysis (FA) is a probabilistic latent variable model that explains correlations among observed variables using fewer hidden factors."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.7 Factor Analysis
+
+Factor Analysis (FA) is a probabilistic latent variable model that explains correlations among observed variables using fewer hidden factors.
+
+### Generative model
+
+$$
+\boxed{
+\mathbf x=\boldsymbol\mu+\Lambda\mathbf z+\boldsymbol\epsilon
+}
+$$
+
+where
+
+$$
+\mathbf z\sim\mathcal N(0,I_k)
+$$
+
+$$
+\boldsymbol\epsilon\sim\mathcal N(0,\Psi)
+$$
+
+and:
+
+- $\mathbf x\in\mathbb R^d$: observed variables
+- $\mathbf z\in\mathbb R^k$: latent factors
+- $\Lambda\in\mathbb R^{d\times k}$: factor loading matrix
+- $\Psi$: diagonal measurement-specific noise covariance
+
+<Diagram file="mlp-factor-analysis-143" label="Illustrative two-factor structure: observed variables arise from underlying factors and individual measurement" />
+
+### Covariance decomposition
+
+Assuming independent factors and noise,
+
+$$
+\operatorname{Cov}(\mathbf x)
+=\Lambda\operatorname{Cov}(\mathbf z)\Lambda^T+\Psi
+$$
+
+Therefore,
+
+$$
+\boxed{\Sigma=\Lambda\Lambda^T+\Psi}
+$$
+
+The covariance is decomposed into:
+
+- Shared variance explained by common latent factors.
+- Unique variance specific to individual features.
+
+### Maximum likelihood estimation
+
+The marginal distribution is
+
+$$
+\mathbf x\sim
+\mathcal N(\boldsymbol\mu,\Lambda\Lambda^T+\Psi)
+$$
+
+Estimate parameters by maximizing
+
+$$
+\max_{\Lambda,\Psi}
+\sum_{i=1}^{n}\log p(\mathbf x_i\mid\Lambda,\Psi)
+$$
+
+This can be solved using the EM algorithm or other numerical optimization methods.
+
+### Latent representation
+
+The posterior mean of the latent factors is
+
+$$
+\boxed{
+\mathbb E[\mathbf z\mid\mathbf x]
+=
+\Lambda^T
+(\Lambda\Lambda^T+\Psi)^{-1}
+(\mathbf x-\boldsymbol\mu)
+}
+$$
+
+These posterior factor scores can be used for 2D/3D visualization.
+
+### PCA vs Factor Analysis
+
+| Property | PCA | Factor Analysis |
+|---|---|---|
+| Mathematical approach | Eigenvalue decomposition | Probabilistic latent variable model |
+| Explains | Total variance | Shared covariance |
+| Explicit noise model | No | Yes |
+| Noise covariance | — | Diagonal, feature-specific |
+| Components | Orthogonal directions | Latent factors |
+| Interpretability | Variance-based loadings | Hypothesized underlying factors |
+
+Factor Analysis has rotational ambiguity: different rotated factor loadings can explain the same observed covariance. Rotation methods such as Varimax are used to improve interpretability.

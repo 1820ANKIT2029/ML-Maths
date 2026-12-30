@@ -1,0 +1,58 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.regression-metrics.symmetric-mape-smape
+title: "Symmetric MAPE (sMAPE)"
+description: "Normalizes the error using both actual and predicted magnitudes."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.5 Symmetric MAPE (sMAPE)
+
+Normalizes the error using both actual and predicted magnitudes.
+
+$$
+\boxed{
+sMAPE=
+\frac{100}{N}
+\sum_{i=1}^{N}
+\frac{2|y_i-\hat y_i|}
+{|y_i|+|\hat y_i|}
+}
+$$
+
+Using this convention,
+
+$$
+0\%\leq sMAPE\leq200\%
+$$
+
+**Example:**
+
+$$
+sMAPE=
+\frac{100}{4}
+\left(
+\frac25+\frac27+0+\frac4{18}
+\right)
+$$
+
+$$
+sMAPE\approx22.70\%
+$$
+
+When both actual and predicted values are zero, the corresponding term is undefined mathematically and is commonly assigned zero by convention.
+
+### MAPE vs sMAPE
+
+| Actual | Prediction | MAPE | sMAPE |
+|---:|---:|---:|---:|
+| 100 | 50 | 50% | 66.67% |
+| 50 | 100 | 100% | 66.67% |
+| 100 | 200 | 100% | 66.67% |
+| 100 | 0 | 100% | 200% |
+
+sMAPE is invariant to exchanging actual and predicted values, although it does not eliminate every asymmetry associated with percentage errors.
+
+---

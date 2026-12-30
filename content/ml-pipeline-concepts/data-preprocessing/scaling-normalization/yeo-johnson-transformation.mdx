@@ -1,0 +1,43 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.scaling-normalization.yeo-johnson-transformation
+title: "Yeo-Johnson Transformation"
+description: "An extension of Box-Cox that accommodates positive, zero and negative values."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 9. Yeo-Johnson Transformation
+
+An extension of Box-Cox that accommodates positive, zero and negative values.
+
+$$
+\boxed{
+T_\lambda(x)=
+\begin{cases}
+\dfrac{(x+1)^\lambda-1}{\lambda},
+&x\geq0,\ \lambda\ne0\\[6pt]
+\ln(x+1),
+&x\geq0,\ \lambda=0\\[6pt]
+-\dfrac{(1-x)^{2-\lambda}-1}{2-\lambda},
+&x<0,\ \lambda\ne2\\[6pt]
+-\ln(1-x),
+&x<0,\ \lambda=2
+\end{cases}}
+$$
+
+### Important properties
+
+- Defined for all real numbers.
+- Preserves ordering.
+- Can reduce both positive and negative skewness.
+- When $\lambda=1$, the transformation becomes the identity function:
+
+$$
+T_1(x)=x
+$$
+
+### Box-Cox vs Yeo-Johnson
+
+<Diagram file="mlp-yeo-johnson-transformation-55" label="Change λ to explore how power transformations compress or expand different regions of the feature space." />

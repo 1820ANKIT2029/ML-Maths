@@ -1,0 +1,315 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis
+title: "BIVARIATE & MULTIVARIATE ANALYSIS"
+description: "Bivariate analysis studies the relationship between two variables, whereas multivariate analysis studies the relationships among multiple variables simultaneously."
+status: draft
+references:
+  - id: notes
+    label: "EDA: Bivariate & Multivariate Analysis — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## Exploratory Data Analysis (EDA)
+
+## 2. Bivariate & Multivariate Analysis
+
+Bivariate analysis studies the relationship between two variables, whereas multivariate analysis studies the relationships among multiple variables simultaneously.
+
+Given a dataset,
+
+$$
+X=
+\begin{bmatrix}
+x_{11}&x_{12}&\cdots&x_{1d}\\
+x_{21}&x_{22}&\cdots&x_{2d}\\
+\vdots&\vdots&\ddots&\vdots\\
+x_{n1}&x_{n2}&\cdots&x_{nd}
+\end{bmatrix}
+\in\mathbb R^{n\times d}
+$$
+
+the objective is to understand the joint distribution $P(X_1,\ldots,X_d)$, dependencies, interactions and relationships between features.
+
+### Quick comparison
+
+| Variable types | Suitable techniques |
+|---|---|
+| Numerical vs numerical | Scatter plot, Pearson, Spearman, Kendall |
+| Numerical vs categorical | Grouped box plot, violin plot, ANOVA |
+| Categorical vs categorical | Cross-tabulation, Chi-square, Cramer's V |
+| Binary vs numerical | Point-biserial correlation |
+| Multiple numerical variables | Pair plot, heatmap, parallel coordinates |
+| Three numerical variables | Bubble chart |
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.scatter-plots">1. Scatter Plots</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.correlation-matrix-pearson-spearman-kendall">2. Correlation Matrix (Pearson, Spearman, Kendall)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.heatmaps">3. Heatmaps</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.pair-plots-seaborn-pairplot">4. Pair Plots (Seaborn pairplot)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.cross-tabulation-pivot-tables">5. Cross-tabulation / Pivot Tables</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.grouped-box-violin-plots">6. Grouped Box / Violin Plots</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.bubble-charts">7. Bubble Charts</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.parallel-coordinates-plot">8. Parallel Coordinates Plot</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.chi-square-test-of-independence">9. Chi-Square Test of Independence</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.anova-analysis-of-variance">10. ANOVA (Analysis of Variance)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.point-biserial-correlation">11. Point-Biserial Correlation</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.cramer-s-v-categorical-association">12. Cramer's V (Categorical Association)</Topic>
+
+## 3. Additional Mathematical Concepts
+
+### 3.1 Partial Correlation
+
+Pearson correlation may reflect the influence of a third variable.
+
+Partial correlation measures linear association between $X$ and $Y$ after controlling for $Z$.
+
+$$
+\boxed{
+r_{XY\cdot Z}=
+\frac{r_{XY}-r_{XZ}r_{YZ}}
+{\sqrt{(1-r_{XZ}^{2})(1-r_{YZ}^{2})}}
+}
+$$
+
+For multiple variables, let the precision matrix be
+
+$$
+\Omega=R^{-1}
+$$
+
+Then the partial correlation between features $i,j$, controlling for all remaining features, is
+
+$$
+r_{ij\cdot\text{rest}}=
+-\frac{\Omega_{ij}}
+{\sqrt{\Omega_{ii}\Omega_{jj}}}
+$$
+
+This requires an invertible correlation matrix.
+
+### 3.2 Mutual Information
+
+Correlation does not capture every form of statistical dependence.
+
+Mutual information measures the information shared between two random variables.
+
+$$
+\boxed{
+I(X;Y)=
+\iint p(x,y)\log
+\frac{p(x,y)}{p(x)p(y)}\,dx\,dy
+}
+$$
+
+For discrete variables,
+
+$$
+I(X;Y)=
+\sum_x\sum_y p(x,y)
+\log\frac{p(x,y)}{p(x)p(y)}
+$$
+
+Equivalently,
+
+$$
+I(X;Y)=H(X)-H(X\mid Y)
+$$
+
+For independent variables,
+
+$$
+I(X;Y)=0
+$$
+
+Unlike Pearson correlation, mutual information can capture non-monotonic nonlinear relationships. However, estimating it accurately from finite continuous data can be challenging.
+
+---
+
+## 4. Statistical Method Selection
+
+| Technique | Variable types | Measures |
+|---|---|---|
+| Pearson | Numerical–Numerical | Linear association |
+| Spearman | Numerical/Ordinal | Monotonic association |
+| Kendall | Numerical/Ordinal | Rank concordance |
+| Point-biserial | Binary–Numerical | Linear association |
+| Chi-square | Categorical–Categorical | Evidence against independence |
+| Cramer's V | Categorical–Categorical | Association strength |
+| ANOVA | Categorical–Numerical | Evidence of unequal group means |
+| Eta-squared | Categorical–Numerical | Explained variation |
+| Partial correlation | Multiple numerical | Controlled linear association |
+| Mutual information | Numerical/Categorical | General statistical dependence |
+
+---
+
+## 5. Python Implementation
+
+```python
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from scipy import stats
+
+# Scatter plot
+sns.scatterplot(
+    data=df, x="feature1", y="feature2", hue="target"
+)
+
+# Correlation matrices
+numeric = df.select_dtypes(include="number")
+
+pearson = numeric.corr(method="pearson")
+spearman = numeric.corr(method="spearman")
+kendall = numeric.corr(method="kendall")
+
+# Correlation heatmap
+sns.heatmap(
+    pearson, annot=True, cmap="coolwarm",
+    vmin=-1, vmax=1, center=0
+)
+
+# Pair plot
+sns.pairplot(df, hue="target")
+
+# Cross-tabulation
+table = pd.crosstab(df["category1"], df["category2"])
+
+# Conditional probabilities
+print(pd.crosstab(
+    df["category1"], df["category2"], normalize="index"
+))
+
+# Pivot table
+print(pd.pivot_table(
+    df,
+    index="category1",
+    columns="category2",
+    values="feature1",
+    aggfunc="mean"
+))
+
+# Grouped box and violin plots
+sns.boxplot(data=df, x="target", y="feature1")
+sns.violinplot(data=df, x="target", y="feature1")
+
+# Bubble chart
+plt.scatter(
+    df["feature1"],
+    df["feature2"],
+    s=df["feature3"] * 10,
+    alpha=0.5
+)
+
+# Parallel coordinates
+from pandas.plotting import parallel_coordinates
+
+parallel_coordinates(df, class_column="target")
+```
+
+#### Statistical tests
+
+```python
+# Chi-square test
+chi2, p, dof, expected = stats.chi2_contingency(
+    table, correction=False
+)
+
+# Cramer's V
+n = table.to_numpy().sum()
+r, c = table.shape
+
+cramers_v = np.sqrt(
+    chi2 / (n * min(r - 1, c - 1))
+)
+
+# One-way ANOVA
+groups = [
+    group["feature1"].dropna().to_numpy()
+    for _, group in df.groupby("target")
+]
+
+f_stat, p_value = stats.f_oneway(*groups)
+
+# Point-biserial correlation
+complete = df[["binary_target", "feature1"]].dropna()
+
+r_pb, p_value = stats.pointbiserialr(
+    complete["binary_target"],
+    complete["feature1"]
+)
+```
+
+---
+
+## 6. Mapping EDA Findings to ML Decisions
+
+| EDA finding | Potential action |
+|---|---|
+| Highly correlated numerical features | Feature selection, PCA or regularization |
+| Nonlinear feature-target relationship | Nonlinear transformation or nonlinear model |
+| Strong categorical association | Evaluate feature usefulness and leakage |
+| Distinct class-wise distributions | Investigate discriminatory features |
+| Heteroscedasticity | Weighted regression or variance modeling |
+| Multiple feature clusters | Clustering or mixture models |
+| Confounding relationship | Partial correlation or controlled analysis |
+| Strong feature interactions | Polynomial features, tree models or interaction terms |
+| Weak pairwise correlations | Investigate nonlinear and higher-order dependencies |
+
+---
+
+## 7. Mathematical Practice Project
+
+### Build a Multivariate EDA Engine from Scratch
+
+Implement using NumPy, rather than relying on prebuilt statistical estimators.
+
+**Phase 1 — Association measures**
+
+- [ ] Covariance matrix
+- [ ] Pearson correlation matrix
+- [ ] Spearman rank correlation
+- [ ] Kendall rank correlation
+- [ ] Point-biserial correlation
+
+**Phase 2 — Statistical inference**
+
+- [ ] Contingency table construction
+- [ ] Expected frequency calculation
+- [ ] Chi-square statistic
+- [ ] Cramer's V
+- [ ] ANOVA variance decomposition
+- [ ] Eta-squared effect size
+
+**Phase 3 — Visualization**
+
+- [ ] Correlation heatmap
+- [ ] Pair plot
+- [ ] Grouped violin plot
+- [ ] Parallel coordinates plot
+
+**Phase 4 — Mathematical experiments**
+
+Generate synthetic datasets representing:
+
+| Relationship | Mathematical model |
+|---|---|
+| Linear | $Y=3X+\epsilon$ |
+| Monotonic nonlinear | $Y=e^X+\epsilon$ |
+| Non-monotonic | $Y=X^2+\epsilon$ |
+| Independent | $X\perp Y$ |
+| Confounded | $X=Z+\epsilon_1,\ Y=Z+\epsilon_2$ |
+| Heteroscedastic | $Y=X+X\epsilon$ |
+
+Compare which statistical measures detect each relationship and explain mathematically why some fail.
+
+The ultimate objective is to understand multivariate EDA as **estimating and analyzing statistical dependencies in a joint probability distribution**, rather than simply generating correlation matrices and visualizations.

@@ -1,0 +1,116 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.homogeneity-completeness-v-measure
+title: "Homogeneity, Completeness, V-Measure"
+description: "These metrics evaluate clustering through conditional entropy."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.9 Homogeneity, Completeness and V-Measure
+
+These metrics evaluate clustering through conditional entropy.
+
+### A. Homogeneity
+
+A clustering is homogeneous if each predicted cluster contains observations from only one true class.
+
+$$
+\boxed{
+h=1-\frac{H(U\mid V)}{H(U)}
+}
+$$
+
+Equivalently,
+
+$$
+h=\frac{I(U;V)}{H(U)}
+$$
+
+A value of 1 indicates perfect homogeneity.
+
+### B. Completeness
+
+A clustering is complete if all observations belonging to a particular true class are assigned to the same predicted cluster.
+
+$$
+\boxed{
+c=1-\frac{H(V\mid U)}{H(V)}
+}
+$$
+
+Equivalently,
+
+$$
+c=\frac{I(U;V)}{H(V)}
+$$
+
+A value of 1 indicates perfect completeness.
+
+Here's the difference visually:
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-11-1" label="B. Completeness" />
+
+<Diagram file="eval-8-11-2" label="B. Completeness" />
+
+<Diagram file="eval-8-11-3" label="B. Completeness" />
+
+<Diagram file="eval-8-11-4" label="B. Completeness" />
+
+### C. V-Measure
+
+Combines homogeneity and completeness using their harmonic mean.
+
+$$
+\boxed{
+V=\frac{2hc}{h+c}
+}
+$$
+
+Generalized V-Measure:
+
+$$
+V_\beta=
+\frac{(1+\beta)hc}{\beta h+c}
+$$
+
+- $\beta=1$: Equal importance.
+- $\beta>1$: Prioritize completeness.
+- $\beta<1$: Prioritize homogeneity.
+
+### Relationship between V-Measure and NMI
+
+Substitute
+
+$$
+h=\frac I{H(U)},\quad
+c=\frac I{H(V)}
+$$
+
+into the V-Measure formula:
+
+$$
+V=
+\frac{
+2\frac I{H(U)}\frac I{H(V)}
+}{
+\frac I{H(U)}+\frac I{H(V)}
+}
+$$
+
+Simplifying,
+
+$$
+\boxed{
+V=\frac{2I(U;V)}{H(U)+H(V)}
+}
+$$
+
+Thus, standard V-Measure is mathematically equivalent to NMI with arithmetic-mean normalization.
+
+Special conventions are required for zero-entropy partitions.
+
+---

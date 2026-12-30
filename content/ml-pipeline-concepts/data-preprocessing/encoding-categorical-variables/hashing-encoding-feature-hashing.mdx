@@ -1,0 +1,106 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.hashing-encoding-feature-hashing
+title: "Hashing Encoding (Feature Hashing)"
+description: "Maps categorical values into a fixed-dimensional feature space using a hash function."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 7. Hashing Encoding (Feature Hashing)
+
+Maps categorical values into a fixed-dimensional feature space using a hash function.
+
+Also called the **hashing trick**.
+
+#### Mathematical formulation
+
+Let
+
+$$
+h:\mathcal C\rightarrow\{0,\ldots,m-1\}
+$$
+
+be a hash function, where $m$ is the number of hash buckets.
+
+For a single category:
+
+$$
+\boxed{\phi(c)=\mathbf e_{h(c)}}
+$$
+
+Signed hashing additionally uses
+
+$$
+\xi:\mathcal C\rightarrow\{-1,+1\}
+$$
+
+giving:
+
+$$
+\phi(c)=\xi(c)\mathbf e_{h(c)}
+$$
+
+For a general sparse feature vector:
+
+$$
+\boxed{
+z_j=\sum_{i:h(i)=j}\xi(i)x_i
+}
+$$
+
+<Diagram file="mlp-hashing-encoding-feature-hashing-59" label="Different categories may map to the same bucket, causing hash collisions." />
+
+### Collision probability
+
+Assuming uniform independent hashing, the probability that two specified categories collide is:
+
+$$
+P(h(c_i)=h(c_j))=\frac1m
+$$
+
+Expected number of colliding pairs among $K$ categories:
+
+$$
+\boxed{
+\mathbb E[C]=\frac{K(K-1)}{2m}
+}
+$$
+
+For signed hashing under appropriate independence assumptions:
+
+$$
+\mathbb E[\phi(\mathbf x)^\top\phi(\mathbf y)]
+=
+\mathbf x^\top\mathbf y
+$$
+
+The inner product is preserved in expectation.
+
+#### Properties
+
+- Fixed output dimension.
+- No category vocabulary required.
+- Automatically accommodates unseen categories.
+- Not invertible in general.
+- Collisions can destroy information.
+
+```python
+from sklearn.feature_extraction import FeatureHasher
+
+encoder = FeatureHasher(
+    n_features=128,
+    input_type="string",
+    alternate_sign=True
+)
+
+X_encoded = encoder.transform([
+    ["user_A"],
+    ["user_B"]
+])
+```
+
+**Applications:** Streaming data, large-scale recommendation systems, online advertising and NLP.
+
+---

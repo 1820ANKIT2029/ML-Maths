@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.isomap
+title: "Isomap"
+description: "Isomap is a nonlinear dimensionality reduction technique that preserves approximate geodesic distances along an underlying manifold."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.4 Isomap (Isometric Mapping)
+
+Isomap is a nonlinear dimensionality reduction technique that preserves approximate geodesic distances along an underlying manifold.
+
+### Euclidean vs geodesic distance
+
+Euclidean distance measures the straight-line distance between observations:
+
+$$
+d_E(\mathbf x_i,\mathbf x_j)=
+\|\mathbf x_i-\mathbf x_j\|_2
+$$
+
+Geodesic distance measures the shortest path along the manifold.
+
+$$
+d_G(\mathbf x_i,\mathbf x_j)
+=\inf_{\gamma}\int_0^1\|\gamma'(t)\|\,dt
+$$
+
+where $\gamma$ is a path on the manifold connecting the two observations.
+
+<Diagram file="mlp-isomap-135" label="Geodesic path" />
+
+### Algorithm
+
+**Step 1:** Construct a $k$-nearest-neighbor graph.
+
+$$
+w_{ij}=
+\begin{cases}
+\|\mathbf x_i-\mathbf x_j\|_2,&
+\text{if connected}\\
+\infty,&\text{otherwise}
+\end{cases}
+$$
+
+**Step 2:** Calculate all-pairs shortest path distances using Dijkstra's algorithm or Floyd–Warshall.
+
+$$
+D_G(i,j)=
+\min_{\pi:i\leadsto j}
+\sum_{(u,v)\in\pi}w_{uv}
+$$
+
+**Step 3:** Apply classical multidimensional scaling to the geodesic distance matrix.
+
+$$
+B=-\frac12 HD_G^{\circ2}H
+$$
+
+where
+
+$$
+H=I-\frac1n\mathbf 1\mathbf 1^T
+$$
+
+and $D_G^{\circ2}$ denotes elementwise squared distances.
+
+**Step 4:** Eigenvalue decomposition:
+
+$$
+B=U\Lambda U^T
+$$
+
+Choose the leading positive eigenvalues:
+
+$$
+\boxed{Z=U_k\Lambda_k^{1/2}}
+$$
+
+<Diagram file="mlp-isomap-136" label="isomap" />
+
+<Diagram file="mlp-isomap-137" label="isomap" />

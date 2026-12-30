@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.edited-nearest-neighbours-enn
+title: "Edited Nearest Neighbours (ENN)"
+description: "Removes observations whose class labels disagree with their local neighborhood."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 8. Edited Nearest Neighbours (ENN)
+
+Removes observations whose class labels disagree with their local neighborhood.
+
+#### Mathematical formulation
+
+For observation $\mathbf x_i$, identify its $k$ nearest neighbors excluding itself.
+
+Estimate its class using majority voting:
+
+$$
+\hat y_i=
+\arg\max_{c}
+\sum_{j\in N_k(i)}
+\mathbf1(y_j=c)
+$$
+
+The majority-vote ENN removal condition is:
+
+$$
+\boxed{y_i\neq\hat y_i}
+$$
+
+A stricter variant removes a candidate observation if any of its selected neighbors belongs to another class.
+
+#### Example
+
+For $k=5$, suppose a majority-class observation has neighbors:
+
+$$
+[0,1,1,1,0]
+$$
+
+Then,
+
+$$
+\hat y_i=1
+$$
+
+Since $y_i=0$, the observation is removed.
+
+<Diagram file="mlp-edited-nearest-neighbours-enn-69" label="edited nearest neighbours enn" />
+
+#### Variants
+
+- **Repeated ENN (RENN):** Repeats editing until a stopping criterion is reached.
+- **AllKNN:** Performs ENN with progressively increasing neighborhood sizes.
+
+#### Properties
+
+- Removes locally inconsistent observations.
+- Can smooth a noisy decision boundary.
+- Usually performs more aggressive cleaning than Tomek Links.
+- Sensitive to the choice of $k$ and distance metric.
+
+---

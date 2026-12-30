@@ -1,0 +1,61 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.autoviz
+title: "Autoviz"
+description: "AutoViz is an automated visualization library that generates relevant plots based on inferred dataset properties."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.4 AutoViz
+
+AutoViz is an automated visualization library that generates relevant plots based on inferred dataset properties.
+
+Its primary purpose is to automate the selection and generation of suitable visualizations.
+
+| Feature type | Typical visualization |
+|---|---|
+| Continuous numerical | Histogram, KDE, box plot |
+| Categorical | Frequency chart |
+| Numerical pair | Scatter plot |
+| Numerical vs categorical | Grouped box plot |
+| Multiple numerical | Correlation heatmap |
+
+Conceptually, automatic plot selection follows a mapping:
+
+$$
+V_j=f(T_j,\mathcal P(X_j),Y)
+$$
+
+where $T_j$ is the feature type, $\mathcal P(X_j)$ is its profile and $Y$ is an optional target.
+
+### Python implementation
+
+```python
+from autoviz.AutoViz_Class import AutoViz_Class
+
+AV = AutoViz_Class()
+
+AV.AutoViz(
+    filename="",
+    dfte=df,
+    depVar="target",
+    chart_format="html"
+)
+```
+
+**Advantages:** Rapid initial exploration without individually specifying every plot.
+
+**Limitations:** Automatically generated visualizations may include irrelevant charts or miss domain-specific relationships.
+
+### Comparison of automated EDA tools
+
+| Tool | Primary strength | Report style |
+|---|---|---|
+| YData Profiling | Comprehensive statistical profiling | HTML report |
+| Sweetviz | Dataset and target comparison | HTML report |
+| D-Tale | Interactive exploration | Browser application |
+| AutoViz | Automated visualizations | Collection of charts |
+
+These tools support EDA; they do not replace statistical reasoning or domain expertise.

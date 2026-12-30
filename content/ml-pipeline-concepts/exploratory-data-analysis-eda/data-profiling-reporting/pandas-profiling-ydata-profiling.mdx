@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.pandas-profiling-ydata-profiling
+title: "pandas-profiling / ydata-profiling"
+description: "YData Profiling, formerly pandas-profiling, automatically generates comprehensive statistical and data quality reports from tabular datasets."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.1 pandas-profiling / ydata-profiling
+
+YData Profiling, formerly pandas-profiling, automatically generates comprehensive statistical and data quality reports from tabular datasets.
+
+### Statistical information generated
+
+For each feature $X_j$, profiling calculates statistics such as
+
+$$
+\mathcal P(X_j)=
+\{n_j,u_j,m_j,\mu_j,\sigma_j^2,
+Q_j,\gamma_{1j},\gamma_{2j}\}
+$$
+
+where:
+
+- $n_j$: observation count
+- $u_j$: number of distinct values
+- $m_j$: missing-value count
+- $\mu_j,\sigma_j^2$: mean and variance
+- $Q_j$: selected quantiles
+- $\gamma_{1j}$: skewness
+- $\gamma_{2j}$: excess kurtosis
+
+At dataset level, profiling can examine:
+
+- Missing-value patterns
+- Duplicate records
+- Feature correlations
+- Distribution shapes
+- Constant and nearly constant features
+- High-cardinality categorical features
+
+### Python implementation
+
+```python
+from ydata_profiling import ProfileReport
+
+profile = ProfileReport(
+    df,
+    title="Dataset Profiling Report",
+    explorative=True
+)
+
+profile.to_file("profiling_report.html")
+```
+
+For large datasets, a minimal report can reduce computational overhead:
+
+```python
+profile = ProfileReport(df, minimal=True)
+```
+
+**Advantages:** Comprehensive reports, automated warnings and reproducible HTML exports.
+
+**Limitations:** Full profiling may be expensive for high-dimensional or very large datasets.

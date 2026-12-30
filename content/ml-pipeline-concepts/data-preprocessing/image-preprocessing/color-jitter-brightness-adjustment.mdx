@@ -1,0 +1,131 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.color-jitter-brightness-adjustment
+title: "Color Jitter & Brightness Adjustment"
+description: "Color jitter randomly modifies an image's photometric properties without directly changing its spatial geometry."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 5. Color Jitter & Brightness Adjustment
+
+Color jitter randomly modifies an image's photometric properties without directly changing its spatial geometry.
+
+Common transformations include:
+
+- Brightness.
+- Contrast.
+- Saturation.
+- Hue.
+- Gamma correction.
+
+### 5.1 Brightness adjustment
+
+#### Additive brightness
+
+$$
+\boxed{I'=I+\beta}
+$$
+
+#### Multiplicative brightness
+
+$$
+\boxed{I'=\alpha I}
+$$
+
+For normalized pixels:
+
+$$
+I'=\operatorname{clip}(\alpha I+\beta,0,1)
+$$
+
+where $\alpha$ controls multiplicative intensity and $\beta$ controls additive brightness.
+
+### 5.2 Contrast adjustment
+
+Let $\mu$ be a reference intensity, commonly the image mean.
+
+$$
+\boxed{
+I'=\alpha(I-\mu)+\mu
+}
+$$
+
+Ignoring clipping:
+
+$$
+\mathbb E[I']=\mu
+$$
+
+$$
+\operatorname{Var}(I')=
+\alpha^2\operatorname{Var}(I)
+$$
+
+Therefore:
+
+- $\alpha>1$: Increases contrast.
+- $\alpha=1$: Original image.
+- $0<\alpha<1$: Reduces contrast.
+- $\alpha=0$: Produces a constant image.
+
+### 5.3 Saturation adjustment
+
+Let $G(I)$ be the grayscale intensity replicated across RGB channels.
+
+$$
+\boxed{
+I'=\alpha I+(1-\alpha)G(I)
+}
+$$
+
+- $\alpha=0$: Grayscale.
+- $\alpha=1$: Original colors.
+- $\alpha>1$: Increased saturation, subject to clipping.
+
+### 5.4 Hue adjustment
+
+Convert RGB into HSV:
+
+$$
+(R,G,B)\rightarrow(H,S,V)
+$$
+
+Apply:
+
+$$
+\boxed{
+H'=(H+\Delta H)\bmod360^\circ
+}
+$$
+
+Convert back to RGB.
+
+### 5.5 Gamma correction
+
+For normalized pixel intensity $x\in[0,1]$:
+
+$$
+\boxed{x'=x^\gamma}
+$$
+
+- $0<\gamma<1$: Brightens darker intensities.
+- $\gamma=1$: Identity.
+- $\gamma>1$: Darkens intermediate intensities.
+
+#### Interactive intensity transformations
+
+<Diagram file="mlp-color-jitter-brightness-adjustme-90" label="Original intensity ramp" />
+
+#### Applications
+
+- Robustness to camera exposure.
+- Lighting invariance.
+- Outdoor object detection.
+- Domain generalization.
+- Training under varying sensor characteristics.
+
+Excessive photometric augmentation may alter task-relevant color information, particularly in medical imaging, traffic-light recognition and remote sensing.
+
+---

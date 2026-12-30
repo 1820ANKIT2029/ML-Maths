@@ -1,0 +1,96 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.lda-linear-discriminant-analysis-for-class-separation
+title: "LDA (Linear Discriminant Analysis) for class separation"
+description: "LDA is a supervised linear dimensionality reduction technique that maximizes class separation while minimizing within-class variation."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.5 LDA (Linear Discriminant Analysis)
+
+LDA is a supervised linear dimensionality reduction technique that maximizes class separation while minimizing within-class variation.
+
+Unlike PCA, LDA requires class labels.
+
+### Within-class scatter matrix
+
+For $C$ classes,
+
+$$
+S_W=
+\sum_{c=1}^{C}
+\sum_{\mathbf x_i\in c}
+(\mathbf x_i-\boldsymbol\mu_c)
+(\mathbf x_i-\boldsymbol\mu_c)^T
+$$
+
+### Between-class scatter matrix
+
+$$
+S_B=
+\sum_{c=1}^{C}
+n_c(\boldsymbol\mu_c-\boldsymbol\mu)
+(\boldsymbol\mu_c-\boldsymbol\mu)^T
+$$
+
+### Fisher's objective function
+
+For a one-dimensional projection,
+
+$$
+\boxed{
+J(\mathbf w)=
+\frac{\mathbf w^TS_B\mathbf w}
+{\mathbf w^TS_W\mathbf w}
+}
+$$
+
+LDA finds the direction maximizing this ratio.
+
+The resulting generalized eigenvalue problem is
+
+$$
+\boxed{S_B\mathbf w=\lambda S_W\mathbf w}
+$$
+
+For two classes, assuming an invertible within-class scatter matrix,
+
+$$
+\mathbf w\propto
+S_W^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_2)
+$$
+
+The projected observations are
+
+$$
+Z=XW_k
+$$
+
+<Diagram file="mlp-lda-linear-discriminant-analysis-138" label="PCA: overlapping classes" />
+
+<Diagram file="mlp-lda-linear-discriminant-analysis-139" label="LDA: separated classes" />
+
+<Diagram file="mlp-lda-linear-discriminant-analysis-140" label="PCA: overlapping classes" />
+
+### Maximum number of components
+
+$$
+\boxed{k\leq\min(d,C-1)}
+$$
+
+For binary classification, LDA can produce at most one discriminant component.
+
+### PCA vs LDA
+
+| Property | PCA | LDA |
+|---|---|---|
+| Learning type | Unsupervised | Supervised |
+| Objective | Maximum variance | Maximum class separation |
+| Uses target labels | No | Yes |
+| Transformation | Linear | Linear |
+| Maximum components | Feature matrix rank | At most $C-1$ |
+| Primary purpose | Compression | Discrimination |
+
+**Limitations:** Singular within-class scatter matrices may require regularization or an SVD-based method. The probabilistic LDA classifier assumes approximately Gaussian class distributions with a shared covariance matrix.

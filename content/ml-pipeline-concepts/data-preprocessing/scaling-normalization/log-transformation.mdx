@@ -1,0 +1,67 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.scaling-normalization.log-transformation
+title: "Log Transformation"
+description: "Compresses large values more strongly than small values."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 7. Log Transformation
+
+Compresses large values more strongly than small values.
+
+$$
+\boxed{x'=\ln(x)},\qquad x>0
+$$
+
+For nonnegative values including zero:
+
+$$
+\boxed{x'=\ln(1+x)}
+$$
+
+### Mathematical intuition
+
+$$
+\frac{d}{dx}\ln(1+x)=\frac{1}{1+x}
+$$
+
+As $x$ increases, the rate of growth decreases.
+
+| x | Original | ln(1+x) |
+| --- | --- | --- |
+| 0 | 0 | 0 |
+| 1 | 1 | 0.693 |
+| 2 | 2 | 1.099 |
+| 5 | 5 | 1.792 |
+| 10 | 10 | 2.398 |
+| 20 | 20 | 3.045 |
+| 30 | 30 | 3.434 |
+| 40 | 40 | 3.714 |
+| 50 | 50 | 3.932 |
+
+### Example
+
+| Original $x$ | $\ln(1+x)$ |
+|---:|---:|
+| 0 | 0 |
+| 10 | 2.398 |
+| 100 | 4.615 |
+| 1,000 | 6.909 |
+| 10,000 | 9.210 |
+
+### Properties
+
+- Often reduces positive skewness.
+- Compresses large values.
+- Converts multiplicative relationships into additive relationships.
+
+$$
+\ln(ab)=\ln(a)+\ln(b)
+$$
+
+**Applications:** Income, population, transaction amounts, network packet sizes, exponentially growing quantities.
+
+---

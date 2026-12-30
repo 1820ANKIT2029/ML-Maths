@@ -1,0 +1,110 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.bootstrap-confidence-intervals
+title: "Bootstrap Confidence Intervals"
+description: "Bootstrap is a resampling technique used to estimate the sampling distribution and uncertainty of a statistic."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.8 Bootstrap Confidence Intervals
+
+Bootstrap is a resampling technique used to estimate the sampling distribution and uncertainty of a statistic.
+
+Unlike classical tests, it does not require deriving a parametric sampling distribution for every evaluation metric.
+
+Given a dataset
+
+$$
+D=\{z_1,z_2,\ldots,z_N\}
+$$
+
+generate bootstrap datasets by sampling $N$ observations with replacement:
+
+$$
+D^{*(1)},D^{*(2)},\ldots,D^{*(B)}
+$$
+
+For each bootstrap sample, calculate the statistic:
+
+$$
+\theta_b^*=T(D^{*(b)})
+$$
+
+### Bootstrap standard error
+
+$$
+\bar\theta^*=\frac1B\sum_{b=1}^{B}\theta_b^*
+$$
+
+$$
+\boxed{
+SE_{\text{boot}}=
+\sqrt{
+\frac1{B-1}\sum_{b=1}^{B}
+(\theta_b^*-\bar\theta^*)^2
+}
+}
+$$
+
+### Percentile confidence interval
+
+For confidence level $1-\alpha$,
+
+$$
+\boxed{
+CI_{1-\alpha}=
+\left[
+Q_{\alpha/2}(\theta^*),
+Q_{1-\alpha/2}(\theta^*)
+\right]
+}
+$$
+
+For a 95% confidence interval, use the empirical 2.5th and 97.5th percentiles.
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-14-12-1" label="Percentile confidence interval" />
+
+### Paired bootstrap for model comparison
+
+Suppose two models are evaluated on the same observations.
+
+For every bootstrap iteration, sample the same observation indices for both models.
+
+$$
+\Delta_b^*=S_A(D_b^*)-S_B(D_b^*)
+$$
+
+Calculate the confidence interval for the difference:
+
+$$
+CI_\Delta=
+[Q_{0.025}(\Delta^*),Q_{0.975}(\Delta^*)]
+$$
+
+Example:
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-14-13-1" label="Paired bootstrap for model comparison" />
+
+### Common bootstrap variants
+
+| Method | Description |
+|---|---|
+| Percentile bootstrap | Uses empirical bootstrap quantiles |
+| Basic bootstrap | Reflects quantiles around original estimate |
+| Bootstrap-t | Uses studentized statistics |
+| BCa | Bias-corrected and accelerated intervals |
+| Stratified bootstrap | Resamples within defined strata |
+| Block bootstrap | Resamples dependent blocks |
+| Cluster bootstrap | Resamples groups rather than individual rows |
+
+**Important:** The resampling unit must match the independent experimental unit. For ranking systems, this may be the query rather than each retrieved document. For time-series datasets, an appropriate block resampling method may be necessary.
+
+Bootstrapping fixed predictions measures test-sample uncertainty, not the full uncertainty caused by retraining a learning algorithm.
+
+---

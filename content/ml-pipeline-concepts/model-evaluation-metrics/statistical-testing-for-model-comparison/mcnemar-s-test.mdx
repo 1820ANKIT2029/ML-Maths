@@ -1,0 +1,104 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.mcnemar-s-test
+title: "McNemar's Test"
+description: "Compares two classifiers evaluated on the same test observations, focusing on disagreements in correctness."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.1 McNemar's Test
+
+Compares two classifiers evaluated on the **same test observations**, focusing on disagreements in correctness.
+
+### Contingency table
+
+| Model A / Model B | Correct | Incorrect |
+|---|---:|---:|
+| Correct | $a$ | $b$ |
+| Incorrect | $c$ | $d$ |
+
+Only the discordant pairs $b,c$ determine the statistic.
+
+Under the null hypothesis, the probabilities of discordant outcomes are equal:
+
+$$
+H_0:P(A\text{ correct},B\text{ wrong})
+=P(A\text{ wrong},B\text{ correct})
+$$
+
+### Test statistic
+
+$$
+\boxed{
+\chi^2=\frac{(b-c)^2}{b+c}
+}
+$$
+
+Under suitable large-sample conditions,
+
+$$
+\chi^2\sim\chi_1^2
+$$
+
+Continuity-corrected version:
+
+$$
+\chi^2_{\text{corrected}}=
+\frac{(\max(|b-c|-1,0))^2}{b+c}
+$$
+
+### Numerical example
+
+| Model A / Model B | Correct | Incorrect |
+|---|---:|---:|
+| Correct | 900 | 30 |
+| Incorrect | 10 | 60 |
+
+Model accuracies:
+
+$$
+Acc_A=\frac{930}{1000}=93\%
+$$
+
+$$
+Acc_B=\frac{910}{1000}=91\%
+$$
+
+Uncorrected test statistic:
+
+$$
+\chi^2=\frac{(30-10)^2}{30+10}=10
+$$
+
+Since the critical value at the 5% significance level is approximately 3.841,
+
+$$
+10>3.841
+$$
+
+Reject the null hypothesis.
+
+### Exact McNemar test
+
+When the number of disagreements is small, use the binomial distribution:
+
+$$
+B\mid(b+c)\sim
+\operatorname{Binomial}(b+c,0.5)
+$$
+
+A common two-sided exact p-value is
+
+$$
+p=\min\left(
+1,\,
+2\sum_{k=0}^{\min(b,c)}
+\binom{b+c}{k}0.5^{b+c}
+\right)
+$$
+
+**Use when:** Two trained classifiers produce correctness outcomes on the same independent evaluation observations.
+
+---

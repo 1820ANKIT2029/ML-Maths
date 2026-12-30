@@ -1,0 +1,136 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.bag-of-words-bow
+title: "Bag of Words (BoW)"
+description: "Represents a document as a vector of word occurrence counts, ignoring token order."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 8. Bag of Words (BoW)
+
+Represents a document as a vector of word occurrence counts, ignoring token order.
+
+#### Mathematical formulation
+
+Let the vocabulary be:
+
+$$
+V=\{v_1,v_2,\ldots,v_K\}
+$$
+
+For document $d$:
+
+$$
+\boxed{
+\phi(d)_j=
+\sum_{t\in d}\mathbf1(t=v_j)
+}
+$$
+
+Thus:
+
+$$
+\phi(d)\in\mathbb N_0^K
+$$
+
+#### Example corpus
+
+$$
+\begin{aligned}
+d_1&=\text{machine learning is useful}\\
+d_2&=\text{deep learning is powerful}\\
+d_3&=\text{machine learning learning}
+\end{aligned}
+$$
+
+Vocabulary:
+
+$$
+V=(\text{machine, learning, is, useful, deep, powerful})
+$$
+
+| Doc |  |
+| --- | --- |
+| **D** |  |
+
+Mathematically:
+
+$$
+X=
+\begin{bmatrix}
+1&1&1&1&0&0\\
+0&1&1&0&1&1\\
+1&2&0&0&0&0
+\end{bmatrix}
+$$
+
+### Variants
+
+#### Binary BoW
+
+$$
+x_j=\mathbf1(C(v_j,d)>0)
+$$
+
+#### Count BoW
+
+$$
+x_j=C(v_j,d)
+$$
+
+#### Relative-frequency BoW
+
+$$
+x_j=
+\frac{C(v_j,d)}
+{\sum_k C(v_k,d)}
+$$
+
+### Probabilistic interpretation
+
+Assume the tokens of a document are independently generated from a categorical distribution:
+
+$$
+P(W=v_j)=p_j
+$$
+
+The unordered count vector follows a multinomial distribution:
+
+$$
+\boxed{
+P(\mathbf x\mid L,\mathbf p)=
+\frac{L!}{\prod_{j=1}^{K}x_j!}
+\prod_{j=1}^{K}p_j^{x_j}
+}
+$$
+
+This provides the statistical foundation for **Multinomial Naive Bayes**.
+
+#### Major limitation: Permutation invariance
+
+For any permutation $\pi$:
+
+$$
+\phi(t_1,\ldots,t_L)=
+\phi(t_{\pi(1)},\ldots,t_{\pi(L)})
+$$
+
+Therefore:
+
+- `dog bites man`
+- `man bites dog`
+
+have identical unigram BoW representations despite their different meanings.
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+vectorizer = CountVectorizer()
+
+X = vectorizer.fit_transform(documents)
+vocabulary = vectorizer.get_feature_names_out()
+```
+
+---

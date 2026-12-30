@@ -1,0 +1,533 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing
+title: "IMAGE PREPROCESSING"
+description: "Image preprocessing transforms raw images into representations suitable for computer vision and machine learning models."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing: Image Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## Data Preprocessing — Image Preprocessing
+
+Image preprocessing transforms raw images into representations suitable for computer vision and machine learning models.
+
+Mathematically, a digital image is a discrete multidimensional signal:
+
+$$
+\boxed{I\in\mathbb R^{H\times W\times C}}
+$$
+
+where:
+
+- $H$: Image height.
+- $W$: Image width.
+- $C$: Number of channels.
+- $I(y,x,c)$: Pixel intensity at spatial position $(x,y)$ and channel $c$.
+
+For an RGB image:
+
+$$
+I(y,x)=
+\begin{bmatrix}
+R(y,x)\\
+G(y,x)\\
+B(y,x)
+\end{bmatrix}
+$$
+
+Pixel intensities are typically represented as integers in $[0,255]$ or floating-point values in $[0,1]$.
+
+<Diagram file="mlp-image-preprocessing-85" label="An RGB image represented as a three-channel tensor." />
+
+### Classification of image preprocessing techniques
+
+| Category | Techniques |
+|---|---|
+| Spatial transformations | Resizing, cropping, flipping, rotation, zoom, shear |
+| Intensity transformations | Normalization, grayscale, brightness, color jitter |
+| Contrast enhancement | Histogram equalization, CLAHE |
+| Spatial filtering | Gaussian blur |
+| Feature extraction | Sobel, Canny, patch extraction |
+| Regularization and augmentation | Cutout, Random Erasing, Mixup, CutMix |
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.resizing-cropping">1. Resizing & Cropping</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.normalization-per-channel-mean-std">2. Normalization (Per-channel Mean/Std)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.grayscale-conversion">3. Grayscale Conversion</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.data-augmentation-flip-rotate-zoom-shear">4. Data Augmentation (Flip, Rotate, Zoom, Shear)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.color-jitter-brightness-adjustment">5. Color Jitter & Brightness Adjustment</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.histogram-equalization-clahe">6. Histogram Equalization (CLAHE)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.gaussian-blur">7. Gaussian Blur</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.edge-detection-canny-sobel">8. Edge Detection (Canny, Sobel)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.patch-extraction">9. Patch Extraction</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.cutout-random-erasing">10. CutOut / Random Erasing</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.image-preprocessing.mixup-cutmix">11. Mixup / CutMix</Topic>
+
+## 12. Overall Mathematical Comparison
+
+| Technique | Mathematical operation | Main objective |
+|---|---|---|
+| Resizing | Coordinate resampling | Standardize dimensions |
+| Cropping | Tensor slicing | Extract spatial regions |
+| Normalization | Affine intensity mapping | Improve optimization |
+| Grayscale | Channel projection | Reduce dimensionality |
+| Flip, Rotate, Zoom, Shear | Affine transformations | Geometric invariance |
+| Color Jitter | Intensity/color mapping | Photometric robustness |
+| Histogram Equalization | CDF transformation | Global contrast |
+| CLAHE | Local clipped CDF mapping | Local contrast |
+| Gaussian Blur | Convolution | Low-pass filtering |
+| Sobel | Discrete differentiation | Edge magnitude |
+| Canny | Filtering, NMS, graph traversal | Thin edge detection |
+| Patch Extraction | Sliding-window indexing | Local representation |
+| Cutout | Binary masking | Occlusion robustness |
+| Random Erasing | Stochastic masking | Regularization |
+| Mixup | Convex combination | Smooth decision behavior |
+| CutMix | Binary composite mask | Spatial regularization |
+
+### Invertibility
+
+| Transformation | Information preservation |
+|---|---|
+| Horizontal or vertical flip | Exactly invertible |
+| 90-degree rotation | Exactly invertible under consistent grid handling |
+| Normalization | Invertible if scale is nonzero and parameters are known |
+| General affine resampling | Potential discretization and cropping loss |
+| Grayscale | Loses color information |
+| Downsampling | Loses spatial detail |
+| Gaussian blur | Suppresses high-frequency information; inversion is ill-conditioned |
+| Cropping | Discards excluded regions |
+| Cutout | Discards masked values |
+| Histogram equalization | May merge discrete intensities |
+| Mixup and CutMix | Original sources generally not uniquely recoverable |
+
+---
+
+---
+
+## 13. Choosing the Correct Image Preprocessing Pipeline
+
+### Image classification
+
+### Object detection
+
+- Resize or letterbox.
+- Apply geometric augmentation.
+- Transform bounding boxes with the same coordinate mapping.
+- Remove invalid or heavily truncated boxes according to task rules.
+- Apply suitable photometric augmentation.
+- Normalize image tensors.
+
+For a bounding box:
+
+$$
+B=(x_{\min},y_{\min},x_{\max},y_{\max})
+$$
+
+apply the transformation to all four corners, then derive the resulting bounding rectangle.
+
+### Semantic segmentation
+
+- Resize both image and mask.
+- Use bilinear interpolation for continuous image pixels.
+- Use nearest-neighbor interpolation for categorical class masks.
+- Apply identical random spatial transformations to images and masks.
+- Apply color jitter and image normalization only to the image.
+
+### Recommended preprocessing by task
+
+| Task | Recommended starting techniques |
+|---|---|
+| Image classification | Resize, crop, normalization, augmentation |
+| Object detection | Letterbox, geometric transformations, synchronized labels |
+| Semantic segmentation | Synchronized crop/resize, nearest-neighbor masks |
+| OCR | Grayscale, contrast enhancement, careful geometric correction |
+| Low-light imaging | Domain-appropriate intensity and contrast enhancement |
+| Edge-based shape analysis | Grayscale, Gaussian blur, Canny/Sobel |
+| Vision Transformers | Patch-compatible sizing, model-specific normalization |
+| Small-object recognition | High-resolution crops, conservative erasing |
+| Fine-grained recognition | Conservative color jitter and geometric augmentation |
+
+---
+
+---
+
+## 14. Python Implementation
+
+### OpenCV basic preprocessing
+
+```python
+import cv2
+import numpy as np
+
+image = cv2.imread("image.jpg")
+
+# OpenCV loads images in BGR order
+rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+# Resize
+resized = cv2.resize(
+    rgb,
+    (224, 224),
+    interpolation=cv2.INTER_AREA
+)
+
+# Crop
+cropped = rgb[50:200, 30:180]
+
+# Grayscale
+gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+
+# Gaussian blur
+blurred = cv2.GaussianBlur(rgb, (5, 5), sigmaX=1.0)
+
+# Histogram equalization
+equalized = cv2.equalizeHist(gray)
+
+# CLAHE
+clahe = cv2.createCLAHE(
+    clipLimit=2.0,
+    tileGridSize=(8, 8)
+)
+
+enhanced = clahe.apply(gray)
+
+# Canny edge detection
+edges = cv2.Canny(gray, 50, 150)
+
+# Channel normalization
+x = resized.astype(np.float32) / 255.0
+
+mean = np.array([0.485, 0.456, 0.406])
+std = np.array([0.229, 0.224, 0.225])
+
+normalized = (x - mean) / std
+```
+
+### PyTorch augmentation pipeline
+
+```python
+import torch
+from torchvision.transforms import v2
+
+train_transform = v2.Compose([
+    v2.ToImage(),
+
+    v2.RandomResizedCrop(
+        size=(224, 224),
+        antialias=True
+    ),
+
+    v2.RandomHorizontalFlip(p=0.5),
+
+    v2.RandomRotation(degrees=10),
+
+    v2.ColorJitter(
+        brightness=0.2,
+        contrast=0.2,
+        saturation=0.2,
+        hue=0.05
+    ),
+
+    v2.ToDtype(
+        torch.float32,
+        scale=True
+    ),
+
+    v2.Normalize(
+        mean=[0.485, 0.456, 0.406],
+        std=[0.229, 0.224, 0.225]
+    ),
+
+    v2.RandomErasing(
+        p=0.25,
+        scale=(0.02, 0.2),
+        ratio=(0.3, 3.3),
+        value=0
+    )
+])
+```
+
+Here, Random Erasing is performed after normalization. A zero-filled region therefore corresponds to the normalization mean in the original intensity space, not necessarily a black patch.
+
+### Validation and test preprocessing
+
+```python
+test_transform = v2.Compose([
+    v2.ToImage(),
+
+    v2.Resize(
+        size=256,
+        antialias=True
+    ),
+
+    v2.CenterCrop(224),
+
+    v2.ToDtype(
+        torch.float32,
+        scale=True
+    ),
+
+    v2.Normalize(
+        mean=[0.485, 0.456, 0.406],
+        std=[0.229, 0.224, 0.225]
+    )
+])
+```
+
+### Mixup and CutMix
+
+These are batch-level augmentations.
+
+```python
+mixup = v2.MixUp(
+    alpha=0.2,
+    num_classes=10
+)
+
+cutmix = v2.CutMix(
+    alpha=1.0,
+    num_classes=10
+)
+
+augmentation = v2.RandomChoice([
+    mixup,
+    cutmix
+])
+
+# Inside the training loop
+for images, labels in train_loader:
+
+    images, labels = augmentation(images, labels)
+
+    logits = model(images)
+
+    loss = torch.nn.functional.cross_entropy(
+        logits,
+        labels
+    )
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+```
+
+### Patch extraction with PyTorch
+
+```python
+import torch
+import torch.nn.functional as F
+
+image = torch.randn(1, 3, 224, 224)
+
+patches = F.unfold(
+    image,
+    kernel_size=16,
+    stride=16
+)
+
+# [batch_size, patch_dimension, num_patches]
+print(patches.shape)
+# [1, 768, 196]
+
+patches = patches.transpose(1, 2)
+
+# [batch_size, num_patches, patch_dimension]
+print(patches.shape)
+# [1, 196, 768]
+```
+
+---
+
+---
+
+## 15. Preventing Data Leakage
+
+Image preprocessing requires the same separation between training and evaluation as other forms of machine learning.
+
+### Important rules
+
+1. Split original images before generating augmented copies.
+2. Keep near-duplicate images in the same dataset partition.
+3. Estimate dataset-specific normalization statistics using training images only.
+4. Apply stochastic training augmentation only to the training set.
+5. Use deterministic validation and test preprocessing unless intentionally performing test-time augmentation.
+6. Ensure that geometric transformations also transform spatial annotations.
+7. Match the preprocessing requirements of pretrained models.
+
+For patch-based learning, split at the source-image or subject level before extracting patches. Otherwise, adjacent patches from the same original image can leak highly similar information across training and test sets.
+
+---
+
+---
+
+## 16. Mathematical Practice
+
+---
+
+---
+
+## 17. Practice Project — Mathematical Image Processing Library
+
+Build an image preprocessing and augmentation library from scratch using NumPy.
+
+Only use OpenCV and PyTorch to validate your implementations.
+
+### Phase 1 — Spatial transformations
+
+Implement:
+
+- Nearest-neighbor interpolation.
+- Bilinear interpolation.
+- Bicubic interpolation.
+- Cropping and padding.
+- Affine matrix transformations.
+- Inverse coordinate mapping.
+- Antialiased downsampling.
+
+Verify mathematical properties such as distance preservation, transformation composition and interpolation error.
+
+### Phase 2 — Photometric transformations
+
+Implement:
+
+- RGB-to-grayscale conversion.
+- Per-channel normalization.
+- Brightness and contrast transformations.
+- Gamma correction.
+- Histogram equalization.
+- CLAHE.
+
+Measure:
+
+- Mean intensity.
+- Variance.
+- Histograms and CDFs.
+- Entropy.
+- Contrast enhancement.
+
+Image histogram entropy is:
+
+$$
+\boxed{
+H(I)=-\sum_{k=0}^{L-1}p_k\log_2p_k
+}
+$$
+
+Higher intensity entropy does not necessarily mean better image quality or greater predictive information.
+
+### Phase 3 — Signal processing
+
+Implement:
+
+- General 2D convolution.
+- Gaussian kernel construction.
+- Separable convolution.
+- Sobel gradients.
+- Canny non-maximum suppression.
+- Double thresholding.
+- Hysteresis using BFS/DFS.
+
+Compare spatial-domain and frequency-domain filtering.
+
+### Phase 4 — Deep learning preprocessing
+
+Implement:
+
+- Patch extraction.
+- Patch reconstruction.
+- im2col convolution.
+- Cutout.
+- Random Erasing.
+- Mixup.
+- CutMix.
+
+Train a CNN or small Vision Transformer on CIFAR-10 or another suitable image dataset.
+
+### Phase 5 — Controlled augmentation experiments
+
+| Experiment | Training configuration |
+|---|---|
+| E1 | No augmentation |
+| E2 | Resizing and normalization |
+| E3 | Geometric augmentation |
+| E4 | Geometric augmentation + color jitter |
+| E5 | Baseline + Cutout |
+| E6 | Baseline + Mixup |
+| E7 | Baseline + CutMix |
+| E8 | Combined augmentation strategy |
+
+Keep the architecture, optimization settings, dataset splits and evaluation protocol consistent across experiments.
+
+Evaluate:
+
+- Classification accuracy and macro F1.
+- Training-validation generalization gap.
+- Robustness to image corruption and occlusion.
+- Probability calibration.
+- Computation and memory overhead.
+- Performance variation across random seeds.
+
+---
+
+---
+
+## 18. Core Mathematical Takeaway
+
+Image preprocessing combines several fundamental branches of mathematics.
+
+| Mathematical foundation | Applications |
+|---|---|
+| Linear algebra | Channel projection, affine transformations |
+| Numerical analysis | Interpolation, resampling |
+| Probability and statistics | Normalization, histogram equalization |
+| Signal processing | Gaussian filtering, frequency-domain analysis |
+| Differential calculus | Gradient-based edge detection |
+| Graph theory | Canny hysteresis |
+| Optimization | Augmented empirical risk minimization |
+| Convex geometry | Mixup |
+| Tensor algebra | Patch extraction and embeddings |
+
+All image preprocessing operations can be represented as transformations:
+
+$$
+\boxed{
+T:\mathcal X\rightarrow\mathcal X'
+}
+$$
+
+For deterministic preprocessing:
+
+$$
+I'=T(I)
+$$
+
+For stochastic augmentation:
+
+$$
+I'\sim P_{\mathcal T}(\cdot\mid I)
+$$
+
+The downstream learning objective becomes:
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{(I,y)\sim P_{\text{data}}}
+\mathbb E_{T\sim\mathcal T}
+\left[
+\mathcal L(f_\theta(T(I)),S_T(y))
+\right]
+}
+$$
+
+The fundamental objective is **not merely to modify images, but to construct representations and training distributions that preserve task-relevant information while improving numerical stability, robustness and generalization.**

@@ -1,0 +1,97 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.paired-t-test
+title: "Paired t-Test"
+description: "Tests whether the mean difference between two paired sets of measurements is zero."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.3 Paired t-Test
+
+Tests whether the mean difference between two paired sets of measurements is zero.
+
+Define
+
+$$
+d_i=S_{A,i}-S_{B,i}
+$$
+
+Sample mean difference:
+
+$$
+\bar d=\frac1N\sum_{i=1}^{N}d_i
+$$
+
+Sample variance:
+
+$$
+s_d^2=\frac1{N-1}
+\sum_{i=1}^{N}(d_i-\bar d)^2
+$$
+
+Standard error:
+
+$$
+SE=\frac{s_d}{\sqrt N}
+$$
+
+### Test statistic
+
+$$
+\boxed{
+t=\frac{\bar d-\mu_0}{s_d/\sqrt N}
+}
+$$
+
+For $H_0:\mu_d=0$,
+
+$$
+t=\frac{\bar d}{s_d/\sqrt N}
+$$
+
+Under the standard assumptions,
+
+$$
+t\sim t_{N-1}
+$$
+
+### Numerical example
+
+Suppose the differences between model performance scores are
+
+$$
+d=(2,1,3,2,2)
+$$
+
+Then,
+
+$$
+\bar d=2
+$$
+
+$$
+s_d^2=\frac{0+1+1+0+0}{4}=0.5
+$$
+
+$$
+t=\frac2{\sqrt{0.5}/\sqrt5}=6.3249
+$$
+
+### Confidence interval
+
+$$
+\boxed{
+\bar d\pm t_{1-\alpha/2,N-1}
+\frac{s_d}{\sqrt N}
+}
+$$
+
+A paired t-test is equivalent to a one-sample t-test on the differences.
+
+### Critical limitation in machine learning
+
+Cross-validation fold scores are generally not independent because training sets overlap. Applying an ordinary paired t-test to these fold scores as though they were independent can underestimate uncertainty.
+
+---

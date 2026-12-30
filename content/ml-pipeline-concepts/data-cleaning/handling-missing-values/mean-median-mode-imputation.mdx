@@ -1,0 +1,80 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.mean-median-mode-imputation
+title: "Mean / Median / Mode Imputation"
+description: "Univariate statistical imputation replaces missing entries using statistics calculated from the same feature."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 2. Mean, Median and Mode Imputation
+
+Univariate statistical imputation replaces missing entries using statistics calculated from the same feature.
+
+### 2.1 Mean imputation
+
+$$
+\mu_j=
+\frac{\sum_{i=1}^{n}M_{ij}x_{ij}}
+{\sum_{i=1}^{n}M_{ij}}
+$$
+
+$$
+\tilde x_{ij}=
+\begin{cases}
+x_{ij} & M_{ij}=1\\
+\mu_j & M_{ij}=0
+\end{cases}
+$$
+
+The mean is the optimal constant under squared error:
+
+$$
+\mu=\arg\min_c\sum_i(x_i-c)^2
+$$
+
+### 2.2 Median imputation
+
+$$
+\tilde x_{ij}=\operatorname{median}(X_j^{obs})
+$$
+
+The median minimizes absolute error:
+
+$$
+m=\arg\min_c\sum_i|x_i-c|
+$$
+
+It is more robust to extreme values and skewed distributions.
+
+### 2.3 Mode imputation
+
+$$
+\tilde x_{ij}=
+\arg\max_{v}P(X_j=v\mid M_j=1)
+$$
+
+The mode minimizes empirical zero-one reconstruction loss for a constant prediction.
+
+### Interactive practice
+
+<Diagram file="mlp-mean-median-mode-imputation-4" label="Dataset: 2, 4, 6, 8, , ?" />
+
+#### Limitations
+
+- Underestimates variability.
+- Distorts correlations between features.
+- Ignores relationships with other variables.
+- May create an artificial spike in the distribution.
+
+For mean imputation, using population-style sample variance denominators:
+
+$$
+\sigma_{\text{imputed}}^2=
+\frac{n_{\text{observed}}}{n}\sigma_{\text{observed}}^2
+$$
+
+This demonstrates why mean imputation reduces variance.
+
+---

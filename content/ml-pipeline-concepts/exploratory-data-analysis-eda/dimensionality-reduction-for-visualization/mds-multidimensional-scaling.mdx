@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.mds-multidimensional-scaling
+title: "MDS (Multidimensional Scaling)"
+description: "MDS constructs a low-dimensional representation that preserves pairwise distances or dissimilarities."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.6 MDS (Multidimensional Scaling)
+
+MDS constructs a low-dimensional representation that preserves pairwise distances or dissimilarities.
+
+Given the original dissimilarity matrix,
+
+$$
+D=[d_{ij}]\in\mathbb R^{n\times n}
+$$
+
+find points $\mathbf z_1,\ldots,\mathbf z_n$ such that
+
+$$
+\|\mathbf z_i-\mathbf z_j\|\approx d_{ij}
+$$
+
+### A. Classical MDS
+
+Construct the centered Gram matrix:
+
+$$
+\boxed{
+B=-\frac12 HD^{\circ2}H
+}
+$$
+
+where
+
+$$
+H=I-\frac1n\mathbf 1\mathbf 1^T
+$$
+
+If the original dissimilarities are Euclidean distances,
+
+$$
+B=X_cX_c^T
+$$
+
+Perform eigenvalue decomposition:
+
+$$
+B=U\Lambda U^T
+$$
+
+Then
+
+$$
+Z=U_k\Lambda_k^{1/2}
+$$
+
+using the leading positive eigenvalues.
+
+### B. Metric MDS
+
+Minimize squared distance distortion:
+
+$$
+\boxed{
+\operatorname{Stress}(Z)=
+\sum_{i<j}w_{ij}
+\left(
+d_{ij}-\|\mathbf z_i-\mathbf z_j\|
+\right)^2
+}
+$$
+
+This can be optimized using stress majorization, such as the SMACOF algorithm.
+
+### C. Non-metric MDS
+
+Preserves the rank ordering of dissimilarities rather than their exact magnitudes.
+
+$$
+\min_{Z,f}
+\sum_{i<j}
+\left(
+f(d_{ij})-\|\mathbf z_i-\mathbf z_j\|
+\right)^2
+$$
+
+where $f$ is a monotonic function.
+
+<Diagram file="mlp-mds-multidimensional-scaling-141" label="Distance matrix" />
+
+<Diagram file="mlp-mds-multidimensional-scaling-142" label="Recovered geometry" />
+
+**Applications:** Similarity visualization, recommendation systems, psychological preference analysis and biological distance matrices.
+
+**Limitations:** Requires pairwise distances, often needs $O(n^2)$ memory, and can struggle when the dissimilarities do not admit a good low-dimensional embedding.

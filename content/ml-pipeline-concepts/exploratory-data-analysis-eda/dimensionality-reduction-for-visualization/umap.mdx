@@ -1,0 +1,76 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.umap
+title: "UMAP"
+description: "UMAP constructs a weighted nearest-neighbor graph and optimizes a lower-dimensional representation of that graph."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.3 UMAP (Uniform Manifold Approximation and Projection)
+
+UMAP constructs a weighted nearest-neighbor graph and optimizes a lower-dimensional representation of that graph.
+
+### Step 1: Construct a k-nearest-neighbor graph
+
+For each observation $\mathbf x_i$, find its nearest neighbors.
+
+Let $\rho_i$ represent a local connectivity distance and $\sigma_i$ represent a local distance scale.
+
+Directed edge membership strength:
+
+$$
+p_{j\mid i}=
+\exp\left(
+-\frac{\max(0,d(\mathbf x_i,\mathbf x_j)-\rho_i)}
+{\sigma_i}
+\right)
+$$
+
+Symmetrize using the fuzzy union:
+
+$$
+\boxed{
+p_{ij}=p_{j\mid i}+p_{i\mid j}
+-p_{j\mid i}p_{i\mid j}
+}
+$$
+
+### Step 2: Low-dimensional graph
+
+$$
+q_{ij}=\frac{1}{1+a\|\mathbf z_i-\mathbf z_j\|^{2b}}
+$$
+
+Parameters $a,b$ control the shape of the low-dimensional similarity function.
+
+### Step 3: Optimization
+
+UMAP minimizes a fuzzy-set cross-entropy objective:
+
+$$
+\mathcal L=
+\sum_{i<j}
+\left[
+p_{ij}\log\frac{p_{ij}}{q_{ij}}
++(1-p_{ij})\log\frac{1-p_{ij}}{1-q_{ij}}
+\right]
+$$
+
+Practical implementations approximate optimization using sampled attractive and repulsive edges.
+
+<Diagram file="mlp-umap-134" label="umap" />
+
+### Important hyperparameters
+
+| Parameter | Effect |
+|---|---|
+| `n_neighbors` | Balance between local and broader structure |
+| `min_dist` | Controls how tightly embedded points can pack |
+| `n_components` | Output dimensionality |
+| `metric` | Defines high-dimensional distances |
+
+**Advantages:** Often faster than standard t-SNE on large datasets, supports transformation of new observations and can retain meaningful broader structure.
+
+**Limitations:** Global distances and cluster densities are not guaranteed to be faithfully preserved.

@@ -1,0 +1,54 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-missing-values.forward-fill-ffill-backward-fill-bfill
+title: "Forward Fill (ffill) & Backward Fill (bfill)"
+description: "Primarily used for ordered and time-series data."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 3. Forward Fill and Backward Fill
+
+Primarily used for ordered and time-series data.
+
+### Forward fill (ffill)
+
+Replace a missing observation using the most recent available value:
+
+$$
+\hat x_t=x_{t^*},
+\qquad
+t^*=\max\{s<t:M_s=1\}
+$$
+
+### Backward fill (bfill)
+
+Replace a missing observation using the next available value:
+
+$$
+\hat x_t=x_{t^*},
+\qquad
+t^*=\min\{s>t:M_s=1\}
+$$
+
+<Diagram file="mlp-forward-fill-ffill-backward-fill-5" label="forward fill ffill backward fill" />
+
+#### Assumption
+
+Nearby observations are temporally correlated:
+
+$$
+\operatorname{Corr}(X_t,X_{t-k})>0
+$$
+
+#### Applications
+
+- Sensor readings
+- Inventory levels
+- Financial time series
+- Industrial monitoring
+
+**Important:** Backward fill can introduce future information leakage in forecasting applications.
+
+---

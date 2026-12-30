@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.delong-test-for-auc-comparison
+title: "DeLong Test (for AUC comparison)"
+description: "A non-parametric statistical test for comparing correlated ROC-AUC values, particularly when two classifiers are evaluated on the same observations. The method estimates..."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.5 DeLong Test
+
+A non-parametric statistical test for comparing correlated ROC-AUC values, particularly when two classifiers are evaluated on the same observations. The method estimates covariance using generalized U-statistics. \<Cite ref="turn432009588search0"/>
+
+### AUC as a U-statistic
+
+Let $m$ be the number of positive observations and $n$ the number of negative observations.
+
+Define
+
+$$
+\psi(x,y)=
+\begin{cases}
+1,&x>y\\
+0.5,&x=y\\
+0,&x<y
+\end{cases}
+$$
+
+Then,
+
+$$
+\boxed{
+\widehat{AUC}=
+\frac1{mn}
+\sum_{i=1}^{m}
+\sum_{j=1}^{n}
+\psi(s_i^+,s_j^-)
+}
+$$
+
+### Placement values
+
+For model $k$, define positive placement values:
+
+$$
+V_{10,i}^{(k)}=
+\frac1n\sum_{j=1}^{n}
+\psi(s_{ki}^+,s_{kj}^-)
+$$
+
+Negative placement values:
+
+$$
+V_{01,j}^{(k)}=
+\frac1m\sum_{i=1}^{m}
+\psi(s_{ki}^+,s_{kj}^-)
+$$
+
+Let $S_{10}$ and $S_{01}$ denote sample covariance matrices of these placement vectors across models.
+
+The estimated covariance matrix of the AUC values is
+
+$$
+\boxed{
+\Sigma=\frac{S_{10}}m+\frac{S_{01}}n
+}
+$$
+
+### Comparing two models
+
+$$
+\Delta=AUC_A-AUC_B
+$$
+
+$$
+\operatorname{Var}(\Delta)=
+\operatorname{Var}(AUC_A)
++\operatorname{Var}(AUC_B)
+-2\operatorname{Cov}(AUC_A,AUC_B)
+$$
+
+Thus,
+
+$$
+\boxed{
+Z=\frac{AUC_A-AUC_B}
+{\sqrt{\Sigma_{AA}+\Sigma_{BB}-2\Sigma_{AB}}}
+}
+$$
+
+Under the null hypothesis and suitable asymptotic conditions,
+
+$$
+Z\sim\mathcal N(0,1)
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+AUC_A=0.93,\quad AUC_B=0.90
+$$
+
+and
+
+$$
+\Sigma=
+\begin{bmatrix}
+0.0004&0.0003\\
+0.0003&0.0005
+\end{bmatrix}
+$$
+
+Then,
+
+$$
+Z=\frac{0.03}
+{\sqrt{0.0004+0.0005-2(0.0003)}}
+=1.732
+$$
+
+The two-sided p-value is approximately 0.083.
+
+Despite the observed AUC improvement of 0.03, the difference is not statistically significant at the 5% level.
+
+---

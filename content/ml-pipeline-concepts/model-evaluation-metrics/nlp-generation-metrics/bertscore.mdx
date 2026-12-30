@@ -1,0 +1,96 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.bertscore
+title: "BERTScore"
+description: "Evaluates semantic similarity using contextualized token embeddings."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.4 BERTScore
+
+Evaluates semantic similarity using contextualized token embeddings.
+
+Instead of comparing tokens by exact equality, it compares their vector representations.
+
+### Step 1: Contextual embeddings
+
+$$
+u_i=\operatorname{Encoder}(c_i)
+$$
+
+$$
+v_j=\operatorname{Encoder}(r_j)
+$$
+
+### Step 2: Pairwise cosine similarity
+
+$$
+S_{ij}=
+\frac{u_i^\top v_j}
+{\|u_i\|\|v_j\|}
+$$
+
+This produces a similarity matrix
+
+$$
+S\in\mathbb R^{m\times n}
+$$
+
+### Step 3: Semantic precision and recall
+
+For each candidate token, find its most similar reference token.
+
+$$
+\boxed{
+P_B=\frac1m\sum_{i=1}^{m}\max_jS_{ij}
+}
+$$
+
+For each reference token, find its most similar candidate token.
+
+$$
+\boxed{
+R_B=\frac1n\sum_{j=1}^{n}\max_iS_{ij}
+}
+$$
+
+### Step 4: Semantic F1
+
+$$
+\boxed{
+F_B=\frac{2P_BR_B}{P_B+R_B}
+}
+$$
+
+**Illustrative cosine similarity matrix:**
+
+| Candidate \\ Reference | car | moves | quickly |
+|---|---:|---:|---:|
+| **vehicle** | **0.96** | 0.20 | 0.10 |
+| **travels** | 0.18 | **0.91** | 0.30 |
+| **rapidly** | 0.12 | 0.25 | **0.95** |
+
+Semantic F1 for this example: **0.94**.
+
+Although the sentences “vehicle travels rapidly” and “car moves quickly” contain different words, their contextual representations may be highly similar.
+
+### IDF-weighted BERTScore
+
+Important tokens can be given higher weights:
+
+$$
+P_B=
+\frac{
+\sum_i\operatorname{IDF}(c_i)\max_j S_{ij}
+}{
+\sum_i\operatorname{IDF}(c_i)
+}
+$$
+
+The same idea applies to recall.
+
+**Limitations:** Results depend on encoder, model layer, language and baseline rescaling. Semantic similarity does not guarantee factual correctness.
+
+---

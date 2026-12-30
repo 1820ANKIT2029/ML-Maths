@@ -1,0 +1,101 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.inertia-within-cluster-sum-of-squares
+title: "Inertia (Within-Cluster Sum of Squares)"
+description: "Measures the total squared distance of observations from their assigned cluster centroids."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.2 Inertia (Within-Cluster Sum of Squares)
+
+Measures the total squared distance of observations from their assigned cluster centroids.
+
+$$
+\boxed{
+WSS=\sum_{k=1}^{K}
+\sum_{x_i\in C_k}\|x_i-\mu_k\|_2^2
+}
+$$
+
+Inertia is the direct objective function of K-Means.
+
+$$
+\min_{\mathcal C,\mu_1,\ldots,\mu_K}
+\sum_{k=1}^{K}\sum_{x_i\in C_k}
+\|x_i-\mu_k\|_2^2
+$$
+
+### Why does K-Means use the mean centroid?
+
+For a fixed cluster,
+
+$$
+J(\mu_k)=\sum_{x_i\in C_k}\|x_i-\mu_k\|^2
+$$
+
+Differentiating,
+
+$$
+\nabla_{\mu_k}J=
+2n_k\mu_k-2\sum_{x_i\in C_k}x_i
+$$
+
+Setting the gradient to zero,
+
+$$
+\boxed{
+\mu_k=\frac1{n_k}\sum_{x_i\in C_k}x_i
+}
+$$
+
+### Numerical example
+
+$$
+C_1=\{0,2\},\quad C_2=\{8,10\}
+$$
+
+$$
+\mu_1=1,\quad\mu_2=9
+$$
+
+$$
+WSS=(0-1)^2+(2-1)^2
++(8-9)^2+(10-9)^2
+$$
+
+$$
+WSS=4
+$$
+
+### Elbow method
+
+The minimum achievable inertia decreases or remains unchanged as the number of clusters increases.
+
+**Illustrative elbow method inertia values:**
+
+| Clusters $K$ | Inertia (WCSS) |
+|---:|---:|
+| 1 | 1000 |
+| 2 | 620 |
+| 3 | 280 |
+| 4 | 210 |
+| 5 | 175 |
+| 6 | 150 |
+| 7 | 131 |
+| 8 | 118 |
+
+The sharpest bend occurs at $K = 3$, indicating diminishing returns from adding more clusters.
+
+  \<caption>Illustrative example: K = 3 is a possible elbow, after which the improvement becomes smaller.\</caption>
+\</card>
+
+**Limitations:**
+
+- Favors larger numbers of clusters.
+- Sensitive to feature scaling and outliers.
+- Does not directly measure inter-cluster separation.
+- Primarily suitable for compact, roughly spherical clusters.
+
+---

@@ -1,0 +1,79 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.grayscale-conversion
+title: "Grayscale Conversion"
+description: "Converts a multi-channel color image into a single-channel intensity image."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 3. Grayscale Conversion
+
+Converts a multi-channel color image into a single-channel intensity image.
+
+$$
+I\in\mathbb R^{H\times W\times3}
+\longrightarrow
+G\in\mathbb R^{H\times W}
+$$
+
+### Simple averaging
+
+$$
+G=\frac{R+G_c+B}{3}
+$$
+
+where $G_c$ denotes the green channel.
+
+### Weighted grayscale conversion
+
+Human visual sensitivity differs across wavelengths.
+
+A common BT.601-style luma conversion uses:
+
+$$
+\boxed{
+Y'=0.299R'+0.587G'+0.114B'
+}
+$$
+
+These coefficients are applied to gamma-encoded color components in conventional luma conversion.
+
+For linear-light RGB using sRGB/Rec.709 primaries, relative luminance is:
+
+$$
+\boxed{
+Y=0.2126R+0.7152G+0.0722B
+}
+$$
+
+**RGB image**
+**Grayscale illustration**
+## Linear algebra interpretation
+Grayscale conversion is a projection:
+$$
+Y=\mathbf w^\top\mathbf x
+$$
+where
+$$
+\mathbf x=
+\begin{bmatrix}R\\G\\B\end{bmatrix},
+\qquad
+\mathbf w=
+\begin{bmatrix}0.299\\0.587\\0.114\end{bmatrix}
+$$
+This transformation is not injective.
+All RGB vectors satisfying:
+$$
+\mathbf w^\top\mathbf x=k
+$$
+have the same grayscale intensity.
+Hence, color information cannot generally be reconstructed from grayscale data.
+### Applications
+- OCR.
+- Edge detection.
+- Shape analysis.
+- Document processing.
+- Monochromatic sensor images.
+---

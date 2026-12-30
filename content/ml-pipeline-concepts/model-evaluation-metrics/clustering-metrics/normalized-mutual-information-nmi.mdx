@@ -1,0 +1,98 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.normalized-mutual-information-nmi
+title: "Normalized Mutual Information (NMI)"
+description: "Measures the information shared between predicted clusters and true class assignments."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.7 Normalized Mutual Information (NMI)
+
+Measures the information shared between predicted clusters and true class assignments.
+
+### Entropy
+
+The uncertainty associated with partition $U$ is
+
+$$
+H(U)=-
+\sum_{i=1}^{r}P(U_i)\log P(U_i)
+$$
+
+Similarly,
+
+$$
+H(V)=-
+\sum_{j=1}^{s}P(V_j)\log P(V_j)
+$$
+
+### Joint probability
+
+$$
+P(U_i,V_j)=\frac{n_{ij}}N
+$$
+
+Marginal probabilities:
+
+$$
+P(U_i)=\frac{a_i}N,\qquad
+P(V_j)=\frac{b_j}N
+$$
+
+### Mutual information
+
+$$
+\boxed{
+I(U;V)=
+\sum_{i,j}\frac{n_{ij}}N
+\log\frac{Nn_{ij}}{a_ib_j}
+}
+$$
+
+Zero-count terms are taken as zero.
+
+Mutual information can also be expressed as
+
+$$
+I(U;V)=H(U)-H(U\mid V)
+$$
+
+$$
+I(U;V)=H(U)+H(V)-H(U,V)
+$$
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-10-1" label="Mutual information" />
+
+### Normalization
+
+A common arithmetic-mean normalization is
+
+$$
+\boxed{
+NMI=\frac{2I(U;V)}{H(U)+H(V)}
+}
+$$
+
+Another common version is
+
+$$
+NMI_{\text{geo}}=
+\frac{I(U;V)}{\sqrt{H(U)H(V)}}
+$$
+
+For nondegenerate partitions,
+
+$$
+NMI\in[0,1]
+$$
+
+- 0: No empirical mutual information.
+- 1: Identical partitions up to label permutation.
+
+**Limitation:** NMI is not adjusted for chance and may favor solutions with many clusters. Adjusted Mutual Information (AMI) addresses this issue.
+
+---

@@ -1,0 +1,110 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.mahalanobis-distance
+title: "Mahalanobis Distance"
+description: "Mahalanobis distance measures how far an observation lies from the mean while accounting for feature covariance."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 13. Mahalanobis Distance
+
+Mahalanobis distance measures how far an observation lies from the mean while accounting for feature covariance.
+
+$$
+\boxed{
+d_M(x,\mu)=
+\sqrt{(x-\mu)^\top\Sigma^{-1}(x-\mu)}
+}
+$$
+
+For $\Sigma=I$:
+
+$$
+d_M(x,\mu)=\|x-\mu\|_2
+$$
+
+Therefore, Euclidean distance is a special case.
+
+### 13.1 Geometric interpretation
+
+Suppose the covariance matrix has eigendecomposition:
+
+$$
+\Sigma=U\Lambda U^\top
+$$
+
+Define whitened coordinates:
+
+$$
+z=\Lambda^{-1/2}U^\top(x-\mu)
+$$
+
+Then:
+
+$$
+d_M(x,\mu)=\|z\|_2
+$$
+
+Mahalanobis distance is ordinary Euclidean distance after whitening the data.
+
+### Interactive covariance example
+
+<Diagram file="mlp-mahalanobis-distance-34" label="Euclidean distance" />
+
+### 13.2 Statistical interpretation
+
+If
+
+$$
+X\sim\mathcal N_d(\mu,\Sigma)
+$$
+
+with known population parameters, then:
+
+$$
+d_M^2(X,\mu)\sim\chi_d^2
+$$
+
+Flag an observation when:
+
+$$
+d_M^2(x,\mu)>
+\chi^2_{d,1-\alpha}
+$$
+
+For $d=2$ and $\alpha=0.05$:
+
+$$
+\chi^2_{2,0.95}\approx5.991
+$$
+
+Thus:
+
+$$
+d_M>\sqrt{5.991}\approx2.448
+$$
+
+When parameters are estimated from finite data, this chi-square threshold is generally an approximation requiring suitable calibration.
+
+### 13.3 Covariance regularization
+
+If the covariance matrix is singular or poorly conditioned:
+
+$$
+\Sigma_\lambda=\Sigma+\lambda I
+$$
+
+Then:
+
+$$
+d_{M,\lambda}^2(x)=
+(x-\mu)^\top
+(\Sigma+\lambda I)^{-1}
+(x-\mu)
+$$
+
+Robust covariance estimation can also prevent outliers from distorting the estimated normal region.
+
+---

@@ -1,0 +1,90 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.stopword-removal
+title: "Stopword Removal"
+description: "Removes frequently occurring words that are considered less informative for a particular task."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 3. Stopword Removal
+
+Removes frequently occurring words that are considered less informative for a particular task.
+
+Examples:
+
+$$
+S=\{\text{the},\text{is},\text{a},\text{an},\text{of},\ldots\}
+$$
+
+#### Mathematical formulation
+
+Given token sequence:
+
+$$
+\mathbf t=(t_1,t_2,\ldots,t_n)
+$$
+
+Define:
+
+$$
+\boxed{
+T_S(\mathbf t)=
+(t_i:t_i\notin S)
+}
+$$
+
+#### Example
+
+Original text:
+
+> Machine learning is a branch of artificial intelligence.
+
+### Information-theoretic interpretation
+
+The self-information of a token is:
+
+$$
+I(w)=-\log P(w)
+$$
+
+Highly frequent words have low marginal self-information.
+
+However, low self-information does not imply low predictive usefulness.
+
+A better supervised criterion is mutual information:
+
+$$
+I(W;Y)=
+\sum_{w,y}p(w,y)
+\log\frac{p(w,y)}{p(w)p(y)}
+$$
+
+A common word may still provide significant information about the target.
+
+#### Major limitation
+
+Consider:
+
+- `This movie is good.`
+- `This movie is not good.`
+
+Removing `not` can make these sentences indistinguishable.
+
+```python
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+tokens = text.lower().split()
+
+filtered = [
+    word for word in tokens
+    if word not in ENGLISH_STOP_WORDS
+]
+```
+
+**Applications:** Traditional information retrieval, document classification, topic modeling and keyword extraction.
+
+Generally avoid stopword removal for contextual language models unless there is a specific task-driven reason.
+
+---

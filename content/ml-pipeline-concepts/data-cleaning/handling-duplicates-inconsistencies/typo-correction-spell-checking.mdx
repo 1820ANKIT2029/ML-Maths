@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.typo-correction-spell-checking
+title: "Typo Correction & Spell Checking"
+description: "Spell correction estimates the intended word given a corrupted observation."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 6. Typo Correction & Spell Checking
+
+Spell correction estimates the intended word given a corrupted observation.
+
+### 6.1 Edit-distance correction
+
+Given an observed word $w$ and vocabulary $\mathcal V$:
+
+$$
+\hat c=\arg\min_{c\in\mathcal V}d_{\text{lev}}(w,c)
+$$
+
+This ignores word frequencies and context.
+
+### 6.2 Noisy channel model
+
+Assume an intended word $c$ is transformed into observed word $w$ through a noisy process.
+
+$$
+c\xrightarrow{\text{Noise channel}}w
+$$
+
+Using Bayes' theorem:
+
+$$
+P(c\mid w)=\frac{P(w\mid c)P(c)}{P(w)}
+$$
+
+Therefore:
+
+$$
+\hat c=\arg\max_cP(w\mid c)P(c)
+$$
+
+Where:
+
+- $P(c)$: language or frequency model.
+- $P(w\mid c)$: error model.
+
+An approximate error model:
+
+$$
+P(w\mid c)\propto
+\exp(-\lambda d_{\text{lev}}(w,c))
+$$
+
+The objective becomes:
+
+$$
+\hat c=\arg\max_c
+\left[\log P(c)-\lambda d_{\text{lev}}(w,c)\right]
+$$
+
+### 6.3 Contextual spell correction
+
+Given surrounding text $h$:
+
+$$
+\hat c=
+\arg\max_cP(w\mid c)P(c\mid h)
+$$
+
+Context can distinguish actual words that are incorrect in the sentence.
+
+Example:
+
+- "I went too the store."
+- "I went to the store."
+
+#### Techniques
+
+- Dictionary matching
+- Trie-based search
+- BK-trees
+- SymSpell
+- N-gram language models
+- Transformer language models
+
+**Caution:** Automatic spell checking should not blindly modify identifiers, personal names, domain-specific terms or rare but valid categories.
+
+---

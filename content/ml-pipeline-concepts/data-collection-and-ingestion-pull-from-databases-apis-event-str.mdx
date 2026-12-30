@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.data-collection-and-ingestion-pull-from-databases-apis-event-str
+title: "Data collection and ingestion: Pull from databases, APIs, event streams, or files. Version the raw data."
+description: "Data collection acquires observations from real-world systems."
+status: draft
+references:
+  - id: notes
+    label: "ML Pipeline Concepts — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 2. Data Collection and Ingestion
+
+Data collection acquires observations from real-world systems. Data ingestion transports and stores those observations in a reproducible, accessible form.
+
+### 2.1 Mathematical view
+
+Ideally,
+
+$$
+(x_i,y_i)\sim P_{\text{target}}(X,Y)
+$$
+
+However, collected data often follows a different distribution:
+
+$$
+(x_i,y_i)\sim P_{\text{collection}}(X,Y)
+$$
+
+If
+
+$$
+P_{\text{collection}}\neq P_{\text{target}}
+$$
+
+the resulting model may not generalize to the intended population.
+
+Sources of this discrepancy include:
+
+- Sampling bias
+- Selection bias
+- Survivorship bias
+- Measurement errors
+- Labeling bias
+- Temporal changes
+
+### 2.2 Data ingestion architecture
+
+<Diagram file="mlp-data-collection-and-ingestion-pu-1" label="data collection and ingestion pu" />
+
+### 2.3 Batch vs stream ingestion
+
+| Property | Batch | Streaming |
+|---|---|---|
+| Processing | Blocks of records | Continuous events |
+| Latency | Minutes to hours | Milliseconds to seconds |
+| Complexity | Lower | Higher |
+| Use case | Historical model training | Real-time fraud detection |
+| Tools | Airflow, Spark | Kafka, Flink |
+
+Batch dataset:
+
+$$
+\mathcal D=\{x_1,x_2,\ldots,x_n\}
+$$
+
+Stream dataset:
+
+$$
+\mathcal S=\{(x_t,t)\}_{t\geq 0}
+$$
+
+A streaming pipeline may maintain a sliding window:
+
+$$
+W_t=\{x_i:t-\Delta<t_i\leq t\}
+$$
+
+### 2.4 Data versioning
+
+Store immutable or reproducibly identifiable versions of datasets.
+
+$$
+\mathcal D^{(1)},\mathcal D^{(2)},\ldots,\mathcal D^{(k)}
+$$
+
+A trained model should be traceable to:
+
+$$
+M^{(j)}=
+\operatorname{Train}(
+\mathcal D^{(k)},\mathcal C,\mathcal H,s
+)
+$$
+
+Where:
+
+- $\mathcal D^{(k)}$: dataset version
+- $\mathcal C$: source code version
+- $\mathcal H$: hyperparameters
+- $s$: random seed
+
+#### Common tools
+
+| Tool | Purpose |
+|---|---|
+| Apache Kafka | Event ingestion |
+| Apache Airflow | Workflow orchestration |
+| Apache Spark | Distributed data processing |
+| DVC | Dataset versioning |
+| LakeFS | Data lake version control |
+| Delta Lake / Apache Iceberg | Versioned data tables |
+| S3 / MinIO | Object storage |
+
+### 2.5 Data leakage prevention
+
+Data leakage occurs when training uses information that would not be available at prediction time.
+
+For a time-dependent model predicting at time $t$:
+
+$$
+X_t=g(\{x_s:s\leq t\})
+$$
+
+Features must not incorporate observations from after $t$.
+
+For example, using the final outcome of a transaction as an input to a model that predicts fraud before transaction completion constitutes leakage.
+
+---

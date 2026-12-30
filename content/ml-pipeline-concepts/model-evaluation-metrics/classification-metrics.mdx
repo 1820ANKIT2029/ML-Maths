@@ -1,0 +1,245 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics
+title: "CLASSIFICATION METRICS"
+description: "Classification metrics evaluate how well a model predicts categorical outcomes. Different metrics evaluate different properties of a classifier:"
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1. Classification Metrics
+
+Classification metrics evaluate how well a model predicts categorical outcomes. Different metrics evaluate different properties of a classifier:
+
+- **Decision quality:** Accuracy, Precision, Recall, F1, MCC.
+- **Discrimination ability:** ROC-AUC, PR-AUC.
+- **Probability quality:** Log Loss, Brier Score.
+- **Calibration:** Reliability Diagram, Platt Scaling, Isotonic Regression.
+
+## Mathematical foundation
+
+Given a binary classification dataset,
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{N},
+\qquad y_i\in\{0,1\}
+$$
+
+A probabilistic classifier produces
+
+$$
+p_i=f_\theta(x_i)\approx P(Y=1\mid X=x_i)
+$$
+
+Using a decision threshold $\tau$, the predicted class is
+
+$$
+\hat y_i=\mathbb 1[p_i\geq\tau]
+$$
+
+Evaluation can therefore be performed using either hard predictions $\hat y_i$ or predicted probabilities $p_i$.
+
+---
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.confusion-matrix">1. Confusion Matrix</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.accuracy">2. Accuracy</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.precision">3. Precision</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.recall-sensitivity-true-positive-rate">4. Recall (Sensitivity / True Positive Rate)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.f1-score">5. F1-Score</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.f-beta-score">6. F-Beta Score</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.specificity-true-negative-rate">7. Specificity (True Negative Rate)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.false-positive-rate-fpr">8. False Positive Rate (FPR)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.roc-curve-receiver-operating-characteristic">9. ROC Curve (Receiver Operating Characteristic)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.auc-roc-area-under-roc-curve">10. AUC-ROC (Area Under ROC Curve)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.precision-recall-curve">11. Precision-Recall Curve</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.auc-pr-average-precision">12. AUC-PR (Average Precision)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.matthews-correlation-coefficient-mcc">13. Matthews Correlation Coefficient (MCC)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.cohen-s-kappa">14. Cohen's Kappa</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.balanced-accuracy">15. Balanced Accuracy</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.log-loss-cross-entropy-loss">16. Log Loss (Cross-Entropy Loss)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.brier-score">17. Brier Score</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.calibration-curve-reliability-diagram">18. Calibration Curve (Reliability Diagram)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.platt-scaling-post-hoc-calibration">19. Platt Scaling (Post-hoc Calibration)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.isotonic-regression-calibration">20. Isotonic Regression (Calibration)</Topic>
+
+## 2. Multiclass Metric Averaging
+
+For a multiclass problem, calculate class-specific confusion matrices using the one-vs-rest approach.
+
+Let $M_k$ be the metric for class $k$.
+
+### Macro averaging
+
+$$
+M_{\text{macro}}=\frac1K\sum_{k=1}^{K}M_k
+$$
+
+Every class has equal importance.
+
+### Weighted averaging
+
+$$
+M_{\text{weighted}}=
+\sum_{k=1}^{K}\frac{n_k}{N}M_k
+$$
+
+Classes are weighted according to their support.
+
+### Micro averaging
+
+Aggregate confusion matrix values before calculating the metric.
+
+$$
+P_{\text{micro}}=
+\frac{\sum_kTP_k}
+{\sum_kTP_k+\sum_kFP_k}
+$$
+
+$$
+R_{\text{micro}}=
+\frac{\sum_kTP_k}
+{\sum_kTP_k+\sum_kFN_k}
+$$
+
+For single-label multiclass classification,
+
+$$
+P_{\text{micro}}=R_{\text{micro}}
+=F_{1,\text{micro}}=\text{Accuracy}
+$$
+
+---
+
+## 3. Worked Confusion Matrix Example
+
+**Worked example confusion matrix metrics** ($TP=45$, $TN=930$, $FP=20$, $FN=5$, total $=1000$):
+
+| Metric | Value |
+|---|---:|
+| Accuracy | 0.9750 |
+| Precision | 0.6923 |
+| Recall (TPR) | 0.9000 |
+| Specificity (TNR) | 0.9789 |
+| FPR | 0.0211 |
+| F1-Score | 0.7826 |
+| Balanced Accuracy | 0.9395 |
+| MCC | 0.7777 |
+
+## 4. Quick Revision Table
+
+| Metric | Range | Ideal | Primary purpose |
+|---|---|---|---|
+| Accuracy | [0, 1] | 1 | Overall correctness |
+| Precision | [0, 1] | 1 | Positive prediction reliability |
+| Recall | [0, 1] | 1 | Positive class detection |
+| F1 | [0, 1] | 1 | Precision-recall balance |
+| F-Beta | [0, 1] | 1 | Weighted P-R balance |
+| Specificity | [0, 1] | 1 | Negative class detection |
+| FPR | [0, 1] | 0 | False alarm rate |
+| ROC-AUC | [0, 1] | 1 | Ranking ability |
+| AP / PR-AUC | [0, 1] | 1 | Positive-class ranking |
+| MCC | [−1, 1] | 1 | Overall correlation |
+| Cohen's Kappa | [−1, 1] | 1 | Chance-corrected agreement |
+| Balanced Accuracy | [0, 1] | 1 | Class-balanced correctness |
+| Log Loss | [0, ∞) | 0 | Probability quality |
+| Brier Score (binary) | [0, 1] | 0 | Probability squared error |
+| ECE | [0, 1] | 0 | Binned calibration error |
+
+---
+
+## 5. How to Select the Right Metric
+
+| Problem | Recommended metrics |
+|---|---|
+| Balanced classification | Accuracy, F1 |
+| Imbalanced classification | MCC, Balanced Accuracy, AP |
+| Minimize false positives | Precision, Specificity, FPR |
+| Minimize false negatives | Recall, F2 |
+| Evaluate ranking | ROC-AUC, AP |
+| Evaluate probability predictions | Log Loss, Brier Score |
+| Evaluate calibration | Reliability Diagram, ECE |
+| Equal importance among multiple classes | Macro-F1, Balanced Accuracy |
+| Intrusion detection | Recall, FPR, MCC, AP |
+
+## Cost-sensitive threshold selection
+
+In real-world applications, false positives and false negatives may have different costs.
+
+Define the empirical cost:
+
+$$
+C(\tau)=C_{FP}\cdot FP(\tau)
++C_{FN}\cdot FN(\tau)
+$$
+
+Select
+
+$$
+\boxed{
+\tau^*=\arg\min_\tau C(\tau)
+}
+$$
+
+If probabilities are calibrated, correct predictions have zero cost, and misclassification costs are constant, the optimal Bayes decision threshold is
+
+$$
+\boxed{
+\tau^*=\frac{C_{FP}}{C_{FP}+C_{FN}}
+}
+$$
+
+This connects classification evaluation with statistical decision theory.
+
+---
+
+## 6. Practice with Mathematics
+
+1. Derive F1 and F-Beta scores directly from confusion matrix quantities.
+2. Prove that balanced accuracy equals macro-averaged recall.
+3. Derive precision as a function of TPR, FPR and class prevalence using Bayes' theorem.
+4. Calculate ROC-AUC manually using all positive-negative score pairs.
+5. Prove that MCC is equivalent to Pearson correlation for binary labels.
+6. Derive binary cross-entropy from the Bernoulli likelihood.
+7. Prove that the expected Brier score is minimized at the true conditional probability.
+8. Derive the gradient and Hessian of the Platt scaling objective.
+9. Implement the Pool Adjacent Violators Algorithm from scratch.
+10. Derive the optimal classification threshold using expected misclassification costs.
+
+## Recommended mini-project: Mathematical Classification Evaluation Framework
+
+Build a NumPy-based evaluation library without using predefined metric implementations.
+
+- [ ] Implement confusion matrix and threshold-based metrics.
+- [ ] Implement ROC and PR curves from sorted prediction scores.
+- [ ] Implement ROC-AUC and Average Precision.
+- [ ] Implement multiclass averaging strategies.
+- [ ] Implement Log Loss, Brier Score and ECE.
+- [ ] Implement Platt Scaling using gradient descent.
+- [ ] Implement Isotonic Regression using PAVA.
+- [ ] Implement cost-sensitive threshold optimization.
+- [ ] Validate every implementation against scikit-learn.
+- [ ] Evaluate classifiers on an imbalanced intrusion detection dataset.
+
+For your IDS research project, this framework would also help compare classification performance and probability calibration on clean versus adversarially perturbed network data.
+
+**Core takeaway:** Classification evaluation is not merely calculating accuracy. It is the mathematical study of decision quality, ranking ability, uncertainty, calibration and the cost of incorrect decisions.

@@ -1,0 +1,62 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.roc-curve-receiver-operating-characteristic
+title: "ROC Curve (Receiver Operating Characteristic)"
+description: "The ROC curve evaluates a binary classifier across different decision thresholds."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.9 ROC Curve (Receiver Operating Characteristic)
+
+The ROC curve evaluates a binary classifier across different decision thresholds.
+
+For each threshold $\tau$,
+
+$$
+TPR(\tau)=P(p(X)\geq\tau\mid Y=1)
+$$
+
+$$
+FPR(\tau)=P(p(X)\geq\tau\mid Y=0)
+$$
+
+The ROC curve is the set
+
+$$
+\boxed{
+\{(FPR(\tau),TPR(\tau)):\tau\in\mathbb R\}
+}
+$$
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-2-3-1" label="ROC Curve (Receiver Operating Characteristic)" />
+
+### Threshold trade-off
+
+- Decrease threshold → predict more positives → TPR and FPR are non-decreasing.
+- Increase threshold → predict fewer positives → TPR and FPR are non-increasing.
+
+The ideal operating point is
+
+$$
+(FPR,TPR)=(0,1)
+$$
+
+### Youden's J statistic
+
+One possible criterion for selecting a threshold is
+
+$$
+J(\tau)=TPR(\tau)-FPR(\tau)
+$$
+
+$$
+\tau^*=\arg\max_\tau J(\tau)
+$$
+
+This gives equal importance to sensitivity and specificity, rather than accounting for application-specific misclassification costs.
+
+---

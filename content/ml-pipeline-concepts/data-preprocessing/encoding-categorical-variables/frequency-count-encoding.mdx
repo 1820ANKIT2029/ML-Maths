@@ -1,0 +1,83 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.frequency-count-encoding
+title: "Frequency / Count Encoding"
+description: "Represents each category using its occurrence count or relative frequency."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 12. Frequency / Count Encoding
+
+Represents each category using its occurrence count or relative frequency.
+
+### Count encoding
+
+$$
+\boxed{
+\phi(c)=\sum_{i=1}^{n}\mathbf1(x_i=c)=n_c
+}
+$$
+
+### Frequency encoding
+
+$$
+\boxed{
+\phi(c)=\frac{n_c}{n}
+}
+$$
+
+This is an empirical estimate of the marginal probability:
+
+$$
+\phi(c)=\hat P(X=c)
+$$
+
+#### Example
+
+- Total observations: 1,000
+
+#### Mathematical limitation
+
+If two categories have equal frequencies:
+
+$$
+n_{c_1}=n_{c_2}
+$$
+
+then
+
+$$
+\phi(c_1)=\phi(c_2)
+$$
+
+Their identities cannot be distinguished based on the encoded value alone.
+
+### Connection to information theory
+
+The self-information of a categorical observation is:
+
+$$
+I(c)=-\log P(X=c)
+$$
+
+Therefore, low-frequency categories have higher information content:
+
+$$
+\phi(c)=-\log\left(\frac{n_c}{n}\right)
+$$
+
+This gives an alternative encoding representing the rarity of a category.
+
+#### Properties
+
+- Output dimension: $1$.
+- Does not require target labels.
+- Computationally inexpensive.
+- Captures prevalence rather than identity.
+- Sensitive to changes in category frequency across datasets.
+
+**Applications:** Fraud detection, transaction analysis, recommendation systems, network anomaly detection.
+
+---

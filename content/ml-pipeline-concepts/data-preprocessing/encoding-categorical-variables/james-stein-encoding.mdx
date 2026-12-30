@@ -1,0 +1,116 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.james-stein-encoding
+title: "James-Stein Encoding"
+description: "Uses statistical shrinkage to reduce the estimation error of category-specific target means."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 11. James-Stein Encoding
+
+Uses statistical shrinkage to reduce the estimation error of category-specific target means.
+
+It balances the category mean against the global mean according to estimation uncertainty.
+
+#### Mathematical formulation
+
+A general shrinkage estimator is:
+
+$$
+\boxed{
+\hat\theta_c^{JS}=
+(1-B_c)\bar y_c+B_c\mu
+}
+$$
+
+where:
+
+- $\bar y_c$: category-specific target mean.
+- $\mu$: global target mean.
+- $B_c$: shrinkage factor.
+
+An approximate variance-based shrinkage factor is:
+
+$$
+B_c=
+\frac{\sigma_c^2/n_c}
+{\sigma_c^2/n_c+\tau^2}
+$$
+
+where:
+
+- $\sigma_c^2/n_c$: uncertainty in the category mean.
+- $\tau^2$: estimated between-category variance.
+
+#### Intuition
+
+When a category has high estimation uncertainty:
+
+$$
+B_c\rightarrow1
+$$
+
+$$
+\hat\theta_c^{JS}\rightarrow\mu
+$$
+
+When the category mean is estimated accurately:
+
+$$
+B_c\rightarrow0
+$$
+
+$$
+\hat\theta_c^{JS}\rightarrow\bar y_c
+$$
+
+<Diagram file="mlp-james-stein-encoding-61" label="Observed mean" />
+
+### Classical James-Stein estimator
+
+Suppose:
+
+$$
+\mathbf Z\sim
+\mathcal N_p(\boldsymbol\theta,\sigma^2I)
+$$
+
+For $p\geq3$, the positive-part James-Stein estimator shrinking toward zero is:
+
+$$
+\boxed{
+\hat{\boldsymbol\theta}_{JS}
+=
+\left(
+1-\frac{(p-2)\sigma^2}{\|\mathbf Z\|^2}
+\right)_+\mathbf Z
+}
+$$
+
+where
+
+$$
+(a)_+=\max(0,a)
+$$
+
+Under squared-error loss, this estimator dominates the unshrunk estimator $\hat{\boldsymbol\theta}=\mathbf Z$ under the stated Gaussian assumptions.
+
+Categorical James-Stein encoders adapt this shrinkage principle to category means. Exact formulas differ between implementations.
+
+#### Bias-variance interpretation
+
+$$
+\operatorname{MSE}(\hat\theta)
+=
+\operatorname{Bias}(\hat\theta)^2
++
+\operatorname{Var}(\hat\theta)
+$$
+
+Shrinkage introduces bias but can reduce variance enough to improve the overall estimation error.
+
+**Applications:** Noisy supervised categorical features, rare categories and high-cardinality data.
+
+---

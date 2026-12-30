@@ -1,0 +1,169 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics
+title: "CLUSTERING METRICS"
+description: "Clustering metrics evaluate the quality of partitions produced by unsupervised learning algorithms."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2. Clustering Metrics
+
+Clustering metrics evaluate the quality of partitions produced by unsupervised learning algorithms.
+
+There are two major categories:
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-5-1" label="Clustering Metrics" />
+
+<Diagram file="eval-8-5-2" label="Clustering Metrics" />
+
+## Mathematical foundation
+
+Given observations,
+
+$$
+X=\{x_1,\ldots,x_N\},\qquad x_i\in\mathbb R^d
+$$
+
+A hard clustering algorithm assigns each observation to one of $K$ clusters.
+
+$$
+\mathcal C=\{C_1,C_2,\ldots,C_K\}
+$$
+
+such that
+
+$$
+\bigcup_{k=1}^K C_k=X
+$$
+
+and
+
+$$
+C_i\cap C_j=\varnothing,\qquad i\neq j
+$$
+
+Cluster centroid:
+
+$$
+\mu_k=\frac1{n_k}\sum_{x_i\in C_k}x_i
+$$
+
+Global centroid:
+
+$$
+\mu=\frac1N\sum_{i=1}^{N}x_i
+$$
+
+A good clustering usually aims for:
+
+- High intra-cluster similarity.
+- Low inter-cluster similarity.
+- Meaningful separation between groups.
+
+---
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.silhouette-score">1. Silhouette Score</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.inertia-within-cluster-sum-of-squares">2. Inertia (Within-Cluster Sum of Squares)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.davies-bouldin-index">3. Davies-Bouldin Index</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.calinski-harabasz-index-variance-ratio">4. Calinski-Harabasz Index (Variance Ratio)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.dunn-index">5. Dunn Index</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.adjusted-rand-index-ari">6. Adjusted Rand Index (ARI)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.normalized-mutual-information-nmi">7. Normalized Mutual Information (NMI)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.fowlkes-mallows-index">8. Fowlkes-Mallows Index</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.clustering-metrics.homogeneity-completeness-v-measure">9. Homogeneity, Completeness, V-Measure</Topic>
+
+## Internal metrics comparison
+
+| Metric | Compactness | Separation | Preferred value |
+|---|---|---|---|
+| Silhouette | Mean point distance | Nearest other cluster | Higher |
+| Inertia | Squared centroid distance | Not explicit | Lower |
+| Davies-Bouldin | Mean centroid distance | Centroid separation | Lower |
+| Calinski-Harabasz | Within-cluster variance | Between-cluster variance | Higher |
+| Dunn | Maximum diameter | Minimum cluster distance | Higher |
+
+---
+
+## 3. Clustering Evaluation Example
+
+Explore how changing the separation and spread of two synthetic clusters affects internal evaluation metrics.
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-8-12-1" label="Interactive Clustering Evaluation" />
+
+## 4. Clustering Metrics: Quick Revision Table
+
+| Metric | Type | Range | Optimal |
+|---|---|---|---|
+| Silhouette | Internal | [−1, 1] | 1 |
+| Inertia | Internal | [0, ∞) | Lower |
+| Davies-Bouldin | Internal | Non-negative | Lower |
+| Calinski-Harabasz | Internal | Non-negative | Higher |
+| Dunn | Internal | Non-negative | Higher |
+| ARI | External | [−1, 1] | 1 |
+| NMI | External | [0, 1] | 1 |
+| Fowlkes-Mallows | External | [0, 1] | 1 |
+| Homogeneity | External | [0, 1] | 1 |
+| Completeness | External | [0, 1] | 1 |
+| V-Measure | External | [0, 1] | 1 |
+
+Ranges assume that the scores are mathematically defined; degenerate partitions may require special handling.
+
+### Which clustering metric should you use?
+
+| Objective | Recommended metrics |
+|---|---|
+| Evaluate clustering without labels | Silhouette, DBI, CH |
+| Select number of K-Means clusters | Inertia, Silhouette |
+| Compare against true labels | ARI, NMI |
+| Evaluate pairwise assignments | ARI, FMI |
+| Evaluate cluster purity | Homogeneity |
+| Prevent class fragmentation | Completeness |
+| Balance purity and fragmentation | V-Measure |
+| Evaluate minimum cluster separation | Dunn Index |
+
+**Important:** High internal clustering scores do not necessarily imply that the discovered clusters are semantically meaningful. Internal metrics can also favor compact, spherical clusters over legitimate non-convex structures.
+
+---
+
+## Clustering exercises
+
+1. Derive the optimal K-Means centroid using differentiation.
+2. Prove that total dispersion equals within-cluster plus between-cluster dispersion.
+3. Calculate Silhouette, Inertia, DBI, CH and Dunn Index manually for three one-dimensional clusters.
+4. Derive all four pairwise confusion matrix quantities from a contingency matrix.
+5. Derive the expected pair agreement used in ARI.
+6. Prove that mutual information is non-negative using KL divergence.
+7. Derive Homogeneity and Completeness using conditional entropy.
+8. Prove that standard V-Measure equals arithmetic-normalized NMI.
+9. Analyze how splitting every observation into its own cluster affects external metrics.
+10. Construct a non-convex clustering problem where centroid-based evaluation produces misleading results.
+
+---
+
+## Project 2: Clustering Evaluation Engine
+
+Build a mathematical benchmarking framework for unsupervised learning.
+
+- [ ] Implement pairwise distance and contingency matrices.
+- [ ] Implement K-Means, hierarchical clustering and DBSCAN.
+- [ ] Implement all internal clustering metrics.
+- [ ] Implement ARI, NMI, FMI and V-Measure from scratch.
+- [ ] Evaluate spherical, non-convex and imbalanced clusters.
+- [ ] Analyze sensitivity to feature scaling, noise and outliers.
+- [ ] Compare the number of clusters selected by different metrics.
+
+**Core takeaway:** Regression evaluation studies the mathematical properties of prediction errors and target distributions. Clustering evaluation studies geometric structure, pairwise agreement and shared information. Understanding these foundations allows you to design your own evaluation metrics instead of relying exclusively on predefined ones.

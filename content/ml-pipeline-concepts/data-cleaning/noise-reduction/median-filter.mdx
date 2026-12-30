@@ -1,0 +1,71 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.median-filter
+title: "Median Filter"
+description: "The median filter replaces each observation with the median of a neighborhood."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 9. Median Filter
+
+The median filter replaces each observation with the median of a neighborhood.
+
+$$
+\boxed{
+\hat y_t=
+\operatorname{median}
+\{y_{t-m},\ldots,y_{t+m}\}
+}
+$$
+
+Unlike moving average and Gaussian filters, median filtering is nonlinear.
+
+### Mathematical interpretation
+
+The median minimizes absolute deviations:
+
+$$
+\hat y_t=
+\arg\min_z
+\sum_{i=-m}^{m}|y_{t+i}-z|
+$$
+
+#### Example
+
+$$
+W=[4,5,100,6,7]
+$$
+
+Mean:
+
+$$
+\operatorname{mean}(W)=24.4
+$$
+
+Median:
+
+$$
+\operatorname{median}(W)=6
+$$
+
+The median is resistant to the impulsive value 100.
+
+<Diagram file="mlp-median-filter-47" label="Noisy signal" />
+
+#### Applications
+
+- Salt-and-pepper image noise.
+- Sensor spikes.
+- Sparse measurement corruption.
+- Edge-preserving image smoothing.
+
+#### Limitations
+
+- Can remove genuine narrow peaks.
+- May distort rapidly oscillating signals.
+- Does not possess a standard linear frequency response.
+- Less statistically efficient than averaging under pure Gaussian noise in locally constant regions.
+
+---

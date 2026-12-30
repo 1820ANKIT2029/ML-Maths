@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.classification-metrics.f-beta-score
+title: "F-Beta Score"
+description: "Generalizes F1 by assigning different importance to precision and recall."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1.6 F-Beta Score
+
+Generalizes F1 by assigning different importance to precision and recall.
+
+$$
+\boxed{
+F_\beta=(1+\beta^2)
+\frac{PR}{\beta^2P+R}
+}
+$$
+
+Here, $P$ denotes precision and $R$ denotes recall.
+
+In confusion matrix form,
+
+$$
+F_\beta=
+\frac{(1+\beta^2)TP}
+{(1+\beta^2)TP+\beta^2FN+FP}
+$$
+
+| Parameter | Interpretation |
+|---|---|
+| $\beta=0.5$ | Prioritize precision |
+| $\beta=1$ | Equal importance |
+| $\beta=2$ | Prioritize recall |
+| $\beta\to0$ | Approaches precision |
+| $\beta\to\infty$ | Approaches recall |
+
+For the IDS example,
+
+$$
+F_2=\frac{5(80)}{5(80)+4(20)+30}
+=0.7843
+$$
+
+**Static F-Beta examples** (Precision $= 0.80$, Recall $= 0.60$):
+
+| $\beta$ | Focus | $F_\beta$ |
+|---:|---|---:|
+| 0.5 | Precision prioritized | 0.7500 |
+| 1.0 | Equal importance ($F_1$) | 0.6857 |
+| 2.0 | Recall prioritized | 0.6316 |
+
+Formula: $F_\beta = (1+\beta^2)\dfrac{P \cdot R}{\beta^2 P + R}$.
+
+---

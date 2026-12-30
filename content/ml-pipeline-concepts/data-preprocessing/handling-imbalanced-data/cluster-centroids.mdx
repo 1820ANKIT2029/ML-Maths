@@ -1,0 +1,56 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.cluster-centroids
+title: "Cluster Centroids"
+description: "Compresses the majority class by replacing groups of observations with representative cluster centroids."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 11. Cluster Centroids
+
+Compresses the majority class by replacing groups of observations with representative cluster centroids.
+
+Typically uses K-means clustering.
+
+#### Mathematical formulation
+
+Given majority observations:
+
+$$
+D_{\text{maj}}=\{\mathbf x_1,\ldots,\mathbf x_N\}
+$$
+
+Find $K$ centroids by minimizing:
+
+$$
+\boxed{
+\min_{\boldsymbol\mu_1,\ldots,\boldsymbol\mu_K}
+\sum_{i=1}^{N}
+\min_j\|\mathbf x_i-\boldsymbol\mu_j\|_2^2
+}
+$$
+
+For cluster $C_j$:
+
+$$
+\boxed{
+\boldsymbol\mu_j=
+\frac1{|C_j|}
+\sum_{\mathbf x_i\in C_j}\mathbf x_i
+}
+$$
+
+Replace the original majority observations by:
+
+$$
+D_{\text{maj}}'=
+\{\boldsymbol\mu_1,\ldots,\boldsymbol\mu_K\}
+$$
+
+All minority observations are retained.
+
+<Diagram file="mlp-cluster-centroids-73" label="cluster centroids" />
+
+<Diagram file="mlp-cluster-centroids-74" label="cluster centroids" />

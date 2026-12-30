@@ -1,0 +1,378 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing
+title: "TEXT PREPROCESSING"
+description: "Text preprocessing transforms unstructured natural language into structured numerical representations suitable for machine learning models."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing: Text Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## Data Preprocessing — Text Preprocessing
+
+Text preprocessing transforms unstructured natural language into structured numerical representations suitable for machine learning models.
+
+Given a corpus:
+
+$$
+\mathcal D=\{d_1,d_2,\ldots,d_N\}
+$$
+
+where each document $d_i$ is a sequence of characters or tokens, our objective is to construct a representation:
+
+$$
+\boxed{\phi:\mathcal D\rightarrow\mathbb R^{N\times m}}
+$$
+
+for fixed-dimensional document representations, or variable-length sequences of vectors for sequence models.
+
+The central challenge is preserving linguistic and semantic information while reducing irrelevant variation and computational complexity.
+
+### Text preprocessing pipeline
+
+This is a conceptual pipeline. Modern Transformer models commonly tokenize raw or minimally normalized text without stemming or stopword removal.
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.lowercasing">1. Lowercasing</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.punctuation-special-character-removal">2. Punctuation & Special Character Removal</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.stopword-removal">3. Stopword Removal</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.tokenization">4. Tokenization</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.stemming-porter-snowball-lancaster">5. Stemming (Porter, Snowball, Lancaster)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.lemmatization-wordnet-spacy">6. Lemmatization (WordNet, spaCy)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.n-gram-extraction">7. N-gram Extraction</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.tf-idf-vectorization">8. TF-IDF Vectorization</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.bag-of-words-bow">9. Bag of Words (BoW)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.word-embeddings-word2vec-glove-fasttext">10. Word Embeddings (Word2Vec, GloVe, FastText)</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.sentence-transformers">11. Sentence Transformers</Topic>
+
+<Topic id="ml-pipeline-concepts.data-preprocessing.text-preprocessing.subword-tokenization-bpe-wordpiece-sentencepiece">12. Subword Tokenization (BPE, WordPiece, SentencePiece)</Topic>
+
+## 13. BPE vs WordPiece vs SentencePiece
+
+| Property | BPE | WordPiece | SentencePiece Unigram |
+|---|---|---|---|
+| Primary approach | Frequency-based merges | Association/likelihood-based vocabulary construction | Probabilistic segmentation |
+| Vocabulary construction | Bottom-up | Generally bottom-up | Pruning from large candidate set |
+| Decoding | Learned merge priorities | Greedy longest match | Viterbi / sampling |
+| Probabilistic segmentation | Not inherently | Not inherently | Yes |
+| Unknown-word handling | Depends on base alphabet | May produce UNK | Depends on vocabulary and fallback |
+| Common usage | GPT-style tokenizers | BERT tokenizers | T5 and other model families |
+
+SentencePiece also supports BPE, so its whitespace and raw-text processing capabilities are properties of the framework rather than exclusive features of the Unigram algorithm.
+
+---
+
+---
+
+## 14. Interactive Text Preprocessing Laboratory
+
+Experiment with how traditional preprocessing operations modify a text representation.
+
+- Raw document
+- **Processed tokens**
+- Token count
+- **\{processedTokens.length\}**
+- Unique N-grams
+- **\{vocab.length\}**
+- **Bag of N-grams**
+
+---
+
+---
+
+## 15. Mathematical Comparison of Text Representations
+
+Let $K$ be vocabulary size, $L$ sequence length and $d$ embedding dimension.
+
+| Representation | Output shape | Preserves order | Captures semantics | Contextual |
+|---|---|---|---|---|
+| Token IDs | $L$ | Yes | No | No |
+| One-hot tokens | $L\times K$ | Yes | No | No |
+| BoW | $K$ | No | Limited | No |
+| TF-IDF | $K$ | No* | Limited | No |
+| N-gram features | $K_n$ | Locally | Limited | No |
+| Word2Vec | $L\times d$ | If kept as sequence | Yes | No |
+| GloVe | $L\times d$ | If kept as sequence | Yes | No |
+| FastText | $L\times d$ | If kept as sequence | Yes | No |
+| Transformer tokens | $L\times d$ | Yes | Yes | Yes |
+| Sentence Transformers | $d$ | Encoded indirectly | Yes | Yes |
+
+*TF-IDF using N-grams preserves some local ordering information.
+
+### Representation geometry
+
+One-hot word vectors:
+
+$$
+\mathbf e_i^\top\mathbf e_j=0
+\qquad i\neq j
+$$
+
+Every distinct word is equally dissimilar in this representation.
+
+Dense word embeddings:
+
+$$
+\mathbf v_i^\top\mathbf v_j
+$$
+
+can reflect learned semantic or contextual associations.
+
+Contextual token embeddings:
+
+$$
+\mathbf h_i=f_\theta(t_i,\text{context})
+$$
+
+produce different representations of the same token according to the surrounding sequence.
+
+This progression is fundamental:
+
+$$
+\boxed{
+\text{Discrete identity}
+\rightarrow
+\text{Statistical association}
+\rightarrow
+\text{Semantic representation}
+\rightarrow
+\text{Contextual meaning}
+}
+$$
+
+---
+
+---
+
+## 16. Choosing the Correct Text Preprocessing Pipeline
+
+### Classical machine learning
+
+### Traditional deep learning
+
+### Modern Transformer-based NLP
+
+#### Task-specific recommendations
+
+| Task | Recommended starting representation |
+|---|---|
+| Spam detection | TF-IDF + N-grams |
+| Classical sentiment classification | Word/character TF-IDF |
+| Topic modeling | BoW |
+| Keyword search | TF-IDF, BM25 |
+| Semantic search | Sentence embeddings |
+| Document clustering | TF-IDF or sentence embeddings |
+| Rare and misspelled words | FastText, character N-grams |
+| Machine translation | Subword tokenizer + Transformer |
+| Text generation | Model-specific subword tokenizer |
+| RAG systems | Sentence/document embedding model |
+| Named entity recognition | Contextual token embeddings |
+| Network log classification | Domain-specific tokenization, character N-grams |
+
+---
+
+---
+
+## 17. Preventing Data Leakage
+
+Vocabulary construction, document-frequency estimation, learned tokenization rules and embedding training can all introduce leakage in supervised experiments if they use evaluation data inappropriately.
+
+For TF-IDF, estimate the vocabulary and IDF values using only the training corpus.
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+vectorizer = TfidfVectorizer(
+    ngram_range=(1, 2),
+    min_df=2,
+    max_df=0.95
+)
+
+X_train = vectorizer.fit_transform(train_documents)
+X_test = vectorizer.transform(test_documents)
+```
+
+#### Complete text classification pipeline
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+model = Pipeline([
+    (
+        "tfidf",
+        TfidfVectorizer(
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+            min_df=2
+        )
+    ),
+    (
+        "classifier",
+        LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced"
+        )
+    )
+])
+
+model.fit(train_documents, y_train)
+predictions = model.predict(test_documents)
+```
+
+A fixed pretrained tokenizer or embedding model can generally be reused without fitting it to the training corpus. Any subsequent task-specific adaptation should follow the evaluation protocol.
+
+---
+
+---
+
+## 18. Mathematical Practice
+
+---
+
+---
+
+## 19. Practice Project — Text Representation Library
+
+Build a complete NLP preprocessing and representation library from scratch using Python and NumPy before comparing it with established frameworks.
+
+### Phase 1 — Text processing
+
+Implement:
+
+- Lowercasing and Unicode normalization.
+- Task-specific character filtering.
+- Word and character tokenization.
+- Stopword removal.
+- Rule-based stemming.
+- N-gram extraction.
+
+### Phase 2 — Statistical text representations
+
+Implement:
+
+- Sparse BoW matrices.
+- TF-IDF.
+- Cosine similarity.
+- Word co-occurrence matrices.
+- Pointwise mutual information (PMI).
+- Positive PMI.
+
+$$
+PPMI(w,c)=\max(0,PMI(w,c))
+$$
+
+- Singular-value-decomposition-based embeddings.
+
+$$
+M_{\text{PPMI}}\approx U_d\Sigma_dV_d^\top
+$$
+
+One possible low-dimensional representation is:
+
+$$
+E=U_d\Sigma_d^{1/2}
+$$
+
+### Phase 3 — Learned embeddings
+
+Implement:
+
+1. Word2Vec CBOW.
+2. Skip-gram with negative sampling.
+3. GloVe weighted least-squares objective.
+4. FastText character N-gram aggregation.
+
+Derive the gradients manually and implement your own optimization loops before using PyTorch.
+
+### Phase 4 — Tokenizer development
+
+Implement:
+
+- Character-level tokenizer.
+- Word-level tokenizer.
+- BPE trainer and inference algorithm.
+- WordPiece-style greedy segmentation.
+- Unigram tokenizer with dynamic programming and EM.
+
+Evaluate vocabulary size, sequence length, compression ratio and out-of-vocabulary behavior.
+
+### Phase 5 — Semantic search benchmark
+
+Build a document retrieval system with four retrieval methods:
+
+| Retrieval method | Mathematical foundation |
+|---|---|
+| BoW | Token overlap |
+| TF-IDF | Weighted sparse similarity |
+| Averaged Word2Vec | Static semantic embeddings |
+| Sentence Transformers | Contextual sentence embeddings |
+
+Evaluate each retrieval method using:
+
+$$
+\operatorname{Recall@k}=
+\frac{\text{relevant documents retrieved in top }k}
+{\text{total relevant documents}}
+$$
+
+$$
+MRR=
+\frac1Q\sum_{i=1}^{Q}\frac1{\operatorname{rank}_i}
+$$
+
+$$
+NDCG@k=
+\frac{DCG@k}{IDCG@k}
+$$
+
+You could apply this project directly to your **ML reference library**, comparing keyword-based search against semantic search for mathematical concepts and model descriptions.
+
+---
+
+---
+
+## 20. Core Mathematical Takeaway
+
+Text preprocessing can be understood through five mathematical foundations.
+
+| Foundation | Mathematical structure | Techniques |
+|---|---|---|
+| Symbolic processing | String mappings and equivalence classes | Cleaning, stemming, lemmatization |
+| Sequence segmentation | Discrete optimization and dynamic programming | Tokenization, BPE, WordPiece, Unigram |
+| Statistical representation | Counts, probabilities, information theory | BoW, N-grams, TF-IDF |
+| Distributional learning | Matrix factorization and context prediction | Word2Vec, GloVe, FastText |
+| Contextual representation | Neural function approximation and metric learning | Transformers, Sentence Transformers |
+
+The fundamental objective is to construct a representation
+
+$$
+\mathbf z=f_\theta(d)
+$$
+
+that preserves the information required for the downstream task.
+
+From an information-theoretic perspective, an ideal representation attempts to retain predictive information about $Y$ while discarding irrelevant variation in $D$.
+
+An illustrative information bottleneck objective is:
+
+$$
+\boxed{
+\min_\theta
+I(D;Z)-\beta I(Z;Y)
+}
+$$
+
+under an appropriate stochastic or otherwise well-defined representation framework.
+
+This provides a deeper way to understand text preprocessing: **it is not simply cleaning text, but designing mathematical representations that balance compression, linguistic information, semantic meaning and predictive performance.**

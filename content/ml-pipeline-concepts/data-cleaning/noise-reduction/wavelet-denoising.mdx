@@ -1,0 +1,147 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.wavelet-denoising
+title: "Wavelet Denoising"
+description: "Wavelet denoising decomposes a signal into components at different positions and scales, suppresses noisy coefficients and reconstructs the signal."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 6. Wavelet Denoising
+
+Wavelet denoising decomposes a signal into components at different positions and scales, suppresses noisy coefficients and reconstructs the signal.
+
+Unlike the Fourier transform, wavelets provide localized time-scale information.
+
+### 6.1 Wavelet basis
+
+Given a mother wavelet $\psi(t)$:
+
+$$
+\psi_{a,b}(t)=
+\frac1{\sqrt{|a|}}
+\psi\left(\frac{t-b}{a}\right)
+$$
+
+Where:
+
+- $a$: scale.
+- $b$: translation.
+
+Continuous wavelet transform:
+
+$$
+W_f(a,b)=
+\frac1{\sqrt{|a|}}
+\int f(t)\overline{\psi\left(\frac{t-b}{a}\right)}dt
+$$
+
+### 6.2 Discrete Wavelet Transform (DWT)
+
+The signal is recursively decomposed using low-pass and high-pass filters.
+
+<Diagram file="mlp-wavelet-denoising-42" label="wavelet denoising" />
+
+- $A_j$: approximation coefficients.
+- $D_j$: detail coefficients.
+
+For an orthonormal wavelet transform $W$:
+
+$$
+c=Wy
+$$
+
+$$
+y=W^\top c
+$$
+
+### 6.3 Haar wavelet
+
+For adjacent samples $x_{2k},x_{2k+1}$:
+
+$$
+a_k=\frac{x_{2k}+x_{2k+1}}{\sqrt2}
+$$
+
+$$
+d_k=\frac{x_{2k}-x_{2k+1}}{\sqrt2}
+$$
+
+The approximation captures local average behavior, while the detail captures local differences.
+
+Reconstruction:
+
+$$
+x_{2k}=\frac{a_k+d_k}{\sqrt2}
+$$
+
+$$
+x_{2k+1}=\frac{a_k-d_k}{\sqrt2}
+$$
+
+### 6.4 Wavelet thresholding
+
+Noise often produces many small wavelet coefficients.
+
+#### Hard thresholding
+
+$$
+\eta_H(c;\lambda)=
+\begin{cases}
+c & |c|>\lambda\\
+0 & |c|\leq\lambda
+\end{cases}
+$$
+
+#### Soft thresholding
+
+$$
+\boxed{
+\eta_S(c;\lambda)=
+\operatorname{sign}(c)\max(|c|-\lambda,0)
+}
+$$
+
+<Diagram file="mlp-wavelet-denoising-43" label="Hard threshold" />
+
+### 6.5 Universal threshold
+
+For independent Gaussian noise:
+
+$$
+\lambda=\hat\sigma\sqrt{2\log n}
+$$
+
+Noise variance can be robustly estimated from the finest-scale detail coefficients:
+
+$$
+\hat\sigma=
+\frac{\operatorname{median}(|D_1|)}{0.67449}
+$$
+
+The denoised signal is:
+
+$$
+\boxed{
+\hat y=W^\top\eta(Wy;\lambda)
+}
+$$
+
+In practice, approximation coefficients are often retained and detail coefficients thresholded.
+
+### 6.6 Optimization interpretation
+
+Soft thresholding is the solution of an $\ell_1$-regularized objective:
+
+$$
+\eta_S(c;\lambda)=
+\arg\min_z
+\left[
+\frac12(z-c)^2+\lambda|z|
+\right]
+$$
+
+Thus, orthonormal wavelet denoising is closely connected to sparse representations and proximal optimization.
+
+---

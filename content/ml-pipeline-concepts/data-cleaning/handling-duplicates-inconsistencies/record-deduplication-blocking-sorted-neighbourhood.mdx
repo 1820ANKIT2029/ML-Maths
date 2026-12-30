@@ -1,0 +1,87 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.record-deduplication-blocking-sorted-neighbourhood
+title: "Record Deduplication (Blocking, Sorted Neighbourhood)"
+description: "Comparing every pair of records is computationally expensive."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 4. Record Deduplication
+
+Comparing every pair of records is computationally expensive.
+
+For $n$ records:
+
+$$
+N_{\text{pairs}}=\binom n2=\frac{n(n-1)}2
+$$
+
+For one million records, approximately 500 billion candidate comparisons are required.
+
+Candidate generation techniques reduce this search space.
+
+### 4.1 Blocking
+
+Partition records using a blocking key:
+
+$$
+b(x_i):\mathcal X\rightarrow\mathcal B
+$$
+
+Only compare records within a common block:
+
+$$
+\mathcal C=\{(i,j):b(x_i)=b(x_j),i<j\}
+$$
+
+<Diagram file="mlp-record-deduplication-blocking-so-12" label="15 comparisons" />
+
+<Diagram file="mlp-record-deduplication-blocking-so-13" label="6 comparisons" />
+
+Common blocking keys:
+
+- Postal code
+- Country code
+- First letter of surname
+- Phonetic representation of name
+- Birth year
+
+For blocks of sizes $n_1,\ldots,n_B$:
+
+$$
+N_{\text{blocked}}=
+\sum_{k=1}^{B}\frac{n_k(n_k-1)}2
+$$
+
+For approximately equal-sized blocks:
+
+$$
+N_{\text{blocked}}\approx\frac{n^2}{2B}
+$$
+
+#### Limitation
+
+True duplicates assigned to different blocks are missed. Multiple blocking keys can improve candidate recall.
+
+### 4.2 Sorted Neighbourhood
+
+1. Calculate a sorting key for every record.
+2. Sort records.
+3. Slide a window of size $w$.
+4. Compare records whose sorted positions differ by less than $w$.
+
+<Diagram file="mlp-record-deduplication-blocking-so-14" label="Sorted records" />
+
+#### Complexity
+
+For fixed window size $w$:
+
+$$
+T(n)=O(n\log n+nw)
+$$
+
+Sorting dominates when $w$ is small.
+
+---

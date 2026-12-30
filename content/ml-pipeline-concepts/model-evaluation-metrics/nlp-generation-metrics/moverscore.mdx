@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.moverscore
+title: "MoverScore"
+description: "Combines contextual embeddings with Optimal Transport to measure semantic distance between two texts. <Cite ref=\"turn733596175search1\"/>"
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.5 MoverScore
+
+Combines contextual embeddings with **Optimal Transport** to measure semantic distance between two texts. \<Cite ref="turn733596175search1"/>
+
+This connects directly with Wasserstein distance, EMD and the optimal transport mathematics used in GANs.
+
+### Step 1: Text as an empirical distribution
+
+$$
+\mu=\sum_{i=1}^{m}a_i\delta_{u_i}
+$$
+
+$$
+\nu=\sum_{j=1}^{n}b_j\delta_{v_j}
+$$
+
+where
+
+$$
+a_i,b_j\geq0,\qquad
+\sum_i a_i=\sum_jb_j=1
+$$
+
+Weights can be based on inverse document frequency of tokens or n-grams.
+
+### Step 2: Transportation cost
+
+$$
+C_{ij}=d(u_i,v_j)
+$$
+
+A possible ground cost is Euclidean distance between contextual embeddings.
+
+### Step 3: Optimal transportation
+
+Let $T_{ij}$ denote the amount of probability mass transported from candidate embedding $u_i$ to reference embedding $v_j$.
+
+$$
+\boxed{
+D(\mu,\nu)=
+\min_{T\geq0}
+\sum_{i,j}T_{ij}C_{ij}
+}
+$$
+
+subject to
+
+$$
+\sum_jT_{ij}=a_i
+$$
+
+$$
+\sum_iT_{ij}=b_j
+$$
+
+The optimal transport cost measures semantic discrepancy, with lower distance indicating greater similarity. A similarity score can be obtained using a decreasing transformation of that distance, whose exact form should follow the selected MoverScore implementation. \<Cite ref="turn733596175search46"/>
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-14-5-1" label="Step 3: Optimal transportation" />
+
+### BERTScore vs MoverScore
+
+| Property | BERTScore | MoverScore |
+|---|---|---|
+| Matching | Greedy maximum similarity | Global optimal transport |
+| Mass conservation | No | Yes |
+| Mathematical foundation | Cosine similarity | Earth Mover's Distance |
+| Computational cost | Usually lower | Usually higher |
+
+---

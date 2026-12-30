@@ -1,0 +1,124 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.regression-smoothing
+title: "Regression Smoothing"
+description: "Regression smoothing estimates a continuous function that captures the underlying systematic relationship between variables."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 5. Regression Smoothing
+
+Regression smoothing estimates a continuous function that captures the underlying systematic relationship between variables.
+
+$$
+y_i=f(x_i)+\epsilon_i
+$$
+
+### 5.1 Polynomial regression
+
+Assume:
+
+$$
+f(x)=\sum_{j=0}^{p}\beta_jx^j
+$$
+
+Estimate parameters by minimizing:
+
+$$
+\hat\beta=
+\arg\min_\beta
+\sum_{i=1}^{n}
+\left(y_i-\sum_{j=0}^{p}\beta_jx_i^j\right)^2
+$$
+
+Matrix formulation:
+
+$$
+y=X\beta+\epsilon
+$$
+
+If $X$ has full column rank:
+
+$$
+\hat\beta=(X^\top X)^{-1}X^\top y
+$$
+
+The fitted signal is:
+
+$$
+\hat y=X\hat\beta
+$$
+
+### 5.2 LOESS / LOWESS
+
+Locally weighted regression fits a polynomial around each target point $x_0$.
+
+$$
+\hat\beta(x_0)=
+\arg\min_\beta
+\sum_iw_i(x_0)
+\left[y_i-\sum_{j=0}^{p}\beta_j(x_i-x_0)^j\right]^2
+$$
+
+A common tricube weight is:
+
+$$
+w_i(x_0)=
+\begin{cases}
+(1-|u_i|^3)^3 & |u_i|<1\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+where:
+
+$$
+u_i=\frac{x_i-x_0}{h}
+$$
+
+and $h$ controls the neighborhood bandwidth.
+
+<Diagram file="mlp-regression-smoothing-41" label="LOESS builds a smooth global curve using locally fitted regression models." />
+
+### 5.3 Kernel regression
+
+The Nadaraya-Watson estimator is:
+
+$$
+\hat f(x)=
+\frac{\sum_iK_h(x-x_i)y_i}
+{\sum_iK_h(x-x_i)}
+$$
+
+For a Gaussian kernel:
+
+$$
+K_h(u)=\frac1{\sqrt{2\pi}h}
+\exp\left(-\frac{u^2}{2h^2}\right)
+$$
+
+Bandwidth $h$ controls the amount of smoothing.
+
+### 5.4 Smoothing splines
+
+Estimate a smooth function by balancing reconstruction accuracy and curvature.
+
+$$
+\boxed{
+\hat f=
+\arg\min_f
+\left[
+\sum_{i=1}^{n}(y_i-f(x_i))^2+
+\lambda\int(f''(x))^2dx
+\right]
+}
+$$
+
+- Small $\lambda$: more flexible function.
+- Large $\lambda$: smoother function.
+
+This formulation connects denoising with regularized functional optimization.
+
+---

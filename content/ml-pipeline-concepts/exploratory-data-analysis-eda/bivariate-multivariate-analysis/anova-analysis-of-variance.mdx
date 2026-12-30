@@ -1,0 +1,166 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.anova-analysis-of-variance
+title: "ANOVA (Analysis of Variance)"
+description: "ANOVA tests whether the population means of multiple groups are equal."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 2.10 ANOVA (Analysis of Variance)
+
+ANOVA tests whether the population means of multiple groups are equal.
+
+Given $k$ groups:
+
+$$
+G_j=\{x_{j1},\ldots,x_{jn_j}\}
+$$
+
+### Hypotheses
+
+$$
+H_0:\mu_1=\mu_2=\cdots=\mu_k
+$$
+
+$$
+H_1:\text{At least one population mean differs}
+$$
+
+### Mathematical formulation
+
+Total variation is decomposed into between-group and within-group variation:
+
+$$
+\boxed{SS_T=SS_B+SS_W}
+$$
+
+Total sum of squares:
+
+$$
+SS_T=\sum_{j=1}^{k}\sum_{i=1}^{n_j}
+(x_{ji}-\bar x)^2
+$$
+
+Between-group sum of squares:
+
+$$
+SS_B=\sum_{j=1}^{k}
+n_j(\bar x_j-\bar x)^2
+$$
+
+Within-group sum of squares:
+
+$$
+SS_W=\sum_{j=1}^{k}\sum_{i=1}^{n_j}
+(x_{ji}-\bar x_j)^2
+$$
+
+<Diagram file="mlp-anova-analysis-of-variance-124" label="ANOVA compares variation between group means against variation within the groups." />
+
+Mean squares:
+
+$$
+MS_B=\frac{SS_B}{k-1}
+$$
+
+$$
+MS_W=\frac{SS_W}{n-k}
+$$
+
+The F-statistic is
+
+$$
+\boxed{F=\frac{MS_B}{MS_W}}
+$$
+
+Under the null hypothesis and classical ANOVA assumptions,
+
+$$
+F\sim F_{k-1,n-k}
+$$
+
+### Numerical example
+
+Consider
+
+$$
+G_1=\{1,2,3\},\quad G_2=\{4,5,6\}
+$$
+
+$$
+G_3=\{7,8,9\}
+$$
+
+Group means:
+
+$$
+\bar x_1=2,\quad\bar x_2=5,\quad\bar x_3=8
+$$
+
+Grand mean:
+
+$$
+\bar x=5
+$$
+
+Between-group variation:
+
+$$
+SS_B=3(2-5)^2+3(5-5)^2+3(8-5)^2=54
+$$
+
+Within-group variation:
+
+$$
+SS_W=2+2+2=6
+$$
+
+ANOVA table:
+
+| Source | SS | df | MS | F |
+|---|---:|---:|---:|---:|
+| Between groups | 54 | 2 | 27 | 27 |
+| Within groups | 6 | 6 | 1 | — |
+| Total | 60 | 8 | — | — |
+
+$$
+F=27,\qquad p=0.001
+$$
+
+Therefore, reject the null hypothesis at significance level 0.05.
+
+### Effect size
+
+Eta-squared measures the proportion of total variation explained by group membership:
+
+$$
+\eta^2=\frac{SS_B}{SS_T}
+$$
+
+For this example,
+
+$$
+\eta^2=\frac{54}{60}=0.9
+$$
+
+### Types of ANOVA
+
+| Type | Purpose |
+|---|---|
+| One-way ANOVA | One categorical factor |
+| Two-way ANOVA | Two categorical factors and their interaction |
+| Repeated-measures ANOVA | Repeated observations on the same subjects |
+| Welch's ANOVA | Groups with unequal variances |
+| MANOVA | Multiple dependent variables |
+
+### Assumptions
+
+- Independent observations or errors
+- Approximately normal residuals within groups
+- Equal population variances for classical one-way ANOVA
+
+Alternatives include Welch's ANOVA and the Kruskal–Wallis test, depending on the problem.
+
+**Important:** A significant ANOVA result does not identify which groups differ. Use appropriate post-hoc comparisons, such as Tukey's HSD.

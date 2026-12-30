@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-outliers.elliptic-envelope
+title: "Elliptic Envelope"
+description: "Elliptic Envelope assumes the majority of observations follow an approximately elliptical, often multivariate Gaussian distribution."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 11. Elliptic Envelope
+
+Elliptic Envelope assumes the majority of observations follow an approximately elliptical, often multivariate Gaussian distribution.
+
+$$
+X\sim\mathcal N_d(\mu,\Sigma)
+$$
+
+The probability density is:
+
+$$
+p(x)=
+\frac{
+\exp\left(-\frac12(x-\mu)^\top\Sigma^{-1}(x-\mu)\right)
+}{
+(2\pi)^{d/2}|\Sigma|^{1/2}
+}
+$$
+
+Observations outside a robustly estimated elliptical boundary are considered anomalies.
+
+<Diagram file="mlp-elliptic-envelope-31" label="The covariance structure determines the orientation and shape of the normal region." />
+
+### Minimum Covariance Determinant (MCD)
+
+Classical covariance estimation is sensitive to outliers.
+
+MCD searches for a subset $H$ of size $h$ whose covariance matrix has minimum determinant:
+
+$$
+H^*=
+\arg\min_{\substack{H\subseteq\mathcal D\\|H|=h}}
+\det(\Sigma_H)
+$$
+
+Estimate robust location and covariance from this subset, typically with corrections and reweighting:
+
+$$
+\hat\mu_{\text{robust}},\qquad
+\hat\Sigma_{\text{robust}}
+$$
+
+The resulting decision boundary is:
+
+$$
+(x-\hat\mu)^\top
+\hat\Sigma^{-1}(x-\hat\mu)
+\leq\tau
+$$
+
+#### Limitations
+
+Poor suitability for multimodal distributions, nonlinear clusters and high-dimensional datasets with insufficient observations.
+
+---

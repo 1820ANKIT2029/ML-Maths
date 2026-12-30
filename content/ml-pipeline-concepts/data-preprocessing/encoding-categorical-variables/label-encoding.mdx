@@ -1,0 +1,70 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.label-encoding
+title: "Label Encoding"
+description: "Assigns a unique integer to each category."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 1. Label Encoding
+
+Assigns a unique integer to each category.
+
+#### Mathematical formulation
+
+Given:
+
+$$
+\mathcal C=\{c_1,c_2,\ldots,c_K\}
+$$
+
+Define a bijection:
+
+$$
+\boxed{\phi(c_i)=i-1}
+$$
+
+#### Example
+
+| Category | Encoded value |
+|---|---:|
+| Red | 0 |
+| Green | 1 |
+| Blue | 2 |
+| Yellow | 3 |
+
+#### Mathematical problem
+
+The encoding introduces artificial numerical distances.
+
+$$
+d(\text{Red},\text{Green})=|0-1|=1
+$$
+
+$$
+d(\text{Red},\text{Yellow})=|0-3|=3
+$$
+
+This incorrectly implies that Yellow is farther from Red than Green is.
+
+#### Properties
+
+- Output dimension: $1$.
+- Information-preserving for known categories.
+- Memory efficient.
+- Introduces arbitrary ordering and distances.
+
+**Applications:** Target labels in classification, categorical identifiers, models with native categorical handling.
+
+```python
+from sklearn.preprocessing import LabelEncoder
+
+encoder = LabelEncoder()
+y_encoded = encoder.fit_transform(y)
+```
+
+In scikit-learn, `LabelEncoder` is intended for target labels, not input features.
+
+---

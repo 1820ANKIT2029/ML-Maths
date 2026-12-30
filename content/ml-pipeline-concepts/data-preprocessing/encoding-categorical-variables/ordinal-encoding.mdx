@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables.ordinal-encoding
+title: "Ordinal Encoding"
+description: "Assigns integers according to a meaningful category ordering."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 2. Ordinal Encoding
+
+Assigns integers according to a meaningful category ordering.
+
+#### Mathematical formulation
+
+Suppose:
+
+$$
+c_1\prec c_2\prec\cdots\prec c_K
+$$
+
+Then:
+
+$$
+\boxed{\phi(c_i)=i-1}
+$$
+
+such that:
+
+$$
+c_i\prec c_j
+\implies
+\phi(c_i)<\phi(c_j)
+$$
+
+#### Example
+
+- The numerical representation preserves the original ordering.
+
+#### Limitation
+
+Ordinal encoding preserves order but does not necessarily preserve meaningful distances.
+
+$$
+\phi(\text{High})-\phi(\text{Medium})
+=
+\phi(\text{Medium})-\phi(\text{Low})
+$$
+
+The original categories may not actually be equally spaced.
+
+```python
+from sklearn.preprocessing import OrdinalEncoder
+
+encoder = OrdinalEncoder(
+    categories=[["Low", "Medium", "High", "Critical"]],
+    handle_unknown="use_encoded_value",
+    unknown_value=-1
+)
+```
+
+**Applications:** Education level, satisfaction ratings, severity level, customer tiers.
+
+---

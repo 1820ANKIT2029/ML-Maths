@@ -1,0 +1,85 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.gaussian-filter
+title: "Gaussian Filter"
+description: "Gaussian filtering performs weighted averaging using a Gaussian kernel."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 8. Gaussian Filter
+
+Gaussian filtering performs weighted averaging using a Gaussian kernel.
+
+### 8.1 One-dimensional Gaussian kernel
+
+$$
+\boxed{
+G_\sigma(x)=
+\frac1{\sqrt{2\pi}\sigma}
+\exp\left(-\frac{x^2}{2\sigma^2}\right)
+}
+$$
+
+The smoothed signal is computed through convolution:
+
+$$
+\hat f(t)=(G_\sigma*f)(t)
+$$
+
+$$
+\hat f(t)=
+\int G_\sigma(t-u)f(u)\,du
+$$
+
+For discrete data:
+
+$$
+\hat y_t=\sum_{k=-m}^{m}w_k y_{t-k}
+$$
+
+where:
+
+$$
+w_k=
+\frac{\exp(-k^2/(2\sigma^2))}
+{\sum_{j=-m}^{m}\exp(-j^2/(2\sigma^2))}
+$$
+
+### Interactive Gaussian kernel
+
+<Diagram file="mlp-gaussian-filter-45" label="Larger σ gives substantial weight to more distant observations, producing stronger smoothing." />
+
+### 8.2 Frequency response
+
+Using the continuous Fourier transform with angular frequency $\omega$:
+
+$$
+\boxed{
+\mathcal F\{G_\sigma\}(\omega)=
+e^{-\sigma^2\omega^2/2}
+}
+$$
+
+High-frequency components are smoothly attenuated.
+
+### 8.3 Two-dimensional Gaussian filter
+
+For images:
+
+$$
+G_\sigma(x,y)=
+\frac1{2\pi\sigma^2}
+\exp\left(-\frac{x^2+y^2}{2\sigma^2}\right)
+$$
+
+It is separable:
+
+$$
+G_\sigma(x,y)=G_\sigma(x)G_\sigma(y)
+$$
+
+Therefore, 2D Gaussian filtering can be implemented using consecutive horizontal and vertical 1D convolutions.
+
+<Diagram file="mlp-gaussian-filter-46" label="Sharp image" />

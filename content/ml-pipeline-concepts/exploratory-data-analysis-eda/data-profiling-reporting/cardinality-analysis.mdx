@@ -1,0 +1,134 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.cardinality-analysis
+title: "Cardinality Analysis"
+description: "Cardinality is the number of distinct values in a feature."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.8 Cardinality Analysis
+
+Cardinality is the number of distinct values in a feature.
+
+$$
+\boxed{
+C_j=|\{x_{ij}:x_{ij}\text{ is observed}\}|
+}
+$$
+
+### Cardinality ratio
+
+$$
+CR_j=\frac{C_j}{n_j}
+$$
+
+where $n_j$ is the number of nonmissing observations.
+
+### Illustrative dataset containing 10,000 complete records
+
+| Feature | Cardinality | Cardinality ratio |
+|---|---:|---:|
+| Is active | 2 | 0.02% |
+| Department | 8 | 0.08% |
+| City | 120 | 1.2% |
+| Postal code | 2,400 | 24% |
+| Email | 9,850 | 98.5% |
+| User ID | 10,000 | 100% |
+
+| feature | Cardinality ratio |
+| --- | --- |
+| User ID | 100% |
+| Email | 98.5% |
+| Postal code | 24% |
+| City | 1.2% |
+| Department | 0.08% |
+| Is active | 0.02% |
+
+### Types of cardinality
+
+- Constant: $C_j=1$
+- Binary: $C_j=2$
+- Low cardinality: Small number of categories
+- High cardinality: Large number of categories
+- Unique feature: $C_j=n_j$
+
+There is no universal numerical boundary between low and high cardinality.
+
+### Cardinality vs entropy
+
+Cardinality does not describe how observations are distributed across categories.
+
+For category probabilities $p_1,\ldots,p_C$,
+
+$$
+H(X)=-\sum_{c=1}^{C}p_c\log_2p_c
+$$
+
+Maximum entropy:
+
+$$
+H_{\max}(X)=\log_2C
+$$
+
+Normalized entropy, for $C>1$:
+
+$$
+H_{\text{norm}}(X)=
+\frac{H(X)}{\log_2C}
+$$
+
+- **Cardinality vs entropy**
+- Cardinality
+- **4**
+- Entropy
+- **\{entropy.toFixed(3)\} bits**
+- Frequency of dominant category
+- Cardinality remains unchanged while entropy decreases as the distribution becomes more concentrated.
+
+### Impact on machine learning
+
+One-hot encoding of categorical features produces a feature space approximately of size
+
+$$
+d_{\text{encoded}}=
+d_{\text{numerical}}+\sum_{j=1}^{d_{\text{categorical}}}C_j
+$$
+
+assuming every category is retained.
+
+High cardinality may therefore increase memory usage, sparsity and the risk of overfitting.
+
+| Cardinality pattern | Possible preprocessing |
+|---|---|
+| Constant | Remove |
+| Binary | Binary encoding |
+| Low-cardinality nominal | One-hot encoding |
+| Ordinal | Order-preserving encoding |
+| High cardinality | Hashing, frequency encoding, embeddings |
+| High-cardinality predictive categories | Leakage-safe target encoding |
+| Arbitrary unique identifiers | Usually exclude as predictors |
+
+Unique identifiers should not be automatically discarded if they have a justified role in grouping, joins, temporal structure or entity-level modeling.
+
+### Python implementation
+
+```python
+cardinality = pd.DataFrame({
+    "dtype": df.dtypes,
+    "non_missing": df.count(),
+    "unique": df.nunique(dropna=True),
+    "missing_ratio": df.isna().mean()
+})
+
+cardinality["cardinality_ratio"] = (
+    cardinality["unique"] /
+    cardinality["non_missing"].replace(0, np.nan)
+)
+
+print(cardinality.sort_values(
+    "cardinality_ratio",
+    ascending=False
+))
+```

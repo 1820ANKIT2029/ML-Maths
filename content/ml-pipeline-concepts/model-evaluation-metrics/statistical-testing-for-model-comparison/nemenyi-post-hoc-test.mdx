@@ -1,0 +1,63 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.statistical-testing-for-model-comparison.nemenyi-post-hoc-test
+title: "Nemenyi Post-hoc Test"
+description: "After rejecting the Friedman null hypothesis, a Nemenyi post-hoc test can compare all pairs of models."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 3.7 Nemenyi Post-hoc Test
+
+After rejecting the Friedman null hypothesis, a Nemenyi post-hoc test can compare all pairs of models.
+
+It compares the differences between average model ranks.
+
+### Critical difference
+
+$$
+\boxed{
+CD=q_\alpha
+\sqrt{\frac{K(K+1)}{6N}}
+}
+$$
+
+Here $q_\alpha$ denotes the appropriate Studentized range critical value divided by $\sqrt2$.
+
+Models are considered significantly different under the Nemenyi procedure if
+
+$$
+\boxed{|R_i-R_j|>CD}
+$$
+
+### Numerical example
+
+For $N=5,K=3$, and $\alpha=0.05$,
+
+$$
+q_\alpha\approx2.343
+$$
+
+$$
+CD=2.343\sqrt{\frac{3(4)}{6(5)}}
+\approx1.482
+$$
+
+Using the previous average ranks:
+
+| Model pair | Rank difference | Exceeds CD? |
+|---|---:|---|
+| A vs B | 0.2 | No |
+| A vs C | 1.6 | Yes |
+| B vs C | 1.4 | No |
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="eval-14-11-1" label="Numerical example" />
+
+The Friedman and Nemenyi combination is widely used for benchmarking classifiers across multiple datasets. \<Cite ref="turn432009588search1"/>
+
+**Limitation:** Nemenyi is designed for all-pairs comparison and can be conservative. If several models are being compared against one baseline, other appropriately corrected post-hoc procedures may provide greater power.
+
+---

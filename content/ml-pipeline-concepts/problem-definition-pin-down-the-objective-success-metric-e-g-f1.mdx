@@ -1,0 +1,139 @@
+---
+id: ml-pipeline-concepts.problem-definition-pin-down-the-objective-success-metric-e-g-f1
+title: "Problem definition: Pin down the objective, success metric (e.g., F1, RMSE, latency budget), and constraints."
+description: "Problem definition converts a real-world requirement into a mathematically well-defined machine learning task."
+status: draft
+references:
+  - id: notes
+    label: "ML Pipeline Concepts — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 1. Problem Definition
+
+Problem definition converts a real-world requirement into a mathematically well-defined machine learning task.
+
+### Mathematical formulation
+
+Given a dataset
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+find a function
+
+$$
+f_\theta:\mathcal X\rightarrow\mathcal Y
+$$
+
+that minimizes the expected loss:
+
+$$
+\theta^*=\arg\min_\theta
+\mathbb E_{(X,Y)\sim P}[\mathcal L(Y,f_\theta(X))]
+$$
+
+Since the true distribution $P$ is unknown, we generally minimize empirical risk:
+
+$$
+\theta^*=\arg\min_\theta
+\frac1n\sum_{i=1}^{n}\mathcal L(y_i,f_\theta(x_i))
++\lambda R(\theta)
+$$
+
+subject to operational constraints.
+
+### 1.1 Identify the ML task
+
+| Problem | ML task | Output |
+|---|---|---|
+| Predict house price | Regression | Continuous value |
+| Detect fraudulent transaction | Classification | Class or probability |
+| Group customers | Clustering | Cluster assignment |
+| Predict future demand | Time series forecasting | Future values |
+| Detect network intrusion | Anomaly detection | Anomaly score |
+| Recommend products | Ranking | Ordered items |
+| Control a robot | Reinforcement learning | Policy |
+
+### 1.2 Define success metrics
+
+#### Classification metrics
+
+$$
+\text{Precision}=\frac{TP}{TP+FP}
+$$
+
+$$
+\text{Recall}=\frac{TP}{TP+FN}
+$$
+
+$$
+F_1=2\frac{\text{Precision}\cdot\text{Recall}}
+{\text{Precision}+\text{Recall}}
+$$
+
+#### Regression metrics
+
+$$
+MAE=\frac1n\sum_{i=1}^n|y_i-\hat y_i|
+$$
+
+$$
+RMSE=\sqrt{\frac1n\sum_{i=1}^n(y_i-\hat y_i)^2}
+$$
+
+$$
+R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}
+{\sum_i(y_i-\bar y)^2}
+$$
+
+#### Operational metrics
+
+- Inference latency
+- Throughput
+- Memory consumption
+- Training cost
+- Model size
+- Availability
+- Prediction freshness
+
+### 1.3 Define constraints
+
+ML model selection can be expressed as constrained optimization:
+
+$$
+\begin{aligned}
+\min_\theta\quad &\mathcal L(\theta)\\
+\text{subject to}\quad
+&T_{\text{inference}}(\theta)\leq T_{\max}\\
+&M(\theta)\leq M_{\max}\\
+&C(\theta)\leq C_{\max}
+\end{aligned}
+$$
+
+Where $T,M,C$ represent latency, memory and cost, respectively.
+
+### Example: Network Intrusion Detection
+
+| Requirement | Definition |
+|---|---|
+| Input | Network flow features |
+| Output | Probability of malicious traffic |
+| Task | Binary classification |
+| Training loss | Weighted binary cross-entropy |
+| Success metric | F1-score, PR-AUC |
+| Constraints | Low false positive rate, inference latency |
+| Baseline | Logistic regression |
+
+A cost-sensitive objective could be:
+
+$$
+\mathcal L_{\text{cost}}=
+C_{FP}\cdot FP+C_{FN}\cdot FN
+$$
+
+This accounts for the potentially different costs of missing an intrusion and generating a false alarm.
+
+**Key principle:** Training loss, evaluation metric and business objective are related but not necessarily identical.
+
+---

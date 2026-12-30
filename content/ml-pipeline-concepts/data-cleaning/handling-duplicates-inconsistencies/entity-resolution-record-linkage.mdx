@@ -1,0 +1,161 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.entity-resolution-record-linkage
+title: "Entity Resolution / Record Linkage"
+description: "Entity resolution determines whether different records correspond to the same real-world entity."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 5. Entity Resolution / Record Linkage
+
+Entity resolution determines whether different records correspond to the same real-world entity.
+
+- **Record deduplication:** Usually within one dataset.
+- **Record linkage:** Usually across multiple datasets.
+- **Entity resolution:** The broader problem of identifying and consolidating entities.
+
+### 5.1 Entity resolution pipeline
+
+### 5.2 Weighted similarity
+
+Define an attribute comparison vector:
+
+$$
+\gamma(x_i,x_j)=
+(s_1(x_{i1},x_{j1}),\ldots,s_d(x_{id},x_{jd}))
+$$
+
+Overall similarity:
+
+$$
+S(x_i,x_j)=\sum_{k=1}^{d}w_ks_k(x_{ik},x_{jk})
+$$
+
+subject to:
+
+$$
+w_k\geq0,\qquad\sum_kw_k=1
+$$
+
+### Interactive record linkage
+
+- Name similarity · Weight 0.3
+- Email similarity · Weight 0.5
+- Address similarity · Weight 0.2
+
+### 5.3 Probabilistic record linkage — Fellegi-Sunter model
+
+Define two hypotheses:
+
+$$
+H_M:\text{records represent the same entity}
+$$
+
+$$
+H_U:\text{records represent different entities}
+$$
+
+For comparison vector $\gamma$:
+
+$$
+m(\gamma)=P(\gamma\mid H_M)
+$$
+
+$$
+u(\gamma)=P(\gamma\mid H_U)
+$$
+
+The likelihood ratio:
+
+$$
+\Lambda(\gamma)=\frac{m(\gamma)}{u(\gamma)}
+$$
+
+Under conditional independence of attribute comparisons:
+
+$$
+\log\Lambda(\gamma)=
+\sum_{k=1}^{d}
+\log\frac{m_k(\gamma_k)}{u_k(\gamma_k)}
+$$
+
+Classification:
+
+$$
+\text{Decision}=
+\begin{cases}
+\text{Match} & \log\Lambda\geq T_M\\
+\text{Review} & T_U<\log\Lambda<T_M\\
+\text{Non-match} & \log\Lambda\leq T_U
+\end{cases}
+$$
+
+Using Bayes' theorem:
+
+$$
+P(H_M\mid\gamma)=
+\frac{m(\gamma)P(H_M)}
+{m(\gamma)P(H_M)+u(\gamma)P(H_U)}
+$$
+
+### 5.4 Supervised entity resolution
+
+Treat candidate matching as binary classification.
+
+$$
+y_{ij}=
+\begin{cases}
+1 & e(x_i)=e(x_j)\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+A logistic regression model:
+
+$$
+P(y_{ij}=1\mid\gamma)
+=\sigma(w^\top\gamma+b)
+$$
+
+Other models:
+
+- Random Forest
+- Gradient Boosting
+- Siamese Neural Networks
+- Transformer-based text matching
+
+### 5.5 Graph-based entity resolution
+
+Construct a graph:
+
+$$
+G=(V,E)
+$$
+
+where records are nodes and predicted matches are edges:
+
+$$
+(i,j)\in E\iff S(x_i,x_j)\geq\tau
+$$
+
+<Diagram file="mlp-entity-resolution-record-linkage-15" label="entity resolution record linkage" />
+
+Connected components or DSU can efficiently group linked records.
+
+However, predicted similarity is not necessarily transitive:
+
+$$
+S(A,B)\geq\tau,\quad S(B,C)\geq\tau
+$$
+
+does not imply
+
+$$
+S(A,C)\geq\tau
+$$
+
+Consequently, connected components may produce false merges. More robust approaches include constrained clustering and correlation clustering.
+
+---

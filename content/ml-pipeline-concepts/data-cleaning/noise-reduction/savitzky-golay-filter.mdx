@@ -1,0 +1,125 @@
+---
+id: ml-pipeline-concepts.data-cleaning.noise-reduction.savitzky-golay-filter
+title: "Savitzky-Golay Filter"
+description: "The Savitzky-Golay (SG) filter smooths data by fitting a low-degree polynomial to a sliding window and evaluating the polynomial at the center."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 7. Savitzky-Golay Filter
+
+The Savitzky-Golay (SG) filter smooths data by fitting a low-degree polynomial to a sliding window and evaluating the polynomial at the center.
+
+It is particularly effective for preserving peaks, slopes and local signal curvature.
+
+### 7.1 Mathematical formulation
+
+Consider a window:
+
+$$
+\{y_{t-m},\ldots,y_t,\ldots,y_{t+m}\}
+$$
+
+Fit a polynomial of degree $p<2m+1$:
+
+$$
+q(u)=\sum_{j=0}^{p}a_ju^j
+$$
+
+Solve:
+
+$$
+\hat a=
+\arg\min_a
+\sum_{u=-m}^{m}
+(y_{t+u}-q(u))^2
+$$
+
+Define the Vandermonde matrix:
+
+$$
+V_{uj}=u^j
+$$
+
+Then:
+
+$$
+\hat a=(V^\top V)^{-1}V^\top y
+$$
+
+The smoothed value is:
+
+$$
+\hat y_t=q(0)=\hat a_0
+$$
+
+Consequently:
+
+$$
+\boxed{\hat y_t=\sum_{u=-m}^{m}c_u y_{t+u}}
+$$
+
+### 7.2 Example: five-point quadratic filter
+
+For window size 5 and polynomial degree 2:
+
+$$
+c=\frac1{35}[-3,12,17,12,-3]
+$$
+
+$$
+\hat y_t=
+\frac{
+-3y_{t-2}+12y_{t-1}+17y_t+
+12y_{t+1}-3y_{t+2}
+}{35}
+$$
+
+Compare this with a five-point moving average:
+
+$$
+c_{\text{MA}}=\frac15[1,1,1,1,1]
+$$
+
+<Diagram file="mlp-savitzky-golay-filter-44" label="True peak" />
+
+### 7.3 Polynomial preservation
+
+For the centered smoothing coefficients:
+
+$$
+\sum_uc_u=1
+$$
+
+$$
+\sum_uc_uu^j=0,
+\qquad j=1,\ldots,p
+$$
+
+These conditions ensure that polynomials up to degree $p$ are preserved exactly at interior points.
+
+### 7.4 Derivative estimation
+
+Since the local polynomial is known:
+
+$$
+\hat f^{(r)}(t)=\frac{r!\hat a_r}{\Delta^r}
+$$
+
+where $\Delta$ is the sampling interval.
+
+Applications include spectroscopy, chemical signals, peak detection and numerical differentiation.
+
+```python
+from scipy.signal import savgol_filter
+
+smoothed = savgol_filter(
+    signal,
+    window_length=11,
+    polyorder=3
+)
+```
+
+---

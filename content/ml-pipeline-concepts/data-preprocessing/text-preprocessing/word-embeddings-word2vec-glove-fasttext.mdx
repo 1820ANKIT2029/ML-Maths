@@ -1,0 +1,110 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.word-embeddings-word2vec-glove-fasttext
+title: "Word Embeddings (Word2Vec, GloVe, FastText)"
+description: "Word embeddings map discrete words into trainable dense vectors."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 10. Word Embeddings
+
+Word embeddings map discrete words into trainable dense vectors.
+
+$$
+\boxed{
+\phi:V\rightarrow\mathbb R^d
+}
+$$
+
+where typically:
+
+$$
+d\ll|V|
+$$
+
+The motivation comes from the **distributional hypothesis**: words appearing in similar contexts tend to possess related meanings.
+
+<Diagram file="mlp-word-embeddings-word2vec-glove-f-79" label="Illustrative semantic embedding space" />
+
+### 10.1 Word2Vec
+
+Word2Vec learns word embeddings by predicting words from their surrounding contexts.
+
+It contains two primary architectures:
+
+- Continuous Bag of Words (CBOW).
+- Skip-gram.
+
+#### CBOW architecture
+
+Predicts a center word given surrounding context words.
+
+Given:
+
+$$
+C_t=\{w_{t-m},\ldots,w_{t-1},
+w_{t+1},\ldots,w_{t+m}\}
+$$
+
+The context representation is:
+
+$$
+\mathbf h=
+\frac1{|C_t|}
+\sum_{w_c\in C_t}\mathbf v_{w_c}
+$$
+
+The probability of the center word is:
+
+$$
+\boxed{
+P(w_t\mid C_t)=
+\frac{
+\exp(\mathbf u_{w_t}^\top\mathbf h)
+}{
+\sum_{w\in V}\exp(\mathbf u_w^\top\mathbf h)
+}
+}
+$$
+
+The loss is:
+
+$$
+\mathcal L_{\text{CBOW}}=-\log P(w_t\mid C_t)
+$$
+
+#### Skip-gram architecture
+
+Predicts surrounding context words given a center word.
+
+$$
+\boxed{
+P(w_c\mid w_t)=
+\frac{
+\exp(\mathbf u_{w_c}^\top\mathbf v_{w_t})
+}{
+\sum_{w\in V}
+\exp(\mathbf u_w^\top\mathbf v_{w_t})
+}
+}
+$$
+
+The objective is:
+
+$$
+\boxed{
+\max_{\mathbf U,\mathbf V}
+\sum_t\sum_{\substack{-m\leq j\leq m\\j\neq0}}
+\log P(w_{t+j}\mid w_t)
+}
+$$
+
+with valid context positions included.
+
+#### CBOW vs Skip-gram
+
+<Diagram file="mlp-word-embeddings-word2vec-glove-f-80" label="Context → Center word" />
+
+<Diagram file="mlp-word-embeddings-word2vec-glove-f-81" label="Center word → Context" />

@@ -1,0 +1,89 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.bivariate-multivariate-analysis.point-biserial-correlation
+title: "Point-Biserial Correlation"
+description: "Point-biserial correlation measures association between a binary variable and a continuous numerical variable."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 2.11 Point-Biserial Correlation
+
+Point-biserial correlation measures association between a binary variable and a continuous numerical variable.
+
+Let
+
+$$
+X\in\{0,1\},\qquad Y\in\mathbb R
+$$
+
+Define
+
+$$
+p=P(X=1),\qquad q=1-p
+$$
+
+$$
+\mu_1=\mathbb E[Y\mid X=1]
+$$
+
+$$
+\mu_0=\mathbb E[Y\mid X=0]
+$$
+
+Then
+
+$$
+\boxed{
+r_{pb}=\frac{\mu_1-\mu_0}{\sigma_Y}\sqrt{pq}
+}
+$$
+
+For empirical computation, use the corresponding empirical means, proportions and standard deviation with divisor $n$.
+
+### Derivation
+
+Since $X$ is binary,
+
+$$
+\mathbb E[X]=p,\qquad
+\operatorname{Var}(X)=pq
+$$
+
+Using the law of total expectation,
+
+$$
+\mathbb E[Y]=p\mu_1+q\mu_0
+$$
+
+Also,
+
+$$
+\mathbb E[XY]=p\mu_1
+$$
+
+Therefore,
+
+$$
+\begin{aligned}
+\operatorname{Cov}(X,Y)
+&=\mathbb E[XY]-\mathbb E[X]\mathbb E[Y]\\
+&=p\mu_1-p(p\mu_1+q\mu_0)\\
+&=pq(\mu_1-\mu_0)
+\end{aligned}
+$$
+
+Substituting into Pearson's correlation formula:
+
+$$
+r_{pb}=
+\frac{pq(\mu_1-\mu_0)}
+{\sqrt{pq}\sigma_Y}
+$$
+
+Thus, point-biserial correlation is mathematically equivalent to Pearson correlation when one variable is binary.
+
+<Diagram file="mlp-point-biserial-correlation-125" label="The statistic describes the standardized separation between the two class means, accounting for class proporti" />
+
+**Applications:** Binary classification feature selection, outcome prediction and identifying numerical features associated with binary targets.

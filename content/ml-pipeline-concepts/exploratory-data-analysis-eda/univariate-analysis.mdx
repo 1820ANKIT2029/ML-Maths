@@ -1,0 +1,169 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis
+title: "UNIVARIATE ANALYSIS"
+description: "EDA is the process of understanding a dataset through statistical measurements and visualizations before performing feature engineering, hypothesis testing or model building."
+status: draft
+references:
+  - id: notes
+    label: "EDA: Univariate Analysis — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## Exploratory Data Analysis (EDA)
+
+EDA is the process of understanding a dataset through statistical measurements and visualizations before performing feature engineering, hypothesis testing or model building.
+
+The main types are:
+
+- **Univariate analysis:** Distribution of an individual variable.
+- **Bivariate analysis:** Relationship between two variables.
+- **Multivariate analysis:** Relationships among multiple variables.
+
+## 1. Univariate Analysis
+
+Given a feature containing $n$ observations,
+
+$$
+X=\{x_1,x_2,\ldots,x_n\}
+$$
+
+we aim to understand its central tendency, dispersion, distribution, asymmetry, outliers and underlying probability distribution.
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.frequency-distribution-histograms">1. Frequency Distribution & Histograms</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.box-plots">2. Box Plots</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.violin-plots">3. Violin Plots</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.density-plots-kde">4. Density Plots (KDE)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.bar-charts-categorical">5. Bar Charts (Categorical)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.summary-statistics-mean-median-mode-std-skewness-kurtosis">6. Summary Statistics (mean, median, mode, std, skewness, kurtosis)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.quantile-percentile-analysis">7. Quantile / Percentile Analysis</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.cumulative-distribution-function-cdf">8. Cumulative Distribution Function (CDF)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.q-q-plot-normality-check">9. Q-Q Plot (Normality Check)</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.shapiro-wilk-test">10. Shapiro-Wilk Test</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.kolmogorov-smirnov-test">11. Kolmogorov-Smirnov Test</Topic>
+
+<Topic id="ml-pipeline-concepts.exploratory-data-analysis-eda.univariate-analysis.d-agostino-pearson-test">12. D'Agostino-Pearson Test</Topic>
+
+## 2. Comparison of Normality Tests
+
+| Property | Shapiro–Wilk | Kolmogorov–Smirnov | D'Agostino–Pearson |
+|---|---|---|---|
+| Principle | Order statistics | CDF distance | Skewness and kurtosis |
+| Statistic | $W$ | $D$ | $K^2$ |
+| General distribution testing | No | Yes | No |
+| Two-sample comparison | No | Yes | No |
+| Small samples | Good | Often limited power | Less suitable |
+| Detects asymmetry | Yes | Yes | Yes |
+| Detects tail differences | Yes | Yes, with limitations | Yes |
+
+A large p-value does **not** prove normality. With very large datasets, even practically insignificant deviations can produce small p-values.
+
+Always combine statistical tests with graphical analysis.
+
+---
+
+## 3. Interactive Numerical Practice
+
+- **Univariate statistics calculator**
+- Enter comma-separated observations
+- **Potential outliers (Tukey method)**
+- Uses linearly interpolated quantiles and unadjusted moment estimators for skewness and kurtosis.
+
+---
+
+## 4. Python Implementation
+
+```python
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from scipy import stats
+
+x = df["feature"].dropna()
+
+# Summary statistics
+print(x.describe())
+print("Skewness:", x.skew())
+print("Excess kurtosis:", x.kurt())
+
+# Distribution visualization
+fig, axes = plt.subplots(2, 3, figsize=(15, 9))
+
+sns.histplot(x, kde=True, ax=axes[0, 0])
+sns.boxplot(x=x, ax=axes[0, 1])
+sns.violinplot(x=x, ax=axes[0, 2])
+sns.kdeplot(x, ax=axes[1, 0])
+sns.ecdfplot(x, ax=axes[1, 1])
+stats.probplot(x, dist="norm", plot=axes[1, 2])
+
+plt.tight_layout()
+plt.show()
+
+# Quantile analysis
+print(x.quantile([0.01, 0.25, 0.5, 0.75, 0.95, 0.99]))
+
+# Normality tests
+print("Shapiro-Wilk:", stats.shapiro(x))
+print("D'Agostino-Pearson:", stats.normaltest(x))
+
+# KS test against a prespecified standard normal
+print("KS:", stats.kstest(x, "norm"))
+
+# Categorical analysis
+print(df["category"].value_counts())
+sns.countplot(data=df, x="category")
+```
+
+---
+
+## 5. Univariate EDA Workflow
+
+<Diagram file="mlp-univariate-analysis-104" label="univariate analysis" />
+
+---
+
+## 6. Mapping EDA Findings to ML Decisions
+
+| EDA finding | Potential action |
+|---|---|
+| Right-skewed distribution | Log, Box–Cox or Yeo–Johnson transformation |
+| Extreme observations | Investigate, robust scaling or winsorization |
+| Multimodal distribution | Investigate latent populations or mixture models |
+| Heavy-tailed distribution | Robust estimators or robust loss functions |
+| Near-zero variance | Consider feature removal |
+| Large feature scale | Standardization or normalization |
+| Rare categorical values | Category grouping or appropriate encoding |
+| Imbalanced target variable | Resampling or cost-sensitive learning |
+| Train–test distribution difference | Distribution shift investigation |
+
+**Important:** Most machine learning algorithms do not require normally distributed input features. Normality assessment should inform modeling decisions rather than trigger automatic transformations.
+
+---
+
+## 7. Mathematical Practice Project
+
+**Build a univariate EDA engine from scratch using NumPy.**
+
+Implement the following without using built-in statistical estimators:
+
+- [ ] Frequency distribution and histogram
+- [ ] Mean, variance and central moments
+- [ ] Quantile estimation
+- [ ] IQR-based outlier detection
+- [ ] Gaussian kernel density estimation
+- [ ] Empirical CDF
+- [ ] Q-Q plot
+- [ ] Two-sample K-S statistic
+
+Generate datasets from Gaussian, exponential, uniform, Student's t and Gaussian mixture distributions. Compare their statistical properties and investigate how sample size, outliers and KDE bandwidth affect your estimators.
+
+The objective is to understand EDA as **estimation of the underlying probability distribution $P(X)$ from finite observations**, rather than merely plotting charts.

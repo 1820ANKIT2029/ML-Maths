@@ -1,0 +1,106 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.dimensionality-reduction-for-visualization.autoencoders-for-high-dim-visualization
+title: "Autoencoders (for high-dim visualization)"
+description: "An autoencoder is a neural network that learns a compressed latent representation by reconstructing its input."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 3.8 Autoencoders for High-Dimensional Visualization
+
+An autoencoder is a neural network that learns a compressed latent representation by reconstructing its input.
+
+### Architecture
+
+<Diagram file="mlp-autoencoders-for-high-dim-visual-144" label="autoencoders for high dim visual" />
+
+### Encoder
+
+$$
+\mathbf z=f_\theta(\mathbf x)
+$$
+
+where
+
+$$
+f_\theta:\mathbb R^d\rightarrow\mathbb R^k
+$$
+
+### Decoder
+
+$$
+\hat{\mathbf x}=g_\phi(\mathbf z)
+$$
+
+where
+
+$$
+g_\phi:\mathbb R^k\rightarrow\mathbb R^d
+$$
+
+### Reconstruction objective
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\frac1n\sum_{i=1}^{n}
+\|\mathbf x_i-g_\phi(f_\theta(\mathbf x_i))\|_2^2
+}
+$$
+
+For binary input variables or suitable normalized data, binary cross-entropy may instead be appropriate.
+
+### Visualization
+
+Set the bottleneck dimension to 2:
+
+$$
+\mathbf z_i=
+\begin{bmatrix}
+z_{i1}\\z_{i2}
+\end{bmatrix}
+$$
+
+Plot the latent representations directly.
+
+For a three-dimensional visualization, use a bottleneck dimension of 3.
+
+### Relationship between PCA and autoencoders
+
+A linear undercomplete autoencoder with squared reconstruction loss, under appropriate optimization conditions, learns the principal subspace of PCA.
+
+$$
+Z=X_cW_e
+$$
+
+$$
+\hat X_c=X_cW_eW_d
+$$
+
+However, the latent axes need not equal the individual PCA eigenvectors.
+
+Nonlinear activation functions allow autoencoders to learn more general nonlinear representations:
+
+$$
+\mathbf z=
+\sigma_2(W_2\sigma_1(W_1\mathbf x+\mathbf b_1)
++\mathbf b_2)
+$$
+
+### Autoencoder variants
+
+| Variant | Additional objective |
+|---|---|
+| Sparse AE | Encourage sparse activations |
+| Denoising AE | Reconstruct clean input from corrupted input |
+| Contractive AE | Penalize encoder sensitivity |
+| Variational AE | Learn a regularized probabilistic latent space |
+| Convolutional AE | Learn spatial latent representations |
+
+**Advantages:** Learn dataset-specific nonlinear representations, support new observations and scale with mini-batch training.
+
+**Limitations:** Require training and hyperparameter tuning. Good reconstruction does not necessarily imply good neighborhood preservation or interpretable clusters.
+
+---

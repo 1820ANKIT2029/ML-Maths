@@ -1,0 +1,105 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics
+title: "RANKING & RETRIEVAL METRICS"
+description: "Ranking metrics evaluate not only whether a system retrieves relevant items, but also how early it places relevant items in the ranked results."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 1. Ranking & Retrieval Metrics
+
+Ranking metrics evaluate not only whether a system retrieves relevant items, but also **how early it places relevant items in the ranked results**.
+
+Applications include:
+
+- Search engines.
+- Recommendation systems.
+- Information retrieval.
+- Retrieval-Augmented Generation (RAG).
+- Question answering.
+- Document retrieval.
+
+## Mathematical foundation
+
+Given a query $q$, a ranking model assigns a relevance score to each candidate document.
+
+$$
+s_i=f_\theta(q,d_i)
+$$
+
+Documents are sorted in descending order:
+
+$$
+s_{(1)}\geq s_{(2)}\geq\cdots\geq s_{(N)}
+$$
+
+Define binary relevance:
+
+$$
+r_q(k)=
+\begin{cases}
+1,&\text{document at rank }k\text{ is relevant}\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+For graded relevance, we can instead use
+
+$$
+r_q(k)\in\{0,1,2,\ldots,L\}
+$$
+
+The evaluation problem is to determine the quality of the resulting ranking.
+
+### Running example
+
+Suppose a RAG system retrieves five documents for a query. Four relevant documents exist in the entire corpus.
+
+| Rank $k$ | Document | Relevance |
+|---:|---|---|
+| 1 | Document A | Relevant |
+| 2 | Document B | Irrelevant |
+| 3 | Document C | Relevant |
+| 4 | Document D | Irrelevant |
+| 5 | Document E | Relevant |
+
+Three of the four relevant documents appear in the top five results.
+
+---
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.mean-reciprocal-rank-mrr">1. Mean Reciprocal Rank (MRR)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.mean-average-precision-map">2. Mean Average Precision (MAP)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.normalized-discounted-cumulative-gain-ndcg">3. Normalized Discounted Cumulative Gain (NDCG)</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.precision-k-recall-k">4. Precision@K / Recall@K</Topic>
+
+<Topic id="ml-pipeline-concepts.model-evaluation-metrics.ranking-retrieval-metrics.hit-rate-k">5. Hit Rate@K</Topic>
+
+## 6. Practice with Mathematics
+
+## Ranking and retrieval
+
+1. Derive the relationship between Precision@K, Recall@K and the number of relevant retrieved documents.
+2. Construct two rankings with identical MRR but different MAP.
+3. Prove that ideal DCG for non-negative graded relevance is achieved by sorting relevance in descending order.
+4. Derive Average Precision using increments in recall.
+5. Analyze how swapping two documents affects NDCG.
+
+## 7. Recommended Hands-on Projects
+
+## Project 1: Search and RAG Evaluation Framework
+
+A particularly useful project for your ML reference library.
+
+- [ ] Build a small document retrieval system.
+- [ ] Implement BM25 and dense vector retrieval.
+- [ ] Create query-level relevance judgments.
+- [ ] Implement MRR, MAP, NDCG, Precision@K, Recall@K and Hit Rate@K.
+- [ ] Generate answers using retrieved documents.
+- [ ] Evaluate answers using ROUGE, BERTScore and Exact Match.
+- [ ] Implement a rubric-based LLM judge.
+- [ ] Use paired bootstrap intervals to compare retrieval algorithms.

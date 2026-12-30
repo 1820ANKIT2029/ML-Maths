@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.smote-synthetic-minority-over-sampling-technique
+title: "SMOTE (Synthetic Minority Over-sampling Technique)"
+description: "Generates synthetic minority observations through interpolation between existing minority points."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 2. SMOTE (Synthetic Minority Over-sampling Technique)
+
+Generates synthetic minority observations through interpolation between existing minority points.
+
+#### Mathematical formulation
+
+For a minority observation $\mathbf x_i$, identify its $k$ nearest minority neighbors.
+
+Randomly select one neighbor $\mathbf x_j$.
+
+Generate:
+
+$$
+\boxed{
+\mathbf x_{\text{new}}
+=
+\mathbf x_i+
+\lambda(\mathbf x_j-\mathbf x_i)
+}
+$$
+
+where
+
+$$
+\lambda\sim U(0,1)
+$$
+
+Equivalently:
+
+$$
+\mathbf x_{\text{new}}=
+(1-\lambda)\mathbf x_i+\lambda\mathbf x_j
+$$
+
+This is a **convex combination** of two minority observations.
+
+#### Interactive mathematical example
+
+<Diagram file="mlp-smote-synthetic-minority-over-sa-65" label="Synthetic observation" />
+
+### Algorithm
+
+1. Select a minority observation.
+2. Calculate distances to other minority observations.
+3. Find its $k$ nearest minority neighbors.
+4. Randomly choose a neighbor.
+5. Sample $\lambda$ from $U(0,1)$.
+6. Generate the synthetic observation.
+7. Repeat until the target sampling ratio is reached.
+
+### Mathematical properties
+
+For fixed endpoints:
+
+$$
+\mathbb E[\mathbf x_{\text{new}}]
+=
+\frac{\mathbf x_i+\mathbf x_j}{2}
+$$
+
+The covariance conditional on the endpoints is:
+
+$$
+\boxed{
+\operatorname{Cov}(\mathbf x_{\text{new}})
+=
+\frac1{12}
+(\mathbf x_j-\mathbf x_i)
+(\mathbf x_j-\mathbf x_i)^\top
+}
+$$
+
+because
+
+$$
+\operatorname{Var}(\lambda)=\frac1{12}
+$$
+
+#### Limitations
+
+- Can create samples in overlapping class regions.
+- Sensitive to distance metrics and feature scaling.
+- Can amplify noisy minority observations.
+- Ordinary SMOTE is unsuitable for arbitrary categorical or discrete features.
+- Interpolation assumes that nearby observations can be meaningfully combined.
+
+For mixed numerical and categorical features, consider SMOTENC.
+
+---

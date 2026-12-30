@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.condensed-nearest-neighbours-cnn
+title: "Condensed Nearest Neighbours (CNN)"
+description: "Constructs a smaller representative subset that attempts to retain the classification structure of the original dataset."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 9. Condensed Nearest Neighbours (CNN)
+
+Constructs a smaller representative subset that attempts to retain the classification structure of the original dataset.
+
+Here, CNN stands for Condensed Nearest Neighbours, not Convolutional Neural Network.
+
+#### Mathematical objective
+
+Construct a subset:
+
+$$
+S\subseteq D
+$$
+
+that approximately satisfies:
+
+$$
+\arg\min_S |S|
+$$
+
+subject to high classification consistency:
+
+$$
+h_{1NN}^{S}(\mathbf x_i)=y_i
+$$
+
+for observations in the original dataset.
+
+Finding the smallest consistent subset is a difficult combinatorial optimization problem. CNN uses a greedy approximation.
+
+#### Algorithm
+
+1. Initialize a small representative subset $S$.
+2. Train a 1-NN classifier using $S$.
+3. Classify observations not included in $S$.
+4. Add misclassified observations to $S$.
+5. Repeat until no further additions are necessary.
+
+Imbalance-specific implementations commonly retain all minority observations and selectively condense the majority class.
+
+### Mathematical intuition
+
+Interior observations are often redundant for nearest-neighbor classification. Points near boundaries are more important because removing them may alter the induced Voronoi partition.
+
+<Diagram file="mlp-condensed-nearest-neighbours-cnn-70" label="Faded points represent discarded majority observations." />
+
+<Diagram file="mlp-condensed-nearest-neighbours-cnn-71" label="Faded points represent discarded majority observations." />

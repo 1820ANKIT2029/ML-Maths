@@ -1,0 +1,189 @@
+---
+id: ml-pipeline-concepts.exploratory-data-analysis-eda.data-profiling-reporting.feature-importance-preliminary-check
+title: "Feature Importance Preliminary Check"
+description: "Preliminary feature importance estimates how informative each input feature may be for predicting the target."
+status: draft
+references:
+  - id: notes
+    label: "Exploratory Data Analysis (EDA) — supplied notes"
+    url: https://chatgpt.com/share/6b350d20-81c0-83ee-9f46-51a09182866e
+---
+## 4.7 Feature Importance Preliminary Check
+
+Preliminary feature importance estimates how informative each input feature may be for predicting the target.
+
+Given a supervised dataset,
+
+$$
+\mathcal D=\{(\mathbf x_i,y_i)\}_{i=1}^{n}
+$$
+
+we seek a relevance score
+
+$$
+s_j=\operatorname{Importance}(X_j,Y)
+$$
+
+Feature importance methods can be classified into filter, wrapper and embedded methods.
+
+### A. Correlation-based importance
+
+For numerical regression targets,
+
+$$
+s_j=|\operatorname{Corr}(X_j,Y)|
+$$
+
+High absolute correlation indicates strong linear association but does not necessarily imply high predictive value.
+
+### B. Mutual information
+
+Measures both linear and nonlinear statistical dependence.
+
+$$
+\boxed{
+I(X_j;Y)=
+\sum_{x,y}p(x,y)
+\log\frac{p(x,y)}{p(x)p(y)}
+}
+$$
+
+For discrete variables, equivalently,
+
+$$
+I(X_j;Y)=H(Y)-H(Y\mid X_j)
+$$
+
+A higher value indicates a larger reduction in target uncertainty when the feature is observed.
+
+### C. Statistical test-based importance
+
+Depending on feature and target types:
+
+- Numerical feature, numerical target: regression F-test
+- Numerical feature, categorical target: ANOVA F-test
+- Categorical feature, categorical target: Chi-square test
+
+These tests provide evidence of association, not direct measures of predictive performance.
+
+### D. Tree-based feature importance
+
+Decision trees calculate impurity reduction at each split.
+
+At node $t$,
+
+$$
+\Delta I(t)=I(t)
+-\frac{n_L}{n_t}I(t_L)
+-\frac{n_R}{n_t}I(t_R)
+$$
+
+Importance of feature $j$:
+
+$$
+FI_j=
+\sum_{t:v(t)=j}
+\frac{n_t}{n}\Delta I(t)
+$$
+
+Normalize:
+
+$$
+\hat{FI}_j=
+\frac{FI_j}{\sum_{l=1}^{d}FI_l}
+$$
+
+**Limitation:** Impurity-based importance can favor high-cardinality features and redistribute importance among correlated features.
+
+### E. Permutation importance
+
+Train a model $f$, then measure the reduction in predictive score after randomly permuting a feature.
+
+$$
+\boxed{
+PI_j=S(f,X,Y)-S(f,X^{\pi_j},Y)
+}
+$$
+
+where $S$ is a score for which higher values are better.
+
+| feature | Mean decrease in validation score |
+| --- | --- |
+| Income | 0.21 |
+| Credit score | 0.17 |
+| Savings | 0.09 |
+| Age | 0.05 |
+| City | 0.02 |
+| Customer ID | 0.001 |
+
+A feature whose permutation substantially degrades validation performance is useful to that fitted model.
+
+### F. SHAP-based importance
+
+SHAP assigns contributions to features using Shapley values from cooperative game theory.
+
+For feature $j$,
+
+$$
+\phi_j=
+\sum_{S\subseteq F\setminus\{j\}}
+\frac{|S|!(d-|S|-1)!}{d!}
+[v(S\cup\{j\})-v(S)]
+$$
+
+Global importance can be summarized as
+
+$$
+FI_j=\frac1n\sum_{i=1}^{n}|\phi_j^{(i)}|
+$$
+
+The interpretation depends on the fitted model, background distribution and assumptions about feature dependencies.
+
+### Comparison
+
+| Method | Model required | Nonlinear association | Interactions |
+|---|---|---|---|
+| Pearson | No | No | No |
+| Mutual information | No | Yes | Not for univariate scoring |
+| ANOVA / Chi-square | No | Certain relationships | No |
+| Tree importance | Yes | Yes | Can capture |
+| Permutation importance | Yes | Model-dependent | Model-dependent |
+| SHAP | Yes | Model-dependent | Can account for |
+
+### Python implementation
+
+```python
+from sklearn.feature_selection import (
+    mutual_info_classif,
+    f_classif
+)
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.inspection import permutation_importance
+
+# Assumes preprocessed numerical features
+
+mi = mutual_info_classif(
+    X_train, y_train, random_state=42
+)
+
+f_scores, p_values = f_classif(
+    X_train, y_train
+)
+
+model = RandomForestClassifier(random_state=42)
+model.fit(X_train, y_train)
+
+tree_importance = model.feature_importances_
+
+result = permutation_importance(
+    model,
+    X_val,
+    y_val,
+    n_repeats=10,
+    random_state=42
+)
+
+permutation_scores = result.importances_mean
+```
+
+**Important:** Calculate target-based feature selection using training data only. Use held-out validation data for model-based permutation importance, not the final untouched test set.

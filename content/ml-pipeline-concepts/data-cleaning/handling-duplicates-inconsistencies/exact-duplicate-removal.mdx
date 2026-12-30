@@ -1,0 +1,88 @@
+---
+id: ml-pipeline-concepts.data-cleaning.handling-duplicates-inconsistencies.exact-duplicate-removal
+title: "Exact Duplicate Removal"
+description: "Exact duplicates contain identical values across all selected attributes."
+status: draft
+references:
+  - id: notes
+    label: "Data Cleaning — supplied notes"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+## 2. Exact Duplicate Removal
+
+Exact duplicates contain identical values across all selected attributes.
+
+### Mathematical formulation
+
+Define an equivalence relation:
+
+$$
+x_i\sim x_j
+\iff
+\forall k,\;x_{ik}=x_{jk}
+$$
+
+Partition the dataset into equivalence classes:
+
+$$
+\mathcal D/{\sim}=\{C_1,C_2,\ldots,C_m\}
+$$
+
+Retain one representative from each class:
+
+$$
+\mathcal D'=\{r(C_1),\ldots,r(C_m)\}
+$$
+
+### Example
+
+| ID | Name | Age | Country |
+|---|---|---:|---|
+| 101 | Ankit | 23 | India |
+| 101 | Ankit | 23 | India |
+| 102 | Aman | 22 | India |
+
+After deduplication, the second record is removed.
+
+### Algorithms
+
+#### Pairwise comparison
+
+$$
+T(n)=O(n^2d)
+$$
+
+#### Hash-based deduplication
+
+Compute a hash of each canonicalized record:
+
+$$
+h_i=H(x_i)
+$$
+
+Store hashes in a hash table and verify equality when necessary.
+
+Expected complexity, accounting for processing $d$ attributes:
+
+$$
+T(n)=O(nd)
+$$
+
+#### Sort-based deduplication
+
+Sort records by selected attributes and compare adjacent records.
+
+Approximately $O(n\log n)$ record comparisons.
+
+```python
+df = df.drop_duplicates()
+
+df = df.drop_duplicates(
+    subset=["email", "phone"],
+    keep="first"
+)
+```
+
+**Important:** Identical observations do not always represent accidental duplicates. Repeated purchases or network events may be legitimate independent observations.
+
+---

@@ -1,0 +1,116 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.histogram-equalization-clahe
+title: "Histogram Equalization (CLAHE)"
+description: "Histogram equalization improves image contrast by redistributing pixel intensities."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 6. Histogram Equalization (CLAHE)
+
+Histogram equalization improves image contrast by redistributing pixel intensities.
+
+### 6.1 Image histogram
+
+For an image with $L$ possible intensity levels:
+
+$$
+r_k\in\{0,1,\ldots,L-1\}
+$$
+
+Let:
+
+$$
+n_k=\#\{(x,y):I(x,y)=r_k\}
+$$
+
+The normalized histogram is:
+
+$$
+\boxed{
+p(r_k)=\frac{n_k}{HW}
+}
+$$
+
+It estimates the probability distribution of pixel intensities.
+
+### 6.2 Global histogram equalization
+
+Define the cumulative distribution function:
+
+$$
+F(r_k)=\sum_{j=0}^{k}p(r_j)
+$$
+
+Map each original intensity to:
+
+$$
+\boxed{
+s_k=\operatorname{round}((L-1)F(r_k))
+}
+$$
+
+Implementations may subtract the minimum nonzero CDF to use more of the available intensity range.
+
+### Mathematical derivation
+
+For a continuous normalized intensity random variable $R$:
+
+$$
+S=F_R(R)
+$$
+
+Applying the probability integral transform:
+
+$$
+P(S\leq s)=s
+$$
+
+Therefore:
+
+$$
+\boxed{S\sim U(0,1)}
+$$
+
+Histogram equalization approximately transforms the marginal intensity distribution toward a uniform distribution.
+
+Discrete images need not produce a perfectly uniform histogram.
+
+#### Numerical example
+
+Consider an image with eight possible intensity levels:
+
+| Intensity $r_k$ | Count | CDF | Equalized intensity |
+|---:|---:|---:|---:|
+| 0 | 0 | 0.00 | 0 |
+| 1 | 0 | 0.00 | 0 |
+| 2 | 2 | 0.10 | 1 |
+| 3 | 4 | 0.30 | 2 |
+| 4 | 8 | 0.70 | 5 |
+| 5 | 6 | 1.00 | 7 |
+| 6 | 0 | 1.00 | 7 |
+| 7 | 0 | 1.00 | 7 |
+
+<Diagram file="mlp-histogram-equalization-clahe-91" label="Original" />
+
+<Diagram file="mlp-histogram-equalization-clahe-92" label="Clipped" />
+
+<Diagram file="mlp-histogram-equalization-clahe-93" label="Redistributed excess" />
+```python
+import cv2
+
+gray = cv2.imread("image.jpg", cv2.IMREAD_GRAYSCALE)
+
+equalized = cv2.equalizeHist(gray)
+
+clahe = cv2.createCLAHE(
+    clipLimit=2.0,
+    tileGridSize=(8, 8)
+)
+
+enhanced = clahe.apply(gray)
+```
+
+---

@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.data-preprocessing.image-preprocessing.cutout-random-erasing
+title: "CutOut / Random Erasing"
+description: "These augmentation techniques mask regions of an image during training."
+status: draft
+references:
+  - id: notes
+    label: "Data Preprocessing — supplied notes"
+    url: https://chatgpt.com/share/6b350d19-468c-83ee-8c1d-56440d6e3eea
+---
+## 10. Cutout / Random Erasing
+
+These augmentation techniques mask regions of an image during training.
+
+They encourage the model to identify objects using multiple spatial cues rather than relying exclusively on one discriminative region.
+
+### 10.1 Cutout
+
+Randomly selects a rectangular or square region and fills its pixels with a constant value.
+
+#### Mathematical formulation
+
+Define a spatial binary mask:
+
+$$
+M(x,y)=
+\begin{cases}
+0,&(x,y)\in R\\
+1,&\text{otherwise}
+\end{cases}
+$$
+
+Then:
+
+$$
+\boxed{
+I'=M\odot I+(1-M)\odot v
+}
+$$
+
+where $v$ is the fill value.
+
+For zero-filled Cutout:
+
+$$
+I'=M\odot I
+$$
+
+The classification target normally remains unchanged:
+
+$$
+y'=y
+$$
+
+### 10.2 Random Erasing
+
+Randomly selects a region with variable area and aspect ratio.
+
+Let the total image area be:
+
+$$
+A=HW
+$$
+
+Sample an erased-area fraction:
+
+$$
+s\sim U(s_l,s_h)
+$$
+
+Then:
+
+$$
+A_e=sA
+$$
+
+Sample an aspect ratio $r=h_e/w_e$, commonly using a log-uniform distribution.
+
+The erase dimensions are:
+
+$$
+\boxed{
+h_e=\sqrt{A_e r},
+\qquad
+w_e=\sqrt{\frac{A_e}{r}}
+}
+$$
+
+Choose a valid rectangle and replace its pixels with:
+
+- Zero values.
+- Dataset or channel mean.
+- Random constant.
+- Random pixel values.
+
+### Interactive masking augmentation
+
+<Diagram file="mlp-cutout-random-erasing-101" label="Illustrative fixed-aspect erasing mask. Random Erasing implementations may additionally sample the aspect rati" />
+
+### Relationship to Dropout
+
+Traditional dropout masks individual activations:
+
+$$
+\mathbf h'=\mathbf m\odot\mathbf h
+$$
+
+Cutout masks a spatially contiguous image region:
+
+$$
+I'=M\odot I
+$$
+
+Both introduce stochastic information loss during training, but Cutout induces strongly correlated spatial masking.
+
+#### Advantages
+
+- Improves robustness to occlusion.
+- Reduces dependence on isolated visual features.
+- Simple and computationally inexpensive.
+
+#### Limitations
+
+- May remove all evidence for a small object.
+- Large masks can make the original label inappropriate.
+- Can harm fine-grained classification when discriminative regions are small.
+
+---

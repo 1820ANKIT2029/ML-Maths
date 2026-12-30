@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.meteor
+title: "METEOR"
+description: "Metric for Evaluation of Translation with Explicit Ordering improves on strict n-gram overlap by introducing linguistic alignment and a fragmentation penalty."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.3 METEOR
+
+**Metric for Evaluation of Translation with Explicit Ordering** improves on strict n-gram overlap by introducing linguistic alignment and a fragmentation penalty.
+
+Matching may include:
+
+- Exact token matching.
+- Stem matching.
+- Synonym matching.
+- Other linguistic mappings, depending on the implementation.
+
+### Step 1: Unigram alignment
+
+Let $M$ denote the number of matched tokens.
+
+$$
+P=\frac M{|C|},\qquad R=\frac M{|R|}
+$$
+
+### Step 2: Weighted harmonic mean
+
+$$
+F_{\alpha}=
+\frac{PR}{\alpha P+(1-\alpha)R}
+$$
+
+A common original formulation uses $\alpha=0.9$:
+
+$$
+F_{\text{mean}}=\frac{10PR}{R+9P}
+$$
+
+### Step 3: Fragmentation penalty
+
+Let $ch$ denote the number of contiguous, order-preserving matched chunks.
+
+$$
+Penalty=\gamma\left(\frac{ch}{M}\right)^\beta
+$$
+
+### Final METEOR score
+
+$$
+\boxed{
+METEOR=(1-Penalty)F_{\alpha}
+}
+$$
+
+The original formulation uses parameters $\alpha=0.9,\gamma=0.5,\beta=3$, though later versions can use different settings. \<Cite ref="turn733596175search48"/>
+
+For the running example,
+
+$$
+P=1,\quad R=\frac56,\quad M=5,\quad ch=2
+$$
+
+$$
+Penalty=0.5\left(\frac25\right)^3=0.032
+$$
+
+$$
+METEOR\approx0.8203
+$$
+
+METEOR provides partial credit for linguistically similar text while penalizing disrupted word ordering.
+
+---

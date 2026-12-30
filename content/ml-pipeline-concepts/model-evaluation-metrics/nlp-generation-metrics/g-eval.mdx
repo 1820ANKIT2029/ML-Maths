@@ -1,0 +1,62 @@
+---
+id: ml-pipeline-concepts.model-evaluation-metrics.nlp-generation-metrics.g-eval
+title: "G-Eval"
+description: "A structured LLM-based evaluation framework using detailed evaluation criteria and probability-weighted scores. The original G-Eval work applied this approach to natural..."
+status: draft
+references:
+  - id: notes
+    label: "Model evaluation and metrics — supplied notes"
+    url: https://chatgpt.com/share/6b350c56-bd68-83ec-8181-f3ba66c30028
+---
+## 2.11 G-Eval
+
+A structured LLM-based evaluation framework using detailed evaluation criteria and probability-weighted scores. The original G-Eval work applied this approach to natural language generation with GPT-4. \<Cite ref="turn733596175search47"/>
+
+The evaluation process consists of:
+
+1. Defining the evaluation task and criteria.
+2. Generating detailed evaluation steps.
+3. Evaluating the candidate in a structured scoring form.
+4. Aggregating score probabilities.
+
+Suppose the possible rating values are
+
+$$
+s\in\{1,2,3,4,5\}
+$$
+
+The evaluator induces a distribution
+
+$$
+p(s\mid C,R,\rho)
+$$
+
+The final expected score is
+
+$$
+\boxed{
+G\text{-}Eval=
+\sum_{s=1}^{5}s\cdot p(s\mid C,R,\rho)
+}
+$$
+
+**Synthetic probability-weighted evaluation example** (illustrating expectation aggregation, not an actual LLM evaluation):
+
+| Rating $r$ | 1 | 2 | 3 | 4 | 5 |
+|---|---:|---:|---:|---:|---:|
+| Probability $p(r)$ | 2.0% | 5.0% | 15.0% | 53.0% | 25.0% |
+
+Expected rating: $\sum_{r=1}^{5} r \cdot p(r) = 3.940 / 5$.
+
+### Difference from ordinary LLM evaluation
+
+| Ordinary LLM judge | G-Eval |
+|---|---|
+| General evaluation prompt | Structured evaluation criteria and steps |
+| Often returns one score | Can aggregate score probabilities |
+| Flexible, informal rubric | Explicit scoring procedure |
+| May be difficult to reproduce | Designed for more systematic evaluation |
+
+If token-level probabilities are unavailable, repeated sampling can estimate a rating distribution. That estimate introduces additional sampling uncertainty.
+
+---
