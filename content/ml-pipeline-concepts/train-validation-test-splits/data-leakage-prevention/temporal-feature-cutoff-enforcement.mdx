@@ -1,0 +1,112 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.temporal-feature-cutoff-enforcement
+title: "Temporal Feature Cutoff Enforcement"
+description: "Temporal cutoff enforcement ensures that every feature value is computed using only information available at the prediction timestamp."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Temporal Feature Cutoff Enforcement
+
+Temporal cutoff enforcement ensures that every feature value is computed using only information available at the prediction timestamp.
+
+This principle is also called **point-in-time correctness**.
+
+### 3.1 Event time vs availability time
+
+For each record $r$, distinguish:
+
+$$
+t_{\mathrm{event}}(r)
+$$
+
+and
+
+$$
+t_{\mathrm{available}}(r)
+$$
+
+For example, a transaction may occur on day 1, but its verified fraud label may not become available until day 14.
+
+A model making predictions at time $t$ may use a record only if
+
+$$
+\boxed{
+t_{\mathrm{available}}(r)\le t
+}
+$$
+
+Checking only the event timestamp is insufficient.
+
+<Diagram file="pipeline-11-13-1" label="3.1 Event time vs availability time" />
+
+### 3.2 Point-in-time historical aggregation
+
+For entity $g$, construct a historical mean:
+
+$$
+\boxed{
+\mu_g(t)=
+\frac{
+\sum_i y_i\mathbf1(g_i=g,\;a_i<t)
+}{
+\sum_i\mathbf1(g_i=g,\;a_i<t)
+}
+}
+$$
+
+where $a_i$ is the availability time of the historical target.
+
+Examples include:
+
+- Historical customer default rate.
+- Previous transaction fraud rate.
+- Past average delivery duration.
+- Historical machine failure frequency.
+
+For time-series target encoding, the mapping must similarly use only labels that were available before the current prediction.
+
+### 3.3 Point-in-time joins
+
+Suppose a feature history table contains timestamped values
+
+$$
+F=\{(g_i,a_i,v_i)\}
+$$
+
+For a prediction concerning group $g$ at time $t$, choose
+
+$$
+i^*=
+\arg\max_{i:g_i=g,\;a_i\le t}a_i
+$$
+
+Then
+
+$$
+\boxed{x_g(t)=v_{i^*}}
+$$
+
+This selects the most recent available historical feature value.
+
+#### Python
+
+```python
+import pandas as pd
+
+result = pd.merge_asof(
+    predictions.sort_values("prediction_time"),
+    feature_history.sort_values("available_time"),
+    left_on="prediction_time",
+    right_on="available_time",
+    by="entity_id",
+    direction="backward",
+    allow_exact_matches=False
+)
+```
+
+This example uses strict historical matching. Allow exact timestamp matches only when the feature is confirmed to be available before the prediction is issued.
+

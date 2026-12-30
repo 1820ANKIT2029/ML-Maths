@@ -1,0 +1,311 @@
+---
+id: ml-pipeline-concepts.cross-validation
+title: "Cross-Validation"
+description: "Cross-validation is a statistical resampling technique used to estimate the generalization performance of a machine learning algorithm by repeatedly training and evaluating it on different data partitions."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+Cross-validation is a statistical resampling technique used to estimate the generalization performance of a machine learning algorithm by repeatedly training and evaluating it on different data partitions.
+
+It is used for:
+
+- Model evaluation.
+- Hyperparameter optimization.
+- Model comparison.
+- Feature selection.
+- Out-of-fold prediction generation.
+- Ensemble learning.
+- Probability calibration.
+
+### Mathematical foundation
+
+Given a dataset
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+and a learning algorithm $A$,
+
+$$
+f_{\mathcal T}=A(\mathcal D_{\mathcal T})
+$$
+
+The true generalization risk is
+
+$$
+R(f_{\mathcal T})=
+\mathbb E_{(X,Y)\sim P}
+[\mathcal L(Y,f_{\mathcal T}(X))]
+$$
+
+Since the true distribution $P$ is unknown, cross-validation estimates this risk using multiple train-validation partitions.
+
+For $K$ splits,
+
+$$
+\theta_k^*=
+\arg\min_\theta
+\frac1{|\mathcal T_k|}
+\sum_{i\in\mathcal T_k}
+\mathcal L(y_i,f_\theta(x_i))
+$$
+
+The validation risk of fold $k$ is
+
+$$
+L_k=
+\frac1{|\mathcal V_k|}
+\sum_{i\in\mathcal V_k}
+\mathcal L(y_i,f_{\theta_k^*}(x_i))
+$$
+
+The equally weighted cross-validation estimate is
+
+$$
+\boxed{
+\widehat R_{\mathrm{CV}}=\frac1K\sum_{k=1}^KL_k
+}
+$$
+
+For decomposable losses, a sample-weighted alternative is
+
+$$
+\boxed{
+\widehat R_{\mathrm{CV,w}}=
+\frac{\sum_{k=1}^K|\mathcal V_k|L_k}
+{\sum_{k=1}^K|\mathcal V_k|}
+}
+$$
+
+Strictly speaking, CV estimates the performance of a **learning procedure** trained on subsets of the available data, rather than directly measuring the final model refitted on the entire dataset.
+
+<Topic id="ml-pipeline-concepts.cross-validation.standard-cv-methods">STANDARD CV METHODS</Topic>
+
+<Topic id="ml-pipeline-concepts.cross-validation.specialized-cv-methods">SPECIALIZED CV METHODS</Topic>
+
+<Topic id="ml-pipeline-concepts.cross-validation.cv-best-practices">CV BEST PRACTICES</Topic>
+
+## Part IV — Complete CV Strategy Comparison
+
+| Method | Main purpose | Respects time | Respects groups |
+|---|---|---|---|
+| K-fold | General evaluation | No | No |
+| Stratified K-fold | Classification | No | No |
+| LOO/LPO | Exhaustive resampling | No | No |
+| Repeated K-fold | Partition variability | No | No |
+| Monte Carlo | Randomized evaluation | No | No |
+| Rolling window | Forecasting under changing conditions | Yes | Not inherently |
+| Expanding window | Forecasting with accumulated history | Yes | Not inherently |
+| Blocked CV | Temporal dependence | Depends on variant | Not inherently |
+| GroupKFold | Unseen-group generalization | No | Yes |
+| StratifiedGroupKFold | Group isolation + class balance | No | Yes |
+| LOGO | Individual unseen groups | No | Yes |
+| Nested CV | Model selection and evaluation | Splitter-dependent | Splitter-dependent |
+| Adversarial validation | Detect distribution shift | Not inherently | Not inherently |
+| Purged K-fold | Overlapping label horizons | Partially | Not inherently |
+| CPCV | Multiple purged evaluation paths | Partially | Not inherently |
+
+## Cross-validation decision guide
+
+| Situation | Suitable starting approach |
+|---|---|
+| Ordinary independent regression | K-fold |
+| Imbalanced classification | Stratified K-fold |
+| Small independent dataset | Repeated K-fold or LOO |
+| Model comparison | Paired repeated CV |
+| Hyperparameter optimization | Nested CV when reporting selection performance |
+| Time-series forecasting | Rolling or expanding window |
+| Unseen users or devices | GroupKFold |
+| Imbalanced grouped classification | StratifiedGroupKFold |
+| Unseen domains | LOGO |
+| Overlapping event labels | Purged CV |
+| Distribution-shift investigation | Adversarial validation |
+| Multiple overlapping time-block evaluations | CPCV |
+| Stacking | OOF prediction generation |
+| Probability calibration | Cross-fitted calibration |
+
+---
+
+## Part V — Mathematical Practice
+
+### Problem 1 — Repeated CV complexity
+
+A model is evaluated using 10-fold CV with five repetitions and 30 hyperparameter configurations.
+
+Calculate the total number of model fits, excluding final refits.
+
+<Solution>
+
+$$
+N_{\mathrm{fits}}=10\times5\times30
+$$
+
+$$
+\boxed{1500}
+$$
+
+</Solution>
+
+### Problem 2 — PRESS statistic
+
+An observation has ordinary least squares residual $e_i=2$ and leverage $h_{ii}=0.6$.
+
+Calculate its leave-one-out residual.
+
+<Solution>
+
+$$
+e_i^{(-i)}=\frac2{1-0.6}=5
+$$
+
+Its squared contribution to PRESS is $25$.
+
+</Solution>
+
+### Problem 3 — Nested CV
+
+A nested CV procedure uses six outer folds, five inner folds and 12 hyperparameter configurations.
+
+Calculate the total fits, including one selected-model refit per outer fold.
+
+<Solution>
+
+$$
+N_{\mathrm{fits}}=6(5\times12+1)
+$$
+
+$$
+\boxed{366}
+$$
+
+</Solution>
+
+### Problem 4 — CPCV
+
+Given $N=10$ chronological blocks and $k=3$ test blocks, find the number of splits and evaluation paths.
+
+<Solution>
+
+$$
+S=\binom{10}{3}=120
+$$
+
+$$
+\Phi=\binom92=36
+$$
+
+There are 120 train-test combinations and 36 complete evaluation paths.
+
+</Solution>
+
+### Problem 5 — Density ratio
+
+An adversarial domain classifier estimates
+
+$$
+P(D=1\mid x)=0.8
+$$
+
+Assuming equal source and target priors, calculate the density ratio.
+
+<Solution>
+
+$$
+\frac{p_t(x)}{p_s(x)}
+=\frac{0.8}{1-0.8}
+$$
+
+$$
+\boxed{4}
+$$
+
+The estimated target density at $x$ is four times the estimated source density.
+
+</Solution>
+
+---
+
+## Part VI — Practical Project: Cross-Validation Framework from Scratch
+
+For your mathematical ML reference library, implement a reusable validation framework without relying exclusively on scikit-learn.
+
+~~~text
+cross-validation/
+├── splitters/
+│   ├── kfold.py
+│   ├── stratified_kfold.py
+│   ├── leave_p_out.py
+│   ├── repeated_kfold.py
+│   ├── shuffle_split.py
+│   ├── time_series.py
+│   ├── group_kfold.py
+│   ├── purged_kfold.py
+│   └── combinatorial_purged.py
+├── evaluation/
+│   ├── nested_cv.py
+│   ├── variance.py
+│   ├── corrected_ttest.py
+│   └── adversarial_validation.py
+├── ensemble/
+│   ├── oof_predictions.py
+│   └── stacking.py
+├── calibration/
+│   ├── platt_scaling.py
+│   └── isotonic.py
+├── experiments/
+└── tests/
+~~~
+
+Test the mathematical invariants of every splitter:
+
+- Training and validation indices are disjoint.
+- Groups never overlap where prohibited.
+- All required observations participate in validation.
+- Training never uses unavailable future information.
+- Purged training intervals do not overlap validation intervals.
+- CPCV split and path counts match their combinatorial formulas.
+- OOF predictions are generated by models that never trained on the corresponding observations.
+
+For your intrusion detection research, compare ordinary stratified CV with host-aware, session-aware and chronological CV. This can reveal whether the classifier has learned transferable intrusion patterns or merely dataset-specific characteristics.
+
+---
+
+## Fundamental Mathematical Interpretation
+
+Cross-validation can be expressed as an expectation over admissible training-validation partitions.
+
+Let $Q$ represent the distribution induced by a splitting strategy:
+
+$$
+(\mathcal T,\mathcal V)\sim Q
+$$
+
+A generalized cross-validation objective is
+
+$$
+\boxed{
+R_Q(A)=
+\mathbb E_{(\mathcal T,\mathcal V)\sim Q}
+\left[
+\frac1{|\mathcal V|}
+\sum_{i\in\mathcal V}
+\mathcal L(y_i,A(\mathcal T)(x_i))
+\right]
+}
+$$
+
+Different CV methods define different distributions of admissible partitions.
+
+- **Standard CV:** Generalization to exchangeable observations.
+- **Group-aware CV:** Generalization to unseen entities.
+- **Temporal CV:** Generalization to future observations.
+- **Purged CV:** Evaluation under overlapping label dependencies.
+- **Nested CV:** Generalization of the complete model selection procedure.
+- **OOF learning:** Generalization-aware construction of predictions for downstream models.
+
+**Cross-validation is not merely a method for calculating average accuracy. It is an experimental design that determines which type of generalization you are measuring.**

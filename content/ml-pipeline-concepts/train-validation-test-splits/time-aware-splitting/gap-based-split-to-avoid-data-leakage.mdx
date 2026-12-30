@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.time-aware-splitting.gap-based-split-to-avoid-data-leakage
+title: "Gap-based Split (to avoid data leakage)"
+description: "A gap-based split introduces a separation between training and validation periods."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Gap-Based Split — Avoiding Data Leakage
+
+A gap-based split introduces a separation between training and validation periods.
+
+This is particularly useful when labels, features or observations have overlapping temporal information or become available with delays.
+
+Let $b$ be the first validation index and $g$ the gap length.
+
+$$
+\boxed{
+\mathcal D_{\mathrm{train}}
+=\{(x_t,y_t):t\le b-g-1\}
+}
+$$
+
+$$
+\mathcal D_{\mathrm{gap}}
+=\{(x_t,y_t):b-g\le t<b\}
+$$
+
+$$
+\boxed{
+\mathcal D_{\mathrm{val}}
+=\{(x_t,y_t):t\ge b\}
+}
+$$
+
+The gap separates training and validation observations. Exclude the gap from fitting for the current fold.
+
+### 4.1 Overlapping label horizons
+
+Suppose the target is the future change over $h$ time steps:
+
+$$
+y_t=x_{t+h}-x_t
+$$
+
+Then the label associated with observation $t$ depends on information from
+
+$$
+[t,t+h]
+$$
+
+If validation begins at time $b$, training samples with
+
+$$
+t+h\ge b
+$$
+
+have labels that depend on validation-period information.
+
+To strictly prevent such overlap,
+
+$$
+t+h<b
+$$
+
+Therefore,
+
+$$
+\boxed{t\le b-h-1}
+$$
+
+Under these indexing and availability assumptions, a gap of $h$ observations is sufficient to exclude those overlapping training labels.
+
+### Numerical illustration
+
+Suppose training originally ends at day 10, validation begins at day 11, and labels depend on the next three days.
+
+<Diagram file="pipeline-9-13-1" label="Training labels and the forecast horizon" />
+
+### 4.2 Gap-based split
+
+The example uses a forecast horizon of three periods and a gap of two. Check whether the last training labels overlap the validation period.
+
+### 4.3 Purging and embargo
+
+For irregular or variable-length label horizons, a fixed gap may be inadequate.
+
+Let each observation have an information interval
+
+$$
+I_i=[t_i,t_i^{\mathrm{end}}]
+$$
+
+Training observations whose information or label intervals overlap validation label intervals may need to be removed:
+
+$$
+\mathcal T_{\mathrm{purged}}=
+\{i\in\mathcal T:
+I_i\cap I_j=\varnothing
+\text{ for relevant }j\in\mathcal V\}
+$$
+
+This is known as **purging**.
+
+An **embargo** excludes an additional period after a test block when later observations may otherwise be included in a training fold. Such methods are particularly relevant in financial time-series modeling and event-based datasets.
+
+#### Important distinction
+
+A gap does not automatically prevent every type of leakage.
+
+It cannot fix:
+
+- Features calculated using future observations.
+- Global preprocessing fitted before splitting.
+- Future-derived target encoding.
+- Using labels that had not arrived by the forecast date.
+
+Nor does a historical feature lookback period automatically require an equally long gap. Historical observations genuinely available at the prediction time can be used legitimately.
+

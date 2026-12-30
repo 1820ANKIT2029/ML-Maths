@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.time-series-split-rolling-expanding-window
+title: "Time Series Split (Rolling / Expanding Window)"
+description: "Time series CV evaluates models on observations occurring after the training period."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. Time Series Split — Rolling / Expanding Window
+
+Time series CV evaluates models on observations occurring after the training period.
+
+For forecast origin $t$,
+
+$$
+\mathcal T_t=\{1,\ldots,t\}
+$$
+
+$$
+\mathcal V_t=\{t+1,\ldots,t+h\}
+$$
+
+where $h$ denotes the evaluation block length.
+
+### Expanding window
+
+$$
+\mathcal T_r=\{1,\ldots,w_0+(r-1)s\}
+$$
+
+### Fixed rolling window
+
+$$
+\mathcal T_r=
+\{1+(r-1)s,\ldots,w+(r-1)s\}
+$$
+
+where $w$ is the fixed training window length and $s$ is the step size.
+
+Both approaches move the validation block forward. The expanding window retains history and the rolling window limits it.
+
+### Forecast horizon-specific evaluation
+
+If the model produces predictions for multiple future horizons, evaluate each horizon separately:
+
+$$
+\boxed{
+MAE_h=
+\frac1R\sum_{r=1}^R
+|y_{t_r+h}-\widehat y_{t_r+h}|
+}
+$$
+
+This identifies how uncertainty increases with forecast horizon.
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+cv = TimeSeriesSplit(
+    n_splits=5,
+    test_size=30,
+    max_train_size=365,
+    gap=7
+)
+```
+
+- Remove `max_train_size` to obtain expanding training windows.
+- Use an appropriate gap based on label availability and overlap.
+- Ensure that historical features used for forecasting match actual deployment information.
+

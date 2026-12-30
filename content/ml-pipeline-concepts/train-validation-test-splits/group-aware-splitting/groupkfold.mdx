@@ -1,0 +1,153 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.groupkfold
+title: "GroupKFold"
+description: "The four folds hold out two groups at a time from groups A through H."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "GroupKFold — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupKFold.html
+---
+
+## 2. GroupKFold
+
+GroupKFold partitions the distinct groups into $K$ non-overlapping folds.
+
+Every group appears exactly once in an evaluation fold across the complete procedure. <Citation id="source-1" />
+
+### 2.1 Mathematical formulation
+
+Partition the group set:
+
+$$
+\mathcal G=\bigcup_{k=1}^KG_k
+$$
+
+subject to
+
+$$
+G_i\cap G_j=\varnothing,\qquad i\ne j
+$$
+
+For fold $k$,
+
+$$
+\boxed{
+G_{\mathrm{test}}^{(k)}=G_k
+}
+$$
+
+$$
+\boxed{
+G_{\mathrm{train}}^{(k)}
+=\mathcal G\setminus G_k
+}
+$$
+
+The number of distinct groups must satisfy
+
+$$
+M\ge K
+$$
+
+### Fold visualization
+
+The four folds hold out two groups at a time from groups A through H.
+
+### 2.2 Fold balancing as an optimization problem
+
+Let $n_g$ denote the number of observations in group $g$.
+
+Define an assignment variable
+
+$$
+a_{gk}\in\{0,1\}
+$$
+
+where $a_{gk}=1$ means group $g$ is assigned to fold $k$.
+
+Every group is assigned to exactly one fold:
+
+$$
+\sum_{k=1}^Ka_{gk}=1
+$$
+
+A natural sample-balancing objective is
+
+$$
+\boxed{
+\min_A
+\sum_{k=1}^{K}
+\left(
+\sum_{g=1}^{M}a_{gk}n_g-\frac nK
+\right)^2
+}
+$$
+
+This is a conceptual optimization formulation of group partitioning, not the exact internal optimization objective of every GroupKFold implementation.
+
+Perfectly balanced folds may be impossible when group sizes differ.
+
+### 2.3 Cross-validation estimate
+
+For fold $k$, let
+
+$$
+L_k=
+\frac1{n_k}\sum_{i\in V_k}
+\mathcal L(y_i,f_k(x_i))
+$$
+
+The equally weighted fold estimate is
+
+$$
+\widehat R_{\mathrm{CV}}
+=\frac1K\sum_{k=1}^KL_k
+$$
+
+The sample-weighted estimate is
+
+$$
+\boxed{
+\widehat R_{\mathrm{sample}}
+=\frac{\sum_{k=1}^Kn_kL_k}{\sum_{k=1}^Kn_k}
+}
+$$
+
+These estimates can differ when fold sizes are unequal.
+
+### Python
+
+```python
+from sklearn.model_selection import (
+    GroupKFold,
+    cross_val_score
+)
+
+cv = GroupKFold(n_splits=5)
+
+scores = cross_val_score(
+    model,
+    X,
+    y,
+    groups=groups,
+    cv=cv,
+    scoring="accuracy"
+)
+```
+
+#### Advantages
+
+- All groups participate in evaluation exactly once.
+- Prevents within-fold group overlap.
+- Usually requires fewer model fits than leave-one-group-out validation.
+
+#### Limitations
+
+- Class distributions may differ across folds.
+- Large groups can dominate individual folds.
+- Does not inherently enforce chronological ordering.
+

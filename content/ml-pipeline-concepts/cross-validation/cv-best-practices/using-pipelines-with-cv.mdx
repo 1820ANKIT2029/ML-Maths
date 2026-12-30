@@ -1,0 +1,89 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.using-pipelines-with-cv
+title: "Using Pipelines with CV"
+description: "A pipeline represents a composition of transformations followed by an estimator."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Using Pipelines with CV
+
+A pipeline represents a composition of transformations followed by an estimator.
+
+$$
+\boxed{
+f(x)=
+f_\theta\circ T_{\phi_m}
+\circ\cdots\circ T_{\phi_1}(x)
+}
+$$
+
+Cross-validation should evaluate the entire composition, not merely the final estimator.
+
+### Python
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_validate
+)
+
+pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("selector", SelectKBest(f_classif, k=10)),
+    ("model", LogisticRegression(max_iter=1000))
+])
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+results = cross_validate(
+    pipeline,
+    X,
+    y,
+    cv=cv,
+    scoring={
+        "accuracy": "accuracy",
+        "f1": "f1_macro",
+        "auc": "roc_auc"
+    },
+    return_train_score=True,
+    n_jobs=-1
+)
+```
+
+This example assumes binary classification and at least ten input features.
+
+### Cross-validation generalization gap
+
+For fold $k$,
+
+$$
+G_k=
+J_{\mathrm{train},k}-J_{\mathrm{val},k}
+$$
+
+For a metric where higher is better, a consistently large positive generalization gap can indicate overfitting.
+
+| fold | Training accuracy | Validation accuracy |
+|---|---|---|
+| Fold 1 | 0.97 | 0.84 |
+| Fold 2 | 0.98 | 0.79 |
+| Fold 3 | 0.96 | 0.83 |
+| Fold 4 | 0.97 | 0.81 |
+| Fold 5 | 0.99 | 0.85 |
+
+Illustrative evaluation results showing a persistent train-validation gap.
+

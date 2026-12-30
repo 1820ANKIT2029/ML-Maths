@@ -1,0 +1,48 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.stratifiedgroupkfold
+title: "StratifiedGroupKFold"
+description: "StratifiedGroupKFold combines group isolation with approximate class balance."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. StratifiedGroupKFold
+
+StratifiedGroupKFold combines group isolation with approximate class balance.
+
+Let $N_{gc}$ represent the number of observations of class $c$ in group $g$.
+
+For assignment variables $a_{gk}\in\{0,1\}$, a conceptual objective is
+
+$$
+\min_A
+\sum_{k=1}^K\sum_{c=1}^C
+\left(
+\frac{\sum_ga_{gk}N_{gc}}{N_c}
+-\frac1K
+\right)^2
+$$
+
+subject to
+
+$$
+\sum_{k=1}^Ka_{gk}=1
+$$
+
+This represents the class-balancing problem rather than a claim about the exact internal algorithm.
+
+```python
+from sklearn.model_selection import StratifiedGroupKFold
+
+cv = StratifiedGroupKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+```
+
+Perfect stratification may be impossible when minority-class observations are concentrated in a few groups.
+

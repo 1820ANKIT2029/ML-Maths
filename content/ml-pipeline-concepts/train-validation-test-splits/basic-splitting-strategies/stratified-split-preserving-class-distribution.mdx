@@ -1,0 +1,138 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.basic-splitting-strategies.stratified-split-preserving-class-distribution
+title: "Stratified Split (preserving class distribution)"
+description: "Stratified splitting approximately preserves the class distribution in the training and test datasets."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Stratified Split
+
+Stratified splitting approximately preserves the class distribution in the training and test datasets.
+
+It is particularly important for imbalanced classification.
+
+### Mathematical formulation
+
+Suppose there are $C$ classes, with
+
+$$
+n_c=\sum_{i=1}^n\mathbf1(y_i=c)
+$$
+
+The class proportion is
+
+$$
+p_c=\frac{n_c}{n}
+$$
+
+For a test fraction $\alpha$, stratification allocates approximately
+
+$$
+\boxed{
+n_{\mathrm{test},c}\approx\alpha n_c
+}
+$$
+
+and
+
+$$
+n_{\mathrm{train},c}
+=n_c-n_{\mathrm{test},c}
+$$
+
+Therefore,
+
+$$
+\frac{n_{\mathrm{test},c}}{n_{\mathrm{test}}}
+\approx
+\frac{n_{\mathrm{train},c}}{n_{\mathrm{train}}}
+\approx p_c
+$$
+
+### Example: Imbalanced classification
+
+Suppose the dataset contains 1,000 observations:
+
+- Majority class: 950 observations.
+- Minority class: 50 observations.
+
+For an 80/20 stratified split:
+
+| Subset | Majority | Minority | Total |
+|---|---:|---:|---:|
+| Original | 950 | 50 | 1,000 |
+| Training | 760 | 40 | 800 |
+| Test | 190 | 10 | 200 |
+
+### Why random splitting can fail
+
+If a dataset contains $n_1$ positive observations and $n_0$ negative observations, the number of positive samples in a random test set follows a hypergeometric distribution:
+
+$$
+K\sim\operatorname{Hypergeometric}
+(n,n_1,n_{\mathrm{test}})
+$$
+
+$$
+P(K=k)=
+\frac{
+\binom{n_1}{k}
+\binom{n_0}{n_{\mathrm{test}}-k}
+}{
+\binom n{n_{\mathrm{test}}}
+}
+$$
+
+Expected number of positive observations:
+
+$$
+\mathbb E[K]=n_{\mathrm{test}}\frac{n_1}{n}
+$$
+
+Variance:
+
+$$
+\operatorname{Var}(K)
+=n_{\mathrm{test}}p(1-p)
+\frac{n-n_{\mathrm{test}}}{n-1}
+$$
+
+where $p=n_1/n$.
+
+Thus, rare classes may be underrepresented or even completely absent from a small random test set.
+
+For example, with 5 positive observations among 100 samples and 20 test observations,
+
+$$
+P(K=0)=
+\frac{\binom{95}{20}}{\binom{100}{20}}
+\approx31.9\%
+$$
+
+Stratification can eliminate this problem when class counts and subset sizes permit adequate allocation.
+
+### Python
+
+```python
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    stratify=y,
+    random_state=42
+)
+```
+
+#### Limitations
+
+- Requires sufficient observations from every class.
+- Preserves label proportions, not necessarily group independence.
+- Does not resolve temporal or spatial leakage.
+- Regression stratification typically requires constructing bins from continuous target values.
+
+**Stratification is not the same as class balancing.** It preserves class proportions rather than making classes equally frequent.
+

@@ -1,0 +1,164 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.pipeline-based-preprocessing-fit-on-train-transform-on-test
+title: "Pipeline-based Preprocessing (fit on train, transform on test)"
+description: "All learned preprocessing transformations must be fitted using training data only."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "12. Common pitfalls and recommended practices — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/common_pitfalls
+---
+
+## 1. Pipeline-Based Preprocessing
+
+All learned preprocessing transformations must be fitted using training data only.
+
+### 1.1 Mathematical formulation
+
+Let the preprocessing transformation be
+
+$$
+z=T_\phi(x)
+$$
+
+where $\phi$ represents learned transformation parameters.
+
+Fit preprocessing:
+
+$$
+\boxed{
+\phi^*=A_T(X_{\mathrm{train}},y_{\mathrm{train}})
+}
+$$
+
+The target is only required for supervised transformations.
+
+Apply the fitted transformation:
+
+$$
+Z_{\mathrm{train}}=T_{\phi^*}(X_{\mathrm{train}})
+$$
+
+$$
+Z_{\mathrm{test}}=T_{\phi^*}(X_{\mathrm{test}})
+$$
+
+The complete learned prediction function is
+
+$$
+\boxed{
+\widehat y=f_{\theta^*}(T_{\phi^*}(x))
+}
+$$
+
+Both $\theta^*$ and $\phi^*$ must be learned without accessing the held-out test data.
+
+### 1.2 Numerical example — Standardization
+
+Suppose
+
+$$
+X_{\mathrm{train}}=[1,2,3,4,5]
+$$
+
+$$
+X_{\mathrm{test}}=[10,12]
+$$
+
+Correct training mean:
+
+$$
+\mu_{\mathrm{train}}=3
+$$
+
+Correct training population standard deviation:
+
+$$
+\sigma_{\mathrm{train}}=\sqrt2
+$$
+
+The first transformed test observation is
+
+$$
+z_{\mathrm{test},1}
+=\frac{10-3}{\sqrt2}
+\approx4.95
+$$
+
+If preprocessing is fitted on the entire dataset,
+
+$$
+\mu_{\mathrm{all}}
+=\frac{37}{7}\approx5.29
+$$
+
+The training representation now depends on the evaluation distribution.
+
+This is particularly problematic when the future data distribution differs substantially from the training distribution.
+
+### 1.3 Fold-level fitting
+
+During cross-validation, a separate preprocessing model must be learned inside every fold.
+
+For fold $k$,
+
+$$
+\phi_k=A_T(X_{\mathcal T_k},y_{\mathcal T_k})
+$$
+
+$$
+\theta_k=
+A_M(T_{\phi_k}(X_{\mathcal T_k}),y_{\mathcal T_k})
+$$
+
+$$
+L_k=
+\mathcal L(y_{\mathcal V_k},
+f_{\theta_k}(T_{\phi_k}(X_{\mathcal V_k})))
+$$
+
+Fit a separate transformation $T_{\phi_k}$ in each of the three training folds and apply it to the corresponding validation data.
+
+### 1.4 Transformations requiring fold-level fitting
+
+| Transformation | Learned information |
+|---|---|
+| Standardization | Mean and standard deviation |
+| Min-Max scaling | Minimum and maximum |
+| Missing value imputation | Mean, median or model parameters |
+| PCA | Principal directions |
+| Feature selection | Feature relevance scores |
+| One-hot encoding | Observed categories |
+| Target encoding | Category-specific target statistics |
+| TF-IDF | Document frequency |
+| SMOTE | Training neighborhoods and synthetic samples |
+| Outlier removal | Detection boundaries or thresholds |
+
+### Python
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+
+pipeline = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler()),
+    ("selector", SelectKBest(f_classif, k=10)),
+    ("classifier", LogisticRegression(max_iter=1000))
+])
+
+pipeline.fit(X_train, y_train)
+
+predictions = pipeline.predict(X_test)
+```
+
+Scikit-learn pipelines allow these transformations to be fitted automatically within the training portion of each cross-validation fold. <Citation id="source-1" />
+
+For resampling methods such as SMOTE, use an `imblearn.pipeline.Pipeline`, so resampling affects training observations rather than evaluation data.
+

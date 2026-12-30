@@ -1,0 +1,93 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.purged-k-fold-for-financial-time-series
+title: "Purged K-Fold (for financial time series)"
+description: "Purged K-fold is designed for datasets in which labels or events depend on overlapping time intervals."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 8. Purged K-Fold Cross-Validation
+
+Purged K-fold is designed for datasets in which labels or events depend on overlapping time intervals.
+
+It is particularly relevant in financial time-series research, survival analysis and event-driven prediction.
+
+### 8.1 Overlapping information intervals
+
+Represent each observation by an interval
+
+$$
+I_i=[t_i^{\mathrm{start}},t_i^{\mathrm{end}}]
+$$
+
+Suppose
+
+$$
+y_t=x_{t+h}-x_t
+$$
+
+The label depends on information across
+
+$$
+I_t=[t,t+h]
+$$
+
+If a training observation and a validation observation use overlapping label intervals, they may share label-generating information.
+
+Two closed intervals overlap when
+
+$$
+\boxed{
+\max(t_i^{\mathrm{start}},t_j^{\mathrm{start}})
+\le
+\min(t_i^{\mathrm{end}},t_j^{\mathrm{end}})
+}
+$$
+
+### 8.2 Purging
+
+Remove every training observation whose information interval overlaps a validation interval:
+
+$$
+\boxed{
+\mathcal T_{\mathrm{purged}}
+=
+\left\{
+i\in\mathcal T:
+I_i\cap I_j=\varnothing
+\quad\forall j\in\mathcal V
+\right\}
+}
+$$
+
+### 8.3 Embargo
+
+An embargo excludes additional training observations immediately after the evaluation interval.
+
+If a test block ends at timestamp $b$, and $\delta$ is the embargo period, then observations with prediction times in
+
+$$
+(b,b+\delta]
+$$
+
+are removed from the training set.
+
+The precise embargo boundary should reflect label intervals and feature dependencies.
+
+For a test block at positions 7–10, purge overlapping observations at positions 5, 6 and 11 and embargo positions 12 and 13.
+
+### Purged K-fold vs walk-forward
+
+| Property | Purged K-fold | Walk-forward |
+|---|---|---|
+| Uses contiguous evaluation blocks | Yes | Yes |
+| Can train on observations after test period | Yes | No |
+| Removes overlapping labels | Yes | With suitable purging or gap |
+| Strict historical deployment simulation | Not necessarily | Yes |
+| Supports multiple blocked evaluations | Yes | Yes |
+
+Purging prevents specified overlap; it does not automatically enforce a past-to-future prediction protocol.
+

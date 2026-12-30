@@ -1,0 +1,110 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.time-aware-splitting.timeseriessplit-sklearn
+title: "TimeSeriesSplit (sklearn)"
+description: "Data must already be in chronological order."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "TimeSeriesSplit — scikit-learn 1.9.1 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html
+---
+
+## 5. TimeSeriesSplit (Scikit-learn)
+
+`TimeSeriesSplit` provides chronological cross-validation for time-ordered observations.
+
+By default, it uses expanding training windows. It also supports limiting training window size, controlling test block size and introducing a gap between the training and evaluation subsets. <Citation id="source-1" />
+
+### 5.1 Parameters
+
+| Parameter | Purpose |
+|---|---|
+| `n_splits` | Number of evaluation folds |
+| `test_size` | Number of observations in each test block |
+| `max_train_size` | Maximum number of training observations |
+| `gap` | Number of observations excluded before each test block |
+
+Data must already be in chronological order. For meaningful comparisons over equal-duration periods, samples should be equally spaced in time.
+
+### 5.2 Default mathematical formulation
+
+Given $n$ observations and $K$ splits, define
+
+$$
+q=\left\lfloor\frac{n}{K+1}\right\rfloor
+$$
+
+$$
+r=n\bmod(K+1)
+$$
+
+Under default training and test size settings with no gap, fold $i$, for $i=1,\ldots,K$, has
+
+$$
+\boxed{
+n_{\mathrm{train}}^{(i)}=iq+r
+}
+$$
+
+$$
+\boxed{n_{\mathrm{test}}=q}
+$$
+
+Using one-based indexing,
+
+$$
+\mathcal T_i=\{1,\ldots,iq+r\}
+$$
+
+$$
+\mathcal V_i=\{iq+r+1,\ldots,(i+1)q+r\}
+$$
+
+### TimeSeriesSplit example
+
+For 24 observations, four expanding splits with three test observations per split and a one-period gap use training lengths 11, 14, 17 and 20.
+
+### 5.3 Python implementation
+
+#### Expanding window
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+tscv = TimeSeriesSplit(
+    n_splits=5
+)
+
+for train_idx, test_idx in tscv.split(X):
+    print("Train:", train_idx)
+    print("Test:", test_idx)
+```
+
+#### Fixed maximum training window
+
+```python
+tscv = TimeSeriesSplit(
+    n_splits=5,
+    max_train_size=365,
+    test_size=30
+)
+```
+
+The training set is capped at 365 observations.
+
+#### Gap-based cross-validation
+
+```python
+tscv = TimeSeriesSplit(
+    n_splits=5,
+    max_train_size=365,
+    test_size=30,
+    gap=7
+)
+```
+
+This configuration leaves seven observations between the training boundary and the start of each evaluation block.
+

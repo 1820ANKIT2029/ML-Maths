@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.careful-feature-construction-no-future-data
+title: "Careful Feature Construction (no future data)"
+description: "Feature construction must reproduce the information flow of model deployment."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Careful Feature Construction — No Future Data
+
+Feature construction must reproduce the information flow of model deployment.
+
+### 4.1 Lag features
+
+A valid lag feature is
+
+$$
+\boxed{
+x_t^{(l)}=y_{t-l},
+\qquad l\ge1
+}
+$$
+
+For predicting $y_t$, a negative lag would introduce future information.
+
+```python
+# Historical value
+df["lag_1"] = df["target"].shift(1)
+
+# Leakage: future value
+df["future_1"] = df["target"].shift(-1)
+```
+
+### 4.2 Rolling window features
+
+A legitimate historical rolling mean is
+
+$$
+\boxed{
+\mu_t^{(w)}
+=\frac1w\sum_{i=1}^wy_{t-i}
+}
+$$
+
+A centered rolling mean generally uses both past and future observations:
+
+$$
+\mu_t^{\mathrm{centered}}
+=\frac1{2w+1}
+\sum_{i=-w}^wy_{t+i}
+$$
+
+For real-time forecasting, this is usually invalid.
+
+The historical window uses $y_{t-3},y_{t-2},y_{t-1}$. A centered window includes $y_t$ and $y_{t+1}$.
+
+#### Correct implementation
+
+```python
+df = df.sort_values("timestamp")
+
+df["rolling_mean_7"] = (
+    df["target"]
+    .shift(1)
+    .rolling(7)
+    .mean()
+)
+
+df["rolling_std_30"] = (
+    df["target"]
+    .shift(1)
+    .rolling(30)
+    .std()
+)
+```
+
+### 4.3 Group-specific historical features
+
+When multiple entities have their own time series, lag features must be computed separately for each entity.
+
+```python
+df = df.sort_values([
+    "entity_id",
+    "timestamp"
+])
+
+df["lag_1"] = (
+    df.groupby("entity_id")["target"]
+    .shift(1)
+)
+
+df["historical_mean"] = (
+    df.groupby("entity_id")["target"]
+    .transform(
+        lambda s: s.shift(1).expanding().mean()
+    )
+)
+```
+
+Otherwise, lag features may accidentally include observations from unrelated groups.
+
+This implementation assumes previous labels become available immediately. If they arrive later, use their actual availability timestamps.
+
+### 4.4 Common feature construction mistakes
+
+| Feature | Potential leakage |
+|---|---|
+| Total lifetime purchases | Includes purchases after prediction |
+| Final loan status | Includes the outcome being predicted |
+| Patient discharge duration | Only known after discharge |
+| Full network-flow statistics | May be unavailable before a real-time detection decision |
+| Global historical average | Includes future observations |
+| Backward-filled missing values | Uses future observations |
+| Centered moving average | Uses future information |
+| Full-dataset target statistics | Includes evaluation labels |
+| Augmented image copies | Related images can cross splits |
+
+A feature is not inherently invalid simply because it describes a past or completed event. Its validity depends on **when the prediction is made** and **when the feature becomes available**.
+

@@ -1,0 +1,133 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting
+title: "GROUP-AWARE SPLITTING"
+description: "Group-aware splitting is necessary when multiple observations belong to the same underlying entity and are therefore statistically dependent."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## Part I — Group-Aware Splitting
+
+Group-aware splitting is necessary when multiple observations belong to the same underlying entity and are therefore statistically dependent.
+
+Consider a dataset
+
+$$
+\mathcal D=\{(x_i,y_i,g_i)\}_{i=1}^{n}
+$$
+
+where
+
+- $x_i$: feature vector.
+- $y_i$: target variable.
+- $g_i$: group identifier.
+
+Examples of groups:
+
+| Application | Group identifier |
+|---|---|
+| Medical diagnosis | Patient ID |
+| Recommendation systems | User ID |
+| Intrusion detection | Session ID, host ID or capture ID |
+| Computer vision | Original image or video ID |
+| Speech recognition | Speaker ID |
+| Industrial monitoring | Machine ID |
+| Document classification | Document source |
+
+The essential constraint is
+
+$$
+\boxed{
+G_{\mathrm{train}}\cap G_{\mathrm{test}}
+=\varnothing
+}
+$$
+
+No group should appear in both training and evaluation subsets when the objective is generalization to unseen groups.
+
+A row-wise split can put observations from the same entity in both subsets. A group-aware split keeps all observations for an entity together.
+
+### Mathematical motivation
+
+Suppose a group-specific latent variable influences all observations in the same group:
+
+$$
+y_{gi}=f(x_{gi})+u_g+\epsilon_{gi}
+$$
+
+where $u_g$ is a group-specific random effect.
+
+Assume
+
+$$
+u_g\sim\mathcal N(0,\sigma_g^2)
+$$
+
+$$
+\epsilon_{gi}\sim\mathcal N(0,\sigma_\epsilon^2)
+$$
+
+with independent random effects and residuals.
+
+For distinct observations within the same group,
+
+$$
+\operatorname{Cov}(y_{gi},y_{gj}\mid X)
+=\sigma_g^2
+$$
+
+The intra-class correlation coefficient is
+
+$$
+\boxed{
+\rho=
+\frac{\sigma_g^2}
+{\sigma_g^2+\sigma_\epsilon^2}
+}
+$$
+
+When observations from the same group appear in both training and test data, the model may exploit group-specific information, producing an optimistic estimate of performance on entirely new groups.
+
+Group-aware evaluation instead estimates
+
+$$
+\boxed{
+R_{\mathrm{new\ group}}(f)
+=
+\mathbb E_G
+\mathbb E_{(X,Y)\mid G}
+[\mathcal L(Y,f(X))]
+}
+$$
+
+assuming the held-out groups are representative of future groups.
+
+---
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.groupshufflesplit">1. GroupShuffleSplit</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.groupkfold">2. GroupKFold</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.stratifiedgroupkfold">3. StratifiedGroupKFold</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.leaveonegroupout-logo">4. LeaveOneGroupOut (LOGO)</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.leavepgroupsout">5. LeavePGroupsOut</Topic>
+
+## 6. Master Comparison — Group-Aware Splitting
+
+| Method | Number of splits | Class stratification | Evaluation group coverage |
+|---|---:|---|---|
+| GroupShuffleSplit | User-defined $R$ | No | Random, may be incomplete |
+| GroupKFold | $K$ | No | Every group once |
+| StratifiedGroupKFold | $K$ | Approximate | Every group once |
+| LeaveOneGroupOut | $M$ | No | Every group once |
+| LeavePGroupsOut | $\binom Mp$ | No | Every group in all relevant combinations |
+
+All five methods enforce group disjointness within each individual split.
+
+However, none automatically guarantees that training observations occur before evaluation observations. When group and temporal constraints both matter, a custom group-aware chronological splitter may be required.
+

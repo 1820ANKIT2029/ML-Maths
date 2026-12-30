@@ -1,0 +1,87 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.k-fold-cross-validation
+title: "K-Fold Cross-Validation"
+description: "Five equal folds require five fits, each using 80% of observations for training and 20% for validation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. K-Fold Cross-Validation
+
+K-fold cross-validation partitions the dataset into $K$ mutually disjoint, approximately equal-sized folds.
+
+$$
+\mathcal D=\bigcup_{k=1}^KF_k
+$$
+
+$$
+F_i\cap F_j=\varnothing,\qquad i\ne j
+$$
+
+For iteration $k$,
+
+$$
+\mathcal V_k=F_k
+$$
+
+$$
+\mathcal T_k=\mathcal D\setminus F_k
+$$
+
+Every observation participates in validation exactly once and training exactly $K-1$ times.
+
+### K-fold visualization
+
+Five equal folds require five fits, each using 80% of observations for training and 20% for validation.
+
+### Computational complexity
+
+For a model with training cost $C_{\mathrm{fit}}(m)$ on $m$ observations,
+
+$$
+\boxed{
+C_{\mathrm{CV}}
+\approx K\cdot C_{\mathrm{fit}}
+\left(\frac{K-1}{K}n\right)
+}
+$$
+
+### Bias-variance trade-off
+
+Increasing $K$:
+
+- Increases the training size of each fold.
+- Often reduces evaluation bias related to training on smaller datasets.
+- Increases computational cost.
+- Changes the variance and dependence of fold scores, which need not improve monotonically.
+
+In practice, five-fold and ten-fold CV are common general-purpose choices.
+
+### Python
+
+```python
+from sklearn.model_selection import KFold, cross_val_score
+
+cv = KFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+scores = cross_val_score(
+    model,
+    X,
+    y,
+    cv=cv,
+    scoring="accuracy"
+)
+
+print(scores.mean())
+print(scores.std(ddof=1))
+```
+
+Suitable for approximately independent or exchangeable observations. It does not prevent group leakage or temporal leakage.
+

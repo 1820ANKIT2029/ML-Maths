@@ -1,0 +1,158 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.stratifiedgroupkfold
+title: "StratifiedGroupKFold"
+description: "StratifiedGroupKFold combines group independence with approximate class stratification."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "StratifiedGroupKFold — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedGroupKFold.html
+---
+
+## 3. StratifiedGroupKFold
+
+StratifiedGroupKFold combines group independence with approximate class stratification.
+
+Its two objectives are:
+
+1. Keep each group entirely within one fold.
+2. Preserve class proportions as closely as possible.
+
+These objectives can conflict, so exact stratification is not guaranteed. <Citation id="source-1" />
+
+### 3.1 Group-class representation
+
+For $M$ groups and $C$ classes, construct
+
+$$
+N\in\mathbb N^{M\times C}
+$$
+
+where
+
+$$
+N_{gc}=
+\sum_{i=1}^{n}
+\mathbf1(g_i=g,\;y_i=c)
+$$
+
+Each group is represented by its class count vector:
+
+$$
+v_g=[N_{g1},N_{g2},\ldots,N_{gC}]
+$$
+
+### 3.2 Optimization objective
+
+Let $a_{gk}$ denote group-to-fold assignment.
+
+The class count in fold $k$ is
+
+$$
+N_{kc}=
+\sum_{g=1}^{M}a_{gk}N_{gc}
+$$
+
+The total count of class $c$ is
+
+$$
+N_c=\sum_{g=1}^MN_{gc}
+$$
+
+A natural stratification objective is
+
+$$
+\boxed{
+\min_A
+\sum_{c=1}^C
+\sum_{k=1}^K
+\left(
+\frac{N_{kc}}{N_c}-\frac1K
+\right)^2
+}
+$$
+
+subject to
+
+$$
+\sum_{k=1}^Ka_{gk}=1
+$$
+
+This formulation illustrates the balancing problem; practical implementations use heuristic group assignments.
+
+### 3.3 Numerical example
+
+Consider six groups with the following class distributions:
+
+| Group | Class 0 | Class 1 |
+|---|---:|---:|
+| A | 90 | 10 |
+| B | 10 | 90 |
+| C | 80 | 20 |
+| D | 20 | 80 |
+| E | 70 | 30 |
+| F | 30 | 70 |
+| Total | 300 | 300 |
+
+A suitable three-fold allocation is
+
+$$
+G_1=\{A,B\}
+$$
+
+$$
+G_2=\{C,D\}
+$$
+
+$$
+G_3=\{E,F\}
+$$
+
+The balanced allocation assigns A and B to fold 1, C and D to fold 2, and E and F to fold 3.
+
+### 3.4 When perfect stratification is impossible
+
+Suppose every positive example occurs in a single group $g^*$.
+
+Because $g^*$ cannot be divided across folds,
+
+$$
+\exists k:
+N_{k,1}=N_1
+$$
+
+and every other fold has zero positive examples.
+
+No group-preserving partition can distribute that class evenly.
+
+Therefore, the distribution of classes across **groups** matters more than the total number of minority samples.
+
+### Python
+
+```python
+from sklearn.model_selection import StratifiedGroupKFold
+
+cv = StratifiedGroupKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+for train_idx, test_idx in cv.split(
+    X, y, groups=groups
+):
+    assert set(groups.iloc[train_idx]).isdisjoint(
+        set(groups.iloc[test_idx])
+    )
+```
+
+#### Suitable for
+
+- Imbalanced medical classification across patients.
+- Fraud detection across customer accounts.
+- Intrusion detection across hosts or sessions.
+- Classification with multiple observations per entity.
+

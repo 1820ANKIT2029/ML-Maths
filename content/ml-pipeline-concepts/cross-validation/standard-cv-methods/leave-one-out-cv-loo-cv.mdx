@@ -1,0 +1,108 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.leave-one-out-cv-loo-cv
+title: "Leave-One-Out CV (LOO-CV)"
+description: "Each fold evaluates exactly one observation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Leave-One-Out Cross-Validation (LOO-CV)
+
+LOO-CV is a special case of K-fold CV where
+
+$$
+\boxed{K=n}
+$$
+
+Each fold evaluates exactly one observation.
+
+For observation $i$,
+
+$$
+\mathcal T_i=\mathcal D\setminus\{(x_i,y_i)\}
+$$
+
+$$
+f_{-i}=A(\mathcal T_i)
+$$
+
+The LOO estimate is
+
+$$
+\boxed{
+\widehat R_{\mathrm{LOO}}
+=\frac1n\sum_{i=1}^n
+\mathcal L(y_i,f_{-i}(x_i))
+}
+$$
+
+Six observations yield six fits. Each uses five observations for training.
+
+### Analytical shortcut — Linear regression
+
+For ordinary least squares with a full-rank design matrix,
+
+$$
+\widehat y=Hy
+$$
+
+where $H$ is the hat matrix:
+
+$$
+H=X(X^TX)^{-1}X^T
+$$
+
+Let
+
+$$
+e_i=y_i-\widehat y_i
+$$
+
+and let $h_{ii}$ denote the leverage of observation $i$.
+
+The leave-one-out prediction residual is
+
+$$
+\boxed{
+e_i^{(-i)}=\frac{e_i}{1-h_{ii}}
+}
+$$
+
+provided $h_{ii}<1$.
+
+Therefore, LOO mean squared error can be computed without explicitly fitting $n$ separate models:
+
+$$
+\boxed{
+MSE_{\mathrm{LOO}}
+=\frac1n\sum_{i=1}^n
+\left(\frac{e_i}{1-h_{ii}}\right)^2
+}
+$$
+
+The numerator of this estimate is known as the **Prediction Residual Error Sum of Squares (PRESS)**.
+
+### Python
+
+```python
+from sklearn.model_selection import LeaveOneOut
+
+cv = LeaveOneOut()
+```
+
+#### Advantages
+
+- Uses $n-1$ training observations per fold.
+- Useful for small datasets and models with analytical LOO shortcuts.
+- No random partition variation.
+
+#### Limitations
+
+- Requires $n$ fits without a shortcut.
+- Highly overlapping training datasets.
+- Can have high estimation variance for unstable learning algorithms.
+- Metrics requiring multiple observations, such as per-fold ROC-AUC, cannot be calculated on a single-observation fold.
+

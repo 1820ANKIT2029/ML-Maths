@@ -1,0 +1,102 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.basic-splitting-strategies.holdout-method
+title: "Holdout Method"
+description: "The holdout method estimates model performance using a fixed subset of observations excluded from training."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Holdout Method
+
+The holdout method estimates model performance using a fixed subset of observations excluded from training.
+
+In its simplest form, this is a single train/test split.
+
+$$
+\mathcal D=\mathcal D_{\mathrm{train}}
+\cup\mathcal D_{\mathrm{holdout}}
+$$
+
+The holdout estimate is
+
+$$
+\boxed{
+\widehat R_H=
+\frac1m\sum_{i\in H}
+\mathcal L(y_i,f(x_i))
+}
+$$
+
+where $m$ is the holdout sample size.
+
+### Statistical precision
+
+For a fixed model evaluated on independent observations,
+
+$$
+\operatorname{Var}(\widehat R_H\mid f)
+=\frac{\sigma_L^2}{m}
+$$
+
+Therefore,
+
+$$
+\boxed{
+SE(\widehat R_H)=\frac{\sigma_L}{\sqrt m}
+}
+$$
+
+For classification accuracy, treat correctness as a Bernoulli random variable:
+
+$$
+\widehat p=\frac1m\sum_{i=1}^m
+\mathbf1(\widehat y_i=y_i)
+$$
+
+An approximate standard error is
+
+$$
+SE(\widehat p)
+=
+\sqrt{\frac{\widehat p(1-\widehat p)}m}
+$$
+
+An approximate 95% normal confidence interval is
+
+$$
+\widehat p\pm1.96SE(\widehat p)
+$$
+
+For small samples or extreme proportions, Wilson or exact binomial intervals are generally preferable.
+
+### Effect of holdout sample size
+
+Assuming observed accuracy of 90%:
+
+| n | Approximate 95% margin of error |
+|---|---|
+| 100 | 5.88 |
+| 250 | 3.72 |
+| 500 | 2.63 |
+| 1000 | 1.86 |
+| 2000 | 1.31 |
+| 4000 | 0.93 |
+| 10000 | 0.59 |
+
+Increasing the holdout size improves the precision of the evaluation, but leaves fewer observations for model training.
+
+#### Advantages
+
+- Simple and computationally efficient.
+- Suitable for large datasets.
+- Easy to maintain an untouched final evaluation set.
+
+#### Limitations
+
+- Performance may depend strongly on the chosen split.
+- Inefficient use of small datasets.
+- Cannot directly characterize variability across training subsets.
+

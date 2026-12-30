@@ -1,0 +1,37 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.leaveonegroupout
+title: "LeaveOneGroupOut"
+description: "This is a group-weighted evaluation estimate."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. LeaveOneGroupOut (LOGO)
+
+For $M$ distinct groups, LOGO creates $M$ folds.
+
+Each fold evaluates one complete group:
+
+$$
+\widehat R_{\mathrm{LOGO}}=
+\frac1M\sum_{g=1}^M
+\frac1{n_g}
+\sum_{i:g_i=g}
+\mathcal L(y_i,f_{-g}(x_i))
+$$
+
+This is a group-weighted evaluation estimate.
+
+The four test folds hold out groups A, B, C and D in turn.
+
+```python
+from sklearn.model_selection import LeaveOneGroupOut
+
+cv = LeaveOneGroupOut()
+```
+
+LOGO is especially useful when groups represent different domains, such as hospitals, research sites, experimental conditions or network environments.
+

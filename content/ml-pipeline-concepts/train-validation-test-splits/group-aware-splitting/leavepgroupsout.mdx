@@ -1,0 +1,110 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.leavepgroupsout
+title: "LeavePGroupsOut"
+description: "For four groups and two held out, the six test pairs are AB, AC, AD, BC, BD and CD."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "LeavePGroupsOut — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeavePGroupsOut.html
+---
+
+## 5. LeavePGroupsOut
+
+LeavePGroupsOut generalizes LOGO by withholding $p$ groups simultaneously.
+
+For every subset
+
+$$
+S\subseteq\mathcal G,\qquad |S|=p
+$$
+
+define
+
+$$
+G_{\mathrm{test}}=S
+$$
+
+$$
+G_{\mathrm{train}}=\mathcal G\setminus S
+$$
+
+The number of possible group combinations is
+
+$$
+\boxed{
+N_{\mathrm{folds}}=
+\binom Mp=
+\frac{M!}{p!(M-p)!}
+}
+$$
+
+where
+
+$$
+1\le p<M
+$$
+
+Unlike randomized group subsampling, this technique enumerates every possible test-group combination. <Citation id="source-1" />
+
+### Example
+
+For four groups and $p=2$,
+
+$$
+\binom42=6
+$$
+
+For four groups and two held out, the six test pairs are AB, AC, AD, BC, BD and CD.
+
+### Computational cost
+
+Holding out three of 20 groups requires $\binom{20}{3}=1{,}140$ fits before additional tuning or refitting.
+
+### 5.1 Evaluation frequency
+
+Each group appears in the evaluation set
+
+$$
+\boxed{
+\binom{M-1}{p-1}
+}
+$$
+
+times.
+
+The fraction of folds in which a specific group is evaluated is
+
+$$
+\frac{\binom{M-1}{p-1}}{\binom Mp}
+=\frac pM
+$$
+
+### Python
+
+```python
+from sklearn.model_selection import LeavePGroupsOut
+
+cv = LeavePGroupsOut(n_groups=2)
+
+print(cv.get_n_splits(
+    X, y, groups=groups
+))
+```
+
+#### Advantages
+
+- Exhaustive evaluation of unseen group combinations.
+- Useful for datasets containing relatively few groups.
+
+#### Limitations
+
+- Combinatorial computational complexity.
+- Highly overlapping training and evaluation subsets.
+- Fold scores are statistically dependent.
+
+For large numbers of groups, GroupShuffleSplit is a more practical randomized alternative.
+

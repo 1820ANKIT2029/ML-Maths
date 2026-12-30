@@ -1,0 +1,206 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.leak-detection-via-suspicious-correlation-checks
+title: "Leak Detection via Suspicious Correlation Checks"
+description: "Leakage detection attempts to identify features whose predictive relationships appear unusually strong or inconsistent with the real-world application."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Leak Detection via Suspicious Correlation Checks
+
+Leakage detection attempts to identify features whose predictive relationships appear unusually strong or inconsistent with the real-world application.
+
+Correlation checks are useful screening mechanisms, but they do not prove leakage.
+
+### 5.1 Pearson correlation
+
+For numerical features,
+
+$$
+\boxed{
+r_j=
+\frac{\operatorname{Cov}(X_j,Y)}
+{\sigma_{X_j}\sigma_Y}
+}
+$$
+
+If
+
+$$
+|r_j|\approx1
+$$
+
+the feature should be investigated for possible deterministic or near-deterministic relationships with the target.
+
+For a binary classification target, Pearson correlation with a numerical feature is equivalent to point-biserial correlation.
+
+### 5.2 Mutual information
+
+Linear correlation may fail to detect nonlinear target leakage.
+
+Mutual information measures broader statistical dependence:
+
+$$
+\boxed{
+I(X_j;Y)=
+\sum_{x,y}p(x,y)
+\log\frac{p(x,y)}{p(x)p(y)}
+}
+$$
+
+For a discrete target,
+
+$$
+I(X_j;Y)=H(Y)-H(Y\mid X_j)
+$$
+
+Define normalized predictive information:
+
+$$
+\boxed{
+NMI_j=\frac{I(X_j;Y)}{H(Y)}
+}
+$$
+
+for $H(Y)>0$.
+
+If $Y$ is deterministically recoverable from $X_j$,
+
+$$
+H(Y\mid X_j)=0
+$$
+
+then
+
+$$
+NMI_j=1
+$$
+
+This can indicate a genuinely informative feature or a leaking target proxy.
+
+### 5.3 Suspicious feature ranking
+
+| Feature | Absolute correlation |
+|---|---:|
+| Final outcome code | 0.998 |
+| Verified diagnosis | 0.971 |
+| Post-event status | 0.934 |
+| Historical activity | 0.52 |
+| Account duration | 0.31 |
+| Previous frequency | 0.24 |
+| Random identifier | 0.03 |
+
+### 5.4 Single-feature model evaluation
+
+Train an independent model using only feature $j$:
+
+$$
+f_j^*=\arg\min_f
+\mathcal L_{\mathrm{train}}(Y,f(X_j))
+$$
+
+Measure its performance:
+
+$$
+q_j=\operatorname{CVScore}(f_j^*)
+$$
+
+If one feature produces nearly perfect validation performance, inspect its provenance and availability.
+
+A nonlinear single-feature model can detect suspicious relationships that Pearson correlation misses.
+
+### 5.5 Feature ablation
+
+Train the model using all features:
+
+$$
+J_{\mathrm{all}}=
+J(f(X_1,\ldots,X_d))
+$$
+
+Remove a suspicious feature and retrain:
+
+$$
+J_{-j}=
+J(f_{-j}(X_{-j}))
+$$
+
+The performance difference is
+
+$$
+\boxed{
+\Delta_j=J_{\mathrm{all}}-J_{-j}
+}
+$$
+
+A substantial reduction can indicate that the model relied heavily on the suspicious feature.
+
+However, ablation establishes importance, not whether the feature constitutes leakage.
+
+### 5.6 Compare splitting strategies
+
+The illustrative scores are 0.99 for a random split, 0.87 for a group-aware split, 0.79 for a future-period split and 0.76 for the future-period split after leakage removal.
+
+### 5.7 Target shuffling test
+
+Randomly permute training labels:
+
+$$
+\widetilde y_i=y_{\pi(i)}
+$$
+
+Repeat the complete training and evaluation process using randomized labels.
+
+Under a suitable null hypothesis and valid evaluation design, the model should lose genuine predictive performance.
+
+If it still performs unusually well, investigate whether:
+
+- A preprocessing step is using evaluation labels.
+- Feature generation reconstructs the shuffled targets.
+- Samples or labels are incorrectly aligned.
+- The evaluation procedure contains contamination.
+
+For grouped or temporal data, ordinary independent label permutation may violate the dependence structure. Use an appropriate group-level or block-based permutation scheme when necessary.
+
+### 5.8 Python implementation
+
+```python
+import pandas as pd
+
+numeric_X = X_train.select_dtypes(include="number")
+
+correlations = (
+    numeric_X.corrwith(y_train)
+    .abs()
+    .sort_values(ascending=False)
+)
+
+suspects = correlations[correlations >= 0.9]
+
+print(suspects)
+```
+
+Mutual information screening:
+
+```python
+from sklearn.feature_selection import mutual_info_classif
+
+mi = mutual_info_classif(
+    X_train,
+    y_train,
+    random_state=42
+)
+
+ranking = pd.Series(
+    mi,
+    index=X_train.columns
+).sort_values(ascending=False)
+
+print(ranking.head(10))
+```
+
+The mutual information example assumes numerical or appropriately encoded, imputed features. Specify discrete feature indicators where required.
+

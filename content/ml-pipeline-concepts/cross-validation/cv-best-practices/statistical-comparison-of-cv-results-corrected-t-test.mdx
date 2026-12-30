@@ -1,0 +1,214 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.statistical-comparison-of-cv-results-corrected-t-test
+title: "Statistical Comparison of CV Results (corrected t-test)"
+description: "When comparing two learning algorithms, evaluate both on exactly the same folds."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "Statistical comparison of models using grid search — scikit-learn 1.9.1 documentation"
+    url: https://scikit-learn.org/1.9/auto_examples/model_selection/plot_grid_search_stats.html
+---
+
+## 4. Statistical Comparison of CV Results
+
+When comparing two learning algorithms, evaluate both on exactly the same folds.
+
+Let
+
+$$
+d_i=J_{A,i}-J_{B,i}
+$$
+
+denote the paired performance difference.
+
+The null hypothesis is
+
+$$
+H_0:\mathbb E[d_i]=0
+$$
+
+and the alternative hypothesis is
+
+$$
+H_1:\mathbb E[d_i]\ne0
+$$
+
+### 4.1 Ordinary paired t-test
+
+For $N$ score differences,
+
+$$
+\bar d=\frac1N\sum_{i=1}^Nd_i
+$$
+
+$$
+s_d^2=
+\frac1{N-1}\sum_{i=1}^N(d_i-\bar d)^2
+$$
+
+The ordinary paired t-statistic is
+
+$$
+t_{\mathrm{naive}}
+=
+\frac{\bar d}{s_d/\sqrt N}
+$$
+
+But this assumes independent paired differences, which ordinary repeated CV does not provide.
+
+### 4.2 Nadeau–Bengio corrected t-test
+
+For $R$ repetitions of $K$-fold CV,
+
+$$
+N=RK
+$$
+
+A commonly used corrected variance estimate is
+
+$$
+\boxed{
+\widehat{\operatorname{Var}}(\bar d)
+=
+\left(
+\frac1{RK}
++
+\frac{n_{\mathrm{test}}}{n_{\mathrm{train}}}
+\right)s_d^2
+}
+$$
+
+giving the test statistic
+
+$$
+\boxed{
+t_{\mathrm{corrected}}
+=
+\frac{\bar d}{
+\sqrt{
+\left(
+\frac1{RK}
++\frac{n_{\mathrm{test}}}{n_{\mathrm{train}}}
+\right)s_d^2
+}
+}
+}
+$$
+
+For approximately equal-sized K-fold CV,
+
+$$
+\frac{n_{\mathrm{test}}}{n_{\mathrm{train}}}
+\approx\frac1{K-1}
+$$
+
+This is an approximate correction for dependence between repeated resampling results. <Citation id="source-1" />
+
+### Numerical example
+
+Suppose
+
+$$
+R=10,\qquad K=5
+$$
+
+$$
+\bar d=0.02,\qquad s_d=0.03
+$$
+
+Ordinary standard error:
+
+$$
+SE_{\mathrm{naive}}
+=\frac{0.03}{\sqrt{50}}
+\approx0.00424
+$$
+
+Corrected standard error:
+
+$$
+SE_{\mathrm{corrected}}
+=0.03\sqrt{\frac1{50}+\frac14}
+\approx0.01559
+$$
+
+The ordinary paired test gives $t=4.71$ with an approximate two-sided p-value of 0.00002. The corrected test gives an approximate p-value of 0.206.
+
+The same observed two-percentage-point improvement leads to different conclusions when dependence is considered.
+
+### 4.3 Corrected t-test
+
+For five folds, ten repetitions, mean paired difference 0.02 and standard deviation 0.03, the naive statistic is approximately 4.71 and the corrected statistic is approximately 1.28. The correction assumes approximately equal fold sizes and has limited applicability to temporal or hierarchical dependence.
+
+### 4.4 Python implementation
+
+```python
+import numpy as np
+from scipy.stats import t
+
+def corrected_cv_ttest(
+    scores_a,
+    scores_b,
+    n_train,
+    n_test,
+    alpha=0.05
+):
+    differences = (
+        np.asarray(scores_a) -
+        np.asarray(scores_b)
+    )
+
+    n = len(differences)
+    mean_diff = differences.mean()
+    variance = differences.var(ddof=1)
+
+    corrected_se = np.sqrt(
+        (1 / n + n_test / n_train) * variance
+    )
+
+    if corrected_se == 0:
+        raise ValueError("Degenerate score differences")
+
+    statistic = mean_diff / corrected_se
+
+    p_value = 2 * t.sf(
+        abs(statistic),
+        df=n - 1
+    )
+
+    critical = t.ppf(
+        1 - alpha / 2,
+        df=n - 1
+    )
+
+    confidence_interval = (
+        mean_diff - critical * corrected_se,
+        mean_diff + critical * corrected_se
+    )
+
+    return {
+        "mean_difference": mean_diff,
+        "t_statistic": statistic,
+        "p_value": p_value,
+        "confidence_interval": confidence_interval
+    }
+```
+
+This implementation assumes paired scores from the same splits and a consistent training-to-test size ratio.
+
+### Other comparison methods
+
+| Statistical method | Typical setting |
+|---|---|
+| Corrected resampling t-test | Paired repeated CV results |
+| 5×2 CV paired t-test | Comparing two learning algorithms |
+| McNemar's test | Paired classifications on an independent test set |
+| Paired bootstrap | Independent held-out observations or suitable resampling units |
+| Wilcoxon signed-rank | Paired results across independent datasets |
+| Friedman + post-hoc tests | Multiple algorithms across datasets |
+
+Always report the performance difference and its practical significance, not merely the p-value. Correct for multiple comparisons when testing many models.
+

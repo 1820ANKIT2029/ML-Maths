@@ -1,0 +1,49 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.repeated-stratified-k-fold-cv
+title: "Repeated Stratified K-Fold CV"
+description: "Repeated stratified K-fold combines class stratification with repeated randomized partitions."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "RepeatedStratifiedKFold — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.RepeatedStratifiedKFold.html
+---
+
+## 6. Repeated Stratified K-Fold CV
+
+Repeated stratified K-fold combines class stratification with repeated randomized partitions.
+
+For each repetition,
+
+$$
+\frac{n_{rkc}}{n_{rk}}
+\approx\frac{n_c}{n}
+$$
+
+The average evaluation risk is
+
+$$
+\boxed{
+\widehat R=
+\frac1{RK}
+\sum_{r=1}^{R}\sum_{k=1}^{K}L_{rk}
+}
+$$
+
+This is useful for examining classification performance across multiple class-balanced partition assignments.
+
+```python
+from sklearn.model_selection import RepeatedStratifiedKFold
+
+cv = RepeatedStratifiedKFold(
+    n_splits=5,
+    n_repeats=10,
+    random_state=42
+)
+```
+
+Repeated stratified and ordinary repeated K-fold change the partitions on every repetition. <Citation id="source-1" />
+

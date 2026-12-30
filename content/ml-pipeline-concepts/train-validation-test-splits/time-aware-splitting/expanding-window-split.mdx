@@ -1,0 +1,104 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.time-aware-splitting.expanding-window-split
+title: "Expanding Window Split"
+description: "An expanding window retains all previously available training observations and gradually increases the training dataset."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Expanding Window Split
+
+An expanding window retains all previously available training observations and gradually increases the training dataset.
+
+Unlike a fixed rolling window, its starting point remains constant.
+
+Let $w_0$ be the initial training size.
+
+At iteration $r$,
+
+$$
+b_r=w_0+(r-1)s
+$$
+
+Training indices:
+
+$$
+\boxed{
+\mathcal T_r=\{1,2,\ldots,b_r\}
+}
+$$
+
+Validation indices:
+
+$$
+\boxed{
+\mathcal V_r=\{b_r+1,\ldots,b_r+h\}
+}
+$$
+
+Therefore,
+
+$$
+\mathcal T_1\subset\mathcal T_2
+\subset\cdots\subset\mathcal T_R
+$$
+
+### Expanding vs rolling windows
+
+An expanding window keeps the earliest training observations. A fixed rolling window drops old observations as it advances.
+
+### Statistical interpretation
+
+Under approximately stationary data-generating conditions, more observations can reduce the variance of parameter estimates.
+
+For instance, the variance of the sample mean under independent observations is
+
+$$
+\operatorname{Var}(\bar X_n)=\frac{\sigma^2}{n}
+$$
+
+Thus, as the training window expands, estimation variance can decrease.
+
+However, under concept drift, older observations may come from a substantially different distribution:
+
+$$
+P_{\mathrm{old}}(Y|X)
+\ne P_{\mathrm{current}}(Y|X)
+$$
+
+Retaining old data may then introduce bias.
+
+| Property | Rolling window | Expanding window |
+|---|---|---|
+| Training size | Fixed | Increasing |
+| Older observations | Removed | Retained |
+| Concept drift adaptation | Potentially faster | Potentially slower |
+| Use of historical information | Limited | Maximum available history |
+| Training cost per fold | Relatively stable | Generally increasing |
+| Suitable setting | Evolving processes | Relatively stable processes |
+
+A possible compromise is exponentially weighted training:
+
+$$
+\boxed{
+\widehat R_t(\theta)=
+\frac{
+\sum_{i=1}^t\gamma^{t-i}
+\mathcal L(y_i,f_\theta(x_i))
+}{
+\sum_{i=1}^t\gamma^{t-i}
+}
+}
+$$
+
+where
+
+$$
+0<\gamma\le1
+$$
+
+Older observations receive smaller weights when $\gamma<1$.
+

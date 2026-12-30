@@ -1,0 +1,155 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.nested-cross-validation-for-model-selection-evaluation
+title: "Nested Cross-Validation (for model selection + evaluation)"
+description: "Nested CV separates model selection from model evaluation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 6. Nested Cross-Validation
+
+Nested CV separates model selection from model evaluation.
+
+Ordinary cross-validation becomes optimistically biased if the same CV scores are used both to choose the best configuration and to report its final performance.
+
+### 6.1 Selection bias
+
+Suppose $M$ hyperparameter configurations produce performance estimates
+
+$$
+\widehat J_1,\widehat J_2,\ldots,\widehat J_M
+$$
+
+The selected configuration is
+
+$$
+\widehat m=\arg\max_m\widehat J_m
+$$
+
+Even with unbiased per-configuration estimates,
+
+$$
+\boxed{
+\mathbb E[\max_m\widehat J_m]
+\ge
+\max_m\mathbb E[\widehat J_m]
+}
+$$
+
+The selected score can therefore be optimistically biased.
+
+This is sometimes called the **winner's curse** of model selection.
+
+### 6.2 Mathematical formulation
+
+The outer loop produces training and evaluation partitions
+
+$$
+(\mathcal T_k,\mathcal V_k)
+$$
+
+Inside outer training partition $\mathcal T_k$, the inner loop selects hyperparameters:
+
+$$
+\boxed{
+\lambda_k^*
+=
+\arg\min_\lambda
+\widehat R_{\mathrm{inner}}
+(\lambda;\mathcal T_k)
+}
+$$
+
+Refit the selected model on the complete outer training dataset:
+
+$$
+f_k=A_{\lambda_k^*}(\mathcal T_k)
+$$
+
+Evaluate it on the outer validation set:
+
+$$
+L_k=
+\frac1{|\mathcal V_k|}
+\sum_{i\in\mathcal V_k}
+\mathcal L(y_i,f_k(x_i))
+$$
+
+Final nested estimate:
+
+$$
+\boxed{
+\widehat R_{\mathrm{nested}}
+=\frac1{K_{\mathrm{outer}}}
+\sum_{k=1}^{K_{\mathrm{outer}}}L_k
+}
+$$
+
+In the five-fold outer loop, use four inner folds within the outer training data. Keep the outer evaluation fold separate from search and tuning.
+
+### Computational cost
+
+For $M$ hyperparameter configurations,
+
+$$
+\boxed{
+N_{\mathrm{fits}}
+\approx K_{\mathrm{outer}}
+(K_{\mathrm{inner}}M+1)
+}
+$$
+
+The additional fit per outer fold refits the selected configuration.
+
+For 5 outer folds, 4 inner folds and 20 configurations,
+
+$$
+N_{\mathrm{fits}}=5(4\times20+1)=405
+$$
+
+### Python
+
+```python
+from sklearn.model_selection import (
+    StratifiedKFold,
+    GridSearchCV,
+    cross_val_score
+)
+
+inner_cv = StratifiedKFold(
+    n_splits=4,
+    shuffle=True,
+    random_state=42
+)
+
+outer_cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=123
+)
+
+search = GridSearchCV(
+    estimator=pipeline,
+    param_grid={
+        "model__C": [0.01, 0.1, 1, 10]
+    },
+    cv=inner_cv,
+    scoring="accuracy"
+)
+
+scores = cross_val_score(
+    search,
+    X,
+    y,
+    cv=outer_cv,
+    scoring="accuracy"
+)
+
+print(scores.mean())
+```
+
+For grouped or temporal datasets, both inner and outer splitters must respect the relevant dependency constraints.
+

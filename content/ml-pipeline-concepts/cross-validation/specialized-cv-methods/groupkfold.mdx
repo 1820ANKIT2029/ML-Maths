@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.groupkfold
+title: "GroupKFold"
+description: "Useful for evaluating generalization to new users, patients, devices, machines and organizations."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. GroupKFold
+
+Let $g_i$ identify the group of observation $i$.
+
+Partition the set of groups,
+
+$$
+\mathcal G=G_1\cup\cdots\cup G_K
+$$
+
+subject to
+
+$$
+G_i\cap G_j=\varnothing
+$$
+
+For fold $k$,
+
+$$
+\mathcal V_k=\{i:g_i\in G_k\}
+$$
+
+$$
+\mathcal T_k=\{i:g_i\notin G_k\}
+$$
+
+The essential constraint is
+
+$$
+\boxed{
+G_{\mathrm{train}}^{(k)}
+\cap G_{\mathrm{validation}}^{(k)}
+=\varnothing
+}
+$$
+
+```python
+from sklearn.model_selection import GroupKFold
+
+cv = GroupKFold(n_splits=5)
+
+splits = list(cv.split(X, y, groups=groups))
+```
+
+Useful for evaluating generalization to new users, patients, devices, machines and organizations.
+

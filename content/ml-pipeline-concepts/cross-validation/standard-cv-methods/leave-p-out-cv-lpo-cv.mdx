@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.leave-p-out-cv-lpo-cv
+title: "Leave-P-Out CV (LPO-CV)"
+description: "Consequently, exhaustive LPO is impractical for most large datasets."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Leave-P-Out Cross-Validation (LPO-CV)
+
+LPO-CV generalizes LOO by withholding $p$ observations simultaneously.
+
+For every subset
+
+$$
+S\subseteq\{1,\ldots,n\},
+\qquad |S|=p
+$$
+
+train on the complement and evaluate on $S$.
+
+$$
+\boxed{
+\widehat R_{\mathrm{LPO}}
+=
+\frac1{\binom np}
+\sum_{S:|S|=p}
+\frac1p\sum_{i\in S}
+\mathcal L(y_i,f_{-S}(x_i))
+}
+$$
+
+Number of model fits:
+
+$$
+\boxed{
+N_{\mathrm{fits}}=\binom np
+}
+$$
+
+Each observation appears in validation
+
+$$
+\binom{n-1}{p-1}
+$$
+
+times.
+
+### Complexity calculation
+
+Leaving out three of 25 observations requires $\binom{25}{3}=2{,}300$ fits.
+
+For $n=100$ and $p=2$,
+
+$$
+\binom{100}{2}=4950
+$$
+
+For $p=5$,
+
+$$
+\binom{100}{5}=75,287,520
+$$
+
+Consequently, exhaustive LPO is impractical for most large datasets.
+
+### Python
+
+```python
+from sklearn.model_selection import LeavePOut
+
+cv = LeavePOut(p=2)
+```
+

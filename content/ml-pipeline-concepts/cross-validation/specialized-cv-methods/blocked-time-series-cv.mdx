@@ -1,0 +1,61 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.blocked-time-series-cv
+title: "Blocked Time Series CV"
+description: "Blocked cross-validation divides ordered observations into contiguous blocks rather than randomly shuffling individual observations."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Blocked Time Series CV
+
+Blocked cross-validation divides ordered observations into contiguous blocks rather than randomly shuffling individual observations.
+
+$$
+\mathcal D=B_1\cup B_2\cup\cdots\cup B_K
+$$
+
+where
+
+$$
+B_k=\{(x_t,y_t):a_k\le t\le b_k\}
+$$
+
+There are two important interpretations.
+
+### 2.1 Leave-one-block-out CV
+
+Use one contiguous block for evaluation and the remaining blocks for training.
+
+$$
+\mathcal V_k=B_k
+$$
+
+$$
+\mathcal T_k=\bigcup_{j\ne k}B_j
+$$
+
+Introduce buffer regions where necessary to reduce dependence between training and validation.
+
+### 2.2 Forward blocked CV
+
+Train on consecutive historical blocks and evaluate on subsequent blocks.
+
+$$
+\mathcal T_k=\bigcup_{j<k}B_j
+$$
+
+$$
+\mathcal V_k=B_k
+$$
+
+Leave-one-block-out can train on future blocks. Forward blocked CV trains on earlier blocks only.
+
+#### Important distinction
+
+Leave-one-block-out can be appropriate for certain stationary time-dependent processes and interpolation-style objectives. It is not equivalent to a realistic historical forecasting simulation.
+
+For forecasting future events, use forward-only splits.
+

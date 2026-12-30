@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.out-of-fold-oof-predictions-for-stacking
+title: "Out-of-Fold (OOF) Predictions for Stacking"
+description: "OOF predictions are generated for each observation by a model that was not trained on that observation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "cross_val_predict — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html
+---
+
+## 5. Out-of-Fold (OOF) Predictions for Stacking
+
+OOF predictions are generated for each observation by a model that was not trained on that observation.
+
+Let observation $i$ belong to fold $F_k$.
+
+Its OOF prediction is
+
+$$
+\boxed{
+\widehat y_i^{\mathrm{OOF}}=f_{-k}(x_i)
+}
+$$
+
+where
+
+$$
+f_{-k}=A(\mathcal D\setminus F_k)
+$$
+
+### 5.1 Constructing the OOF prediction vector
+
+Collect the held-out predictions $\widehat y_{F_k}$ for each of four folds in the original row order.
+
+### 5.2 Stacking with multiple base models
+
+Suppose there are $M$ base learners:
+
+$$
+f_1,f_2,\ldots,f_M
+$$
+
+Generate OOF predictions for every model.
+
+The meta-feature matrix is
+
+$$
+\boxed{
+Z_{\mathrm{OOF}}=
+\begin{bmatrix}
+\widehat y_{11}&\cdots&\widehat y_{1M}\\
+\vdots&\ddots&\vdots\\
+\widehat y_{n1}&\cdots&\widehat y_{nM}
+\end{bmatrix}
+}
+$$
+
+Train the meta-learner:
+
+$$
+\psi^*=
+\arg\min_\psi
+\sum_{i=1}^n
+\mathcal L(y_i,g_\psi(Z_{i,:}))
+$$
+
+For a new observation,
+
+$$
+\boxed{
+\widehat y=
+g_{\psi^*}
+(f_1(x),f_2(x),\ldots,f_M(x))
+}
+$$
+
+where the base models are refitted on the allowed training data or their fold-model predictions are combined consistently.
+
+Logistic regression, random forest and gradient boosting each provide an out-of-fold prediction column $Z_{:i}$ for the meta-model.
+
+$$
+\widehat y=g_\psi(Z)
+$$
+
+### Python
+
+```python
+import numpy as np
+from sklearn.base import clone
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_val_predict
+)
+from sklearn.linear_model import LogisticRegression
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+oof_columns = []
+test_columns = []
+
+for estimator in base_models:
+    oof = cross_val_predict(
+        estimator,
+        X_train,
+        y_train,
+        cv=cv,
+        method="predict_proba"
+    )[:, 1]
+
+    oof_columns.append(oof)
+
+    fitted = clone(estimator).fit(
+        X_train,
+        y_train
+    )
+
+    test_columns.append(
+        fitted.predict_proba(X_test)[:, 1]
+    )
+
+Z_train = np.column_stack(oof_columns)
+Z_test = np.column_stack(test_columns)
+
+meta_model = LogisticRegression()
+meta_model.fit(Z_train, y_train)
+
+predictions = meta_model.predict(Z_test)
+```
+
+This example assumes binary classification and compatible positive-class probability columns.
+
+`cross_val_predict` requires each observation to be assigned to exactly one validation subset. It cannot directly handle repeated CV or time-series splits that leave some observations unevaluated. <Citation id="source-1" />
+
+For those strategies, generate and aggregate OOF predictions manually.
+
+**Important:** The meta-learner must not be evaluated using the same OOF matrix on which it was fitted. Evaluate the complete stacking procedure using an independent test set or an additional outer CV loop.
+

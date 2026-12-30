@@ -1,0 +1,132 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.leaveonegroupout-logo
+title: "LeaveOneGroupOut (LOGO)"
+description: "Leave-One-Group-Out evaluates the model on one entire group at a time."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "LeaveOneGroupOut — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneGroupOut.html
+---
+
+## 4. Leave-One-Group-Out (LOGO)
+
+Leave-One-Group-Out evaluates the model on one entire group at a time.
+
+For $M$ groups, LOGO generates exactly $M$ folds.
+
+$$
+\boxed{K=M}
+$$
+
+In fold $g$,
+
+$$
+G_{\mathrm{test}}^{(g)}=\{g\}
+$$
+
+$$
+G_{\mathrm{train}}^{(g)}
+=\mathcal G\setminus\{g\}
+$$
+
+Each of the five folds holds out one group from A through E and trains on the other four.
+
+LOGO is a special case of GroupKFold where the number of folds equals the number of distinct groups. <Citation id="source-1" />
+
+### 4.1 Group-level risk
+
+For held-out group $g$,
+
+$$
+L_g=
+\frac1{n_g}\sum_{i:g_i=g}
+\mathcal L(y_i,f_{-g}(x_i))
+$$
+
+where $f_{-g}$ is the model trained without group $g$.
+
+Group-average (macro) risk:
+
+$$
+\boxed{
+R_{\mathrm{macro}}=
+\frac1M\sum_{g=1}^ML_g
+}
+$$
+
+Observation-average (micro) risk:
+
+$$
+\boxed{
+R_{\mathrm{micro}}=
+\frac1n\sum_{g=1}^Mn_gL_g
+}
+$$
+
+### Numerical example
+
+Suppose the evaluation results are:
+
+| Group | Samples | Accuracy |
+|---|---:|---:|
+| A | 1,000 | 95% |
+| B | 100 | 80% |
+| C | 100 | 75% |
+
+Macro accuracy:
+
+$$
+A_{\mathrm{macro}}
+=\frac{0.95+0.80+0.75}{3}
+=83.33\%
+$$
+
+Micro accuracy:
+
+$$
+A_{\mathrm{micro}}
+=\frac{950+80+75}{1200}
+=92.08\%
+$$
+
+Macro accuracy is 83.33% when each group has equal weight. Micro accuracy is 92.08% when each observation has equal weight.
+
+The choice depends on whether the intended deployment samples new groups uniformly or samples observations from groups according to their prevalence.
+
+### Python
+
+```python
+from sklearn.model_selection import LeaveOneGroupOut
+
+cv = LeaveOneGroupOut()
+
+for train_idx, test_idx in cv.split(
+    X, y, groups=groups
+):
+    model.fit(
+        X.iloc[train_idx],
+        y.iloc[train_idx]
+    )
+
+    score = model.score(
+        X.iloc[test_idx],
+        y.iloc[test_idx]
+    )
+```
+
+#### Advantages
+
+- Detailed analysis of generalization to individual unseen groups.
+- Identifies unusually difficult patients, devices, environments or domains.
+- Retains all other groups for training.
+
+#### Limitations
+
+- Requires $M$ model fits.
+- Individual group scores can have high variance.
+- A held-out group may contain only a single class, making metrics such as ROC-AUC undefined.
+

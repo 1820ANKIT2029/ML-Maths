@@ -1,0 +1,51 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.repeated-k-fold-cv
+title: "Repeated K-Fold CV"
+description: "This configuration requires 50 model fits per model configuration."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Repeated K-Fold CV
+
+Repeated K-fold runs K-fold cross-validation $R$ times using different randomized partitions.
+
+Total model fits:
+
+$$
+\boxed{N_{\mathrm{fits}}=RK}
+$$
+
+Let $L_{rk}$ be the validation loss of fold $k$ in repetition $r$.
+
+$$
+\boxed{
+\widehat R_{\mathrm{RKF}}
+=\frac1{RK}
+\sum_{r=1}^R\sum_{k=1}^KL_{rk}
+}
+$$
+
+Each observation participates in validation exactly $R$ times.
+
+For nine observations, two three-fold assignments are $(0,1,2,0,1,2,0,1,2)$ and $(1,2,0,0,2,1,1,0,2)$. Repetition changes the partition while reusing the observations.
+
+### Python
+
+```python
+from sklearn.model_selection import RepeatedKFold
+
+cv = RepeatedKFold(
+    n_splits=5,
+    n_repeats=10,
+    random_state=42
+)
+```
+
+This configuration requires 50 model fits per model configuration.
+
+The resulting scores are dependent because their training and validation subsets overlap.
+

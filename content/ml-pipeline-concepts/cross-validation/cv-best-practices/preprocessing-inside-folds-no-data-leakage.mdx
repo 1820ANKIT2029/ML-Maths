@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.preprocessing-inside-folds-no-data-leakage
+title: "Preprocessing Inside Folds (no data leakage)"
+description: "Every learned preprocessing operation must be fitted independently within each training fold."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. Preprocessing Inside Folds
+
+Every learned preprocessing operation must be fitted independently within each training fold.
+
+Let
+
+$$
+T_\phi:X\rightarrow Z
+$$
+
+be a learned transformation.
+
+For fold $k$,
+
+$$
+\boxed{
+\phi_k^*=
+\operatorname{FitTransformParameters}
+(X_{\mathcal T_k},y_{\mathcal T_k})
+}
+$$
+
+Apply the transformation to both subsets:
+
+$$
+Z_{\mathcal T_k}=T_{\phi_k^*}(X_{\mathcal T_k})
+$$
+
+$$
+Z_{\mathcal V_k}=T_{\phi_k^*}(X_{\mathcal V_k})
+$$
+
+Train the model using $Z_{\mathcal T_k}$ only.
+
+Split before fitting the scaler or PCA. Apply each fitted transformation to its validation fold.
+
+This requirement applies to:
+
+- Imputation.
+- Standardization and normalization.
+- Feature selection.
+- Dimensionality reduction.
+- Target encoding.
+- Learned text representations.
+- Oversampling and undersampling.
+- Data-dependent outlier detection.
+
+Any transformation that learns from data is part of the learning procedure being evaluated.
+

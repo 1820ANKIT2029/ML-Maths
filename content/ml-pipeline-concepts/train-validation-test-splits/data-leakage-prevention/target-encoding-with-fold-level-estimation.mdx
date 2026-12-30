@@ -1,0 +1,247 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.target-encoding-with-fold-level-estimation
+title: "Target Encoding with Fold-level Estimation"
+description: "Target encoding converts a categorical feature into a numerical representation using target statistics."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "TargetEncoder — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.TargetEncoder.html
+---
+
+## 2. Target Encoding with Fold-Level Estimation
+
+Target encoding converts a categorical feature into a numerical representation using target statistics.
+
+For categorical feature $C$, a basic encoding is
+
+$$
+\boxed{
+TE(c)=\mathbb E[Y\mid C=c]
+}
+$$
+
+Its empirical estimate is
+
+$$
+\widehat{TE}(c)=
+\frac{\sum_i y_i\mathbf1(C_i=c)}
+{\sum_i\mathbf1(C_i=c)}
+$$
+
+### 2.1 Why naive target encoding leaks
+
+Consider the following classification dataset:
+
+| Customer ID | Target | Naive encoding |
+|---|---:|---:|
+| A101 | 1 | 1 |
+| A102 | 0 | 0 |
+| A103 | 1 | 1 |
+| A104 | 0 | 0 |
+
+Since every category appears only once,
+
+$$
+TE(C_i)=y_i
+$$
+
+The encoded feature reproduces the label exactly.
+
+Even if target encoding is fitted on training data only, encoding each training row using a statistic that contains its own label can cause training overfitting.
+
+### Mathematical interpretation of self-leakage
+
+Suppose category $c$ contains $m$ independent observations with common target variance $\sigma^2$.
+
+$$
+\widehat\mu_c=\frac1m\sum_{j:C_j=c}Y_j
+$$
+
+For observation $i$ in that category,
+
+$$
+\operatorname{Cov}(Y_i,\widehat\mu_c\mid C)
+=\frac{\sigma^2}{m}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Corr}(Y_i,\widehat\mu_c\mid C)
+=\frac1{\sqrt m}
+}
+$$
+
+under the stated independence and equal-variance assumptions.
+
+Even when a category has no genuine target-predictive signal, its empirical mean can correlate with its own observations.
+
+For singleton categories,
+
+$$
+m=1\implies \operatorname{Corr}=1
+$$
+
+This is why high-cardinality categorical features are particularly vulnerable.
+
+### 2.2 Smoothed target encoding
+
+To reduce estimation variance for rare categories, introduce smoothing toward the global target mean:
+
+$$
+\mu=\frac1n\sum_{i=1}^ny_i
+$$
+
+$$
+\boxed{
+TE_\alpha(c)=
+\frac{n_c\widehat\mu_c+\alpha\mu}
+{n_c+\alpha}
+}
+$$
+
+Equivalently,
+
+$$
+TE_\alpha(c)
+=
+w_c\widehat\mu_c+(1-w_c)\mu
+$$
+
+where
+
+$$
+w_c=\frac{n_c}{n_c+\alpha}
+$$
+
+- Large categories rely more on their category-specific mean.
+- Rare categories rely more on the global prior.
+
+### Smoothing calculation
+
+For five observations, category mean 0.90, smoothing strength 10 and global mean 0.40, the smoothed encoding is $(5\times0.90+10\times0.40)/15\approx0.567$.
+
+Smoothing reduces overfitting but does not by itself guarantee leakage-free encoding.
+
+### 2.3 Out-of-fold target encoding
+
+Partition the training data into $K$ internal folds:
+
+$$
+\mathcal D_{\mathrm{train}}
+=\bigcup_{k=1}^KF_k
+$$
+
+For observation $i\in F_k$, estimate category statistics using all other folds:
+
+$$
+n_{c,-k}=
+\sum_{j\notin F_k}\mathbf1(C_j=c)
+$$
+
+$$
+s_{c,-k}=
+\sum_{j\notin F_k}y_j\mathbf1(C_j=c)
+$$
+
+Then
+
+$$
+\boxed{
+TE_i=
+\frac{s_{C_i,-k}+\alpha\mu_{-k}}
+{n_{C_i,-k}+\alpha}
+}
+$$
+
+where $\mu_{-k}$ is calculated without fold $k$.
+
+In each of four runs, estimate target statistics from three folds and encode the remaining fold.
+
+For an entirely independent validation or test dataset, use an encoding map fitted on the allowed training observations.
+
+### 2.4 Scikit-learn TargetEncoder
+
+```python
+from sklearn.preprocessing import TargetEncoder
+
+encoder = TargetEncoder(
+    smooth="auto",
+    cv=5,
+    random_state=42
+)
+
+Z_train = encoder.fit_transform(
+    X_train[cat_columns],
+    y_train
+)
+
+Z_test = encoder.transform(
+    X_test[cat_columns]
+)
+```
+
+Scikit-learn's `TargetEncoder.fit_transform()` performs internal cross-fitting. Calling `fit()` followed by `transform()` on the same training rows is not equivalent. <Citation id="source-1" />
+
+### 2.5 Group-aware target encoding
+
+When observations are grouped, ordinary out-of-fold target encoding may still allow labels from the same group to influence an encoded observation.
+
+Use group-disjoint internal folds.
+
+```python
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import GroupKFold
+
+def group_oof_target_encode(
+    category,
+    y,
+    groups,
+    n_splits=5,
+    alpha=10
+):
+    category = pd.Series(category).reset_index(drop=True)
+    y = pd.Series(y).reset_index(drop=True)
+    groups = pd.Series(groups).reset_index(drop=True)
+
+    encoded = np.empty(len(y), dtype=float)
+    splitter = GroupKFold(n_splits=n_splits)
+
+    for tr, va in splitter.split(
+        category, y, groups
+    ):
+        prior = y.iloc[tr].mean()
+
+        stats = pd.DataFrame({
+            "category": category.iloc[tr],
+            "target": y.iloc[tr]
+        }).groupby("category")["target"].agg(
+            ["sum", "count"]
+        )
+
+        mapping = (
+            stats["sum"] + alpha * prior
+        ) / (
+            stats["count"] + alpha
+        )
+
+        encoded[va] = (
+            category.iloc[va]
+            .map(mapping)
+            .fillna(prior)
+            .to_numpy()
+        )
+
+    return encoded
+```
+
+This simplified function returns group-disjoint training encodings for a numerical or binary target. A separate mapping fitted on the complete permitted training subset is needed to transform external evaluation data.
+
+**Important:** If performing outer cross-validation, compute these internal encodings separately inside each outer training fold. Computing them globally before cross-validation may contaminate the outer evaluation folds.
+

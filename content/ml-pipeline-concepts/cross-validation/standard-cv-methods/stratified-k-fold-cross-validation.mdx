@@ -1,0 +1,71 @@
+---
+id: ml-pipeline-concepts.cross-validation.standard-cv-methods.stratified-k-fold-cross-validation
+title: "Stratified K-Fold Cross-Validation"
+description: "Stratified K-fold attempts to preserve the class distribution of the complete dataset within each fold."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Stratified K-Fold Cross-Validation
+
+Stratified K-fold attempts to preserve the class distribution of the complete dataset within each fold.
+
+For $C$ classes, define
+
+$$
+n_c=\sum_{i=1}^n\mathbf1(y_i=c)
+$$
+
+The class proportion is
+
+$$
+p_c=\frac{n_c}{n}
+$$
+
+Each fold should contain approximately
+
+$$
+\boxed{
+n_{k,c}\approx\frac{n_c}{K}
+}
+$$
+
+observations of class $c$.
+
+Consequently,
+
+$$
+\frac{n_{k,c}}{|F_k|}\approx p_c
+$$
+
+### Example
+
+Dataset: 1000 observations, of which 100 belong to the minority class.
+
+Each of the five illustrative folds preserves a 90:10 majority-to-minority ratio.
+
+To guarantee that every evaluation fold contains at least one instance of every class, a necessary condition is
+
+$$
+\boxed{
+K\le \min_c n_c
+}
+$$
+
+### Python
+
+```python
+from sklearn.model_selection import StratifiedKFold
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+```
+
+Ordinary K-fold does not explicitly control class proportions. Stratified K-fold is therefore generally preferable for classification when minority classes need representation in every fold.
+

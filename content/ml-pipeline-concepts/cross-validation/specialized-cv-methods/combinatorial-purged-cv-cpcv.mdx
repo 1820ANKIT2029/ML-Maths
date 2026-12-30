@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.combinatorial-purged-cv-cpcv
+title: "Combinatorial Purged CV (CPCV)"
+description: "CPCV extends purged CV through exhaustive combinations of contiguous time blocks, allowing the construction of multiple out-of-sample evaluation paths."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "Splitters - purgedcv"
+    url: https://eslazarev.github.io/purged-cross-validation/api/splitters/
+---
+
+## 9. Combinatorial Purged Cross-Validation (CPCV)
+
+CPCV extends purged CV through exhaustive combinations of contiguous time blocks, allowing the construction of multiple out-of-sample evaluation paths.
+
+### 9.1 Mathematical formulation
+
+Divide time-ordered observations into $N$ contiguous blocks:
+
+$$
+\mathcal D=B_1\cup B_2\cup\cdots\cup B_N
+$$
+
+Choose $k$ blocks for testing and $N-k$ blocks for training.
+
+The number of train-test combinations is
+
+$$
+\boxed{
+S=\binom Nk
+}
+$$
+
+Each combination undergoes purging and embargoing.
+
+### 9.2 Number of evaluation paths
+
+Each block appears in the test set
+
+$$
+\binom{N-1}{k-1}
+$$
+
+times.
+
+Across all combinations, the total number of held-out block evaluations is
+
+$$
+k\binom Nk
+$$
+
+A complete evaluation path contains $N$ blocks. Therefore,
+
+$$
+\boxed{
+\Phi(N,k)
+=
+\frac{k}{N}\binom Nk
+=
+\binom{N-1}{k-1}
+}
+$$
+
+This is the number of complete paths constructed by appropriately assigning held-out block predictions. <Citation id="source-1" />
+
+### 9.3 Numerical example
+
+For $N=4$ and $k=2$,
+
+$$
+\binom42=6
+$$
+
+train-test combinations and
+
+$$
+\Phi(4,2)=\binom31=3
+$$
+
+complete evaluation paths.
+
+For blocks A through D, test pairs AB, AC, AD, BC, BD and CD define splits 1 through 6. The three paths use split indices $(1,1,6,6)$, $(2,5,2,5)$ and $(3,4,4,3)$ for the four blocks.
+
+### 9.4 CPCV calculation
+
+For six blocks with two held out, $\binom{6}{2}=15$ splits give $\binom{5}{1}=5$ paths. Before purging and embargo, equal blocks allocate two thirds to training and one third to testing.
+
+### 9.5 From single performance estimate to distribution
+
+Let $J_\phi$ be the evaluation metric for path $\phi$.
+
+Instead of one historical estimate, CPCV produces
+
+$$
+\{J_1,J_2,\ldots,J_{\Phi}\}
+$$
+
+allowing analysis of:
+
+$$
+\bar J=\frac1{\Phi}\sum_{\phi=1}^{\Phi}J_\phi
+$$
+
+$$
+s_J^2=
+\frac1{\Phi-1}
+\sum_{\phi=1}^{\Phi}(J_\phi-\bar J)^2
+$$
+
+Possible path-level metrics include prediction error, classification F1, cumulative return, drawdown and Sharpe ratio in financial modeling research.
+
+The paths reuse the same original observations and often overlapping training sets. They are **not independent historical experiments**.
+
+As with ordinary purged K-fold, training can include later time blocks. CPCV does not replace a strictly chronological backtest when the intended evaluation requires historical deployment simulation.
+

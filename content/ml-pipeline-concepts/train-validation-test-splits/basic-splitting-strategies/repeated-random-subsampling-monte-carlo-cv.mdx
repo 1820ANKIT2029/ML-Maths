@@ -1,0 +1,136 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.basic-splitting-strategies.repeated-random-subsampling-monte-carlo-cv
+title: "Repeated Random Subsampling (Monte Carlo CV)"
+description: "Monte Carlo cross-validation performs repeated random train/validation splits and averages the resulting performance estimates."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Repeated Random Subsampling (Monte Carlo Cross-Validation)
+
+Monte Carlo cross-validation performs repeated random train/validation splits and averages the resulting performance estimates.
+
+Unlike K-fold cross-validation, each repetition independently generates a new split.
+
+### Mathematical formulation
+
+For repetitions
+
+$$
+r=1,\ldots,R
+$$
+
+generate
+
+$$
+\mathcal D=
+\mathcal D_{\mathrm{train}}^{(r)}
+\cup
+\mathcal D_{\mathrm{val}}^{(r)}
+$$
+
+Train a model for every split:
+
+$$
+\theta_r^*=
+\arg\min_\theta
+\widehat R_{\mathrm{train}}^{(r)}(\theta)
+$$
+
+Evaluate validation risk:
+
+$$
+L_r=
+\widehat R_{\mathrm{val}}^{(r)}(\theta_r^*)
+$$
+
+The aggregate estimate is
+
+$$
+\boxed{
+\widehat R_{\mathrm{MC}}
+=\frac1R\sum_{r=1}^RL_r
+}
+$$
+
+### Split visualization
+
+With indices starting at zero, the five test subsets are $(1,5,8)$, $(2,4,9)$, $(0,5,7)$, $(3,5,6)$ and $(1,2,8)$. Each run trains on the complement.
+
+### Probability of sample coverage
+
+If the validation fraction is $p$, the probability that a particular observation is never selected for validation in $R$ independent splits is
+
+$$
+\boxed{
+P(\text{never validated})=(1-p)^R
+}
+$$
+
+The probability of being validated at least once is
+
+$$
+\boxed{
+P(\text{validated})=1-(1-p)^R
+}
+$$
+
+Expected number of unique validated observations:
+
+$$
+\mathbb E[N_{\mathrm{unique}}]
+=n[1-(1-p)^R]
+$$
+
+Ten independent repetitions with a 20% validation fraction give expected coverage $1-(0.80)^{10}\approx0.8926$.
+
+### Score variability
+
+$$
+s^2=\frac1{R-1}
+\sum_{r=1}^R(L_r-\overline L)^2
+$$
+
+Because repetitions reuse observations and their training sets overlap, the performance scores should not generally be treated as independent experimental results. A naive $s/\sqrt R$ can underestimate uncertainty.
+
+### Python
+
+```python
+from sklearn.model_selection import (
+    ShuffleSplit,
+    cross_val_score
+)
+
+cv = ShuffleSplit(
+    n_splits=30,
+    test_size=0.2,
+    random_state=42
+)
+
+scores = cross_val_score(
+    model,
+    X,
+    y,
+    cv=cv,
+    scoring="accuracy"
+)
+
+print(scores.mean())
+print(scores.std(ddof=1))
+```
+
+For classification with imbalanced classes:
+
+```python
+from sklearn.model_selection import StratifiedShuffleSplit
+
+cv = StratifiedShuffleSplit(
+    n_splits=30,
+    test_size=0.2,
+    random_state=42
+)
+```
+

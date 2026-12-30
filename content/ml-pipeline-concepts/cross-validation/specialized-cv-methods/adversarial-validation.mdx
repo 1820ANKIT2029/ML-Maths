@@ -1,0 +1,158 @@
+---
+id: ml-pipeline-concepts.cross-validation.specialized-cv-methods.adversarial-validation
+title: "Adversarial Validation"
+description: "Adversarial validation detects distribution differences between a training dataset and an unlabeled target or test dataset."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 7. Adversarial Validation
+
+Adversarial validation detects distribution differences between a training dataset and an unlabeled target or test dataset.
+
+It is primarily a **distribution-shift diagnostic**, not a cross-validation splitter.
+
+### 7.1 Mathematical formulation
+
+Suppose
+
+$$
+X_{\mathrm{train}}\sim P_s(X)
+$$
+
+$$
+X_{\mathrm{target}}\sim P_t(X)
+$$
+
+Construct a domain-classification dataset:
+
+$$
+\mathcal D_{\mathrm{domain}}
+=
+\{(x_i,d_i)\}
+$$
+
+where
+
+$$
+d_i=
+\begin{cases}
+0,&x_i\in X_{\mathrm{train}}\\
+1,&x_i\in X_{\mathrm{target}}
+\end{cases}
+$$
+
+Train a classifier:
+
+$$
+q_\phi(x)=P(D=1\mid X=x)
+$$
+
+If both datasets have the same feature distribution, it should be difficult for the classifier to distinguish them.
+
+### Interpretation
+
+<Diagram file="pipeline-14-10-1" label="Overlapping source and target distributions, AUC ≈ 0.50" />
+
+<Diagram file="pipeline-14-10-2" label="Separated source and target distributions, AUC ≈ 1.00" />
+
+An AUC near 0.5 does not prove identical distributions; the chosen domain classifier may simply lack sufficient capacity or data. A high AUC indicates that the distributions are distinguishable using the available features.
+
+### 7.2 Connection with density-ratio estimation
+
+By Bayes' theorem,
+
+$$
+q(x)=
+\frac{\pi_t p_t(x)}
+{\pi_s p_s(x)+\pi_t p_t(x)}
+$$
+
+where
+
+$$
+\pi_s=P(D=0),\qquad
+\pi_t=P(D=1)
+$$
+
+Rearranging,
+
+$$
+\boxed{
+\frac{p_t(x)}{p_s(x)}
+=
+\frac{\pi_s}{\pi_t}
+\frac{q(x)}{1-q(x)}
+}
+$$
+
+This connects adversarial validation with importance weighting.
+
+Under covariate shift,
+
+$$
+P_s(Y\mid X)=P_t(Y\mid X)
+$$
+
+and assuming the target distribution is supported by the source distribution,
+
+$$
+R_t(f)=
+\mathbb E_{(X,Y)\sim P_s}
+\left[
+\frac{p_t(X)}{p_s(X)}
+\mathcal L(Y,f(X))
+\right]
+$$
+
+Estimated density ratios can therefore help construct target-relevant evaluation or training weights. Poorly estimated or extreme weights require careful handling.
+
+### Python
+
+```python
+import numpy as np
+import pandas as pd
+
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_val_score
+)
+
+X_domain = pd.concat(
+    [X_train, X_target],
+    ignore_index=True
+)
+
+y_domain = np.concatenate([
+    np.zeros(len(X_train)),
+    np.ones(len(X_target))
+])
+
+domain_model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42
+)
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+auc = cross_val_score(
+    domain_model,
+    X_domain,
+    y_domain,
+    cv=cv,
+    scoring="roc_auc"
+).mean()
+
+print("Domain-classification AUC:", auc)
+```
+
+Use an explicitly permitted unlabeled target dataset. Repeatedly adapting your model to the final evaluation dataset undermines a strictly untouched test protocol.
+

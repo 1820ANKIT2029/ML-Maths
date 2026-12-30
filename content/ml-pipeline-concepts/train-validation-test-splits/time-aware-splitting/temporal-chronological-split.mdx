@@ -1,0 +1,92 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.time-aware-splitting.temporal-chronological-split
+title: "Temporal / Chronological Split"
+description: "Chronological splitting partitions observations according to time rather than random sampling."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. Temporal / Chronological Split
+
+Chronological splitting partitions observations according to time rather than random sampling.
+
+Choose a cutoff time $\tau$:
+
+$$
+\boxed{
+\mathcal D_{\mathrm{train}}
+=\{(x_t,y_t):t\le\tau\}
+}
+$$
+
+$$
+\boxed{
+\mathcal D_{\mathrm{test}}
+=\{(x_t,y_t):t>\tau\}
+}
+$$
+
+For three-way splitting, choose cutoffs $\tau_1,\tau_2$:
+
+$$
+\begin{aligned}
+\mathcal D_{\mathrm{train}}&=\{(x_t,y_t):t\le\tau_1\}\\
+\mathcal D_{\mathrm{val}}&=\{(x_t,y_t):\tau_1<t\le\tau_2\}\\
+\mathcal D_{\mathrm{test}}&=\{(x_t,y_t):t>\tau_2\}
+\end{aligned}
+$$
+
+### Example
+
+Train on January through August, validate on September and October, then test on November and December.
+
+### Distribution shift
+
+For time-dependent processes, the data distribution may evolve:
+
+$$
+P_t(X,Y)\ne P_{t+1}(X,Y)
+$$
+
+Consequently,
+
+$$
+P_{\mathrm{train}}(X,Y)
+\ne
+P_{\mathrm{test}}(X,Y)
+$$
+
+Chronological splitting can reveal performance degradation due to:
+
+- Concept drift.
+- Covariate shift.
+- Seasonality.
+- Macroeconomic or environmental changes.
+- Changing user behavior.
+
+### Python
+
+```python
+df = df.sort_values("timestamp").reset_index(drop=True)
+
+n = len(df)
+
+train_end = int(n * 0.7)
+val_end = int(n * 0.85)
+
+train = df.iloc[:train_end]
+val = df.iloc[train_end:val_end]
+test = df.iloc[val_end:]
+```
+
+For irregularly sampled time series, actual timestamp cutoffs may be more appropriate than row-count percentages.
+
+#### Limitations
+
+- Performance reflects only the selected future period.
+- May not evaluate different seasonal regimes.
+- Provides a limited view of performance over multiple forecast origins.
+

@@ -1,0 +1,137 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.group-aware-splitting.groupshufflesplit
+title: "GroupShuffleSplit"
+description: "GroupShuffleSplit randomly partitions entire groups into training and evaluation subsets."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "GroupShuffleSplit — scikit-learn 1.10.0 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GroupShuffleSplit.html
+---
+
+## 1. GroupShuffleSplit
+
+GroupShuffleSplit randomly partitions entire groups into training and evaluation subsets.
+
+Unlike ordinary `ShuffleSplit`, which operates on individual observations, `GroupShuffleSplit` samples groups.
+
+### 1.1 Mathematical formulation
+
+Let
+
+$$
+\mathcal G=\{g_1,g_2,\ldots,g_M\}
+$$
+
+denote the $M$ distinct groups.
+
+Randomly choose $m$ groups for evaluation:
+
+$$
+G_{\mathrm{test}}\subseteq\mathcal G,
+\qquad |G_{\mathrm{test}}|=m
+$$
+
+The training groups are
+
+$$
+G_{\mathrm{train}}=
+\mathcal G\setminus G_{\mathrm{test}}
+$$
+
+Then
+
+$$
+\boxed{
+\mathcal D_{\mathrm{test}}=
+\{(x_i,y_i):g_i\in G_{\mathrm{test}}\}
+}
+$$
+
+All observations from a selected group are assigned together.
+
+### 1.2 Repeated group splitting
+
+For groups A through H, the five illustrated test pairs are BF, AG, DF, CH and BE. Some groups recur across runs.
+
+### 1.3 Unequal group sizes
+
+Suppose five groups contain
+
+$$
+n_g=[10,20,30,40,100]
+$$
+
+Total observations:
+
+$$
+n=200
+$$
+
+If one group is selected for testing, the test fraction is 20% at the group level. However, the actual test sample fraction could be anywhere from
+
+$$
+\frac{10}{200}=5\%
+$$
+
+to
+
+$$
+\frac{100}{200}=50\%
+$$
+
+**Important:** In `GroupShuffleSplit`, `test_size` and `train_size` refer to groups rather than individual samples. <Citation id="source-1" />
+
+### 1.4 Group coverage probability
+
+If $m$ of $M$ groups are withheld in each independent repetition,
+
+$$
+P(g\in G_{\mathrm{test}})=\frac mM
+$$
+
+After $R$ repetitions,
+
+$$
+\boxed{
+P(g\text{ evaluated at least once})
+=1-\left(1-\frac mM\right)^R
+}
+$$
+
+### Python
+
+```python
+from sklearn.model_selection import GroupShuffleSplit
+
+splitter = GroupShuffleSplit(
+    n_splits=10,
+    test_size=0.2,
+    random_state=42
+)
+
+for train_idx, test_idx in splitter.split(
+    X, y, groups=groups
+):
+    X_train = X.iloc[train_idx]
+    X_test = X.iloc[test_idx]
+
+    y_train = y.iloc[train_idx]
+    y_test = y.iloc[test_idx]
+```
+
+#### Advantages
+
+- Flexible train/test proportion.
+- Supports repeated randomized evaluation.
+- More computationally practical than exhaustive group enumeration.
+
+#### Limitations
+
+- Does not explicitly preserve class proportions.
+- Evaluation sample counts can vary across repetitions.
+- Some groups may never be evaluated.
+

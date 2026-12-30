@@ -1,0 +1,151 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.cv-with-calibration
+title: "CV with Calibration"
+description: "Probability calibration ensures that predicted probabilities correspond to observed event frequencies."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+  - id: source-1
+    label: "CalibratedClassifierCV — scikit-learn 1.9.1 documentation"
+    url: https://scikit-learn.org/stable/modules/generated/sklearn.calibration.CalibratedClassifierCV.html?trk=article-ssr-frontend-pulse_little-text-block
+---
+
+## 6. Cross-Validation with Calibration
+
+Probability calibration ensures that predicted probabilities correspond to observed event frequencies.
+
+For a calibrated binary classifier,
+
+$$
+\boxed{
+P(Y=1\mid \widehat P=p)=p
+}
+$$
+
+For example, among observations assigned a predicted probability near 0.8, approximately 80% should belong to the positive class.
+
+### 6.1 Platt scaling
+
+Let $s(x)$ be the classifier's raw score.
+
+Fit a logistic calibration map:
+
+$$
+\boxed{
+q(x)=\sigma(as(x)+b)
+}
+$$
+
+where
+
+$$
+\sigma(z)=\frac1{1+e^{-z}}
+$$
+
+The calibration parameters are obtained by minimizing log loss:
+
+$$
+\min_{a,b}
+-\sum_i
+\left[
+y_i\log q_i+(1-y_i)\log(1-q_i)
+\right]
+$$
+
+### 6.2 Isotonic calibration
+
+Find a monotonic non-decreasing calibration function $g$:
+
+$$
+\boxed{
+\min_{g\text{ non-decreasing}}
+\sum_i(y_i-g(s_i))^2
+}
+$$
+
+Isotonic regression is more flexible but can overfit smaller calibration datasets.
+
+### 6.3 CV calibration procedure
+
+For each fold,
+
+1. Train the base classifier on the training subset.
+2. Produce predictions on the held-out subset.
+3. Fit a calibrator using these held-out predictions and labels.
+
+In pooled OOF calibration, the calibrator is trained on all collected OOF scores:
+
+$$
+\boxed{
+g^*=
+\arg\min_g
+\sum_{i=1}^n
+\mathcal L(y_i,g(s_i^{\mathrm{OOF}}))
+}
+$$
+
+### Reliability diagram
+
+The dashed line indicates perfect calibration. Orange and green show the illustrative curves before and after calibration.
+
+<Diagram file="pipeline-14-21-1" label="Reliability diagram" />
+
+### 6.4 Ensemble calibration vs pooled calibration
+
+Scikit-learn provides two common approaches through `CalibratedClassifierCV`. <Citation id="source-1" />
+
+| Property | `ensemble=True` | `ensemble=False` |
+|---|---|---|
+| Base classifiers | One per fold | One final refitted classifier |
+| Calibrators | One per fold | One pooled OOF calibrator |
+| Final prediction | Average calibrated probabilities | Calibrated full-data model prediction |
+| Model storage | Higher | Lower |
+
+For ensemble calibration,
+
+$$
+\widehat p(x)=
+\frac1K\sum_{k=1}^K
+g_k(f_k(x))
+$$
+
+For pooled calibration,
+
+$$
+\widehat p(x)=g(f_{\mathrm{full}}(x))
+$$
+
+### Python
+
+```python
+from sklearn.calibration import CalibratedClassifierCV
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import brier_score_loss, log_loss
+
+calibrated = CalibratedClassifierCV(
+    estimator=RandomForestClassifier(
+        n_estimators=200,
+        random_state=42
+    ),
+    method="sigmoid",
+    cv=5,
+    ensemble=True
+)
+
+calibrated.fit(X_train, y_train)
+
+probabilities = calibrated.predict_proba(X_test)
+
+print("Log loss:", log_loss(y_test, probabilities))
+print("Brier score:", brier_score_loss(
+    y_test,
+    probabilities[:, 1]
+))
+```
+
+Calibration must itself occur inside the outer training fold when evaluating the complete calibrated model with nested CV.
+
+For temporal datasets, use a valid historical calibration period or an appropriate forward-only cross-fitting procedure.
+

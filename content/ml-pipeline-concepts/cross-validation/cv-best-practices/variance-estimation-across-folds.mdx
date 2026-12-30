@@ -1,0 +1,106 @@
+---
+id: ml-pipeline-concepts.cross-validation.cv-best-practices.variance-estimation-across-folds
+title: "Variance Estimation Across Folds"
+description: "A mean CV score alone does not communicate the variability of model performance."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Variance Estimation Across Folds
+
+A mean CV score alone does not communicate the variability of model performance.
+
+Given fold scores
+
+$$
+L_1,L_2,\ldots,L_K
+$$
+
+the sample mean is
+
+$$
+\bar L=\frac1K\sum_{k=1}^KL_k
+$$
+
+The empirical fold variance is
+
+$$
+\boxed{
+s^2=
+\frac1{K-1}
+\sum_{k=1}^{K}(L_k-\bar L)^2
+}
+$$
+
+### Example
+
+Two models produce identical mean cross-validation accuracy but substantially different fold variability.
+
+| fold | Model A | Model B |
+|---|---|---|
+| F1 | 0.85 | 0.96 |
+| F2 | 0.86 | 0.75 |
+| F3 | 0.84 | 0.92 |
+| F4 | 0.86 | 0.77 |
+| F5 | 0.85 | 0.86 |
+
+Both models average 85.2%. The fold standard deviations are 0.84 percentage points for A and 9.15 for B.
+
+Model A produces more consistent results across these particular folds. This does not by itself establish that it has lower uncertainty across entirely new datasets.
+
+### 3.1 Why ordinary standard errors are problematic
+
+The true variance of the average CV score is
+
+$$
+\boxed{
+\operatorname{Var}(\bar L)=
+\frac1{K^2}
+\left[
+\sum_{k=1}^K\operatorname{Var}(L_k)
++
+2\sum_{i<j}\operatorname{Cov}(L_i,L_j)
+\right]
+}
+$$
+
+If the fold scores were independent, covariance terms would vanish.
+
+However, CV training sets overlap extensively.
+
+For ordinary $K$-fold CV with equal fold sizes, the intersection of two distinct training folds contains approximately
+
+$$
+n\frac{K-2}{K}
+$$
+
+observations.
+
+For five-fold CV, this is 60% of the original dataset and 75% of each individual training subset.
+
+Assuming, for illustration, equal score variance $\sigma^2$ and common pairwise correlation $\rho$,
+
+$$
+\boxed{
+\operatorname{Var}(\bar L)
+=
+\frac{\sigma^2}{K}
+[1+(K-1)\rho]
+}
+$$
+
+### Dependence demonstration
+
+With ten folds and equal pairwise correlation 0.3, the standard error inflation is $\sqrt{3.7}\approx1.92$ and $n_{\mathrm{eff}}=10/3.7\approx2.70$. This illustrates an equal-correlation model.
+
+Therefore, simply reporting
+
+$$
+SE=\frac{s}{\sqrt K}
+$$
+
+can underestimate evaluation uncertainty. Fold standard deviation is better treated as descriptive variability unless an appropriate uncertainty-estimation method is used.
+

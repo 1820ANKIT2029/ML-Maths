@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.basic-splitting-strategies.train-validation-test-three-way-split
+title: "Train / Validation / Test Three-way Split"
+description: "Three-way splitting separates parameter learning, model selection and final performance estimation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Train / Validation / Test Three-Way Split
+
+Three-way splitting separates parameter learning, model selection and final performance estimation.
+
+### Mathematical formulation
+
+Let
+
+$$
+\alpha+\beta+\gamma=1
+$$
+
+where
+
+$$
+\alpha=\text{training fraction}
+$$
+
+$$
+\beta=\text{validation fraction}
+$$
+
+$$
+\gamma=\text{test fraction}
+$$
+
+Common allocations include:
+
+| Training | Validation | Test |
+|---:|---:|---:|
+| 60% | 20% | 20% |
+| 70% | 15% | 15% |
+| 80% | 10% | 10% |
+
+The appropriate allocation depends on dataset size, model complexity and the required precision of evaluation.
+
+### Bilevel optimization
+
+For hyperparameter configuration $\lambda$, learn parameters on the training set:
+
+$$
+\theta^*(\lambda)=
+\arg\min_\theta
+\widehat R_{\mathrm{train}}(\theta;\lambda)
+$$
+
+Select hyperparameters on the validation set:
+
+$$
+\boxed{
+\lambda^*=
+\arg\min_\lambda
+\widehat R_{\mathrm{val}}
+(\theta^*(\lambda))
+}
+$$
+
+Finally, evaluate the selected modeling procedure on the test set.
+
+$$
+\boxed{
+\widehat R_{\mathrm{test}}
+= \frac1{n_{\mathrm{test}}}
+\sum_{i\in\mathcal D_{\mathrm{test}}}
+\mathcal L(y_i,f_{\theta_{\mathrm{final}}}(x_i))
+}
+$$
+
+The final model may be refitted on training and validation data after all relevant choices are fixed.
+
+Fit parameters on the training set and compare validation scores. Reserve the test set for final independent evaluation.
+
+### Split-size calculation
+
+A 70/15/15 split of 10,000 observations assigns 7,000 to training, 1,500 to validation and 1,500 to testing.
+
+### Python implementation
+
+For a 70/15/15 stratified split:
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X,
+    y,
+    test_size=0.30,
+    stratify=y,
+    random_state=42
+)
+
+X_val, X_test, y_val, y_test = train_test_split(
+    X_temp,
+    y_temp,
+    test_size=0.50,
+    stratify=y_temp,
+    random_state=42
+)
+```
+
+For arbitrary validation fraction $\beta$ and test fraction $\gamma$, the second split must use
+
+$$
+\text{test\_size}
+=\frac{\gamma}{\beta+\gamma}
+$$
+

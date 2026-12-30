@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention
+title: "DATA LEAKAGE PREVENTION"
+description: "Data leakage occurs when information that would not legitimately be available during real-world prediction influences model training or evaluation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## Part II — Data Leakage Prevention
+
+Data leakage occurs when information that would not legitimately be available during real-world prediction influences model training or evaluation.
+
+It causes the measured performance to become an unreliable estimate of generalization.
+
+### Mathematical definition
+
+Let $\mathcal I_i$ represent the information available at prediction time for observation $i$.
+
+A valid feature must satisfy
+
+$$
+\boxed{x_{ij}=g_j(\mathcal I_i)}
+$$
+
+A leaking feature depends on information outside this permissible information set.
+
+### Major categories of leakage
+
+| Leakage type | Description | Example |
+|---|---|---|
+| Target leakage | Feature contains target information unavailable at prediction | Diagnosis result used to predict diagnosis |
+| Train-test contamination | Evaluation data influences training | Scaling before splitting |
+| Group leakage | Related observations cross subset boundaries | Same patient in train and test |
+| Temporal leakage | Future information influences past predictions | Future sales used to predict current sales |
+| Duplicate leakage | Duplicate observations cross subsets | Augmented copies of one image |
+
+Evaluation is contaminated if information from held-out observations influences training.
+
+---
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.pipeline-based-preprocessing-fit-on-train-transform-on-test">1. Pipeline-based Preprocessing (fit on train, transform on test)</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.target-encoding-with-fold-level-estimation">2. Target Encoding with Fold-level Estimation</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.temporal-feature-cutoff-enforcement">3. Temporal Feature Cutoff Enforcement</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.careful-feature-construction-no-future-data">4. Careful Feature Construction (no future data)</Topic>
+
+<Topic id="ml-pipeline-concepts.train-validation-test-splits.data-leakage-prevention.leak-detection-via-suspicious-correlation-checks">5. Leak Detection via Suspicious Correlation Checks</Topic>
