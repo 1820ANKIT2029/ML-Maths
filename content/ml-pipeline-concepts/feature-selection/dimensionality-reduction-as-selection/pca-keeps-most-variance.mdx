@@ -1,0 +1,170 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.pca-keeps-most-variance
+title: "PCA (keeps most variance)"
+description: "PCA finds orthogonal directions along which the data exhibits maximum variance."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. Principal Component Analysis (PCA)
+
+PCA finds orthogonal directions along which the data exhibits maximum variance.
+
+### 1.1 Data centering
+
+Given
+
+$$
+X=[x_1^T,\ldots,x_n^T]^T
+$$
+
+calculate the mean
+
+$$
+\mu=\frac1n\sum_{i=1}^nx_i
+$$
+
+and centered data
+
+$$
+X_c=X-\mathbf1\mu^T
+$$
+
+Define the sample covariance matrix:
+
+$$
+C=\frac1{n-1}X_c^TX_c
+$$
+
+### 1.2 Optimization objective
+
+For a unit projection vector $w$,
+
+$$
+z=X_cw,\qquad \|w\|_2=1
+$$
+
+Projected variance is
+
+$$
+\operatorname{Var}(z)=w^TCw
+$$
+
+The first principal component maximizes this variance:
+
+$$
+\boxed{
+w_1=\arg\max_{\|w\|_2=1}w^TCw
+}
+$$
+
+Using a Lagrange multiplier,
+
+$$
+\mathcal J(w,\lambda)
+=w^TCw-\lambda(w^Tw-1)
+$$
+
+Differentiating,
+
+$$
+2Cw-2\lambda w=0
+$$
+
+Therefore,
+
+$$
+\boxed{Cw=\lambda w}
+$$
+
+The principal components are eigenvectors of the covariance matrix.
+
+### 1.3 Eigenvalue decomposition
+
+$$
+C=V\Lambda V^T
+$$
+
+where
+
+$$
+\lambda_1\ge\lambda_2\ge\cdots\ge\lambda_d\ge0
+$$
+
+Retain the first $k$ eigenvectors:
+
+$$
+W_k=[v_1,v_2,\ldots,v_k]
+$$
+
+The compressed representation is
+
+$$
+\boxed{Z=X_cW_k}
+$$
+
+<Diagram file="pipeline-7-2-1" label="1.3 Eigenvalue decomposition" />
+
+### 1.4 Reconstruction
+
+The approximate original feature matrix is
+
+$$
+\widehat X=ZW_k^T+\mathbf1\mu^T
+$$
+
+PCA equivalently solves the linear reconstruction problem:
+
+$$
+\boxed{
+\min_{W^TW=I}
+\|X_c-X_cWW^T\|_F^2
+}
+$$
+
+The minimum reconstruction error is
+
+$$
+\|X-\widehat X\|_F^2
+=(n-1)\sum_{j=k+1}^d\lambda_j
+$$
+
+### 1.5 Explained variance ratio
+
+$$
+EVR_j=\frac{\lambda_j}{\sum_{i=1}^d\lambda_i}
+$$
+
+Cumulative explained variance:
+
+$$
+CEV(k)=
+\frac{\sum_{j=1}^k\lambda_j}
+{\sum_{j=1}^d\lambda_j}
+$$
+
+Select the smallest $k$ satisfying
+
+$$
+CEV(k)\ge\tau
+$$
+
+### Explained variance
+
+The eigenvalues are 5, 2.5, 1.2, 0.7, 0.4 and 0.2. Keeping three components retains 87% of variance, discards 13% and halves the dimensionality.
+
+#### Properties
+
+- Linear transformation.
+- Mutually orthogonal principal directions.
+- Uncorrelated transformed components.
+- Optimal rank-$k$ squared reconstruction error for centered data.
+- Sensitive to feature scaling and outliers.
+
+**Limitation:** High variance does not necessarily mean high predictive relevance.
+
+**Implementation:** `sklearn.decomposition.PCA`.
+

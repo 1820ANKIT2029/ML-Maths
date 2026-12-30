@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.stepwise-selection-bidirectional
+title: "Stepwise Selection (Bidirectional)"
+description: "Combines forward selection and backward elimination."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Stepwise Selection (Bidirectional)
+
+Combines forward selection and backward elimination.
+
+Unlike pure greedy selection, an earlier decision can be reversed.
+
+Define the neighborhood of a subset $S$:
+
+$$
+\mathcal N(S)=
+\{S\cup\{j\}:j\notin S\}
+\cup
+\{S\setminus\{j\}:j\in S\}
+$$
+
+Choose the best neighboring subset:
+
+$$
+S_{t+1}=
+\arg\max_{S'\in\mathcal N(S_t)}J(S')
+$$
+
+Accept only if the objective improves sufficiently.
+
+The search adds A (0.75), B (0.83) and C (0.89), removes A (0.91), then adds D (0.94).
+
+#### Classical model selection criteria
+
+**Akaike Information Criterion:**
+
+$$
+AIC=2p-2\log\hat L
+$$
+
+**Bayesian Information Criterion:**
+
+$$
+BIC=p\log n-2\log\hat L
+$$
+
+where $p$ is the number of estimated parameters and $\hat L$ is the maximized likelihood.
+
+Both balance goodness of fit against complexity and are minimized.
+
+**Limitation:** Bidirectional search is more flexible, but it can still converge to a local optimum.
+

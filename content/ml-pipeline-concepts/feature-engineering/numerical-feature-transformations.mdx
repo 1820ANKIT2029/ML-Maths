@@ -1,0 +1,232 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations
+title: "NUMERICAL FEATURE TRANSFORMATIONS"
+description: "The objective is to introduce useful inductive biases, expose hidden relationships and improve generalization."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+Feature engineering is the process of transforming raw observations into representations that make useful relationships easier for a machine learning model to learn.
+
+Given a dataset
+
+$$
+X\in\mathbb R^{n\times d},
+$$
+
+we construct a feature mapping
+
+$$
+\phi:\mathbb R^d\rightarrow\mathbb R^p
+$$
+
+and train the model using
+
+$$
+\hat y=f_\theta(\phi(x)).
+$$
+
+The objective is not simply to increase the number of features, but to introduce useful inductive biases, expose hidden relationships and improve generalization.
+
+---
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.log-square-root-cube-root-transforms">1. Log, Square Root and Cube Root Transformations</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.polynomial-features">2. Polynomial Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.interaction-terms">3. Interaction Terms</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.ratios-differences-between-features">4. Ratios and Differences Between Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.binning-discretization-equal-width-equal-frequency-k-means-binni">5. Binning / Discretization</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.rank-transformation">6. Rank Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.reciprocal-transformation">7. Reciprocal Transformation</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.trigonometric-transformations-sin-cos-for-cyclical-features">8. Trigonometric Transformations — Cyclical Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.absolute-value-sign-features">9. Absolute Value and Sign Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.rolling-statistics-mean-std-min-max-for-time-series">10. Rolling Statistics for Time Series</Topic>
+
+## 11. Python implementation reference
+
+| Transformation | NumPy / scikit-learn / pandas |
+|---|---|
+| Log | `np.log1p(x)` |
+| Square root | `np.sqrt(x)` |
+| Cube root | `np.cbrt(x)` |
+| Polynomial features | `PolynomialFeatures(degree=2)` |
+| Interaction terms | `PolynomialFeatures(interaction_only=True)` |
+| Ratios | `np.divide(x1, x2)` |
+| Differences | `x1 - x2` |
+| Equal-width binning | `KBinsDiscretizer(strategy="uniform")` |
+| Equal-frequency binning | `KBinsDiscretizer(strategy="quantile")` |
+| K-means binning | `KBinsDiscretizer(strategy="kmeans")` |
+| Rank / quantile transformation | `QuantileTransformer()` |
+| Reciprocal | `1.0 / x` |
+| Cyclical encoding | `np.sin(theta)`, `np.cos(theta)` |
+| Absolute value | `np.abs(x)` |
+| Sign | `np.sign(x)` |
+| Rolling statistics | `Series.rolling(window)` |
+
+---
+
+
+
+## 12. Unified Mathematical Understanding
+
+All these methods can be understood as transformations of the input representation.
+
+| Transformation family | Mathematical purpose |
+|---|---|
+| Log and power | Nonlinear compression |
+| Polynomial | Basis expansion |
+| Interaction | Cross-variable dependency |
+| Ratio | Multiplicative scale invariance |
+| Difference | Additive shift invariance |
+| Binning | Piecewise-constant approximation |
+| Ranking | Order-preserving representation |
+| Reciprocal | Inverse relationship |
+| Trigonometric | Periodic representation |
+| Absolute and sign | Magnitude-direction decomposition |
+| Rolling statistics | Local temporal representation |
+
+The most important observation is that **a feature transformation changes the effective hypothesis space of a model.**
+
+For linear regression,
+
+$$
+f(x)=w^Tx
+$$
+
+becomes
+
+$$
+f(x)=w^T\phi(x).
+$$
+
+By designing $\phi$, we can control the types of nonlinear relationships the model can represent without changing the learning algorithm itself.
+
+This principle extends to kernel methods, basis functions, Fourier features and learned neural network representations.
+
+
+
+## 13. Mathematical Practice
+
+**1. For y = 5x³, which transformation makes the relationship linear in both transformed variables?**
+
+- Square root of x
+- Log of x and log of y
+- Reciprocal of y
+- Rank transformation
+
+<Solution>
+
+**Log of x and log of y.** Taking logarithms gives ln y = ln 5 + 3 ln x.
+
+</Solution>
+
+**2. How many polynomial features, including the constant, are generated from four inputs with maximum degree three?**
+
+- 12
+- 20
+- 35
+- 64
+
+<Solution>
+
+**35.** The number of monomials is C(4+3, 3) = 35.
+
+</Solution>
+
+**3. What is the Euclidean distance between the cyclical encodings of hours 0 and 12?**
+
+- 0
+- 1
+- 2
+- 12
+
+<Solution>
+
+**2.** The two points are diametrically opposite on the unit circle, so their distance is 2.
+
+</Solution>
+
+**4. A window contains [2, 4, 6, 8]. Its population variance is:**
+
+- 4
+- 5
+- 6.67
+- 20
+
+<Solution>
+
+**5.** The mean is 5 and the variance is (9+1+1+9)/4 = 5.
+
+</Solution>
+
+**5. Why should quantile binning be fitted only on training data?**
+
+- To increase feature dimensions
+- To avoid data leakage
+- To guarantee normality
+- To remove interactions
+
+<Solution>
+
+**To avoid data leakage.** Test observations must not influence the learned bin boundaries.
+
+</Solution>
+
+
+
+## 14. Practical Project — Network Traffic Feature Engineering
+
+For your intrusion detection research, consider the original feature vector:
+
+$$
+x_t=[B_t,P_t,D_t,F_t,C_t],
+$$
+
+where:
+
+- $B_t$: Transferred bytes
+- $P_t$: Packet count
+- $D_t$: Connection duration
+- $F_t$: Failed connection count
+- $C_t$: Total connection count
+
+Construct the following engineered features:
+
+$$
+\phi(x_t)=
+\begin{bmatrix}
+\ln(1+B_t)\\
+\ln(1+P_t)\\
+B_t/P_t\\
+P_t/D_t\\
+F_t/C_t\\
+B_tP_t\\
+B_t-B_{t-1}\\
+\operatorname{RollingMean}_w(B)_t\\
+\operatorname{RollingStd}_w(P)_t
+\end{bmatrix},
+$$
+
+with appropriate guards for zero denominators.
+
+Train and compare:
+
+1. Logistic regression on raw features.
+2. Logistic regression on engineered features.
+3. Random forest on raw features.
+4. Random forest on engineered features.
+
+Perform an ablation study to measure each transformation's contribution to PR-AUC, F1-score and recall.
+
+This will help you understand not just how to perform feature engineering, but **why a particular transformation improves a particular model under a particular data-generating process.**

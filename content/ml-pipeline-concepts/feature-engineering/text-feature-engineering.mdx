@@ -1,0 +1,309 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering
+title: "TEXT FEATURE ENGINEERING"
+description: "Text feature engineering extracts measurable numerical, categorical and semantic properties from unstructured text."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+Text feature engineering extracts measurable numerical, categorical and semantic properties from unstructured text.
+
+Given a corpus
+
+$$
+\mathcal D=\{(d_i,y_i)\}_{i=1}^{n},
+$$
+
+where each document is a sequence of tokens,
+
+$$
+d_i=(w_1,w_2,\ldots,w_{N_i}),
+$$
+
+we construct a feature mapping
+
+$$
+\phi:\mathcal D_{\text{text}}\rightarrow\mathbb R^p.
+$$
+
+The resulting representation can be used by traditional machine learning models, neural networks or ensemble systems.
+
+Extract structural features (length, punctuation and word statistics), linguistic features (readability, language and entities), and semantic features (sentiment, topics and keywords). Combine them into a numerical vector for the model. The illustrative vector is $\phi(d)=[53,10,1,2,4.2,\ldots]^T$.
+
+---
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.text-length-char-word-sentence-count">1. Text Length — Character, Word and Sentence Count</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.punctuation-count">2. Punctuation Count</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.average-word-length">3. Average Word Length</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.sentiment-score-textblob-vader">4. Sentiment Score — TextBlob and VADER</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.readability-scores-flesch-kincaid">5. Readability Scores — Flesch-Kincaid</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.topic-features-lda-nmf">6. Topic Features — LDA and NMF</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.named-entity-count">7. Named Entity Count</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.language-detection-feature">8. Language Detection Feature</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.text-feature-engineering.keyword-presence-flags">9. Keyword Presence Flags</Topic>
+
+## 10. Unified Mathematical Representation
+
+All handcrafted text features can be combined into one representation:
+
+$$
+\phi(d)=
+\begin{bmatrix}
+\phi_{\text{length}}(d)\\
+\phi_{\text{punctuation}}(d)\\
+\phi_{\text{word-statistics}}(d)\\
+\phi_{\text{sentiment}}(d)\\
+\phi_{\text{readability}}(d)\\
+\phi_{\text{topic}}(d)\\
+\phi_{\text{NER}}(d)\\
+\phi_{\text{language}}(d)\\
+\phi_{\text{keyword}}(d)
+\end{bmatrix}.
+$$
+
+This can be combined with conventional text representations:
+
+$$
+\mathbf z_d=
+\begin{bmatrix}
+\phi_{\text{handcrafted}}(d)\\
+\phi_{\text{TF-IDF}}(d)\\
+\phi_{\text{embedding}}(d)
+\end{bmatrix}.
+$$
+
+The illustrative input concatenates 50 handcrafted features, 5,000 TF-IDF features and a 384-dimensional embedding into $\mathbf z_d\in\mathbb R^{5434}$ for a classifier or regressor.
+
+A logistic regression classifier on this representation learns
+
+$$
+P(y=1\mid d)=
+\sigma(\mathbf w^T\mathbf z_d+b).
+$$
+
+Consequently, the contribution of different feature families can be separated as
+
+$$
+\mathbf w^T\mathbf z_d=
+\mathbf w_h^T\phi_h(d)+
+\mathbf w_t^T\phi_t(d)+
+\mathbf w_e^T\phi_e(d).
+$$
+
+This combines explicit domain knowledge with lexical and learned semantic representations.
+
+---
+
+
+
+## 11. Summary and Comparison
+
+| Feature | Mathematical foundation | Captures |
+|---|---|---|
+| Text length | Cardinality | Document size |
+| Punctuation | Indicator summation | Writing style |
+| Word length | Statistical moments | Vocabulary complexity |
+| Sentiment | Lexicon scoring | Emotional orientation |
+| Readability | Empirical regression formulas | Surface reading difficulty |
+| LDA | Bayesian latent variable models | Probabilistic topic structure |
+| NMF | Constrained matrix factorization | Latent semantic structure |
+| Named entities | Sequence labeling, counting | Semantic references |
+| Language detection | Probabilistic classification | Linguistic identity |
+| Keyword flags | Binary indicator functions | Domain-specific concepts |
+
+### Handcrafted vs learned text features
+
+| Property | Handcrafted features | Learned embeddings |
+|---|---|---|
+| Interpretability | Generally high | Generally lower |
+| Domain knowledge | Explicit | Learned from data |
+| Computational cost | Usually lower | Often higher |
+| Context awareness | Limited | Potentially strong |
+| Dimensionality | Usually low | Moderate to high |
+| Small-data applicability | Often useful | Depends on pretraining and task |
+
+Neither representation is universally superior. They frequently provide complementary information.
+
+---
+
+
+
+## 12. Best Practices and Data Leakage
+
+A proper text feature engineering pipeline should preserve different versions of the same document.
+
+```mermaid
+flowchart TD
+    A[Raw text] --> B[Structural features]
+    A --> C[Sentiment and readability]
+    A --> D[NER and language detection]
+    A --> E[Text normalization]
+    E --> F[TF-IDF and topic features]
+    B --> G[Feature concatenation]
+    C --> G
+    D --> G
+    F --> G
+    G --> H[Train model]
+```
+
+Important principles:
+
+1. Extract punctuation and capitalization features before removing them.
+2. Calculate sentiment before aggressive stopword removal, particularly because negation words may be removed.
+3. Preserve sentence boundaries for readability calculations.
+4. Fit TF-IDF, NMF and LDA only on training data.
+5. Select supervised keyword features only from training data.
+6. Handle empty documents and zero denominators.
+7. Normalize counts when documents have significantly different lengths.
+8. Use consistent language-specific tokenization.
+9. Evaluate each feature family's marginal contribution.
+
+---
+
+
+
+## 13. Mathematical Practice
+
+**1. A document contains 100 words, including 65 unique words. What is its type-token ratio?**
+
+- 0.35
+- 0.65
+- 1.54
+- 65
+
+<Solution>
+
+**0.65.** TTR = 65/100 = 0.65.
+
+</Solution>
+
+**2. A document has 120 words, 8 sentences and 180 syllables. What is its average sentence length?**
+
+- 8
+- 12
+- 15
+- 22.5
+
+<Solution>
+
+**15.** ASL = 120/8 = 15 words per sentence.
+
+</Solution>
+
+**3. In LDA, which constraint must the document-topic proportions satisfy?**
+
+- Their squared sum is 1
+- They sum to 1 and are nonnegative
+- They are all equal
+- Their mean is zero
+
+<Solution>
+
+**They sum to 1 and are nonnegative.** Topic proportions lie on a probability simplex.
+
+</Solution>
+
+**4. A document-term matrix has shape 1000 × 5000. For NMF with 20 topics, what is the shape of the document-topic matrix W?**
+
+- 20 × 5000
+- 1000 × 20
+- 5000 × 20
+- 1000 × 5000
+
+<Solution>
+
+**1000 × 20.** NMF factorizes X[D,V] into W[D,K] and H[K,V].
+
+</Solution>
+
+**5. A document contains 200 words and 12 named entities. What is its entity density?**
+
+- 0.06
+- 0.12
+- 16.67
+- 24
+
+<Solution>
+
+**0.06.** Entity density = 12/200 = 0.06.
+
+</Solution>
+
+**6. Which feature should normally be extracted before removing punctuation?**
+
+- NMF topic activation
+- Character punctuation count
+- TF-IDF weights
+- LDA topic distribution
+
+<Solution>
+
+**Character punctuation count.** Removing punctuation first destroys the structural information needed for this feature.
+
+</Solution>
+
+---
+
+
+
+## 14. Practical Project — Intelligent System Log Classification
+
+Build a text classification system that classifies enterprise infrastructure logs into categories such as:
+
+- Normal operation
+- Authentication failure
+- Database error
+- Network connectivity issue
+- Resource exhaustion
+- Configuration error
+
+This project can integrate with your Enterprise Linux Infrastructure Lab.
+
+### Feature design
+
+| Feature family | Log-specific features |
+|---|---|
+| Structural | Message length, token count, special characters |
+| Keyword | Error, timeout, denied, authentication |
+| Entity extraction | IP addresses, usernames, services, hostnames |
+| Topic modeling | DNS, DHCP, SSH, LDAP, storage-related topics |
+| Lexical | TF-IDF word and character n-grams |
+| Temporal | Event timestamp, recency, rolling event counts |
+
+For this project, use specialized regular expressions or a domain-trained entity extractor for infrastructure entities. General-purpose NER may not reliably detect them.
+
+### Experimental design
+
+| Experiment | Representation |
+|---|---|
+| Baseline | TF-IDF |
+| Experiment 1 | Handcrafted text features |
+| Experiment 2 | TF-IDF + handcrafted features |
+| Experiment 3 | TF-IDF + topic features |
+| Experiment 4 | Embeddings |
+| Experiment 5 | Combined text and temporal features |
+
+Perform an ablation study:
+
+$$
+\Delta_j=
+F_1(\text{all features})
+-F_1(\text{all except family }j).
+$$
+
+Measure both predictive performance and computational cost. Split by time, host or incident where appropriate to prevent nearly identical log messages from leaking between training and testing.
+
+**Research objective:** Understand how structural, lexical, probabilistic and learned semantic representations provide complementary information, and when their combination improves generalization.
+
+*Note: The feature vector in the opening diagram is schematic. With whitespace-inclusive character counting and alphabetic word tokenization, its example sentence contains 54 characters, 10 words and an average word length of 4.3.*

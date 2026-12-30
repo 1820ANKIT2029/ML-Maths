@@ -1,0 +1,134 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.tree-based-feature-importance-gini-entropy
+title: "Tree-based Feature Importance (Gini / Entropy)"
+description: "Decision trees automatically select features during the recursive partitioning of the feature space."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Tree-Based Feature Importance (Gini / Entropy)
+
+Decision trees automatically select features during the recursive partitioning of the feature space.
+
+At each node, the algorithm chooses a feature and split that maximize the reduction in impurity.
+
+### 4.1 Gini impurity
+
+For a classification node $t$,
+
+$$
+\boxed{
+G(t)=1-\sum_{k=1}^Kp_{k,t}^2
+}
+$$
+
+where $p_{k,t}$ is the proportion of observations belonging to class $k$.
+
+### 4.2 Entropy
+
+$$
+\boxed{
+H(t)=-\sum_{k=1}^Kp_{k,t}\log_2p_{k,t}
+}
+$$
+
+### 4.3 Regression impurity
+
+For regression trees, a common impurity measure is variance:
+
+$$
+I(t)=\frac1{N_t}\sum_{i\in t}(y_i-\bar y_t)^2
+$$
+
+### 4.4 Impurity decrease
+
+Suppose node $t$ is split into left and right child nodes.
+
+$$
+\Delta I(t)=I(t)
+-\frac{N_L}{N_t}I(t_L)
+-\frac{N_R}{N_t}I(t_R)
+$$
+
+Weighted impurity decrease:
+
+$$
+\boxed{
+D(t)=\frac{N_t}{N}\Delta I(t)
+}
+$$
+
+The optimal split is selected by
+
+$$
+(j^*,s^*)=\arg\max_{j,s}D(t;j,s)
+$$
+
+where $j$ is the feature and $s$ is the candidate split threshold.
+
+### Example
+
+The parent contains 50 positives and 50 negatives. The two children contain 40 positives and 10 negatives, and 10 positives and 40 negatives.
+
+<Diagram file="pipeline-5-5-1" label="Decision tree split into two child nodes" />
+
+$$
+G(t)=1-(0.5)^2-(0.5)^2=0.5
+$$
+
+$$
+G_L=0.32
+$$
+
+$$
+G_R=0.32
+$$
+
+$$
+\Delta G=0.5-0.5(0.32)-0.5(0.32)
+=\boxed{0.18}
+$$
+
+### 4.5 Mean Decrease in Impurity (MDI)
+
+Sum the weighted impurity reductions across all nodes that split on feature $j$:
+
+$$
+FI_j=
+\sum_{t:v(t)=j}\frac{N_t}{N}\Delta I(t)
+$$
+
+where $v(t)$ is the feature used at node $t$.
+
+Normalized importance:
+
+$$
+\boxed{
+\widetilde{FI}_j=
+\frac{FI_j}{\sum_{k=1}^{d}FI_k}
+}
+$$
+
+assuming the tree makes at least one impurity-reducing split.
+
+$$
+\sum_{j=1}^d\widetilde{FI}_j=1
+$$
+
+Select features using
+
+$$
+S=\{j:\widetilde{FI}_j>\tau\}
+$$
+
+#### Limitations
+
+- Impurity importance can favor continuous and high-cardinality features.
+- Correlated features compete for splits.
+- Training-set importance can assign relevance to noise when the tree overfits.
+
+**Implementation:** `DecisionTreeClassifier.feature_importances_`.
+

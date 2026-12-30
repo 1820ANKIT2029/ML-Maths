@@ -1,0 +1,94 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features.lag-aggregations
+title: "Lag Aggregations"
+description: "Lag aggregations combine group-wise aggregation with temporal dependencies."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 3. Lag Aggregations
+
+Lag aggregations combine group-wise aggregation with temporal dependencies.
+
+Let the grouped time series be
+
+$$
+X_g=(x_{g,1},x_{g,2},\ldots,x_{g,T_g}).
+$$
+
+### 3.1 Group-specific lag
+
+$$
+L_k(g,t)=x_{g,t-k}.
+$$
+
+### 3.2 Lagged rolling aggregation
+
+For predicting the observation at time $t$,
+
+$$
+A_w(g,t)=
+\frac1w\sum_{j=1}^{w}x_{g,t-j}.
+$$
+
+This captures recent historical behavior of the same entity.
+
+<Diagram file="feature-engineering-group-lag" label="Lagged aggregation computed separately for each server" />
+
+The three prior values in the example are 45, 25 and 60 for server A, and 12, 18 and 20 for server B. Their respective targets are 80 and 25.
+
+For the above example,
+
+$$
+A_3(A,6)=\frac{45+25+60}{3}
+=\frac{130}{3}\approx43.33.
+$$
+
+$$
+A_3(B,6)=\frac{12+18+20}{3}
+=\frac{50}{3}\approx16.67.
+$$
+
+These features capture entity-specific historical baselines.
+
+### 3.3 Previous-period aggregation
+
+Suppose observations are grouped into daily intervals.
+
+$$
+A_{g,d}=\sum_{i:g_i=g,\ t_i\in d}x_i.
+$$
+
+The previous-day aggregate is
+
+$$
+L_1(A_{g,d})=A_{g,d-1}.
+$$
+
+Other useful features include:
+
+- Previous day's transaction total
+- Previous week's average CPU utilization
+- Previous hour's request count
+- Previous five sessions' average duration
+
+```python
+df = df.sort_values(["server_id", "timestamp"])
+
+grouped = df.groupby("server_id")["value"]
+
+df["lag_1"] = grouped.shift(1)
+
+df["historical_mean_5"] = grouped.transform(
+    lambda s: s.shift(1).rolling(5).mean()
+)
+
+df["historical_std_5"] = grouped.transform(
+    lambda s: s.shift(1).rolling(5).std()
+)
+```
+
+**Important:** Always perform lags and rolling aggregations separately within each entity.

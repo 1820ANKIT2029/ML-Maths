@@ -1,0 +1,644 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection
+title: "DIMENSIONALITY REDUCTION AS SELECTION"
+description: "Dimensionality reduction transforms a high-dimensional feature space into a lower-dimensional representation while preserving useful information."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+Dimensionality reduction transforms a high-dimensional feature space into a lower-dimensional representation while preserving useful information.
+
+Given
+
+$$
+X\in\mathbb R^{n\times d}
+$$
+
+we construct a transformation
+
+$$
+\boxed{
+Z=g_\theta(X)\in\mathbb R^{n\times k},
+\qquad k<d
+}
+$$
+
+where $k$ is the reduced dimensionality.
+
+### Feature selection vs feature extraction
+
+Strictly speaking, PCA, ICA, NMF, SVD, autoencoders and UMAP are primarily **feature extraction** techniques rather than feature selection techniques.
+
+<Diagram file="pipeline-7-1-1" label="Selection retains original feature columns" />
+
+<Diagram file="pipeline-7-1-2" label="Extraction constructs a new representation" />
+
+$$
+Z=[X_1,X_3,X_5]
+$$
+
+$$
+Z=g(X)
+$$
+
+| Property | Feature selection | Feature extraction |
+|---|---|---|
+| Original feature identities | Preserved | Generally lost |
+| Transformation | Subset selection | Linear or nonlinear mapping |
+| Interpretability | Usually higher | Method-dependent |
+| Redundancy reduction | Removes features | Combines information |
+| Examples | Lasso, RFE, MI | PCA, ICA, Autoencoders |
+
+The fundamental difference between dimensionality reduction techniques is **what information they attempt to preserve**.
+
+---
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.pca-keeps-most-variance">1. PCA (keeps most variance)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.ica-independent-component-analysis">2. ICA (Independent Component Analysis)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.nmf-non-negative-matrix-factorization">3. NMF (Non-negative Matrix Factorization)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.truncated-svd-lsa">4. Truncated SVD / LSA</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.autoencoders-learned-compressed-representations">5. Autoencoders (learned compressed representations)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.umap-for-feature-compression">6. UMAP for Feature Compression</Topic>
+
+## 7. Master Mathematical Comparison
+
+| Method | Mathematical objective | Mapping | Main information preserved |
+|---|---|---|---|
+| PCA | Maximize projected variance | Linear | Variance |
+| ICA | Minimize statistical dependence | Linear | Independent sources |
+| NMF | Minimize non-negative reconstruction error | Linear factorization | Additive latent factors |
+| Truncated SVD | Optimal low-rank approximation | Linear | Matrix energy |
+| Autoencoder | Minimize reconstruction loss | Linear/nonlinear | Learned reconstruction information |
+| UMAP | Minimize fuzzy graph cross-entropy | Nonlinear | Local neighborhood relationships |
+
+### Fundamental optimization objectives
+
+- **PCA** $\max_{W^TW=I}\operatorname{tr}(W^TCW)$ — Maximum projected variance
+- **ICA** $\min_W I(s_1,\ldots,s_k)$ — Minimum total correlation among components
+- **NMF** $\min_{W,H\geq0}\|X-WH\|_F^2$ — Non-negative reconstruction
+- **Truncated SVD** $\min_{\operatorname{rank}(B)\leq k}\|X-B\|_F^2$ — Optimal low-rank approximation
+- **Autoencoder** $\min_{\theta,\phi}\|X-g_\phi(f_\theta(X))\|_F^2$ — Learned reconstruction
+- **UMAP** $\min_Z\sum_{i<j}D_{\mathrm{KL}}(\mathrm{Bern}(p_{ij})\|\mathrm{Bern}(q_{ij}))$ — Neighborhood preservation
+
+## 8. Dimensionality Reduction Decision Guide
+
+| Dataset characteristic or objective | Suitable starting method |
+|---|---|
+| Highly correlated numerical features | PCA |
+| Independent latent signals | ICA |
+| Non-negative, interpretable latent factors | NMF |
+| Sparse TF-IDF text matrix | Truncated SVD / LSA |
+| Nonlinear compression with reconstruction | Autoencoder |
+| Nonlinear neighborhood preservation | UMAP |
+| Fast, interpretable linear compression | PCA |
+| Large image or complex signal datasets | Autoencoder |
+
+---
+
+## 9. How to Evaluate Dimensionality Reduction
+
+Different dimensionality reduction techniques preserve different information. Consequently, a single evaluation metric is insufficient.
+
+### 9.1 Reconstruction error
+
+For methods supporting reconstruction,
+
+$$
+\boxed{
+MSE=\frac1{nd}\|X-\widehat X\|_F^2
+}
+$$
+
+Used primarily for PCA, SVD, NMF and autoencoders.
+
+### 9.2 Explained variance
+
+$$
+EVR(k)=\frac{\sum_{j=1}^k\lambda_j}
+{\sum_{j=1}^d\lambda_j}
+$$
+
+Primarily used for PCA.
+
+### 9.3 Neighborhood preservation
+
+For each observation, define its nearest-neighbor sets in the original and compressed spaces.
+
+$$
+\mathcal N_m^X(i),\qquad \mathcal N_m^Z(i)
+$$
+
+A simple neighborhood overlap measure is
+
+$$
+\boxed{
+NP(m)=\frac1{nm}\sum_{i=1}^n
+\left|
+\mathcal N_m^X(i)\cap\mathcal N_m^Z(i)
+\right|
+}
+$$
+
+More sophisticated measures include trustworthiness and continuity.
+
+### 9.4 Downstream predictive performance
+
+Train a model on compressed features:
+
+$$
+f_k^*=\arg\min_f
+\mathcal L_{\mathrm{train}}(y,f(Z_k))
+$$
+
+Evaluate generalization:
+
+$$
+R(k)=\mathcal L_{\mathrm{test}}(y,f_k^*(Z_k))
+$$
+
+A practical objective combines predictive risk and dimensionality:
+
+$$
+\boxed{
+k^*=\arg\min_k
+[R_{\mathrm{validation}}(k)+\lambda k]
+}
+$$
+
+### 9.5 Compression ratio
+
+$$
+CR=\frac dk
+$$
+
+Dimensionality reduction percentage:
+
+$$
+DR=\left(1-\frac kd\right)100\%
+$$
+
+---
+
+## 10. Python Implementations
+
+### PCA, ICA, NMF and Truncated SVD
+
+```python
+from sklearn.decomposition import (
+    PCA, FastICA, NMF, TruncatedSVD
+)
+
+reducers = {
+    "PCA": PCA(n_components=10),
+
+    "ICA": FastICA(
+        n_components=10,
+        whiten="unit-variance",
+        random_state=42
+    ),
+
+    "NMF": NMF(
+        n_components=10,
+        init="nndsvda",
+        max_iter=1000,
+        random_state=42
+    ),
+
+    "SVD": TruncatedSVD(
+        n_components=10,
+        random_state=42
+    )
+}
+```
+
+Fit each reducer on appropriate training data:
+
+```python
+reducer = reducers["PCA"]
+
+Z_train = reducer.fit_transform(X_train)
+Z_test = reducer.transform(X_test)
+```
+
+NMF requires non-negative inputs. PCA and ICA may benefit from standardization, while sparse text data typically uses Truncated SVD without centering.
+
+### UMAP
+
+```python
+from umap import UMAP
+
+reducer = UMAP(
+    n_components=10,
+    n_neighbors=15,
+    min_dist=0.1,
+    metric="euclidean",
+    random_state=42
+)
+
+Z_train = reducer.fit_transform(X_train)
+Z_test = reducer.transform(X_test)
+```
+
+### Autoencoder with PyTorch
+
+```python
+import torch
+import torch.nn as nn
+
+class Autoencoder(nn.Module):
+    def __init__(self, input_dim, latent_dim):
+        super().__init__()
+
+        self.encoder = nn.Sequential(
+            nn.Linear(input_dim, 128),
+            nn.ReLU(),
+            nn.Linear(128, latent_dim)
+        )
+
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_dim, 128),
+            nn.ReLU(),
+            nn.Linear(128, input_dim)
+        )
+
+    def forward(self, x):
+        z = self.encoder(x)
+        return self.decoder(z)
+
+model = Autoencoder(
+    input_dim=X_train.shape[1],
+    latent_dim=10
+)
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=1e-3
+)
+
+criterion = nn.MSELoss()
+```
+
+Training:
+
+```python
+X = torch.tensor(
+    X_train.to_numpy(),
+    dtype=torch.float32
+)
+
+for epoch in range(100):
+    optimizer.zero_grad()
+
+    reconstructed = model(X)
+    loss = criterion(reconstructed, X)
+
+    loss.backward()
+    optimizer.step()
+```
+
+Extract features:
+
+```python
+model.eval()
+
+with torch.no_grad():
+    Z_train = model.encoder(X).numpy()
+
+    Z_test = model.encoder(
+        torch.tensor(
+            X_test.to_numpy(),
+            dtype=torch.float32
+        )
+    ).numpy()
+```
+
+This is a simplified full-batch training example. For large datasets, use mini-batches, validation and appropriate preprocessing.
+
+### Leakage-free ML pipeline
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GridSearchCV
+
+pipeline = Pipeline([
+    ("scaler", StandardScaler()),
+    ("reducer", PCA()),
+    ("classifier", LogisticRegression(max_iter=1000))
+])
+
+search = GridSearchCV(
+    pipeline,
+    param_grid={
+        "reducer__n_components": [5, 10, 20],
+        "classifier__C": [0.1, 1, 10]
+    },
+    cv=5,
+    scoring="accuracy"
+)
+
+search.fit(X_train, y_train)
+
+test_score = search.score(X_test, y_test)
+```
+
+Select candidate dimensions that are valid for the dataset and cross-validation folds.
+
+---
+
+## 11. Mathematical Practice
+
+### Problem 1 — PCA eigenvectors
+
+Given a covariance matrix,
+
+$$
+C=
+\begin{bmatrix}
+4&2\\
+2&4
+\end{bmatrix}
+$$
+
+find its principal components, eigenvalues and explained variance ratios.
+
+<Solution>
+
+Characteristic equation:
+
+$$
+\det(C-\lambda I)=0
+$$
+
+$$
+(4-\lambda)^2-4=0
+$$
+
+Therefore,
+
+$$
+\lambda_1=6,\qquad\lambda_2=2
+$$
+
+Corresponding normalized eigenvectors:
+
+$$
+v_1=\frac1{\sqrt2}
+\begin{bmatrix}1\\1\end{bmatrix}
+$$
+
+$$
+v_2=\frac1{\sqrt2}
+\begin{bmatrix}1\\-1\end{bmatrix}
+$$
+
+Explained variance:
+
+$$
+EVR_1=\frac68=75\%
+$$
+
+$$
+EVR_2=\frac28=25\%
+$$
+
+Retaining only PC1 preserves 75% of the variance.
+
+</Solution>
+
+### Problem 2 — ICA source separation
+
+Given
+
+$$
+x=
+\begin{bmatrix}
+3&1\\
+1&2
+\end{bmatrix}s
+$$
+
+and
+
+$$
+x=
+\begin{bmatrix}
+7\\4
+\end{bmatrix}
+$$
+
+recover the underlying sources assuming the mixing matrix is known.
+
+<Solution>
+
+$$
+A^{-1}=\frac15
+\begin{bmatrix}
+2&-1\\
+-1&3
+\end{bmatrix}
+$$
+
+$$
+s=A^{-1}x
+$$
+
+$$
+s=\frac15
+\begin{bmatrix}
+14-4\\
+-7+12
+\end{bmatrix}
+=
+\boxed{
+\begin{bmatrix}2\\1\end{bmatrix}
+}
+$$
+
+Actual ICA must estimate the unknown unmixing transformation using observations.
+
+</Solution>
+
+### Problem 3 — Truncated SVD
+
+A matrix has singular values
+
+$$
+\sigma=[8,4,2,1]
+$$
+
+Calculate the squared reconstruction error and retained energy when only two components are retained.
+
+<Solution>
+
+$$
+\|X-X_2\|_F^2=2^2+1^2=5
+$$
+
+Total energy:
+
+$$
+8^2+4^2+2^2+1^2=85
+$$
+
+Retained energy:
+
+$$
+E(2)=\frac{64+16}{85}
+=94.12\%
+$$
+
+</Solution>
+
+### Problem 4 — Linear autoencoder
+
+Given
+
+$$
+x=
+\begin{bmatrix}3\\1\end{bmatrix}
+$$
+
+and
+
+$$
+W_e=\frac1{\sqrt2}
+\begin{bmatrix}1&1\end{bmatrix}
+$$
+
+$$
+W_d=W_e^T
+$$
+
+calculate the latent representation and reconstruction error.
+
+<Solution>
+
+Encoding:
+
+$$
+z=W_ex=\frac4{\sqrt2}=2\sqrt2
+$$
+
+Decoding:
+
+$$
+\widehat x=W_dz
+=
+\begin{bmatrix}2\\2\end{bmatrix}
+$$
+
+Squared reconstruction error:
+
+$$
+\|x-\widehat x\|_2^2
+=(3-2)^2+(1-2)^2=2
+$$
+
+</Solution>
+
+### Problem 5 — UMAP fuzzy union
+
+Suppose
+
+$$
+p_{j|i}=0.8,\qquad p_{i|j}=0.5
+$$
+
+calculate the symmetric edge weight.
+
+<Solution>
+
+$$
+p_{ij}=0.8+0.5-(0.8)(0.5)
+$$
+
+$$
+\boxed{p_{ij}=0.9}
+$$
+
+</Solution>
+
+---
+
+## 12. Practical Project — Comparative Dimensionality Reduction
+
+For your mathematical ML reference library, build a comparative experiment that evaluates all six techniques on suitable datasets.
+
+**Datasets:**
+
+- MNIST or Fashion-MNIST for image compression.
+- Synthetic mixed signals for ICA.
+- TF-IDF document matrices for NMF and LSA.
+- Swiss Roll for nonlinear manifold learning.
+
+**Experiments:**
+
+- Implement PCA, SVD-based compression and basic NMF updates from scratch.
+- Implement an autoencoder using PyTorch.
+- Compare FastICA and UMAP using library implementations.
+- Vary latent dimensions.
+- Measure reconstruction error where applicable.
+- Measure neighborhood preservation.
+- Train downstream classifiers on reduced representations.
+- Compare accuracy, training time and memory usage.
+
+| dimensions | PCA | Autoencoder | UMAP |
+|---|---|---|---|
+| 2 | 0.58 | 0.63 | 0.7 |
+| 5 | 0.7 | 0.78 | 0.81 |
+| 10 | 0.83 | 0.87 | 0.89 |
+| 20 | 0.9 | 0.93 | 0.92 |
+| 50 | 0.94 | 0.95 | 0.94 |
+| 100 | 0.95 | 0.96 | 0.94 |
+
+Example of a downstream accuracy comparison you could produce. These values are illustrative, not measured experimental results or a claim that one method outperforms another.
+
+---
+
+## 13. Fundamental Principle — Compression vs Prediction
+
+An important distinction for designing your own ML models is that preserving the information contained in $X$ is not equivalent to preserving the information about $Y$.
+
+Given a deterministic representation,
+
+$$
+Z=g(X)
+$$
+
+the data processing inequality gives
+
+$$
+\boxed{I(Z;Y)\le I(X;Y)}
+$$
+
+A desirable representation for prediction preserves as much task-relevant information as possible while discarding nuisance information.
+
+This connects dimensionality reduction to the **Information Bottleneck** principle:
+
+$$
+\boxed{
+\min_g
+\left[I(X;Z)-\beta I(Z;Y)\right]
+}
+$$
+
+when the mutual information quantities are well-defined, typically with a stochastic or appropriately regularized encoder.
+
+- $I(X;Z)$: amount of input information retained.
+- $I(Z;Y)$: amount of predictive information retained.
+- $\beta$: trade-off between compression and prediction.
+
+This motivates supervised dimensionality reduction and representation learning techniques such as Linear Discriminant Analysis, Partial Least Squares, supervised autoencoders and task-aware embeddings.
+
+**The central question is not simply how to compress the data, but which information must survive the compression for the intended learning task.**

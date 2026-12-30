@@ -1,0 +1,72 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.gradient-boosting-feature-importance
+title: "Gradient Boosting Feature Importance"
+description: "Features that help model these residuals are selected for splitting."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 6. Gradient Boosting Feature Importance
+
+Gradient boosting builds an additive model sequentially:
+
+$$
+\boxed{
+F_M(x)=F_0(x)+\eta\sum_{m=1}^Mh_m(x)
+}
+$$
+
+where:
+
+- $h_m$: the $m$-th weak learner.
+- $\eta$: learning rate.
+- $M$: number of boosting iterations.
+
+Each subsequent tree approximates the negative gradient of the loss:
+
+$$
+r_{im}=
+-\left[
+\frac{\partial\mathcal L(y_i,F(x_i))}
+{\partial F(x_i)}
+\right]_{F=F_{m-1}}
+$$
+
+For squared error,
+
+$$
+r_{im}=y_i-F_{m-1}(x_i)
+$$
+
+Features that help model these residuals are selected for splitting.
+
+### Feature importance
+
+A general split-based importance measure is
+
+$$
+\boxed{
+FI_j=
+\sum_{m=1}^{M}
+\sum_{t:v_m(t)=j}
+D_m(t)
+}
+$$
+
+where $D_m(t)$ represents the weighted reduction in the tree's splitting criterion.
+
+Depending on the implementation, this may be residual variance reduction, impurity reduction or an approximation of the boosting objective's improvement.
+
+### Random Forest vs Gradient Boosting
+
+Random forests combine randomized trees. Boosting uses pseudo-residuals for sequential error correction.
+
+<Diagram file="pipeline-5-7-1" label="Randomized trees in a random forest" />
+
+<Diagram file="pipeline-5-7-2" label="Sequential updates in gradient boosting" />
+
+**Implementation:** `GradientBoostingClassifier.feature_importances_`.
+

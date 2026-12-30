@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.random-forest-feature-importance
+title: "Random Forest Feature Importance"
+description: "A random forest combines multiple decision trees trained using randomized observations and feature subsets."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Random Forest Feature Importance
+
+A random forest combines multiple decision trees trained using randomized observations and feature subsets.
+
+$$
+f_{\mathrm{RF}}(x)=
+\frac1B\sum_{b=1}^Bf_b(x)
+$$
+
+For classification, the averaging can be performed on class probabilities.
+
+### 5.1 Mean Decrease in Impurity
+
+For tree $b$, compute normalized importance $\widetilde{FI}_j^{(b)}$.
+
+Aggregate across trees:
+
+$$
+\boxed{
+FI_j^{\mathrm{RF}}
+=\frac1B\sum_{b=1}^B
+\widetilde{FI}_j^{(b)}
+}
+$$
+
+Ignoring trees without splits and renormalizing when necessary gives the usual ensemble importance.
+
+#### Example
+
+Three trees assign importance vectors $(0.5,0.3,0.2)$, $(0.4,0.4,0.2)$ and $(0.6,0.3,0.1)$. Their average is $(1/2,1/3,1/6)$.
+
+### 5.2 Out-of-Bag Permutation Importance
+
+Each bootstrap sample excludes approximately
+
+$$
+\left(1-\frac1n\right)^n
+\longrightarrow e^{-1}\approx36.8\%
+$$
+
+of the original observations.
+
+These are the out-of-bag (OOB) observations.
+
+For tree $b$, measure the OOB prediction loss before and after permuting feature $j$:
+
+$$
+\boxed{
+PI_j^{\mathrm{OOB}}=
+\frac1B\sum_{b=1}^B
+\left[
+\mathcal L_b^{\mathrm{perm}(j)}
+-\mathcal L_b^{\mathrm{original}}
+\right]
+}
+$$
+
+If destroying a feature's relationship with the target causes a significant performance reduction, the feature is important.
+
+#### Advantages
+
+- Captures nonlinear relationships and feature interactions used by trees.
+- More stable than importance from a single tree.
+- Handles complex feature spaces.
+
+#### Limitations
+
+- Impurity importance retains cardinality bias.
+- Correlated features may share importance or mask each other's usefulness.
+- Importance is predictive, not necessarily causal.
+
+**Implementation:** `RandomForestClassifier.feature_importances_` and `RandomForestRegressor.feature_importances_` provide impurity importance.
+

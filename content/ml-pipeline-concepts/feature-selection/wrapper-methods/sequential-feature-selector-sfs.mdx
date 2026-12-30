@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.sequential-feature-selector-sfs
+title: "Sequential Feature Selector (SFS)"
+description: "Sequential Feature Selection is a family of greedy subset-search algorithms encompassing forward and backward selection."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 7. Sequential Feature Selector (SFS)
+
+Sequential Feature Selection is a family of greedy subset-search algorithms encompassing forward and backward selection.
+
+#### Sequential Forward Selection
+
+$$
+S_{t+1}=
+S_t\cup
+\left\{
+\arg\max_{j\notin S_t}J(S_t\cup\{j\})
+\right\}
+$$
+
+#### Sequential Backward Selection
+
+$$
+S_{t+1}=
+S_t\setminus
+\left\{
+\arg\max_{j\in S_t}J(S_t\setminus\{j\})
+\right\}
+$$
+
+#### Floating variants
+
+Pure sequential methods suffer from the nesting effect:
+
+$$
+S_1\subset S_2\subset\cdots\subset S_k
+$$
+
+for forward selection, meaning a previously selected feature cannot be removed.
+
+Floating methods relax this constraint.
+
+| Variant | Main operation | Corrective operation |
+|---|---|---|
+| SFS | Add feature | None |
+| SBS | Remove feature | None |
+| SFFS | Add feature | Conditional backward removals |
+| SBFS | Remove feature | Conditional forward additions |
+
+SFFS stands for Sequential Forward Floating Selection, and SBFS stands for Sequential Backward Floating Selection.
+
+These floating correction steps provide more flexible exploration than simple greedy search.
+
+**Implementation:** `sklearn.feature_selection.SequentialFeatureSelector` supports forward and backward selection; floating variants are available in `mlxtend`.
+

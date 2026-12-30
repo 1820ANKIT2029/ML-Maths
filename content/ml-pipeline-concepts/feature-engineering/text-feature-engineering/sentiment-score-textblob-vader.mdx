@@ -1,0 +1,158 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.sentiment-score-textblob-vader
+title: "Sentiment Score (TextBlob, VADER)"
+description: "Sentiment features quantify the emotional orientation of text."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 4. Sentiment Score — TextBlob and VADER
+
+Sentiment features quantify the emotional orientation of text.
+
+A sentiment mapping can be expressed as
+
+$$
+S:\mathcal D_{\text{text}}\rightarrow[-1,1].
+$$
+
+Generally,
+
+- $S(d)<escape><</escape>0$: Negative sentiment
+- $S(d)\approx0$: Neutral or mixed sentiment
+- $S(d)>0$: Positive sentiment
+
+The illustrative scale runs from −1 (negative) through 0 (neutral) to +1 (positive).
+
+### 4.1 Basic lexicon-based sentiment
+
+Let $v(w_i)$ denote the sentiment valence of a word.
+
+A simplified sentiment score is
+
+$$
+S(d)=\frac1N\sum_{i=1}^{N}v(w_i).
+$$
+
+For example, given a hypothetical lexicon,
+
+$$
+v(\text{excellent})=0.9,
+\quad
+v(\text{slow})=-0.6,
+\quad
+v(\text{reliable})=0.7,
+$$
+
+the sum of the three sentiment-bearing terms is
+
+$$
+0.9-0.6+0.7=1.0.
+$$
+
+Real sentiment analyzers also consider linguistic context, negation and intensity.
+
+### 4.2 TextBlob
+
+TextBlob's default sentiment analyzer produces two main features.
+
+#### Polarity
+
+$$
+p(d)\in[-1,1].
+$$
+
+Represents negative-to-positive sentiment orientation.
+
+#### Subjectivity
+
+$$
+u(d)\in[0,1].
+$$
+
+Represents estimated objective-to-subjective language.
+
+The feature vector is
+
+$$
+\phi_{\text{TextBlob}}(d)=[p(d),u(d)]^T.
+$$
+
+```python
+from textblob import TextBlob
+
+df["polarity"] = df["text"].apply(
+    lambda x: TextBlob(x).sentiment.polarity
+)
+
+df["subjectivity"] = df["text"].apply(
+    lambda x: TextBlob(x).sentiment.subjectivity
+)
+```
+
+### 4.3 VADER
+
+**Valence Aware Dictionary and sEntiment Reasoner** is a lexicon and rule-based sentiment analyzer designed particularly for social media and informal language.
+
+It considers features such as:
+
+- Negation
+- Intensifiers
+- Capitalization
+- Punctuation
+- Contrastive conjunctions
+- Sentiment-bearing words and emoticons
+
+Its compound score normalizes a rule-adjusted aggregate sentiment $s$:
+
+$$
+S_{\text{compound}}
+=\frac{s}{\sqrt{s^2+\alpha}},
+$$
+
+where $\alpha=15$ in VADER's standard normalization.
+
+<Diagram file="feature-engineering-vader-normalization" label="VADER compound score as a function of valence" />
+
+At summed valence 4, the normalized compound score is about 0.7184.
+
+VADER produces four features:
+
+$$
+\phi_{\text{VADER}}(d)=
+[s_{\text{neg}},s_{\text{neu}},s_{\text{pos}},s_{\text{compound}}].
+$$
+
+Approximately,
+
+$$
+s_{\text{neg}}+s_{\text{neu}}+s_{\text{pos}}=1.
+$$
+
+```python
+from vaderSentiment.vaderSentiment import (
+    SentimentIntensityAnalyzer
+)
+
+analyzer = SentimentIntensityAnalyzer()
+
+scores = df["text"].apply(analyzer.polarity_scores)
+scores_df = pd.DataFrame(scores.tolist())
+
+df = df.join(scores_df.add_prefix("sentiment_"))
+```
+
+### TextBlob vs VADER
+
+| Property | TextBlob | VADER |
+|---|---|---|
+| Main scores | Polarity, subjectivity | Positive, negative, neutral, compound |
+| Approach | Lexicon and linguistic rules | Lexicon and intensity rules |
+| Typical usage | General English text | Reviews, social media, informal text |
+| Emphasis handling | Some linguistic modifiers | Explicit punctuation and capitalization rules |
+| Main limitation | Context understanding | Context understanding |
+
+Both struggle with sarcasm, domain-specific meanings and complex contextual sentiment.

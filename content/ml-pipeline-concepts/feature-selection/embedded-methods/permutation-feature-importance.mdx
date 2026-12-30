@@ -1,0 +1,126 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.permutation-feature-importance
+title: "Permutation Feature Importance"
+description: "Permutation importance is a model-agnostic, post-training method that measures how much a trained model relies on a feature for prediction."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 8. Permutation Feature Importance (PFI)
+
+Permutation importance is a model-agnostic, post-training method that measures how much a trained model relies on a feature for prediction.
+
+### Mathematical formulation
+
+Let $f$ be a trained model and define the baseline validation loss:
+
+$$
+L_0=\frac1n\sum_{i=1}^n
+\mathcal L(y_i,f(x_i))
+$$
+
+For feature $j$, randomly permute its values across observations:
+
+$$
+X_{ij}^{\mathrm{perm}}=X_{\pi(i),j}
+$$
+
+where $\pi$ is a random permutation.
+
+All other features remain unchanged.
+
+The new loss is
+
+$$
+L_j^{\mathrm{perm}}
+=\frac1n\sum_{i=1}^n
+\mathcal L(y_i,f(x_i^{\mathrm{perm}(j)}))
+$$
+
+Feature importance is
+
+$$
+\boxed{
+PI_j=L_j^{\mathrm{perm}}-L_0
+}
+$$
+
+Alternatively, for a performance score where higher is better,
+
+$$
+PI_j=J_0-J_j^{\mathrm{perm}}
+$$
+
+### Intuition
+
+Permuting a feature preserves its empirical marginal distribution but destroys its original relationship with other features and the target.
+
+Permuting $X_1$ from $(10,20,30,40,50)$ to $(40,10,50,20,30)$ leaves $X_2=(7,3,8,5,6)$ and $y=(0,0,1,1,1)$ fixed. Accuracy falls from 96% to 61%.
+
+$$
+PI_1=0.96-0.61=\boxed{0.35}
+$$
+
+### Repeated permutations
+
+To reduce randomness, repeat the permutation $R$ times:
+
+$$
+\boxed{
+\overline{PI}_j=
+\frac1R\sum_{r=1}^{R}
+(L_{jr}^{\mathrm{perm}}-L_0)
+}
+$$
+
+Estimate variability using
+
+$$
+s_j=
+\sqrt{
+\frac1{R-1}\sum_{r=1}^{R}
+(PI_{jr}-\overline{PI}_j)^2
+}
+$$
+
+Repeated permutations give mean drops of 0.35, 0.19, 0.08, 0.01 and −0.01 with standard deviations 0.04, 0.03, 0.02, 0.02 and 0.015.
+
+<Diagram file="pipeline-5-10-1" label="Repeated permutations" />
+
+#### Interpretation
+
+- $PI_j>0$: The model relies on the feature.
+- $PI_j\approx0$: Little measured individual contribution.
+- $PI_j<0$: Permutation improves performance, possibly due to noise, overfitting or sampling variability.
+
+#### Correlated feature problem
+
+Suppose
+
+$$
+X_2\approx X_1
+$$
+
+The model may compensate for the loss of $X_1$ using $X_2$, causing individual permutation importance to underestimate their combined usefulness.
+
+Possible solutions include:
+
+- Grouped permutation importance.
+- Conditional permutation importance.
+- Clustering highly correlated features before selection.
+
+#### Computational complexity
+
+For $d$ features and $R$ permutations,
+
+$$
+O(Rd\,C_{\mathrm{predict}})
+$$
+
+Unlike wrapper methods, standard permutation importance does not require model retraining.
+
+**Implementation:** `sklearn.inspection.permutation_importance`.
+

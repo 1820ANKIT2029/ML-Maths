@@ -1,0 +1,52 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.anova-f-test
+title: "ANOVA F-test"
+description: "Analysis of variance evaluates whether feature means differ significantly between target classes."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. ANOVA F-test
+
+Analysis of variance evaluates whether feature means differ significantly between target classes.
+
+For $K$ classes:
+
+#### Between-class variability
+
+$$
+SS_B=\sum_{k=1}^{K}
+n_k(\mu_k-\mu)^2
+$$
+
+#### Within-class variability
+
+$$
+SS_W=\sum_{k=1}^{K}
+\sum_{i:y_i=k}(x_i-\mu_k)^2
+$$
+
+#### F-statistic
+
+$$
+\boxed{
+F=\frac{SS_B/(K-1)}{SS_W/(n-K)}
+}
+$$
+
+<Diagram file="pipeline-1-4-1" label="Separated class means" />
+
+<Diagram file="pipeline-1-4-2" label="Overlapping class distributions" />
+
+A good feature has:
+
+- Large between-class variance.
+- Small within-class variance.
+
+**Assumptions for classical ANOVA inference:** Independent observations, approximately normal within-class distributions, and equal within-class variances.
+
+**Implementation:** `f_classif` for classification and `f_regression` for testing linear relationships in regression.
+

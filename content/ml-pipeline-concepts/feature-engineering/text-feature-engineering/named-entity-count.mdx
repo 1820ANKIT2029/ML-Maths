@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.named-entity-count
+title: "Named Entity Count"
+description: "Named Entity Recognition (NER) identifies text spans representing semantic entities, such as people, organizations and locations."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 7. Named Entity Count
+
+Named Entity Recognition (NER) identifies text spans representing semantic entities, such as people, organizations and locations.
+
+Given document $d$, an NER system extracts
+
+$$
+\mathcal E(d)=
+\{(s_i,e_i,c_i)\}_{i=1}^{M},
+$$
+
+where $s_i,e_i$ are span boundaries and $c_i$ is the entity category.
+
+The illustrative sentence identifies Ankit (PERSON), MNNIT Allahabad (ORG), Prayagraj (GPE) and 2023 (DATE), one occurrence of each.
+
+### Mathematical formulation
+
+For entity type $c$,
+
+$$
+N_c(d)=
+\sum_{i=1}^{M}\mathbb I[c_i=c].
+$$
+
+The entity-count feature vector is
+
+$$
+\phi_{\text{NER}}(d)=
+[N_{\text{PERSON}},N_{\text{ORG}},
+N_{\text{GPE}},N_{\text{DATE}},
+N_{\text{MONEY}},\ldots]^T.
+$$
+
+### Additional entity features
+
+#### Entity density
+
+$$
+D_{\text{entity}}=\frac MN.
+$$
+
+#### Unique entity count
+
+$$
+U_{\text{entity}}
+=|\{\text{normalized entity strings}\}|.
+$$
+
+#### Entity category distribution
+
+$$
+p_c=\frac{N_c}{M}.
+$$
+
+#### Entity entropy
+
+$$
+H_{\text{entity}}
+=-\sum_cp_c\log p_c.
+$$
+
+Entity entropy measures the diversity of entity categories.
+
+```python
+import spacy
+from collections import Counter
+
+nlp = spacy.load("en_core_web_sm")
+
+def ner_features(text):
+    doc = nlp(text)
+    counts = Counter(ent.label_ for ent in doc.ents)
+
+    return {
+        "person_count": counts["PERSON"],
+        "org_count": counts["ORG"],
+        "location_count": counts["GPE"] + counts["LOC"],
+        "date_count": counts["DATE"],
+        "money_count": counts["MONEY"],
+        "total_entities": len(doc.ents)
+    }
+
+features = pd.DataFrame(
+    df["text"].apply(ner_features).tolist()
+)
+```
+
+**Applications:** News classification, information retrieval, document routing, fraud detection and information extraction.

@@ -1,0 +1,78 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.binning-discretization-equal-width-equal-frequency-k-means-binni
+title: "Binning / Discretization (Equal-width, Equal-frequency, K-means Binning)"
+description: "Binning converts a continuous numerical variable into a discrete representation."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 5. Binning / Discretization
+
+Binning converts a continuous numerical variable into a discrete representation.
+
+$$
+\phi(x)=j \quad\text{if}\quad b_j\leq x<b_{j+1}.
+$$
+
+### 5.1 Equal-width binning
+
+Divide the numerical range into $k$ intervals of equal width.
+
+$$
+h=\frac{x_{\max}-x_{\min}}{k}
+$$
+
+$$
+b_j=x_{\min}+jh,\qquad j=0,\ldots,k.
+$$
+
+For nonconstant input, the bin index is
+
+$$
+\phi(x)=\min\left(
+k-1,
+\left\lfloor\frac{x-x_{\min}}h\right\rfloor
+\right).
+$$
+
+### 5.2 Equal-frequency binning
+
+Choose boundaries using empirical quantiles.
+
+$$
+b_j=\hat F^{-1}\left(\frac jk\right).
+$$
+
+Each bin contains approximately the same number of training observations, assuming ties do not prevent this.
+
+### 5.3 K-means binning
+
+Perform one-dimensional K-means clustering:
+
+$$
+\min_{\mu_1,\ldots,\mu_k}
+\sum_{i=1}^{n}\min_j(x_i-\mu_j)^2.
+$$
+
+The transformed value is the nearest cluster index:
+
+$$
+\phi(x)=\arg\min_j|x-\mu_j|^2.
+$$
+
+For sorted centroids, the boundaries are their midpoints.
+
+<Diagram file="feature-engineering-binning" label="Three bins applied to the same nonuniform data" />
+
+The 12 observations are 2, 4, 8, 12, 15, 20, 28, 45, 52, 88, 94 and 98. The two cuts shown for each method are 33.333 and 66.667 (equal width), 10 and 24 (equal frequency), and 27.33 and 68.5 (K-means).
+
+| Method | Preserves | Main limitation |
+|---|---|---|
+| Equal-width | Numerical intervals | Sensitive to outliers |
+| Equal-frequency | Approximate sample balance | Unequal interval widths |
+| K-means | Natural clusters | Sensitive to centroid fitting |
+
+Binning introduces a piecewise-constant representation. It reduces sensitivity to small fluctuations but loses within-bin information.

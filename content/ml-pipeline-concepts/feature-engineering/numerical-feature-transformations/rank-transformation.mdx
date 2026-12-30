@@ -1,0 +1,70 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.rank-transformation
+title: "Rank Transformation"
+description: "Replace each numerical value with its position in the sorted dataset."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 6. Rank Transformation
+
+Replace each numerical value with its position in the sorted dataset.
+
+$$
+r_i=\operatorname{rank}(x_i).
+$$
+
+#### Example
+
+| Original value | Rank |
+|---:|---:|
+| 20 | 2 |
+| 5 | 1 |
+| 100 | 4 |
+| 45 | 3 |
+| 1000 | 5 |
+
+### Percentile transformation
+
+A normalized rank can be defined as
+
+$$
+u_i=\frac{r_i-0.5}{n}.
+$$
+
+This maps observations into the interval $(0,1)$.
+
+It approximates the probability integral transformation:
+
+$$
+U=F_X(X)\sim\operatorname{Uniform}(0,1),
+$$
+
+when $F_X$ is continuous.
+
+### Rank Gaussian transformation
+
+$$
+z_i=\Phi^{-1}(u_i),
+$$
+
+where $\Phi^{-1}$ is the inverse CDF of the standard normal distribution.
+
+<Diagram file="feature-engineering-rank-distributions" label="Original skewed distribution" />
+
+<Diagram file="feature-engineering-rank-distributions-2" label="Uniform quantiles" />
+
+<Diagram file="feature-engineering-rank-distributions-3" label="Gaussian quantiles" />
+
+**Advantages:**
+
+- Preserves ordering.
+- Reduces the influence of extreme magnitudes.
+- Invariant to strictly increasing transformations.
+
+**Limitation:** Original distances between observations are lost.
+
+For inference, use the empirical CDF fitted on training data rather than ranking each test batch independently.

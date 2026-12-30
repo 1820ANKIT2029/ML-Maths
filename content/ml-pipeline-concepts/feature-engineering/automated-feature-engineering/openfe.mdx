@@ -1,0 +1,153 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.openfe
+title: "OpenFE"
+description: "OpenFE is an automated feature generation method introduced at ICML 2023, designed to identify informative constructed features without exhaustively training a complete model for every candidate."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "OpenFE: Automated Feature Generation with Expert-level Performance"
+    url: https://proceedings.mlr.press/v202/zhang23ay
+  - id: source-2
+    label: "OpenFE/openfe/FeatureSelector.py at master · IIIS-Li-Group/OpenFE · GitHub"
+    url: https://github.com/IIIS-Li-Group/OpenFE/blob/master/openfe/FeatureSelector.py
+---
+
+## 5. OpenFE
+
+OpenFE is an automated feature generation method introduced at ICML 2023, designed to identify informative constructed features without exhaustively training a complete model for every candidate.
+
+Its major contributions are feature boosting and a two-stage candidate pruning algorithm. <Citation id="source-1" />
+
+### 5.1 Candidate generation
+
+Suppose the original features are
+
+$$
+X=\{x_1,x_2,\ldots,x_d\}.
+$$
+
+OpenFE constructs candidates using operators such as arithmetic combinations, numerical transformations and group-based statistics.
+
+Examples:
+
+$$
+x_i+x_j,\quad x_i-x_j,\quad
+x_ix_j,\quad \frac{x_i}{x_j},
+$$
+
+$$
+\operatorname{GroupMean}(x_i,g_j).
+$$
+
+The primary challenge is efficiently determining which constructed features add useful information.
+
+### 5.2 Feature boosting
+
+Suppose the existing model is
+
+$$
+\hat y=f_0(X).
+$$
+
+For a candidate feature $z$, direct evaluation would require retraining the entire model using
+
+$$
+[X,z].
+$$
+
+Instead, consider an additive correction:
+
+$$
+\hat y_z=f_0(X)+h_z(z).
+$$
+
+The candidate's approximate incremental contribution is
+
+$$
+\Delta(z)=
+\mathcal L(y,f_0(X))
+-
+\mathcal L(y,f_0(X)+h_z(z)).
+$$
+
+A larger positive $\Delta(z)$ suggests that the feature improves the current representation.
+
+#### Squared-error interpretation
+
+For
+
+$$
+\mathcal L(y,\hat y)=\frac12(y-\hat y)^2,
+$$
+
+define the residual
+
+$$
+r=y-f_0(X).
+$$
+
+Then fitting the correction satisfies
+
+$$
+h_z^*=
+\arg\min_{h_z}
+\sum_{i=1}^{n}(r_i-h_z(z_i))^2.
+$$
+
+The candidate feature is valuable if it explains residual information not already captured by the baseline model.
+
+<Diagram file="feature-engineering-feature-boosting" label="Residuals before and after adding a useful candidate" />
+
+For general differentiable losses, the boosting interpretation uses negative loss gradients:
+
+$$
+r_i=
+-\left.
+\frac{\partial\ell(y_i,\hat y_i)}
+{\partial\hat y_i}
+\right|_{\hat y_i=f_0(x_i)}.
+$$
+
+### 5.3 Successive feature-wise halving
+
+Evaluating every candidate on the complete dataset is expensive.
+
+Instead, candidates can initially be evaluated using a smaller data budget.
+
+The least useful candidates are progressively removed, while the amount of data used for evaluation is increased.
+
+The five stages use 1,024, 512, 256, 128 and 64 candidates on 6.25%, 12.5%, 25%, 50% and 100% of the data, respectively.
+
+### 5.4 Stage-two feature selection
+
+After coarse pruning, the surviving features are evaluated more thoroughly. OpenFE's implementation supports ranking based on tree-model gain importance or permutation importance. <Citation id="source-2" />
+
+Given a fitted model $f$, permutation importance for feature $z_j$ can be expressed as
+
+$$
+I_j=
+\mathcal L(y,f(X_{\pi(j)}))
+-
+\mathcal L(y,f(X)),
+$$
+
+where $X_{\pi(j)}$ is the dataset after randomly permuting feature $j$.
+
+A larger value means that destroying the feature's information increases prediction error.
+
+### Strengths
+
+- Efficient candidate pruning.
+- Constructs both numerical and group-based interactions.
+- Evaluates incremental predictive utility.
+- Suitable for tabular ML experiments.
+
+### Limitations
+
+- Early pruning may discard useful interacting features.
+- Results depend on the operator search space.
+- Repeated feature selection can overfit validation data.
+- Feature generation and inference cost still require monitoring.

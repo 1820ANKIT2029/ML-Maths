@@ -1,0 +1,89 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.hour-minute-second-extraction
+title: "Hour, Minute, Second Extraction"
+description: "For intraday patterns,"
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 2. Hour, Minute, Second Extraction
+
+For intraday patterns,
+
+$$
+\phi(t)=[h(t),m(t),s(t)],
+$$
+
+where
+
+$$
+h\in\{0,\ldots,23\},
+\qquad
+m,s\in\{0,\ldots,59\}.
+$$
+
+The time of day may also be represented as a continuous quantity:
+
+$$
+u(t)=3600h(t)+60m(t)+s(t).
+$$
+
+For example, at 14:35:42,
+
+$$
+u(t)=52542
+$$
+
+seconds since midnight.
+
+A normalized representation is
+
+$$
+u_{\text{norm}}(t)=\frac{u(t)}{86400}.
+$$
+
+| Hour | Requests |
+| --- | ---: |
+| 00:00 | 120 |
+| 01:00 | 90 |
+| 02:00 | 70 |
+| 03:00 | 60 |
+| 04:00 | 85 |
+| 05:00 | 120 |
+| 06:00 | 240 |
+| 07:00 | 420 |
+| 08:00 | 670 |
+| 09:00 | 920 |
+| 10:00 | 1030 |
+| 11:00 | 1100 |
+| 12:00 | 980 |
+| 13:00 | 900 |
+| 14:00 | 1050 |
+| 15:00 | 1100 |
+| 16:00 | 1210 |
+| 17:00 | 1350 |
+| 18:00 | 1280 |
+| 19:00 | 950 |
+| 20:00 | 700 |
+| 21:00 | 490 |
+| 22:00 | 290 |
+| 23:00 | 180 |
+
+Extracting hour helps a model learn that request volume depends on the time of day.
+
+```python
+df["hour"] = df["timestamp"].dt.hour
+df["minute"] = df["timestamp"].dt.minute
+df["second"] = df["timestamp"].dt.second
+
+df["seconds_since_midnight"] = (
+    3600 * df["hour"]
+    + 60 * df["minute"]
+    + df["second"]
+)
+```
+
+**Limitation:** Ordinary numerical encoding does not preserve periodicity at midnight.

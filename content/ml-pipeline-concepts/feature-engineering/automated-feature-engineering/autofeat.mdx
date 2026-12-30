@@ -1,0 +1,121 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.autofeat
+title: "AutoFeat"
+description: "AutoFeat combines nonlinear feature generation with feature selection and linear prediction models."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "GitHub - cod3licious/autofeat: Linear Prediction Model with Automated Feature Engineering and Selection Capabilities · GitHub"
+    url: https://github.com/cod3licious/autofeat
+---
+
+## 2. AutoFeat
+
+AutoFeat combines nonlinear feature generation with feature selection and linear prediction models. Its implementation follows a scikit-learn-compatible interface. <Citation id="source-1" />
+
+### 2.1 Mathematical motivation
+
+Suppose the underlying data-generating process is
+
+$$
+y=3x_1^2+2\log x_2+
+5\frac{x_1}{x_3}+\epsilon.
+$$
+
+Ordinary linear regression,
+
+$$
+\hat y=w_0+w_1x_1+w_2x_2+w_3x_3,
+$$
+
+cannot directly express this relationship.
+
+Instead, construct
+
+$$
+\phi(\mathbf x)=
+\begin{bmatrix}
+x_1^2\\
+\log x_2\\
+x_1/x_3
+\end{bmatrix}.
+$$
+
+Then
+
+$$
+\hat y=w^T\phi(\mathbf x)
+$$
+
+becomes a linear model in a nonlinear feature space.
+
+The central idea of AutoFeat is to discover useful transformations automatically.
+
+### 2.2 Candidate feature construction
+
+Starting with
+
+$$
+\mathbf x=[x_1,x_2],
+$$
+
+candidate features may include
+
+$$
+\mathcal F=
+\{x_1,x_2,x_1^2,x_2^2,
+x_1x_2,x_1+x_2,x_1-x_2,
+\log x_1,\ldots\}.
+$$
+
+A conceptual selection objective is sparse regression:
+
+$$
+\min_w
+\frac1{2n}\|y-\Phi w\|_2^2+
+\lambda\|w\|_1,
+$$
+
+where $\Phi$ is the generated feature matrix.
+
+L1 regularization encourages many coefficients to become zero, retaining only a subset of useful features. This illustrates the sparsity principle; AutoFeat uses a more involved generation and selection procedure.
+
+From $x_1,x_2,x_3,x_1^2,x_1x_2,\log(x_2),x_1/x_3,\sqrt{x_3}$, the illustrative selection retains $x_1^2$, $\log(x_2)$ and $x_1/x_3$.
+
+### 2.3 Python
+
+```python
+from autofeat import AutoFeatRegressor
+
+model = AutoFeatRegressor(
+    feateng_steps=2,
+    verbose=1
+)
+
+X_train_engineered = model.fit_transform(
+    X_train, y_train
+)
+
+X_test_engineered = model.transform(X_test)
+
+predictions = model.predict(X_test)
+```
+
+For classification, use `AutoFeatClassifier`.
+
+### Applications
+
+- Discovering nonlinear regression relationships
+- Constructing interpretable symbolic features
+- Improving simple linear models
+- Scientific and engineering modeling
+
+### Limitations
+
+- Combinatorial feature growth
+- High computation and memory consumption
+- Invalid mathematical domains for certain transformations
+- Potential overfitting when evaluating many candidates

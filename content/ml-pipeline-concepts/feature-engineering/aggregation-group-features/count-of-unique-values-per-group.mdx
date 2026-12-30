@@ -1,0 +1,93 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features.count-of-unique-values-per-group
+title: "Count of Unique Values per Group"
+description: "Distinct-count features capture the diversity of activities within each group."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 5. Count of Unique Values per Group
+
+Distinct-count features capture the diversity of activities within each group.
+
+Given a categorical variable $v_i$, define
+
+$$
+U_g=
+\left|
+\{v_i:i\in\mathcal I_g\}
+\right|.
+$$
+
+### Example
+
+| Customer | Products purchased | Unique products |
+|---|---|---:|
+| A | P1, P1, P2, P3 | 3 |
+| B | P2, P2, P2, P2 | 1 |
+| C | P1, P2, P3, P4 | 4 |
+
+### 5.1 Uniqueness ratio
+
+$$
+R_g=\frac{U_g}{n_g}.
+$$
+
+This differentiates repetitive activity from diverse activity.
+
+### 5.2 Entropy-based diversity
+
+Let $n_{g,c}$ be the number of observations having category $c$ in group $g$.
+
+$$
+p_{g,c}=\frac{n_{g,c}}{n_g}.
+$$
+
+The categorical entropy is
+
+$$
+H_g=-\sum_cp_{g,c}\log p_{g,c}.
+$$
+
+The corresponding effective number of categories is
+
+$$
+D_g=e^{H_g}.
+$$
+
+Unlike a simple unique count, entropy also captures how evenly the observations are distributed.
+
+The category counts are $(7,1,1,1)$ in Group A and $(3,3,2,2)$ in Group B. Both have four categories. The respective entropies are $0.940$ and $1.366$, and the effective diversities are $2.56$ and $3.92$.
+
+### Python
+
+```python
+df["unique_products"] = (
+    df.groupby("customer_id")["product_id"]
+      .transform("nunique")
+)
+
+df["transaction_count"] = (
+    df.groupby("customer_id")["product_id"]
+      .transform("size")
+)
+
+df["product_diversity"] = (
+    df["unique_products"] / df["transaction_count"]
+)
+```
+
+### Large-scale computation
+
+Exact distinct counting typically requires maintaining a set of observed values.
+
+For large streaming systems, approximate distinct-count algorithms can be used:
+
+- HyperLogLog
+- Flajolet-Martin
+- KMV sketches
+
+**Applications:** Unique IP addresses per server, unique ports per host, unique products per customer and unique pages per session.

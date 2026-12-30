@@ -1,0 +1,266 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.topic-features-lda-nmf
+title: "Topic Features (LDA, NMF)"
+description: "Topic modeling converts high-dimensional word representations into low-dimensional semantic representations."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 6. Topic Features — LDA and NMF
+
+Topic modeling converts high-dimensional word representations into low-dimensional semantic representations.
+
+Given a document-term matrix,
+
+$$
+X\in\mathbb R_{\geq0}^{D\times V},
+$$
+
+where $D$ is the number of documents and $V$ is the vocabulary size, we seek a representation
+
+$$
+Z\in\mathbb R^{D\times K},
+\qquad K\ll V,
+$$
+
+where $K$ is the number of topics.
+
+| Document | Sports | Technology | Business | Health |
+| --- | ---: | ---: | ---: | ---: |
+| The team won the cricket match. | 0.9 | 0.05 | 0.03 | 0.02 |
+| The server is running a neural network. | 0.02 | 0.88 | 0.03 | 0.07 |
+| The company reported strong earnings. | 0.02 | 0.05 | 0.89 | 0.04 |
+| AI helps doctors diagnose diseases. | 0.01 | 0.46 | 0.03 | 0.5 |
+
+### 6.1 Latent Dirichlet Allocation (LDA)
+
+LDA is a probabilistic generative model that represents each document as a mixture of topics and each topic as a probability distribution over words.
+
+#### Model assumptions
+
+For each document $d$,
+
+$$
+\boldsymbol\theta_d\sim
+\operatorname{Dirichlet}(\boldsymbol\alpha).
+$$
+
+Here,
+
+$$
+\theta_{dk}=P(z=k\mid d)
+$$
+
+represents the document's topic proportions.
+
+For each topic $k$,
+
+$$
+\boldsymbol\beta_k\sim
+\operatorname{Dirichlet}(\boldsymbol\eta).
+$$
+
+Here,
+
+$$
+\beta_{kv}=P(w=v\mid z=k)
+$$
+
+represents the topic's word distribution.
+
+Both are normalized:
+
+$$
+\sum_{k=1}^{K}\theta_{dk}=1,
+\qquad
+\sum_{v=1}^{V}\beta_{kv}=1.
+$$
+
+#### Generative process
+
+For each word position $i$ in document $d$:
+
+1. Sample a topic:
+
+$$
+z_{di}\sim\operatorname{Categorical}
+(\boldsymbol\theta_d).
+$$
+
+2. Sample a word:
+
+$$
+w_{di}\sim\operatorname{Categorical}
+(\boldsymbol\beta_{z_{di}}).
+$$
+
+<Diagram file="feature-engineering-lda-graph" label="LDA plate diagram with the observed word node shaded" />
+
+#### Marginal word probability
+
+Marginalizing the latent topic,
+
+$$
+\begin{aligned}
+P(w=v\mid d)
+&=\sum_{k=1}^{K}P(w=v\mid z=k)P(z=k\mid d)\\
+&=\sum_{k=1}^{K}\theta_{dk}\beta_{kv}.
+\end{aligned}
+$$
+
+#### Topic feature extraction
+
+After posterior inference, use the estimated topic proportions:
+
+$$
+\boxed{
+\phi_{\text{LDA}}(d)=
+[\hat\theta_{d1},\ldots,\hat\theta_{dK}]
+}
+$$
+
+These features lie on the probability simplex:
+
+$$
+\boldsymbol\theta_d\in\Delta^{K-1}.
+$$
+
+Common inference methods include collapsed Gibbs sampling and variational inference.
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.decomposition import LatentDirichletAllocation
+
+vectorizer = CountVectorizer(
+    max_features=10000,
+    stop_words="english"
+)
+
+X = vectorizer.fit_transform(train_text)
+
+lda = LatentDirichletAllocation(
+    n_components=10,
+    random_state=42
+)
+
+Z_train = lda.fit_transform(X)
+
+Z_test = lda.transform(
+    vectorizer.transform(test_text)
+)
+```
+
+---
+
+### 6.2 Non-negative Matrix Factorization (NMF)
+
+NMF decomposes a nonnegative document-term matrix into two low-rank, nonnegative matrices.
+
+$$
+\boxed{X\approx WH}
+$$
+
+where
+
+$$
+W\in\mathbb R_{\geq0}^{D\times K}
+$$
+
+is the document-topic matrix, and
+
+$$
+H\in\mathbb R_{\geq0}^{K\times V}
+$$
+
+is the topic-term matrix.
+
+<Diagram file="feature-engineering-nmf-factorization" label="NMF factorization of a document-term matrix" />
+
+#### Optimization objective
+
+Using Frobenius reconstruction loss,
+
+$$
+\min_{W,H\geq0}
+\frac12\|X-WH\|_F^2.
+$$
+
+The gradients are
+
+$$
+\nabla_W\mathcal L=(WH-X)H^T
+$$
+
+and
+
+$$
+\nabla_H\mathcal L=W^T(WH-X).
+$$
+
+#### Multiplicative update rules
+
+$$
+W\leftarrow W\odot
+\frac{XH^T}{WHH^T}
+$$
+
+$$
+H\leftarrow H\odot
+\frac{W^TX}{W^TWH}.
+$$
+
+Multiplication and division are element-wise. Numerical implementations handle zero denominators carefully.
+
+#### Topic feature extraction
+
+For document $d$,
+
+$$
+\phi_{\text{NMF}}(d)=W_{d,:}.
+$$
+
+Unlike LDA, these values are not inherently probability distributions.
+
+An optional normalized representation is
+
+$$
+\tilde W_{dk}=
+\frac{W_{dk}}{\sum_jW_{dj}},
+$$
+
+provided the row sum is positive.
+
+```python
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.decomposition import NMF
+
+vectorizer = TfidfVectorizer(
+    max_features=10000,
+    stop_words="english"
+)
+
+X = vectorizer.fit_transform(train_text)
+
+nmf = NMF(n_components=10, random_state=42)
+
+Z_train = nmf.fit_transform(X)
+Z_test = nmf.transform(
+    vectorizer.transform(test_text)
+)
+```
+
+### LDA vs NMF
+
+| Property | LDA | NMF |
+|---|---|---|
+| Foundation | Bayesian probability | Matrix factorization |
+| Typical input | Word counts | TF-IDF or word counts |
+| Objective | Probabilistic likelihood/inference | Reconstruction error |
+| Document representation | Topic probabilities | Nonnegative activations |
+| Optimization | Variational inference, Gibbs sampling | Coordinate descent, multiplicative updates |
+| Output normalization | Inherent | Optional |
+
+**Related concepts:** Latent semantic analysis, dimensionality reduction, probabilistic graphical models, dictionary learning and document embeddings.

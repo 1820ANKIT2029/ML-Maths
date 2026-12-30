@@ -1,0 +1,89 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.rolling-window-features
+title: "Rolling Window Features"
+description: "Rolling windows summarize recent historical observations."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 8. Rolling Window Features
+
+Rolling windows summarize recent historical observations.
+
+For forecasting $x_t$, define a strictly historical window:
+
+$$
+\mathcal W_t^{(w)}
+=\{x_{t-w},\ldots,x_{t-1}\}.
+$$
+
+### Common rolling features
+
+| Feature | Mathematical formulation |
+|---|---|
+| Mean | $\frac1w\sum_{i=1}^w x_{t-i}$ |
+| Sum | $\sum_{i=1}^w x_{t-i}$ |
+| Standard deviation | $\sqrt{\frac1w\sum_{i=1}^w(x_{t-i}-\mu_t)^2}$ |
+| Minimum | $\min_{1\leq i\leq w}x_{t-i}$ |
+| Maximum | $\max_{1\leq i\leq w}x_{t-i}$ |
+| Range | $\max \mathcal W_t-\min \mathcal W_t$ |
+| Median | $\operatorname{median}(\mathcal W_t)$ |
+| Quantile | $Q_q(\mathcal W_t)$ |
+| Count | Number of valid observations |
+
+<Diagram file="feature-engineering-historical-window" label="Historical rolling window before the prediction target" />
+
+The four values before observation 13 are 22, 25, 19 and 26. Their mean is 23, population standard deviation is about 2.74, minimum is 19 and maximum is 26. The target and future values are excluded.
+
+### Rolling mean as a linear filter
+
+The rolling mean is a convolution with a uniform kernel:
+
+$$
+\mu_t=\sum_{k=1}^{w}h_kx_{t-k},
+\qquad h_k=\frac1w.
+$$
+
+It acts as a smoothing filter that suppresses some high-frequency fluctuations.
+
+### Exponentially weighted moving average
+
+Recent observations may be more important than distant observations.
+
+$$
+s_t=\alpha x_t+(1-\alpha)s_{t-1},
+\qquad 0<\alpha\leq1.
+$$
+
+Expanding recursively,
+
+$$
+s_t=
+\alpha\sum_{k=0}^{t-1}(1-\alpha)^kx_{t-k}
++(1-\alpha)^ts_0.
+$$
+
+For predicting $x_t$, use $s_{t-1}$.
+
+### Python
+
+```python
+past = df["value"].shift(1)
+
+for w in [3, 7, 14, 30]:
+    rolling = past.rolling(w)
+
+    df[f"mean_{w}"] = rolling.mean()
+    df[f"std_{w}"] = rolling.std()
+    df[f"min_{w}"] = rolling.min()
+    df[f"max_{w}"] = rolling.max()
+
+df["ewma"] = past.ewm(
+    alpha=0.2, adjust=False
+).mean()
+```
+
+For irregularly sampled observations, use time-duration windows, such as the preceding 24 hours, rather than fixed observation counts when appropriate.

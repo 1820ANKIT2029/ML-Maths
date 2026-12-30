@@ -1,0 +1,411 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering
+title: "AUTOMATED FEATURE ENGINEERING"
+description: "Automated feature engineering treats the choice of feature transformations as a search and optimization problem."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+Manual feature engineering requires a human to choose transformations:
+
+$$
+\phi(x)=[x_1,x_2,x_1x_2,\log x_1,\ldots].
+$$
+
+Automated feature engineering treats the choice of feature transformations as a search and optimization problem.
+
+Let $\mathcal G$ denote a grammar of feature-generating operators:
+
+$$
+\mathcal G=
+\{+,-,\times,\div,\log,\sqrt{\cdot},
+\operatorname{mean},\operatorname{count},\ldots\}.
+$$
+
+From this grammar, generate a candidate feature set
+
+$$
+\mathcal F=\{f_1,f_2,\ldots,f_M\}.
+$$
+
+The objective is to select a subset
+
+$$
+S\subseteq\mathcal F
+$$
+
+that improves predictive performance while controlling complexity.
+
+A general optimization formulation is
+
+$$
+\boxed{
+S^*=\arg\min_{S\subseteq\mathcal F}
+\left[
+\mathcal L_{\text{val}}(\hat\theta_S;S)
++\lambda|S|
+\right]
+}
+$$
+
+where
+
+$$
+\hat\theta_S=
+\arg\min_\theta
+\mathcal L_{\text{train}}(\theta;S).
+$$
+
+This is a bilevel optimization problem: the inner problem trains a model, while the outer problem searches for a useful feature representation.
+
+Start with raw features and relational data, generate and evaluate candidates, select and prune features, then assemble the final feature pipeline.
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.featuretools-deep-feature-synthesis-dfs">1. Featuretools — Deep Feature Synthesis (DFS)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.autofeat">2. AutoFeat</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.tpot-feature-generation">3. TPOT Feature Generation</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.h2o-automl-feature-engineering">4. H2O AutoML Feature Engineering</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.openfe">5. OpenFE</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.automated-feature-engineering.feature-engine-library">6. Feature Engine Library</Topic>
+
+## 7. Comparison of Automated Feature Engineering Libraries
+
+| Library | Primary methodology | Best suited for |
+|---|---|---|
+| Featuretools | Recursive relational feature synthesis | Multi-table datasets |
+| AutoFeat | Nonlinear transformations and feature selection | Interpretable regression and classification |
+| TPOT | Evolutionary pipeline optimization | End-to-end AutoML |
+| H2O-3 AutoML | Model search, tuning, stacking | Automated predictive modeling |
+| H2O Driverless AI | Evolutionary feature and model search | Integrated enterprise AutoML |
+| OpenFE | Feature boosting and successive pruning | Automated tabular feature generation |
+| Feature Engine | Configurable feature transformers | Controlled, reproducible ML pipelines |
+
+### Selection guide
+
+Use Featuretools for related tables, AutoFeat for nonlinear expressions, OpenFE for single-table feature generation, TPOT for complete pipeline search, H2O-3 AutoML for model training and ensembling, H2O Driverless AI for integrated feature and model search, and Feature Engine for explicit control over production transformations.
+
+---
+
+
+
+## 8. Fundamental Problems in Automated Feature Engineering
+
+### 8.1 Combinatorial feature explosion
+
+Given $d$ numerical variables, the number of distinct pairwise interactions is
+
+$$
+\binom d2=\frac{d(d-1)}2.
+$$
+
+If $q$ binary operators are applied to each unordered pair, with one candidate per operator and pair, then
+
+$$
+M=q\binom d2.
+$$
+
+Recursive transformations can increase the search space much further.
+
+With 100 input features and five symmetric binary operators, the example has $5\binom{100}{2}=24{,}750$ pairwise candidates. It excludes unary operators, reverse-order asymmetric operations and deeper compositions.
+
+This explains why feature selection and efficient search are necessary.
+
+### 8.2 Multiple hypothesis testing
+
+Suppose $M$ irrelevant features are independently tested at significance level $\alpha$, and all corresponding null hypotheses are true.
+
+The expected number of false positives is
+
+$$
+\mathbb E[V]=M\alpha.
+$$
+
+The probability of at least one false positive is
+
+$$
+P(V\geq1)=1-(1-\alpha)^M.
+$$
+
+When thousands of candidate features are evaluated, apparently useful features may arise purely by chance.
+
+Therefore, feature construction and selection require proper validation and regularization.
+
+### 8.3 Feature search overfitting
+
+The best feature set on validation data,
+
+$$
+S^*=\arg\min_S\mathcal L_{\text{val}}(S),
+$$
+
+may not be optimal on unseen test data.
+
+The appropriate solution is nested cross-validation or an independent, untouched final test set.
+
+### 8.4 Deterministic features and information content
+
+Suppose $Z=g(X)$ is a deterministic transformation of the original features.
+
+The data processing inequality gives
+
+$$
+I(Y;Z)\leq I(Y;X).
+$$
+
+Moreover,
+
+$$
+I(Y;X,Z)=I(Y;X).
+$$
+
+Therefore, deterministic transformations of existing features do not create new information in the information-theoretic sense.
+
+**Why can feature engineering improve performance?**
+
+Because it can make existing information more accessible to a restricted model class.
+
+For example, consider independent Boolean inputs with
+
+$$
+Y=X_1\oplus X_2.
+$$
+
+The target cannot be represented by an ordinary linear decision boundary in the original two-dimensional space.
+
+However,
+
+$$
+Y=X_1+X_2-2X_1X_2.
+$$
+
+Introducing the interaction
+
+$$
+Z=X_1X_2
+$$
+
+makes XOR expressible by a linear function in the expanded representation.
+
+Aggregation features can additionally introduce information from other observations that was not present in the original row.
+
+---
+
+
+
+## 9. Production Requirements
+
+Automated feature engineering should optimize more than predictive performance alone.
+
+A production-aware objective might be
+
+$$
+\mathcal J(S)=
+\mathcal L_{\text{val}}(S)
++\lambda_1|S|
++\lambda_2C_{\text{compute}}(S)
++\lambda_3C_{\text{latency}}(S).
+$$
+
+Additional constraints may include:
+
+- Point-in-time correctness
+- Feature availability during inference
+- Training-serving consistency
+- Memory requirements
+- Feature stability under distribution shift
+- Interpretability
+- Monitoring and versioning
+
+For your microservices background, these requirements naturally connect feature engineering to **feature store architecture**, historical event processing and online aggregation using Kafka, Redis and databases.
+
+---
+
+
+
+## 10. Mathematical Practice
+
+**1. A category has 8 positive labels among 10 observations. The global mean is 0.2 and smoothing strength is 10. What is its smoothed target encoding?**
+
+- 0.2
+- 0.4
+- 0.5
+- 0.8
+
+<Solution>
+
+**0.5.** (8 + 10 × 0.2)/(10 + 10) = 0.5.
+
+</Solution>
+
+**2. The current expanding mean is 20 after 4 observations. A new observation of 30 arrives. What is the updated mean?**
+
+- 20
+- 22
+- 25
+- 30
+
+<Solution>
+
+**22.** 20 + (30 − 20)/5 = 22.
+
+</Solution>
+
+**3. How many pairwise interactions exist among 20 original features?**
+
+- 40
+- 190
+- 200
+- 400
+
+<Solution>
+
+**190.** C(20,2) = 190.
+
+</Solution>
+
+**4. Which framework is specifically designed for hierarchical relational feature synthesis?**
+
+- TPOT
+- Featuretools
+- H2O-3 AutoML
+- AutoFeat
+
+<Solution>
+
+**Featuretools.** Featuretools recursively combines aggregation and transformation primitives across related dataframes.
+
+</Solution>
+
+**5. Which library introduces feature boosting and successive feature-wise pruning?**
+
+- OpenFE
+- Feature Engine
+- Featuretools
+- TPOT
+
+<Solution>
+
+**OpenFE.** OpenFE evaluates incremental candidate usefulness and prunes candidates in stages.
+
+</Solution>
+
+**6. If Z is a deterministic transformation of X, what is I(Y; X,Z)?**
+
+- Always greater than I(Y;X)
+- Always zero
+- Equal to I(Y;X)
+- Equal to H(Z)
+
+<Solution>
+
+**Equal to I(Y;X).** Z adds no information conditional on X, so I(Y;Z|X)=0.
+
+</Solution>
+
+---
+
+
+
+## 11. Practical Project — Build Your Own Automated Feature Engineering Framework
+
+For your mathematical ML reference project, implement a simplified automated feature engineering algorithm from scratch before using the existing libraries.
+
+### Project architecture
+
+```mermaid
+flowchart TD
+    A[Raw tabular dataset] --> B[Feature type analysis]
+    B --> C[Operator registry]
+    C --> D[Recursive candidate generation]
+    D --> E[Validity and redundancy checks]
+    E --> F[Candidate evaluation]
+    F --> G[Feature pruning]
+    G --> H[Selected feature definitions]
+    H --> I[Fit and transform pipeline]
+    I --> J[Downstream ML model]
+    J --> K[Independent evaluation]
+```
+
+### Step 1 — Define operator registry
+
+$$
+\mathcal G=
+\{
+\operatorname{Square},
+\operatorname{Log},
+\operatorname{Ratio},
+\operatorname{Product},
+\operatorname{GroupMean},
+\operatorname{GroupCount}
+\}.
+$$
+
+Each operator should specify:
+
+- Input data types
+- Output data type
+- Mathematical domain
+- Number of operands
+- Whether fitting is required
+- Computational cost
+
+### Step 2 — Generate features
+
+Recursively compose valid operators up to a maximum depth.
+
+### Step 3 — Evaluate candidate features
+
+Compare several selection metrics:
+
+$$
+|\operatorname{Corr}(Z,Y)|,
+$$
+
+$$
+I(Z;Y),
+$$
+
+$$
+\Delta\mathcal L_{\text{validation}},
+$$
+
+and permutation importance.
+
+### Step 4 — Prune features
+
+Remove:
+
+- Constant features
+- Duplicate features
+- Highly correlated features
+- Numerically unstable features
+- Features that fail to improve validation performance
+
+### Step 5 — Benchmark against existing libraries
+
+| Experiment | Feature representation |
+|---|---|
+| E1 | Raw features |
+| E2 | Manual domain-specific features |
+| E3 | Polynomial features |
+| E4 | Your automated feature generator |
+| E5 | Featuretools |
+| E6 | AutoFeat |
+| E7 | OpenFE |
+
+Use identical data splits and downstream models where the comparison permits. Measure predictive performance, search time, inference latency, memory usage and selected feature count.
+
+### Recommended research question
+
+> Under what conditions does explicit automated feature construction improve learning efficiency compared with increasing the complexity of the predictive model itself?
+
+This question connects feature engineering to **inductive bias, information theory, statistical learning theory, representation learning and computational optimization**.
+
+The mathematical objectives used above explain the central principles of each library; they are not exact reproductions of every library's internal implementation. The implementation snippets are illustrative and have not been executed in this session.

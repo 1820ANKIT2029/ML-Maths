@@ -1,0 +1,93 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.elastic-net-combined-selection
+title: "Elastic Net — combined selection"
+description: "Elastic Net combines L1 sparsity with L2 shrinkage."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Elastic Net
+
+Elastic Net combines L1 sparsity with L2 shrinkage.
+
+$$
+\boxed{
+\min_w\frac1{2n}\|y-Xw\|_2^2
++\lambda\left[
+\rho\|w\|_1+
+\frac{1-\rho}{2}\|w\|_2^2
+\right]
+}
+$$
+
+where
+
+$$
+0\le\rho\le1
+$$
+
+- $\rho=1$: Lasso.
+- $\rho=0$: Ridge.
+- $0<\rho<1$: Elastic Net.
+
+### Mathematical solution under orthonormal features
+
+For a scalar coefficient,
+
+$$
+\min_w\frac12(w-a)^2
++\lambda\rho|w|
++\frac{\lambda(1-\rho)}2w^2
+$$
+
+The solution is
+
+$$
+\boxed{
+w^*=
+\frac{\operatorname{sign}(a)
+\max(|a|-\lambda\rho,0)}
+{1+\lambda(1-\rho)}
+}
+$$
+
+Thus, Elastic Net combines:
+
+1. Soft-thresholding from L1.
+2. Continuous shrinkage from L2.
+
+### Regularization comparison
+
+The orthonormal example uses initial weights $(2.5,-1.8,1.1,-0.6,0.3)$, penalty strength 0.7 and mixing ratio 0.5.
+
+<Diagram file="pipeline-5-4-1" label="Example of regularization comparison" />
+
+#### Grouping effect
+
+Suppose two features are identical:
+
+$$
+X_1=X_2
+$$
+
+Their prediction contribution is
+
+$$
+X_1w_1+X_2w_2=X_1(w_1+w_2)
+$$
+
+For a fixed sum $s=w_1+w_2$, the L2 term is minimized when
+
+$$
+w_1=w_2=\frac s2
+$$
+
+Therefore, Elastic Net tends to retain correlated features together rather than arbitrarily selecting only one.
+
+**Suitable for:** High-dimensional datasets containing correlated features.
+
+**Implementation:** `sklearn.linear_model.ElasticNet`.
+

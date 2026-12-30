@@ -1,0 +1,125 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features.group-by-aggregations-mean-sum-count-std-per-group
+title: "Group-by Aggregations (mean, sum, count, std per group)"
+description: "Group-by aggregation converts multiple observations belonging to the same entity into statistical summaries."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 1. Group-by Aggregations
+
+Group-by aggregation converts multiple observations belonging to the same entity into statistical summaries.
+
+### 1.1 Group mean
+
+$$
+\mu_g=\frac1{n_g}\sum_{i\in\mathcal I_g}x_i.
+$$
+
+Captures the typical value within the group.
+
+### 1.2 Group sum
+
+$$
+S_g=\sum_{i\in\mathcal I_g}x_i.
+$$
+
+Captures total accumulated activity.
+
+### 1.3 Group count
+
+$$
+C_g=\sum_{i=1}^{n}\mathbb I[g_i=g]=n_g.
+$$
+
+Captures group size or frequency.
+
+### 1.4 Group variance and standard deviation
+
+$$
+\sigma_g^2=
+\frac1{n_g}\sum_{i\in\mathcal I_g}(x_i-\mu_g)^2.
+$$
+
+$$
+\sigma_g=\sqrt{\sigma_g^2}.
+$$
+
+Captures variability within the group.
+
+For sample variance, use $n_g-1$ as the denominator when $n_g>1$.
+
+### Numerical example
+
+Consider customer transaction data.
+
+<Diagram file="feature-engineering-group-aggregation" label="Customer A values grouped for aggregation" />
+
+Customer A has values 100, 200 and 300. Their sum is 600, count is 3, mean is 200 and population standard deviation is about 81.65. Customer B has 50 and 70. Customer C has 500, 100 and 300.
+
+### Transforming aggregation into row-level features
+
+| Customer | Transaction | Group mean | Group sum | Group count |
+|---|---:|---:|---:|---:|
+| A | 100 | 200 | 600 | 3 |
+| A | 200 | 200 | 600 | 3 |
+| A | 300 | 200 | 600 | 3 |
+| B | 50 | 60 | 120 | 2 |
+| B | 70 | 60 | 120 | 2 |
+| C | 500 | 300 | 900 | 3 |
+| C | 100 | 300 | 900 | 3 |
+| C | 300 | 300 | 900 | 3 |
+
+### Group-relative features
+
+Raw aggregation becomes more informative when compared with the current observation.
+
+#### Deviation from group mean
+
+$$
+z_i=x_i-\mu_{g_i}.
+$$
+
+#### Ratio to group mean
+
+$$
+z_i=\frac{x_i}{\mu_{g_i}}.
+$$
+
+#### Within-group Z-score
+
+$$
+z_i=\frac{x_i-\mu_{g_i}}{\sigma_{g_i}}.
+$$
+
+These transformations help identify whether an observation is unusual relative to its own group, rather than unusual globally.
+
+### Python
+
+```python
+group = df.groupby("customer_id")["amount"]
+
+df["customer_mean"] = group.transform("mean")
+df["customer_sum"] = group.transform("sum")
+df["customer_count"] = group.transform("count")
+df["customer_std"] = group.transform(
+    lambda x: x.std(ddof=0)
+)
+
+df["amount_deviation"] = (
+    df["amount"] - df["customer_mean"]
+)
+```
+
+This code uses all rows in each group. For forecasting or event-time prediction, aggregations must use only eligible historical records.
+
+### Applications
+
+- Customer churn prediction
+- Transaction fraud detection
+- Server performance monitoring
+- Personalized recommendations
+- User behavior analysis

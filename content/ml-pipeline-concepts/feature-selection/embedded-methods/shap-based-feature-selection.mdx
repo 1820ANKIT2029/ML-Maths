@@ -1,0 +1,169 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.shap-based-feature-selection
+title: "SHAP-based Feature Selection"
+description: "SHAP originates from cooperative game theory and distributes a model prediction among the input features."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 9. SHAP-Based Feature Selection
+
+**SHAP:** SHapley Additive exPlanations.
+
+SHAP originates from cooperative game theory and distributes a model prediction among the input features.
+
+### 9.1 Shapley value
+
+Let $F=\{1,2,\ldots,d\}$ represent all features.
+
+For a coalition $S\subseteq F$, define a value function $v_x(S)$, representing the model output associated with observing features in $S$.
+
+The Shapley value of feature $j$ is
+
+$$
+\boxed{
+\phi_j(x)=
+\sum_{S\subseteq F\setminus\{j\}}
+\frac{|S|!(d-|S|-1)!}{d!}
+\left[
+v_x(S\cup\{j\})-v_x(S)
+\right]
+}
+$$
+
+The term
+
+$$
+v_x(S\cup\{j\})-v_x(S)
+$$
+
+represents the marginal contribution of feature $j$ to coalition $S$.
+
+The value function can be defined using conditional expectations or background-data-based interventions, depending on the SHAP formulation.
+
+### 9.2 Two-feature example
+
+Suppose
+
+$$
+v(\varnothing)=10
+$$
+
+$$
+v(\{1\})=14,\qquad
+v(\{2\})=16
+$$
+
+$$
+v(\{1,2\})=24
+$$
+
+The contribution of $X_1$ is
+
+$$
+\phi_1=
+\frac12(14-10)+\frac12(24-16)
+=6
+$$
+
+Similarly,
+
+$$
+\phi_2=
+\frac12(16-10)+\frac12(24-14)
+=8
+$$
+
+Therefore,
+
+$$
+f(x)=10+6+8=24
+$$
+
+### 9.3 Local additivity
+
+SHAP explains a prediction through
+
+$$
+\boxed{
+f(x)=\phi_0+\sum_{j=1}^d\phi_j(x)
+}
+$$
+
+where $\phi_0$ is the baseline model output under the chosen background and explanation setup.
+
+<Diagram file="pipeline-5-11-1" label="9.3 Local additivity" />
+
+$$
+f(x)=10+6+8-3=21
+$$
+
+### 9.4 Global SHAP feature importance
+
+SHAP provides local attribution values. To perform global feature selection, aggregate across the observations:
+
+$$
+\boxed{
+FI_j^{\mathrm{SHAP}}=
+\frac1n\sum_{i=1}^n
+|\phi_j(x_i)|
+}
+$$
+
+Absolute values prevent positive and negative contributions from cancelling each other.
+
+Select the top $k$ features:
+
+$$
+S_k=\operatorname{TopK}_j(FI_j^{\mathrm{SHAP}})
+$$
+
+Alternatively,
+
+$$
+S=\{j:FI_j^{\mathrm{SHAP}}>\tau\}
+$$
+
+### SHAP summary plot
+
+<Diagram file="pipeline-5-12-1" label="SHAP summary plot" />
+
+### 9.5 Computational complexity
+
+Exact Shapley computation generally requires exponential coalition enumeration:
+
+$$
+O(2^d)
+$$
+
+value-function evaluations can be shared across features.
+
+Practical alternatives include:
+
+| Method | Suitable models |
+|---|---|
+| TreeSHAP | Tree-based models |
+| LinearSHAP | Linear models |
+| KernelSHAP | Model-agnostic explanations |
+| DeepSHAP | Supported deep neural networks |
+| Sampling-based SHAP | Approximate model-agnostic explanations |
+
+#### Advantages
+
+- Explains individual predictions.
+- Provides both contribution magnitude and direction.
+- Can distribute contributions involving feature interactions.
+- Offers more detailed model interpretation than standard feature importance.
+
+#### Limitations
+
+- Can be computationally expensive.
+- Sensitive to background data and dependence assumptions.
+- A large SHAP value does not establish causality.
+- Removing a feature changes the trained model; attribution importance does not guarantee optimal subset performance.
+
+**Implementation:** Python `shap` library.
+

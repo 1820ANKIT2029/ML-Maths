@@ -1,0 +1,70 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.quarter-fiscal-period
+title: "Quarter, Fiscal Period"
+description: "These features capture business, accounting and economic cycles."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 4. Quarter and Fiscal Period
+
+These features capture business, accounting and economic cycles.
+
+### Calendar quarter
+
+Given month $m$,
+
+$$
+Q(m)=
+\left\lfloor\frac{m-1}{3}\right\rfloor+1.
+$$
+
+### Fiscal month
+
+If the fiscal year starts in month $s$,
+
+$$
+m_f=((m-s)\bmod12)+1.
+$$
+
+### Fiscal quarter
+
+$$
+Q_f(m)=
+\left\lfloor\frac{m_f-1}{3}\right\rfloor+1.
+$$
+
+For example, the Indian financial year runs from April to March, so $s=4$.
+
+<Diagram file="feature-engineering-fiscal-quarters" label="Calendar quarters and fiscal quarters starting in April" />
+
+For the Indian financial year:
+
+| Fiscal quarter | Period |
+|---|---|
+| Q1 | April–June |
+| Q2 | July–September |
+| Q3 | October–December |
+| Q4 | January–March |
+
+```python
+df["quarter"] = df["timestamp"].dt.quarter
+
+df["fiscal_month"] = (
+    (df["timestamp"].dt.month - 4) % 12
+) + 1
+
+df["fiscal_quarter"] = (
+    (df["fiscal_month"] - 1) // 3
+) + 1
+
+df["fiscal_year_start"] = (
+    df["timestamp"].dt.year
+    - (df["timestamp"].dt.month < 4).astype(int)
+)
+```
+
+**Applications:** Revenue forecasting, financial reporting, budgeting and business demand prediction.

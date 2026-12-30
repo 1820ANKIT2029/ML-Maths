@@ -1,0 +1,92 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.text-length-char-word-sentence-count
+title: "Text Length (char, word, sentence count)"
+description: "Text length captures the structural complexity and amount of information contained in a document."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 1. Text Length — Character, Word and Sentence Count
+
+Text length captures the structural complexity and amount of information contained in a document.
+
+### 1.1 Character count
+
+Given a string
+
+$$
+d=(c_1,c_2,\ldots,c_L),
+$$
+
+the character count is
+
+$$
+L_{\text{char}}(d)=|d|=L.
+$$
+
+Depending on the application, whitespace and punctuation may be included or excluded.
+
+### 1.2 Word count
+
+Given a tokenized document,
+
+$$
+d=(w_1,\ldots,w_N),
+$$
+
+the word count is
+
+$$
+L_{\text{word}}(d)=N.
+$$
+
+### 1.3 Sentence count
+
+If a document contains sentence segments
+
+$$
+d=(s_1,s_2,\ldots,s_M),
+$$
+
+then
+
+$$
+L_{\text{sentence}}(d)=M.
+$$
+
+### 1.4 Derived length features
+
+$$
+\text{Average sentence length}
+=\frac{N}{M}
+$$
+
+$$
+\text{Unique word ratio}
+=\frac{|\{w_1,\ldots,w_N\}|}{N}
+$$
+
+The unique word ratio is also called the type-token ratio (TTR).
+
+For “Machine learning is powerful! Mathematics makes it understandable.”, rule-based tokenization and approximate sentence segmentation give 66 characters, 8 words, 2 sentences, 2 punctuation marks, 7.13 characters per word on average, 1.00 unique words as a proportion of tokens.
+
+### Applications
+
+- Spam detection
+- Document classification
+- Essay quality assessment
+- Fake review detection
+- Customer support ticket classification
+
+**Limitation:** Length can introduce spurious correlations. For example, a dataset may contain longer genuine reviews than fraudulent reviews, but this pattern may not generalize.
+
+```python
+df["char_count"] = df["text"].str.len()
+
+df["word_count"] = df["text"].apply(
+    lambda text: len(text.split())
+)
+```

@@ -1,0 +1,76 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.log-square-root-cube-root-transforms
+title: "Log, Square Root, Cube Root Transforms"
+description: "For the logarithmic transformation,"
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 1. Log, Square Root and Cube Root Transformations
+
+### Mathematical formulation
+
+| Transformation | Function | Domain |
+|---|---|---|
+| Log | $\ln x$ | $x>0$ |
+| Log1p | $\ln(1+x)$ | $x>-1$ |
+| Square root | $\sqrt{x}$ | $x\geq 0$ |
+| Cube root | $\sqrt[3]{x}$ | $\mathbb R$ |
+
+<Diagram file="feature-engineering-power-transforms" label="Log, square root and cube root transformations" />
+
+The logarithmic curve is $\log(1+x)$. The other curves are $\sqrt{x}$ and $\sqrt[3]{x}$.
+
+### Mathematical intuition
+
+For the logarithmic transformation,
+
+$$
+f'(x)=\frac1x,\qquad f''(x)=-\frac1{x^2}.
+$$
+
+As $x$ increases, the sensitivity of the transformed feature decreases. Large values are compressed more strongly than small values.
+
+#### Example
+
+| Original | Log1p | Square root | Cube root |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 |
+| 1 | 0.693 | 1 | 1 |
+| 100 | 4.615 | 10 | 4.642 |
+| 1000 | 6.909 | 31.623 | 10 |
+
+### Linearizing nonlinear relationships
+
+Suppose the actual relationship is exponential:
+
+$$
+y=Ae^{bx}.
+$$
+
+Taking the logarithm,
+
+$$
+\ln y=\ln A+bx.
+$$
+
+Similarly, for a power-law relationship,
+
+$$
+y=Ax^b,
+$$
+
+we obtain
+
+$$
+\ln y=\ln A+b\ln x.
+$$
+
+Both transformations convert nonlinear relationships into linear ones in transformed coordinates.
+
+**Applications:** income, transaction amounts, population, count data, network traffic volumes.
+
+**Limitations:** Loss of intuitive units, invalid inputs for some transformations, and no guarantee that the resulting distribution is Gaussian.

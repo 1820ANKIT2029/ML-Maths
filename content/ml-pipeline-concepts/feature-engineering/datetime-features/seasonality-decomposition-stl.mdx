@@ -1,0 +1,157 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.seasonality-decomposition-stl
+title: "Seasonality Decomposition (STL)"
+description: "STL stands for Seasonal-Trend decomposition using LOESS."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 10. Seasonality Decomposition — STL
+
+STL stands for **Seasonal-Trend decomposition using LOESS**.
+
+The purpose is to decompose a time series into interpretable components:
+
+$$
+y_t=T_t+S_t+R_t,
+$$
+
+where
+
+- $T_t$: Long-term trend
+- $S_t$: Seasonal component
+- $R_t$: Remainder or residual component
+
+<Diagram file="feature-engineering-stl-decomposition" label="Observed series, trend, seasonality and residual in STL" />
+
+### 10.1 LOESS — Locally Estimated Scatterplot Smoothing
+
+LOESS fits a local polynomial around each target location $t_0$.
+
+For a local linear model,
+
+$$
+y_i\approx\beta_0+\beta_1(t_i-t_0).
+$$
+
+The coefficients are obtained through weighted least squares:
+
+$$
+(\hat\beta_0,\hat\beta_1)=
+\arg\min_{\beta_0,\beta_1}
+\sum_iw_i(t_0)
+[y_i-\beta_0-\beta_1(t_i-t_0)]^2.
+$$
+
+A common weighting function is the tricube kernel:
+
+$$
+w(u)=
+\begin{cases}
+(1-|u|^3)^3,&|u|<escape><</escape>1\\
+0,&\text{otherwise}.
+\end{cases}
+$$
+
+where
+
+$$
+u_i=\frac{t_i-t_0}{h},
+$$
+
+and $h$ represents the local neighborhood scale.
+
+The smoothed estimate is
+
+$$
+\hat y(t_0)=\hat\beta_0.
+$$
+
+### 10.2 STL algorithm
+
+STL alternates between seasonal estimation and trend estimation.
+
+Detrend the observed series with $d_t=y_t-T_t$. Smooth the seasonal subseries to estimate $S_t$, remove seasonality with $a_t=y_t-S_t$, and update the trend with $T_t=\operatorname{LOESS}(a_t)$. Repeat the inner iterations, then compute the residual $R_t=y_t-T_t-S_t$.
+
+In robust STL, additional outer iterations reweight observations based on residual magnitudes, reducing the influence of outliers.
+
+### 10.3 Features derived from STL
+
+Instead of using only $y_t$, construct
+
+$$
+\phi(y_t)=[T_t,S_t,R_t].
+$$
+
+Additional features include:
+
+#### Seasonal adjustment
+
+$$
+y_t^{\text{adjusted}}=y_t-S_t.
+$$
+
+#### Trend strength
+
+$$
+F_T=
+\max\left(
+0,1-\frac{\operatorname{Var}(R_t)}
+{\operatorname{Var}(T_t+R_t)}
+\right).
+$$
+
+#### Seasonal strength
+
+$$
+F_S=
+\max\left(
+0,1-\frac{\operatorname{Var}(R_t)}
+{\operatorname{Var}(S_t+R_t)}
+\right).
+$$
+
+Both require nonzero denominator variances.
+
+#### Residual anomaly score
+
+$$
+z_t=\frac{|R_t|}{\sigma_R},
+$$
+
+assuming the residual distribution is approximately centered at zero and $\sigma_R>0$.
+
+### Python
+
+```python
+from statsmodels.tsa.seasonal import STL
+
+stl = STL(
+    df["value"],
+    period=24,
+    robust=True
+)
+
+result = stl.fit()
+
+df["trend"] = result.trend
+df["seasonal"] = result.seasonal
+df["residual"] = result.resid
+```
+
+Standard STL works with regularly sampled observations and a specified seasonal period. For multiple seasonal periods, consider MSTL.
+
+### Critical limitation: future leakage
+
+Standard STL smoothing can use observations on both sides of a timestamp.
+
+$$
+\hat T_t=f(y_{t-h},\ldots,y_t,\ldots,y_{t+h}).
+$$
+
+Therefore, decomposing the complete dataset before training and evaluating a forecasting model can introduce future information.
+
+For forecasting, perform decomposition within each available historical window, extrapolate historical components when necessary, or use causal filtering and known calendar Fourier features.

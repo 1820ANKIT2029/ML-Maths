@@ -1,0 +1,50 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.gain-ratio
+title: "Gain Ratio"
+description: "Gain ratio normalizes information gain by the entropy of the feature to reduce high-cardinality bias."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 8. Gain Ratio
+
+Gain ratio normalizes information gain by the entropy of the feature to reduce high-cardinality bias.
+
+Intrinsic information:
+
+$$
+SI(X)=
+-\sum_v p(X=v)\log_2p(X=v)
+$$
+
+Gain ratio:
+
+$$
+\boxed{
+GR(X,Y)=\frac{IG(Y,X)}{SI(X)}
+=\frac{I(X;Y)}{H(X)}
+}
+$$
+
+For $H(X)>0$,
+
+$$
+0\le GR\le1
+$$
+
+#### Example
+
+| Feature | Information gain | Feature entropy | Gain ratio |
+|---|---:|---:|---:|
+| Customer ID | 1.0 | 6.64 | 0.151 |
+| Category | 0.7 | 1.0 | 0.700 |
+
+Although Customer ID has greater empirical information gain, Category has the higher gain ratio.
+
+- Used in the C4.5 decision-tree algorithm.
+- Can favor nearly constant features because of a small denominator.
+- Undefined when $H(X)=0$.
+

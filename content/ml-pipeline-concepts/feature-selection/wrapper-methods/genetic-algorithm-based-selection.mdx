@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.genetic-algorithm-based-selection
+title: "Genetic Algorithm-based Selection"
+description: "Genetic algorithms formulate feature selection as an evolutionary optimization problem."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 8. Genetic Algorithm-Based Selection (GA)
+
+Genetic algorithms formulate feature selection as an evolutionary optimization problem.
+
+#### 8.1 Chromosome representation
+
+Each candidate subset is encoded as a binary chromosome:
+
+$$
+z=[1,0,1,1,0,0,1]
+$$
+
+#### 8.2 Fitness function
+
+$$
+\boxed{
+F(z)=
+\alpha\operatorname{CVScore}(z)
+-\beta\frac{\|z\|_0}{d}
+}
+$$
+
+The first term rewards predictive performance, while the second penalizes the number of selected features.
+
+#### 8.3 Genetic operations
+
+The parent masks 10110010 and 01101100 produce 10111100 after crossover. A bit flip changes the child to 10111000.
+
+**Selection:** Choose parent chromosomes according to their fitness. For non-negative fitness values, roulette-wheel selection uses
+
+$$
+P(z_i)=\frac{F(z_i)}{\sum_jF(z_j)}
+$$
+
+Tournament selection can also be used and does not require non-negative fitness.
+
+**Crossover:** Combine portions of two parents.
+
+$$
+z^{\mathrm{child}}=
+[z_{1:c}^{(A)},z_{c+1:d}^{(B)}]
+$$
+
+**Mutation:** Independently flip bits with probability $p_m$.
+
+$$
+z_j\leftarrow1-z_j
+$$
+
+#### 8.4 Evolution
+
+1. Generate a random population.
+2. Evaluate candidate fitness.
+3. Select parents.
+4. Perform crossover.
+5. Perform mutation.
+6. Create the next generation.
+7. Repeat until convergence or a generation limit.
+
+For population size $P$, generations $G$ and $K$-fold CV, computational cost is approximately
+
+$$
+O(PGK\,C_{\mathrm{fit}})
+$$
+
+- Can explore nonlocal subsets and feature interactions.
+- Does not require differentiability.
+- Computationally expensive and sensitive to hyperparameters.
+- Does not guarantee the global optimum.
+

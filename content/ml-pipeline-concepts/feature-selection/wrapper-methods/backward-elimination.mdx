@@ -1,0 +1,75 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.backward-elimination
+title: "Backward Elimination"
+description: "Start with all features and greedily eliminate the feature whose removal produces the best model performance."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Backward Elimination
+
+Start with all features and greedily eliminate the feature whose removal produces the best model performance.
+
+$$
+S_0=\{1,2,\ldots,d\}
+$$
+
+At each iteration,
+
+$$
+j^*=\arg\max_{j\in S_t}
+J(S_t\setminus\{j\})
+$$
+
+Update:
+
+$$
+S_{t+1}=S_t\setminus\{j^*\}
+$$
+
+The successive subsets score 0.89 for ABCDE, 0.91 for ABCD, 0.94 for ABD and 0.92 for BD. The best score occurs at ABD.
+
+#### Statistical backward elimination
+
+For linear regression,
+
+$$
+y=\beta_0+\sum_{j=1}^d\beta_jx_j+\epsilon
+$$
+
+one classical approach removes the variable with the largest statistically insignificant p-value.
+
+$$
+j^*=\arg\max_{j\in S}p_j
+$$
+
+Remove $j^*$ if
+
+$$
+p_{j^*}>\alpha
+$$
+
+This differs from performance-based backward elimination, which uses predictive validation scores.
+
+#### Computational complexity
+
+To reduce $d$ features to $k$,
+
+$$
+N_{\mathrm{eval}}=\sum_{m=k+1}^{d}m
+$$
+
+$$
+\boxed{
+N_{\mathrm{eval}}=
+\frac{(d-k)(d+k+1)}2
+}
+$$
+
+- Can consider features in the presence of other features from the beginning.
+- Expensive when fitting a model on all features is costly.
+- Removed features cannot be recovered.
+

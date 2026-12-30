@@ -1,0 +1,134 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features.historical-averages-expanding-window
+title: "Historical Averages (Expanding Window)"
+description: "An expanding window aggregates all historical observations available before the prediction time."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 6. Historical Averages — Expanding Window
+
+An expanding window aggregates all historical observations available before the prediction time.
+
+For time series
+
+$$
+X=(x_1,x_2,\ldots,x_T),
+$$
+
+the historical mean used to predict $x_t$ is
+
+$$
+\boxed{
+\mu_t=\frac1{t-1}\sum_{i=1}^{t-1}x_i
+}
+$$
+
+for $t\geq2$.
+
+### Expanding vs rolling windows
+
+<Diagram file="feature-engineering-expanding-window" label="Expanding and rolling windows at the eighth observation" />
+
+The expanding mean is $(10+15+12+18+20+16+24)/7\approx16.43$. The three-observation rolling mean is $(20+16+24)/3=20$.
+
+### 6.1 Online mean update
+
+Define $m_n$ as the mean after observing $n$ samples.
+
+$$
+m_n=\frac1n\sum_{i=1}^{n}x_i.
+$$
+
+Then
+
+$$
+\begin{aligned}
+m_n
+&=\frac{(n-1)m_{n-1}+x_n}{n}\\
+&=m_{n-1}+\frac{x_n-m_{n-1}}n.
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\boxed{
+m_n=m_{n-1}+\frac{x_n-m_{n-1}}n
+}
+$$
+
+This permits online calculation in $O(1)$ time and $O(1)$ memory per new observation.
+
+### 6.2 Online variance — Welford's algorithm
+
+Maintain the following variables:
+
+- $n$: Observation count
+- $m_n$: Running mean
+- $M_{2,n}$: Sum of squared deviations
+
+For a new observation $x_n$,
+
+$$
+\delta=x_n-m_{n-1},
+$$
+
+$$
+m_n=m_{n-1}+\frac{\delta}{n},
+$$
+
+$$
+\delta_2=x_n-m_n,
+$$
+
+$$
+M_{2,n}=M_{2,n-1}+\delta\delta_2.
+$$
+
+The population variance is
+
+$$
+\sigma_n^2=\frac{M_{2,n}}n,
+$$
+
+and the sample variance is
+
+$$
+s_n^2=\frac{M_{2,n}}{n-1}.
+$$
+
+Welford's algorithm avoids much of the numerical cancellation associated with calculating variance through the difference of squared sums.
+
+### Python
+
+```python
+df = df.sort_values(["customer_id", "timestamp"])
+
+df["historical_average"] = (
+    df.groupby("customer_id")["amount"]
+      .transform(
+          lambda s: s.shift(1).expanding().mean()
+      )
+)
+
+df["historical_std"] = (
+    df.groupby("customer_id")["amount"]
+      .transform(
+          lambda s: s.shift(1).expanding().std()
+      )
+)
+```
+
+### Window comparison
+
+| Property | Rolling | Expanding | Exponentially weighted |
+|---|---|---|---|
+| History | Fixed recent window | All past observations | All past, decaying weights |
+| Old observations | Removed | Equal weight | Gradually discounted |
+| Drift adaptation | Good | Relatively slow | Adjustable |
+| Main parameter | Window size | Minimum history | Decay coefficient |
+| Typical use | Local trends | Long-term baseline | Changing behavior |

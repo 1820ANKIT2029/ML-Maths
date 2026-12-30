@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.ratios-differences-between-features
+title: "Ratios & Differences Between Features"
+description: "These transformations capture relative quantities, changes and domain-specific relationships."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 4. Ratios and Differences Between Features
+
+These transformations capture relative quantities, changes and domain-specific relationships.
+
+### Ratio features
+
+$$
+z=\frac{x_1}{x_2},\qquad x_2\neq0.
+$$
+
+Examples:
+
+$$
+\text{Average packet size}
+=\frac{\text{Total transmitted bytes}}{\text{Packet count}}
+$$
+
+$$
+\text{Error rate}
+=\frac{\text{Failed requests}}{\text{Total requests}}
+$$
+
+A ratio can be invariant to common multiplicative scaling:
+
+$$
+\frac{cx_1}{cx_2}=\frac{x_1}{x_2}.
+$$
+
+### Difference features
+
+$$
+z=x_1-x_2.
+$$
+
+Examples:
+
+$$
+\text{Profit}=\text{Revenue}-\text{Cost}
+$$
+
+$$
+\text{Temperature change}=T_t-T_{t-1}.
+$$
+
+A difference is invariant to common additive shifts:
+
+$$
+(x_1+c)-(x_2+c)=x_1-x_2.
+$$
+
+### Relative change
+
+$$
+z=\frac{x_t-x_{t-1}}{x_{t-1}}.
+$$
+
+### Log ratio
+
+For positive features,
+
+$$
+\ln\left(\frac{x_1}{x_2}\right)
+=\ln x_1-\ln x_2.
+$$
+
+**Important:** Handle zero or near-zero denominators explicitly. Adding a small $\epsilon$ may prevent numerical errors, but can also change the meaning of the feature.

@@ -1,0 +1,199 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.autoencoders-learned-compressed-representations
+title: "Autoencoders (learned compressed representations)"
+description: "An autoencoder is a neural network trained to reconstruct its input through an intermediate latent representation."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Autoencoders — Learned Compressed Representations
+
+An autoencoder is a neural network trained to reconstruct its input through an intermediate latent representation.
+
+### 5.1 Architecture
+
+Encoder:
+
+$$
+z=f_\theta(x)
+$$
+
+Decoder:
+
+$$
+\widehat x=g_\phi(z)
+$$
+
+Complete mapping:
+
+$$
+\boxed{
+\widehat x=g_\phi(f_\theta(x))
+}
+$$
+
+where
+
+$$
+x\in\mathbb R^d,\qquad z\in\mathbb R^k,\qquad k<d
+$$
+
+<Diagram file="pipeline-7-9-1" label="5.1 Architecture" />
+
+### 5.2 Mathematical objective
+
+For continuous features, a common reconstruction loss is mean squared error:
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\frac1n\sum_{i=1}^n
+\left\|
+x_i-g_\phi(f_\theta(x_i))
+\right\|_2^2
+}
+$$
+
+A general regularized autoencoder objective is
+
+$$
+\mathcal J=
+\mathcal L_{\mathrm{reconstruction}}
++\lambda\Omega(\theta,\phi,Z)
+$$
+
+For binary or appropriately normalized bounded data, binary cross-entropy can be applicable:
+
+$$
+\mathcal L_{\mathrm{BCE}}
+=-\sum_{j=1}^d
+[x_j\log\widehat x_j+
+(1-x_j)\log(1-\widehat x_j)]
+$$
+
+### 5.3 Linear autoencoder and PCA
+
+Consider linear encoder and decoder matrices:
+
+$$
+z=W_ex
+$$
+
+$$
+\widehat x=W_dz=W_dW_ex
+$$
+
+The objective becomes
+
+$$
+\boxed{
+\min_{W_e,W_d}
+\|X_c-X_cW_e^TW_d^T\|_F^2
+}
+$$
+
+Since
+
+$$
+\operatorname{rank}(W_dW_e)\le k
+$$
+
+the autoencoder learns a rank-$k$ linear approximation.
+
+Under squared reconstruction loss and suitable optimization conditions, a linear undercomplete autoencoder recovers the principal subspace learned by PCA.
+
+However, its latent coordinates are not necessarily the individual orthogonal principal components, because the latent space can undergo invertible transformations.
+
+### 5.4 Nonlinear autoencoder
+
+A nonlinear encoder can learn representations of nonlinear manifolds.
+
+For example,
+
+$$
+z=\sigma_2(W_2\sigma_1(W_1x+b_1)+b_2)
+$$
+
+The resulting mapping can represent structures that cannot be compressed effectively by a single linear projection.
+
+### 5.5 Important variants
+
+| Autoencoder | Additional objective or constraint |
+|---|---|
+| Undercomplete AE | Latent dimension $k<d$ |
+| Sparse AE | L1 activation penalty or sparsity constraint |
+| Denoising AE | Reconstruct clean input from corrupted input |
+| Contractive AE | Penalize encoder Jacobian |
+| Variational AE | Learn a regularized latent distribution |
+| Convolutional AE | Use spatial convolutional structure |
+
+#### Sparse autoencoder
+
+$$
+\mathcal J=
+\mathcal L_{\mathrm{rec}}
++\lambda\|z\|_1
+$$
+
+#### Denoising autoencoder
+
+$$
+\widetilde x\sim q(\widetilde x\mid x)
+$$
+
+$$
+\mathcal J=
+\mathbb E_{\widetilde x\mid x}
+\|x-g_\phi(f_\theta(\widetilde x))\|_2^2
+$$
+
+#### Contractive autoencoder
+
+$$
+\mathcal J=
+\mathcal L_{\mathrm{rec}}
++\lambda
+\left\|
+\frac{\partial f_\theta(x)}{\partial x}
+\right\|_F^2
+$$
+
+#### Variational autoencoder
+
+$$
+\mathcal J_{\mathrm{VAE}}
+=
+-\mathbb E_{q_\theta(z|x)}
+[\log p_\phi(x|z)]
++
+D_{\mathrm{KL}}(q_\theta(z|x)\|p(z))
+$$
+
+### 5.6 Feature extraction for downstream ML
+
+Once the autoencoder has been trained, the decoder is no longer required for feature extraction.
+
+$$
+\boxed{
+Z_{\mathrm{train}}=f_\theta(X_{\mathrm{train}})
+}
+$$
+
+$$
+\widehat y=h_\psi(z)
+$$
+
+Here, $h_\psi$ is a downstream classifier or regressor.
+
+#### Limitations
+
+- Requires model training and sufficient data.
+- Latent features are generally difficult to interpret.
+- Low reconstruction error does not guarantee predictive relevance.
+- Excessive capacity can result in memorization rather than meaningful compression.
+
+**Implementation:** PyTorch, TensorFlow or Keras.
+

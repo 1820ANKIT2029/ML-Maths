@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.polynomial-features
+title: "Polynomial Features"
+description: "Polynomial feature engineering allows linear models to represent nonlinear relationships."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 2. Polynomial Features
+
+Polynomial feature engineering allows linear models to represent nonlinear relationships.
+
+For a scalar feature $x$,
+
+$$
+\phi(x)=[1,x,x^2,\ldots,x^m]^T.
+$$
+
+A linear regression model in the transformed feature space becomes
+
+$$
+\hat y=w_0+w_1x+w_2x^2+\cdots+w_mx^m.
+$$
+
+The model is nonlinear in $x$, but remains linear in its parameters $w$.
+
+<Diagram file="feature-engineering-polynomial-basis" label="Linear, quadratic and cubic basis functions" />
+
+### Multivariate polynomial features
+
+For $x=(x_1,x_2)$ and degree 2,
+
+$$
+\phi(x)=
+\begin{bmatrix}
+1&x_1&x_2&x_1^2&x_1x_2&x_2^2
+\end{bmatrix}^T.
+$$
+
+For example,
+
+$$
+x=(2,3)
+\implies \phi(x)=(1,2,3,4,6,9).
+$$
+
+For $d$ original features and maximum polynomial degree $m$, the total number of features, including the constant, is
+
+$$
+p=\binom{d+m}{m}.
+$$
+
+For 10 inputs and degree at most 3, the expansion contains $\binom{13}{3}=286$ monomials, including the constant. This is 28.6 times the input dimension.
+
+**Limitations:** Dimensional explosion, multicollinearity, numerical instability and overfitting.
+
+**Related concepts:** Polynomial regression, basis function expansion, polynomial kernels, splines.

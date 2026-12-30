@@ -1,0 +1,189 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.featuretools-deep-feature-synthesis-dfs
+title: "Featuretools (Deep Feature Synthesis — DFS)"
+description: "Featuretools is a Python library designed to automatically construct features from relational and temporal datasets."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "Deep Feature Synthesis — Featuretools 1.31.0 documentation"
+    url: https://docs.featuretools.com/en/stable/getting_started/afe.html
+---
+
+## 1. Featuretools — Deep Feature Synthesis (DFS)
+
+Featuretools is a Python library designed to automatically construct features from relational and temporal datasets.
+
+Its central algorithm, Deep Feature Synthesis, generates complex features by composing simpler transformation and aggregation primitives. <Citation id="source-1" />
+
+Here, DFS means **Deep Feature Synthesis**, not depth-first search.
+
+### 1.1 Relational data representation
+
+Consider your event ticket booking system.
+
+One customer can have many bookings, and one booking can have many payments.
+
+Featuretools treats each table as a dataframe within an entity set and uses relationships between tables to construct features.
+
+### 1.2 Feature primitives
+
+#### Transformation primitives
+
+Operate on values within a dataframe.
+
+$$
+f_{\text{transform}}(x)=g(x).
+$$
+
+Examples:
+
+$$
+\log(x),\quad |x|,\quad
+\operatorname{MONTH}(t),\quad
+\operatorname{HOUR}(t).
+$$
+
+#### Aggregation primitives
+
+Operate on related observations and return group-level summaries.
+
+$$
+f_{\text{agg}}(g)
+=A(\{x_i:g_i=g\}).
+$$
+
+Examples:
+
+$$
+\operatorname{COUNT},\quad
+\operatorname{MEAN},\quad
+\operatorname{SUM},\quad
+\operatorname{STD}.
+$$
+
+### 1.3 Recursive feature synthesis
+
+Let $\mathcal F^{(0)}$ be the original features.
+
+At depth $d$, generate features by applying valid primitives to previously generated features.
+
+$$
+\mathcal F^{(d)}
+=
+\mathcal F^{(d-1)}
+\cup
+\{g(f_1,\ldots,f_k):
+f_i\in\mathcal F^{(d-1)}\}.
+$$
+
+The actual generation must respect data types, table relationships and primitive constraints.
+
+#### Depth 1
+
+$$
+f_1(b)=\sum_{p\in P(b)}\operatorname{amount}(p).
+$$
+
+Feature: Total payment amount per booking.
+
+#### Depth 2
+
+$$
+f_2(c)=
+\frac1{|B(c)|}\sum_{b\in B(c)}f_1(b).
+$$
+
+Feature: Average total payment amount per booking for a customer.
+
+<Diagram file="feature-engineering-deep-feature-synthesis" label="Payment sums per booking and their mean per customer" />
+
+### 1.4 Difference between deep aggregation and direct aggregation
+
+A mean of means is not necessarily equal to the global mean.
+
+Consider two groups:
+
+$$
+G_1=\{10,20\},\qquad G_2=\{100\}.
+$$
+
+The mean of group means is
+
+$$
+\frac{15+100}{2}=57.5.
+$$
+
+The mean of all observations is
+
+$$
+\frac{10+20+100}{3}=43.33.
+$$
+
+Both are meaningful but represent different weighting schemes.
+
+### 1.5 Python implementation
+
+```python
+import featuretools as ft
+
+es = ft.EntitySet(id="ticketing")
+
+es = es.add_dataframe(
+    dataframe_name="customers",
+    dataframe=customers,
+    index="customer_id"
+)
+
+es = es.add_dataframe(
+    dataframe_name="bookings",
+    dataframe=bookings,
+    index="booking_id",
+    time_index="booking_time"
+)
+
+es = es.add_dataframe(
+    dataframe_name="payments",
+    dataframe=payments,
+    index="payment_id",
+    time_index="payment_time"
+)
+
+es = es.add_relationship(
+    "customers", "customer_id",
+    "bookings", "customer_id"
+)
+
+es = es.add_relationship(
+    "bookings", "booking_id",
+    "payments", "booking_id"
+)
+
+feature_matrix, feature_defs = ft.dfs(
+    entityset=es,
+    target_dataframe_name="customers",
+    agg_primitives=["mean", "sum", "count", "std"],
+    trans_primitives=["month", "hour"],
+    max_depth=2
+)
+```
+
+For predictions at specific timestamps, supply appropriate cutoff times to ensure that future observations are excluded.
+
+### Strengths and limitations
+
+**Strengths**
+
+- Exploits relational database structures.
+- Generates hierarchical aggregations.
+- Produces interpretable feature definitions.
+- Suitable for interconnected business datasets.
+
+**Limitations**
+
+- Candidate features can grow rapidly with depth.
+- Requires well-defined relationships.
+- Does not guarantee that every generated feature is useful.
+- Temporal leakage remains possible if the entity set and cutoff times are configured incorrectly.

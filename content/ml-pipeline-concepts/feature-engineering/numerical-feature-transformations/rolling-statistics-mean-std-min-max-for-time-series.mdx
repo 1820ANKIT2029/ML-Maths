@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.rolling-statistics-mean-std-min-max-for-time-series
+title: "Rolling Statistics (mean, std, min, max) for time-series"
+description: "Captures local trends and smooths short-term fluctuations."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 10. Rolling Statistics for Time Series
+
+Let
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+be a time series and $w$ be the rolling window size.
+
+### 10.1 Rolling mean
+
+$$
+\mu_t^{(w)}
+=\frac1w\sum_{i=0}^{w-1}x_{t-i}.
+$$
+
+Captures local trends and smooths short-term fluctuations.
+
+### 10.2 Rolling standard deviation
+
+$$
+\sigma_t^{(w)}
+=\sqrt{
+\frac1w\sum_{i=0}^{w-1}
+(x_{t-i}-\mu_t^{(w)})^2
+}.
+$$
+
+Captures local variability. Using $w-1$ instead of $w$ gives the sample standard deviation.
+
+### 10.3 Rolling minimum and maximum
+
+$$
+m_t^{(w)}=\min_{0\leq i<w}x_{t-i}
+$$
+
+$$
+M_t^{(w)}=\max_{0\leq i<w}x_{t-i}.
+$$
+
+### 10.4 Rolling range
+
+$$
+R_t^{(w)}=M_t^{(w)}-m_t^{(w)}.
+$$
+
+### 10.5 Rolling Z-score
+
+$$
+z_t=\frac{x_t-\mu_t^{(w)}}{\sigma_t^{(w)}},
+$$
+
+provided the standard deviation is nonzero.
+
+Useful for identifying local deviations from normal behavior.
+
+<Diagram file="feature-engineering-rolling-statistics" label="Series and rolling mean with a five-observation window" />
+
+The final window contains 21, 28, 24, 26 and 31. Its mean is 26, population standard deviation is about 3.41, minimum is 21 and maximum is 31.
+
+### Computational optimization
+
+Naive rolling mean calculation requires
+
+$$
+O(nw).
+$$
+
+Using the sliding-window identity,
+
+$$
+S_t=S_{t-1}+x_t-x_{t-w},
+$$
+
+$$
+\mu_t=\frac{S_t}{w},
+$$
+
+we reduce the total complexity to $O(n)$.
+
+Similarly, maintain a rolling squared sum
+
+$$
+Q_t=Q_{t-1}+x_t^2-x_{t-w}^2
+$$
+
+to calculate population variance:
+
+$$
+\sigma_t^2=\frac{Q_t}{w}
+-\left(\frac{S_t}{w}\right)^2.
+$$
+
+This identity can suffer from floating-point cancellation; stable rolling variance algorithms are preferable when numerical accuracy is important.
+
+Rolling minima and maxima can be computed in $O(n)$ using monotonic deques.
+
+### Time-series data leakage
+
+If the target is $x_t$, features must be constructed only from observations available before $t$.
+
+$$
+\mu_t^{\text{causal}}
+=\frac1w\sum_{i=1}^{w}x_{t-i}.
+$$
+
+```python
+df["rolling_mean"] = df["value"].shift(1).rolling(7).mean()
+df["rolling_std"] = df["value"].shift(1).rolling(7).std()
+```

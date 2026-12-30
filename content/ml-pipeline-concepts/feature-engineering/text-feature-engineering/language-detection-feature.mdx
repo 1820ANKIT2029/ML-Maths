@@ -1,0 +1,131 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.language-detection-feature
+title: "Language Detection Feature"
+description: "Language detection identifies the natural language in which a document is written."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 8. Language Detection Feature
+
+Language detection identifies the natural language in which a document is written.
+
+Given a set of candidate languages
+
+$$
+\mathcal L=\{\ell_1,\ldots,\ell_K\},
+$$
+
+the predicted language is
+
+$$
+\hat\ell=\arg\max_{\ell\in\mathcal L}
+P(\ell\mid d).
+$$
+
+### Bayesian formulation
+
+Using Bayes' theorem,
+
+$$
+P(\ell\mid d)=
+\frac{P(d\mid\ell)P(\ell)}{P(d)}.
+$$
+
+Since $P(d)$ is independent of the language,
+
+$$
+\hat\ell=\arg\max_\ell
+P(d\mid\ell)P(\ell).
+$$
+
+### Character N-gram language model
+
+Represent text as a collection of character n-grams.
+
+For example,
+
+$$
+d=\text{learning}
+$$
+
+produces character trigrams
+
+$$
+\{\text{lea},\text{ear},\text{arn},
+\text{rni},\text{nin},\text{ing}\}.
+$$
+
+Using a naive conditional independence approximation,
+
+$$
+P(d\mid\ell)
+\approx\prod_{g\in G(d)}P(g\mid\ell).
+$$
+
+The corresponding log-score is
+
+$$
+\log P(\ell)+
+\sum_gC_g(d)\log P(g\mid\ell).
+$$
+
+Language-specific n-gram distributions make language identification possible.
+
+### Feature representations
+
+#### Hard categorical feature
+
+$$
+\phi_{\text{lang}}(d)=\hat\ell.
+$$
+
+#### One-hot representation
+
+$$
+\phi_{\text{lang}}(d)=
+\mathbf e_{\hat\ell}.
+$$
+
+#### Soft probability representation
+
+$$
+\phi_{\text{lang}}(d)=
+[P(\ell_1\mid d),\ldots,P(\ell_K\mid d)].
+$$
+
+For “Machine learning uses statistical models.” the illustrative probabilities are English 0.96, French 0.02, German 0.01 and other 0.01.
+
+#### Confidence and language entropy
+
+$$
+C(d)=\max_\ell P(\ell\mid d)
+$$
+
+$$
+H(d)=-\sum_\ell P(\ell\mid d)
+\log P(\ell\mid d).
+$$
+
+Higher entropy indicates greater uncertainty in the predicted language distribution.
+
+### Python
+
+```python
+from langdetect import detect, LangDetectException
+
+def detect_language(text):
+    try:
+        return detect(text)
+    except LangDetectException:
+        return "unknown"
+
+df["language"] = df["text"].apply(detect_language)
+```
+
+Other language detection approaches include fastText language identification and character-based neural models.
+
+**Limitations:** Very short text, transliterated Hindi, technical vocabulary and code-mixed documents can produce unreliable predictions.

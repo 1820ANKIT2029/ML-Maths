@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.particle-swarm-optimization-pso
+title: "Particle Swarm Optimization (PSO)"
+description: "Particle Swarm Optimization is a population-based optimization algorithm inspired by collective movement."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 10. Particle Swarm Optimization (PSO)
+
+Particle Swarm Optimization is a population-based optimization algorithm inspired by collective movement.
+
+For feature selection, **Binary PSO (BPSO)** is commonly used because feature inclusion is discrete.
+
+#### 10.1 Particle representation
+
+Each particle represents a feature subset:
+
+$$
+z_i\in\{0,1\}^d
+$$
+
+Each particle maintains:
+
+- Current position: $z_i$.
+- Velocity: $v_i\in\mathbb R^d$.
+- Personal best position: $p_i$.
+- Global best position: $g$.
+
+#### 10.2 Velocity update
+
+$$
+\boxed{
+v_{ij}^{t+1}=
+\omega v_{ij}^{t}
++c_1r_{1ij}(p_{ij}-z_{ij}^t)
++c_2r_{2ij}(g_j-z_{ij}^t)
+}
+$$
+
+where:
+
+- $\omega$: inertia weight.
+- $c_1$: cognitive coefficient.
+- $c_2$: social coefficient.
+- $r_{1ij},r_{2ij}\sim U(0,1)$.
+
+#### 10.3 Binary position update
+
+Convert velocity into a selection probability using the sigmoid function:
+
+$$
+\sigma(v)=\frac1{1+e^{-v}}
+$$
+
+$$
+\boxed{
+z_{ij}^{t+1}=
+\begin{cases}
+1,&u_{ij}<\sigma(v_{ij}^{t+1})\\
+0,&\text{otherwise}
+\end{cases}
+}
+$$
+
+where $u_{ij}\sim U(0,1)$.
+
+#### 10.4 Fitness
+
+$$
+F(z_i)=
+\operatorname{CVScore}(z_i)
+-\lambda\frac{\|z_i\|_0}{d}
+$$
+
+Velocity 1.5 gives an inclusion probability of 81.8% and an exclusion probability of 18.2%.
+
+<Diagram file="pipeline-3-10-1" label="Binary particle coordinate inclusion probability" />
+
+#### Computational cost
+
+For $P$ particles, $T$ iterations and $K$-fold cross-validation,
+
+$$
+O(PTK\,C_{\mathrm{fit}})
+$$
+
+#### PSO vs Genetic Algorithms
+
+- PSO shares information through personal and global best solutions.
+- GA shares information through crossover and reproduction.
+- PSO retains particle identity and velocity.
+- GA creates new chromosomes through genetic operations.
+
+Both can explore complex combinatorial search spaces without requiring gradients.
+

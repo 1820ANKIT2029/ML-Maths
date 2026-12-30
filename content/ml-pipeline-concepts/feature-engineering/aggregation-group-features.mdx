@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features
+title: "AGGREGATION & GROUP FEATURES"
+description: "Aggregation features summarize relationships between observations belonging to the same entity or group."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+Aggregation features summarize relationships between observations belonging to the same entity or group. Automated feature engineering extends this concept by systematically generating, transforming and selecting features.
+
+Both aim to construct a more informative representation:
+
+$$
+\mathbf z_i=\phi(\mathbf x_i,\mathcal D),
+$$
+
+where $\mathcal D$ denotes an available reference dataset.
+
+Unlike ordinary row-wise transformations, aggregation features depend on information from multiple observations.
+
+---
+
+Consider a dataset of observations
+
+$$
+\mathcal D=\{(g_i,x_i,y_i,t_i)\}_{i=1}^{n},
+$$
+
+where
+
+- $g_i$: Group or entity identifier
+- $x_i$: Observed feature
+- $y_i$: Target
+- $t_i$: Observation timestamp
+
+For each group $g$, define its members as
+
+$$
+\mathcal I_g=\{i:g_i=g\},
+\qquad n_g=|\mathcal I_g|.
+$$
+
+We can construct a group-dependent representation using
+
+$$
+\phi_g(x_i)=
+[A_1(\mathcal I_g),\ldots,A_p(\mathcal I_g)]^T,
+$$
+
+where $A_j$ denotes an aggregation function.
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.group-by-aggregations-mean-sum-count-std-per-group">1. Group-by Aggregations</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.target-statistics-per-group-target-encoding">2. Target Statistics per Group — Target Encoding</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.lag-aggregations">3. Lag Aggregations</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.percentile-rank-within-group">4. Percentile Rank within Group</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.count-of-unique-values-per-group">5. Count of Unique Values per Group</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.aggregation-group-features.historical-averages-expanding-window">6. Historical Averages — Expanding Window</Topic>

@@ -1,0 +1,51 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.exhaustive-feature-selection
+title: "Exhaustive Feature Selection"
+description: "Evaluates every possible candidate feature subset."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 6. Exhaustive Feature Selection
+
+Evaluates every possible candidate feature subset.
+
+$$
+\boxed{
+S^*=
+\arg\max_{S\subseteq\{1,\ldots,d\}}
+J(S)
+}
+$$
+
+For $d$ features, the number of non-empty subsets is
+
+$$
+2^d-1
+$$
+
+For exactly $k$ features,
+
+$$
+\binom dk=\frac{d!}{k!(d-k)!}
+$$
+
+#### Search space for three features
+
+Every node in the lattice represents a candidate subset.
+
+<Diagram file="pipeline-3-6-1" label="Search space for three features" />
+
+#### Search-space calculation
+
+For $d=20$ and $k=5$, there are $2^{20}-1=1{,}048{,}575$ nonempty subsets and $\binom{20}{5}=15{,}504$ subsets of size five. Forward and backward selection require 90 and 195 evaluations respectively, excluding baseline fits, refits and cross-validation.
+
+Exhaustive selection guarantees the global optimum with respect to the evaluated objective and candidate search space, not necessarily the best performance on unseen data.
+
+**Limitation:** Exponential computational complexity.
+
+**Implementation:** `mlxtend.feature_selection.ExhaustiveFeatureSelector`
+

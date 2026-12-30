@@ -1,0 +1,58 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.kendall-s-tau
+title: "Kendall's Tau"
+description: "Measures ordinal association using concordant and discordant observation pairs."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 11. Kendall's Tau
+
+Measures ordinal association using concordant and discordant observation pairs.
+
+For two observations $(x_i,y_i)$ and $(x_j,y_j)$:
+
+- Concordant: $(x_i-x_j)(y_i-y_j)>0$.
+- Discordant: $(x_i-x_j)(y_i-y_j)<0$.
+
+Without ties,
+
+$$
+\boxed{
+\tau_a=
+\frac{C-D}{\binom n2}
+}
+$$
+
+With ties, Kendall's Tau-b is preferable:
+
+$$
+\tau_b=
+\frac{C-D}
+{\sqrt{(C+D+T_x)(C+D+T_y)}}
+$$
+
+where $T_x,T_y$ count pairs tied only in the respective variable.
+
+#### Example
+
+$$
+X=[1,2,3,4],\qquad Y=[1,3,2,4]
+$$
+
+There are six pairs:
+
+- Concordant: 5.
+- Discordant: 1.
+
+$$
+\tau=\frac{5-1}{6}=\frac23
+$$
+
+- Suitable for ordinal variables.
+- Has a direct interpretation in terms of pairwise ordering.
+- Captures monotonic rather than arbitrary nonlinear dependence.
+

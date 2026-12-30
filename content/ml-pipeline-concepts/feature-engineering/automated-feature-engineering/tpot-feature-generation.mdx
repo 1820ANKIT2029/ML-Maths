@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.tpot-feature-generation
+title: "TPOT Feature Generation"
+description: "TPOT stands for Tree-based Pipeline Optimization Tool."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "TPOT"
+    url: https://epistasislab.github.io/tpot/latest/
+  - id: source-2
+    label: "Intro - TPOT"
+    url: https://epistasislab.github.io/tpot/latest/Tutorial/2_Search_Spaces/
+---
+
+## 3. TPOT Feature Generation
+
+TPOT stands for **Tree-based Pipeline Optimization Tool**.
+
+Unlike a dedicated feature generator, TPOT searches over entire machine learning pipelines using evolutionary optimization. Its supported search spaces can include feature transformations, selection methods and predictive models. <Citation id="source-1" />
+
+### 3.1 Pipeline representation
+
+A pipeline can be represented as a composition
+
+$$
+P=f_m\circ f_{m-1}\circ\cdots\circ f_1.
+$$
+
+For example,
+
+$$
+P=
+\operatorname{LogisticRegression}
+\circ\operatorname{PCA}
+\circ\operatorname{StandardScaler}.
+$$
+
+Another pipeline might use
+
+$$
+P=
+\operatorname{RandomForest}
+\circ\operatorname{FeatureSelection}
+\circ\operatorname{PolynomialFeatures}.
+$$
+
+Its search space is not restricted to linear sequences; TPOT also supports more complex pipeline structures. <Citation id="source-2" />
+
+### 3.2 Genetic programming
+
+A population of candidate pipelines is maintained:
+
+$$
+\mathcal P_t=
+\{P_1^{(t)},P_2^{(t)},\ldots,P_M^{(t)}\}.
+$$
+
+Each candidate is evaluated using a fitness function such as
+
+$$
+F(P)=-\mathcal L_{\text{CV}}(P).
+$$
+
+A multi-objective search may additionally minimize a measure of pipeline complexity.
+
+Evaluate pipelines such as scaling → PCA → SVM, polynomial features → selection → regression, and imputation → encoding → random forest. Cross-validation fitness guides selection, crossover and mutation for the next population.
+
+### 3.3 Multi-objective optimization
+
+A possible optimization formulation is
+
+$$
+\min_P
+\begin{bmatrix}
+\mathcal L_{\text{CV}}(P)\\
+\operatorname{Complexity}(P)
+\end{bmatrix}.
+$$
+
+A pipeline is Pareto-optimal when no alternative simultaneously improves all objectives.
+
+<Diagram file="feature-engineering-tpot-pareto" label="Illustrative Pareto frontier for pipeline size and error" />
+
+The final pipeline balances predictive performance against other configured objectives.
+
+**Best suited for:** Searching preprocessing, feature selection, model architectures and hyperparameters together.
+
+**Limitation:** Evaluating entire candidate pipelines is computationally expensive. Repeatedly searching against the same validation data can also induce overfitting.

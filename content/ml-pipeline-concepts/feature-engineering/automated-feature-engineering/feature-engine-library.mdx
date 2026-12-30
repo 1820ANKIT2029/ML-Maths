@@ -1,0 +1,108 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.feature-engine-library
+title: "Feature Engine Library"
+description: "Feature Engine differs from Featuretools, AutoFeat and OpenFE."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "feature_engine Documentation"
+    url: https://www.feature-engine.trainindata.com/_/downloads/en/latest/pdf/#page=21
+---
+
+## 6. Feature Engine Library
+
+Feature Engine differs from Featuretools, AutoFeat and OpenFE.
+
+It is primarily a collection of configurable feature engineering and selection transformers rather than an autonomous feature search algorithm.
+
+Its transformers cover imputation, encoding, discretization, mathematical feature construction, datetime extraction and feature selection. <Citation id="source-1" />
+
+### 6.1 Transformation families
+
+| Transformer | Purpose |
+|---|---|
+| `MeanMedianImputer` | Missing value imputation |
+| `OneHotEncoder` | Categorical encoding |
+| `MeanEncoder` | Target mean encoding |
+| `EqualFrequencyDiscretiser` | Quantile-based binning |
+| `Winsorizer` | Outlier treatment |
+| `MathFeatures` | Numerical combinations |
+| `RelativeFeatures` | Differences and ratios |
+| `CyclicalFeatures` | Periodic representations |
+| `DatetimeFeatures` | Calendar extraction |
+| `LagFeatures` | Historical lag features |
+| `DropConstantFeatures` | Remove constant features |
+| `DropCorrelatedFeatures` | Remove redundant features |
+| `SmartCorrelatedSelection` | Select among correlated variables |
+
+### 6.2 Correlation-based feature selection
+
+Suppose features $x_i$ and $x_j$ have correlation
+
+$$
+\rho_{ij}=
+\frac{\operatorname{Cov}(x_i,x_j)}
+{\sigma_i\sigma_j}.
+$$
+
+If
+
+$$
+|\rho_{ij}|>\tau,
+$$
+
+the features may be considered redundant under a configured correlation threshold $\tau$.
+
+A selection algorithm can retain one of them using criteria such as missingness, variance or predictive performance.
+
+<Diagram file="feature-engineering-correlation-pruning" label="Correlation matrix with pairs above 0.85 highlighted" />
+
+At an absolute correlation threshold of 0.85, the example flags $(x_1,x_2)$ at 0.94 and $(x_3,x_4)$ at 0.87.
+
+Strong correlation does not always imply predictive redundancy, especially when features interact nonlinearly or exhibit different behavior under distribution shift.
+
+### 6.3 Scikit-learn pipeline integration
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+
+from feature_engine.imputation import MeanMedianImputer
+from feature_engine.encoding import OneHotEncoder
+from feature_engine.selection import DropConstantFeatures
+from feature_engine.selection import DropCorrelatedFeatures
+
+pipeline = Pipeline([
+    ("impute", MeanMedianImputer(
+        imputation_method="median",
+        variables=numerical_columns
+    )),
+
+    ("encode", OneHotEncoder(
+        variables=categorical_columns,
+        drop_last=True
+    )),
+
+    ("drop_constant", DropConstantFeatures()),
+
+    ("drop_correlated", DropCorrelatedFeatures(
+        threshold=0.95
+    )),
+
+    ("scale", StandardScaler()),
+
+    ("model", LogisticRegression(max_iter=1000))
+])
+
+pipeline.fit(X_train, y_train)
+
+predictions = pipeline.predict(X_test)
+```
+
+This example assumes that remaining categorical missing values and unsupported data types have already been handled.
+
+Because the transformations are fitted inside the pipeline, cross-validation can fit preprocessing separately on each training fold.

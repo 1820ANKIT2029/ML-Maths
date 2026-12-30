@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.recursive-feature-elimination-with-cv-rfecv
+title: "Recursive Feature Elimination with CV (RFECV)"
+description: "RFECV uses cross-validation to determine the optimal feature count along the RFE elimination paths."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 5. Recursive Feature Elimination with CV (RFECV)
+
+A limitation of RFE is that we must specify the desired number of features $k$.
+
+RFECV uses cross-validation to determine the optimal feature count along the RFE elimination paths.
+
+$$
+\boxed{
+k^*=\arg\max_k
+\frac1K\sum_{i=1}^K
+J_i(S_k^{(i)})
+}
+$$
+
+where:
+
+- $K$: number of CV folds.
+- $S_k^{(i)}$: subset of size $k$ selected using training data from fold $i$.
+- $J_i$: held-out fold performance.
+
+| features | Mean CV score |
+|---|---|
+| 1 | 0.71 |
+| 2 | 0.79 |
+| 3 | 0.86 |
+| 4 | 0.9 |
+| 5 | 0.94 |
+| 6 | 0.927 |
+| 7 | 0.916 |
+| 8 | 0.91 |
+| 9 | 0.903 |
+| 10 | 0.9 |
+
+In this illustrative example,
+
+$$
+k^*=5
+$$
+
+Even though additional features contain information, their presence may increase estimation variance or overfitting.
+
+After choosing $k^*$, RFE is fitted again using the complete training dataset.
+
+#### Computational cost
+
+For $d$ initial features, minimum subset size $k_{\min}$, unit elimination step and $K$ folds, approximately
+
+$$
+O(K(d-k_{\min}+1))
+$$
+
+model fits are required for cross-validation, plus final refitting.
+
+**Implementation:** `sklearn.feature_selection.RFECV`
+

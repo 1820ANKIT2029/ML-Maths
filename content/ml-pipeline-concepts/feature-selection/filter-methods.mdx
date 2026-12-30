@@ -1,0 +1,154 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods
+title: "FILTER METHODS"
+description: "Filter methods evaluate features using statistical properties or relationships with the target, independently of the downstream ML model."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+Filter methods evaluate features using statistical properties or relationships with the target, independently of the downstream ML model.
+
+For the eight features, $\quad s_j=g(X_j,y)$ gives scores $(0.91,0.21,0.62,0.86,0.12,0.75,0.03,0.31)$. A threshold of 0.60 selects $X_1,X_4,X_6,X_3$ in descending order.
+
+$$
+X_S=[X_1,X_4,X_6,X_3]
+$$
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.variance-threshold">1. Variance Threshold</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.pearson-correlation-filter">2. Pearson Correlation Filter</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.spearman-correlation-filter">3. Spearman Correlation Filter</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.chi-square-test">4. Chi-Square Test</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.anova-f-test">5. ANOVA F-test</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.mutual-information">6. Mutual Information</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.information-gain">7. Information Gain</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.gain-ratio">8. Gain Ratio</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.fisher-score">9. Fisher Score</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.relief-relieff">10. Relief / ReliefF</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.kendall-s-tau">11. Kendall's Tau</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.point-biserial-correlation">12. Point-Biserial Correlation</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.cramer-s-v-for-categorical">13. Cramer's V (for categorical)</Topic>
+
+## 14. Master Comparison
+
+| Method | Feature type | Target type | Captures |
+|---|---|---|---|
+| Variance Threshold | Numerical | Not required | Variability |
+| Pearson | Numerical | Numerical | Linear dependence |
+| Spearman | Numerical/ordinal | Numerical/ordinal | Monotonic dependence |
+| Chi-Square | Categorical/count | Categorical | Categorical dependence |
+| ANOVA F-test | Numerical | Categorical | Class mean differences |
+| Mutual Information | Any | Any | General dependence |
+| Information Gain | Discrete | Discrete | Uncertainty reduction |
+| Gain Ratio | Discrete | Discrete | Normalized information gain |
+| Fisher Score | Numerical | Categorical | Class separability |
+| ReliefF | Mixed | Categorical | Local discrimination, interactions |
+| Kendall's Tau | Ordinal/numerical | Ordinal/numerical | Ordinal dependence |
+| Point-Biserial | Numerical | Binary | Linear association |
+| Cramér's V | Categorical | Categorical | Normalized categorical association |
+
+## 15. Mathematical Relationships
+
+These 13 techniques can be organized into five fundamental mathematical families.
+
+- **Variance** $\operatorname{Var}(X)$ — Variance Threshold
+- **Correlation** $\frac{\operatorname{Cov}(X,Y)}{\sigma_X\sigma_Y}$ — Pearson · Spearman · Kendall · Point-Biserial
+- **Contingency tables** $\sum\frac{(O-E)^2}{E}$ — Chi-Square · Cramér's V
+- **Information theory** $H(Y)-H(Y|X)$ — Mutual Information · Information Gain · Gain Ratio
+- **Class separation** $\frac{\text{Between-class variation}}{\text{Within-class variation}}$ — ANOVA · Fisher Score · Local separation in ReliefF
+
+## 16. Python Implementation
+
+```python
+from sklearn.feature_selection import (
+    VarianceThreshold,
+    SelectKBest,
+    f_classif,
+    f_regression,
+    chi2,
+    mutual_info_classif,
+    mutual_info_regression
+)
+
+# Unsupervised selection
+selector = VarianceThreshold(threshold=0.01)
+
+# Numerical features, classification
+selector = SelectKBest(f_classif, k=10)
+
+# Numerical features, regression
+selector = SelectKBest(f_regression, k=10)
+
+# Non-negative features, classification
+selector = SelectKBest(chi2, k=10)
+
+# Nonlinear feature dependence
+selector = SelectKBest(mutual_info_classif, k=10)
+
+# Fit only on training data
+X_train_selected = selector.fit_transform(X_train, y_train)
+X_test_selected = selector.transform(X_test)
+
+selected_features = X_train.columns[selector.get_support()]
+```
+
+For cross-validation, place the selector inside a pipeline.
+
+```python
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+
+pipeline = Pipeline([
+    ("selection", SelectKBest(f_classif, k=10)),
+    ("model", LogisticRegression(max_iter=1000))
+])
+
+pipeline.fit(X_train, y_train)
+```
+
+## 17. Fundamental Limitation — Feature Interactions
+
+Consider the XOR problem:
+
+| $X_1$ | $X_2$ | $Y=X_1\oplus X_2$ |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+The two colors distinguish classes 0 and 1.
+
+<Diagram file="pipeline-1-9-1" label="Fundamental Limitation — Feature Interactions" />
+
+Individually,
+
+$$
+I(X_1;Y)=0,\qquad I(X_2;Y)=0
+$$
+
+Jointly,
+
+$$
+I((X_1,X_2);Y)=1\text{ bit}
+$$
+
+Both features are individually uninformative but jointly determine the target completely.
+
+This is why marginal feature relevance is not equivalent to optimal feature subset selection. Relief-based methods, multivariate selection, wrapper methods and embedded methods can help address this limitation.
+
+<Topic id="ml-pipeline-concepts.feature-selection.filter-methods.minimum-redundancy-maximum-relevance-mrmr">18. Minimum Redundancy Maximum Relevance (mRMR)</Topic>

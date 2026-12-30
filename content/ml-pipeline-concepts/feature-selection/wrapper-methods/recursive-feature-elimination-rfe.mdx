@@ -1,0 +1,88 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.recursive-feature-elimination-rfe
+title: "Recursive Feature Elimination (RFE)"
+description: "RFE repeatedly trains a model, ranks features according to their model-derived importance, and removes the least important features."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Recursive Feature Elimination (RFE)
+
+RFE repeatedly trains a model, ranks features according to their model-derived importance, and removes the least important features.
+
+Initialize
+
+$$
+S_0=\{1,2,\ldots,d\}
+$$
+
+Train an estimator:
+
+$$
+\theta_t=
+\arg\min_\theta
+\mathcal L(y,f_\theta(X_{S_t}))
+$$
+
+Compute feature importance:
+
+$$
+q_j=g(\theta_t,j)
+$$
+
+Select the least important feature:
+
+$$
+j^*=\arg\min_{j\in S_t}q_j
+$$
+
+Update:
+
+$$
+S_{t+1}=S_t\setminus\{j^*\}
+$$
+
+Repeat until the desired number of features remains.
+
+#### Example: Linear SVM-RFE
+
+For linear SVM,
+
+$$
+f(x)=w^Tx+b
+$$
+
+A common feature-ranking criterion is
+
+$$
+\boxed{q_j=w_j^2}
+$$
+
+Remove the feature with the smallest squared coefficient.
+
+| Model | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| Initial | 0.85 | 0.60 | 0.12 | 0.49 | 0.05 |
+| After removing E | 0.91 | 0.67 | 0.09 | 0.44 | — |
+| After removing C | 0.88 | 0.71 | — | 0.51 | — |
+
+#### RFE vs Backward Elimination
+
+Backward elimination evaluates the model after separately removing each candidate feature.
+
+RFE instead uses importance scores from the currently trained estimator.
+
+| Property | Backward Elimination | RFE |
+|---|---|---|
+| Removal criterion | Validation performance | Model importance |
+| Models fitted per iteration | Multiple | Typically one |
+| Estimator requirement | Any suitable model | Feature importance information |
+| Computational cost | Higher | Usually lower |
+
+Feature scaling is important when coefficient magnitude determines feature importance.
+
+**Implementation:** `sklearn.feature_selection.RFE`
+

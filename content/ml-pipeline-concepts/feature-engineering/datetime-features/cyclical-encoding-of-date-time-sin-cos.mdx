@@ -1,0 +1,103 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.cyclical-encoding-of-date-time-sin-cos
+title: "Cyclical Encoding of Date/Time (sin/cos)"
+description: "Calendar variables are often periodic rather than ordinary ordinal variables."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 6. Cyclical Encoding of Date and Time
+
+Calendar variables are often periodic rather than ordinary ordinal variables.
+
+For a feature $x$ with period $P$,
+
+$$
+\theta=\frac{2\pi x}{P}.
+$$
+
+Construct
+
+$$
+\phi(x)=
+\begin{bmatrix}
+\sin\theta\\
+\cos\theta
+\end{bmatrix}.
+$$
+
+| Feature | Period |
+|---|---:|
+| Hour | 24 |
+| Minute | 60 |
+| Second | 60 |
+| Day of week | 7 |
+| Month | 12 |
+| Day of year | 365 or 366 |
+
+For day-of-year encoding, account for leap years and the specific seasonal alignment needed by the task.
+
+<Diagram file="feature-engineering-periodic-time" label="Sinusoidal encoding at the start of a 24-hour period" />
+
+At midnight, the sine feature is 0 and the cosine feature is 1.
+
+### Distance preservation
+
+For two encoded observations,
+
+$$
+\begin{aligned}
+d^2(x,y)
+&=\|\phi(x)-\phi(y)\|^2\\
+&=2-2\cos\left(\frac{2\pi(x-y)}P\right).
+\end{aligned}
+$$
+
+Consequently, values at opposite ends of the ordinary numerical range can still be close in the transformed space.
+
+### Higher-order Fourier features
+
+A more expressive periodic representation is
+
+$$
+\phi(x)=
+\left[
+\sin\frac{2\pi kx}{P},
+\cos\frac{2\pi kx}{P}
+\right]_{k=1}^{K}.
+$$
+
+A linear model then learns a truncated Fourier series:
+
+$$
+f(x)=a_0+\sum_{k=1}^{K}
+\left[
+a_k\cos\frac{2\pi kx}{P}
++b_k\sin\frac{2\pi kx}{P}
+\right].
+$$
+
+### Python
+
+```python
+def cyclical_encode(x, period):
+    theta = 2 * np.pi * x / period
+    return np.sin(theta), np.cos(theta)
+
+df["hour_sin"], df["hour_cos"] = cyclical_encode(
+    df["timestamp"].dt.hour, 24
+)
+
+df["weekday_sin"], df["weekday_cos"] = cyclical_encode(
+    df["timestamp"].dt.dayofweek, 7
+)
+
+df["month_sin"], df["month_cos"] = cyclical_encode(
+    df["timestamp"].dt.month - 1, 12
+)
+```
+
+**Related concepts:** Fourier regression, seasonal models, positional encoding and periodic kernels in Gaussian processes.

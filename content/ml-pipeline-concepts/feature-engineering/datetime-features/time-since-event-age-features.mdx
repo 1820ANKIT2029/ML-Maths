@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.time-since-event-age-features
+title: "Time Since Event (Age Features)"
+description: "Age features measure the time elapsed since a reference event."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 5. Time Since Event — Age Features
+
+Age features measure the time elapsed since a reference event.
+
+Let $t_0$ be the event timestamp and $t$ the observation timestamp.
+
+$$
+A(t)=t-t_0.
+$$
+
+<Diagram file="feature-engineering-event-age" label="Time between an event and the prediction timestamp" />
+
+### Examples
+
+| Reference event | Age feature |
+|---|---|
+| Customer registration | Account age |
+| Last purchase | Purchase recency |
+| Server startup | Uptime |
+| Last password change | Password age |
+| Last network connection | Connection recency |
+| Product release | Product age |
+
+### Exponential recency transformation
+
+Older events may be less relevant than recent events.
+
+$$
+z_{\text{recency}}=e^{-\lambda A},
+\qquad \lambda>0.
+$$
+
+Its half-life is
+
+$$
+\tau_{1/2}=\frac{\ln2}{\lambda}.
+$$
+
+<Diagram file="feature-engineering-recency-decay" label="Exponential recency decay with a ten-day half-life" />
+
+The event weight is halved every 10 days.
+
+### Python
+
+```python
+df["account_age_days"] = (
+    df["observation_time"] - df["registration_time"]
+).dt.total_seconds() / 86400
+
+df["recency_weight"] = np.exp(
+    -np.log(2) * df["account_age_days"] / 30
+)
+```
+
+Use the observation timestamp as the reference, not the current system time, when constructing historical training examples.

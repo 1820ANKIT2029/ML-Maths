@@ -1,0 +1,196 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.umap-for-feature-compression
+title: "UMAP for Feature Compression"
+description: "UMAP is a nonlinear dimensionality reduction algorithm that constructs a graph representing local relationships in high-dimensional data and learns a lower-dimensional embedding that approximately preserves those relationships."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 6. UMAP for Feature Compression
+
+**UMAP:** Uniform Manifold Approximation and Projection.
+
+UMAP is a nonlinear dimensionality reduction algorithm that constructs a graph representing local relationships in high-dimensional data and learns a lower-dimensional embedding that approximately preserves those relationships.
+
+Unlike PCA, UMAP does not attempt to preserve maximum variance or minimize ordinary reconstruction error.
+
+### 6.1 Manifold hypothesis
+
+Suppose the observations lie near a low-dimensional manifold embedded in a high-dimensional space:
+
+$$
+\mathcal M\subseteq\mathbb R^d
+$$
+
+where
+
+$$
+\dim(\mathcal M)=k\ll d
+$$
+
+UMAP attempts to estimate a useful lower-dimensional representation of the manifold.
+
+<Diagram file="pipeline-7-10-1" label="6.1 Manifold hypothesis" />
+
+### 6.2 Construct a k-nearest-neighbor graph
+
+For each observation $x_i$, find its $m$ nearest neighbors using a distance metric:
+
+$$
+d_{ij}=d(x_i,x_j)
+$$
+
+For Euclidean distance,
+
+$$
+d_{ij}=\|x_i-x_j\|_2
+$$
+
+For cosine distance,
+
+$$
+d_{ij}=1-
+\frac{x_i^Tx_j}{\|x_i\|_2\|x_j\|_2}
+$$
+
+The parameter $m$ corresponds to `n_neighbors`.
+
+### 6.3 Local connectivity
+
+Define a local connectivity parameter $\rho_i$, commonly corresponding to the distance to the closest non-identical neighbor under the default connectivity setting.
+
+The directed fuzzy membership strength is
+
+$$
+\boxed{
+p_{j|i}
+=
+\exp\left(
+-\frac{\max(0,d_{ij}-\rho_i)}{\sigma_i}
+\right)
+}
+$$
+
+for neighboring observations.
+
+The local scale $\sigma_i$ is selected approximately to satisfy
+
+$$
+\sum_{j\in\mathcal N_m(i)}
+p_{j|i}=\log_2(m)
+$$
+
+The adaptive scale helps account for differences in local sampling density.
+
+### 6.4 Fuzzy graph construction
+
+Combine the directed memberships using fuzzy union:
+
+$$
+\boxed{
+p_{ij}=p_{j|i}+p_{i|j}-p_{j|i}p_{i|j}
+}
+$$
+
+This creates a symmetric weighted graph of neighborhood relationships.
+
+<Diagram file="pipeline-7-11-1" label="6.4 Fuzzy graph construction" />
+
+### 6.5 Low-dimensional membership
+
+Let
+
+$$
+z_i\in\mathbb R^k
+$$
+
+denote the low-dimensional embedding.
+
+Define a low-dimensional similarity function:
+
+$$
+\boxed{
+q_{ij}=
+\frac1{1+a\|z_i-z_j\|_2^{2b}}
+}
+$$
+
+The positive parameters $a,b$ are determined by the desired distance behavior, influenced by `min_dist` and `spread`.
+
+### 6.6 Optimization objective
+
+UMAP minimizes fuzzy-set cross-entropy between the high-dimensional graph and the low-dimensional graph:
+
+$$
+\boxed{
+\mathcal J=
+\sum_{i<j}
+\left[
+p_{ij}\log\frac{p_{ij}}{q_{ij}}
++
+(1-p_{ij})\log
+\frac{1-p_{ij}}{1-q_{ij}}
+\right]
+}
+$$
+
+Ignoring terms independent of $z$,
+
+$$
+\mathcal J=
+-\sum_{i<j}
+\left[
+p_{ij}\log q_{ij}
++
+(1-p_{ij})\log(1-q_{ij})
+\right]
++C
+$$
+
+The two terms produce:
+
+- **Attractive forces:** Bring related observations closer.
+- **Repulsive forces:** Separate unrelated observations.
+
+In practice, stochastic optimization and negative sampling avoid computing every pair at each iteration.
+
+### 6.7 Effect of hyperparameters
+
+The illustration uses 15 neighbors and a minimum distance of 0.1.
+
+<Diagram file="pipeline-7-12-1" label="6.7 Effect of hyperparameters" />
+
+### 6.8 UMAP as machine learning preprocessing
+
+UMAP is commonly used with two or three dimensions for visualization, but feature compression may require more latent dimensions, such as 10, 20 or 50.
+
+$$
+Z=\operatorname{UMAP}(X)
+$$
+
+A downstream model can then learn
+
+$$
+\widehat y=h_\theta(Z)
+$$
+
+#### Advantages
+
+- Captures nonlinear manifold relationships.
+- Preserves many local neighborhood relationships.
+- Supports multiple distance metrics.
+- Can transform new observations using a fitted reducer.
+
+#### Limitations
+
+- Stochastic and sensitive to hyperparameters.
+- Distances between distant clusters are not necessarily reliable.
+- Does not provide an explained variance ratio like PCA.
+- Does not guarantee preservation of predictive information.
+- Latent coordinates are difficult to interpret individually.
+
+**Implementation:** `umap-learn`.
+

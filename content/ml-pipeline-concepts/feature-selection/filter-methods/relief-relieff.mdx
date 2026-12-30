@@ -1,0 +1,69 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.relief-relieff
+title: "Relief / ReliefF"
+description: "Unlike purely marginal statistical filters, Relief evaluates features using local neighborhoods and can capture certain feature interactions."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 10. Relief / ReliefF
+
+Unlike purely marginal statistical filters, Relief evaluates features using local neighborhoods and can capture certain feature interactions.
+
+For a randomly selected observation $x_i$:
+
+- Nearest hit $H_i$: nearest observation from the same class.
+- Nearest miss $M_i$: nearest observation from a different class.
+
+Blue and orange denote the two classes.
+
+<Diagram file="pipeline-1-6-1" label="Relief / ReliefF" />
+
+#### Relief weight update
+
+$$
+W_j\leftarrow W_j
+-\frac{\operatorname{diff}_j(x_i,H_i)}{m}
++\frac{\operatorname{diff}_j(x_i,M_i)}{m}
+$$
+
+For continuous features, a common normalized difference is
+
+$$
+\operatorname{diff}_j(a,b)=
+\frac{|a_j-b_j|}
+{\max(X_j)-\min(X_j)}
+$$
+
+For categorical features,
+
+$$
+\operatorname{diff}_j(a,b)=
+\mathbf1(a_j\ne b_j)
+$$
+
+#### ReliefF
+
+Extends Relief using $k$ nearest hits and misses from multiple classes.
+
+$$
+\begin{aligned}
+W_j\leftarrow W_j
+&-\frac{1}{mk}\sum_{h=1}^{k}
+\operatorname{diff}_j(x_i,H_h)\\
+&+\frac{1}{mk}
+\sum_{c\ne y_i}
+\frac{P(c)}{1-P(y_i)}
+\sum_{h=1}^{k}
+\operatorname{diff}_j(x_i,M_{ch})
+\end{aligned}
+$$
+
+- Handles multiclass classification.
+- More robust to noise than basic Relief.
+- Can identify certain interacting features.
+- Computationally expensive due to nearest-neighbor searches.
+

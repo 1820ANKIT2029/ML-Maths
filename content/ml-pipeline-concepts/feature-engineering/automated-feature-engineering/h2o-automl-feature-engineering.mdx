@@ -1,0 +1,121 @@
+---
+id: ml-pipeline-concepts.feature-engineering.automated-feature-engineering.h2o-automl-feature-engineering
+title: "H2O AutoML Feature Engineering"
+description: "An important distinction exists between H2O-3 AutoML and H2O Driverless AI."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+  - id: source-1
+    label: "H2O AutoML: Automatic machine learning — H2O 3.46.0.12 documentation"
+    url: https://docs.h2o.ai/h2o/latest-stable/h2o-docs/automl.html?highlight=automl
+  - id: source-2
+    label: "Automatic Feature Engineering — Using Driverless AI 2.2.1 documentation"
+    url: https://s3.amazonaws.com/artifacts.h2o.ai/releases/ai/h2o/dai/rel-2.2.1-6/docs/userguide/feature-engineering.html
+---
+
+## 4. H2O AutoML Feature Engineering
+
+An important distinction exists between **H2O-3 AutoML** and **H2O Driverless AI**.
+
+| Platform | Main purpose |
+|---|---|
+| H2O-3 AutoML | Automated model training, tuning and ensembling |
+| H2O Driverless AI | Automated feature generation, selection, model training and tuning |
+
+H2O-3 AutoML primarily automates model construction and evaluation, whereas Driverless AI includes a more extensive evolutionary feature engineering system. <Citation id="source-1" /> <Citation id="source-2" />
+
+### 4.1 Feature transformations in Driverless AI
+
+Potential transformation families include:
+
+- Numerical transformations
+- Categorical encodings
+- Feature interactions
+- Target encoding
+- Clustering-derived features
+- Temporal lags and aggregations
+- Dimensionality reduction
+- Text representations
+
+Feature construction and model tuning are jointly influenced by evolutionary search. <Citation id="source-2" />
+
+### 4.2 Joint optimization
+
+Let $\phi$ represent a feature pipeline and $\theta$ model parameters.
+
+The objective can be formulated as
+
+$$
+(\phi^*,\theta^*)=
+\arg\min_{\phi,\theta}
+\mathcal L_{\text{validation}}
+\left(y,f_\theta(\phi(X))\right).
+$$
+
+This differs from manually fixing a feature representation before model selection.
+
+### 4.3 Stacked ensembles
+
+Suppose we have $M$ candidate models:
+
+$$
+f_1(x),f_2(x),\ldots,f_M(x).
+$$
+
+Their predictions become new features for a meta-model:
+
+$$
+\mathbf z(x)=
+[f_1(x),f_2(x),\ldots,f_M(x)]^T.
+$$
+
+For a simple weighted ensemble,
+
+$$
+\hat y=\sum_{j=1}^{M}w_jf_j(x).
+$$
+
+Out-of-fold predictions or a separate blending dataset are used to prevent the meta-model from learning directly from overly optimistic training predictions.
+
+Predictions from the GBM, GLM and random forest form the meta-feature vector $[f_1(x),f_2(x),f_3(x)]$ for the meta-model that produces the final prediction.
+
+This is a form of learned feature construction, where model predictions themselves become features.
+
+### H2O-3 Python example
+
+```python
+import h2o
+from h2o.automl import H2OAutoML
+
+h2o.init()
+
+train = h2o.H2OFrame(train_df)
+test = h2o.H2OFrame(test_df)
+
+train["target"] = train["target"].asfactor()
+test["target"] = test["target"].asfactor()
+
+features = [
+    col for col in train.columns
+    if col != "target"
+]
+
+aml = H2OAutoML(
+    max_models=20,
+    seed=42
+)
+
+aml.train(
+    x=features,
+    y="target",
+    training_frame=train
+)
+
+print(aml.leaderboard)
+
+predictions = aml.leader.predict(test)
+```
+
+This example demonstrates H2O-3's model automation, not the full Driverless AI automatic feature generation system.

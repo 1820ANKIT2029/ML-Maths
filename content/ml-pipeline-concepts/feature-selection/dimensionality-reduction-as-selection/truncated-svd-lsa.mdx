@@ -1,0 +1,172 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.truncated-svd-lsa
+title: "Truncated SVD / LSA"
+description: "Singular Value Decomposition factorizes any real-valued matrix into orthogonal directions and singular values."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Truncated SVD / Latent Semantic Analysis (LSA)
+
+Singular Value Decomposition factorizes any real-valued matrix into orthogonal directions and singular values.
+
+### 4.1 Singular Value Decomposition
+
+For
+
+$$
+X\in\mathbb R^{n\times d}
+$$
+
+with rank $r$,
+
+$$
+\boxed{X=U\Sigma V^T}
+$$
+
+where
+
+$$
+U\in\mathbb R^{n\times r}
+$$
+
+$$
+\Sigma=\operatorname{diag}(\sigma_1,\ldots,\sigma_r)
+$$
+
+$$
+V\in\mathbb R^{d\times r}
+$$
+
+and
+
+$$
+\sigma_1\ge\sigma_2\ge\cdots\ge\sigma_r>0
+$$
+
+### 4.2 Truncated SVD
+
+Retain only the first $k$ singular values and associated singular vectors.
+
+$$
+\boxed{X_k=U_k\Sigma_kV_k^T}
+$$
+
+The reduced feature representation is
+
+$$
+\boxed{
+Z=XV_k=U_k\Sigma_k
+}
+$$
+
+<Diagram file="pipeline-7-7-1" label="4.2 Truncated SVD" />
+
+### 4.3 Eckart–Young–Mirsky theorem
+
+Truncated SVD is the optimal rank-$k$ approximation under the Frobenius norm:
+
+$$
+\boxed{
+X_k=
+\arg\min_{\operatorname{rank}(B)\le k}
+\|X-B\|_F
+}
+$$
+
+The squared reconstruction error is
+
+$$
+\boxed{
+\|X-X_k\|_F^2
+=\sum_{j=k+1}^r\sigma_j^2
+}
+$$
+
+The fraction of squared matrix energy retained is
+
+$$
+E(k)=
+\frac{\sum_{j=1}^k\sigma_j^2}
+{\sum_{j=1}^r\sigma_j^2}
+$$
+
+### 4.4 Relationship between PCA and SVD
+
+For centered data,
+
+$$
+X_c=U\Sigma V^T
+$$
+
+Therefore,
+
+$$
+C=\frac1{n-1}X_c^TX_c
+$$
+
+$$
+C=\frac1{n-1}V\Sigma^2V^T
+$$
+
+Hence,
+
+$$
+\boxed{
+\lambda_j=\frac{\sigma_j^2}{n-1}
+}
+$$
+
+The PCA principal directions are the right singular vectors of the centered data matrix.
+
+The distinction is that standard Truncated SVD does not require mean centering.
+
+| Property | PCA | Truncated SVD |
+|---|---|---|
+| Mean centering | Required | Not required |
+| Sparse matrix suitability | Centering can destroy sparsity | Well suited |
+| Optimization | Centered variance | Low-rank approximation |
+| Common application | Numerical data | Sparse text matrix |
+
+### 4.5 Latent Semantic Analysis
+
+LSA applies Truncated SVD to a document-term matrix, often constructed using TF-IDF.
+
+$$
+X_{ij}=\operatorname{TFIDF}(t_j,D_i)
+$$
+
+$$
+X\in\mathbb R^{n_{\mathrm{documents}}\times d_{\mathrm{terms}}}
+$$
+
+The reduced document representation is
+
+$$
+\boxed{
+Z=U_k\Sigma_k
+}
+$$
+
+Each document is represented using $k$ latent semantic dimensions instead of thousands of individual words.
+
+Truncated SVD maps a matrix of 10,000 documents by 50,000 terms to 10,000 rows by 300 dimensions, a 99.4% reduction in feature count.
+
+$$
+X_k=U_k\Sigma_kV_k^T
+$$
+
+#### Applications
+
+- Semantic document retrieval.
+- Text classification.
+- Recommender systems.
+- Sparse high-dimensional data compression.
+
+**Limitation:** Linear latent factors may not capture complex semantic relationships.
+
+**Implementation:** `sklearn.decomposition.TruncatedSVD`.
+

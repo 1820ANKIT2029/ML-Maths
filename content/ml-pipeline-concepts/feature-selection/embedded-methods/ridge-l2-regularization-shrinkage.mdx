@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.ridge-l2-regularization-shrinkage
+title: "Ridge (L2) Regularization — shrinkage"
+description: "Ridge regression penalizes the squared magnitude of coefficients."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Ridge (L2) Regularization
+
+Ridge regression penalizes the squared magnitude of coefficients.
+
+$$
+\boxed{
+\min_w
+\frac1{2n}\|y-Xw\|_2^2
++\frac\lambda2\|w\|_2^2
+}
+$$
+
+### Closed-form solution
+
+Taking the gradient,
+
+$$
+\nabla_w\mathcal J
+=\frac1nX^T(Xw-y)+\lambda w
+$$
+
+Setting it to zero,
+
+$$
+(X^TX+n\lambda I)w=X^Ty
+$$
+
+Therefore,
+
+$$
+\boxed{
+w^*=(X^TX+n\lambda I)^{-1}X^Ty
+}
+$$
+
+### Shrinkage mechanism
+
+For the one-dimensional problem,
+
+$$
+\min_w\frac12(w-a)^2+\frac\lambda2w^2
+$$
+
+differentiation gives
+
+$$
+w-a+\lambda w=0
+$$
+
+Hence,
+
+$$
+\boxed{w^*=\frac{a}{1+\lambda}}
+$$
+
+Unlike Lasso, Ridge generally does not make coefficients exactly zero for finite $\lambda$.
+
+Explicit feature selection requires an additional threshold:
+
+$$
+S=\{j:|w_j^*|>\tau\}
+$$
+
+### Geometric interpretation of L1 and L2
+
+The Lasso constraint has corners on the axes. The smooth Ridge boundary usually gives smaller nonzero coefficients.
+
+<Diagram file="pipeline-5-3-1" label="Lasso constraint with corners on the coordinate axes" />
+
+<Diagram file="pipeline-5-3-2" label="Smooth Ridge constraint" />
+
+$$
+|w_1|+|w_2|\le t
+$$
+
+$$
+w_1^2+w_2^2\le t
+$$
+
+#### Spectral interpretation
+
+Using singular value decomposition,
+
+$$
+X=U\Sigma V^T
+$$
+
+the Ridge solution becomes
+
+$$
+w_{\mathrm{ridge}}
+=\sum_{k=1}^r
+\frac{\sigma_k}{\sigma_k^2+n\lambda}
+(u_k^Ty)v_k
+$$
+
+Compared with ordinary least squares, each singular direction is shrunk by
+
+$$
+\frac{\sigma_k^2}{\sigma_k^2+n\lambda}
+$$
+
+This particularly suppresses unstable directions associated with small singular values.
+
+- Effective for multicollinearity.
+- Reduces estimation variance.
+- Generally retains all features.
+- More accurately described as regularization than feature selection.
+
+**Implementation:** `sklearn.linear_model.Ridge`, L2-regularized `LogisticRegression`.
+

@@ -1,0 +1,176 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.ica-independent-component-analysis
+title: "ICA (Independent Component Analysis)"
+description: "ICA decomposes observed variables into statistically independent latent sources."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Independent Component Analysis (ICA)
+
+ICA decomposes observed variables into statistically independent latent sources.
+
+Unlike PCA, which removes linear correlation, ICA attempts to remove broader statistical dependence.
+
+### 2.1 Generative model
+
+Assume each observation is a linear mixture of independent sources:
+
+$$
+\boxed{x=As}
+$$
+
+where:
+
+- $x\in\mathbb R^d$: observed variables.
+- $s\in\mathbb R^k$: independent latent sources.
+- $A\in\mathbb R^{d\times k}$: unknown mixing matrix.
+
+ICA estimates an unmixing matrix $W$ such that
+
+$$
+\boxed{\widehat s=Wx}
+$$
+
+Ideally,
+
+$$
+WA\approx I
+$$
+
+up to permutation and scaling ambiguities.
+
+<Diagram file="pipeline-7-4-1" label="2.1 Generative model" />
+
+### 2.2 Independence objective
+
+Statistical independence implies
+
+$$
+p(s_1,\ldots,s_k)=\prod_{j=1}^kp(s_j)
+$$
+
+ICA can be formulated by minimizing multivariate dependence:
+
+$$
+\boxed{
+\min_W
+D_{\mathrm{KL}}
+\left(
+p(s_1,\ldots,s_k)
+\;\middle\|\;
+\prod_{j=1}^kp(s_j)
+\right)
+}
+$$
+
+Equivalently, minimize total correlation among components.
+
+### 2.3 Whitening
+
+Before ICA, data is commonly centered and whitened.
+
+Using covariance decomposition,
+
+$$
+C=V\Lambda V^T
+$$
+
+the whitened observation is
+
+$$
+\boxed{
+x_{\mathrm{white}}
+=\Lambda^{-1/2}V^T(x-\mu)
+}
+$$
+
+Retain only positive eigenvalues, or the leading $k$ eigenvalues for dimensionality reduction.
+
+The whitened components satisfy
+
+$$
+\operatorname{Cov}(x_{\mathrm{white}})=I
+$$
+
+However, uncorrelated variables are not necessarily independent.
+
+### 2.4 Non-Gaussianity
+
+Under standard ICA assumptions, the independent sources can be identified through their non-Gaussianity.
+
+One measure is excess kurtosis:
+
+$$
+\operatorname{Kurt}(s)
+=
+\mathbb E[s^4]-3
+$$
+
+for standardized, zero-mean, unit-variance $s$.
+
+A more robust theoretical measure is negentropy:
+
+$$
+\boxed{
+J(s)=H(s_{\mathrm{Gaussian}})-H(s)
+}
+$$
+
+where the Gaussian distribution has the same variance.
+
+Since the Gaussian distribution maximizes differential entropy for fixed variance,
+
+$$
+J(s)\ge0
+$$
+
+ICA seeks directions with high non-Gaussianity.
+
+### 2.5 FastICA
+
+A common fixed-point update for whitened data $z$ is
+
+$$
+\boxed{
+w_{\mathrm{new}}
+=
+\mathbb E[z\,g(w^Tz)]
+-\mathbb E[g'(w^Tz)]w
+}
+$$
+
+followed by normalization:
+
+$$
+w_{\mathrm{new}}\leftarrow
+\frac{w_{\mathrm{new}}}{\|w_{\mathrm{new}}\|_2}
+$$
+
+A common nonlinear function is
+
+$$
+g(u)=\tanh(u)
+$$
+
+Multiple components require additional orthogonalization or decorrelation.
+
+### PCA vs ICA
+
+| Property | PCA | ICA |
+|---|---|---|
+| Objective | Maximum variance | Maximum independence |
+| Components | Uncorrelated | Approximately independent |
+| Statistics | Second-order | Higher-order or full distribution |
+| Component ordering | Explained variance | No inherent ordering |
+| Main application | Compression | Source separation |
+
+ICA is not intrinsically a variance-ranking method. To reduce dimensionality, the number of sources is usually chosen in advance, often using PCA-based whitening.
+
+**Applications:** Signal separation, EEG analysis, artifact removal and latent-factor discovery.
+
+**Implementation:** `sklearn.decomposition.FastICA`.
+

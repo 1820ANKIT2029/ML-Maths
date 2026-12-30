@@ -1,0 +1,109 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.elapsed-time-between-events
+title: "Elapsed Time Between Events"
+description: "Elapsed time captures the temporal dynamics of irregularly occurring events."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 9. Elapsed Time Between Events
+
+Elapsed time captures the temporal dynamics of irregularly occurring events.
+
+Let event timestamps be
+
+$$
+t_1<t_2<\cdots<t_n.
+$$
+
+The interarrival time is
+
+$$
+\Delta t_i=t_i-t_{i-1}.
+$$
+
+<Diagram file="feature-engineering-interarrival-time" label="Interarrival times for five events" />
+
+Event times 0, 3, 5, 12 and 13 yield intervals 3, 2, 7 and 1.
+
+### Derived features
+
+#### Local event rate
+
+$$
+\hat\lambda_i=
+\frac{k}{t_i-t_{i-k}}.
+$$
+
+#### Mean interarrival time
+
+$$
+\overline{\Delta t}
+=\frac1n\sum_{i=1}^{n}\Delta t_i,
+$$
+
+where $n$ denotes the number of observed intervals.
+
+Under a homogeneous Poisson process,
+
+$$
+\Delta t\sim\operatorname{Exponential}(\lambda),
+$$
+
+with
+
+$$
+p(\Delta t)=\lambda e^{-\lambda\Delta t}.
+$$
+
+Since
+
+$$
+\mathbb E[\Delta t]=\frac1\lambda,
+$$
+
+the maximum-likelihood estimate is
+
+$$
+\hat\lambda=\frac1{\overline{\Delta t}}
+$$
+
+for independent, fully observed exponential interarrival times.
+
+#### Burstiness
+
+A useful measure of variability between events is the coefficient of variation:
+
+$$
+CV=\frac{\sigma_{\Delta t}}{\mu_{\Delta t}}.
+$$
+
+- $CV<escape><</escape>1$: More regular intervals
+- $CV=1$: Consistent with exponential variability, though not proof of a Poisson process
+- $CV>1$: Greater interval variability, potentially indicating burstiness
+
+### Python
+
+```python
+df = df.sort_values(["user_id", "timestamp"])
+
+df["interarrival_seconds"] = (
+    df.groupby("user_id")["timestamp"]
+      .diff()
+      .dt.total_seconds()
+)
+```
+
+**Applications:**
+
+- Network intrusion detection
+- Clickstream modeling
+- Transaction monitoring
+- Queueing systems
+- Customer activity analysis
+- Predictive maintenance
+
+This transformation is particularly useful for event streams where measurements are not uniformly spaced.

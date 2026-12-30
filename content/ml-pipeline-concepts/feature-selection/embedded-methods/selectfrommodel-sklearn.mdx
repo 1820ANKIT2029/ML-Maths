@@ -1,0 +1,71 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.selectfrommodel-sklearn
+title: "SelectFromModel (sklearn)"
+description: "The eight importances are 0.32, 0.24, 0.18, 0.09, 0.07, 0.05, 0.03 and 0.02."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 10. SelectFromModel (Scikit-learn)
+
+`SelectFromModel` is a feature selection meta-transformer that selects features using importance information obtained from a trained estimator.
+
+It typically uses:
+
+- `coef_`
+- `feature_importances_`
+- A custom importance getter.
+
+Define the model-derived importance as
+
+$$
+q_j=g(f_\theta,j)
+$$
+
+The selected feature subset is
+
+$$
+\boxed{
+S=\{j:q_j\ge\tau\}
+}
+$$
+
+For linear models,
+
+$$
+q_j=|w_j|
+$$
+
+For multiclass linear models, importance may aggregate class-specific coefficients:
+
+$$
+q_j=\|W_{:,j}\|_p
+$$
+
+For decision trees and ensembles,
+
+$$
+q_j=FI_j
+$$
+
+### Threshold strategies
+
+| Threshold | Selection rule |
+|---|---|
+| Numeric | $q_j\ge\tau$ |
+| Mean | $q_j\ge\frac1d\sum_iq_i$ |
+| Median | $q_j\ge\operatorname{median}(q)$ |
+| Scaled mean | $q_j\ge c\cdot\operatorname{mean}(q)$ |
+| Maximum feature count | Retain at most the specified number of features |
+
+### Feature selection
+
+The eight importances are 0.32, 0.24, 0.18, 0.09, 0.07, 0.05, 0.03 and 0.02. The mean threshold of 0.125 retains three features.
+
+<Diagram file="pipeline-5-13-1" label="Example of feature selection" />
+
+`SelectFromModel` is not a new mathematical importance algorithm. It provides a standardized mechanism for turning model-derived importance scores into feature subsets.
+

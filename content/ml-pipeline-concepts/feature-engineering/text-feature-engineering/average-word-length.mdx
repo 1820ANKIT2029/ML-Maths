@@ -1,0 +1,94 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.average-word-length
+title: "Average Word Length"
+description: "Given words w_1,\\ldots,w_N, define"
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 3. Average Word Length
+
+Given words $w_1,\ldots,w_N$, define
+
+$$
+l_i=|w_i|.
+$$
+
+The average word length is
+
+$$
+\mu_l=\frac1N\sum_{i=1}^{N}l_i.
+$$
+
+#### Numerical example
+
+Consider the sentence:
+
+> Mathematics makes machine learning understandable.
+
+| Word | Length |
+|---|---:|
+| Mathematics | 11 |
+| makes | 5 |
+| machine | 7 |
+| learning | 8 |
+| understandable | 14 |
+
+Therefore,
+
+$$
+\mu_l=\frac{11+5+7+8+14}{5}=9.
+$$
+
+### Higher-order word length statistics
+
+#### Variance
+
+$$
+\sigma_l^2=
+\frac1N\sum_{i=1}^{N}(l_i-\mu_l)^2.
+$$
+
+#### Long-word ratio
+
+For a threshold $k$,
+
+$$
+R_{\text{long}}=
+\frac1N\sum_{i=1}^{N}\mathbb I[l_i\geq k].
+$$
+
+#### Maximum word length
+
+$$
+L_{\max}=\max_{1\leq i\leq N}l_i.
+$$
+
+These features capture vocabulary complexity and writing style.
+
+```python
+import re
+import numpy as np
+
+def word_length_features(text):
+    words = re.findall(r"\b\w+\b", text)
+    lengths = [len(word) for word in words]
+
+    if not lengths:
+        return {
+            "avg_word_length": 0,
+            "std_word_length": 0,
+            "max_word_length": 0
+        }
+
+    return {
+        "avg_word_length": np.mean(lengths),
+        "std_word_length": np.std(lengths),
+        "max_word_length": max(lengths)
+    }
+```
+
+**Limitation:** Word length is only an approximate measure of linguistic complexity and is strongly influenced by language and tokenization.

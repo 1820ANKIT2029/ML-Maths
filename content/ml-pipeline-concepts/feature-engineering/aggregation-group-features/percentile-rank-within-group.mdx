@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.feature-engineering.aggregation-group-features.percentile-rank-within-group
+title: "Percentile Rank within Group"
+description: "Within-group percentile rank measures an observation's relative position among observations belonging to the same group."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 4. Percentile Rank within Group
+
+Within-group percentile rank measures an observation's relative position among observations belonging to the same group.
+
+Let
+
+$$
+r_i=\operatorname{rank}_{g_i}(x_i).
+$$
+
+A normalized rank is
+
+$$
+P_i=\frac{r_i}{n_{g_i}}.
+$$
+
+An alternative is the mid-rank normalization
+
+$$
+P_i=\frac{r_i-0.5}{n_{g_i}}.
+$$
+
+The latter avoids the endpoints 0 and 1.
+
+### Empirical CDF interpretation
+
+The empirical cumulative distribution function for a group is
+
+$$
+\hat F_g(x)=
+\frac1{n_g}
+\sum_{i\in\mathcal I_g}\mathbb I[x_i\leq x].
+$$
+
+Consequently, a within-group percentile feature can be understood as
+
+$$
+\phi(x_i)=\hat F_{g_i}(x_i).
+$$
+
+Different rank conventions differ in their treatment of ties.
+
+<Diagram file="feature-engineering-group-percentile" label="Within-group percentile rank" />
+
+For Group A, the sorted values are 10, 20, 30, 40 and 50. The value 30 is third out of five, so its empirical percentile is 60%. Group B has values 20, 50, 100, 200 and 500.
+
+The same percentile can correspond to very different numerical values in different groups.
+
+This makes the transformation useful for comparing entities with different scales.
+
+### Python
+
+```python
+df["group_percentile"] = (
+    df.groupby("category")["value"]
+      .rank(method="average", pct=True)
+)
+```
+
+**Applications:** Customer spending tiers, student performance comparison, relative server utilization and contextual anomaly detection.
+
+For future observations, use an empirical CDF estimated from available reference data, rather than ranking the entire test dataset.

@@ -1,0 +1,80 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.mutual-information
+title: "Mutual Information"
+description: "Measures general statistical dependence, including nonlinear relationships."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 6. Mutual Information (MI)
+
+Measures general statistical dependence, including nonlinear relationships.
+
+For discrete variables,
+
+$$
+\boxed{
+I(X;Y)=
+\sum_x\sum_y p(x,y)
+\log\frac{p(x,y)}{p(x)p(y)}
+}
+$$
+
+Equivalently,
+
+$$
+I(X;Y)=
+D_{\mathrm{KL}}(P_{XY}\|P_XP_Y)
+$$
+
+Using entropy:
+
+$$
+I(X;Y)=H(X)+H(Y)-H(X,Y)
+$$
+
+$$
+I(X;Y)=H(Y)-H(Y|X)
+$$
+
+The overlap represents information shared by the feature and the target.
+
+<Diagram file="pipeline-1-5-1" label="Mutual Information (MI)" />
+
+Properties:
+
+$$
+I(X;Y)\geq0
+$$
+
+$$
+I(X;Y)=0\iff X\perp Y
+$$
+
+For continuous variables, sums are replaced by integrals involving probability density functions.
+
+#### Example: Nonlinear dependence
+
+Let
+
+$$
+X\sim U(-1,1),\qquad Y=X^2
+$$
+
+Then
+
+$$
+\operatorname{Corr}(X,Y)=0
+$$
+
+despite $Y$ being completely determined by $X$.
+
+Mutual information detects this dependence. In this ideal continuous deterministic example, the theoretical mutual information is infinite; finite-sample estimators typically return finite estimates.
+
+- **Advantages:** Model-independent; detects general dependence.
+- **Limitations:** Difficult to estimate accurately from limited or high-dimensional data.
+- **Implementation:** `mutual_info_classif`, `mutual_info_regression`
+

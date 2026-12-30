@@ -1,0 +1,64 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.pearson-correlation-filter
+title: "Pearson Correlation Filter"
+description: "Measures the strength of a linear relationship between a feature and the target."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 2. Pearson Correlation Filter
+
+Measures the strength of a **linear relationship** between a feature and the target.
+
+$$
+r_{XY}=
+\frac{\operatorname{Cov}(X,Y)}
+{\sigma_X\sigma_Y}
+$$
+
+Sample formulation:
+
+$$
+r_{XY}=
+\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}
+{\sqrt{\sum_i(x_i-\bar x)^2
+\sum_i(y_i-\bar y)^2}}
+$$
+
+$$
+-1\le r_{XY}\le1
+$$
+
+Positive, weak and negative linear associations
+
+<Diagram file="pipeline-1-2-1" label="Positive linear association" />
+
+<Diagram file="pipeline-1-2-2" label="Weak linear association" />
+
+<Diagram file="pipeline-1-2-3" label="Negative linear association" />
+
+Feature score:
+
+$$
+s_j=|r_{X_jY}|
+$$
+
+Select features with
+
+$$
+|r_{X_jY}|>\tau
+$$
+
+Pearson correlation also helps remove redundant features:
+
+$$
+|\operatorname{Corr}(X_i,X_j)|>\tau_r
+$$
+
+In such cases, retain the feature with greater predictive relevance.
+
+**Limitation:** Cannot reliably capture nonlinear dependence.
+

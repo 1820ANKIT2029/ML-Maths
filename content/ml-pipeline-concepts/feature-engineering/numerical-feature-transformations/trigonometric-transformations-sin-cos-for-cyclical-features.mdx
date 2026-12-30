@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.trigonometric-transformations-sin-cos-for-cyclical-features
+title: "Trigonometric Transformations (sin, cos for cyclical features)"
+description: "Ordinary numerical encoding fails to represent the periodic nature of time and angular features."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 8. Trigonometric Transformations — Cyclical Features
+
+Ordinary numerical encoding fails to represent the periodic nature of time and angular features.
+
+For example, using hours of the day,
+
+$$
+|23-0|=23,
+$$
+
+although 11 PM and midnight are only one hour apart.
+
+### Cyclical encoding
+
+For a variable with period $T$,
+
+$$
+\phi(x)=
+\begin{bmatrix}
+\sin(2\pi x/T)\\
+\cos(2\pi x/T)
+\end{bmatrix}.
+$$
+
+For hours, $T=24$.
+
+<Diagram file="feature-engineering-cyclical-hour" label="Cyclical encoding of 23:00" />
+
+For $h=23$ and period 24, the sine feature is approximately $-0.2588$ and the cosine feature is approximately $0.9659$.
+
+### Mathematical property
+
+$$
+\sin^2\theta+\cos^2\theta=1.
+$$
+
+All encoded observations lie on the unit circle.
+
+The squared Euclidean distance between two encoded values is
+
+$$
+\begin{aligned}
+\|\phi(x)-\phi(y)\|^2
+&=2-2\cos\left(\frac{2\pi(x-y)}T\right)\\
+&=4\sin^2\left(\frac{\pi(x-y)}T\right).
+\end{aligned}
+$$
+
+This distance naturally respects periodicity.
+
+### Fourier features
+
+We can extend cyclical encoding using multiple harmonics:
+
+$$
+\phi_k(x)=
+\begin{bmatrix}
+\sin(2\pi kx/T)\\
+\cos(2\pi kx/T)
+\end{bmatrix},
+\quad k=1,\ldots,K.
+$$
+
+This allows models to learn more complex periodic patterns.
+
+**Applications:** Hour of day, day of week, month of year, wind direction, seasonal forecasting, positional encoding.

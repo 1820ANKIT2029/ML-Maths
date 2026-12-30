@@ -1,0 +1,111 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.lag-features
+title: "Lag Features"
+description: "Lag features convert historical observations into predictor variables."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 7. Lag Features
+
+Lag features convert historical observations into predictor variables.
+
+For a time series
+
+$$
+X=(x_1,x_2,\ldots,x_T),
+$$
+
+the lag-$k$ feature is
+
+$$
+L_k(t)=x_{t-k}.
+$$
+
+### Supervised learning transformation
+
+Suppose we want to predict $x_t$ using the previous $p$ observations.
+
+$$
+\mathbf z_t=
+\begin{bmatrix}
+x_{t-1}\\
+x_{t-2}\\
+\vdots\\
+x_{t-p}
+\end{bmatrix},
+\qquad y_t=x_t.
+$$
+
+<Diagram file="feature-engineering-lagged-time-series" label="Constructing lag features and targets" />
+
+For the series 10, 12, 15, 13, 18, 20, the lag-to-target rows are $(10,12,15)\to13$, $(12,15,13)\to18$ and $(15,13,18)\to20$, from lag 3 to lag 1.
+
+### Connection to autoregressive models
+
+A linear model using lag features,
+
+$$
+x_t=c+\sum_{k=1}^{p}\phi_kx_{t-k}+\epsilon_t,
+$$
+
+is precisely an autoregressive model of order $p$, denoted AR($p$).
+
+Using a nonlinear model,
+
+$$
+\hat x_t=f_\theta(x_{t-1},\ldots,x_{t-p}),
+$$
+
+gives nonlinear autoregression.
+
+### Seasonal lag features
+
+For hourly observations,
+
+$$
+L_{24}(t)=x_{t-24}
+$$
+
+represents the same hour on the previous day, and
+
+$$
+L_{168}(t)=x_{t-168}
+$$
+
+represents the same hour on the previous week, assuming regular time intervals.
+
+### Lag selection using autocorrelation
+
+$$
+\rho(k)=
+\frac{\operatorname{Cov}(X_t,X_{t-k})}
+{\sqrt{\operatorname{Var}(X_t)
+\operatorname{Var}(X_{t-k})}}.
+$$
+
+For a weakly stationary process,
+
+$$
+\rho(k)=\frac{\gamma(k)}{\gamma(0)}.
+$$
+
+A strong autocorrelation at lag $k$ suggests that $x_{t-k}$ may provide predictive information.
+
+```python
+df = df.sort_values("timestamp")
+
+for lag in [1, 2, 3, 24, 48, 168]:
+    df[f"lag_{lag}"] = df["value"].shift(lag)
+```
+
+For multiple entities, such as servers or customers, calculate lags separately:
+
+```python
+df["lag_1"] = (
+    df.groupby("server_id")["value"].shift(1)
+)
+```

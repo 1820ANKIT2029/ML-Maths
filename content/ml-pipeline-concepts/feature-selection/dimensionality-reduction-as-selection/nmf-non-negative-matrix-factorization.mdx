@@ -1,0 +1,174 @@
+---
+id: ml-pipeline-concepts.feature-selection.dimensionality-reduction-as-selection.nmf-non-negative-matrix-factorization
+title: "NMF (Non-negative Matrix Factorization)"
+description: "NMF decomposes a non-negative matrix into two lower-dimensional non-negative matrices."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 3. Non-Negative Matrix Factorization (NMF)
+
+NMF decomposes a non-negative matrix into two lower-dimensional non-negative matrices.
+
+Given
+
+$$
+X\in\mathbb R_{\ge0}^{n\times d}
+$$
+
+find
+
+$$
+W\in\mathbb R_{\ge0}^{n\times k},
+\qquad
+H\in\mathbb R_{\ge0}^{k\times d}
+$$
+
+such that
+
+$$
+\boxed{X\approx WH}
+$$
+
+where $k<d$.
+
+- $W$: compressed representation of observations.
+- $H$: latent basis components.
+
+<Diagram file="pipeline-7-5-1" label="Non-Negative Matrix Factorization (NMF)" />
+
+### 3.1 Optimization objective
+
+A common NMF formulation minimizes Frobenius reconstruction error:
+
+$$
+\boxed{
+\min_{W,H\ge0}
+\frac12\|X-WH\|_F^2
+}
+$$
+
+The gradients are
+
+$$
+\nabla_W\mathcal J=(WH-X)H^T
+$$
+
+$$
+\nabla_H\mathcal J=W^T(WH-X)
+$$
+
+The objective is convex in $W$ with $H$ fixed, and convex in $H$ with $W$ fixed, but it is not jointly convex.
+
+### 3.2 Multiplicative updates
+
+A classical optimization approach uses
+
+$$
+\boxed{
+H\leftarrow H\odot
+\frac{W^TX}{W^TWH}
+}
+$$
+
+$$
+\boxed{
+W\leftarrow W\odot
+\frac{XH^T}{WHH^T}
+}
+$$
+
+where multiplication and division are element-wise.
+
+Non-negative initialization and suitable numerical handling preserve non-negativity.
+
+Other optimization methods include:
+
+- Alternating non-negative least squares.
+- Coordinate descent.
+- Projected gradient descent.
+
+### 3.3 Numerical example
+
+Consider
+
+$$
+X=
+\begin{bmatrix}
+4&2&2\\
+2&1&1\\
+0&3&3
+\end{bmatrix}
+$$
+
+An exact rank-2 non-negative factorization is
+
+$$
+W=
+\begin{bmatrix}
+2&0\\
+1&0\\
+0&3
+\end{bmatrix}
+$$
+
+$$
+H=
+\begin{bmatrix}
+2&1&1\\
+0&1&1
+\end{bmatrix}
+$$
+
+Since
+
+$$
+WH=
+\begin{bmatrix}
+4&2&2\\
+2&1&1\\
+0&3&3
+\end{bmatrix}
+=X
+$$
+
+the three original features can be represented using two latent features without reconstruction loss in this example.
+
+### 3.4 Parts-based representation
+
+Unlike PCA, NMF does not permit negative combinations:
+
+$$
+x_i\approx\sum_{j=1}^kW_{ij}H_{j,:},
+\qquad W_{ij}\ge0
+$$
+
+Each observation is represented as an additive combination of latent basis patterns.
+
+For text data, those patterns may correspond to topics.
+
+| Topic | Illustrative term weights |
+|---|---|
+| Technology | Software 0.90, Computer 0.80, Algorithm 0.70 |
+| Finance | Market 0.90, Stock 0.75, Investment 0.65 |
+| Sports | Match 0.90, Player 0.80, Team 0.70 |
+
+$$
+z=[0.7,\;0.2,\;0.1]
+$$
+
+#### Properties
+
+- Requires non-negative input.
+- Often produces interpretable latent components.
+- Does not require orthogonal components.
+- Sensitive to initialization and the chosen rank.
+- Can converge to different local solutions.
+
+**Applications:** Topic modeling, image decomposition, recommender systems and biological data analysis.
+
+**Implementation:** `sklearn.decomposition.NMF`.
+

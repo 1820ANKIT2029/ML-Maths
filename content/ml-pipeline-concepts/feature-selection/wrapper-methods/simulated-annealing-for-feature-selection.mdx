@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods.simulated-annealing-for-feature-selection
+title: "Simulated Annealing for Feature Selection"
+description: "Simulated annealing is a stochastic optimization technique inspired by cooling physical systems."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 9. Simulated Annealing for Feature Selection
+
+Simulated annealing is a stochastic optimization technique inspired by cooling physical systems.
+
+Unlike greedy search, it can temporarily accept worse solutions to escape local optima.
+
+#### 9.1 Energy function
+
+$$
+E(z)=
+\mathcal L_{\mathrm{CV}}(z)
++\lambda\frac{\|z\|_0}{d}
+$$
+
+The objective is
+
+$$
+z^*=\arg\min_zE(z)
+$$
+
+#### 9.2 Neighbor generation
+
+Choose a feature $j$ randomly and flip its selection state.
+
+$$
+z'_j=1-z_j
+$$
+
+Alternatively, swap one selected feature with one unselected feature to preserve subset size.
+
+#### 9.3 Acceptance probability
+
+Define
+
+$$
+\Delta E=E(z')-E(z)
+$$
+
+The Metropolis acceptance rule is
+
+$$
+\boxed{
+P_{\mathrm{accept}}=
+\begin{cases}
+1,&\Delta E\le0\\
+e^{-\Delta E/T},&\Delta E>0
+\end{cases}
+}
+$$
+
+where $T$ is the temperature.
+
+#### Acceptance probability
+
+With temperature 1 and cost increase 0.5, the acceptance probability is $e^{-0.5}\approx0.6065$.
+
+<Diagram file="pipeline-3-9-1" label="Example of acceptance probability" />
+
+#### 9.4 Cooling schedule
+
+A common geometric schedule is
+
+$$
+T_{t+1}=\gamma T_t,\qquad 0<\gamma<1
+$$
+
+Early iterations favor exploration; later iterations favor exploitation.
+
+- Escapes some local optima.
+- Maintains a single candidate solution instead of a population.
+- Performance depends heavily on the cooling schedule and neighborhood definition.
+- Practical cooling schedules do not generally guarantee global optimality.
+

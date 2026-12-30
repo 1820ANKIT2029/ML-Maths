@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.readability-scores-flesch-kincaid
+title: "Readability Scores (Flesch-Kincaid)"
+description: "Readability measures how difficult a document may be to read."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 5. Readability Scores — Flesch-Kincaid
+
+Readability measures how difficult a document may be to read.
+
+Let
+
+$$
+W=\text{number of words},
+$$
+
+$$
+S=\text{number of sentences},
+$$
+
+$$
+Y=\text{number of syllables}.
+$$
+
+Two fundamental quantities are
+
+$$
+ASL=\frac WS
+$$
+
+and
+
+$$
+ASW=\frac YW.
+$$
+
+These represent average sentence length and average syllables per word.
+
+### 5.1 Flesch Reading Ease
+
+$$
+\boxed{
+FRE=206.835-1.015\frac WS
+-84.6\frac YW
+}
+$$
+
+Higher scores indicate easier English text.
+
+| Score | Approximate reading difficulty |
+|---:|---|
+| 90–100 | Very easy |
+| 80–90 | Easy |
+| 70–80 | Fairly easy |
+| 60–70 | Standard |
+| 50–60 | Fairly difficult |
+| 30–50 | Difficult |
+| 0–30 | Very difficult |
+
+Scores can fall outside the nominal 0–100 range.
+
+### 5.2 Flesch-Kincaid Grade Level
+
+$$
+\boxed{
+FKGL=0.39\frac WS
++11.8\frac YW-15.59
+}
+$$
+
+The score approximately corresponds to a US school grade level.
+
+With 15 words per sentence and 1.5 syllables per word, Flesch Reading Ease is about 64.71 and the Flesch–Kincaid Grade Level is 7.96.
+
+### Sensitivity analysis
+
+The partial derivatives of the reading ease score are
+
+$$
+\frac{\partial FRE}{\partial ASL}=-1.015
+$$
+
+and
+
+$$
+\frac{\partial FRE}{\partial ASW}=-84.6.
+$$
+
+Thus, longer sentences and greater syllabic complexity lower the score.
+
+### Other readability features
+
+| Metric | Main variables |
+|---|---|
+| Gunning Fog Index | Sentence length, complex words |
+| SMOG Index | Polysyllabic words |
+| Coleman-Liau Index | Character and sentence counts |
+| Automated Readability Index | Characters per word, words per sentence |
+| Flesch-Kincaid | Sentence length, syllables |
+
+```python
+import textstat
+
+df["reading_ease"] = df["text"].apply(
+    textstat.flesch_reading_ease
+)
+
+df["grade_level"] = df["text"].apply(
+    textstat.flesch_kincaid_grade
+)
+```
+
+**Limitation:** Readability is not equivalent to logical difficulty, factual accuracy or document quality. These formulas were primarily designed for English prose.

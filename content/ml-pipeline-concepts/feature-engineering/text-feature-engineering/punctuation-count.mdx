@@ -1,0 +1,80 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.punctuation-count
+title: "Punctuation Count"
+description: "Punctuation captures writing style, emphasis, sentence structure and communication patterns."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 2. Punctuation Count
+
+Punctuation captures writing style, emphasis, sentence structure and communication patterns.
+
+Let $\mathcal P$ be a punctuation character set.
+
+The punctuation count is
+
+$$
+C_{\mathcal P}(d)=
+\sum_{i=1}^{L}\mathbb I[c_i\in\mathcal P].
+$$
+
+For an individual punctuation symbol $p$,
+
+$$
+C_p(d)=
+\sum_{i=1}^{L}\mathbb I[c_i=p].
+$$
+
+### Punctuation feature vector
+
+$$
+\phi_{\text{punct}}(d)=
+[C_!,C_?,C_{.},C_{,},C_{:},C_{;},\ldots]^T.
+$$
+
+#### Example
+
+In “Wow!!! Is this real? Amazing, isn’t it?” there are three exclamation marks, two question marks, one comma, one apostrophe and zero periods.
+
+### Punctuation density
+
+Raw counts depend on document length. Normalize them using
+
+$$
+D_{\mathcal P}(d)=
+\frac{C_{\mathcal P}(d)}{L_{\text{char}}(d)}.
+$$
+
+Other useful features include:
+
+- Exclamation mark frequency
+- Question mark frequency
+- Repeated punctuation count
+- Capitalization ratio
+- Emoji frequency
+- Special-character frequency
+
+### Python
+
+```python
+import unicodedata
+
+def punctuation_count(text):
+    return sum(
+        unicodedata.category(c).startswith("P")
+        for c in text
+    )
+
+df["punct_count"] = df["text"].apply(
+    punctuation_count
+)
+
+df["exclamation_count"] = df["text"].str.count("!")
+df["question_count"] = df["text"].str.count(r"\?")
+```
+
+**Important:** Extract punctuation-related features before preprocessing removes punctuation.

@@ -1,0 +1,278 @@
+---
+id: ml-pipeline-concepts.feature-selection.wrapper-methods
+title: "WRAPPER METHODS"
+description: "Wrapper methods evaluate subsets of features by actually training a machine learning model and measuring its predictive performance."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+Wrapper methods evaluate subsets of features by actually training a machine learning model and measuring its predictive performance.
+
+Unlike filter methods, which use statistical scores independently of a model, wrapper methods treat feature selection as a **combinatorial optimization problem**.
+
+Given
+
+$$
+X\in\mathbb R^{n\times d},\qquad y\in\mathbb R^n
+$$
+
+define a binary selection vector
+
+$$
+z\in\{0,1\}^d
+$$
+
+where $z_j=1$ means feature $j$ is selected.
+
+The optimization objective is
+
+$$
+\boxed{
+z^*=\arg\min_{z\in\{0,1\}^d}
+\left[
+\mathcal L_{\mathrm{CV}}(f_z)+\lambda\|z\|_0
+\right]
+}
+$$
+
+where:
+
+- $f_z$: model trained using selected features.
+- $\mathcal L_{\mathrm{CV}}$: cross-validation loss.
+- $\|z\|_0$: number of selected features.
+- $\lambda$: feature complexity penalty.
+
+The search space contains $2^d$ possible subsets, including the empty subset.
+
+The binary mask $(1,0,1,0,0,1,1,0)$ selects $X_1,X_3,X_6,X_7$. Train the model, evaluate it and update the subset until the stopping criterion is reached.
+
+$\operatorname{Fitness}(S)=\operatorname{CVScore}(S)-\lambda|S|$.
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.forward-selection">1. Forward Selection</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.backward-elimination">2. Backward Elimination</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.stepwise-selection-bidirectional">3. Stepwise Selection (Bidirectional)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.recursive-feature-elimination-rfe">4. Recursive Feature Elimination (RFE)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.recursive-feature-elimination-with-cv-rfecv">5. Recursive Feature Elimination with CV (RFECV)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.exhaustive-feature-selection">6. Exhaustive Feature Selection</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.sequential-feature-selector-sfs">7. Sequential Feature Selector (SFS)</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.genetic-algorithm-based-selection">8. Genetic Algorithm-based Selection</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.simulated-annealing-for-feature-selection">9. Simulated Annealing for Feature Selection</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-selection.wrapper-methods.particle-swarm-optimization-pso">10. Particle Swarm Optimization (PSO)</Topic>
+
+## 11. Master Comparison
+
+| Method | Search strategy | Main evaluation criterion | Global optimum guaranteed? |
+|---|---|---|---|
+| Forward Selection | Greedy addition | Model performance | No |
+| Backward Elimination | Greedy removal | Model performance | No |
+| Stepwise Selection | Bidirectional local search | Performance/AIC/BIC | No |
+| RFE | Recursive removal | Feature importance | No |
+| RFECV | Recursive removal + CV | Cross-validation | No |
+| Exhaustive Selection | Complete enumeration | Model performance | Yes, for evaluated objective |
+| SFS | Greedy sequential search | Model performance | No |
+| Genetic Algorithm | Evolutionary search | Fitness function | No |
+| Simulated Annealing | Stochastic local search | Energy function | Not generally in finite time |
+| Binary PSO | Swarm intelligence | Fitness function | No |
+
+## 12. Computational Cost Comparison
+
+For $d=20$ original features and a desired subset of $k=5$:
+
+| Method | Candidate evaluations or estimator fits |
+|---|---:|
+| RFE | 16 |
+| Forward | 90 |
+| Backward | 195 |
+| GA or PSO, 30 candidates over 50 iterations | 1,500 |
+| Exhaustive, five features | 15,504 |
+| Exhaustive, all sizes | 1,048,575 |
+
+Counts exclude cross-validation multipliers and additional baseline fits or refits.
+
+## 13. Python Implementation
+
+### Sequential Feature Selection
+
+```python
+from sklearn.feature_selection import SequentialFeatureSelector
+from sklearn.linear_model import LogisticRegression
+
+model = LogisticRegression(max_iter=1000)
+
+selector = SequentialFeatureSelector(
+    estimator=model,
+    n_features_to_select=5,
+    direction="forward",
+    scoring="accuracy",
+    cv=5,
+    n_jobs=-1
+)
+
+X_train_selected = selector.fit_transform(X_train, y_train)
+X_test_selected = selector.transform(X_test)
+```
+
+For backward elimination, use:
+
+```python
+direction="backward"
+```
+
+### RFE
+
+```python
+from sklearn.feature_selection import RFE
+from sklearn.svm import SVC
+
+selector = RFE(
+    estimator=SVC(kernel="linear"),
+    n_features_to_select=5,
+    step=1
+)
+
+selector.fit(X_train, y_train)
+
+selected_features = X_train.columns[selector.support_]
+feature_ranking = selector.ranking_
+```
+
+### RFECV
+
+```python
+from sklearn.feature_selection import RFECV
+from sklearn.linear_model import LogisticRegression
+
+selector = RFECV(
+    estimator=LogisticRegression(max_iter=1000),
+    step=1,
+    min_features_to_select=2,
+    cv=5,
+    scoring="accuracy",
+    n_jobs=-1
+)
+
+selector.fit(X_train, y_train)
+
+print(selector.n_features_)
+print(X_train.columns[selector.support_])
+```
+
+### Exhaustive Feature Selection
+
+```python
+from mlxtend.feature_selection import ExhaustiveFeatureSelector
+from sklearn.linear_model import LogisticRegression
+
+selector = ExhaustiveFeatureSelector(
+    estimator=LogisticRegression(max_iter=1000),
+    min_features=1,
+    max_features=5,
+    scoring="accuracy",
+    cv=5,
+    n_jobs=-1
+)
+
+selector.fit(X_train, y_train)
+
+print(selector.best_idx_)
+print(selector.best_score_)
+```
+
+For these examples, assume the input features are already appropriately preprocessed. In actual evaluation, any learned preprocessing must be fitted within the corresponding training fold.
+
+---
+
+## 14. Avoiding Data Leakage — Nested Cross-Validation
+
+Wrapper methods are particularly vulnerable to overfitting the validation criterion because they evaluate many candidate subsets.
+
+This creates **selection bias**.
+
+If
+
+$$
+\hat S=\arg\max_S\widehat J(S)
+$$
+
+then, under standard unbiased per-subset score assumptions,
+
+$$
+\mathbb E\left[\max_S\widehat J(S)\right]
+\geq
+\max_S\mathbb E[\widehat J(S)]
+$$
+
+The best observed validation score can therefore be optimistically biased.
+
+Reserve one outer fold for testing. Search for features and tune hyperparameters using the remaining outer training data.
+
+Final generalization estimate:
+
+$$
+\widehat R=
+\frac1{K_{\mathrm{outer}}}
+\sum_{i=1}^{K_{\mathrm{outer}}}
+\mathcal L_i^{\mathrm{outer}}
+$$
+
+---
+
+## 15. Filter vs Wrapper Methods
+
+| Property | Filter | Wrapper |
+|---|---|---|
+| Selection criterion | Statistical association | Predictive performance |
+| Requires ML training | Generally no | Yes |
+| Model dependent | Generally no | Yes |
+| Computational cost | Low | High |
+| Feature interactions | Often missed | Can capture |
+| Overfitting risk during selection | Generally lower | Higher |
+| High-dimensional data | Well suited for initial screening | Often expensive |
+| Examples | MI, Chi-square, ANOVA | RFE, SFS, GA, PSO |
+
+A practical hybrid approach is to use a filter method to reduce dimensionality before applying wrapper selection. Both stages must be performed within training folds.
+
+## 16. Fundamental Mathematical Interpretation
+
+All wrapper methods solve approximately the same optimization problem:
+
+$$
+\min_{z\in\{0,1\}^d}
+\underbrace{\mathcal L_{\mathrm{validation}}(f_{\theta^*(z)})}_{\text{Outer optimization}}
++\lambda\|z\|_0
+$$
+
+subject to
+
+$$
+\underbrace{
+\theta^*(z)=
+\arg\min_\theta
+\mathcal L_{\mathrm{train}}(f_\theta(X_z),y)
+}_{\text{Inner optimization}}
+$$
+
+This is a form of **bilevel combinatorial optimization**.
+
+The fundamental difference between wrapper methods is not their overall objective, but how they explore the search space:
+
+- **Greedy optimization:** Forward, Backward, SFS, Stepwise.
+- **Model-guided elimination:** RFE, RFECV.
+- **Exact enumeration:** Exhaustive selection.
+- **Evolutionary optimization:** Genetic Algorithms.
+- **Stochastic optimization:** Simulated Annealing.
+- **Swarm intelligence:** Binary PSO.
+
+The central challenge is balancing **predictive performance, feature sparsity, computational cost, and generalization ability**.

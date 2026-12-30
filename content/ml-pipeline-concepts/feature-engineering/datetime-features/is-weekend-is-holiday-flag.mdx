@@ -1,0 +1,69 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features.is-weekend-is-holiday-flag
+title: "Is Weekend / Is Holiday Flag"
+description: "These features represent calendar-dependent conditions using indicator functions."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 3. Is Weekend / Is Holiday Flag
+
+These features represent calendar-dependent conditions using indicator functions.
+
+### 3.1 Weekend indicator
+
+Assuming Monday = 0 and Saturday/Sunday weekends,
+
+$$
+z_{\text{weekend}}(t)
+=\mathbb I[W(t)\in\{5,6\}].
+$$
+
+The indicator is 0 for Monday through Friday and 1 for Saturday and Sunday.
+
+### 3.2 Holiday indicator
+
+Let $\mathcal H$ be a set of holiday dates for the relevant region.
+
+$$
+z_{\text{holiday}}(t)=\mathbb I[\operatorname{date}(t)\in\mathcal H].
+$$
+
+### Regression interpretation
+
+$$
+\hat y_t=\beta_0+
+\beta_1z_{\text{weekend}}(t)+
+\beta_2z_{\text{holiday}}(t).
+$$
+
+Here, $\beta_1$ and $\beta_2$ represent additive calendar effects, conditional on the other features.
+
+### Additional event-based features
+
+- Is working day
+- Is month start/end
+- Days until next holiday
+- Days since previous holiday
+- Is day before holiday
+- Is festive season
+- Is business hour
+
+```python
+df["is_weekend"] = (
+    df["timestamp"].dt.dayofweek >= 5
+).astype(int)
+
+df["is_month_end"] = (
+    df["timestamp"].dt.is_month_end
+).astype(int)
+
+df["is_month_start"] = (
+    df["timestamp"].dt.is_month_start
+).astype(int)
+```
+
+**Important:** Weekends and holidays depend on geography, industry and organizational calendars.

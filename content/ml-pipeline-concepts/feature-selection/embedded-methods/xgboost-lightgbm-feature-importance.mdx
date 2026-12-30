@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.xgboost-lightgbm-feature-importance
+title: "XGBoost / LightGBM Feature Importance"
+description: "Modern gradient boosting algorithms use first-order and second-order derivatives to determine beneficial splits."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 7. XGBoost / LightGBM Feature Importance
+
+Modern gradient boosting algorithms use first-order and second-order derivatives to determine beneficial splits.
+
+### 7.1 XGBoost split gain
+
+The regularized objective at boosting step $t$ is
+
+$$
+\mathcal J^{(t)}
+=\sum_{i=1}^{n}
+\mathcal L(y_i,\hat y_i^{(t-1)}+f_t(x_i))
++\Omega(f_t)
+$$
+
+with tree regularization
+
+$$
+\Omega(f_t)=\gamma T+
+\frac\lambda2\sum_{j=1}^{T}w_j^2
+$$
+
+Using the second-order Taylor approximation,
+
+$$
+\mathcal J^{(t)}
+\approx
+\sum_i
+\left[g_if_t(x_i)+\frac12h_if_t(x_i)^2\right]
++\Omega(f_t)+C
+$$
+
+where
+
+$$
+g_i=\frac{\partial\mathcal L}{\partial\hat y_i},
+\qquad
+h_i=\frac{\partial^2\mathcal L}{\partial\hat y_i^2}
+$$
+
+For a leaf containing observations $I$, define
+
+$$
+G=\sum_{i\in I}g_i,
+\qquad
+H=\sum_{i\in I}h_i
+$$
+
+Its optimal leaf weight is
+
+$$
+w^*=-\frac{G}{H+\lambda}
+$$
+
+Substituting this into the objective gives the split gain:
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{Gain}
+=\frac12\Bigg[
+&\frac{G_L^2}{H_L+\lambda}
++\frac{G_R^2}{H_R+\lambda}\\
+&-\frac{(G_L+G_R)^2}
+{H_L+H_R+\lambda}
+\Bigg]-\gamma
+\end{aligned}
+}
+$$
+
+A feature producing a greater positive split gain is preferred, subject to other tree constraints.
+
+### 7.2 XGBoost importance types
+
+| Importance type | Mathematical meaning |
+|---|---|
+| `weight` | Number of splits using the feature |
+| `gain` | Average gain across those splits |
+| `cover` | Average coverage, generally Hessian-based |
+| `total_gain` | Sum of gains across all splits |
+| `total_cover` | Sum of coverage across all splits |
+
+For example,
+
+$$
+FI_j^{\mathrm{weight}}
+=\sum_{m,t}\mathbf1(v_m(t)=j)
+$$
+
+$$
+FI_j^{\mathrm{total\_gain}}
+=\sum_{m,t:v_m(t)=j}\operatorname{Gain}_{m,t}
+$$
+
+$$
+FI_j^{\mathrm{gain}}
+=\frac{FI_j^{\mathrm{total\_gain}}}
+{FI_j^{\mathrm{weight}}}
+$$
+
+for features used at least once.
+
+### 7.3 LightGBM feature importance
+
+LightGBM commonly exposes two importance types:
+
+- **Split:** Number of times a feature is used for splitting.
+- **Gain:** Total gain contributed by splits using the feature.
+
+LightGBM uses histogram-based split finding and typically grows trees leaf-wise, making the distribution of feature usage different from level-wise tree growth.
+
+### Why importance type matters
+
+The illustrative ensemble splits 100 times on $X_1$ and 20 times on $X_2$. The total gains are 10 and 50, respectively.
+
+Split frequency is not equivalent to predictive contribution. Gain-based measures often offer a more meaningful starting point for feature ranking, although they remain model-dependent.
+

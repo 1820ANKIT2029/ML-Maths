@@ -1,0 +1,55 @@
+---
+id: ml-pipeline-concepts.feature-engineering.numerical-feature-transformations.interaction-terms
+title: "Interaction Terms"
+description: "Interaction terms capture situations where the effect of one variable depends on another variable."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 3. Interaction Terms
+
+Interaction terms capture situations where the effect of one variable depends on another variable.
+
+Consider the model
+
+$$
+\hat y=\beta_0+\beta_1x_1+\beta_2x_2.
+$$
+
+The marginal effect of $x_1$ is constant:
+
+$$
+\frac{\partial\hat y}{\partial x_1}=\beta_1.
+$$
+
+After introducing an interaction term,
+
+$$
+\hat y=\beta_0+\beta_1x_1+\beta_2x_2+
+\beta_3x_1x_2,
+$$
+
+we obtain
+
+$$
+\frac{\partial\hat y}{\partial x_1}
+=\beta_1+\beta_3x_2.
+$$
+
+Therefore, the effect of $x_1$ now depends on $x_2$.
+
+<Diagram file="feature-engineering-interaction" label="Interaction changes the slope of the response" />
+
+In $y=x_1+x_2+x_1x_2$, the slope with respect to $x_1$ is $1+x_2$. The figure uses $x_2=0,1,2$.
+
+#### Practical examples
+
+- Price × discount percentage
+- CPU utilization × active connections
+- Advertising expenditure × conversion rate
+- Floor area × location quality
+
+A tree-based model or neural network may learn interactions internally, but explicit interactions can help simpler models.

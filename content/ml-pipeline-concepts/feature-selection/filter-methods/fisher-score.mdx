@@ -1,0 +1,60 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.fisher-score
+title: "Fisher Score"
+description: "Evaluates the discriminative ability of a feature by maximizing inter-class separation relative to intra-class variability."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 9. Fisher Score
+
+Evaluates the discriminative ability of a feature by maximizing inter-class separation relative to intra-class variability.
+
+$$
+\boxed{
+FS_j=
+\frac{
+\sum_{k=1}^{K}n_k(\mu_{jk}-\mu_j)^2
+}{
+\sum_{k=1}^{K}n_k\sigma_{jk}^2
+}
+}
+$$
+
+where:
+
+- $\mu_{jk}$: mean of feature $j$ in class $k$.
+- $\sigma_{jk}^2$: within-class population variance.
+- $\mu_j$: global feature mean.
+
+A common two-class formulation is
+
+$$
+FS_j=
+\frac{(\mu_{j1}-\mu_{j2})^2}
+{\sigma_{j1}^2+\sigma_{j2}^2}
+$$
+
+#### Relationship with ANOVA
+
+Using the multiclass formulation above,
+
+$$
+FS=\frac{SS_B}{SS_W}
+$$
+
+Therefore,
+
+$$
+\boxed{
+F=\frac{n-K}{K-1}FS
+}
+$$
+
+For a fixed dataset and class partition, both produce identical feature rankings under these definitions.
+
+**Limitation:** Individually scored features may fail to capture joint discriminative relationships.
+

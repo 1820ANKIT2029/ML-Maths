@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.feature-selection.filter-methods.chi-square-test
+title: "Chi-Square Test"
+description: "Measures statistical dependence between categorical variables."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 4. Chi-Square Test ($\chi^2$)
+
+Measures statistical dependence between categorical variables.
+
+#### Hypotheses
+
+$$
+H_0:X\perp Y
+$$
+
+$$
+H_1:X\not\perp Y
+$$
+
+Expected frequency:
+
+$$
+E_{ij}=\frac{R_iC_j}{N}
+$$
+
+Chi-square statistic:
+
+$$
+\boxed{
+\chi^2=\sum_i\sum_j
+\frac{(O_{ij}-E_{ij})^2}{E_{ij}}
+}
+$$
+
+Degrees of freedom:
+
+$$
+df=(r-1)(c-1)
+$$
+
+#### Example
+
+Observed contingency table:
+
+| Feature | Positive class | Negative class | Total |
+|---|---:|---:|---:|
+| Present | 40 | 10 | 50 |
+| Absent | 10 | 40 | 50 |
+| Total | 50 | 50 | 100 |
+
+All expected frequencies are 25.
+
+$$
+\chi^2=
+4\left(\frac{(40-25)^2}{25}\right)=36
+$$
+
+A large statistic indicates strong evidence against independence.
+
+Selection:
+
+$$
+p_j<\alpha
+$$
+
+or rank features using their chi-square scores.
+
+- **Suitable for:** Categorical classification and non-negative count features.
+- **Limitation:** Expected cell frequencies must be sufficiently large for the usual asymptotic test.
+- **Implementation:** `sklearn.feature_selection.chi2`
+

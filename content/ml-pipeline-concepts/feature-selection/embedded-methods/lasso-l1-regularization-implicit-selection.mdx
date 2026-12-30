@@ -1,0 +1,112 @@
+---
+id: ml-pipeline-concepts.feature-selection.embedded-methods.lasso-l1-regularization-implicit-selection
+title: "Lasso (L1) Regularization — implicit selection"
+description: "This is the fundamental mathematical mechanism behind Lasso's feature selection capability."
+status: draft
+references:
+  - id: notes
+    label: "Feature selection, data splitting and cross-validation — supplied notes"
+    url: https://chatgpt.com/share/6b3503e2-e524-83ee-8ded-3d64e0dde9bd
+---
+
+## 1. Lasso (L1) Regularization
+
+**LASSO:** Least Absolute Shrinkage and Selection Operator.
+
+Lasso introduces an $L_1$ penalty on regression coefficients, encouraging some coefficients to become exactly zero.
+
+### Mathematical formulation
+
+For linear regression,
+
+$$
+\hat y=Xw+b
+$$
+
+the Lasso objective is
+
+$$
+\boxed{
+\min_{w,b}
+\frac1{2n}\|y-Xw-b\|_2^2
++\lambda\sum_{j=1}^d|w_j|
+}
+$$
+
+Feature selection occurs naturally:
+
+$$
+S=\{j:w_j^*\ne0\}
+$$
+
+### Why does L1 produce exact zeros?
+
+Consider the one-dimensional optimization problem
+
+$$
+\min_w\frac12(w-a)^2+\lambda|w|
+$$
+
+The subgradient of the absolute value is
+
+$$
+\partial|w|=
+\begin{cases}
+1 & w>0\\
+[-1,1] & w=0\\
+-1 & w<0
+\end{cases}
+$$
+
+Optimality requires
+
+$$
+0\in w-a+\lambda\partial|w|
+$$
+
+Solving the three cases leads to the **soft-thresholding operator**:
+
+$$
+\boxed{
+w^*=\operatorname{sign}(a)\max(|a|-\lambda,0)
+}
+$$
+
+Therefore,
+
+$$
+|a|\le\lambda\implies w^*=0
+$$
+
+This is the fundamental mathematical mechanism behind Lasso's feature selection capability.
+
+For centered data with orthonormal standardized features satisfying $X^TX/n=I$,
+
+$$
+w_j^*=
+\operatorname{sign}(z_j)
+\max(|z_j|-\lambda,0)
+$$
+
+where
+
+$$
+z_j=\frac1nX_j^Ty
+$$
+
+### Soft-thresholding
+
+With orthonormal features and $\lambda=0.6$, the coefficients $(2.4,-1.8,0.8,-0.4,0.2,0)$ become $(1.8,-1.2,0.2,0,0,0)$. Half are zero. Correlated features generally require a joint solution.
+
+<Diagram file="pipeline-5-2-1" label="Example of soft-thresholding" />
+
+#### Properties
+
+- Produces sparse models.
+- Performs regularization and selection simultaneously.
+- Can improve generalization in high-dimensional datasets.
+- May arbitrarily retain one of several strongly correlated features.
+- Requires appropriate feature scaling.
+
+**Implementation:** `sklearn.linear_model.Lasso`, L1-regularized `LogisticRegression`.
+

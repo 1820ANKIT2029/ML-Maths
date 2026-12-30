@@ -1,0 +1,309 @@
+---
+id: ml-pipeline-concepts.feature-engineering.datetime-features
+title: "DATETIME FEATURES"
+description: "Datetime feature engineering transforms timestamps into numerical and categorical representations that expose trends, periodicity, temporal dependencies and event dynamics."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+Datetime feature engineering transforms timestamps into numerical and categorical representations that expose trends, periodicity, temporal dependencies and event dynamics.
+
+Given a time-dependent dataset,
+
+$$
+\mathcal D=\{(t_i,\mathbf x_i,y_i)\}_{i=1}^{n},
+$$
+
+we construct temporal features using
+
+$$
+\mathbf z_i=\phi(t_i,\mathcal H_{t_i}),
+$$
+
+where $\mathcal H_{t_i}$ represents historical information available at prediction time.
+
+Datetime features primarily capture four types of information:
+
+| Information | Examples |
+|---|---|
+| Calendar structure | Year, month, weekday |
+| Periodicity | Daily, weekly, annual cycles |
+| Temporal dependency | Lags, rolling statistics |
+| Event dynamics | Recency, elapsed time, frequency |
+
+---
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.year-month-day-day-of-week-extraction">1. Year, Month, Day, Day of Week Extraction</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.hour-minute-second-extraction">2. Hour, Minute, Second Extraction</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.is-weekend-is-holiday-flag">3. Is Weekend / Is Holiday Flag</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.quarter-fiscal-period">4. Quarter and Fiscal Period</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.time-since-event-age-features">5. Time Since Event — Age Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.cyclical-encoding-of-date-time-sin-cos">6. Cyclical Encoding of Date and Time</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.lag-features">7. Lag Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.rolling-window-features">8. Rolling Window Features</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.elapsed-time-between-events">9. Elapsed Time Between Events</Topic>
+
+<Topic id="ml-pipeline-concepts.feature-engineering.datetime-features.seasonality-decomposition-stl">10. Seasonality Decomposition — STL</Topic>
+
+## 11. Datetime Features — Comparison
+
+| Feature | Captures | Example application |
+|---|---|---|
+| Calendar extraction | Calendar effects | Monthly sales |
+| Clock extraction | Intraday behavior | API request demand |
+| Weekend/holiday | Special regimes | Retail forecasting |
+| Fiscal period | Business cycles | Revenue forecasting |
+| Age | Recency and lifecycle | Customer churn |
+| Cyclical encoding | Periodicity | Daily traffic prediction |
+| Lag | Temporal dependency | Autoregressive forecasting |
+| Rolling window | Local distribution | Volatility detection |
+| Interarrival time | Event frequency | Network traffic analysis |
+| STL | Trend, seasonality, residuals | Anomaly detection |
+
+### Calendar features vs historical features
+
+A key distinction is whether a feature is known in advance.
+
+| Feature | Known for future timestamps? |
+|---|---|
+| Year, month, weekday, hour | Yes |
+| Scheduled holidays | Yes |
+| Fiscal periods | Yes |
+| Cyclical calendar features | Yes |
+| Target lag values | Only when observed |
+| Rolling target statistics | Only from available history |
+| Future event interarrival time | No |
+| STL components | Must be estimated or forecast |
+
+This distinction is essential for constructing valid multi-step forecasting pipelines.
+
+---
+
+
+
+## 12. Data Leakage and Temporal Validation
+
+In time-dependent machine learning, each prediction must obey an information constraint:
+
+$$
+\hat y_t=f_\theta(\mathcal F_{t-1},c_t),
+$$
+
+where $\mathcal F_{t-1}$ represents available historical information and $c_t$ represents features known in advance.
+
+### Correct chronological validation
+
+<Diagram file="feature-engineering-expanding-validation" label="Expanding-window cross-validation" />
+
+### Common mistakes
+
+- Randomly shuffling forecasting datasets.
+- Including the current target in its rolling statistics.
+- Fitting STL on the entire time series.
+- Calculating customer age using the present date for historical examples.
+- Applying lag features across different entities.
+- Confusing observation-based lags with time-based lags.
+- Ignoring timezone, daylight-saving time and missing timestamps.
+- Using future information during multi-step forecasting.
+
+```python
+from sklearn.model_selection import TimeSeriesSplit
+
+tscv = TimeSeriesSplit(n_splits=5)
+
+for train_idx, valid_idx in tscv.split(df):
+    train = df.iloc[train_idx]
+    valid = df.iloc[valid_idx]
+
+    # Fit preprocessing and model on training data.
+    # Construct validation features using available history.
+```
+
+---
+
+
+
+## 13. Unified Mathematical Representation
+
+A general time-series feature vector can be written as
+
+$$
+\phi_t=
+\begin{bmatrix}
+\phi_{\text{calendar}}(t)\\
+\phi_{\text{periodic}}(t)\\
+\phi_{\text{event}}(t,\mathcal H_t)\\
+\phi_{\text{lag}}(\mathcal H_t)\\
+\phi_{\text{rolling}}(\mathcal H_t)\\
+\phi_{\text{decomposition}}(\mathcal H_t)
+\end{bmatrix}.
+$$
+
+The forecasting problem becomes
+
+$$
+\hat y_{t+h}=f_\theta(\phi_t,c_{t+h}),
+$$
+
+where $h$ is the forecasting horizon and $c_{t+h}$ contains known future covariates.
+
+### Connection to ML models
+
+| Feature engineering concept | Related model |
+|---|---|
+| Lag features | AR, ARIMA, NARX |
+| Rolling statistics | Moving average filters |
+| Exponential recency | Exponential smoothing |
+| Fourier features | Dynamic harmonic regression |
+| Calendar indicators | Regression with exogenous variables |
+| Interarrival times | Poisson processes, renewal processes |
+| STL components | Decomposition-based forecasting |
+| Historical feature windows | RNN, TCN, Transformers |
+
+Datetime feature engineering effectively allows conventional tabular models to address many temporal learning problems.
+
+---
+
+
+
+## 14. Mathematical Practice
+
+**1. What is the fiscal quarter of February when the fiscal year begins in April?**
+
+- Q1
+- Q2
+- Q3
+- Q4
+
+<Solution>
+
+**Q4.** February is fiscal month 11, so floor((11−1)/3)+1 = 4.
+
+</Solution>
+
+**2. An event has an exponential recency half-life of 10 days. What is its weight after 30 days?**
+
+- 0.5
+- 0.25
+- 0.125
+- 0.033
+
+<Solution>
+
+**0.125.** Three half-lives give (1/2)³ = 0.125.
+
+</Solution>
+
+**3. Which lag captures weekly seasonality in regularly sampled hourly data?**
+
+- 7
+- 24
+- 168
+- 365
+
+<Solution>
+
+**168.** Seven days multiplied by 24 hours gives 168 observations.
+
+</Solution>
+
+**4. The previous three observations are 4, 7 and 10. What is the rolling population variance?**
+
+- 3
+- 6
+- 9
+- 21
+
+<Solution>
+
+**6.** Mean = 7 and variance = (9+0+9)/3 = 6.
+
+</Solution>
+
+**5. For exponential interarrival times with a mean of 0.2 seconds, what is the estimated event rate?**
+
+- 0.2 events/sec
+- 2 events/sec
+- 5 events/sec
+- 10 events/sec
+
+<Solution>
+
+**5 events/sec.** The estimated rate is the reciprocal of the mean: 1/0.2 = 5 events/sec.
+
+</Solution>
+
+**6. Why can applying standard STL to the complete dataset before forecasting cause leakage?**
+
+- STL removes the trend
+- STL may use future observations during smoothing
+- STL requires categorical labels
+- STL cannot represent seasonality
+
+<Solution>
+
+**STL may use future observations during smoothing.** Centered smoothing may use observations that would not be available at prediction time.
+
+</Solution>
+
+---
+
+
+
+## 15. Practical Project — Temporal Network Intrusion Detection
+
+This project directly relates to your intrusion detection research.
+
+Given network events
+
+$$
+\mathcal E=\{(t_i,\mathbf x_i)\}_{i=1}^{n},
+$$
+
+construct features that describe temporal network behavior.
+
+| Feature | Purpose |
+|---|---|
+| Hour sine/cosine | Normal daily traffic cycles |
+| Weekday sine/cosine | Weekly network behavior |
+| Interarrival time | Event spacing |
+| Time since first connection | Session age |
+| Connection count in previous minute | Connection frequency |
+| Rolling mean packet size | Normal traffic profile |
+| Rolling standard deviation | Traffic variability |
+| Lagged byte count | Temporal dependency |
+| Historical seasonal residual | Deviation from expected traffic |
+
+#### Experimental design
+
+Train four models:
+
+1. Logistic regression using raw traffic features.
+2. Logistic regression using raw and temporal features.
+3. Random forest using raw and temporal features.
+4. A sequential model such as TCN using historical traffic windows.
+
+Compare them using chronological validation, PR-AUC, F1-score, recall and false positive rate.
+
+Perform an ablation study by removing each temporal feature family and measuring
+
+$$
+\Delta_j=
+M(\text{all features})
+-M(\text{all features except family }j),
+$$
+
+where $M$ is your chosen evaluation metric.
+
+**Research objective:** Determine which temporal representation provides useful information beyond the original network traffic features, rather than merely increasing dimensionality.

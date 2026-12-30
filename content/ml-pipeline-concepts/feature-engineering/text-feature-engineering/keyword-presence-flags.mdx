@@ -1,0 +1,111 @@
+---
+id: ml-pipeline-concepts.feature-engineering.text-feature-engineering.keyword-presence-flags
+title: "Keyword Presence Flags"
+description: "Keyword features encode whether domain-specific terms occur in a document."
+status: draft
+references:
+  - id: notes
+    label: "Feature Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b34f739-c28c-83ec-a619-d6a2ec2d3abe
+---
+
+## 9. Keyword Presence Flags
+
+Keyword features encode whether domain-specific terms occur in a document.
+
+Given a keyword vocabulary
+
+$$
+\mathcal K=\{k_1,k_2,\ldots,k_p\},
+$$
+
+define
+
+$$
+\boxed{
+\phi_j(d)=\mathbb I[k_j\in d]
+}
+$$
+
+and
+
+$$
+\phi_{\text{keyword}}(d)
+=[\phi_1(d),\ldots,\phi_p(d)]^T
+\in\{0,1\}^p.
+$$
+
+### Example
+
+For “The server detected a timeout after several failed authentication requests.”, the keyword order is **server**, **timeout**, **error**, **authentication**, **failed**, **success**, **payment**, **database**. The binary vector is $(1,1,0,1,1,0,0,0)$.
+
+### Extended keyword features
+
+#### Keyword count
+
+$$
+C_j(d)=\sum_{i=1}^{N}\mathbb I[w_i=k_j].
+$$
+
+#### Keyword frequency
+
+$$
+TF_j(d)=\frac{C_j(d)}N.
+$$
+
+#### Weighted keyword score
+
+$$
+S(d)=\sum_{j=1}^{p}a_j\phi_j(d),
+$$
+
+where $a_j$ represents the importance of keyword $j$.
+
+This is equivalent to a linear model applied to binary keyword features.
+
+#### Keyword group feature
+
+For related keyword set $\mathcal K_g$,
+
+$$
+z_g(d)=
+\mathbb I\left[
+\sum_{k_j\in\mathcal K_g}\phi_j(d)>0
+\right].
+$$
+
+For example, a group representing system failures might contain `error`, `timeout`, `crash` and `failure`.
+
+### Python
+
+```python
+import re
+
+keywords = [
+    "error",
+    "timeout",
+    "authentication",
+    "failed",
+    "database"
+]
+
+for keyword in keywords:
+    pattern = rf"\b{re.escape(keyword)}\b"
+
+    df[f"has_{keyword}"] = df["text"].str.contains(
+        pattern,
+        case=False,
+        regex=True,
+        na=False
+    ).astype(int)
+```
+
+### Limitations
+
+- Cannot automatically recognize synonyms.
+- May ignore negation and context.
+- Sensitive to spelling variations.
+- Requires domain knowledge.
+- Can overfit domain-specific patterns.
+
+For example, both "payment failed" and "payment has not failed" activate the keyword `failed`, although their meanings differ.
