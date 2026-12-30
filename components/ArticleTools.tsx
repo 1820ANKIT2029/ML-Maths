@@ -13,11 +13,17 @@ export function Enhancements() {
         const value = texBtn.dataset.copy!;
         try {
           await navigator.clipboard.writeText(value);
-          texBtn.innerText = "Copied";
+          texBtn.dataset.copied = "true";
+          texBtn.setAttribute("aria-label", "LaTeX copied");
+          texBtn.setAttribute("title", "Copied");
         } catch {
           window.prompt("Copy LaTeX", value);
         }
-        setTimeout(() => (texBtn.innerText = "Copy LaTeX"), 1500);
+        setTimeout(() => {
+          delete texBtn.dataset.copied;
+          texBtn.setAttribute("aria-label", "Copy LaTeX");
+          texBtn.setAttribute("title", "Copy LaTeX");
+        }, 1500);
         return;
       }
       const codeBtn = target.closest<HTMLButtonElement>(

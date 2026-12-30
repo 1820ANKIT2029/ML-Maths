@@ -11,6 +11,7 @@ import math from "remark-math";
 import slug from "rehype-slug";
 import katex from "rehype-katex";
 import { academic } from "../components/academic";
+import { Check, Copy } from "lucide-react";
 import { mathOptions } from "./math";
 import { metaSchema, type Formula, type Meta } from "./schema";
 import { href, base, type Item, type Heading } from "./site";
@@ -274,10 +275,28 @@ export async function compile(
       $(el)
         .parent()
         .after(
-          $('<button type="button" class="btn">Copy LaTeX</button>').attr(
-            "data-copy",
-            $(el).find("annotation").text(),
-          ),
+          $(
+            '<button type="button" aria-label="Copy LaTeX" title="Copy LaTeX"></button>',
+          )
+            .attr("data-copy", $(el).find("annotation").text())
+            .html(
+              renderToStaticMarkup(
+                <>
+                  <Copy
+                    size={15}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="copy-icon"
+                  />
+                  <Check
+                    size={15}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                    className="check-icon"
+                  />
+                </>,
+              ),
+            ),
         );
     }
   });

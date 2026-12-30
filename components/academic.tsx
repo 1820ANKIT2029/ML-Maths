@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
 
 import katex from "katex";
 import { mathOptions } from "../lib/math";
@@ -59,8 +60,24 @@ export function MathBlock({
       <a aria-label={"Equation " + n + " permalink"} href={"#" + id}>
         ({n})
       </a>
-      <button type="button" data-copy={tex}>
-        Copy LaTeX
+      <button
+        type="button"
+        data-copy={tex}
+        aria-label="Copy LaTeX"
+        title="Copy LaTeX"
+      >
+        <Copy
+          size={15}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="copy-icon"
+        />
+        <Check
+          size={15}
+          strokeWidth={2}
+          aria-hidden="true"
+          className="check-icon"
+        />
       </button>
     </figure>
   );
@@ -129,6 +146,73 @@ export function academic(meta: Meta, formulas: Formula[]) {
         />
       );
     },
+    TokenFlow: ({
+      title,
+      tokens,
+      maskIndex,
+      taskLabel = "Construct a prediction task",
+      modelLabel = "Neural network",
+      modelTex,
+      target,
+      note,
+    }: {
+      title?: string;
+      tokens: string[];
+      maskIndex: number;
+      taskLabel?: string;
+      modelLabel?: string;
+      modelTex?: string;
+      target: string;
+      note?: string;
+    }) => (
+      <figure className="token-flow">
+        {title && <figcaption className="token-flow-title">{title}</figcaption>}
+        <div className="token-row">
+          {tokens.map((token, i) => (
+            <span className="token-chip" key={i}>
+              {token}
+            </span>
+          ))}
+        </div>
+        <div className="token-arrow" aria-hidden="true">
+          ↓
+        </div>
+        <div className="token-task">{taskLabel}</div>
+        <div className="token-row">
+          {tokens.map((token, i) => (
+            <span
+              className={
+                i === maskIndex ? "token-chip token-mask" : "token-chip"
+              }
+              key={i}
+            >
+              {i === maskIndex ? "[MASK]" : token}
+            </span>
+          ))}
+        </div>
+        <div className="token-arrow" aria-hidden="true">
+          ↓
+        </div>
+        <div className="token-model">
+          {modelLabel}
+          {modelTex && (
+            <>
+              {" "}
+              <span
+                dangerouslySetInnerHTML={{
+                  __html: katex.renderToString(modelTex, mathOptions),
+                }}
+              />
+            </>
+          )}
+        </div>
+        <div className="token-arrow" aria-hidden="true">
+          ↓
+        </div>
+        <div className="token-target">Target: {target}</div>
+        {note && <div className="token-note">{note}</div>}
+      </figure>
+    ),
     Topic,
     RelatedTopic: Topic,
     PrerequisiteLink: Topic,

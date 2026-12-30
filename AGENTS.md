@@ -11,3 +11,21 @@ Run `npm run content`, `npm run check`, `npm test`, `npm run build` and `npm run
 When changing the renderer, include any new compilation inputs in the cache fingerprint in `scripts/ingest.ts`. Use `npm run content -- --fresh` to check a clean compile and `npm run coverage` to inspect pending counts. Keep generated tree and equation assets disposable. Run `npm run analyze` against the final export for bundle and page sizes. Keep aliases traceable to supplied text and MDX declarative.
 
 For implementation code examples (e.g., `scikit-learn`, `TensorFlow`/`Keras`, `PyTorch`), place them under a `## Implementation` heading in the topic’s `.mdx` file using `###` subheadings per framework and standard fenced code blocks (with optional `title="filename.py"` metadata). Only include frameworks that genuinely apply to the topic. Keep snippets concise, self-contained, and aligned with the page’s mathematics—no `import`/`export` or JSX expressions in MDX, and no invented benchmark numbers, metrics, dates, or citations. If adding code to a `pending` topic, change its frontmatter `status` to `draft`.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

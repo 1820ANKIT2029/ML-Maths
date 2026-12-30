@@ -146,28 +146,74 @@ function Diagram({ i }: { i: number }) {
       return <Icon width={42} height={42} strokeWidth={1.1} />;
   }
 }
-export function Diagrams() {
+const defaultLabels = [
+  "Types",
+  "Math",
+  "Supervised",
+  "Unsupervised",
+  "RL",
+  "Deep",
+  "NLP",
+  "Vision",
+  "Time Series",
+  "Graphs",
+  "Bayesian",
+  "Pipeline",
+  "Advanced",
+  "GenAI",
+  "LLMs",
+  "Efficiency",
+  "MLOps",
+];
+export function Diagrams({
+  labels = defaultLabels,
+  showLabels = false,
+}: {
+  labels?: string[];
+  showLabels?: boolean;
+} = {}) {
   return (
     <svg
-      aria-hidden="true"
+      aria-hidden={showLabels ? undefined : true}
       width="0"
       height="0"
       style={{ position: "absolute" }}
     >
       <defs>
-        {Array.from({ length: 17 }, (_, i) => (
-          <symbol key={i} id={"diagram" + i} viewBox="0 0 60 44">
-            <g
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.7"
+        {Array.from({ length: 17 }, (_, i) => {
+          const label = labels[i] ?? defaultLabels[i] ?? "";
+          return (
+            <symbol
+              key={i}
+              id={"diagram" + i}
+              viewBox={showLabels ? "0 0 60 56" : "0 0 60 44"}
             >
-              <Diagram i={i} />
-            </g>
-          </symbol>
-        ))}
+              {label && <title>{label}</title>}
+              <g
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.7"
+              >
+                <Diagram i={i} />
+              </g>
+              {showLabels && label && (
+                <text
+                  x="30"
+                  y="52"
+                  textAnchor="middle"
+                  fill="currentColor"
+                  stroke="none"
+                  fontSize="7.5"
+                  fontWeight="500"
+                >
+                  {label}
+                </text>
+              )}
+            </symbol>
+          );
+        })}
       </defs>
     </svg>
   );
