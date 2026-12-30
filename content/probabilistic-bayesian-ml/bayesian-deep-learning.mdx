@@ -1,0 +1,314 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning
+title: "Bayesian Deep Learning"
+description: "Study notes on Bayesian Deep Learning."
+status: draft
+---
+
+Bayesian deep learning combines the expressive power of neural networks with probabilistic inference to model uncertainty in predictions.
+
+A conventional neural network learns a point estimate of its parameters:
+
+$$
+w^*=\arg\min_w\mathcal L(w)
+$$
+
+A Bayesian neural network learns or approximates a distribution over parameters:
+
+$$
+p(w\mid\mathcal D)
+=
+\frac{p(\mathcal D\mid w)p(w)}
+{p(\mathcal D)}
+$$
+
+The central objective is the **posterior predictive distribution**:
+
+$$
+\boxed{
+p(y_*\mid x_*,\mathcal D)=
+\int p(y_*\mid x_*,w)p(w\mid\mathcal D)\,dw
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-deep-learning-1-1" label="Fixed learned parameters" />
+
+**Conventional NN**  
+$y=f_{w^*}(x)$  
+Fixed learned parameters
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-deep-learning-1-2" label="Distribution over parameters" />
+
+**Bayesian NN**  
+$w\sim p(w\mid\mathcal D)$  
+Distribution over parameters
+
+---
+
+## 8. Uncertainty decomposition in classification
+
+For $C$ classes, each posterior weight sample defines a probability vector:
+
+$$
+p_t=
+\operatorname{softmax}(f_{w_t}(x))
+$$
+
+Mean predictive probabilities:
+
+$$
+\bar p_c=\frac1T\sum_{t=1}^{T}p_{t,c}
+$$
+
+### 8.1 Total predictive uncertainty — Entropy
+
+$$
+\boxed{
+H[Y\mid x,\mathcal D]=
+-\sum_{c=1}^{C}\bar p_c\log\bar p_c
+}
+$$
+
+### 8.2 Expected conditional entropy
+
+$$
+\boxed{
+U_{\mathrm{aleatoric}}=
+-\frac1T\sum_{t=1}^{T}
+\sum_{c=1}^{C}
+p_{t,c}\log p_{t,c}
+}
+$$
+
+### 8.3 Epistemic uncertainty — Mutual information
+
+$$
+\boxed{
+I(Y;W\mid x,\mathcal D)
+=
+H[Y\mid x,\mathcal D]
+-\mathbb E_W[H(Y\mid x,W)]
+}
+$$
+
+This measures how much prediction uncertainty is associated with uncertainty about model parameters.
+
+*Illustration at the source’s default settings.*
+
+**Same prediction, different uncertainty**  
+
+Model 1 · 0.05  
+
+Model 2 · 0.50  
+
+Model 3 · 0.95  
+
+Average · 0.50  
+
+●  
+ Class A · ●  
+ Class B  
+Model disagreement  
+
+Total entropy  
+
+**1.000**  
+
+Expected entropy  
+
+**0.524**  
+
+Mutual information  
+
+**0.476**  
+
+All entropy values are measured in bits. The final prediction remains 50–50 even as model disagreement changes.
+
+This explains why predictive entropy alone cannot distinguish uncertainty arising from ambiguous data from uncertainty arising from disagreement between models.
+
+---
+
+## 9. Evaluating uncertainty quality
+
+An uncertain model is only useful if its uncertainty estimates are meaningful.
+
+### 9.1 Negative Log-Likelihood (NLL)
+
+$$
+\operatorname{NLL}
+=-\frac1N\sum_{i=1}^{N}
+\log p(y_i\mid x_i,\mathcal D)
+$$
+
+### 9.2 Brier score
+
+For multiclass classification:
+
+$$
+\operatorname{BS}
+=\frac1N\sum_{i=1}^{N}\sum_{c=1}^{C}
+(p_{i,c}-\mathbf1[y_i=c])^2
+$$
+
+### 9.3 Expected Calibration Error (ECE)
+
+Partition predictions into confidence bins:
+
+$$
+\boxed{
+\operatorname{ECE}
+=
+\sum_{m=1}^{M}\frac{|B_m|}{N}
+|\operatorname{acc}(B_m)-\operatorname{conf}(B_m)|
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-deep-learning-3-1" label="Illustrative reliability diagram. A calibrated classifier's confidence should match its empirical accuracy." />
+
+┄ Ideal calibration · ●  
+ Overconfident · ●  
+ Well-calibrated  
+Illustrative reliability diagram. A calibrated classifier's confidence should match its empirical accuracy.
+
+### 9.4 Prediction Interval Coverage Probability (PICP)
+
+For regression prediction intervals $[l_i,u_i]$:
+
+$$
+\operatorname{PICP}
+=
+\frac1N\sum_i\mathbf1[l_i\leq y_i\leq u_i]
+$$
+
+Mean prediction interval width:
+
+$$
+\operatorname{MPIW}
+=\frac1N\sum_i(u_i-l_i)
+$$
+
+A good uncertainty model should achieve appropriate coverage while avoiding unnecessarily wide intervals.
+
+---
+
+## 10. Master comparison
+
+| Method | Posterior representation | Training cost | Main limitation |
+|---|---|---|---|
+| BNN with VI | Parameterized weight distribution | High | Variational approximation bias |
+| BNN with HMC | Weight samples | Very high | Poor scalability |
+| MC Dropout | Stochastic subnetworks | Low additional cost | Restricted approximate posterior |
+| Deep Ensembles | Mixture of independently trained models | High | Multiple networks |
+| SWAG | Low-rank plus diagonal Gaussian | Moderate additional cost | Local Gaussian approximation |
+| Last-Layer Laplace | Gaussian over final-layer weights | Low additional cost | Fixed feature extractor |
+| Normalizing Flows | Invertible transformed distribution | High | Density transformation complexity |
+
+| Method | Training scalability | Posterior correlations |
+|---|---|---|
+| Mean-field BNN | Good | Not represented |
+| MC Dropout | Excellent | Restricted induced dependencies |
+| Deep Ensembles | Parallelizable | Implicit, not explicit covariance |
+| SWAG | Good | Low-rank |
+| Last-Layer Laplace | Excellent | Final layer only |
+| Normalizing Flows | Variable | Nonlinear dependencies |
+
+These comparisons are qualitative; actual performance depends on architecture, dataset, computation budget and implementation.
+
+---
+
+## 11. Mathematical practice problems
+
+| Topic | Derivation or exercise |
+|---|---|
+| BNN | Derive MAP estimation from a Gaussian prior |
+| Bayes by Backprop | Derive KL divergence between two Gaussian weight distributions |
+| MC Dropout | Derive predictive moments from stochastic forward passes |
+| Deep Ensembles | Derive the variance of a Gaussian mixture |
+| SWAG | Derive online estimation of the mean and second moment |
+| SWAG | Prove the sampling formula produces the required covariance |
+| Last-Layer Laplace | Derive the Bayesian logistic regression Hessian |
+| Planar Flow | Derive the Jacobian determinant using the matrix determinant lemma |
+| RealNVP | Derive the inverse transformation and log-determinant |
+| Uncertainty | Prove the law of total variance |
+| Classification | Derive mutual information-based uncertainty |
+| Calibration | Calculate ECE manually from prediction bins |
+
+## 12. Practical projects
+
+### Project 1 — Bayesian nonlinear regression
+
+Train neural networks on sparse samples from
+
+$$
+y=\sin(x)+\epsilon,\qquad
+\epsilon\sim\mathcal N(0,0.1^2)
+$$
+
+Compare the uncertainty estimates of all seven approaches.
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-deep-learning-4-1" label="Desired illustrative behavior: uncertainty increases outside the observed training domain. In practice, verify this property rather than assuming every Bayesian approximation achieves it." />
+
+### Project 2 — Uncertainty-aware image classification
+
+Train on MNIST or CIFAR-10 and evaluate:
+
+- Classification accuracy
+- Negative log-likelihood
+- Calibration error
+- Predictive entropy
+- Mutual information
+- Out-of-distribution detection performance
+
+### Project 3 — Bayesian time-series forecasting
+
+Build a probabilistic forecasting network predicting
+
+$$
+p(y_{t+h}\mid y_{1:t},\mathcal D)
+$$
+
+Evaluate prediction interval coverage and uncertainty during distribution shifts.
+
+### Project 4 — Uncertainty-aware intrusion detection
+
+Relevant to your intrusion detection research, build a classifier that distinguishes:
+
+- Confident benign predictions
+- Confident malicious predictions
+- Uncertain or unfamiliar traffic requiring further analysis
+
+Use epistemic uncertainty or another validated OOD score to identify potentially unfamiliar traffic, then evaluate against unseen attack categories and distribution shifts.
+
+Uncertainty alone is not proof that an input is malicious.
+
+---
+
+## 13. Recommended learning sequence
+
+1. **Bayesian Neural Networks** — Probabilistic parameter modeling
+2. **Variational Inference** — Gaussian posterior and ELBO
+3. **MC Dropout** — Stochastic network sampling
+4. **Deep Ensembles** — Predictive mixture distributions
+5. **Laplace Approximation** — Second-order local posterior geometry
+6. **SWAG** — Low-rank covariance and SGD trajectories
+7. **Normalizing Flows** — Expressive posterior transformations
+8. **Uncertainty Evaluation** — Variance decomposition, entropy and calibration
+
+The most important mathematical relationships to master are
+
+$$
+\boxed{
+\begin{aligned}
+\text{BNN}&\longrightarrow\text{Posterior predictive integration}\\
+\text{VI}&\longrightarrow\text{KL divergence minimization}\\
+\text{SWAG}&\longrightarrow\text{Empirical covariance estimation}\\
+\text{Laplace}&\longrightarrow\text{Inverse Hessian}\\
+\text{Flows}&\longrightarrow\text{Change of variables}\\
+\text{Uncertainty}&\longrightarrow\text{Law of total variance}
+\end{aligned}
+}
+$$
+
+These fundamentals enable you to design new probabilistic neural models rather than merely implement existing architectures.
+
+[Source conversation](https://chatgpt.com/share/6b34b0be-e384-83ec-ac14-15a305ed7e84)

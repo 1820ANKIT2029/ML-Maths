@@ -1,0 +1,247 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.epistemic-vs-aleatoric-uncertainty-decomposition
+title: "Epistemic vs Aleatoric Uncertainty decomposition"
+description: "Study notes on Epistemic vs Aleatoric Uncertainty decomposition."
+status: draft
+---
+
+## 7. Epistemic vs Aleatoric Uncertainty
+
+### 7.1 Aleatoric uncertainty
+
+Uncertainty caused by randomness inherent in the data-generating process.
+
+Examples:
+
+- Sensor noise
+- Measurement errors
+- Inherently unpredictable outcomes
+- Ambiguous observations
+
+It cannot generally be eliminated simply by collecting more samples under the same observation model.
+
+#### Homoscedastic uncertainty
+
+Constant observation variance:
+
+$$
+y=f_w(x)+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2)
+$$
+
+#### Heteroscedastic uncertainty
+
+Input-dependent observation variance:
+
+$$
+y\mid x,w\sim
+\mathcal N(\mu_w(x),\sigma_w^2(x))
+$$
+
+Let the neural network predict
+
+$$
+(\mu_w(x),s_w(x))
+$$
+
+where
+
+$$
+s_w(x)=\log\sigma_w^2(x)
+$$
+
+The negative log-likelihood is
+
+$$
+\boxed{
+\mathcal L=
+\frac12e^{-s_w(x)}(y-\mu_w(x))^2
++\frac12s_w(x)
+}
+$$
+
+The first term penalizes prediction errors relative to predicted noise. The second prevents the model from indefinitely increasing its predicted variance.
+
+### 7.2 Epistemic uncertainty
+
+Uncertainty caused by incomplete knowledge of the underlying model or its parameters.
+
+Examples:
+
+- Insufficient training samples
+- Unfamiliar input regions
+- Uncertain model parameters
+- Limited knowledge of the true data-generating function
+
+It can potentially be reduced by collecting relevant and informative data.
+
+$$
+\boxed{
+\sigma_{\mathrm{epi}}^2(x)
+=
+\operatorname{Var}_{p(w\mid\mathcal D)}
+[\mathbb E[y\mid x,w]]
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-epistemic-vs-aleatoric-uncertainty-decomposition-1-1" label="Illustrative distinction between observation noise and uncertainty about the learned function." />
+
+### 7.3 Total uncertainty decomposition
+
+The fundamental result is the **law of total variance**:
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{Var}(y\mid x,\mathcal D)
+={}&
+\mathbb E_{p(w\mid\mathcal D)}
+[\operatorname{Var}(y\mid x,w)]\\
+&+\operatorname{Var}_{p(w\mid\mathcal D)}
+[\mathbb E(y\mid x,w)]
+\end{aligned}
+}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\text{Total uncertainty}
+=
+\text{Aleatoric}
++
+\text{Epistemic}
+}
+$$
+
+#### Proof
+
+From the definition of variance:
+
+$$
+\operatorname{Var}(Y)
+=\mathbb E[Y^2]-\mathbb E[Y]^2
+$$
+
+Using conditional expectation:
+
+$$
+\mathbb E[Y^2]
+=\mathbb E_W[\mathbb E[Y^2\mid W]]
+$$
+
+Since
+
+$$
+\mathbb E[Y^2\mid W]
+=
+\operatorname{Var}(Y\mid W)
++\mathbb E[Y\mid W]^2
+$$
+
+we obtain
+
+$$
+\begin{aligned}
+\operatorname{Var}(Y)
+={}&\mathbb E_W[\operatorname{Var}(Y\mid W)]\\
+&+\mathbb E_W[\mathbb E[Y\mid W]^2]\\
+&-\left(\mathbb E_W[\mathbb E[Y\mid W]]\right)^2
+\end{aligned}
+$$
+
+The last two terms are
+
+$$
+\operatorname{Var}_W(\mathbb E[Y\mid W])
+$$
+
+Hence,
+
+$$
+\boxed{
+\operatorname{Var}(Y)=
+\mathbb E_W[\operatorname{Var}(Y\mid W)]
++\operatorname{Var}_W(\mathbb E[Y\mid W])
+}
+$$
+
+### 7.4 Monte Carlo uncertainty decomposition
+
+Suppose each sampled neural network predicts
+
+$$
+y^{(t)}\sim\mathcal N(\mu_t,\sigma_t^2)
+$$
+
+Then
+
+$$
+\bar\mu=\frac1T\sum_{t=1}^{T}\mu_t
+$$
+
+$$
+\boxed{
+U_{\mathrm{aleatoric}}
+=\frac1T\sum_t\sigma_t^2
+}
+$$
+
+$$
+\boxed{
+U_{\mathrm{epistemic}}
+=\frac1T\sum_t(\mu_t-\bar\mu)^2
+}
+$$
+
+$$
+U_{\mathrm{total}}=
+U_{\mathrm{aleatoric}}+U_{\mathrm{epistemic}}
+$$
+
+#### Numerical example
+
+Three posterior weight samples produce:
+
+| Sample | Predicted mean | Predicted variance |
+|---|---:|---:|
+| 1 | 10 | 1 |
+| 2 | 12 | 2 |
+| 3 | 14 | 3 |
+
+Predictive mean:
+
+$$
+\bar\mu=12
+$$
+
+Aleatoric uncertainty:
+
+$$
+U_{\mathrm{aleatoric}}=\frac{1+2+3}{3}=2
+$$
+
+Epistemic uncertainty:
+
+$$
+U_{\mathrm{epistemic}}=
+\frac{4+0+4}{3}=\frac83
+$$
+
+Total uncertainty:
+
+$$
+U_{\mathrm{total}}=\frac{14}{3}
+$$
+
+Total predictive variance  
+
+**4.667**  
+
+  
+
+**2.000** — Aleatoric (42.9%) · **2.667** — Epistemic (57.1%)

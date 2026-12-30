@@ -1,0 +1,99 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.exact-inference-conjugate-priors
+title: "Exact Inference (conjugate priors)"
+description: "Study notes on Exact Inference (conjugate priors)."
+status: draft
+---
+
+## 2. Exact inference — Conjugate priors
+
+A prior is conjugate to a likelihood if the posterior belongs to the same distribution family as the prior.
+
+### Beta-Bernoulli model
+
+Consider
+
+$$
+x_i\mid\theta\sim\operatorname{Bernoulli}(\theta)
+$$
+
+Prior:
+
+$$
+\theta\sim\operatorname{Beta}(\alpha,\beta)
+$$
+
+$$
+p(\theta)\propto\theta^{\alpha-1}(1-\theta)^{\beta-1}
+$$
+
+Likelihood, where $s=\sum_i x_i$:
+
+$$
+p(\mathcal D\mid\theta)
+=\theta^s(1-\theta)^{n-s}
+$$
+
+Posterior:
+
+$$
+p(\theta\mid\mathcal D)
+\propto
+\theta^{\alpha+s-1}(1-\theta)^{\beta+n-s-1}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\theta\mid\mathcal D
+\sim\operatorname{Beta}(\alpha+s,\beta+n-s)
+}
+$$
+
+Posterior mean:
+
+$$
+\mathbb E[\theta\mid\mathcal D]
+=\frac{\alpha+s}{\alpha+\beta+n}
+$$
+
+*Illustration at the source’s default settings.*
+
+**Bayesian updating**  
+
+Prior α: 2  
+
+Prior β: 2  
+
+Observed successes: 7  
+
+Observed failures: 3  
+
+<Diagram file="probabilistic-bayesian-ml-exact-inference-conjugate-priors-1-1" label="Bayesian updating from a Beta(2, 2) prior to a Beta(9, 5) posterior" />
+
+Prior · Posterior  
+
+Posterior distribution  
+
+**Beta(9, 5)**  
+
+Posterior mean  
+
+**0.6429**
+
+### Common conjugate distributions
+
+| Likelihood | Conjugate prior | Posterior |
+|---|---|---|
+| Bernoulli | Beta | Beta |
+| Binomial | Beta | Beta |
+| Multinomial | Dirichlet | Dirichlet |
+| Poisson | Gamma | Gamma |
+| Exponential | Gamma | Gamma |
+| Gaussian, known variance | Gaussian | Gaussian |
+| Gaussian, unknown mean and variance | Normal-Inverse-Gamma | Normal-Inverse-Gamma |
+
+**Advantages:** Exact, interpretable, computationally efficient.
+
+**Limitations:** Restricted to tractable combinations of models and priors.

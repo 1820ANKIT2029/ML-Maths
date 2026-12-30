@@ -1,0 +1,207 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.conditional-random-fields-crf
+title: "Conditional Random Fields (CRF)"
+description: "Study notes on Conditional Random Fields (CRF)."
+status: draft
+---
+
+## 5. Conditional Random Fields (CRF)
+
+A Conditional Random Field is an undirected graphical model that directly represents the conditional distribution of output variables $Y$ given observed input variables $X$.
+
+$$
+\boxed{
+p(Y\mid X)=
+\frac1{Z(X)}
+\prod_C\psi_C(Y_C,X)
+}
+$$
+
+CRFs are discriminative rather than generative models.
+
+Unlike an HMM, a CRF does not need to model $p(X)$.
+
+### 5.1 Linear-chain CRF
+
+For a sequence of observations,
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+predict a label sequence:
+
+$$
+Y=(y_1,y_2,\ldots,y_T)
+$$
+
+For example, Named Entity Recognition:
+
+<Diagram file="probabilistic-bayesian-ml-conditional-random-fields-crf-1-1" label="A linear-chain CRF connects neighboring labels and conditions on the observation sequence. Features may depend on the entire input." />
+
+### 5.2 Mathematical formulation
+
+Define feature functions
+
+$$
+f_k(y_{t-1},y_t,X,t)
+$$
+
+and weights $w_k$.
+
+The sequence score is
+
+$$
+S(X,Y)=
+\sum_{t=1}^{T}\sum_{k=1}^{K}
+w_kf_k(y_{t-1},y_t,X,t)
+$$
+
+Then
+
+$$
+\boxed{
+p(Y\mid X)=\frac{\exp(S(X,Y))}{Z(X)}
+}
+$$
+
+where
+
+$$
+Z(X)=\sum_{Y'}\exp(S(X,Y'))
+$$
+
+Even though the number of label sequences is exponential in $T$, a linear-chain CRF computes the partition function using dynamic programming.
+
+### 5.3 Neural CRF
+
+A neural network such as a BiLSTM or Transformer can generate emission scores.
+
+Let
+
+$$
+e_t(k)=\text{emission score for label }k
+$$
+
+and
+
+$$
+A_{ij}=\text{transition score from label }i\text{ to }j
+$$
+
+Then
+
+$$
+\boxed{
+S(X,Y)=
+\sum_{t=1}^{T}e_t(y_t)
++\sum_{t=1}^{T}A_{y_{t-1},y_t}
+}
+$$
+
+Here $y_0$ is a special start state.
+
+### 5.4 Forward algorithm
+
+Define the log-domain forward variable:
+
+$$
+\alpha_t(j)=
+\log\sum_{y_{1:t-1}}
+\exp(S(X,y_{1:t-1},y_t=j))
+$$
+
+Initialization:
+
+$$
+\alpha_1(j)=A_{\mathrm{START},j}+e_1(j)
+$$
+
+Recursion:
+
+$$
+\boxed{
+\alpha_t(j)=
+e_t(j)+
+\operatorname{logsumexp}_i
+[\alpha_{t-1}(i)+A_{ij}]
+}
+$$
+
+Termination, assuming no separate end-transition score:
+
+$$
+\log Z(X)=
+\operatorname{logsumexp}_j\alpha_T(j)
+$$
+
+Training loss:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{CRF}}
+=-S(X,Y_{\mathrm{true}})+\log Z(X)
+}
+$$
+
+### 5.5 Gradient derivation
+
+Let
+
+$$
+F(X,Y)=\sum_tf(Y_{t-1},Y_t,X,t)
+$$
+
+Then
+
+$$
+\log p_w(Y\mid X)
+=w^TF(X,Y)-\log Z_w(X)
+$$
+
+Differentiate:
+
+$$
+\boxed{
+\nabla_w\log p_w(Y\mid X)
+=
+F(X,Y)
+-\mathbb E_{p_w(Y'\mid X)}[F(X,Y')]
+}
+$$
+
+The gradient increases scores for observed label structures relative to their expectations under the model.
+
+### 5.6 Viterbi decoding
+
+The optimal sequence is
+
+$$
+Y^*=\arg\max_Yp(Y\mid X)
+$$
+
+Since $Z(X)$ is independent of $Y$,
+
+$$
+Y^*=\arg\max_YS(X,Y)
+$$
+
+Use the max-sum recurrence:
+
+$$
+\boxed{
+\delta_t(j)=
+e_t(j)+\max_i[
+\delta_{t-1}(i)+A_{ij}]
+}
+$$
+
+Store backpointers to recover the optimal sequence.
+
+Training and decoding for a linear chain both have complexity
+
+$$
+O(TC^2)
+$$
+
+for $C$ possible labels.

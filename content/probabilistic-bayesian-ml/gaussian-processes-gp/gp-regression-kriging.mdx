@@ -1,0 +1,249 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.gp-regression-kriging
+title: "GP Regression (Kriging)"
+description: "Study notes on GP Regression (Kriging)."
+status: draft
+---
+
+## 2. GP Regression (Kriging)
+
+GP regression computes a posterior distribution over unknown functions after observing training data.
+
+In spatial statistics, closely related prediction methods are known as Kriging.
+
+### 2.1 Model formulation
+
+Given training data
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+Assume
+
+$$
+f\sim\mathcal{GP}(0,k)
+$$
+
+$$
+y_i=f(x_i)+\epsilon_i
+$$
+
+$$
+\epsilon_i\sim\mathcal N(0,\sigma_n^2)
+$$
+
+Hence,
+
+$$
+p(y\mid X)=\mathcal N(0,K+\sigma_n^2I)
+$$
+
+For a set of test inputs $X_*$, the joint distribution is
+
+$$
+\boxed{
+\begin{pmatrix}
+y\\f_*
+\end{pmatrix}
+\sim\mathcal N\left(
+0,
+\begin{pmatrix}
+K_{XX}+\sigma_n^2I&K_{X*}\\
+K_{*X}&K_{**}
+\end{pmatrix}
+\right)
+}
+$$
+
+### 2.2 Gaussian conditioning
+
+If
+
+$$
+\begin{pmatrix}a\\b\end{pmatrix}
+\sim\mathcal N\left(
+\begin{pmatrix}\mu_a\\\mu_b\end{pmatrix},
+\begin{pmatrix}A&C\\C^T&B\end{pmatrix}
+\right)
+$$
+
+then
+
+$$
+p(b\mid a)=\mathcal N
+\left(
+\mu_b+C^TA^{-1}(a-\mu_a),
+B-C^TA^{-1}C
+\right)
+$$
+
+Applying this result to GP regression gives the posterior distribution.
+
+#### Posterior predictive mean
+
+$$
+\boxed{
+\mu_*=K_{*X}(K_{XX}+\sigma_n^2I)^{-1}y
+}
+$$
+
+#### Posterior predictive covariance
+
+$$
+\boxed{
+\Sigma_*=K_{**}
+-K_{*X}(K_{XX}+\sigma_n^2I)^{-1}K_{X*}
+}
+$$
+
+Consequently,
+
+$$
+f_*\mid X,y,X_*\sim\mathcal N(\mu_*,\Sigma_*)
+$$
+
+For noisy future observations,
+
+$$
+y_*\mid\mathcal D
+\sim\mathcal N(\mu_*,\Sigma_*+\sigma_n^2I)
+$$
+
+The predictive variance naturally decomposes into epistemic and observation uncertainty.
+
+### 2.3 Interactive GP regression
+
+*Illustration at the source’s default settings.*
+
+<Diagram file="probabilistic-bayesian-ml-gp-regression-kriging-1-1" label="Exact GP posterior using an RBF kernel and zero prior mean. The shaded regions represent latent-function uncertainty." />
+
+━  
+ Posterior mean · ●  
+ Observations · ■  
+ ±1, 2 standard deviations  
+Kernel length scale: 1.00  
+Observation noise: 0.15  
+Number of training samples: 5  
+Exact GP posterior using an RBF kernel and zero prior mean. The shaded regions represent latent-function uncertainty.
+
+Observe how:
+
+- Small length scales allow rapid local changes.
+- Large length scales produce smoother functions.
+- More observations generally reduce uncertainty near observed inputs.
+- Larger observation noise reduces confidence in the observations.
+- Far from training data, predictions tend toward the prior for this kernel.
+
+### 2.4 Marginal likelihood optimization
+
+GP hyperparameters include
+
+$$
+\theta=\{\ell,\sigma_f^2,\sigma_n^2,\ldots\}
+$$
+
+Let
+
+$$
+C_\theta=K_\theta+\sigma_n^2I
+$$
+
+The marginal log-likelihood is
+
+$$
+\boxed{
+\log p(y\mid X,\theta)=
+-\frac12y^TC_\theta^{-1}y
+-\frac12\log|C_\theta|
+-\frac n2\log(2\pi)
+}
+$$
+
+Interpretation:
+
+| Term | Role |
+|---|---|
+| $-\frac12y^TC^{-1}y$ | Data fit |
+| $-\frac12\log\lvert C\rvert$ | Complexity contribution |
+| $-\frac n2\log(2\pi)$ | Normalization |
+
+Optimize
+
+$$
+\theta^*=\arg\max_\theta\log p(y\mid X,\theta)
+$$
+
+Let $\alpha=C_\theta^{-1}y$. The gradient is
+
+$$
+\boxed{
+\frac{\partial\log p(y\mid X,\theta)}
+{\partial\theta_j}
+=
+\frac12\operatorname{tr}
+\left[
+(\alpha\alpha^T-C_\theta^{-1})
+\frac{\partial C_\theta}{\partial\theta_j}
+\right]
+}
+$$
+
+### 2.5 Computational complexity
+
+Do not explicitly calculate the matrix inverse in practice.
+
+Use Cholesky decomposition:
+
+$$
+C=LL^T
+$$
+
+Solve
+
+$$
+Lv=y,\qquad L^T\alpha=v
+$$
+
+Then
+
+$$
+\mu_*=K_{*X}\alpha
+$$
+
+and
+
+$$
+\log|C|=2\sum_i\log L_{ii}
+$$
+
+| Operation | Standard dense GP |
+|---|---:|
+| Training factorization | $O(n^3)$ |
+| Storage | $O(n^2)$ |
+| Predictive mean per point after training | $O(n)$ |
+| Predictive variance per point | $O(n^2)$ |
+
+This computational limitation motivates sparse and structured Gaussian Processes.
+
+### 2.6 Kriging
+
+Kriging expresses spatial predictions as weighted combinations of observations:
+
+$$
+\hat f(x_*)=\sum_iw_i y_i
+$$
+
+For a known zero mean and specified covariance, simple Kriging corresponds to the GP posterior mean:
+
+$$
+w=(K+\sigma_n^2I)^{-1}k_*
+$$
+
+Other variants include:
+
+- **Ordinary Kriging:** Unknown constant mean, with unbiasedness constraints.
+- **Universal Kriging:** Mean represented by a trend or regression basis.
+- **Co-Kriging:** Exploits correlations between multiple spatial variables.
+
+Applications include geospatial analysis, environmental monitoring, weather modeling and engineering surrogate models.

@@ -1,0 +1,203 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.loopy-belief-propagation
+title: "Loopy Belief Propagation"
+description: "Study notes on Loopy Belief Propagation."
+status: draft
+---
+
+## 11. Loopy Belief Propagation (LBP)
+
+Standard belief propagation computes exact marginals on cycle-free factor graphs.
+
+When the graph contains cycles, the same message updates can be applied iteratively. This is called **Loopy Belief Propagation**.
+
+<Diagram file="probabilistic-bayesian-ml-loopy-belief-propagation-1-1" label="Loopy Belief Propagation (LBP)" />
+
+**Tree graph** — Exact BP  
+
+<Diagram file="probabilistic-bayesian-ml-loopy-belief-propagation-1-2" label="Loopy Belief Propagation (LBP)" />
+
+**Cyclic graph** — Approximate BP
+
+### 11.1 Pairwise LBP update
+
+For a pairwise MRF,
+
+$$
+p(x)\propto
+\prod_i\phi_i(x_i)
+\prod_{(i,j)\in E}\psi_{ij}(x_i,x_j)
+$$
+
+The message from node $i$ to node $j$ is
+
+$$
+\boxed{
+m_{i\rightarrow j}^{(t+1)}(x_j)
+\propto
+\sum_{x_i}
+\phi_i(x_i)
+\psi_{ij}(x_i,x_j)
+\prod_{k\in\mathcal N(i)\setminus j}
+m_{k\rightarrow i}^{(t)}(x_i)
+}
+$$
+
+The estimated marginal is
+
+$$
+\boxed{
+b_i(x_i)\propto
+\phi_i(x_i)
+\prod_{j\in\mathcal N(i)}
+m_{j\rightarrow i}(x_i)
+}
+$$
+
+### 11.2 Algorithm
+
+1. Initialize all messages uniformly.
+2. Update messages using local potentials.
+3. Normalize the messages.
+4. Measure changes between consecutive iterations.
+5. Stop upon convergence or after a maximum number of iterations.
+6. Compute node beliefs.
+
+A convergence criterion is
+
+$$
+\max_{(i,j),x_j}
+\left|
+m_{i\rightarrow j}^{(t+1)}(x_j)
+-m_{i\rightarrow j}^{(t)}(x_j)
+\right|<\epsilon
+$$
+
+### 11.3 Message damping
+
+Messages circulating around cycles can oscillate.
+
+Damping combines old and new normalized messages:
+
+$$
+\boxed{
+m^{(t+1)}
+=(1-\eta)m^{(t)}
++\eta\hat m^{(t+1)}
+}
+$$
+
+where $0<\eta\leq1$.
+
+- Large $\eta$: faster but potentially less stable updates.
+- Small $\eta$: slower, potentially more stable updates.
+
+Damping can improve convergence but does not guarantee it.
+
+### 11.4 Interactive LBP on a cyclic Ising model
+
+Consider four binary spin variables connected in a cycle, with uniform coupling $J$ and an external field $h$ at each node.
+
+$$
+p(x)\propto
+\exp\left(
+J\sum_{(i,j)\in E}x_ix_j
++h\sum_ix_i
+\right)
+$$
+
+*Illustration at the source’s default settings.*
+
+**Compare loopy BP with exact inference**  
+
+<Diagram file="probabilistic-bayesian-ml-loopy-belief-propagation-2-1" label="Compare loopy BP with exact inference" />
+
+Coupling J = 0.8  
+External field h = 0.3  
+Number of message-passing iterations: 4  
+New-message weight η: 1.0  
+
+Exact probability  
+
+**87.40%**  
+
+LBP estimate  
+
+**90.57%**  
+
+Absolute error  
+
+**3.17 pp**  
+
+<Diagram file="probabilistic-bayesian-ml-loopy-belief-propagation-2-2" label="Compare loopy BP with exact inference" />
+
+┄  
+ Exact marginal · ━  
+ LBP estimate  
+Exact inference enumerates all 16 configurations. Symmetry reduces the LBP updates to one shared message value.
+
+Observe that even when messages converge, their beliefs may differ from the exact marginal distribution.
+
+### 11.5 Bethe free energy
+
+Loopy BP has an important connection to variational inference.
+
+For a positive factorized graphical model,
+
+$$
+p(x)=\frac1Z\prod_a\phi_a(x_a)
+$$
+
+define the Bethe entropy approximation:
+
+$$
+\boxed{
+H_{\mathrm{Bethe}}(b)=
+\sum_aH(b_a)
++\sum_i(1-d_i)H(b_i)
+}
+$$
+
+where $d_i$ is the degree of variable node $i$.
+
+The Bethe free energy is
+
+$$
+\boxed{
+F_{\mathrm{Bethe}}(b)=
+-\sum_a\mathbb E_{b_a}[\log\phi_a(X_a)]
+-H_{\mathrm{Bethe}}(b)
+}
+$$
+
+Subject to local consistency constraints:
+
+$$
+\sum_{x_{a\setminus i}}b_a(x_a)=b_i(x_i)
+$$
+
+and normalization constraints.
+
+Under suitable positivity conditions, BP fixed points correspond to stationary points of the constrained Bethe free energy.
+
+On trees, this formulation is exact. On loopy graphs, it is an approximation and generally non-convex.
+
+### 11.6 Applications
+
+- LDPC error-correcting codes.
+- Stereo vision.
+- Image segmentation.
+- Constraint satisfaction.
+- Large-scale probabilistic inference.
+- Inference in cyclic spatial models.
+
+### 11.7 Comparison with other inference methods
+
+| Method | Mathematical mechanism | Exactness |
+|---|---|---|
+| Variable elimination | Factor multiplication and marginalization | Exact |
+| Junction tree | Cluster-based message passing | Exact |
+| Tree BP | Local sum-product updates | Exact |
+| Loopy BP | Repeated local messages | Approximate |
+| Mean-field VI | Factorized KL minimization | Approximate |
+| Gibbs sampling | Conditional posterior sampling | Asymptotically exact under suitable conditions |

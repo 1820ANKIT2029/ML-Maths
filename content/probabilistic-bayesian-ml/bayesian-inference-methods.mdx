@@ -1,0 +1,124 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods
+title: "Bayesian Inference Methods"
+description: "Study notes on Bayesian Inference Methods."
+status: draft
+---
+
+## 1. Bayesian inference fundamentals
+
+Bayesian machine learning treats unknown model parameters as random variables rather than fixed quantities.
+
+Given data $\mathcal D=\{x_1,\ldots,x_n\}$ and model parameters $\theta$, Bayes' theorem gives
+
+$$
+\boxed{
+p(\theta\mid\mathcal D)=
+\frac{p(\mathcal D\mid\theta)p(\theta)}
+{p(\mathcal D)}
+}
+$$
+
+| Term | Mathematical meaning |
+|---|---|
+| Prior | $p(\theta)$ |
+| Likelihood | $p(\mathcal D\mid\theta)$ |
+| Posterior | $p(\theta\mid\mathcal D)$ |
+| Evidence | $p(\mathcal D)$ |
+
+The primary computational difficulty is evaluating the evidence:
+
+$$
+p(\mathcal D)=\int p(\mathcal D\mid\theta)p(\theta)\,d\theta
+$$
+
+When this integral is analytically intractable, approximate inference methods are required.
+
+The posterior predictive distribution is
+
+$$
+p(y_*\mid x_*,\mathcal D)
+=
+\int p(y_*\mid x_*,\theta)
+p(\theta\mid\mathcal D)\,d\theta
+$$
+
+Unlike conventional point estimation, Bayesian prediction integrates over parameter uncertainty.
+
+---
+
+## 9. Master comparison
+
+| Method | Core mathematical idea | Posterior representation |
+|---|---|---|
+| Exact inference | Analytical integration | Exact distribution |
+| Metropolis-Hastings | Acceptance-rejection Markov chain | Samples |
+| Gibbs | Conditional sampling | Samples |
+| HMC | Hamiltonian dynamics | Samples |
+| NUTS | Adaptive HMC trajectory | Samples |
+| Mean-field VI | ELBO optimization | Factorized distribution |
+| Structured VI | ELBO with dependencies | Structured distribution |
+| EP | Local KL projection | Approximate factors |
+| ABC | Simulation and distance matching | Approximate samples |
+| SMC | Sequential importance sampling | Weighted particles |
+| Laplace | Second-order Taylor expansion | Gaussian |
+
+### Method selection
+
+**Which Bayesian inference method should I use?**  
+
+Analytically tractable posterior → Exact inference  
+
+Continuous, differentiable posterior → HMC / NUTS  
+
+Easy full-conditional distributions → Gibbs sampling  
+
+Only unnormalized density available → Metropolis-Hastings  
+
+Large-scale, fast approximate inference → Variational inference  
+
+Factorized model with tractable moments → Expectation propagation  
+
+Simulator available, likelihood intractable → ABC  
+
+Sequential or online state estimation → SMC / Particle filters  
+
+Approximately Gaussian posterior near MAP → Laplace approximation
+
+## 10. Mathematical practice
+
+For developing independent mathematical reasoning, practise deriving and implementing these methods without relying on probabilistic programming libraries.
+
+| Problem | Task |
+|---|---|
+| Beta-Bernoulli inference | Derive posterior mean, variance and predictive distribution |
+| Gamma-Poisson inference | Derive conjugate posterior and evidence |
+| Metropolis-Hastings | Prove detailed balance |
+| Gibbs sampling | Derive full conditionals for a multivariate Gaussian |
+| HMC | Derive Hamilton's equations and leapfrog updates |
+| NUTS | Explain the geometric U-turn criterion |
+| Variational inference | Derive ELBO using Jensen's inequality |
+| Mean-field VI | Derive CAVI using calculus of variations |
+| EP | Derive Gaussian moment-matching updates |
+| ABC | Study sensitivity to tolerance and summary statistics |
+| Particle filters | Derive recursive importance weights |
+| Laplace approximation | Derive posterior covariance from the Hessian |
+
+## 11. Practical projects
+
+| Project | Methods |
+|---|---|
+| Bayesian A/B testing system | Beta-Bernoulli, exact inference |
+| Bayesian linear and logistic regression | MH, HMC, NUTS, Laplace |
+| Bayesian Gaussian mixture model | Gibbs, VI |
+| Bayesian neural network | VI, HMC, uncertainty estimation |
+| Probabilistic delivery-time forecasting | VI, posterior predictive inference |
+| Robot localization simulator | SMC, particle filters |
+| Likelihood-free parameter estimation | ABC |
+| Bayesian intrusion detection | Posterior inference, uncertainty-based anomaly detection |
+
+**Recommended capstone:** Build a Bayesian inference framework from scratch using NumPy and automatic differentiation. Implement MH, Gibbs, HMC, VI and Laplace approximation, then compare them on identical posterior distributions using estimation error, credible interval coverage, runtime and convergence diagnostics.
+
+The fundamental idea connecting all these methods is that **the probabilistic model defines the posterior, while the inference algorithm determines how we compute or approximate it.**
+
+[Source conversation](https://chatgpt.com/share/6b34b0be-e384-83ec-ac14-15a305ed7e84)

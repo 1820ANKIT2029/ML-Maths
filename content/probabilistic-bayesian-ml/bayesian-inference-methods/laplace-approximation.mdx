@@ -1,0 +1,122 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.laplace-approximation
+title: "Laplace Approximation"
+description: "Study notes on Laplace Approximation."
+status: draft
+---
+
+## 8. Laplace Approximation
+
+Approximate the posterior using a Gaussian centered at a maximum a posteriori (MAP) estimate.
+
+$$
+\hat\theta=
+\arg\max_\theta\log p(\theta\mid\mathcal D)
+$$
+
+Let
+
+$$
+F(\theta)=\log p(\mathcal D,\theta)
+$$
+
+Perform a second-order Taylor expansion around $\hat\theta$:
+
+$$
+F(\theta)\approx
+F(\hat\theta)
++\nabla F(\hat\theta)^T(\theta-\hat\theta)
++\frac12(\theta-\hat\theta)^TH(\theta-\hat\theta)
+$$
+
+At an interior MAP estimate:
+
+$$
+\nabla F(\hat\theta)=0
+$$
+
+Define the negative Hessian:
+
+$$
+A=-\nabla^2F(\hat\theta)
+$$
+
+Assuming $A$ is positive definite:
+
+$$
+p(\theta\mid\mathcal D)\propto
+\exp\left(
+-\frac12(\theta-\hat\theta)^TA(\theta-\hat\theta)
+\right)
+$$
+
+Hence,
+
+$$
+\boxed{
+p(\theta\mid\mathcal D)
+\approx\mathcal N(\hat\theta,A^{-1})
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-laplace-approximation-1-1" label="Laplace Approximation" />
+
+True posterior · Laplace approximation
+
+The approximate model evidence is
+
+$$
+\boxed{
+p(\mathcal D)\approx
+p(\mathcal D,\hat\theta)
+(2\pi)^{d/2}|A|^{-1/2}
+}
+$$
+
+### Example: Bayesian logistic regression
+
+Prior:
+
+$$
+w\sim\mathcal N(0,\lambda^{-1}I)
+$$
+
+Likelihood:
+
+$$
+p(y_i=1\mid x_i,w)=\sigma(w^Tx_i)
+$$
+
+Negative log-posterior:
+
+$$
+J(w)=
+-\sum_i
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
++\frac{\lambda}{2}w^Tw
+$$
+
+Hessian:
+
+$$
+A=X^TRX+\lambda I
+$$
+
+where
+
+$$
+R_{ii}=p_i(1-p_i)
+$$
+
+Laplace posterior:
+
+$$
+\boxed{
+p(w\mid\mathcal D)
+\approx
+\mathcal N
+\left(\hat w,(X^TRX+\lambda I)^{-1}\right)
+}
+$$
+
+**Limitations:** Assumes locally Gaussian geometry. Performs poorly on highly skewed or multimodal posteriors.

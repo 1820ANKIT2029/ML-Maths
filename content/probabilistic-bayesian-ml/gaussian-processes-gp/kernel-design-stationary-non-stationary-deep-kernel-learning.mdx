@@ -1,0 +1,383 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.kernel-design-stationary-non-stationary-deep-kernel-learning
+title: "Kernel design (stationary, non-stationary, deep kernel learning)"
+description: "Study notes on Kernel design (stationary, non-stationary, deep kernel learning)."
+status: draft
+---
+
+## 8. Kernel design
+
+The kernel determines the fundamental assumptions of a Gaussian Process.
+
+It controls:
+
+- Smoothness.
+- Periodicity.
+- Correlation length.
+- Feature relevance.
+- Spatial structure.
+- Extrapolation behavior.
+
+### 8.1 Stationary kernels
+
+A kernel is stationary if it is invariant to common translations of both inputs:
+
+$$
+\boxed{k(x,x')=\kappa(x-x')}
+$$
+
+An isotropic stationary kernel additionally depends only on distance:
+
+$$
+k(x,x')=\kappa(\|x-x'\|)
+$$
+
+#### A. RBF — Squared Exponential kernel
+
+$$
+\boxed{
+k_{\mathrm{RBF}}(x,x')
+=
+\sigma_f^2\exp\left(
+-\frac{\|x-x'\|^2}{2\ell^2}
+\right)
+}
+$$
+
+Parameters:
+
+- $\sigma_f^2$: signal variance.
+- $\ell$: length scale.
+
+Produces extremely smooth function priors.
+
+#### B. Matérn kernel
+
+$$
+\boxed{
+k_\nu(r)=
+\sigma_f^2
+\frac{2^{1-\nu}}{\Gamma(\nu)}
+\left(\frac{\sqrt{2\nu}r}{\ell}\right)^\nu
+K_\nu\left(\frac{\sqrt{2\nu}r}{\ell}\right)
+}
+$$
+
+where $K_\nu$ is the modified Bessel function of the second kind.
+
+Common special cases:
+
+$$
+k_{1/2}(r)=\sigma_f^2e^{-r/\ell}
+$$
+
+$$
+k_{3/2}(r)=
+\sigma_f^2
+\left(1+\frac{\sqrt3r}{\ell}\right)
+e^{-\sqrt3r/\ell}
+$$
+
+$$
+k_{5/2}(r)=
+\sigma_f^2\left(
+1+\frac{\sqrt5r}{\ell}
++\frac{5r^2}{3\ell^2}
+\right)e^{-\sqrt5r/\ell}
+$$
+
+The parameter $\nu$ controls smoothness.
+
+As $\nu\to\infty$, the Matérn family approaches the RBF kernel.
+
+#### C. Rational Quadratic kernel
+
+$$
+\boxed{
+k_{\mathrm{RQ}}(r)=
+\sigma_f^2
+\left(1+\frac{r^2}{2\alpha\ell^2}\right)^{-\alpha}
+}
+$$
+
+It can be interpreted as a scale mixture of RBF kernels, making it useful when functions exhibit multiple characteristic length scales.
+
+#### D. Periodic kernel
+
+For one-dimensional inputs:
+
+$$
+\boxed{
+k_{\mathrm{per}}(x,x')
+=
+\sigma_f^2
+\exp\left(
+-\frac{2\sin^2(\pi|x-x'|/p)}{\ell^2}
+\right)
+}
+$$
+
+where $p$ is the period.
+
+Applications include seasonal time series, cyclic processes and repeated patterns.
+
+*Illustration at the source’s default settings.*
+
+**Interactive kernel comparison**  
+RBF  
+
+<Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-1-1" label="Interactive kernel comparison" />
+
+Length scale: 1.00  
+Rapidly decaying covariance and very smooth functions.
+
+### 8.2 Non-stationary kernels
+
+These allow covariance behavior to vary across the input space.
+
+#### A. Linear kernel
+
+$$
+k(x,x')=\sigma_b^2+\sigma_v^2x^Tx'
+$$
+
+Useful for linear trends.
+
+#### B. Polynomial kernel
+
+$$
+k(x,x')=(x^Tx'+c)^d
+$$
+
+where $c\geq0$ and $d$ is a positive integer.
+
+#### C. Gibbs kernel
+
+A non-stationary kernel with input-dependent length scale:
+
+$$
+\boxed{
+\begin{aligned}
+k(x,x')={}&
+\sigma_f^2
+\sqrt{\frac{2\ell(x)\ell(x')}
+{\ell(x)^2+\ell(x')^2}}\\
+&\times\exp\left(
+-\frac{(x-x')^2}
+{\ell(x)^2+\ell(x')^2}
+\right)
+\end{aligned}
+}
+$$
+
+This allows different input regions to exhibit different degrees of smoothness.
+
+#### D. Change-point kernel
+
+Let
+
+$$
+s(x)=\sigma(a(x-c))
+$$
+
+where $c$ is the change-point location.
+
+Define
+
+$$
+\boxed{
+\begin{aligned}
+k_{\mathrm{CP}}(x,x')={}&
+(1-s(x))(1-s(x'))k_1(x,x')\\
+&+s(x)s(x')k_2(x,x')
+\end{aligned}
+}
+$$
+
+This models a transition between two covariance structures.
+
+<Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-2-1" label="Illustrative function with distinct covariance behavior before and after a change point." />
+
+### 8.3 Automatic Relevance Determination (ARD)
+
+For multidimensional inputs:
+
+$$
+x\in\mathbb R^d
+$$
+
+Assign each feature a separate length scale:
+
+$$
+\boxed{
+k_{\mathrm{ARD}}(x,x')
+=
+\sigma_f^2
+\exp\left(
+-\frac12
+\sum_{j=1}^{d}
+\frac{(x_j-x_j')^2}{\ell_j^2}
+\right)
+}
+$$
+
+A small $\ell_j$ means the kernel is more sensitive to changes in feature $j$.
+
+A large $\ell_j$ means the kernel is less sensitive.
+
+ARD can help assess feature relevance, although learned length scales alone are not causal measures of feature importance.
+
+### 8.4 Kernel composition
+
+Valid kernels can be combined while preserving positive semidefiniteness.
+
+#### Addition
+
+$$
+k(x,x')=k_1(x,x')+k_2(x,x')
+$$
+
+Corresponds to additive independent GP components:
+
+$$
+f(x)=f_1(x)+f_2(x)
+$$
+
+#### Multiplication
+
+$$
+k(x,x')=k_1(x,x')k_2(x,x')
+$$
+
+Creates interacting covariance structures.
+
+#### Example: Time-series kernel
+
+$$
+\boxed{
+k=
+k_{\mathrm{linear}}
++k_{\mathrm{periodic}}k_{\mathrm{RBF}}
++k_{\mathrm{RQ}}
++k_{\mathrm{white}}
+}
+$$
+
+Long-term trend · <Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-3-1" label="Kernel composition encodes assumptions about identifiable components of a time series." />  
+
++  
+
+Locally periodic seasonality · <Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-3-2" label="Kernel composition encodes assumptions about identifiable components of a time series." />  
+
++  
+
+Medium-scale fluctuations · <Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-3-3" label="Kernel composition encodes assumptions about identifiable components of a time series." />  
+
++  
+
+Observation noise · <Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-3-4" label="Kernel composition encodes assumptions about identifiable components of a time series." />  
+
+=  
+
+Combined time series · <Diagram file="probabilistic-bayesian-ml-kernel-design-stationary-non-stationary-deep-kernel-learning-3-5" label="Kernel composition encodes assumptions about identifiable components of a time series." />  
+Kernel composition encodes assumptions about identifiable components of a time series.
+
+---
+
+## 9. Deep Kernel Learning (DKL)
+
+Traditional kernels operate directly on input features.
+
+Deep Kernel Learning uses a neural network to learn an embedding, then applies a GP kernel in the learned feature space.
+
+### 9.1 Mathematical formulation
+
+Let
+
+$$
+z=\phi_\theta(x)
+$$
+
+where $\phi_\theta$ is a neural network.
+
+Define
+
+$$
+\boxed{
+k_{\mathrm{DKL}}(x,x')
+=
+k_\omega(\phi_\theta(x),\phi_\theta(x'))
+}
+$$
+
+For an RBF base kernel,
+
+$$
+k_{\mathrm{DKL}}(x,x')
+=
+\sigma_f^2
+\exp\left(
+-\frac{\|\phi_\theta(x)-\phi_\theta(x')\|^2}
+{2\ell^2}
+\right)
+$$
+
+Input $x$
+ ↓ 
+**Neural feature extractor**  
+$\phi_\theta(x)$
+ ↓ 
+Learned embedding $z$
+ ↓ 
+**Gaussian Process**  
+$k_\omega(z,z')$
+ ↓ 
+Predictive distribution
+
+### 9.2 Joint training objective
+
+Construct the covariance matrix using learned representations:
+
+$$
+K_{\theta,\omega}
+=k_\omega(\phi_\theta(X),\phi_\theta(X))
+$$
+
+Optimize the GP marginal likelihood:
+
+$$
+\boxed{
+\mathcal L(\theta,\omega)=
+-\frac12y^TC^{-1}y
+-\frac12\log|C|
+-\frac n2\log(2\pi)
+}
+$$
+
+where
+
+$$
+C=K_{\theta,\omega}+\sigma_n^2I
+$$
+
+Gradients propagate through the kernel to the feature extractor:
+
+$$
+\frac{\partial\mathcal L}{\partial\theta}
+=
+\sum_{i,j}
+\frac{\partial\mathcal L}{\partial K_{ij}}
+\frac{\partial K_{ij}}{\partial\theta}
+$$
+
+For large datasets, sparse variational objectives may replace the exact marginal likelihood.
+
+### DKL vs Deep GP vs Last-Layer BNN
+
+| Model | Feature extractor | Probabilistic output |
+|---|---|---|
+| Deep Kernel Learning | Usually deterministic NN | GP |
+| Deep GP | Multiple stochastic GP layers | GP composition |
+| Last-layer BNN | Usually fixed NN | Bayesian parametric layer |
+
+**Key distinction:** DKL usually learns a deterministic representation and a probabilistic function over it, whereas Deep GPs propagate latent-function uncertainty throughout their hierarchy.

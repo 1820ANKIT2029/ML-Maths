@@ -1,0 +1,370 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp
+title: "Gaussian Processes (GP)"
+description: "Study notes on Gaussian Processes (GP)."
+status: draft
+---
+
+A Gaussian Process is a probabilistic model that defines a **distribution over functions**, rather than learning only a single function or a distribution over a fixed set of parameters.
+
+For a conventional regression model:
+
+$$
+y=f_\theta(x)+\epsilon
+$$
+
+For a Gaussian Process:
+
+$$
+\boxed{f(x)\sim\mathcal{GP}(m(x),k(x,x'))}
+$$
+
+where
+
+- $m(x)$: mean function.
+- $k(x,x')$: covariance function or kernel.
+- $f(x)$: random function.
+
+Gaussian Processes provide a unified mathematical framework for regression, classification, spatial interpolation, time-series forecasting and uncertainty estimation.
+
+## 1. Mathematical foundations
+
+### 1.1 From Gaussian distributions to Gaussian Processes
+
+A univariate Gaussian defines a distribution over one random variable:
+
+$$
+X\sim\mathcal N(\mu,\sigma^2)
+$$
+
+A multivariate Gaussian defines a distribution over a finite-dimensional random vector:
+
+$$
+\mathbf x\sim\mathcal N(\boldsymbol\mu,\Sigma)
+$$
+
+A Gaussian Process defines a collection of random variables indexed by inputs, such that every finite collection follows a multivariate Gaussian distribution.
+
+For any inputs $X=(x_1,\ldots,x_n)$,
+
+$$
+\boxed{
+\begin{pmatrix}
+f(x_1)\\
+\vdots\\
+f(x_n)
+\end{pmatrix}
+\sim\mathcal N(m(X),K(X,X))
+}
+$$
+
+The mean function is
+
+$$
+m(x)=\mathbb E[f(x)]
+$$
+
+The covariance function is
+
+$$
+k(x,x')=
+\mathbb E[(f(x)-m(x))(f(x')-m(x'))]
+$$
+
+The covariance matrix is
+
+$$
+K=
+\begin{pmatrix}
+k(x_1,x_1)&\cdots&k(x_1,x_n)\\
+\vdots&\ddots&\vdots\\
+k(x_n,x_1)&\cdots&k(x_n,x_n)
+\end{pmatrix}
+$$
+
+A valid covariance kernel must be symmetric and positive semidefinite:
+
+$$
+\boxed{\mathbf a^TK\mathbf a\geq0}
+$$
+
+for every finite input set and coefficient vector $\mathbf a$.
+
+<Diagram file="probabilistic-bayesian-ml-gaussian-processes-gp-1-1" label="Illustrative smooth function realizations. A GP models a probability distribution over entire functions." />
+
+### 1.2 Connection to Bayesian linear regression
+
+Consider a feature-based linear model:
+
+$$
+f(x)=w^T\phi(x)
+$$
+
+with Gaussian weight prior:
+
+$$
+w\sim\mathcal N(0,\Sigma_w)
+$$
+
+The covariance between two function values is
+
+$$
+\begin{aligned}
+k(x,x')
+&=\mathbb E[f(x)f(x')]\\
+&=\phi(x)^T\mathbb E[ww^T]\phi(x')\\
+&=\phi(x)^T\Sigma_w\phi(x')
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\boxed{
+k(x,x')=\phi(x)^T\Sigma_w\phi(x')
+}
+$$
+
+This establishes the connection between Bayesian parameter-space models and Gaussian Process function-space models.
+
+GPs can implicitly represent infinite-dimensional feature spaces through kernel functions.
+
+---
+
+## 11. Implementation from scratch — Exact Gaussian Process
+
+For your mathematical ML reference library, first implement GP regression with NumPy before using GPyTorch or GPflow.
+
+```python
+import numpy as np
+
+def rbf(X, Z, lengthscale=1.0, variance=1.0):
+    X = np.asarray(X).reshape(-1, 1)
+    Z = np.asarray(Z).reshape(-1, 1)
+
+    squared_distances = (X - Z.T) ** 2
+
+    return variance * np.exp(
+        -squared_distances / (2 * lengthscale**2)
+    )
+
+def gp_regression(X, y, X_test, noise=0.1):
+    y = np.asarray(y).reshape(-1)
+    
+    K = rbf(X, X)
+    Ks = rbf(X, X_test)
+    Kss = rbf(X_test, X_test)
+
+    C = K + (noise**2 + 1e-8) * np.eye(len(X))
+
+    # C = LL^T
+    L = np.linalg.cholesky(C)
+
+    # Posterior mean
+    alpha = np.linalg.solve(
+        L.T, np.linalg.solve(L, y)
+    )
+
+    mean = Ks.T @ alpha
+
+    # Posterior covariance
+    V = np.linalg.solve(L, Ks)
+
+    covariance = Kss - V.T @ V
+
+    return mean, covariance
+```
+
+The mathematical operations implemented above are
+
+$$
+\mu_*=K_{*X}\alpha
+$$
+
+$$
+\alpha=L^{-T}L^{-1}y
+$$
+
+$$
+\Sigma_*=K_{**}-V^TV
+$$
+
+$$
+V=L^{-1}K_{X*}
+$$
+
+This avoids explicitly computing $C^{-1}$.
+
+---
+
+## 12. Master comparison
+
+| Model | Core mathematical idea | Primary application |
+|---|---|---|
+| GP Regression | Gaussian conditioning | Probabilistic regression |
+| Kriging | Covariance-weighted prediction | Spatial interpolation |
+| GP Classification | GP with non-Gaussian likelihood | Probabilistic classification |
+| FITC | Low-rank plus diagonal covariance | Scalable regression |
+| VFE | Sparse variational posterior | Scalable Bayesian inference |
+| SVGP | Mini-batch ELBO optimization | Large datasets |
+| Deep GP | Composition of stochastic functions | Hierarchical learning |
+| Convolutional GP | Patch covariance aggregation | Computer vision |
+| GPSSM | Probabilistic transition functions | Sequential dynamics |
+| Deep Kernel Learning | Learned embedding kernel | High-dimensional inputs |
+
+### Computational scaling
+
+**Exact vs sparse GP scaling**  
+
+| n | Exact: n³ | Sparse: nm² |
+| --- | --- | --- |
+| 500 | 125000000 | 5000000 |
+| 1,000 | 1000000000 | 10000000 |
+| 2,000 | 8000000000 | 20000000 |
+| 3,000 | 27000000000 | 30000000 |
+| 5,000 | 125000000000 | 50000000 |
+
+Illustrative complexity expressions for 100 inducing points. These are theoretical scaling quantities, not measured execution times.
+
+---
+
+## 13. Mathematical practice problems
+
+### Fundamental derivations
+
+1. Prove that Bayesian linear regression defines a GP with
+
+$$
+k(x,x')=\phi(x)^T\Sigma_w\phi(x')
+$$
+
+2. Derive the conditional distribution of a partitioned multivariate Gaussian.
+
+3. Derive the GP posterior mean and covariance using Gaussian conditioning.
+
+4. Derive the gradient of the marginal log-likelihood with respect to kernel hyperparameters.
+
+5. Prove that sums and products of positive semidefinite kernels remain valid kernels.
+
+### Advanced derivations
+
+| Topic | Exercise |
+|---|---|
+| GP Classification | Derive the Laplace approximation using the logistic likelihood Hessian |
+| Inducing points | Derive $p(f\mid u)$ using Gaussian conditioning |
+| FITC | Derive its approximate covariance matrix |
+| VFE | Derive the collapsed ELBO and trace penalty |
+| SVGP | Derive $q(f)$ by integrating $q(u)$ |
+| Deep GP | Derive the hierarchical variational ELBO |
+| Convolutional GP | Prove the double-summation patch kernel |
+| GPSSM | Derive uncertainty propagation using the law of total covariance |
+| ARD | Derive kernel gradients with respect to length scales |
+| DKL | Derive the marginal likelihood gradient through the feature extractor |
+
+### Numerical practice
+
+Given
+
+$$
+K=
+\begin{pmatrix}
+1&0.5\\
+0.5&1
+\end{pmatrix},
+\quad
+y=\begin{pmatrix}1\\2\end{pmatrix}
+$$
+
+and
+
+$$
+k_*=\begin{pmatrix}0.8\\0.6\end{pmatrix},
+\quad k_{**}=1,\quad \sigma_n^2=0.1
+$$
+
+Calculate:
+
+- The noisy covariance matrix $C$.
+- The posterior predictive mean.
+- The latent predictive variance.
+- The noisy predictive variance.
+
+<Solution>
+
+$$
+C=
+\begin{pmatrix}1.1&0.5\\0.5&1.1\end{pmatrix}
+$$
+
+$$
+C^{-1}=\frac1{0.96}
+\begin{pmatrix}1.1&-0.5\\-0.5&1.1\end{pmatrix}
+$$
+
+$$
+\mu_*=k_*^TC^{-1}y
+=\boxed{1.14583}
+$$
+
+$$
+v_*=1-k_*^TC^{-1}k_*
+=\boxed{0.35417}
+$$
+
+$$
+v_y=v_*+0.1
+=\boxed{0.45417}
+$$
+
+</Solution>
+
+---
+
+## 14. Practical projects
+
+| Project | Mathematical concepts |
+|---|---|
+| GP regression library from scratch | Gaussian conditioning, Cholesky decomposition |
+| Spatial pollution prediction | Kriging, spatial kernels |
+| Probabilistic binary classifier | GP classification, Laplace, VI |
+| Large-scale sparse GP benchmark | FITC, VFE, SVGP |
+| Nonlinear time-series forecasting | Periodic and composite kernels |
+| Bayesian optimization engine | GP regression, acquisition functions |
+| Uncertainty-aware image classifier | Convolutional GP, DKL |
+| Robot dynamics learning | GPSSM, moment matching |
+| Network traffic modeling | Non-stationary kernels, anomaly detection |
+| Scientific surrogate modeling | Deep GP, uncertainty quantification |
+
+**Recommended capstone:** Build a Gaussian Process framework from scratch containing exact regression, kernel composition, marginal likelihood optimization, GP classification, FITC and VFE. Benchmark your implementations against GPyTorch and GPflow.
+
+## 15. Recommended learning sequence
+
+1. **Multivariate Gaussian distributions** — Conditioning and covariance
+2. **Exact GP regression** — Posterior mean and variance
+3. **Kernel design** — Positive semidefiniteness and function priors
+4. **Marginal likelihood** — Hyperparameter optimization
+5. **GP classification** — Non-conjugate likelihoods
+6. **Sparse Gaussian Processes** — Inducing variables, FITC, VFE
+7. **Deep Gaussian Processes** — Hierarchical function compositions
+8. **Convolutional GP and DKL** — Representation learning
+9. **GP State Space Models** — Probabilistic dynamical systems
+
+The central mathematical relationships to remember are:
+
+$$
+\boxed{
+\begin{aligned}
+\text{GP Regression}&\rightarrow\text{Gaussian conditioning}\\
+\text{GP Classification}&\rightarrow\text{Approximate inference}\\
+\text{Sparse GP}&\rightarrow\text{Low-rank approximation}\\
+\text{Deep GP}&\rightarrow\text{Function composition}\\
+\text{Convolutional GP}&\rightarrow\text{Patch covariance}\\
+\text{GPSSM}&\rightarrow\text{Stochastic dynamics}\\
+\text{DKL}&\rightarrow\text{Learned feature-space kernel}
+\end{aligned}
+}
+$$
+
+A Gaussian Process ultimately combines **prior assumptions encoded in a kernel, observed data, and Bayesian inference** to produce a distribution over possible functions and their predictions.
+
+[Source conversation](https://chatgpt.com/share/6b34b0be-e384-83ec-ac14-15a305ed7e84)

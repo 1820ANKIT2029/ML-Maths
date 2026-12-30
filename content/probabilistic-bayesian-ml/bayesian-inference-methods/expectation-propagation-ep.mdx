@@ -1,0 +1,93 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.expectation-propagation-ep
+title: "Expectation Propagation (EP)"
+description: "Study notes on Expectation Propagation (EP)."
+status: draft
+---
+
+## 5. Expectation Propagation (EP)
+
+Suppose the posterior factorizes as
+
+$$
+p(\theta\mid\mathcal D)
+\propto\prod_{i=0}^{n}f_i(\theta)
+$$
+
+EP approximates each difficult factor with a tractable factor:
+
+$$
+q(\theta)\propto\prod_{i=0}^{n}\tilde f_i(\theta)
+$$
+
+### Algorithm
+
+#### Step 1: Cavity distribution
+
+Remove the current approximation of factor $i$:
+
+$$
+q_{\setminus i}(\theta)\propto
+\frac{q(\theta)}{\tilde f_i(\theta)}
+$$
+
+#### Step 2: Tilted distribution
+
+Insert the original factor:
+
+$$
+\hat p_i(\theta)\propto
+f_i(\theta)q_{\setminus i}(\theta)
+$$
+
+#### Step 3: Projection
+
+Find a tractable approximation:
+
+$$
+q_{\text{new}}=
+\arg\min_q D_{\mathrm{KL}}(\hat p_i\parallel q)
+$$
+
+For Gaussian approximations, this corresponds to moment matching:
+
+$$
+\mu_{\text{new}}=\mathbb E_{\hat p_i}[\theta]
+$$
+
+$$
+\Sigma_{\text{new}}=
+\operatorname{Cov}_{\hat p_i}(\theta)
+$$
+
+#### Step 4: Update factor
+
+$$
+\tilde f_i^{\text{new}}(\theta)
+\propto
+\frac{q_{\text{new}}(\theta)}
+{q_{\setminus i}(\theta)}
+$$
+
+Repeat for all factors.
+
+Current approximation $q$
+ ↓ 
+Remove approximate factor
+ ↓ 
+Insert exact factor
+ ↓ 
+Match moments
+ ↓ 
+Update approximate factor
+Repeat until convergence
+
+#### VI vs EP
+
+| Property | Variational inference | Expectation propagation |
+|---|---|---|
+| KL direction | $D_{\mathrm{KL}}(q\parallel p)$ | Local $D_{\mathrm{KL}}(\hat p_i\parallel q)$ |
+| Method | Global optimization | Local factor refinement |
+| Typical behavior | Mode-seeking | Better moment coverage |
+| Main operation | ELBO maximization | Moment matching |
+| Convergence | Depends on objective and optimizer | Not generally guaranteed |

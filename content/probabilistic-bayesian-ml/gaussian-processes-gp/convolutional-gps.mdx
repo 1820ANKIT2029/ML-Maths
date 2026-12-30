@@ -1,0 +1,117 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.convolutional-gps
+title: "Convolutional GPs"
+description: "Study notes on Convolutional GPs."
+status: draft
+---
+
+## 6. Convolutional Gaussian Processes
+
+Convolutional GPs incorporate spatial inductive biases similar to convolutional neural networks into the GP framework.
+
+Rather than comparing complete images as flattened vectors, they compare local image patches.
+
+### 6.1 Patch extraction
+
+Let an image $x$ contain $P$ patches:
+
+$$
+x=\{x^{[1]},x^{[2]},\ldots,x^{[P]}\}
+$$
+
+Define a shared patch-response function:
+
+$$
+g\sim\mathcal{GP}(0,k_g)
+$$
+
+The image-level function is
+
+$$
+\boxed{
+f(x)=\sum_{p=1}^{P}g(x^{[p]})
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-convolutional-gps-1-1" label="6.1 Patch extraction" />
+
+Because sums of jointly Gaussian variables are Gaussian, $f$ is also a Gaussian Process.
+
+### 6.2 Deriving the convolutional kernel
+
+$$
+\begin{aligned}
+k_f(x,x')
+&=\operatorname{Cov}(f(x),f(x'))\\
+&=\operatorname{Cov}
+\left(
+\sum_pg(x^{[p]}),
+\sum_qg(x'^{[q]})
+\right)
+\end{aligned}
+$$
+
+Using covariance bilinearity,
+
+$$
+\boxed{
+k_f(x,x')=
+\sum_{p=1}^{P}
+\sum_{q=1}^{P'}
+k_g(x^{[p]},x'^{[q]})
+}
+$$
+
+This kernel compares all pairs of patches across two images.
+
+### 6.3 Weighted convolutional GP
+
+To preserve information about patch locations:
+
+$$
+f(x)=\sum_{p=1}^{P}w_pg(x^{[p]})
+$$
+
+The kernel becomes
+
+$$
+\boxed{
+k_f(x,x')=
+\sum_{p,q}w_pw_q
+k_g(x^{[p]},x'^{[q]})
+}
+$$
+
+The unweighted aggregation is relatively insensitive to patch ordering. Position-dependent weights introduce spatial preferences.
+
+### 6.4 Interdomain inducing variables
+
+Instead of inducing points in the complete image space, define inducing variables in patch space:
+
+$$
+u_j=g(z_j)
+$$
+
+The cross-covariance is
+
+$$
+\begin{aligned}
+k_{fu}(x,z_j)
+&=\operatorname{Cov}(f(x),u_j)\\
+&=\sum_pk_g(x^{[p]},z_j)
+\end{aligned}
+$$
+
+This makes sparse inference more practical by avoiding the need for inducing variables to represent complete images.
+
+#### Convolutional GP vs CNN
+
+| Property | CNN | Convolutional GP |
+|---|---|---|
+| Local feature operation | Learned filters | Shared patch-response GP |
+| Spatial bias | Convolution | Patch covariance |
+| Standard output | Point prediction | Predictive distribution |
+| Scalability | Highly scalable | More computationally demanding |
+| Uncertainty | Requires extra mechanisms | Inherent in probabilistic model |
+
+Applications include image classification, spatial pattern recognition, remote sensing and uncertainty-aware computer vision.

@@ -1,0 +1,271 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.variational-em
+title: "Variational EM"
+description: "Study notes on Variational EM."
+status: draft
+---
+
+## 10. Variational EM
+
+Variational Expectation-Maximization generalizes the EM algorithm to probabilistic models whose latent posterior is intractable.
+
+### 10.1 Standard EM
+
+Let
+
+- $X$: observed data.
+- $Z$: latent variables.
+- $\theta$: model parameters.
+
+The marginal likelihood is
+
+$$
+p_\theta(X)=\int p_\theta(X,Z)\,dZ
+$$
+
+The objective is
+
+$$
+\theta^*=\arg\max_\theta\log p_\theta(X)
+$$
+
+Introduce an auxiliary distribution $q(Z)$.
+
+By Jensen's inequality,
+
+$$
+\begin{aligned}
+\log p_\theta(X)
+&=\log\int q(Z)\frac{p_\theta(X,Z)}{q(Z)}\,dZ\\
+&\geq
+\mathbb E_q\left[
+\log\frac{p_\theta(X,Z)}{q(Z)}
+\right]
+\end{aligned}
+$$
+
+Define the ELBO:
+
+$$
+\boxed{
+\mathcal L(q,\theta)=
+\mathbb E_q[\log p_\theta(X,Z)]
+-\mathbb E_q[\log q(Z)]
+}
+$$
+
+The fundamental identity is
+
+$$
+\boxed{
+\log p_\theta(X)
+=
+\mathcal L(q,\theta)
++D_{\mathrm{KL}}(q(Z)\parallel p_\theta(Z\mid X))
+}
+$$
+
+#### E-step
+
+Choose the exact posterior:
+
+$$
+q^{(t+1)}(Z)=p_{\theta^{(t)}}(Z\mid X)
+$$
+
+This makes the KL divergence zero.
+
+#### M-step
+
+$$
+\theta^{(t+1)}
+=
+\arg\max_\theta
+\mathbb E_{q^{(t+1)}}[\log p_\theta(X,Z)]
+$$
+
+### 10.2 Variational E-step
+
+When the posterior cannot be evaluated exactly, constrain $q$ to a tractable family $\mathcal Q$:
+
+$$
+\boxed{
+q^{(t+1)}=
+\arg\max_{q\in\mathcal Q}
+\mathcal L(q,\theta^{(t)})
+}
+$$
+
+Equivalently,
+
+$$
+q^{(t+1)}=
+\arg\min_{q\in\mathcal Q}
+D_{\mathrm{KL}}
+(q(Z)\parallel p_{\theta^{(t)}}(Z\mid X))
+$$
+
+Then update parameters:
+
+$$
+\boxed{
+\theta^{(t+1)}=
+\arg\max_\theta
+\mathcal L(q^{(t+1)},\theta)
+}
+$$
+
+Initialize model parameters θ
+ ↓ 
+**Variational E-step**  
+$q\leftarrow\arg\max_q\mathcal L(q,\theta)$  
+Approximate latent posterior
+
+ ↓ 
+**M-step**  
+$\theta\leftarrow\arg\max_\theta\mathcal L(q,\theta)$  
+Update model parameters
+
+ ↻ Repeat until ELBO convergence
+
+Each exact coordinate maximization increases or preserves the ELBO. Unlike exact EM, variational EM does not necessarily increase the true marginal log-likelihood at every iteration.
+
+### 10.3 Mean-field Variational EM
+
+Assume a factorized approximation:
+
+$$
+q(Z)=\prod_{i=1}^{m}q_i(z_i)
+$$
+
+The optimal coordinate update is
+
+$$
+\boxed{
+\log q_i^*(z_i)=
+\mathbb E_{q_{-i}}
+[\log p_\theta(X,Z)]
++C
+}
+$$
+
+#### Derivation
+
+Holding all other factors fixed,
+
+$$
+\begin{aligned}
+\mathcal L(q_i)
+={}&\int q_i(z_i)
+\mathbb E_{q_{-i}}[\log p_\theta(X,Z)]\,dz_i\\
+&-\int q_i(z_i)\log q_i(z_i)\,dz_i+C
+\end{aligned}
+$$
+
+Introduce a multiplier $\lambda$ to enforce
+
+$$
+\int q_i(z_i)\,dz_i=1
+$$
+
+Taking the functional derivative:
+
+$$
+\frac{\delta\mathcal L}{\delta q_i}
+=
+\mathbb E_{q_{-i}}[\log p_\theta(X,Z)]
+-\log q_i(z_i)-1+\lambda
+$$
+
+Set it equal to zero:
+
+$$
+\boxed{
+q_i^*(z_i)
+\propto
+\exp\left(
+\mathbb E_{q_{-i}}[\log p_\theta(X,Z)]
+\right)
+}
+$$
+
+This is Coordinate Ascent Variational Inference (CAVI).
+
+### 10.4 Example: Latent Dirichlet Allocation (LDA)
+
+LDA is a generative probabilistic topic model.
+
+For each document $d$:
+
+$$
+\theta_d\sim\operatorname{Dirichlet}(\alpha)
+$$
+
+For each word position $n$:
+
+$$
+z_{dn}\sim\operatorname{Categorical}(\theta_d)
+$$
+
+$$
+w_{dn}\sim\operatorname{Categorical}(\beta_{z_{dn}})
+$$
+
+Here, $\theta_d$ represents the document's topic proportions and $\beta_k$ represents the word distribution of topic $k$.
+
+The posterior over document-topic proportions and topic assignments is intractable in general.
+
+Use the approximation
+
+$$
+\boxed{
+q(\theta_d,z_d)=
+\operatorname{Dirichlet}(\theta_d;\gamma_d)
+\prod_n\operatorname{Categorical}(z_{dn};\phi_{dn})
+}
+$$
+
+Variational updates:
+
+$$
+\boxed{
+\phi_{dnk}\propto
+\beta_{k,w_{dn}}
+\exp\left(
+\psi(\gamma_{dk})
+-\psi\left(\sum_j\gamma_{dj}\right)
+\right)
+}
+$$
+
+$$
+\boxed{
+\gamma_{dk}
+=
+\alpha_k+\sum_n\phi_{dnk}
+}
+$$
+
+where $\psi$ is the digamma function.
+
+In the M-step, update the topic-word distributions using expected assignment counts:
+
+$$
+\boxed{
+\beta_{kv}\propto
+\sum_d\sum_n
+\phi_{dnk}\mathbf1[w_{dn}=v]
+}
+$$
+
+Normalize across vocabulary words $v$.
+
+### 10.5 EM vs Variational EM
+
+| Property | EM | Variational EM |
+|---|---|---|
+| E-step | Exact posterior | Approximate posterior |
+| M-step | Expected complete-data likelihood | ELBO maximization |
+| Posterior family | Unrestricted | Restricted |
+| Optimized quantity | Marginal likelihood through tight bound | Variational lower bound |
+| Applications | GMM, HMM | LDA, complex BNs, hierarchical models |

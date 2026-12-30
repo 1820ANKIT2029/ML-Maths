@@ -1,0 +1,143 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.deep-gps
+title: "Deep GPs"
+description: "Study notes on Deep GPs."
+status: draft
+---
+
+## 5. Deep Gaussian Processes (DGP)
+
+Deep Gaussian Processes compose multiple Gaussian Process mappings to create hierarchical probabilistic models.
+
+Instead of using one GP,
+
+$$
+f(x)\sim\mathcal{GP}(m,k)
+$$
+
+construct a composition:
+
+$$
+\boxed{
+f(x)=f_L\circ f_{L-1}\circ\cdots\circ f_1(x)
+}
+$$
+
+Each layer is itself drawn from a Gaussian Process.
+
+This hierarchical formulation was introduced by Damianou and Lawrence in 2013. \<Cite ref="turn275876173search0"/>
+
+### 5.1 Mathematical formulation
+
+Let
+
+$$
+h^{(0)}=x
+$$
+
+For layer $l$,
+
+$$
+h^{(l)}=f_l(h^{(l-1)})
+$$
+
+$$
+f_l\sim\mathcal{GP}(m_l,k_l)
+$$
+
+Output:
+
+$$
+y=h^{(L)}+\epsilon
+$$
+
+<Diagram file="probabilistic-bayesian-ml-deep-gps-1-1" label="Each layer transforms a distribution over latent representations, propagating uncertainty through the hierarchy." />
+
+For a two-layer model:
+
+$$
+h=f_1(x),\qquad y=f_2(h)+\epsilon
+$$
+
+The predictive distribution is
+
+$$
+p(y\mid x,\mathcal D)
+=
+\int p(y\mid h,\mathcal D)
+p(h\mid x,\mathcal D)\,dh
+$$
+
+Although each layer is a GP, the marginal distribution obtained by composing the layers is not generally Gaussian.
+
+### 5.2 Variational inference
+
+Introduce inducing variables for every layer:
+
+$$
+u_l=f_l(Z_l)
+$$
+
+Define a variational distribution:
+
+$$
+q(u_l)=\mathcal N(m_l,S_l)
+$$
+
+A common structured approximation is
+
+$$
+q(F,U)=
+\prod_{l=1}^{L}
+p(F_l\mid U_l,F_{l-1})q(U_l)
+$$
+
+The ELBO becomes
+
+$$
+\boxed{
+\begin{aligned}
+\mathcal L_{\mathrm{DGP}}={}&
+\sum_{i=1}^{n}
+\mathbb E_{q(f_i^{(L)})}
+[\log p(y_i\mid f_i^{(L)})]\\
+&-\sum_{l=1}^{L}
+D_{\mathrm{KL}}(q(U_l)\parallel p(U_l))
+\end{aligned}
+}
+$$
+
+### 5.3 Doubly stochastic variational inference
+
+Two sources of stochasticity are used:
+
+1. Mini-batch sampling of training observations.
+2. Monte Carlo sampling through the latent GP layers.
+
+For each layer:
+
+$$
+h^{(l)}=
+\mu_l(h^{(l-1)})
++\sqrt{v_l(h^{(l-1)})}\odot\epsilon_l
+$$
+
+$$
+\epsilon_l\sim\mathcal N(0,I)
+$$
+
+This permits gradient propagation through stochastic GP layers.
+
+### DGP vs BNN
+
+| Property | Deep GP | Bayesian neural network |
+|---|---|---|
+| Probabilistic object | Function mappings | Neural network weights |
+| Representation | Hierarchical kernels | Parameterized neural layers |
+| Model capacity | Nonparametric function-space formulation | Architecture-dependent |
+| Posterior | Latent functions and inducing variables | Weight distributions |
+| Inference | Often sparse VI | VI, HMC, Laplace, etc. |
+
+**Advantages:** Hierarchical uncertainty, expressive nonlinear mappings and input-dependent effective smoothness.
+
+**Limitations:** Expensive inference, difficult optimization and possible degeneracy in very deep compositions.

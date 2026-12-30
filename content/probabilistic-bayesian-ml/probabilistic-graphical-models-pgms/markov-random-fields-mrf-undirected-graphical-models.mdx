@@ -1,0 +1,239 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.markov-random-fields-mrf-undirected-graphical-models
+title: "Markov Random Fields (MRF) / Undirected Graphical Models"
+description: "Study notes on Markov Random Fields (MRF) / Undirected Graphical Models."
+status: draft
+---
+
+## 4. Markov Random Fields (MRF)
+
+A Markov Random Field represents a probability distribution using an undirected graph.
+
+Unlike Bayesian Networks, MRFs do not require a directed or causal ordering of variables.
+
+$$
+G=(V,E)
+$$
+
+### 4.1 Markov properties
+
+#### Pairwise Markov property
+
+If two nodes are not connected by an edge:
+
+$$
+X_i\perp X_j
+\mid X_{V\setminus\{i,j\}}
+$$
+
+#### Local Markov property
+
+A variable is conditionally independent of all non-neighboring variables given its neighbors:
+
+$$
+\boxed{
+p(x_i\mid x_{-i})=
+p(x_i\mid x_{\mathcal N(i)})
+}
+$$
+
+#### Global Markov property
+
+If a node set $S$ separates node sets $A$ and $B$ in the graph:
+
+$$
+A\perp B\mid S
+$$
+
+For strictly positive distributions, these Markov properties are equivalent.
+
+### 4.2 Clique factorization
+
+A clique is a subset of nodes in which every pair of nodes is connected.
+
+According to the Hammersley-Clifford theorem, a strictly positive distribution satisfying the graph's Markov properties admits a factorization over its cliques.
+
+$$
+\boxed{
+p(x)=\frac1Z\prod_{C\in\mathcal C}\psi_C(x_C)
+}
+$$
+
+where:
+
+- $\psi_C(x_C)\geq0$: clique potential.
+- $\mathcal C$: set of cliques used in the factorization.
+- $Z$: partition function.
+
+For discrete variables,
+
+$$
+\boxed{
+Z=\sum_x\prod_{C\in\mathcal C}\psi_C(x_C)
+}
+$$
+
+Unlike conditional probability distributions in Bayesian Networks, individual MRF potentials do not need to be normalized probabilities.
+
+### 4.3 Pairwise MRF
+
+A common form uses unary and pairwise potentials:
+
+$$
+p(x)=
+\frac1Z
+\prod_{i\in V}\phi_i(x_i)
+\prod_{(i,j)\in E}\psi_{ij}(x_i,x_j)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-markov-random-fields-mrf-undirected-graphical-models-1-1" label="An MRF on an image grid models local dependencies between neighboring pixels." />
+
+●  
+ Target variable · ●  
+ Markov blanket  
+An MRF on an image grid models local dependencies between neighboring pixels.
+
+### 4.4 Energy-based formulation
+
+Define an energy function:
+
+$$
+E(x)=-\sum_C\log\psi_C(x_C)
+$$
+
+Then
+
+$$
+\boxed{
+p(x)=\frac{\exp(-E(x))}{Z}
+}
+$$
+
+$$
+Z=\sum_x\exp(-E(x))
+$$
+
+Configurations with lower energy have larger probabilities.
+
+MAP inference becomes an energy minimization problem:
+
+$$
+\boxed{x^*=\arg\min_xE(x)}
+$$
+
+This connects MRFs to energy-based learning, statistical mechanics and combinatorial optimization.
+
+### 4.5 Ising model
+
+The Ising model is a binary pairwise MRF:
+
+$$
+x_i\in\{-1,+1\}
+$$
+
+Energy:
+
+$$
+E(x)=
+-\sum_i h_ix_i
+-\sum_{(i,j)\in E}J_{ij}x_ix_j
+$$
+
+Probability distribution:
+
+$$
+\boxed{
+p(x)=\frac1Z
+\exp\left(
+\sum_i h_ix_i+
+\sum_{(i,j)\in E}J_{ij}x_ix_j
+\right)
+}
+$$
+
+- $h_i$: local preference or external field.
+- $J_{ij}>0$: encourages equal states.
+- $J_{ij}<0$: encourages opposite states.
+- $J_{ij}=0$: no direct interaction.
+
+*Illustration at the source’s default settings.*
+
+**Interactive two-spin Ising model**  
+Interaction strength J: 1.0  
+External field h: 0.0  
+
+−1  
+
+−1 · 44.0%  
+
+−1  
+
++1 · 6.0%  
+
++1  
+
+−1 · 6.0%  
+
++1  
+
++1 · 44.0%  
+
+Partition function Z  
+
+**6.172**  
+
+Probability of equal states  
+
+**88.1%**  
+
+Positive coupling favors equal spins; negative coupling favors opposite spins.
+
+### 4.6 Parameter learning
+
+Let an MRF belong to the exponential family:
+
+$$
+p_\theta(x)=
+\exp(\theta^TF(x)-\log Z(\theta))
+$$
+
+The log-likelihood is
+
+$$
+\ell(\theta)=
+\sum_{n=1}^{N}\theta^TF(x^{(n)})
+-N\log Z(\theta)
+$$
+
+Its gradient becomes
+
+$$
+\boxed{
+\nabla_\theta\ell=
+\sum_{n=1}^{N}F(x^{(n)})
+-N\mathbb E_{p_\theta}[F(X)]
+}
+$$
+
+Training attempts to match empirical feature statistics with model-generated feature statistics.
+
+The main challenge is computing the partition function and associated expectations.
+
+Alternatives include:
+
+- MCMC-based gradients.
+- Pseudo-likelihood.
+- Contrastive divergence.
+- Variational approximations.
+
+The pseudo-likelihood objective is
+
+$$
+\boxed{
+\mathcal L_{\mathrm{PL}}=
+\sum_{n=1}^{N}\sum_i
+\log p_\theta(x_i^{(n)}\mid x_{-i}^{(n)})
+}
+$$
+
+This avoids computing the global partition function.

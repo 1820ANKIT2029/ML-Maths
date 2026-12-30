@@ -1,0 +1,284 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.sparse-gps-inducing-points-fitc-vfe
+title: "Sparse GPs (Inducing Points — FITC, VFE)"
+description: "Study notes on Sparse GPs (Inducing Points — FITC, VFE)."
+status: draft
+---
+
+## 4. Sparse Gaussian Processes
+
+Standard dense Gaussian Processes require cubic-time matrix factorization. Sparse GPs reduce the computational load by representing the function using a smaller set of inducing variables.
+
+Introduce $m$ inducing inputs:
+
+$$
+Z=\{z_1,\ldots,z_m\},\qquad m\ll n
+$$
+
+and inducing variables:
+
+$$
+u=f(Z)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-sparse-gps-inducing-points-fitc-vfe-1-1" label="Sparse Gaussian Processes" />
+
+### 4.1 Inducing-point formulation
+
+The GP joint prior is
+
+$$
+\begin{pmatrix}f\\u\end{pmatrix}
+\sim\mathcal N\left(
+0,
+\begin{pmatrix}
+K_{nn}&K_{nm}\\
+K_{mn}&K_{mm}
+\end{pmatrix}
+\right)
+$$
+
+Conditioning on inducing variables:
+
+$$
+\boxed{
+p(f\mid u)=\mathcal N
+(K_{nm}K_{mm}^{-1}u,K_{nn}-Q_{nn})
+}
+$$
+
+where
+
+$$
+\boxed{
+Q_{nn}=K_{nm}K_{mm}^{-1}K_{mn}
+}
+$$
+
+The matrix $Q_{nn}$ is a low-rank approximation to $K_{nn}$ with rank at most $m$.
+
+This is closely related to the Nyström approximation.
+
+<Diagram file="probabilistic-bayesian-ml-sparse-gps-inducing-points-fitc-vfe-2-1" label="Full covariance K" />
+
+Full covariance $K$  
+
+<Diagram file="probabilistic-bayesian-ml-sparse-gps-inducing-points-fitc-vfe-2-2" label="Low-rank structure Q" />
+
+Low-rank structure $Q$  
+
+<Diagram file="probabilistic-bayesian-ml-sparse-gps-inducing-points-fitc-vfe-2-3" label="Diagonal correction" />
+
+### 4.2 DTC — Deterministic Training Conditional
+
+Approximate the training conditional as deterministic:
+
+$$
+p(f\mid u)\approx
+\delta(f-K_{nm}K_{mm}^{-1}u)
+$$
+
+After integrating $u$,
+
+$$
+f\sim\mathcal N(0,Q_{nn})
+$$
+
+Thus,
+
+$$
+p(y)=\mathcal N(0,Q_{nn}+\sigma_n^2I)
+$$
+
+**Limitation:** Ignores the residual training covariance $K_{nn}-Q_{nn}$.
+
+### 4.3 FITC — Fully Independent Training Conditional
+
+FITC preserves the diagonal of the conditional covariance but removes its off-diagonal elements.
+
+$$
+\boxed{
+p_{\mathrm{FITC}}(f\mid u)=
+\mathcal N\left(
+K_{nm}K_{mm}^{-1}u,
+\operatorname{diag}(K_{nn}-Q_{nn})
+\right)
+}
+$$
+
+Define
+
+$$
+\Lambda=
+\operatorname{diag}(K_{nn}-Q_{nn})
+$$
+
+The approximate training covariance becomes
+
+$$
+\boxed{
+\tilde K_{\mathrm{FITC}}
+=Q_{nn}+\Lambda
+}
+$$
+
+The marginal likelihood is
+
+$$
+\log p_{\mathrm{FITC}}(y)
+=
+\log\mathcal N(y;0,Q_{nn}+\Lambda+\sigma_n^2I)
+$$
+
+FITC captures each training point's marginal variance while approximating the cross-covariance structure.
+
+**Limitation:** The diagonal correction can behave like input-dependent noise and distort learned hyperparameters.
+
+### 4.4 VFE — Variational Free Energy
+
+VFE, introduced by Titsias in 2009, retains the original GP model and approximates its posterior through variational inference. \<Cite ref="turn443824555search0"/>
+
+Define
+
+$$
+q(f,u)=p(f\mid u)q(u)
+$$
+
+The ELBO is
+
+$$
+\boxed{
+\mathcal L_{\mathrm{VFE}}=
+\mathbb E_{q(f)}[\log p(y\mid f)]
+-
+D_{\mathrm{KL}}(q(u)\parallel p(u))
+}
+$$
+
+For Gaussian regression, the optimal Gaussian $q(u)$ can be eliminated analytically.
+
+The resulting collapsed variational bound is
+
+$$
+\boxed{
+\begin{aligned}
+\mathcal L_{\mathrm{VFE}}={}&
+\log\mathcal N(y;0,Q_{nn}+\sigma_n^2I)\\
+&-\frac1{2\sigma_n^2}
+\operatorname{tr}(K_{nn}-Q_{nn})
+\end{aligned}
+}
+$$
+
+The trace penalty measures the covariance information discarded by the inducing approximation.
+
+Therefore, the objective jointly balances:
+
+- Data fit.
+- Kernel hyperparameters.
+- Inducing-point locations.
+- Approximation accuracy.
+
+### 4.5 FITC vs VFE
+
+| Property | FITC | VFE |
+|---|---|---|
+| Approximation | Modified training conditional | Variational posterior |
+| Residual covariance | Diagonal correction | Trace penalty |
+| Optimized objective | Approximate model evidence | Lower bound on true evidence |
+| Hyperparameter learning | Can introduce systematic biases | Principled variational objective |
+| Dense training complexity | $O(nm^2)$ | $O(nm^2)$ |
+
+Both methods reduce computational complexity, but their mathematical objectives and learning behavior differ substantially. \<Cite ref="turn275876173search2"/>
+
+### 4.6 Efficient matrix computation
+
+Consider a matrix
+
+$$
+C=D+K_{nm}K_{mm}^{-1}K_{mn}
+$$
+
+where $D$ is diagonal and positive definite.
+
+Using the Woodbury identity,
+
+$$
+\boxed{
+\begin{aligned}
+C^{-1}={}&D^{-1}\\
+&-D^{-1}K_{nm}
+(K_{mm}+K_{mn}D^{-1}K_{nm})^{-1}
+K_{mn}D^{-1}
+\end{aligned}
+}
+$$
+
+The expensive inversion is now associated with an $m\times m$ matrix rather than an $n\times n$ matrix.
+
+Using the matrix determinant lemma,
+
+$$
+|C|=
+|D|\frac{|K_{mm}+K_{mn}D^{-1}K_{nm}|}
+{|K_{mm}|}
+$$
+
+These two identities are fundamental to scalable Gaussian Process inference.
+
+### 4.7 Stochastic Variational Gaussian Processes (SVGP)
+
+Use an explicit variational distribution:
+
+$$
+q(u)=\mathcal N(m_u,S_u)
+$$
+
+Then
+
+$$
+q(f)=\int p(f\mid u)q(u)\,du
+$$
+
+Let
+
+$$
+A=K_{nm}K_{mm}^{-1}
+$$
+
+The approximate latent posterior is
+
+$$
+\boxed{
+q(f)=\mathcal N
+\left(
+Am_u,
+K_{nn}-Q_{nn}+AS_uA^T
+\right)
+}
+$$
+
+The ELBO factorizes as
+
+$$
+\mathcal L=
+\sum_{i=1}^{n}
+\mathbb E_{q(f_i)}
+[\log p(y_i\mid f_i)]
+-D_{\mathrm{KL}}(q(u)\parallel p(u))
+$$
+
+Using a mini-batch $\mathcal B$ of size $B$,
+
+$$
+\boxed{
+\hat{\mathcal L}
+=\frac nB
+\sum_{i\in\mathcal B}
+\mathbb E_{q(f_i)}
+[\log p(y_i\mid f_i)]
+-D_{\mathrm{KL}}(q(u)\parallel p(u))
+}
+$$
+
+This enables stochastic gradient optimization for large datasets and non-Gaussian likelihoods.

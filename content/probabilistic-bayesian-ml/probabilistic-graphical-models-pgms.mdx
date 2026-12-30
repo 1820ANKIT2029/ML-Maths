@@ -1,0 +1,293 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms
+title: "Probabilistic Graphical Models (PGMs)"
+description: "Study notes on Probabilistic Graphical Models (PGMs)."
+status: draft
+---
+
+Probabilistic Graphical Models combine **probability theory and graph theory** to represent complex joint probability distributions using conditional independence relationships.
+
+Given random variables
+
+$$
+X=\{X_1,X_2,\ldots,X_n\}
+$$
+
+a PGM represents their joint distribution
+
+$$
+p(X_1,X_2,\ldots,X_n)
+$$
+
+using a graph
+
+$$
+G=(V,E)
+$$
+
+where nodes represent random variables and edges encode probabilistic relationships.
+
+Without conditional independence, a joint distribution over $n$ binary variables requires $2^n-1$ free parameters. Graphical models can dramatically reduce this complexity.
+
+## 1. Types of graphical models
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-1-1" label="Directed acyclic graph" />
+
+**Bayesian Network** — Directed acyclic graph  
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-1-2" label="Undirected graph" />
+
+**Markov Random Field** — Undirected graph  
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-1-3" label="Variable and factor nodes" />
+
+**Factor Graph** — Variable and factor nodes  
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-1-4" label="Temporal dependencies" />
+
+**Dynamic Graphical Model** — Temporal dependencies
+
+---
+
+## 12. Master comparison of PGMs
+
+| Model | Graph type | Probability distribution | Main application |
+|---|---|---|---|
+| Bayesian Network | Directed acyclic | $p(X)$ | Dependency modeling |
+| MRF | Undirected | $p(X)$ | Spatial interactions |
+| CRF | Conditional undirected | $p(Y\mid X)$ | Structured prediction |
+| HMM | Directed temporal chain | $p(X,Z)$ | Hidden-state sequences |
+| DBN | Directed temporal DAG | $p(X_{0:T})$ | Dynamic systems |
+| Factor Graph | Bipartite | Product of factors | General inference |
+
+### Computational complexity
+
+| Method | Typical complexity |
+|---|---|
+| Full joint enumeration | $O(K^n)$ |
+| HMM forward-backward | $O(TK^2)$ |
+| Linear-chain CRF | $O(TK^2)$ |
+| Pairwise tree BP | $O(\lvert E\rvert K^2)$ |
+| Pairwise loopy BP | $O(I\lvert E\rvert K^2)$ for $I$ full message-update sweeps |
+| Variable elimination | Exponential in induced width |
+| Junction tree | Exponential in treewidth |
+
+Here $K$ is the number of states per variable.
+
+**Treewidth is one of the most important concepts governing the computational difficulty of exact graphical model inference.**
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-2-1" label="Increasing graph connectivity can increase treewidth and the dimensionality of intermediate factors." />
+
+---
+
+## 13. Mathematical practice problems
+
+| Topic | Derivation or exercise |
+|---|---|
+| Bayesian Networks | Derive DAG factorization from the probability chain rule |
+| Conditional independence | Prove chain, fork and collider properties |
+| Structure learning | Derive the parameter count used in BIC |
+| NOTEARS | Explain why the trace-exponential constraint detects cycles |
+| MRF | Derive the Gibbs conditional of an Ising spin |
+| MRF learning | Derive the log-partition function gradient |
+| CRF | Derive the forward partition function recursion |
+| CRF learning | Derive conditional log-likelihood gradients |
+| HMM | Derive forward and backward recursions |
+| Baum-Welch | Derive transition updates using Lagrange multipliers |
+| DBN | Derive recursive prediction and filtering equations |
+| Factor graphs | Derive sum-product messages using distributivity |
+| Variational EM | Derive ELBO and mean-field coordinate updates |
+| Loopy BP | Compare approximate beliefs with exact enumeration |
+| Bethe free energy | Derive the entropy expression for a tree |
+
+### Worked exercise: Gibbs sampling in an Ising model
+
+Given
+
+$$
+p(x)\propto
+\exp\left(
+\sum_ih_ix_i+\sum_{(i,j)}J_{ij}x_ix_j
+\right)
+$$
+
+derive the conditional probability of $x_i=+1$.
+
+<Solution>
+
+Condition on all other variables.
+
+Only terms involving $x_i$ remain relevant:
+
+$$
+p(x_i\mid x_{-i})
+\propto\exp(x_i a_i)
+$$
+
+where
+
+$$
+a_i=h_i+\sum_{j\in\mathcal N(i)}J_{ij}x_j
+$$
+
+Normalize over $x_i\in\{-1,+1\}$:
+
+$$
+p(x_i=+1\mid x_{-i})
+=\frac{e^{a_i}}{e^{a_i}+e^{-a_i}}
+$$
+
+Therefore,
+
+$$
+\boxed{
+p(x_i=+1\mid x_{-i})
+=\sigma(2a_i)
+}
+$$
+
+or
+
+$$
+\boxed{
+p(x_i=+1\mid x_{-i})
+=
+\sigma\left(
+2h_i+2\sum_jJ_{ij}x_j
+\right)
+}
+$$
+
+This converts local MRF conditional inference into a logistic probability calculation.
+
+</Solution>
+
+---
+
+## 14. Practical projects
+
+### Project 1 — Bayesian Network inference engine
+
+Implement:
+
+- DAG representation.
+- Conditional probability tables.
+- D-separation.
+- Variable elimination.
+- Gibbs sampling.
+- BIC-based structure learning.
+
+### Project 2 — Image denoising using MRFs
+
+Given noisy image pixels $y_i$, define
+
+$$
+E(x)=
+\lambda\sum_i\mathbf1[x_i\neq y_i]
++\beta\sum_{(i,j)}\mathbf1[x_i\neq x_j]
+$$
+
+The first term preserves observed data. The second encourages spatial consistency.
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-3-1" label="Noisy observation" />
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-3-2" label="Desired reconstructed image" />
+
+Compare:
+
+- Iterated Conditional Modes (ICM).
+- Gibbs sampling.
+- Loopy BP.
+- Graph-cut optimization where the energy satisfies the required submodularity conditions.
+
+### Project 3 — Named Entity Recognition
+
+Build a BiLSTM-CRF or Transformer-CRF model.
+
+Compare independent softmax classification with globally normalized sequence prediction.
+
+### Project 4 — Financial market regime detection
+
+Use a Gaussian HMM with latent regimes such as:
+
+- Low volatility.
+- High volatility.
+- Trending.
+- Mean-reverting.
+
+Infer posterior regime probabilities and evaluate strictly on held-out future observations.
+
+### Project 5 — Probabilistic network intrusion monitoring
+
+For your intrusion detection research, build a Dynamic Bayesian Network linking:
+
+- Network traffic patterns.
+- System activity.
+- Authentication anomalies.
+- Latent system security states.
+- Observed alerts.
+
+Use temporal Bayesian inference to estimate latent security-state probabilities rather than treating each traffic event independently.
+
+### Project 6 — General-purpose factor graph library
+
+Implement a reusable factor graph library supporting:
+
+- Discrete factor operations.
+- Variable elimination.
+- Sum-product BP.
+- Max-product BP.
+- Loopy BP and damping.
+- Exact enumeration for verification.
+- Marginal and MAP inference.
+
+This is the strongest capstone for understanding the shared mathematics of PGMs.
+
+---
+
+## 15. Recommended learning sequence
+
+1. **Probability and conditional independence** — Joint distributions, marginalization, Bayes' theorem
+2. **Bayesian Networks** — DAG factorization, d-separation, Markov blankets
+3. **Structure learning** — BIC, PC, GES, NOTEARS
+4. **Markov Random Fields** — Clique potentials, energy functions, partition functions
+5. **Factor Graphs** — Unified representation of probabilistic factors
+6. **Belief Propagation** — Sum-product and max-product algorithms
+7. **Hidden Markov Models** — Forward-backward, Viterbi, Baum-Welch
+8. **Conditional Random Fields** — Conditional likelihood and structured prediction
+9. **Dynamic Bayesian Networks** — Filtering, smoothing and prediction
+10. **Variational EM** — ELBO and latent-variable learning
+11. **Loopy Belief Propagation** — Approximate marginals and Bethe free energy
+
+## 16. Unified mathematical perspective
+
+Almost all graphical model problems can be organized into four fundamental operations.
+
+| Operation | Mathematical objective |
+|---|---|
+| Representation | Factorize $p(X)$ |
+| Marginal inference | Compute $\sum_{X_{-i}}p(X)$ |
+| MAP inference | Compute $\arg\max_Xp(X)$ |
+| Learning | Optimize likelihood or ELBO |
+
+The most important relationships are
+
+$$
+\boxed{
+\begin{aligned}
+\text{Bayesian Network}&\rightarrow\text{Conditional factorization}\\
+\text{MRF}&\rightarrow\text{Energy-based factorization}\\
+\text{CRF}&\rightarrow\text{Conditional structured prediction}\\
+\text{HMM}&\rightarrow\text{Latent temporal dynamics}\\
+\text{DBN}&\rightarrow\text{Temporal DAG factorization}\\
+\text{Factor Graph}&\rightarrow\text{Explicit factorization}\\
+\text{BP}&\rightarrow\text{Local message passing}\\
+\text{Variational EM}&\rightarrow\text{ELBO coordinate ascent}\\
+\text{Loopy BP}&\rightarrow\text{Approximate message passing}
+\end{aligned}
+}
+$$
+
+**Research-level intuition:** A probabilistic graphical model is not merely a particular ML algorithm. It is a mathematical language for designing probabilistic models by specifying their variables, dependencies and factorization, then selecting an appropriate inference and learning algorithm.
+
+[Source conversation](https://chatgpt.com/share/6b34b0be-e384-83ec-ac14-15a305ed7e84)

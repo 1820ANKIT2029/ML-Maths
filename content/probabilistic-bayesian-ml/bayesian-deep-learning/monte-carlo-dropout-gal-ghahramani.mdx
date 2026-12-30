@@ -1,0 +1,120 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.monte-carlo-dropout-gal-ghahramani
+title: "Monte Carlo Dropout (Gal & Ghahramani)"
+description: "Study notes on Monte Carlo Dropout (Gal & Ghahramani)."
+status: draft
+---
+
+## 2. Monte Carlo Dropout
+
+MC Dropout, introduced by Gal and Ghahramani, interprets suitably configured dropout training and stochastic inference as a form of approximate variational Bayesian inference.
+
+Conventional dropout is disabled at inference time. MC Dropout keeps dropout active during inference.
+
+### 2.1 Mathematical formulation
+
+For a hidden layer:
+
+$$
+h^{(l)}=
+\sigma(W^{(l)}h^{(l-1)}+b^{(l)})
+$$
+
+Apply dropout:
+
+$$
+z_j^{(l)}\sim\operatorname{Bernoulli}(1-p_l)
+$$
+
+$$
+\tilde h^{(l)}
+=
+\frac{z^{(l)}\odot h^{(l)}}{1-p_l}
+$$
+
+Each dropout mask defines a stochastic subnetwork.
+
+<Diagram file="probabilistic-bayesian-ml-monte-carlo-dropout-gal-ghahramani-1-1" label="Different dropout masks generate different sampled subnetworks and predictions." />
+
+### 2.2 Monte Carlo prediction
+
+Perform $T$ stochastic forward passes:
+
+$$
+y^{(t)}=f(x;w,z^{(t)})
+$$
+
+Predictive mean:
+
+$$
+\boxed{
+\hat\mu=\frac1T\sum_{t=1}^{T}y^{(t)}
+}
+$$
+
+Sample-based predictive variance due to model uncertainty:
+
+$$
+\boxed{
+\hat\sigma_{\mathrm{epi}}^2=
+\frac1T\sum_{t=1}^{T}(y^{(t)})^2
+-\hat\mu^2
+}
+$$
+
+If each model predicts observation variance $\sigma_t^2$, the full predictive variance becomes
+
+$$
+\hat\sigma_{\mathrm{pred}}^2
+=
+\frac1T\sum_{t=1}^{T}\sigma_t^2
++\hat\sigma_{\mathrm{epi}}^2
+$$
+
+### 2.3 Numerical example
+
+Suppose five stochastic predictions are
+
+$$
+[9,10,11,12,8]
+$$
+
+Then
+
+$$
+\hat\mu=10
+$$
+
+$$
+\hat\sigma_{\mathrm{epi}}^2
+=\frac{1+0+1+4+4}{5}=2
+$$
+
+Thus the empirical standard deviation is
+
+$$
+\hat\sigma_{\mathrm{epi}}=\sqrt2
+$$
+
+### 2.4 Algorithm
+
+```python
+model.eval()
+
+# Enable dropout without updating batch normalization
+for module in model.modules():
+    if isinstance(module, torch.nn.Dropout):
+        module.train()
+
+with torch.no_grad():
+    predictions = torch.stack([
+        model(x) for _ in range(T)
+    ])
+
+mean = predictions.mean(dim=0)
+variance = predictions.var(dim=0, unbiased=False)
+```
+
+**Advantages:** Simple, one trained network, minimal architectural changes.
+
+**Limitations:** Restricted approximate posterior family, multiple inference passes and sensitivity to dropout configuration.

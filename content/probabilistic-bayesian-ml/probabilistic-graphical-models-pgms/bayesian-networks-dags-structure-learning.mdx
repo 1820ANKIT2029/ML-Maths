@@ -1,0 +1,300 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.bayesian-networks-dags-structure-learning
+title: "Bayesian Networks (DAGs) & structure learning"
+description: "Study notes on Bayesian Networks (DAGs) & structure learning."
+status: draft
+---
+
+## 2. Bayesian Networks (BN)
+
+A Bayesian Network represents a joint probability distribution using a directed acyclic graph (DAG).
+
+### 2.1 Mathematical factorization
+
+Using the probability chain rule:
+
+$$
+p(x_1,\ldots,x_n)=
+\prod_{i=1}^{n}p(x_i\mid x_1,\ldots,x_{i-1})
+$$
+
+A Bayesian Network simplifies this expression by using only the parents of each variable:
+
+$$
+\boxed{
+p(x_1,\ldots,x_n)=
+\prod_{i=1}^{n}p(x_i\mid\operatorname{Pa}(x_i))
+}
+$$
+
+Here, $\operatorname{Pa}(x_i)$ is the parent set of node $x_i$.
+
+#### Example
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-networks-dags-structure-learning-1-1" label="Example" />
+
+$p(C,R,S,W)=p(C)p(R\mid C)p(S\mid C)p(W\mid R,S)$
+
+For binary variables, an unrestricted joint distribution requires
+
+$$
+2^4-1=15
+$$
+
+free parameters.
+
+The Bayesian Network requires
+
+$$
+1+2+2+4=9
+$$
+
+free parameters.
+
+More generally, if every binary variable has at most $k$ parents, the number of conditional probability parameters is at most
+
+$$
+O(n2^k)
+$$
+
+rather than $O(2^n)$.
+
+### 2.2 Conditional independence
+
+The notation
+
+$$
+X\perp Y\mid Z
+$$
+
+means that $X$ and $Y$ are conditionally independent given $Z$.
+
+$$
+p(x,y\mid z)=p(x\mid z)p(y\mid z)
+$$
+
+Bayesian Networks encode conditional independence through **d-separation**.
+
+#### Three fundamental graph structures
+
+*Illustration at the source’s default settings.*
+
+**Conditional independence explorer** · Observe B — no  
+
+** · Chain · ** · Path active  
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-networks-dags-structure-learning-2-1" label="Information can flow through the unobserved chain." />
+
+** · Fork · ** · Path active  
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-networks-dags-structure-learning-2-2" label="A and C share a common cause." />
+
+** · Collider · ** · Path blocked  
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-networks-dags-structure-learning-2-3" label="The unobserved collider blocks the path." />
+
+An active path permits dependence; it does not guarantee dependence for every possible parameterization.
+
+#### Chain
+
+$$
+A\rightarrow B\rightarrow C
+$$
+
+$$
+p(A,B,C)=p(A)p(B\mid A)p(C\mid B)
+$$
+
+$$
+\boxed{A\perp C\mid B}
+$$
+
+#### Fork
+
+$$
+A\leftarrow B\rightarrow C
+$$
+
+$$
+p(A,B,C)=p(B)p(A\mid B)p(C\mid B)
+$$
+
+$$
+\boxed{A\perp C\mid B}
+$$
+
+#### Collider
+
+$$
+A\rightarrow B\leftarrow C
+$$
+
+$$
+p(A,B,C)=p(A)p(C)p(B\mid A,C)
+$$
+
+If this is the only path connecting $A$ and $C$,
+
+$$
+A\perp C
+$$
+
+However, conditioning on $B$, or a descendant of $B$, can induce dependence between $A$ and $C$.
+
+This phenomenon is known as **explaining away**.
+
+### 2.3 Markov blanket
+
+The Markov blanket of a node $X$ contains:
+
+- Its parents.
+- Its children.
+- Other parents of its children.
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-networks-dags-structure-learning-3-1" label="The Markov blanket contains sufficient local graph information to isolate X probabilistically from the remaining nodes." />
+
+Formally,
+
+$$
+\boxed{
+X\perp
+V\setminus(\{X\}\cup\operatorname{MB}(X))
+\mid\operatorname{MB}(X)
+}
+$$
+
+The Markov blanket is particularly useful for Gibbs sampling and feature selection.
+
+---
+
+## 3. Bayesian Network Structure Learning
+
+Structure learning discovers the graph $G$ from observed data $\mathcal D$.
+
+The complete learning problem is
+
+$$
+(G^*,\theta^*)=
+\arg\max_{G,\theta}p(G,\theta\mid\mathcal D)
+$$
+
+There are three major approaches.
+
+### 3.1 Score-based structure learning
+
+Assign a score to each candidate DAG:
+
+$$
+G^*=\arg\max_{G\in\mathrm{DAGs}}
+\operatorname{Score}(G,\mathcal D)
+$$
+
+#### Maximum likelihood score
+
+$$
+\log p(\mathcal D\mid G,\theta)
+=
+\sum_{t=1}^{N}\sum_{i=1}^{n}
+\log p(x_i^{(t)}\mid\operatorname{Pa}_G(x_i^{(t)}))
+$$
+
+#### Bayesian Information Criterion (BIC)
+
+Using the larger-is-better convention,
+
+$$
+\boxed{
+\operatorname{BIC}(G)=
+\log p(\mathcal D\mid G,\hat\theta)
+-\frac{d_G}{2}\log N
+}
+$$
+
+where $d_G$ is the number of free model parameters.
+
+The first term rewards data fit. The second penalizes model complexity.
+
+#### Search methods
+
+- Greedy hill climbing.
+- Tabu search.
+- Beam search.
+- Dynamic programming for small graphs.
+- Greedy Equivalence Search (GES).
+
+Common graph operations are edge addition, removal and reversal, subject to acyclicity.
+
+### 3.2 Constraint-based structure learning
+
+Discover conditional independence relationships directly from data.
+
+For example, use conditional mutual information:
+
+$$
+\boxed{
+I(X;Y\mid Z)
+=
+\sum_{x,y,z}p(x,y,z)
+\log\frac{p(x,y\mid z)}
+{p(x\mid z)p(y\mid z)}
+}
+$$
+
+For discrete variables,
+
+$$
+I(X;Y\mid Z)=0
+\iff X\perp Y\mid Z
+$$
+
+#### PC algorithm
+
+1. Start with a fully connected undirected graph.
+2. Test marginal and conditional independence.
+3. Remove edges supported by separating sets.
+4. Identify unshielded colliders.
+5. Orient additional edges using graph orientation rules.
+
+The result is generally a **CPDAG**, representing a Markov equivalence class, rather than a uniquely identified DAG.
+
+### 3.3 Continuous optimization — NOTEARS
+
+Represent the directed graph using a weighted adjacency matrix:
+
+$$
+W\in\mathbb R^{n\times n}
+$$
+
+Construct a smooth acyclicity constraint:
+
+$$
+\boxed{
+h(W)=\operatorname{tr}
+\left(e^{W\odot W}\right)-n=0
+}
+$$
+
+Solve
+
+$$
+\min_W\mathcal L(W)+\lambda\|W\|_1
+$$
+
+subject to
+
+$$
+h(W)=0
+$$
+
+This transforms combinatorial DAG learning into a constrained continuous optimization problem.
+
+### 3.4 Hybrid methods
+
+Combine conditional independence testing with score-based optimization.
+
+Examples:
+
+- Max-Min Hill Climbing (MMHC).
+- Constraint-based candidate selection followed by score-based search.
+
+**Important:** Observational dependencies do not automatically establish causal relationships. Causal interpretation requires additional assumptions, interventions or other identifying information.

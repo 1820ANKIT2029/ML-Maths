@@ -1,0 +1,148 @@
+---
+id: probabilistic-bayesian-ml.probabilistic-graphical-models-pgms.dynamic-bayesian-networks-dbn
+title: "Dynamic Bayesian Networks (DBN)"
+description: "Study notes on Dynamic Bayesian Networks (DBN)."
+status: draft
+---
+
+## 7. Dynamic Bayesian Networks (DBN)
+
+Dynamic Bayesian Networks generalize Bayesian Networks to temporal systems.
+
+An HMM is a special case of a Dynamic Bayesian Network with one hidden state variable and one observation variable per time slice.
+
+DBNs can represent multiple interacting random variables at every time step.
+
+### 7.1 Two-slice temporal Bayesian Network
+
+Let each temporal state contain $d$ variables:
+
+$$
+X_t=(X_t^1,X_t^2,\ldots,X_t^d)
+$$
+
+A first-order DBN assumes
+
+$$
+p(X_t\mid X_{0:t-1})
+=p(X_t\mid X_{t-1})
+$$
+
+The complete joint distribution becomes
+
+$$
+\boxed{
+p(X_{0:T})=
+p(X_0)\prod_{t=1}^{T}p(X_t\mid X_{t-1})
+}
+$$
+
+Each transition distribution further factorizes as
+
+$$
+\boxed{
+p(X_t\mid X_{t-1})=
+\prod_{i=1}^{d}
+p(X_t^i\mid\operatorname{Pa}(X_t^i))
+}
+$$
+
+Parents can belong to the previous time slice or the current time slice, provided the unrolled graph remains acyclic.
+
+<Diagram file="probabilistic-bayesian-ml-dynamic-bayesian-networks-dbn-1-1" label="A DBN with two interacting latent state variables and an observation in each time slice." />
+
+### 7.2 Example: Dynamic system monitoring
+
+Consider three variables:
+
+- $L_t$: system load.
+- $H_t$: hardware health.
+- $E_t$: observed errors.
+
+A possible dynamic model is
+
+$$
+\boxed{
+\begin{aligned}
+p(L_{1:T},H_{1:T},E_{1:T})
+={}&p(L_1)p(H_1\mid L_1)p(E_1\mid H_1)\\
+&\times\prod_{t=2}^{T}
+p(L_t\mid L_{t-1})\\
+&\qquad\cdot p(H_t\mid H_{t-1},L_t)\\
+&\qquad\cdot p(E_t\mid H_t)
+\end{aligned}
+}
+$$
+
+The graph allows errors in one time slice to provide information about latent hardware health and future system behavior.
+
+### 7.3 Inference tasks
+
+#### Filtering
+
+Infer the current state from past and current observations:
+
+$$
+\boxed{p(X_t\mid Y_{1:t})}
+$$
+
+#### Prediction
+
+Infer a future state:
+
+$$
+\boxed{p(X_{t+k}\mid Y_{1:t})}
+$$
+
+#### Smoothing
+
+Infer a past state using later observations:
+
+$$
+\boxed{p(X_t\mid Y_{1:T}),\quad t<T}
+$$
+
+#### Most probable trajectory
+
+$$
+\boxed{
+X_{1:T}^*=
+\arg\max_{X_{1:T}}
+p(X_{1:T}\mid Y_{1:T})
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-dynamic-bayesian-networks-dbn-2-1" label="Most probable trajectory" />
+
+Filtering  
+
+<Diagram file="probabilistic-bayesian-ml-dynamic-bayesian-networks-dbn-2-2" label="Most probable trajectory" />
+
+Prediction  
+
+<Diagram file="probabilistic-bayesian-ml-dynamic-bayesian-networks-dbn-2-3" label="Most probable trajectory" />
+
+Smoothing
+
+\<row justify="center">
+\<caption>\<text inline color="#3b82f6">●\</text> Available observations\</caption>
+\<caption>\<text inline color="#ea580c">●\</text> Target state\</caption>
+\</row>
+
+Common inference methods:
+
+- Forward-backward algorithms.
+- Kalman filtering for linear Gaussian DBNs.
+- Particle filtering.
+- Junction tree inference.
+- Variational inference.
+
+### 7.4 HMM vs DBN
+
+| Property | HMM | DBN |
+|---|---|---|
+| State representation | Single hidden state variable | Multiple state variables |
+| Temporal dependencies | Simple chain | General temporal DAG |
+| Observation structure | Typically one emission distribution | Multiple observation variables |
+| Model expressiveness | Limited | High |
+| Inference | Specialized dynamic programming | Exact or approximate graphical inference |

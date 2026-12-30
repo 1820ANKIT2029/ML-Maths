@@ -1,0 +1,145 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.gp-state-space-models
+title: "GP State Space Models"
+description: "Study notes on GP State Space Models."
+status: draft
+---
+
+## 7. GP State Space Models (GPSSMs)
+
+Gaussian Process State Space Models use Gaussian Processes to learn nonlinear system dynamics, observation mappings, or both.
+
+### 7.1 Conventional nonlinear state-space model
+
+$$
+x_t=f(x_{t-1},u_{t-1})+\epsilon_t
+$$
+
+$$
+y_t=g(x_t)+\eta_t
+$$
+
+where
+
+- $x_t$: hidden state.
+- $u_t$: control input.
+- $y_t$: observed output.
+- $f$: transition function.
+- $g$: observation function.
+
+In a GPSSM, the unknown mappings are represented probabilistically:
+
+$$
+f\sim\mathcal{GP}(m_f,k_f)
+$$
+
+$$
+g\sim\mathcal{GP}(m_g,k_g)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-gp-state-space-models-1-1" label="A shared uncertain transition function governs the sequence of hidden states." />
+
+### 7.2 Joint probabilistic model
+
+Let
+
+$$
+x_t\mid x_{t-1},f
+\sim\mathcal N(f(x_{t-1}),Q)
+$$
+
+$$
+y_t\mid x_t,g
+\sim\mathcal N(g(x_t),R)
+$$
+
+The joint distribution is
+
+$$
+\boxed{
+\begin{aligned}
+p(x_{0:T},y_{1:T},f,g)
+={}&p(f)p(g)p(x_0)\\
+&\times\prod_{t=1}^{T}
+p(x_t\mid x_{t-1},f)
+p(y_t\mid x_t,g)
+\end{aligned}
+}
+$$
+
+The goal is to infer both the latent states and the unknown dynamical functions:
+
+$$
+p(x_{0:T},f,g\mid y_{1:T})
+$$
+
+Even though the process is Markovian conditioned on $f$, integrating out the shared GP transition function generally introduces dependencies across the state trajectory.
+
+### 7.3 Prediction with uncertain dynamics
+
+Given the current state distribution,
+
+$$
+p(x_{t+1}\mid\mathcal D)
+=
+\iint p(x_{t+1}\mid x_t,f)
+p(x_t,f\mid\mathcal D)\,dx_t\,df
+$$
+
+This accounts for:
+
+- State estimation uncertainty.
+- Process noise.
+- Uncertainty about the system dynamics.
+
+### 7.4 Gaussian moment matching
+
+Suppose
+
+$$
+x_t\sim\mathcal N(\mu_t,\Sigma_t)
+$$
+
+and the GP transition predicts
+
+$$
+f(x_t)\mid x_t,\mathcal D
+\sim\mathcal N(m_f(x_t),V_f(x_t))
+$$
+
+Under this predictive approximation,
+
+$$
+\mathbb E[x_{t+1}]
+=\mathbb E_{x_t}[m_f(x_t)]
+$$
+
+$$
+\boxed{
+\operatorname{Cov}(x_{t+1})
+=
+\mathbb E_{x_t}[V_f(x_t)]
++\operatorname{Cov}_{x_t}[m_f(x_t)]
++Q
+}
+$$
+
+Approximate the next-state distribution using
+
+$$
+x_{t+1}\approx\mathcal N(\mu_{t+1},\Sigma_{t+1})
+$$
+
+For certain kernels, including the RBF kernel with Gaussian-distributed inputs, moment calculations can be performed analytically.
+
+### 7.5 Inference methods
+
+- Particle filtering and sequential Monte Carlo.
+- Sparse variational inference.
+- Particle MCMC.
+- Gaussian moment matching.
+- Hybrid variational and particle-based inference.
+
+Variational GPSSMs can combine sparse GP approximations with sequential Monte Carlo to learn nonlinear hidden-state dynamics. \<Cite ref="turn443824555academia58"/>
+
+**Applications:** Robotics, model predictive control, trajectory forecasting, system identification and nonlinear process monitoring.

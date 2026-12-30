@@ -1,0 +1,131 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.sequential-monte-carlo-smc-particle-filters
+title: "Sequential Monte Carlo (SMC) / Particle Filters"
+description: "Study notes on Sequential Monte Carlo (SMC) / Particle Filters."
+status: draft
+---
+
+## 7. Sequential Monte Carlo (SMC) and Particle Filters
+
+SMC represents evolving target distributions using weighted samples called particles.
+
+It is particularly useful for Bayesian state estimation in time series.
+
+### State-space model
+
+Latent state transition:
+
+$$
+x_t\sim p(x_t\mid x_{t-1})
+$$
+
+Observation model:
+
+$$
+y_t\sim p(y_t\mid x_t)
+$$
+
+Objective:
+
+$$
+p(x_t\mid y_{1:t})
+$$
+
+<Diagram file="probabilistic-bayesian-ml-sequential-monte-carlo-smc-particle-filters-1-1" label="State-space model" />
+
+●  
+ Hidden states · ●  
+ Observations
+
+### Bayesian filtering equations
+
+Prediction:
+
+$$
+p(x_t\mid y_{1:t-1})
+=
+\int p(x_t\mid x_{t-1})
+p(x_{t-1}\mid y_{1:t-1})\,dx_{t-1}
+$$
+
+Correction:
+
+$$
+p(x_t\mid y_{1:t})
+\propto
+p(y_t\mid x_t)
+p(x_t\mid y_{1:t-1})
+$$
+
+### Particle-filter algorithm
+
+Represent the filtering distribution as
+
+$$
+\boxed{
+p(x_t\mid y_{1:t})
+\approx
+\sum_{i=1}^{N}w_t^{(i)}
+\delta(x_t-x_t^{(i)})
+}
+$$
+
+#### 1. Propagation
+
+$$
+x_t^{(i)}
+\sim q(x_t\mid x_{t-1}^{(i)},y_t)
+$$
+
+#### 2. Importance weighting
+
+$$
+\tilde w_t^{(i)}
+=
+w_{t-1}^{(i)}
+\frac{
+p(y_t\mid x_t^{(i)})
+p(x_t^{(i)}\mid x_{t-1}^{(i)})
+}{
+q(x_t^{(i)}\mid x_{t-1}^{(i)},y_t)
+}
+$$
+
+For the bootstrap particle filter:
+
+$$
+q(x_t\mid x_{t-1},y_t)=p(x_t\mid x_{t-1})
+$$
+
+Therefore,
+
+$$
+\tilde w_t^{(i)}=w_{t-1}^{(i)}p(y_t\mid x_t^{(i)})
+$$
+
+#### 3. Normalize weights
+
+$$
+w_t^{(i)}=
+\frac{\tilde w_t^{(i)}}
+{\sum_j\tilde w_t^{(j)}}
+$$
+
+#### 4. Resampling
+
+Resample particles according to their normalized weights, then reset weights to $1/N$.
+
+<Diagram file="probabilistic-bayesian-ml-sequential-monte-carlo-smc-particle-filters-2-1" label="Resampling" />
+
+#### Effective sample size
+
+$$
+\boxed{
+N_{\mathrm{eff}}=
+\frac1{\sum_i(w_t^{(i)})^2}
+}
+$$
+
+Resampling is often triggered when $N_{\mathrm{eff}}$ falls below a chosen threshold, such as $N/2$.
+
+**Applications:** Robot localization, object tracking, sensor fusion, financial time series and nonlinear dynamical systems.

@@ -1,0 +1,181 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.bayesian-neural-networks-bnn
+title: "Bayesian Neural Networks (BNN)"
+description: "Study notes on Bayesian Neural Networks (BNN)."
+status: draft
+---
+
+## 1. Bayesian Neural Networks (BNN)
+
+### 1.1 Probabilistic formulation
+
+Consider a neural network:
+
+$$
+h^{(l)}=\sigma(W^{(l)}h^{(l-1)}+b^{(l)})
+$$
+
+Let $w$ denote all weights and biases.
+
+Instead of treating $w$ as deterministic, assign a prior:
+
+$$
+w\sim\mathcal N(0,\sigma_p^2I)
+$$
+
+For regression:
+
+$$
+y_i\mid x_i,w
+\sim\mathcal N(f_w(x_i),\sigma_n^2)
+$$
+
+For classification:
+
+$$
+y_i\mid x_i,w
+\sim\operatorname{Categorical}
+(\operatorname{softmax}(f_w(x_i)))
+$$
+
+Assuming conditionally independent observations,
+
+$$
+p(\mathcal D\mid w)
+=
+\prod_{i=1}^{N}p(y_i\mid x_i,w)
+$$
+
+The posterior is
+
+$$
+p(w\mid\mathcal D)
+\propto
+p(w)\prod_{i=1}^{N}p(y_i\mid x_i,w)
+$$
+
+Exact inference is generally intractable because neural networks have high-dimensional, nonlinear parameter spaces.
+
+### 1.2 MAP estimation and regularization
+
+The MAP estimator is
+
+$$
+w_{\text{MAP}}
+=
+\arg\max_w
+\left[
+\log p(\mathcal D\mid w)+\log p(w)
+\right]
+$$
+
+Using a Gaussian prior:
+
+$$
+-\log p(w)=
+\frac{\|w\|_2^2}{2\sigma_p^2}+C
+$$
+
+Therefore,
+
+$$
+\boxed{
+w_{\text{MAP}}=
+\arg\min_w
+\left[
+-\log p(\mathcal D\mid w)
++\frac{\|w\|_2^2}{2\sigma_p^2}
+\right]
+}
+$$
+
+This establishes the mathematical connection between Gaussian priors and L2 regularization.
+
+However, MAP provides only a point estimate, not the complete Bayesian posterior.
+
+### 1.3 Variational Bayesian neural network
+
+Approximate the posterior using a mean-field Gaussian:
+
+$$
+q_\phi(w)=
+\prod_{j=1}^{d}\mathcal N(w_j;\mu_j,\sigma_j^2)
+$$
+
+Learn both the mean and standard deviation of each weight.
+
+Using variational inference:
+
+$$
+\boxed{
+\mathcal L_{\mathrm{VI}}=
+-\mathbb E_{q_\phi(w)}
+[\log p(\mathcal D\mid w)]
++D_{\mathrm{KL}}(q_\phi(w)\parallel p(w))
+}
+$$
+
+For a zero-mean isotropic Gaussian prior:
+
+$$
+D_{\mathrm{KL}}=
+\frac12\sum_{j=1}^{d}
+\left[
+\frac{\sigma_j^2+\mu_j^2}{\sigma_p^2}
+-1+\log\frac{\sigma_p^2}{\sigma_j^2}
+\right]
+$$
+
+#### Reparameterization trick
+
+$$
+w=\mu+\sigma\odot\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+To ensure positive standard deviations, parameterize
+
+$$
+\sigma=\operatorname{softplus}(\rho)
+$$
+
+Optimize $\mu,\rho$ through gradient descent.
+
+This is the foundation of **Bayes by Backprop**.
+
+### 1.4 Bayesian prediction
+
+Draw posterior weight samples:
+
+$$
+w^{(t)}\sim q_\phi(w),\qquad t=1,\ldots,T
+$$
+
+For regression:
+
+$$
+\hat y_*=\frac1T\sum_{t=1}^{T}f_{w^{(t)}}(x_*)
+$$
+
+For classification:
+
+$$
+\boxed{
+p(y_*\mid x_*,\mathcal D)
+\approx\frac1T\sum_{t=1}^{T}
+p(y_*\mid x_*,w^{(t)})
+}
+$$
+
+Average predictive probabilities rather than logits.
+
+**Common BNN inference methods:**
+
+- Hamiltonian Monte Carlo
+- Stochastic Gradient Langevin Dynamics (SGLD)
+- Variational inference
+- Laplace approximation
+- Normalizing flows

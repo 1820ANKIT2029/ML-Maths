@@ -1,0 +1,155 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.gpytorch-gpflow-frameworks
+title: "GPyTorch, GPflow frameworks"
+description: "Study notes on GPyTorch, GPflow frameworks."
+status: draft
+---
+
+## 10. GPyTorch and GPflow frameworks
+
+### 10.1 GPyTorch
+
+GPyTorch is a Gaussian Process framework built on PyTorch. It supports exact GP inference, approximate inference and integration with neural-network models. \<Cite refs=\{["turn443824555search2","turn443824555search3"]}/>
+
+#### Installation
+
+```bash
+pip install torch gpytorch
+```
+
+#### Exact GP regression
+
+```python
+import torch
+import gpytorch
+
+class GPModel(gpytorch.models.ExactGP):
+
+    def __init__(self, x, y, likelihood):
+        super().__init__(x, y, likelihood)
+
+        self.mean_module = (
+            gpytorch.means.ConstantMean()
+        )
+
+        self.covar_module = (
+            gpytorch.kernels.ScaleKernel(
+                gpytorch.kernels.RBFKernel()
+            )
+        )
+
+    def forward(self, x):
+        mean = self.mean_module(x)
+        cov = self.covar_module(x)
+
+        return gpytorch.distributions.MultivariateNormal(
+            mean, cov
+        )
+```
+
+Training:
+
+```python
+x = torch.linspace(0, 10, 100)
+y = torch.sin(x) + 0.1 * torch.randn_like(x)
+
+likelihood = gpytorch.likelihoods.GaussianLikelihood()
+
+model = GPModel(x, y, likelihood)
+
+model.train()
+likelihood.train()
+
+optimizer = torch.optim.Adam(
+    model.parameters(), lr=0.1
+)
+
+mll = gpytorch.mlls.ExactMarginalLogLikelihood(
+    likelihood, model
+)
+
+for _ in range(100):
+    optimizer.zero_grad()
+
+    loss = -mll(model(x), y)
+
+    loss.backward()
+    optimizer.step()
+```
+
+Prediction:
+
+```python
+model.eval()
+likelihood.eval()
+
+x_test = torch.linspace(-2, 12, 200)
+
+with torch.no_grad():
+    latent = model(x_test)
+    pred = likelihood(latent)
+
+    mean = pred.mean
+    total_variance = pred.variance
+    epistemic_variance = latent.variance
+
+    lower, upper = pred.confidence_region()
+```
+
+### 10.2 GPflow
+
+GPflow is a TensorFlow-based framework for GP modeling, including full-covariance and sparse variational methods. \<Cite ref="turn443824555search1"/>
+
+#### Installation
+
+```bash
+pip install gpflow
+```
+
+#### Exact GP regression
+
+```python
+import numpy as np
+import gpflow
+
+X = np.linspace(0, 10, 100)[:, None]
+Y = np.sin(X) + 0.1 * np.random.randn(100, 1)
+
+kernel = gpflow.kernels.SquaredExponential()
+
+model = gpflow.models.GPR(
+    data=(X, Y),
+    kernel=kernel,
+    noise_variance=0.01
+)
+
+optimizer = gpflow.optimizers.Scipy()
+
+optimizer.minimize(
+    model.training_loss,
+    model.trainable_variables
+)
+
+X_test = np.linspace(-2, 12, 200)[:, None]
+
+mean_f, var_f = model.predict_f(X_test)
+mean_y, var_y = model.predict_y(X_test)
+```
+
+### 10.3 Framework comparison
+
+| Feature | GPyTorch | GPflow |
+|---|---|---|
+| Backend | PyTorch | TensorFlow |
+| Exact regression | `ExactGP` | `GPR` |
+| Variational models | `ApproximateGP` | `VGP`, `SVGP` |
+| Sparse regression | Inducing-point methods | `SGPR`, `SVGP` |
+| Objective | Exact MLL, Variational ELBO | Marginal likelihood, ELBO |
+| Deep-learning ecosystem | PyTorch | TensorFlow |
+
+Official documentation:
+
+- [GPyTorch](https://docs.gpytorch.ai/)
+- [GPflow](https://gpflow.github.io/)
+
+The code snippets illustrate standard framework usage; they have not been executed in this conversation.

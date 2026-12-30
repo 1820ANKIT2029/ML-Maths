@@ -1,0 +1,116 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.deep-ensembles-lakshminarayanan-et-al
+title: "Deep Ensembles (Lakshminarayanan et al.)"
+description: "Study notes on Deep Ensembles (Lakshminarayanan et al.)."
+status: draft
+---
+
+## 3. Deep Ensembles
+
+Deep Ensembles, introduced by Lakshminarayanan et al., estimate predictive uncertainty by independently training multiple neural networks.
+
+Unlike a conventional BNN, this does not explicitly infer a Bayesian weight posterior.
+
+### 3.1 Mathematical formulation
+
+Train $M$ models independently:
+
+$$
+w_m^*=\arg\min_{w_m}\mathcal L_m(w_m)
+$$
+
+with different random initializations and training randomness.
+
+The ensemble predictive distribution is a mixture:
+
+$$
+\boxed{
+p(y\mid x,\mathcal D)
+\approx\frac1M\sum_{m=1}^{M}p_m(y\mid x)
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-deep-ensembles-lakshminarayanan-et-al-1-1" label="3.1 Mathematical formulation" />
+
+### 3.2 Probabilistic regression loss
+
+Each network predicts
+
+$$
+f_{w_m}(x)=(\mu_m(x),\sigma_m^2(x))
+$$
+
+Assume
+
+$$
+y\mid x,w_m\sim
+\mathcal N(\mu_m(x),\sigma_m^2(x))
+$$
+
+Minimize Gaussian negative log-likelihood:
+
+$$
+\boxed{
+\mathcal L_m=
+\frac12\sum_{i=1}^{N}
+\left[
+\log\sigma_m^2(x_i)
++\frac{(y_i-\mu_m(x_i))^2}{\sigma_m^2(x_i)}
+\right]
+}
+$$
+
+Creatively, the model learns not only what to predict but also how uncertain the observation is.
+
+### 3.3 Ensemble moments
+
+Predictive mean:
+
+$$
+\bar\mu=\frac1M\sum_m\mu_m
+$$
+
+Predictive variance:
+
+$$
+\boxed{
+\sigma_{\mathrm{pred}}^2=
+\frac1M\sum_m(\sigma_m^2+\mu_m^2)
+-\bar\mu^2
+}
+$$
+
+Equivalently,
+
+$$
+\sigma_{\mathrm{pred}}^2=
+\underbrace{\frac1M\sum_m\sigma_m^2}_{\text{Aleatoric}}
++
+\underbrace{\frac1M\sum_m(\mu_m-\bar\mu)^2}_{\text{Epistemic proxy}}
+$$
+
+*Illustration at the source’s default settings.*
+
+**Interactive ensemble predictive distribution**  
+
+<Diagram file="probabilistic-bayesian-ml-deep-ensembles-lakshminarayanan-et-al-2-1" label="Interactive ensemble predictive distribution" />
+
+Dashed: individual network distributions. Green: ensemble mixture.  
+Inter-model disagreement: 1.0  
+Individual prediction standard deviation: 0.7  
+
+Aleatoric variance  
+
+**0.49**  
+
+Epistemic proxy  
+
+**1.50**  
+
+Total variance  
+
+**1.99**
+
+**Advantages:** Strong practical uncertainty baseline, easy to parallelize, no complicated posterior optimization.
+
+**Limitations:** Training and storing multiple networks is expensive. Ensemble members are not generally independent samples from a true Bayesian posterior.

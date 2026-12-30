@@ -1,0 +1,200 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.last-layer-laplace-approximation
+title: "Last-Layer Laplace Approximation"
+description: "Study notes on Last-Layer Laplace Approximation."
+status: draft
+---
+
+## 5. Last-Layer Laplace Approximation
+
+Instead of treating every neural network parameter as uncertain, apply Bayesian inference only to the final layer.
+
+### 5.1 Model formulation
+
+Separate a network into a deterministic feature extractor and a probabilistic output layer:
+
+$$
+h=\phi_\psi(x)
+$$
+
+$$
+f_w(x)=w^Th
+$$
+
+The feature extractor parameters $\psi$ are fixed, while
+
+$$
+w\sim\mathcal N(0,\lambda^{-1}I)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-last-layer-laplace-approximation-1-1" label="5.1 Model formulation" />
+
+### 5.2 Gaussian posterior approximation
+
+Find the last-layer MAP weights:
+
+$$
+\hat w=\arg\min_w
+\left[
+-\log p(\mathcal D\mid w,\psi)
++\frac{\lambda}{2}\|w\|^2
+\right]
+$$
+
+Calculate the Hessian:
+
+$$
+H=
+-\nabla_w^2\log p(\mathcal D\mid w,\psi)
+\bigg|_{w=\hat w}
++\lambda I
+$$
+
+The Laplace approximation is
+
+$$
+\boxed{
+q(w)=\mathcal N(\hat w,H^{-1})
+}
+$$
+
+### 5.3 Regression with fixed Gaussian noise
+
+Assume
+
+$$
+y_i=w^Th_i+\epsilon_i
+$$
+
+$$
+\epsilon_i\sim\mathcal N(0,\sigma_n^2)
+$$
+
+Let $\Phi$ be the feature matrix:
+
+$$
+\Phi=
+\begin{bmatrix}
+h_1^T\\
+h_2^T\\
+\vdots\\
+h_N^T
+\end{bmatrix}
+$$
+
+Then
+
+$$
+\Sigma=
+\left(
+\frac1{\sigma_n^2}\Phi^T\Phi+\lambda I
+\right)^{-1}
+$$
+
+$$
+\mu=\frac1{\sigma_n^2}\Sigma\Phi^Ty
+$$
+
+In this particular Gaussian linear-output setting, the posterior is **exact**, so the Laplace approximation recovers it.
+
+For a new input $x_*$,
+
+$$
+p(y_*\mid x_*,\mathcal D)
+=
+\mathcal N\left(
+h_*^T\mu,\,
+\sigma_n^2+h_*^T\Sigma h_*
+\right)
+$$
+
+Therefore,
+
+$$
+\boxed{
+\underbrace{\sigma_{\mathrm{pred}}^2}_{\text{Total}}
+=
+\underbrace{\sigma_n^2}_{\text{Aleatoric}}
++
+\underbrace{h_*^T\Sigma h_*}_{\text{Epistemic}}
+}
+$$
+
+### 5.4 Classification
+
+For binary logistic regression in feature space:
+
+$$
+p_i=\sigma(w^Th_i)
+$$
+
+$$
+H=\Phi^TR\Phi+\lambda I
+$$
+
+where
+
+$$
+R_{ii}=p_i(1-p_i)
+$$
+
+The predictive probability is
+
+$$
+p(y_*=1\mid x_*,\mathcal D)
+\approx
+\int\sigma(w^Th_*)q(w)\,dw
+$$
+
+This integral can be approximated using Monte Carlo sampling or analytical approximations.
+
+### 5.5 Numerical example
+
+Suppose
+
+$$
+\mu=
+\begin{pmatrix}2\\3\end{pmatrix},
+\quad
+\Sigma=
+\begin{pmatrix}
+0.2&0.1\\
+0.1&0.4
+\end{pmatrix}
+$$
+
+and
+
+$$
+h_*=
+\begin{pmatrix}1\\2\end{pmatrix},
+\qquad \sigma_n^2=0.5
+$$
+
+Predictive mean:
+
+$$
+h_*^T\mu=2+6=8
+$$
+
+Epistemic variance:
+
+$$
+h_*^T\Sigma h_*=2.2
+$$
+
+Total predictive variance:
+
+$$
+\sigma_{\mathrm{pred}}^2=2.2+0.5=2.7
+$$
+
+Therefore,
+
+$$
+\boxed{y_*\sim\mathcal N(8,2.7)}
+$$
+
+**Advantages:** Efficient, suitable for pretrained models and post-hoc uncertainty estimation.
+
+**Limitations:** Does not capture uncertainty in the feature extractor.

@@ -1,0 +1,161 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.variational-inference-elbo-mean-field-structured
+title: "Variational Inference (ELBO, mean-field, structured)"
+description: "Study notes on Variational Inference (ELBO, mean-field, structured)."
+status: draft
+---
+
+## 4. Variational Inference (VI)
+
+Instead of sampling from a complicated posterior, approximate it using a tractable distribution:
+
+$$
+p(\theta\mid\mathcal D)\approx q_\phi(\theta)
+$$
+
+Convert inference into optimization:
+
+$$
+\boxed{
+\phi^*=
+\arg\min_\phi
+D_{\mathrm{KL}}\left(
+q_\phi(\theta)\parallel p(\theta\mid\mathcal D)
+\right)
+}
+$$
+
+### 4.1 Evidence Lower Bound (ELBO)
+
+Starting from
+
+$$
+D_{\mathrm{KL}}(q\parallel p)
+=
+\mathbb E_q\left[
+\log\frac{q(\theta)}
+{p(\theta\mid\mathcal D)}
+\right]
+$$
+
+Using Bayes' theorem:
+
+$$
+D_{\mathrm{KL}}(q\parallel p)
+=
+\log p(\mathcal D)-\mathcal L(q)
+$$
+
+where
+
+$$
+\boxed{
+\mathcal L(q)=
+\mathbb E_q[\log p(\mathcal D,\theta)]
+-\mathbb E_q[\log q(\theta)]
+}
+$$
+
+Equivalently,
+
+$$
+\boxed{
+\mathcal L(q)=
+\mathbb E_q[\log p(\mathcal D\mid\theta)]
+-D_{\mathrm{KL}}(q(\theta)\parallel p(\theta))
+}
+$$
+
+Since KL divergence is nonnegative,
+
+$$
+\mathcal L(q)\leq\log p(\mathcal D)
+$$
+
+Therefore,
+
+$$
+\min_q D_{\mathrm{KL}}(q\parallel p)
+\iff\max_q\mathcal L(q)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-variational-inference-elbo-mean-field-structured-1-1" label="Reverse KL minimization with a restricted unimodal family can concentrate on one mode and underestimate uncertainty." />
+
+True posterior · Variational approximation  
+Reverse KL minimization with a restricted unimodal family can concentrate on one mode and underestimate uncertainty.
+
+### 4.2 Mean-field variational inference
+
+Assume independence among variational latent variables:
+
+$$
+q(\theta)=\prod_{i=1}^{d}q_i(\theta_i)
+$$
+
+Coordinate Ascent Variational Inference (CAVI) gives the optimal coordinate update:
+
+$$
+\boxed{
+\log q_i^*(\theta_i)=
+\mathbb E_{q_{-i}}
+[\log p(\mathcal D,\theta)]
++C
+}
+$$
+
+Repeatedly update each factor until the ELBO converges.
+
+**Limitation:** Cannot represent dependencies between variables belonging to separate factors.
+
+### 4.3 Structured variational inference
+
+Relax the mean-field independence assumption.
+
+For example:
+
+$$
+q(\theta)=q(\theta_1)q(\theta_2\mid\theta_1)
+q(\theta_3\mid\theta_2)
+$$
+
+Alternatively, use a full-covariance Gaussian:
+
+$$
+q_\phi(\theta)=\mathcal N(\mu,\Sigma)
+$$
+
+<Diagram file="probabilistic-bayesian-ml-variational-inference-elbo-mean-field-structured-2-1" label="Diagonal covariance" />
+
+**Mean-field** — Diagonal covariance  
+
+<Diagram file="probabilistic-bayesian-ml-variational-inference-elbo-mean-field-structured-2-2" label="Correlated variables" />
+
+**Structured** — Correlated variables
+
+### 4.4 Reparameterization trick
+
+For Gaussian variational inference:
+
+$$
+\theta\sim\mathcal N(\mu,\sigma^2)
+$$
+
+Rewrite the sample as
+
+$$
+\boxed{
+\theta=\mu+\sigma\epsilon,\qquad
+\epsilon\sim\mathcal N(0,1)
+}
+$$
+
+Now gradients can propagate through $\mu$ and $\sigma$:
+
+$$
+\nabla_\phi\mathbb E_{q_\phi}[f(\theta)]
+=
+\mathbb E_\epsilon[
+\nabla_\phi f(g_\phi(\epsilon))]
+$$
+
+This is fundamental to Variational Autoencoders (VAEs) and modern differentiable variational inference.

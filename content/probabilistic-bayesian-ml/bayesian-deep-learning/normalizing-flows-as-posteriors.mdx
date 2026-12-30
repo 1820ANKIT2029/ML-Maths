@@ -1,0 +1,184 @@
+---
+id: probabilistic-bayesian-ml.bayesian-deep-learning.normalizing-flows-as-posteriors
+title: "Normalizing Flows as posteriors"
+description: "Study notes on Normalizing Flows as posteriors."
+status: draft
+---
+
+## 6. Normalizing Flows as Posteriors
+
+Mean-field Gaussian variational inference has limited expressiveness. Real neural-network posteriors may be correlated, skewed or multimodal.
+
+Normalizing flows construct expressive distributions by transforming a simple base distribution using invertible functions.
+
+### 6.1 Change-of-variables formula
+
+Start with
+
+$$
+z_0\sim q_0(z_0)=\mathcal N(0,I)
+$$
+
+Apply an invertible transformation:
+
+$$
+z_1=f_1(z_0)
+$$
+
+Then
+
+$$
+q_1(z_1)=q_0(z_0)
+\left|\det\frac{\partial f_1}{\partial z_0}\right|^{-1}
+$$
+
+For a sequence of $K$ transformations:
+
+$$
+w=z_K=f_K\circ\cdots\circ f_1(z_0)
+$$
+
+$$
+\boxed{
+\log q_K(w)=
+\log q_0(z_0)
+-\sum_{k=1}^{K}
+\log\left|
+\det\frac{\partial f_k}{\partial z_{k-1}}
+\right|
+}
+$$
+
+<Diagram file="probabilistic-bayesian-ml-normalizing-flows-as-posteriors-1-1" label="Invertible transformations progressively change the geometry of the base distribution." />
+
+### 6.2 Flow-based variational inference
+
+Approximate the Bayesian posterior using
+
+$$
+p(w\mid\mathcal D)\approx q_K(w)
+$$
+
+The ELBO is
+
+$$
+\mathcal L=
+\mathbb E_{q_K(w)}
+[\log p(\mathcal D,w)-\log q_K(w)]
+$$
+
+Substitute the change-of-variables formula:
+
+$$
+\boxed{
+\begin{aligned}
+\mathcal L={}&
+\mathbb E_{z_0\sim q_0}
+\bigg[
+\log p(\mathcal D,w)
+-\log q_0(z_0)\\
+&+\sum_{k=1}^{K}\log|\det J_k|
+\bigg]
+\end{aligned}
+}
+$$
+
+where
+
+$$
+J_k=\frac{\partial f_k}{\partial z_{k-1}}
+$$
+
+Optimize the base distribution and all transformation parameters using gradient descent.
+
+### 6.3 Planar flow
+
+A simple normalizing flow transformation is
+
+$$
+f(z)=z+u\,h(v^Tz+b)
+$$
+
+where $h$ is a smooth nonlinear activation.
+
+Its Jacobian is
+
+$$
+J=I+u\psi(z)^T
+$$
+
+$$
+\psi(z)=h'(v^Tz+b)v
+$$
+
+Using the matrix determinant lemma:
+
+$$
+\boxed{
+\det J=1+u^T\psi(z)
+}
+$$
+
+Thus the log-determinant can be calculated efficiently. Appropriate parameter constraints are required to ensure invertibility.
+
+### 6.4 Affine coupling flow — RealNVP
+
+Split the latent vector:
+
+$$
+z=(z_a,z_b)
+$$
+
+Transform:
+
+$$
+y_a=z_a
+$$
+
+$$
+y_b=z_b\odot\exp(s(z_a))+t(z_a)
+$$
+
+Inverse:
+
+$$
+z_a=y_a
+$$
+
+$$
+z_b=(y_b-t(y_a))\odot\exp(-s(y_a))
+$$
+
+The Jacobian is triangular, giving
+
+$$
+\boxed{
+\log|\det J|=\sum_j s_j(z_a)
+}
+$$
+
+This enables tractable density evaluation and efficient sampling.
+
+### 6.5 Common posterior flow architectures
+
+| Flow | Core transformation |
+|---|---|
+| Planar Flow | Rank-one nonlinear transformation |
+| Radial Flow | Radial expansion or contraction |
+| RealNVP | Affine coupling layers |
+| MAF | Masked autoregressive transformations |
+| IAF | Inverse autoregressive transformations |
+| Neural Spline Flow | Invertible monotonic splines |
+| Continuous Normalizing Flow | Ordinary differential equations |
+
+### Comparison with Gaussian VI
+
+| Property | Mean-field Gaussian | Full-covariance Gaussian | Normalizing flow |
+|---|---|---|---|
+| Correlations | No | Yes | Yes |
+| Nonlinear dependencies | No | No | Yes |
+| Skewness | No | No | Yes |
+| Multimodality | No | No | Possible |
+| Computational cost | Low | Moderate–high | Architecture-dependent |
+
+Flow-based posteriors are highly expressive, but applying them directly to millions of neural network weights can be computationally expensive.

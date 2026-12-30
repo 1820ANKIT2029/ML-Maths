@@ -1,0 +1,169 @@
+---
+id: probabilistic-bayesian-ml.gaussian-processes-gp.gp-classification
+title: "GP Classification"
+description: "Study notes on GP Classification."
+status: draft
+---
+
+## 3. GP Classification
+
+Unlike GP regression, classification uses a non-Gaussian likelihood.
+
+### 3.1 Binary classification
+
+Let the latent function follow a GP:
+
+$$
+f(x)\sim\mathcal{GP}(0,k)
+$$
+
+Map the latent function to a probability using a link function.
+
+#### Logistic link
+
+$$
+p(y=1\mid f)=\sigma(f)
+=\frac1{1+e^{-f}}
+$$
+
+#### Probit link
+
+$$
+p(y=1\mid f)=\Phi(f)
+$$
+
+where $\Phi$ is the standard normal cumulative distribution function.
+
+For binary labels $y_i\in\{0,1\}$,
+
+$$
+p(y\mid f)=
+\prod_i\sigma(f_i)^{y_i}
+(1-\sigma(f_i))^{1-y_i}
+$$
+
+Prior:
+
+$$
+p(f\mid X)=\mathcal N(0,K)
+$$
+
+Posterior:
+
+$$
+\boxed{
+p(f\mid X,y)
+=
+\frac{p(y\mid f)p(f\mid X)}
+{\int p(y\mid f)p(f\mid X)\,df}
+}
+$$
+
+The posterior is generally non-Gaussian and analytically intractable.
+
+<Diagram file="probabilistic-bayesian-ml-gp-classification-1-1" label="Illustrative nonlinear GP classification boundary. Probability confidence depends on the learned latent function and posterior uncertainty." />
+
+### 3.2 Laplace approximation
+
+Approximate the latent posterior with a Gaussian:
+
+$$
+q(f)=\mathcal N(\hat f,\Sigma)
+$$
+
+The MAP objective is
+
+$$
+\hat f=
+\arg\max_f
+\left[
+\log p(y\mid f)-\frac12f^TK^{-1}f
+\right]
+$$
+
+For logistic likelihood,
+
+$$
+\nabla_f\log p(f\mid y)
+=y-\pi-K^{-1}f
+$$
+
+where
+
+$$
+\pi_i=\sigma(f_i)
+$$
+
+The negative Hessian is
+
+$$
+A=K^{-1}+W
+$$
+
+with
+
+$$
+W=\operatorname{diag}(\pi_i(1-\pi_i))
+$$
+
+Therefore,
+
+$$
+\boxed{
+q(f)=\mathcal N
+\left(\hat f,(K^{-1}+W)^{-1}\right)
+}
+$$
+
+### 3.3 Predictive classification probability
+
+The latent predictive distribution is approximately Gaussian:
+
+$$
+q(f_*)=\mathcal N(\mu_*,v_*)
+$$
+
+The predictive class probability is
+
+$$
+p(y_*=1\mid x_*,\mathcal D)
+\approx\int\sigma(f_*)q(f_*)\,df_*
+$$
+
+For the probit link, this Gaussian integral has an analytical solution:
+
+$$
+\boxed{
+p(y_*=1\mid x_*,\mathcal D)
+\approx
+\Phi\left(\frac{\mu_*}{\sqrt{1+v_*}}\right)
+}
+$$
+
+Notice that increasing latent uncertainty pushes the predicted probability toward $0.5$.
+
+### 3.4 Multiclass classification
+
+Introduce one latent GP for each class:
+
+$$
+f_c(x)\sim\mathcal{GP}(0,k_c),
+\qquad c=1,\ldots,C
+$$
+
+Use the softmax likelihood:
+
+$$
+p(y=c\mid f(x))
+=
+\frac{\exp(f_c(x))}
+{\sum_{j=1}^{C}\exp(f_j(x))}
+$$
+
+Common inference methods include:
+
+- Laplace approximation
+- Expectation propagation
+- Variational inference
+- MCMC
+- Sparse variational inference

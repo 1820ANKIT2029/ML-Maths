@@ -1,0 +1,78 @@
+---
+id: probabilistic-bayesian-ml.bayesian-inference-methods.approximate-bayesian-computation-abc-likelihood-free
+title: "Approximate Bayesian Computation (ABC / likelihood-free)"
+description: "Study notes on Approximate Bayesian Computation (ABC / likelihood-free)."
+status: draft
+---
+
+## 6. Approximate Bayesian Computation (ABC)
+
+ABC performs likelihood-free inference when:
+
+- The likelihood $p(\mathcal D\mid\theta)$ cannot be evaluated easily.
+- A simulator can generate synthetic data from the model.
+
+$$
+\mathcal D'\sim p(\mathcal D'\mid\theta)
+$$
+
+### ABC rejection algorithm
+
+1. Sample parameter:
+
+$$
+\theta'\sim p(\theta)
+$$
+
+2. Simulate synthetic data:
+
+$$
+\mathcal D'\sim p(\mathcal D\mid\theta')
+$$
+
+3. Calculate summary statistics:
+
+$$
+s_{\text{obs}}=S(\mathcal D),\qquad
+s'=S(\mathcal D')
+$$
+
+4. Accept $\theta'$ if
+
+$$
+\boxed{d(s',s_{\text{obs}})\leq\epsilon}
+$$
+
+The resulting approximate posterior is
+
+$$
+p_\epsilon(\theta\mid s_{\text{obs}})
+\propto
+p(\theta)
+\int
+\mathbf1\{d(S(x),s_{\text{obs}})\leq\epsilon\}
+p(x\mid\theta)\,dx
+$$
+
+*Illustration at the source’s default settings.*
+
+**ABC acceptance threshold**  
+
+<Diagram file="probabilistic-bayesian-ml-approximate-bayesian-computation-abc-likelihood-free-1-1" label="ABC acceptance threshold" />
+
+Tolerance ε = 0.12  
+
+●  
+ Accepted: 16 · Rejected: 49  
+Illustrative simulated proposals. Smaller tolerance generally improves approximation accuracy but reduces acceptance.
+
+When $\epsilon\to0$, ABC approaches inference conditioned on the chosen summary statistics. Recovering the full posterior additionally requires sufficient statistics, subject to regularity conditions.
+
+#### ABC variants
+
+- Rejection ABC
+- MCMC-ABC
+- SMC-ABC
+- Regression-adjusted ABC
+
+**Applications:** Epidemiology, population genetics, physical simulation and complex stochastic systems.
