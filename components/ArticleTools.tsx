@@ -7,17 +7,38 @@ import { read, save } from "@/lib/browser";
 export function Enhancements() {
   useEffect(() => {
     async function copy(e: MouseEvent) {
-      const button = (e.target as HTMLElement).closest<HTMLButtonElement>(
-        "button[data-copy]",
-      );
-      if (!button) return;
-      try {
-        await navigator.clipboard.writeText(button.dataset.copy!);
-        button.innerText = "Copied";
-      } catch {
-        window.prompt("Copy LaTeX", button.dataset.copy);
+      const target = e.target as HTMLElement;
+      const texBtn = target.closest<HTMLButtonElement>("button[data-copy]");
+      if (texBtn) {
+        const value = texBtn.dataset.copy!;
+        try {
+          await navigator.clipboard.writeText(value);
+          texBtn.innerText = "Copied";
+        } catch {
+          window.prompt("Copy LaTeX", value);
+        }
+        setTimeout(() => (texBtn.innerText = "Copy LaTeX"), 1500);
+        return;
       }
-      setTimeout(() => (button.innerText = "Copy LaTeX"), 1500);
+      const codeBtn = target.closest<HTMLButtonElement>(
+        "button[data-copy-code]",
+      );
+      if (codeBtn) {
+        const value = codeBtn.dataset.copyCode!;
+        try {
+          await navigator.clipboard.writeText(value);
+          codeBtn.innerText = "Copied";
+          codeBtn.dataset.copied = "true";
+          codeBtn.setAttribute("aria-label", "Code copied");
+        } catch {
+          window.prompt("Copy code", value);
+        }
+        setTimeout(() => {
+          codeBtn.innerText = "Copy";
+          delete codeBtn.dataset.copied;
+          codeBtn.setAttribute("aria-label", "Copy code");
+        }, 1600);
+      }
     }
     document.addEventListener("click", copy);
     const controller = new AbortController();
@@ -66,6 +87,39 @@ export function Enhancements() {
     };
   }, []);
   return null;
+}
+export function ReadingProgress() {
+  const [ratio, setRatio] = useState(0);
+  useEffect(() => {
+    const article = document.querySelector("article");
+    if (!article) return;
+    let raf = 0;
+    function update() {
+      raf = 0;
+      const rect = article!.getBoundingClientRect();
+      const total = Math.max(1, rect.height - window.innerHeight * 0.65);
+      const passed = Math.min(total, Math.max(0, -rect.top));
+      setRatio(passed / total);
+    }
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(update);
+    }
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+  return (
+    <div
+      className="read-progress"
+      aria-hidden="true"
+      style={{ transform: `scaleX(${ratio.toFixed(4)})` }}
+    />
+  );
 }
 export function Contents({ headings }: { headings: Heading[] }) {
   const [active, set] = useState(headings[0]?.id);

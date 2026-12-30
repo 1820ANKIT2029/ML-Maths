@@ -156,10 +156,17 @@ writeFileSync(
 );
 mkdirSync("generated/bodies", { recursive: true });
 mkdirSync("public/equations", { recursive: true });
-const catalog: Record<string, Pick<Article, "meta" | "headings">> = {};
+const catalog: Record<
+  string,
+  Pick<Article, "meta" | "headings" | "readingMinutes">
+> = {};
 const formulas: IndexedFormula[] = [];
 for (const [id, record] of Object.entries(articles)) {
-  catalog[id] = { meta: record.meta, headings: record.headings };
+  catalog[id] = {
+    meta: record.meta,
+    headings: record.headings,
+    ...(record.readingMinutes ? { readingMinutes: record.readingMinutes } : {}),
+  };
   if (record.meta.status === "pending") continue;
   writeFileSync("generated/bodies/" + id + ".html", record.html);
   for (let start = 0; start < record.formulas.length; start += 12) {

@@ -9,7 +9,11 @@ import {
   markup,
 } from "@/lib/library";
 import { base, href, origin } from "@/lib/site";
-import { Contents, Enhancements } from "@/components/ArticleTools";
+import {
+  Contents,
+  Enhancements,
+  ReadingProgress,
+} from "@/components/ArticleTools";
 import { Track } from "@/components/Personal";
 import { Relationships } from "@/components/Relationships";
 import { notFound } from "next/navigation";
@@ -72,6 +76,7 @@ export default async function Reference({ params }: Props) {
     headings.push({ id: "connections", depth: 2, text: "Connections" });
   return (
     <div className="reading">
+      {!pending && <ReadingProgress />}
       <article className="min-w-0">
         {origin && (
           <script
@@ -116,11 +121,20 @@ export default async function Reference({ params }: Props) {
           )}
           {!pending && (
             <>
-              <p className="minor" data-pagefind-ignore="">
-                {[meta.status, meta.difficulty, meta.updated]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
+              <div className="meta-pills" data-pagefind-ignore="">
+                <span className={"pill pill-" + meta.status.replace(/\s+/g, "-")}>
+                  {meta.status}
+                </span>
+                {meta.difficulty && (
+                  <span className="pill">{meta.difficulty}</span>
+                )}
+                {article.readingMinutes && (
+                  <span className="pill">
+                    {article.readingMinutes} min read
+                  </span>
+                )}
+                {meta.updated && <span className="pill">Updated {meta.updated}</span>}
+              </div>
               <div
                 className="article"
                 dangerouslySetInnerHTML={{ __html: markup(id) }}

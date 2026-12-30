@@ -94,7 +94,50 @@ export type Article = {
   formulas: Formula[];
   anchors: string[];
   links: string[];
+  readingMinutes?: number;
 };
+const languageLabels: Record<string, string> = {
+  py: "Python",
+  python: "Python",
+  js: "JavaScript",
+  javascript: "JavaScript",
+  ts: "TypeScript",
+  typescript: "TypeScript",
+  tsx: "TSX",
+  jsx: "JSX",
+  sh: "Shell",
+  bash: "Bash",
+  shell: "Shell",
+  zsh: "Shell",
+  json: "JSON",
+  yaml: "YAML",
+  yml: "YAML",
+  sql: "SQL",
+  cpp: "C++",
+  c: "C",
+  rs: "Rust",
+  rust: "Rust",
+  go: "Go",
+  r: "R",
+  md: "Markdown",
+  markdown: "Markdown",
+  html: "HTML",
+  css: "CSS",
+  text: "Text",
+  txt: "Text",
+};
+function parseCodeMeta(meta?: string): string | undefined {
+  if (!meta) return undefined;
+  const titled = meta.match(/(?:title|file|filename)=["']([^"']+)["']/i);
+  if (titled) return titled[1].trim();
+  const bare = meta.trim();
+  if (bare && !bare.includes(" ") && /^[\w./-]+$/.test(bare)) return bare;
+  return undefined;
+}
+function estimateReadingMinutes(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 220));
+}
 let highlighter: Promise<typeof import("shiki")> | undefined;
 export async function compile(
   raw: string,
@@ -157,6 +200,18 @@ export async function compile(
     ],
     rehypePlugins: [
       slug,
+      () => (tree) => {
+        visit(tree, "element", (node: {
+          tagName?: string;
+          data?: { meta?: string };
+          properties?: Record<string, unknown>;
+        }) => {
+          if (node.tagName === "code" && node.data?.meta) {
+            node.properties = node.properties ?? {};
+            node.properties["data-meta"] = node.data.meta;
+          }
+        });
+      },
       [katex, mathOptions],
       () => (_, file) => {
         const failure = file.messages.find(
@@ -260,16 +315,52 @@ export async function compile(
     '<div class="scroll-table" tabindex="0" role="region" aria-label="Data table"></div>',
   );
   for (const el of $("pre > code").toArray()) {
-    const lang =
+    const rawLang =
       $(el)
         .attr("class")
         ?.match(/language-([\w+-]+)/)?.[1] || "text";
+    const lang = rawLang.toLowerCase();
+    const filename = parseCodeMeta($(el).attr("data-meta"));
+    const code = $(el).text();
+    const trimmed = code.replace(/\r?\n$/, "");
+    const lineCount = trimmed ? trimmed.split(/\r?\n/).length : 0;
     const { codeToHtml } = await (highlighter ??= import("shiki"));
-    $(el)
-      .parent()
-      .replaceWith(
-        await codeToHtml($(el).text(), { lang, theme: "github-dark" }),
-      );
+    let highlighted: string;
+    try {
+      highlighted = await codeToHtml(trimmed, {
+        lang,
+        themes: { light: "github-light", dark: "github-dark" },
+        defaultColor: false,
+      });
+    } catch {
+      highlighted = await codeToHtml(trimmed, {
+        lang: "text",
+        themes: { light: "github-light", dark: "github-dark" },
+        defaultColor: false,
+      });
+    }
+    const label = languageLabels[lang] ?? rawLang;
+    const wrapper = $('<figure class="code-block"></figure>').attr(
+      "data-lang",
+      lang,
+    );
+    if (lineCount > 1) wrapper.attr("data-numbered", "true");
+    const head = $(
+      '<figcaption class="code-head" data-pagefind-ignore=""></figcaption>',
+    );
+    const metaBox = $('<span class="code-meta"></span>');
+    metaBox.append($('<span class="code-lang"></span>').text(label));
+    if (filename)
+      metaBox.append($('<span class="code-file"></span>').text(filename));
+    head.append(metaBox);
+    head.append(
+      $(
+        '<button type="button" class="code-copy" aria-label="Copy code">Copy</button>',
+      ).attr("data-copy-code", trimmed),
+    );
+    wrapper.append(head);
+    wrapper.append(highlighted);
+    $(el).parent().replaceWith(wrapper);
   }
   $("img").each((_, el) => {
     const src = $(el).attr("src");
@@ -299,12 +390,28 @@ export async function compile(
   $("h2,h3,h4,h5,h6").each((_, el) => {
     $(el).attr("tabindex", "-1");
   });
-  $("button[data-copy],[data-chart]").attr("data-pagefind-ignore", "");
+  $("button[data-copy],button[data-copy-code],[data-chart]").attr(
+    "data-pagefind-ignore",
+    "",
+  );
   $(".katex-html, .katex-mathml math > semantics > :not(annotation)").attr(
     "data-pagefind-ignore",
     "",
   );
-  return { meta, html: $.html(), formulas, headings, anchors, links };
+  const proseClone = $.root().clone();
+  proseClone
+    .find(".katex-mathml, .code-head, button, [data-chart], script, style")
+    .remove();
+  const readingMinutes = estimateReadingMinutes(proseClone.text());
+  return {
+    meta,
+    html: $.html(),
+    formulas,
+    headings,
+    anchors,
+    links,
+    readingMinutes,
+  };
 }
 export function validateLinks(records: Record<string, Article>, items: Item[]) {
   const paths = new Map(items.map((i) => [href(i.id), i.id]));

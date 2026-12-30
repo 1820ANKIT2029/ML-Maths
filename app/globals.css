@@ -667,7 +667,212 @@ h2 {
   padding: 16px;
   border-radius: 6px;
   overflow: auto;
+  font-size: 13.5px;
+  line-height: 1.62;
+  tab-size: 2;
+}
+/* Dual-theme Shiki syntax highlighting */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+[data-theme="dark"] .shiki,
+[data-theme="dark"] .shiki span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+.code-block {
+  margin: 22px 0;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--muted);
+}
+.code-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.code-lang {
+  font-weight: 620;
+  letter-spacing: 0.02em;
+  color: var(--second);
+}
+.code-file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-copy {
+  border: 1px solid var(--rule);
+  background: var(--soft);
+  color: var(--second);
+  border-radius: 5px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 540;
+  line-height: 1.4;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.code-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.code-copy[data-copied="true"] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+.article .code-block pre.shiki {
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+  padding: 14px 16px;
+}
+.code-block[data-numbered="true"] pre.shiki code {
+  counter-reset: line;
+  display: grid;
+}
+.code-block[data-numbered="true"] pre.shiki .line::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 1.1em;
+  text-align: right;
+  color: var(--muted);
+  opacity: 0.72;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+/* Reading progress bar */
+.read-progress {
+  position: fixed;
+  top: var(--top);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  z-index: 6;
+  pointer-events: none;
+}
+/* Article metadata pills */
+.meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--soft);
+  color: var(--second);
+  font-size: 12px;
+  font-weight: 540;
+  line-height: 1.4;
+  text-transform: capitalize;
+}
+.pill-complete {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--rule));
+  background: var(--tint);
+  color: var(--accent);
+}
+/* Grouped connections & prerequisite cards */
+.connections {
+  margin-top: 38px;
+  padding-top: 6px;
+}
+.conn-group {
+  margin-top: 16px;
+}
+.conn-group h3 {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.conn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.conn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--soft);
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.conn-card:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--tint) 35%, var(--soft));
+}
+.conn-prereq {
+  border-left: 3px solid var(--accent);
+}
+.conn-title {
   font-size: 14px;
+  font-weight: 560;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.conn-type {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+@media print {
+  .top,
+  .desktop,
+  .toc,
+  .read-progress,
+  .pager,
+  .code-copy,
+  .equation button,
+  .skip {
+    display: none !important;
+  }
+  main {
+    margin-left: 0 !important;
+  }
+  .reading {
+    display: block !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .code-block,
+  .equation,
+  .statement,
+  table {
+    break-inside: avoid;
+  }
 }
 .equation {
   display: flex;

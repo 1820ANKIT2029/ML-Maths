@@ -7,7 +7,7 @@ export const items: Item[] = JSON.parse(
 );
 export const articles: Record<
   string,
-  Pick<Article, "meta" | "headings">
+  Pick<Article, "meta" | "headings" | "readingMinutes">
 > = JSON.parse(readFileSync("generated/articles.json", "utf8"));
 export const index = new Map(items.map((i) => [i.id, i]));
 const byParent = new Map<string, Item[]>();
