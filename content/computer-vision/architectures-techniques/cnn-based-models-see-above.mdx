@@ -1,0 +1,101 @@
+---
+id: computer-vision.architectures-techniques.cnn-based-models-see-above
+title: "CNN-Based Models (see above)"
+description: "Convolutional neural networks exploit local spatial structure."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part I — Visual Feature Extraction
+
+### 2. CNN-Based Models
+
+Convolutional neural networks exploit local spatial structure.
+
+See <Topic id="deep-learning.convolutional-networks-cnns">Convolutional Networks (CNNs)</Topic> for the CNN chapter.
+
+For input $X$ and kernel $W$:
+
+$$
+Y_{i,j,o}=b_o+
+\sum_{u,v,c}W_{u,v,c,o}X_{i+u,j+v,c}
+$$
+
+Technically, most deep learning libraries implement cross-correlation rather than a flipped mathematical convolution.
+
+#### Mathematical properties
+
+- Local connectivity.
+- Spatial weight sharing.
+- Translation equivariance under suitable boundary and stride conditions.
+- Hierarchical receptive fields.
+
+Number of parameters:
+
+$$
+\boxed{K_hK_wC_{\text{in}}C_{\text{out}}+C_{\text{out}}}
+$$
+
+#### Receptive field
+
+For layer $l$, with kernel size $k_l$, stride $s_l$ and dilation $d_l$:
+
+$$
+j_l=j_{l-1}s_l
+$$
+
+$$
+r_l=r_{l-1}+(k_l-1)d_lj_{l-1}
+$$
+
+Initialize $r_0=j_0=1$.
+
+#### Important architectural developments
+
+| Model | Core innovation |
+|---|---|
+| LeNet | Convolution and pooling |
+| AlexNet | Deep GPU-trained CNN |
+| VGG | Stacked small kernels |
+| GoogLeNet | Multi-scale Inception modules |
+| ResNet | Residual connections |
+| DenseNet | Dense feature concatenation |
+| MobileNet | Depthwise separable convolution |
+| EfficientNet | Compound scaling |
+| ConvNeXt | Modernized CNN design |
+
+#### Depthwise separable convolution
+
+Standard convolution parameters, excluding bias:
+
+$$
+P_{\text{standard}}=K^2C_{\text{in}}C_{\text{out}}
+$$
+
+Depthwise + pointwise:
+
+$$
+P_{\text{separable}}=K^2C_{\text{in}}
++C_{\text{in}}C_{\text{out}}
+$$
+
+Numerical example:
+
+$$
+K=3,\quad C_{\text{in}}=64,\quad C_{\text{out}}=128
+$$
+
+$$
+P_{\text{standard}}=73,728
+$$
+
+$$
+P_{\text{separable}}=8,768
+$$
+
+Approximately **8.4 times fewer weights**.
+
+The example compares $73{,}728$ standard convolution weights with $8{,}768$ depthwise separable convolution weights, an 88.1% reduction.

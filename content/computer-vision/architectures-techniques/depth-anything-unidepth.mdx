@@ -1,0 +1,162 @@
+---
+id: computer-vision.architectures-techniques.depth-anything-unidepth
+title: "Depth Anything & UniDepth"
+description: "Depth Anything focuses on monocular depth prediction that generalizes across diverse scenes, using large-scale labeled and pseudo-labeled training data."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: unidepth-universal-monocular-metric-depth-estimation
+    label: "UniDepth: Universal Monocular Metric Depth Estimation"
+    url: "https://arxiv.org/abs/2403.18913"
+---
+
+## Part VIII — Depth Foundation Models
+
+### 29. Depth Anything
+
+Depth Anything focuses on monocular depth prediction that generalizes across diverse scenes, using large-scale labeled and pseudo-labeled training data.
+
+$$
+\hat D=f_\theta(I)
+$$
+
+#### General architecture
+
+```mermaid
+flowchart TD
+A[Input image] --> B[ViT / DINOv2-style backbone]
+B --> C[Multiscale visual features]
+C --> D[Dense prediction decoder]
+D --> E[Depth map]
+```
+
+#### Pseudo-labeling
+
+Teacher prediction on an unlabeled image:
+
+$$
+\tilde D=f_{\theta_t}(I)
+$$
+
+The student learns from real and pseudo-labeled samples:
+
+$$
+\mathcal L=
+\mathcal L_{\text{labeled}}
++\lambda\mathcal L_{\text{pseudo}}
+$$
+
+#### Scale-and-shift-invariant depth supervision
+
+For predictions and targets expressed in a consistent depth or inverse-depth representation:
+
+$$
+\boxed{
+\mathcal L=
+\min_{s,t}
+\frac1N\sum_i(sd_i+t-d_i^*)^2
+}
+$$
+
+Optimal scaling and shifting can be derived using least squares:
+
+$$
+\begin{bmatrix}
+\sum_i d_i^2&\sum_i d_i\\
+\sum_i d_i&N
+\end{bmatrix}
+\begin{bmatrix}s\\t\end{bmatrix}
+=
+\begin{bmatrix}
+\sum_i d_id_i^*\\
+\sum_i d_i^*
+\end{bmatrix}
+$$
+
+This optimization accounts for uncertain scale and offset in relative-depth predictions.
+
+## 30. UniDepth
+
+UniDepth addresses monocular **metric depth and 3D point estimation** across different camera configurations. It incorporates camera representation prediction and a pseudo-spherical output parameterization to separate camera-related geometry from depth. <Citation id="unidepth-universal-monocular-metric-depth-estimation" />
+
+<Figure title="Relative depth — Which objects are nearer or farther?">
+
+<img src="/figures/cv-depth-anything-relative-monocular-depth-estimation-visualization-indoor-room.jpg" alt="Depth Anything relative monocular depth estimation visualization indoor room" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Metric 3D geometry — Estimate physical scene distances and locations.">
+
+<img src="/figures/cv-unidepth-monocular-metric-depth-estimation-3d-point-cloud-reconstruction.jpg" alt="UniDepth monocular metric depth estimation 3D point cloud reconstruction" loading="lazy" decoding="async" />
+
+</Figure>
+
+### Pinhole back-projection
+
+For predicted depth $Z$ and camera intrinsics $K$:
+
+$$
+\boxed{
+\mathbf P=ZK^{-1}
+\begin{bmatrix}u\\v\\1\end{bmatrix}
+}
+$$
+
+Expanded:
+
+$$
+X=\frac{(u-c_x)Z}{f_x}
+$$
+
+$$
+Y=\frac{(v-c_y)Z}{f_y}
+$$
+
+### Angular representation
+
+For a unit camera ray $\mathbf r(\theta,\phi)$:
+
+$$
+\mathbf P=\rho\,\mathbf r(\theta,\phi)
+$$
+
+where $\rho$ is radial distance. Radial distance and optical-axis depth $Z$ are related but not generally identical.
+
+### Numerical practice
+
+Given:
+
+$$
+u=400,\quad v=300,\quad Z=5\text{ m}
+$$
+
+$$
+f_x=f_y=800,\quad c_x=320,\quad c_y=240
+$$
+
+Then:
+
+$$
+X=\frac{80(5)}{800}=0.5
+$$
+
+$$
+Y=\frac{60(5)}{800}=0.375
+$$
+
+$$
+\boxed{\mathbf P=(0.5,0.375,5)\text{ m}}
+$$
+
+### Depth Anything vs UniDepth
+
+| Property | Depth Anything (relative checkpoints) | UniDepth |
+|---|---|---|
+| Primary prediction | Relative depth | Metric depth / 3D points |
+| Main strategy | Large-scale visual learning and pseudo-labels | Camera-aware geometric prediction |
+| Absolute scale | Not guaranteed | Explicitly estimated |
+| Applications | Scene understanding | Metric reconstruction and robotics |
+
+Depth Anything also has metric-depth variants. Neither approach removes the fundamental ambiguity of monocular geometry; physical scale must be inferred using learned priors and available camera information.

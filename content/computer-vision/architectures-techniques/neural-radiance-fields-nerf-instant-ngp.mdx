@@ -1,0 +1,200 @@
+---
+id: computer-vision.architectures-techniques.neural-radiance-fields-nerf-instant-ngp
+title: "Neural Radiance Fields (NeRF) & Instant-NGP"
+description: "NeRF represents a 3D scene as a continuous function parameterized by a neural network."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: methods-nerfbaselines-documentation
+    label: "Methods - NerfBaselines documentation"
+    url: "https://nerfbaselines.github.io/docs/0.0.11/methods.html"
+---
+
+## Part V — Neural 3D Scene Representations
+
+### 19. Neural Radiance Fields (NeRF)
+
+NeRF represents a 3D scene as a continuous function parameterized by a neural network.
+
+$$
+\boxed{
+F_\theta:(x,y,z,\theta,\phi)
+\rightarrow(r,g,b,\sigma)
+}
+$$
+
+Inputs:
+
+- 3D spatial position $\mathbf x$.
+- Viewing direction $\mathbf d$.
+
+Outputs:
+
+- RGB radiance $\mathbf c$.
+- Volume density $\sigma$.
+
+#### Camera ray
+
+For camera origin $\mathbf o$ and ray direction $\mathbf d$:
+
+$$
+\mathbf r(t)=\mathbf o+t\mathbf d
+$$
+
+Sampled 3D points. Continuous scene. Camera. r(t). Each pixel is rendered by accumulating radiance and density along its camera ray.
+
+#### Volume rendering equation
+
+$$
+\boxed{
+C(\mathbf r)=
+\int_{t_n}^{t_f}
+T(t)\sigma(\mathbf r(t))
+\mathbf c(\mathbf r(t),\mathbf d)\,dt
+}
+$$
+
+Transmittance:
+
+$$
+T(t)=\exp\left(
+-\int_{t_n}^t\sigma(\mathbf r(s))\,ds
+\right)
+$$
+
+Transmittance measures how much light reaches a point without being absorbed by earlier material.
+
+#### Discrete approximation
+
+Sample $N$ points along a ray.
+
+$$
+\alpha_i=1-e^{-\sigma_i\delta_i}
+$$
+
+$$
+T_i=\exp\left(-\sum_{j<i}\sigma_j\delta_j\right)
+$$
+
+$$
+\boxed{
+\hat C(\mathbf r)
+=\sum_{i=1}^NT_i\alpha_i\mathbf c_i
+}
+$$
+
+#### Training loss
+
+$$
+\boxed{
+\mathcal L_{\text{NeRF}}
+=\sum_{\mathbf r\in\mathcal R}
+\|\hat C(\mathbf r)-C_{\text{GT}}(\mathbf r)\|_2^2
+}
+$$
+
+#### Positional encoding
+
+To represent high-frequency spatial details:
+
+$$
+\gamma(x)=
+[\sin(2^0\pi x),\cos(2^0\pi x),
+\ldots,\sin(2^{L-1}\pi x),\cos(2^{L-1}\pi x)]
+$$
+
+#### Numerical practice
+
+Suppose a ray intersects two samples:
+
+$$
+\alpha_1=0.6,\quad\alpha_2=0.5
+$$
+
+$$
+c_1=[1,0,0],\qquad c_2=[0,0,1]
+$$
+
+For a black background:
+
+$$
+T_1=1,\qquad T_2=1-0.6=0.4
+$$
+
+$$
+\hat C=0.6c_1+0.4(0.5)c_2
+$$
+
+$$
+\boxed{\hat C=[0.6,0,0.2]}
+$$
+
+<WorkedExample title="Two-sample volume rendering">
+
+With first-sample opacity $0.6$ (red) and second-sample opacity $0.5$ (blue), the red contribution is $0.6$, the blue contribution is $(1-0.6)\cdot0.5=0.2$, and the remaining transmittance is $0.2$.
+
+</WorkedExample>
+
+**Mathematical foundations:** Numerical integration, differentiable rendering, projective geometry, Fourier features, optical transmittance.
+
+## 20. Instant-NGP
+
+Original NeRF requires many neural network evaluations along camera rays.
+
+Instant-NGP accelerates field representation using trainable multiresolution hash-grid features and a smaller MLP. <Citation id="methods-nerfbaselines-documentation" />
+
+### Multiresolution grid
+
+At level $l$, a typical resolution schedule is:
+
+$$
+N_l=\lfloor N_{\min}b^l\rfloor
+$$
+
+$$
+b=\exp\left(
+\frac{\log N_{\max}-\log N_{\min}}{L-1}
+\right)
+$$
+
+### Spatial hash function
+
+For integer grid coordinates:
+
+$$
+\boxed{
+h(\mathbf x)=
+\left(
+\bigoplus_{i=1}^d x_i\pi_i
+\right)\bmod T
+}
+$$
+
+where $T$ is the hash-table size and $\pi_i$ are integer constants.
+
+### Interpolation
+
+At each resolution, identify the surrounding grid vertices and interpolate their trainable features:
+
+$$
+f_l(\mathbf x)=
+\sum_{v\in\mathcal N_l(\mathbf x)}
+w_v(\mathbf x)\,\mathcal H_l[h(v)]
+$$
+
+The final feature representation concatenates all levels:
+
+$$
+\gamma(\mathbf x)=
+[f_0(\mathbf x);\ldots;f_{L-1}(\mathbf x)]
+$$
+
+Then:
+
+$$
+(\sigma,\mathbf c)=F_\theta(\gamma(\mathbf x),\mathbf d)
+$$
+
+**Reusable concept:** Move difficult high-frequency representation learning from a large MLP into trainable multiscale spatial features.

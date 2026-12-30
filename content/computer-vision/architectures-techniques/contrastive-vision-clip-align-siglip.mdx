@@ -1,0 +1,168 @@
+---
+id: computer-vision.architectures-techniques.contrastive-vision-clip-align-siglip
+title: "Contrastive Vision (CLIP, ALIGN, SigLIP)"
+description: "Contrastive vision-language models learn to match images and text in a joint representation space."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: style-model-siglip-and-clip-operate-on-the
+    label: "style model. SigLIP and CLIP operate on the same principle of aligning representations/embeddings for texts and images and the difference is only in the choice of the loss function."
+    url: "https://papers.nips.cc/paper_files/paper/2024/file/c07d71ff0bc042e4b9acd626a79597fa-Paper-Conference.pdf#page=3"
+---
+
+## Part II — Contrastive Vision-Language Learning
+
+### 7. CLIP — Contrastive Language-Image Pretraining
+
+CLIP learns a joint representation space for images and text.
+
+The vision and text encoders produce embeddings for a batch of images and their matching captions. The similarity matrix pairs every image embedding with every text embedding. Training raises similarities for matching pairs and lowers them for mismatches.
+
+#### Mathematical formulation
+
+Normalize embedding vectors:
+
+$$
+v_i=\frac{f_\theta(I_i)}{\|f_\theta(I_i)\|_2}
+$$
+
+$$
+t_i=\frac{g_\phi(T_i)}{\|g_\phi(T_i)\|_2}
+$$
+
+Similarity matrix:
+
+$$
+S_{ij}=\frac{v_i^Tt_j}{\tau}
+$$
+
+For $N$ corresponding image-text pairs:
+
+$$
+\mathcal L_{I\rightarrow T}
+=-\frac1N\sum_i
+\log\frac{\exp(S_{ii})}{\sum_j\exp(S_{ij})}
+$$
+
+$$
+\mathcal L_{T\rightarrow I}
+=-\frac1N\sum_j
+\log\frac{\exp(S_{jj})}{\sum_i\exp(S_{ij})}
+$$
+
+$$
+\boxed{
+\mathcal L_{\text{CLIP}}=
+\frac{\mathcal L_{I\rightarrow T}
++\mathcal L_{T\rightarrow I}}2
+}
+$$
+
+#### Zero-shot classification
+
+For class descriptions $T_1,\ldots,T_K$:
+
+$$
+\boxed{
+p(y=k\mid I)=
+\frac{\exp(v^Tt_k/\tau)}
+{\sum_j\exp(v^Tt_j/\tau)}
+}
+$$
+
+Thus, a fixed classification head is replaced by language-derived class embeddings.
+
+#### Numerical practice
+
+Given:
+
+$$
+S=
+\begin{bmatrix}
+3&1\\
+1&3
+\end{bmatrix}
+$$
+
+Probability assigned to each correct match:
+
+$$
+p=\frac{e^3}{e^3+e^1}\approx0.8808
+$$
+
+$$
+\mathcal L_{\text{CLIP}}\approx\boxed{0.1269}
+$$
+
+## 8. ALIGN — A Large-scale ImaGe and Noisy-text Embedding
+
+ALIGN follows the dual-encoder contrastive paradigm but emphasizes learning from very large collections of noisy image-text pairs.
+
+Original design:
+
+- EfficientNet image encoder.
+- BERT text encoder.
+- Shared embedding space.
+- Bidirectional contrastive objective.
+
+$$
+\mathcal L_{\text{ALIGN}}
+=\frac12(\mathcal L_{I\rightarrow T}
++\mathcal L_{T\rightarrow I})
+$$
+
+**Research insight:** Large-scale weakly supervised data can compensate for imperfect individual labels.
+
+The mathematical foundation is essentially the same family of contrastive objectives used by CLIP.
+
+## 9. SigLIP — Sigmoid Loss for Language-Image Pretraining
+
+CLIP compares examples through a batchwise softmax. SigLIP independently classifies each image-text pair as matching or nonmatching.
+
+Define:
+
+$$
+y_{ij}=
+\begin{cases}
++1&i=j\\
+-1&i\ne j
+\end{cases}
+$$
+
+Logit:
+
+$$
+z_{ij}=t\,v_i^Tt_j+b
+$$
+
+where $t$ and $b$ are learnable scale and bias parameters.
+
+### Sigmoid contrastive loss
+
+$$
+\boxed{
+\mathcal L_{\text{SigLIP}}=
+\frac1N\sum_{i,j}
+\log(1+\exp(-y_{ij}z_{ij}))
+}
+$$
+
+This is a pairwise logistic objective without softmax normalization over all candidates. <Citation id="style-model-siglip-and-clip-operate-on-the" />
+
+Gradient for an individual pair:
+
+$$
+\frac{\partial\ell_{ij}}{\partial z_{ij}}
+=-y_{ij}\sigma(-y_{ij}z_{ij})
+$$
+
+| Property | CLIP / ALIGN | SigLIP |
+|---|---|---|
+| Loss | Softmax cross-entropy | Logistic loss |
+| Normalization | Across candidate pairs | Per pair |
+| Target | Matching index | Binary match |
+| Training dependency | Candidate set matters | No global softmax denominator |
+
+**Reusable concept:** A retrieval task can be formulated either as relative ranking among candidates or binary compatibility estimation.

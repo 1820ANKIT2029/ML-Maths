@@ -1,0 +1,88 @@
+---
+id: computer-vision.core-tasks.image-classification
+title: "Image Classification"
+description: "Problem: Assign an image to exactly one of K classes."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part I — Recognition and Localization
+
+### 2. Image Classification
+
+**Problem:** Assign an image to exactly one of $K$ classes.
+
+#### Mathematical formulation
+
+Input:
+
+$$
+X\in\mathbb R^{H\times W\times C}
+$$
+
+Model:
+
+$$
+z=f_\theta(X)\in\mathbb R^K
+$$
+
+Softmax probability:
+
+$$
+p_k=\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}
+$$
+
+Prediction:
+
+$$
+\hat y=\arg\max_k p_k
+$$
+
+#### Loss function — Categorical cross-entropy
+
+$$
+\boxed{\mathcal L=-\sum_{k=1}^{K}y_k\log p_k}
+$$
+
+For softmax combined with cross-entropy:
+
+$$
+\frac{\partial\mathcal L}{\partial z_k}=p_k-y_k
+$$
+
+#### Numerical practice
+
+Given logits:
+
+$$
+z=[2,1,0],\qquad y=[1,0,0]
+$$
+
+Then:
+
+$$
+p\approx[0.6652,0.2447,0.0900]
+$$
+
+$$
+\mathcal L=-\log(0.6652)\approx0.4076
+$$
+
+Gradient:
+
+$$
+\nabla_z\mathcal L=[-0.3348,0.2447,0.09]
+$$
+
+<WorkedExample title="Softmax classifier">
+
+For Cat, Dog and Bird logits $[2,1,0]$, the softmax probabilities are approximately $[0.6652,0.2447,0.0900]$. Cat is the predicted and true class, giving a cross-entropy loss of approximately $0.4076$.
+
+</WorkedExample>
+
+**Models:** LeNet, AlexNet, VGG, ResNet, EfficientNet, ConvNeXt, ViT.
+
+**Metrics:** Accuracy, top-k accuracy, precision, recall, F1-score.

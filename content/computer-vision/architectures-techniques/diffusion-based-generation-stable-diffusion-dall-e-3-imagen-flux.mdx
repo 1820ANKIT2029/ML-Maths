@@ -1,0 +1,246 @@
+---
+id: computer-vision.architectures-techniques.diffusion-based-generation-stable-diffusion-dall-e-3-imagen-flux
+title: "Diffusion-Based Generation (Stable Diffusion, DALL-E 3, Imagen, Flux)"
+description: "Instead of running diffusion over full-resolution images, Stable Diffusion operates in a compressed latent space."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: flux-1-kontext-flow-matching-for-in-context
+    label: "FLUX.1 Kontext: Flow Matching for In-Context Image Generation and Editing in Latent Space"
+    url: "https://chenshi221.github.io/Clippings/FLUX.1-Kontext-Flow-Matching-for-In-Context-Image-Generation-and-Editing-in-Latent-Space"
+---
+
+## Part IV — Diffusion and Flow-Based Generation
+
+### 15. Stable Diffusion — Latent Diffusion Model
+
+Instead of running diffusion over full-resolution images, Stable Diffusion operates in a compressed latent space.
+
+```mermaid
+flowchart TD
+A[Image] --> B[VAE Encoder]
+B --> C[Clean latent]
+C --> D[Add Gaussian noise]
+D --> E[Conditional denoiser]
+F[Text prompt] --> G[Text encoder]
+G --> E
+E --> H[Iterative denoising]
+H --> I[VAE Decoder]
+I --> J[Generated image]
+```
+
+#### Latent representation
+
+$$
+z_0=E_\phi(x)
+$$
+
+#### Forward diffusion
+
+$$
+z_t=\sqrt{\bar\alpha_t}z_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+#### Conditional noise prediction
+
+$$
+\epsilon_\theta(z_t,t,c)
+$$
+
+where $c$ is the text embedding.
+
+#### Training objective
+
+For an epsilon-prediction model:
+
+$$
+\boxed{
+\mathcal L_{\text{LDM}}
+=\mathbb E\left[
+\|\epsilon-\epsilon_\theta(z_t,t,c)\|_2^2
+\right]
+}
+$$
+
+#### Text-image cross-attention
+
+$$
+Q=Z W_Q,\qquad K=cW_K,\qquad V=cW_V
+$$
+
+$$
+Z'=\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt d}\right)V
+$$
+
+#### Classifier-Free Guidance (CFG)
+
+$$
+\boxed{
+\hat\epsilon=
+\epsilon_{\text{uncond}}+
+s(\epsilon_{\text{cond}}-\epsilon_{\text{uncond}})
+}
+$$
+
+Higher guidance generally increases prompt adherence but can reduce sample diversity or introduce artifacts.
+
+<WorkedExample title="Classifier-free guidance">
+
+Scale 0 gives the unconditional prediction. Scale 1 gives the conditional prediction. Larger scales extrapolate beyond the conditional prediction.
+
+</WorkedExample>
+
+## 16. DALL-E 3
+
+DALL-E 3 emphasizes text-conditioned image synthesis, particularly improved prompt adherence through higher-quality training captions.
+
+Conceptual generative objective:
+
+$$
+p_\theta(x\mid c)
+$$
+
+An illustrative conditional diffusion objective is:
+
+$$
+\mathcal L=
+\mathbb E_{x,t,\epsilon,c}
+\left[
+\|\epsilon-\epsilon_\theta(x_t,t,c)\|_2^2
+\right]
+$$
+
+The important training insight is improving the conditioning signal:
+
+$$
+c_{\text{weak}}\rightarrow c_{\text{descriptive}}
+$$
+
+Better image-text descriptions provide richer supervision about attributes, relationships, objects and scene composition.
+
+**Note:** This equation represents the conditional diffusion family, not a verified reconstruction of DALL-E 3's complete proprietary architecture.
+
+## 17. Imagen
+
+Original Imagen combines a pretrained language encoder with a cascade of text-conditioned diffusion models.
+
+  <Diagram file="cv-diffusion-based-generation-stable-diffusion-dall-e-3-imagen-flux-2-1" label="64 × 64. 256 × 256. 1024 × 1024" />
+Imagen?s original cascade generates a $64\times64$ image and upsamples it to $256\times256$ and then $1024\times1024$.
+
+The probability distribution factorizes into:
+
+$$
+\boxed{
+p(x_0,x_1,x_2\mid c)
+=p(x_0\mid c)
+p(x_1\mid x_0,c)
+p(x_2\mid x_1,c)
+}
+$$
+
+Each stage solves a conditional generative problem.
+
+**Reusable concept:** Factor a difficult high-resolution generation task into multiple simpler conditional problems.
+
+## 18. FLUX — Rectified Flow Transformers
+
+FLUX.1 uses a latent rectified flow transformer, making flow matching a more direct mathematical framework for understanding it than traditional DDPM noise prediction. <Citation id="flux-1-kontext-flow-matching-for-in-context" />
+
+### Rectified flow formulation
+
+Let:
+
+$$
+z_0\sim\mathcal N(0,I),\qquad z_1\sim p_{\text{data}}
+$$
+
+Construct a linear interpolation:
+
+$$
+z_t=(1-t)z_0+tz_1
+$$
+
+Its instantaneous velocity:
+
+$$
+\frac{dz_t}{dt}=z_1-z_0
+$$
+
+Train a neural velocity field:
+
+$$
+v_\theta(z_t,t,c)
+$$
+
+### Flow matching objective
+
+$$
+\boxed{
+\mathcal L_{\text{FM}}
+=\mathbb E\left[
+\|v_\theta(z_t,t,c)-(z_1-z_0)\|_2^2
+\right]
+}
+$$
+
+### Inference
+
+Solve an ordinary differential equation:
+
+$$
+\boxed{
+\frac{dz}{dt}=v_\theta(z,t,c)
+}
+$$
+
+Using Euler integration:
+
+$$
+z_{t+\Delta t}
+=z_t+\Delta t\,v_\theta(z_t,t,c)
+$$
+
+Noise. Learned velocity field. Data.
+
+### Numerical practice
+
+For one-dimensional values:
+
+$$
+z_0=-2,\quad z_1=6,\quad t=0.25
+$$
+
+$$
+z_t=0.75(-2)+0.25(6)=0
+$$
+
+Target velocity:
+
+$$
+v^*=6-(-2)=8
+$$
+
+If $v_\theta=7$:
+
+$$
+\mathcal L=(7-8)^2=\boxed{1}
+$$
+
+### Diffusion vs flow matching
+
+| Property | DDPM-style diffusion | Rectified flow |
+|---|---|---|
+| Training path | Progressive Gaussian corruption | Interpolation path |
+| Typical prediction | Noise, score or velocity | Transport velocity |
+| Inference | Reverse diffusion or related ODE | Solve transport ODE |
+| Fundamental perspective | Denoising / score estimation | Probability transport |
+
+Both methods ultimately learn transformations between simple noise distributions and complex data distributions.

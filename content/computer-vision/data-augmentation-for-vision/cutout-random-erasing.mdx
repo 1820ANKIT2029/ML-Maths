@@ -1,0 +1,124 @@
+---
+id: computer-vision.data-augmentation-for-vision.cutout-random-erasing
+title: "Cutout / Random Erasing"
+description: "Cutout masks a randomly selected rectangular or square region of an image."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part III — Occlusion-Based Augmentation
+
+### 5. Cutout
+
+Cutout masks a randomly selected rectangular or square region of an image.
+
+<Figure title="Cutout data augmentation CIFAR image examples black square regions masked">
+
+<img src="/figures/cv-cutout-data-augmentation-cifar-image-examples-black-square-regions-masked.jpg" alt="Cutout data augmentation CIFAR image examples black square regions masked" loading="lazy" decoding="async" />
+
+</Figure>
+
+Define a binary mask:
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+where $M_{ij}=0$ inside the erased region.
+
+Then:
+
+$$
+\boxed{
+\tilde X=M\odot X+(1-M)\odot c
+}
+$$
+
+where $c$ is the fill value.
+
+For zero filling:
+
+$$
+\tilde X=M\odot X
+$$
+
+The class label is generally unchanged:
+
+$$
+\tilde y=y
+$$
+
+For a fully contained $l\times l$ cutout:
+
+$$
+\text{Erased fraction}=\frac{l^2}{HW}
+$$
+
+#### Numerical example
+
+For a $224\times224$ image and a $56\times56$ cutout:
+
+$$
+\frac{56^2}{224^2}=0.0625
+$$
+
+Therefore, **6.25% of the pixels are erased**.
+
+#### Why it works
+
+A model cannot continuously depend on the same highly discriminative local feature. It is encouraged to learn additional features from other visible regions.
+
+## 6. Random Erasing
+
+Random Erasing generalizes the masking idea by randomly sampling the area, aspect ratio, location and replacement content.
+
+Let total image area be:
+
+$$
+A=HW
+$$
+
+Sample erased area:
+
+$$
+A_e\sim U(s_{\min}A,s_{\max}A)
+$$
+
+Sample an aspect ratio:
+
+$$
+r=\frac{h_e}{w_e}
+$$
+
+Then:
+
+$$
+\boxed{
+h_e=\sqrt{A_er},\qquad
+w_e=\sqrt{\frac{A_e}{r}}
+}
+$$
+
+The erased region can be filled with random values, zero or channel means, depending on the implementation.
+
+$$
+\tilde X=M\odot X+(1-M)\odot R
+$$
+
+<WorkedExample title="Random Erasing region">
+
+For a $224\times224$ image, a target area of $20\%$ and height-to-width ratio of $1$ give dimensions of approximately $100\times100$ px. The example clips each dimension to the image size.
+
+</WorkedExample>
+
+| Property | Cutout | Random Erasing |
+|---|---|---|
+| Region | Often fixed-size square | Random rectangle |
+| Fill value | Commonly zero | Random or constant |
+| Size | Preset | Sampled |
+| Main objective | Occlusion robustness | Occlusion robustness |
+
+Both resemble structured dropout applied to the input image, although pixels rather than network activations are being masked.

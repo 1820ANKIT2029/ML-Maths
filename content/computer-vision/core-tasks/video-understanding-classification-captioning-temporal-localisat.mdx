@@ -1,0 +1,100 @@
+---
+id: computer-vision.core-tasks.video-understanding-classification-captioning-temporal-localisat
+title: "Video Understanding (classification, captioning, temporal localisation)"
+description: "Unlike static images, videos contain both spatial and temporal information."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part V — Temporal Understanding
+
+### 15. Video Understanding
+
+A video is a spatiotemporal tensor:
+
+$$
+V\in\mathbb R^{T\times H\times W\times C}
+$$
+
+Unlike static images, videos contain both spatial and temporal information.
+
+#### A. Video classification
+
+$$
+f_\theta(V)\rightarrow p(y\mid V)
+$$
+
+The objective is categorical cross-entropy.
+
+#### B. Spatiotemporal convolution
+
+$$
+Y_{t,i,j,o}=
+\sum_{\tau,u,v,c}
+W_{\tau,u,v,c,o}
+X_{t+\tau,i+u,j+v,c}
+$$
+
+The kernel operates along time, height and width.
+
+#### C. Temporal action localization
+
+Predict action segments:
+
+$$
+f_\theta(V)=
+\{(t_i^{start},t_i^{end},c_i,s_i)\}_{i=1}^{N}
+$$
+
+<Figure title="football player running on football pitch">
+
+<img src="/figures/cv-football-player-running-on-football-pitch.jpg" alt="football player running on football pitch" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="football player kicking soccer ball on pitch">
+
+<img src="/figures/cv-football-player-kicking-soccer-ball-on-pitch.jpg" alt="football player kicking soccer ball on pitch" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="soccer ball flying toward football goal net">
+
+<img src="/figures/cv-soccer-ball-flying-toward-football-goal-net.jpg" alt="soccer ball flying toward football goal net" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="football player goal celebration pitch">
+
+<img src="/figures/cv-football-player-goal-celebration-pitch.jpg" alt="football player goal celebration pitch" loading="lazy" decoding="async" />
+
+</Figure>
+
+Running. Shooting. Celebrating.
+
+Temporal IoU:
+
+$$
+\boxed{
+tIoU(A,B)=
+\frac{|A\cap B|}{|A\cup B|}
+}
+$$
+
+Here, intersection and union refer to time intervals.
+
+#### D. Video captioning
+
+Generate a textual description of the video:
+
+$$
+p(w_{1:L}\mid V)=
+\prod_{t=1}^{L}p(w_t\mid w_{<t},V)
+$$
+
+**Models:** C3D, I3D, SlowFast, TimeSformer, Video Swin Transformer, VideoMAE.
+
+**Metrics:** Accuracy, temporal mAP, tIoU, CIDEr, METEOR.

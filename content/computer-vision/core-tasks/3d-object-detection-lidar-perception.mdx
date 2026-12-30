@@ -1,0 +1,65 @@
+---
+id: computer-vision.core-tasks.3d-object-detection-lidar-perception
+title: "3D Object Detection & LiDAR Perception"
+description: "LiDAR represents the environment as a point cloud."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 11. 3D Object Detection and LiDAR Perception
+
+LiDAR represents the environment as a point cloud.
+
+$$
+P=\{(x_i,y_i,z_i,r_i)\}_{i=1}^N
+$$
+
+where $r_i$ may represent return intensity.
+
+<Figure title="lidar autonomous driving point cloud birds eye view 3D detection cars bounding boxes visualization">
+
+<img src="/figures/cv-lidar-autonomous-driving-point-cloud-birds-eye-view-3d-detection-cars-bounding-boxes-visualization.jpg" alt="lidar autonomous driving point cloud birds eye view 3D detection cars bounding boxes visualization" loading="lazy" decoding="async" />
+
+</Figure>
+
+### Representation methods
+
+1. Point-based processing.
+2. Voxelization.
+3. Pillar-based representation.
+4. Bird's-eye-view projection.
+
+For voxel size $s$:
+
+$$
+v_x=\left\lfloor\frac{x-x_{\min}}{s_x}\right\rfloor
+$$
+
+Similarly for $v_y,v_z$.
+
+### 3D detection objective
+
+$$
+\mathcal L=
+\lambda_1\mathcal L_{\text{cls}}
++\lambda_2\mathcal L_{\text{center}}
++\lambda_3\mathcal L_{\text{size}}
++\lambda_4\mathcal L_{\text{orientation}}
+$$
+
+### 3D IoU
+
+$$
+\boxed{
+\operatorname{IoU}_{3D}
+=\frac{\operatorname{Vol}(B_1\cap B_2)}
+{\operatorname{Vol}(B_1\cup B_2)}
+}
+$$
+
+**Models:** PointNet++, PointPillars, SECOND, PV-RCNN, CenterPoint.
+
+**Datasets:** KITTI, nuScenes, Waymo Open Dataset.

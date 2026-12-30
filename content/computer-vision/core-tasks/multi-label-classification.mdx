@@ -1,0 +1,66 @@
+---
+id: computer-vision.core-tasks.multi-label-classification
+title: "Multi-Label Classification"
+description: "An image may belong to multiple classes simultaneously."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 3. Multi-Label Classification
+
+An image may belong to multiple classes simultaneously.
+
+For example, a photograph may contain a person, car and dog.
+
+$$
+y\in\{0,1\}^K
+$$
+
+Unlike multiclass classification, each class is modeled independently using a sigmoid activation.
+
+$$
+p_k=\sigma(z_k)=\frac{1}{1+e^{-z_k}}
+$$
+
+### Binary cross-entropy
+
+$$
+\boxed{
+\mathcal L=-\sum_{k=1}^{K}
+[y_k\log p_k+(1-y_k)\log(1-p_k)]
+}
+$$
+
+Prediction with threshold $\tau$:
+
+$$
+\hat y_k=\mathbf 1[p_k\geq\tau]
+$$
+
+### Numerical practice
+
+Given:
+
+$$
+y=[1,0,1],\qquad p=[0.8,0.3,0.9]
+$$
+
+$$
+\mathcal L=-\log(0.8)-\log(0.7)-\log(0.9)
+$$
+
+$$
+\boxed{\mathcal L\approx0.6852}
+$$
+
+| Property | Multiclass | Multi-label |
+|---|---|---|
+| Activation | Softmax | Sigmoid |
+| Number of valid labels | One | Multiple |
+| Probability sum | 1 | Not necessarily 1 |
+| Loss | Categorical CE | Binary CE |
+
+**Metrics:** Micro-F1, macro-F1, mean average precision, Hamming loss.

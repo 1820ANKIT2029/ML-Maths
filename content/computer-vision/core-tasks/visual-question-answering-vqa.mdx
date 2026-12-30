@@ -1,0 +1,68 @@
+---
+id: computer-vision.core-tasks.visual-question-answering-vqa
+title: "Visual Question Answering (VQA)"
+description: "Given an image I and a natural language question Q, predict an answer A."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part VI — Multimodal Computer Vision
+
+### 16. Visual Question Answering (VQA)
+
+Given an image $I$ and a natural language question $Q$, predict an answer $A$.
+
+$$
+\boxed{A=\arg\max_a p_\theta(a\mid I,Q)}
+$$
+
+<Figure title="Three apples on a wooden surface">
+
+<img src="/figures/cv-two-red-apples-and-one-green-apple-on-wooden-table-photograph.jpg" alt="Three apples on a wooden surface" loading="lazy" decoding="async" />
+
+</Figure>
+
+**Question:** How many fruits are visible?
+
+**Answer:** Three.
+
+#### Multimodal fusion
+
+$$
+Z_I=E_{\text{vision}}(I)
+$$
+
+$$
+Z_Q=E_{\text{text}}(Q)
+$$
+
+Cross-attention:
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+}
+$$
+
+For question-to-image attention:
+
+$$
+Q=Z_QW_Q,\quad K=Z_IW_K,\quad V=Z_IW_V
+$$
+
+#### Generative answer objective
+
+$$
+\mathcal L=
+-\sum_{t=1}^{L}
+\log p_\theta(a_t\mid a_{<t},I,Q)
+$$
+
+**Models:** ViLBERT, LXMERT, BLIP-2, Flamingo, LLaVA.
+
+**Metrics:** VQA accuracy, exact match, ANLS (common in document VQA).

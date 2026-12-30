@@ -1,0 +1,60 @@
+---
+id: computer-vision.core-tasks.image-captioning
+title: "Image Captioning"
+description: "Generate a natural language description of an image."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 18. Image Captioning
+
+Generate a natural language description of an image.
+
+$$
+f_\theta(I)\rightarrow(w_1,w_2,\ldots,w_T)
+$$
+
+<Figure title="A golden retriever runs across a grassy field carrying a tennis ball.">
+
+<img src="/figures/cv-golden-retriever-running-across-green-grass-carrying-tennis-ball-sunny-park.jpg" alt="A golden retriever on a grassy field" loading="lazy" decoding="async" />
+
+</Figure>
+
+### Encoder-decoder architecture
+
+Visual encoding:
+
+$$
+Z=E_{\text{vision}}(I)
+$$
+
+Autoregressive text decoding:
+
+$$
+p(w_{1:T}\mid I)=
+\prod_{t=1}^{T}p(w_t\mid w_{<t},Z)
+$$
+
+### Training objective
+
+$$
+\boxed{
+\mathcal L_{\text{NLL}}=
+-\sum_{t=1}^{T}
+\log p_\theta(w_t^*\mid w_{<t}^*,I)
+}
+$$
+
+During inference, use:
+
+- Greedy decoding.
+- Beam search.
+- Temperature sampling.
+- Top-k or nucleus sampling.
+
+**Models:** Show and Tell, Show Attend and Tell, OSCAR, BLIP, BLIP-2, GIT.
+
+**Metrics:** BLEU, METEOR, ROUGE-L, CIDEr, SPICE.

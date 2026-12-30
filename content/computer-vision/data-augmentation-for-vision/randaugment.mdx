@@ -1,0 +1,72 @@
+---
+id: computer-vision.data-augmentation-for-vision.randaugment
+title: "RandAugment"
+description: "RandAugment simplifies automated data augmentation by reducing the number of policy hyperparameters."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: randaugment-practical-automated-data-augmentation-with-a-reduced
+    label: "RandAugment: Practical automated data augmentation with a reduced search space"
+    url: "https://arxiv.org/abs/1909.13719"
+---
+
+## 10. RandAugment
+
+RandAugment simplifies automated data augmentation by reducing the number of policy hyperparameters. <Citation id="randaugment-practical-automated-data-augmentation-with-a-reduced" />
+
+Define a library:
+
+$$
+\mathcal T=\{T_1,T_2,\ldots,T_K\}
+$$
+
+Its two main hyperparameters are:
+
+- $N$: number of transformations applied sequentially.
+- $M$: shared augmentation magnitude setting.
+
+### Mathematical formulation
+
+Sample operations uniformly:
+
+$$
+a_i\sim U(\{1,\ldots,K\})
+$$
+
+Apply:
+
+$$
+\boxed{
+x'=T_{a_N,M}\circ\cdots\circ T_{a_1,M}(x)
+}
+$$
+
+Different operations map the common $M$ value to their own units, such as rotation degrees or brightness factors.
+
+### Numerical practice
+
+Suppose:
+
+$$
+K=14,\qquad N=2
+$$
+
+With independent sampling with replacement:
+
+$$
+\text{Ordered augmentation sequences}=14^2=196
+$$
+
+The probability of selecting rotation at least once is:
+
+$$
+P=1-\left(\frac{13}{14}\right)^2
+$$
+
+$$
+\boxed{P\approx13.78\%}
+$$
+
+**Advantage:** Only $N$ and $M$ need to be selected or tuned instead of separately optimizing the probability and magnitude of every transformation.

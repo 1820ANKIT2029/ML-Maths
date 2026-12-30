@@ -1,0 +1,92 @@
+---
+id: computer-vision.architectures-techniques.sam-segment-anything-model
+title: "SAM (Segment Anything Model)"
+description: "SAM transforms segmentation into a prompt-conditioned prediction problem."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part VII — Promptable Vision Foundation Models
+
+### 26. SAM — Segment Anything Model
+
+SAM transforms segmentation into a prompt-conditioned prediction problem.
+
+$$
+\boxed{M=f_\theta(I,P)}
+$$
+
+where $P$ can represent points, bounding boxes or an input mask.
+
+<Figure title="Segment Anything Model SAM image point prompt bounding box prompt segmentation masks examples">
+
+<img src="/figures/cv-segment-anything-model-sam-image-point-prompt-bounding-box-prompt-segmentation-masks-examples.jpg" alt="Segment Anything Model SAM image point prompt bounding box prompt segmentation masks examples" loading="lazy" decoding="async" />
+
+</Figure>
+
+#### Architecture
+
+```mermaid
+flowchart TD
+A[Image] --> B[Image encoder]
+B --> C[Dense image embedding]
+D[Points / Boxes / Masks] --> E[Prompt encoder]
+C --> F[Mask decoder]
+E --> F
+F --> G[Candidate masks]
+F --> H[Predicted mask quality]
+```
+
+#### Mathematical formulation
+
+Image representation:
+
+$$
+Z_I=E_{\text{image}}(I)
+$$
+
+Prompt representation:
+
+$$
+Z_P=E_{\text{prompt}}(P)
+$$
+
+Mask prediction:
+
+$$
+M=D_\theta(Z_I,Z_P)
+$$
+
+The original SAM mask decoder uses bidirectional interaction between prompt tokens and image embeddings.
+
+#### Mask loss
+
+$$
+\boxed{
+\mathcal L_{\text{mask}}
+=\lambda_1\mathcal L_{\text{focal}}
++\lambda_2\mathcal L_{\text{Dice}}
+}
+$$
+
+Focal loss:
+
+$$
+\mathcal L_{\text{focal}}
+=-\alpha_t(1-p_t)^\gamma\log p_t
+$$
+
+Dice loss:
+
+$$
+\mathcal L_{\text{Dice}}
+=1-\frac{2\sum_i p_i y_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+$$
+
+A mask-quality head also learns to estimate predicted mask IoU.
+
+**Reusable concept:** Separate expensive input encoding from lightweight conditional prediction so that many different prompts can reuse the same representation.

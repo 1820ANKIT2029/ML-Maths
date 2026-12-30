@@ -1,0 +1,151 @@
+---
+id: computer-vision.data-augmentation-for-vision.test-time-augmentation-tta
+title: "Test-Time Augmentation (TTA)"
+description: "Instead of improving training diversity, TTA applies multiple transformations during inference and aggregates the model's predictions."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part VII — Inference-Time Augmentation
+
+### 14. Test-Time Augmentation (TTA)
+
+Instead of improving training diversity, TTA applies multiple transformations during inference and aggregates the model's predictions.
+
+Given transformations:
+
+$$
+T_1,T_2,\ldots,T_K
+$$
+
+Generate predictions:
+
+$$
+p_i=f_\theta(T_i(x))
+$$
+
+#### Classification TTA
+
+Average the predicted probabilities:
+
+$$
+\boxed{
+\bar p(y\mid x)=
+\frac1K\sum_{i=1}^Kp_\theta(y\mid T_i(x))
+}
+$$
+
+Final prediction:
+
+$$
+\hat y=\arg\max_y\bar p(y\mid x)
+$$
+
+#### Weighted TTA
+
+$$
+\bar p=\sum_{i=1}^Kw_ip_i
+$$
+
+where:
+
+$$
+w_i\geq0,\qquad\sum_iw_i=1
+$$
+
+#### Numerical practice
+
+Three augmented predictions:
+
+$$
+p_1=[0.8,0.2]
+$$
+
+$$
+p_2=[0.6,0.4]
+$$
+
+$$
+p_3=[0.7,0.3]
+$$
+
+Then:
+
+$$
+\bar p=\frac{p_1+p_2+p_3}{3}
+$$
+
+$$
+\boxed{\bar p=[0.7,0.3]}
+$$
+
+<WorkedExample title="Prediction averaging">
+
+| View | Class A probability |
+| --- | --- |
+| Original | 80% |
+| Horizontal flip | 60% |
+| Resized crop | 70% |
+| Mean | 70% |
+
+</WorkedExample>
+
+#### Segmentation TTA
+
+Before aggregation, each prediction must be mapped back into the original coordinate system.
+
+$$
+\boxed{
+\hat M=
+\frac1K\sum_{i=1}^K
+(T_i^Y)^{-1}
+\left[f_\theta(T_i(x))\right]
+}
+$$
+
+For cropped predictions, aggregate only pixels covered by each transformed view and normalize by the number or weight of valid predictions.
+
+#### Object detection TTA
+
+Transform predicted boxes back:
+
+$$
+B_i'=T_i^{-1}(B_i)
+$$
+
+Merge the detection sets using techniques such as:
+
+- Non-Maximum Suppression (NMS).
+- Soft-NMS.
+- Weighted Boxes Fusion (WBF).
+
+For matched boxes with confidence scores $s_i$:
+
+$$
+\boxed{
+B_{\text{fused}}=
+\frac{\sum_i s_iB_i}{\sum_i s_i}
+}
+$$
+
+#### Bias-variance view of TTA
+
+If $K$ scalar predictions have equal variance $\sigma^2$ and pairwise correlation $\rho$:
+
+$$
+\boxed{
+\operatorname{Var}(\bar p)
+=\sigma^2\left(\rho+\frac{1-\rho}{K}\right)
+}
+$$
+
+For independent predictions, variance decreases as $1/K$. For highly correlated predictions, the benefit is smaller.
+
+<WorkedExample title="TTA variance reduction">
+
+With $K=5$ predictions and pairwise correlation $\rho=0.3$, the variance ratio is $\rho+(1-\rho)/K=0.44$. The variance falls by $56\%$ under the equal-variance, equal-correlation assumptions. This requires about five forward passes. Variance reduction does not guarantee better accuracy.
+
+</WorkedExample>

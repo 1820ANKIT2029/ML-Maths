@@ -1,0 +1,55 @@
+---
+id: computer-vision.core-tasks.panoptic-segmentation
+title: "Panoptic Segmentation"
+description: "Combines semantic and instance segmentation."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 7. Panoptic Segmentation
+
+Combines semantic and instance segmentation.
+
+Every pixel is assigned:
+
+$$
+y_{ij}=(c_{ij},r_{ij})
+$$
+
+where:
+
+- $c_{ij}$: semantic category.
+- $r_{ij}$: instance identifier for countable objects.
+
+Same class, same color. Separate object IDs. Classes and object IDs.
+
+### Panoptic Quality (PQ)
+
+$$
+\boxed{
+PQ=
+\frac{\sum_{(p,g)\in TP}\operatorname{IoU}(p,g)}
+{|TP|+\frac12|FP|+\frac12|FN|}
+}
+$$
+
+For standard panoptic evaluation, same-class segments are matched using IoU greater than 0.5.
+
+Decomposition:
+
+$$
+PQ=SQ\times RQ
+$$
+
+$$
+SQ=\frac{\sum_{(p,g)\in TP}\operatorname{IoU}(p,g)}{|TP|}
+$$
+
+$$
+RQ=\frac{|TP|}{|TP|+0.5|FP|+0.5|FN|}
+$$
+
+**Models:** Panoptic FPN, Panoptic-DeepLab, Mask2Former.

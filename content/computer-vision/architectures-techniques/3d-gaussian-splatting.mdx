@@ -1,0 +1,139 @@
+---
+id: computer-vision.architectures-techniques.3d-gaussian-splatting
+title: "3D Gaussian Splatting"
+description: "Instead of representing a scene entirely through an implicit neural function, 3DGS represents it using explicit, optimizable 3D Gaussian primitives."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 21. 3D Gaussian Splatting (3DGS)
+
+Instead of representing a scene entirely through an implicit neural function, 3DGS represents it using explicit, optimizable 3D Gaussian primitives.
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-1.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-2.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-3.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-4.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-5.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Gaussian splatting reference illustration">
+
+<img src="/figures/cv-3d-gaussian-splatting-reference-illustration-6.jpg" alt="3D Gaussian splatting reference illustration" loading="lazy" decoding="async" />
+
+</Figure>
+
+Each Gaussian has:
+
+$$
+G_i=(\mu_i,\Sigma_i,\alpha_i,c_i)
+$$
+
+- $\mu_i\in\mathbb R^3$: spatial center.
+- $\Sigma_i\in\mathbb R^{3\times3}$: covariance.
+- $\alpha_i$: opacity.
+- $c_i$: color or view-dependent appearance parameters.
+
+### Gaussian function
+
+$$
+\boxed{
+G_i(x)=
+\exp\left(
+-\frac12(x-\mu_i)^T
+\Sigma_i^{-1}(x-\mu_i)
+\right)
+}
+$$
+
+### Covariance parameterization
+
+$$
+\boxed{
+\Sigma=RSS^TR^T
+}
+$$
+
+Here, $R$ represents rotation and $S$ represents scaling.
+
+This ensures positive semidefinite covariance.
+
+### Projection to image space
+
+Using the local Jacobian $J$ of the camera projection and world-to-camera rotation $W$:
+
+$$
+\Sigma_{\text{2D}}=
+JW\Sigma_{\text{3D}}W^TJ^T
+$$
+
+The Gaussian becomes an elliptical footprint on the image plane.
+
+<WorkedExample title="Anisotropic Gaussian">
+
+A cross section uses scales $2$ and $0.8$ along its principal axes and a rotation of $30^\circ$. Its principal variances are $4$ and $0.64$.
+
+</WorkedExample>
+
+### Alpha compositing
+
+After ordering projected Gaussians by depth:
+
+$$
+\boxed{
+C(p)=
+\sum_{i=1}^N
+c_i\alpha_i(p)
+\prod_{j<i}(1-\alpha_j(p))
+}
+$$
+
+The effective pixel opacity $\alpha_i(p)$ depends on the Gaussian footprint.
+
+### Optimization objective
+
+$$
+\mathcal L=
+(1-\lambda)\mathcal L_1+
+\lambda\mathcal L_{\text{D-SSIM}}
+$$
+
+During optimization, Gaussians can be densified, split or removed.
+
+### Comparison
+
+| Property | NeRF | Instant-NGP | 3DGS |
+|---|---|---|---|
+| Representation | Implicit MLP | Hash-grid + MLP | Explicit Gaussians |
+| Rendering | Ray marching | Accelerated ray marching | Splat rasterization |
+| Scene parameters | Network weights | Grid features and weights | Gaussian parameters |
+| Rendering speed | Often slower | Accelerated | Designed for real-time rendering |
+| Spatial editing | Less direct | Less direct | More explicit |
+
+NeRF, Instant-NGP and 3DGS solve similar novel-view synthesis problems using different scene parameterizations and rendering strategies.

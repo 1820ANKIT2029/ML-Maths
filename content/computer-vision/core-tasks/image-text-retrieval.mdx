@@ -1,0 +1,88 @@
+---
+id: computer-vision.core-tasks.image-text-retrieval
+title: "Image-Text Retrieval"
+description: "Find the image most relevant to a textual query or vice versa."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 17. Image-Text Retrieval
+
+Find the image most relevant to a textual query or vice versa.
+
+$$
+v_i=E_I(I_i),\qquad t_j=E_T(T_j)
+$$
+
+Both modalities are projected into a shared embedding space.
+
+### Cosine similarity
+
+$$
+\boxed{
+\operatorname{sim}(v,t)=
+\frac{v^Tt}{\|v\|_2\|t\|_2}
+}
+$$
+
+Image embedding. Text embedding. Matched image-text pairs are trained to have high similarity in a common embedding space.
+
+### Contrastive learning — CLIP objective
+
+Given a batch of $N$ image-text pairs:
+
+$$
+S_{ij}=\frac{\operatorname{sim}(v_i,t_j)}{\tau}
+$$
+
+Image-to-text loss:
+
+$$
+\mathcal L_{I\rightarrow T}
+=-\frac1N\sum_i
+\log\frac{e^{S_{ii}}}{\sum_j e^{S_{ij}}}
+$$
+
+Text-to-image loss:
+
+$$
+\mathcal L_{T\rightarrow I}
+=-\frac1N\sum_j
+\log\frac{e^{S_{jj}}}{\sum_i e^{S_{ij}}}
+$$
+
+Symmetric objective:
+
+$$
+\boxed{
+\mathcal L=\frac12
+(\mathcal L_{I\rightarrow T}+\mathcal L_{T\rightarrow I})
+}
+$$
+
+### Numerical practice
+
+Given normalized embeddings:
+
+$$
+v=[0.6,0.8],\quad
+t_1=[0.8,0.6],\quad
+t_2=[-0.6,0.8]
+$$
+
+$$
+\operatorname{sim}(v,t_1)=0.96
+$$
+
+$$
+\operatorname{sim}(v,t_2)=0.28
+$$
+
+Therefore, retrieve $t_1$.
+
+**Models:** CLIP, ALIGN, SigLIP, BLIP.
+
+**Metrics:** Recall@K, mean reciprocal rank, mAP.

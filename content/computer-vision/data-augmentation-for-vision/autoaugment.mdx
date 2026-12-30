@@ -1,0 +1,133 @@
+---
+id: computer-vision.data-augmentation-for-vision.autoaugment
+title: "AutoAugment"
+description: "AutoAugment automatically searches for an augmentation policy that improves validation performance. The original method used reinforcement learning to search over collections of transformation sub-policies."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: autoaugment-learning-augmentation-policies-from-data
+    label: "AutoAugment: Learning Augmentation Policies from Data"
+    url: "https://arxiv.org/abs/1805.09501"
+---
+
+## 11. AutoAugment
+
+AutoAugment automatically searches for an augmentation policy that improves validation performance. The original method used reinforcement learning to search over collections of transformation sub-policies. <Citation id="autoaugment-learning-augmentation-policies-from-data" />
+
+### Policy representation
+
+Each operation has:
+
+$$
+o_i=(T_i,p_i,m_i)
+$$
+
+where:
+
+- $T_i$: transformation type.
+- $p_i$: application probability.
+- $m_i$: transformation magnitude.
+
+For example, an illustrative sub-policy:
+
+| Operation | Probability | Magnitude |
+|---|---:|---:|
+| Rotate | 0.6 | 15° |
+| Solarize | 0.4 | Threshold 0.6 |
+
+### Bilevel optimization
+
+The inner problem trains the vision model using augmented data:
+
+$$
+\theta^*(\phi)=
+\arg\min_\theta
+\mathcal L_{\text{train}}(\theta;\phi)
+$$
+
+The outer problem selects policy parameters $\phi$:
+
+$$
+\boxed{
+\phi^*=\arg\min_\phi
+\mathcal L_{\text{val}}(\theta^*(\phi))
+}
+$$
+
+### Reinforcement learning formulation
+
+The controller samples a policy:
+
+$$
+a\sim\pi_\phi(a)
+$$
+
+Reward:
+
+$$
+R(a)=\operatorname{Accuracy}_{\text{val}}
+(\operatorname{TrainModel}(a))
+$$
+
+Objective:
+
+$$
+J(\phi)=\mathbb E_{a\sim\pi_\phi}[R(a)]
+$$
+
+REINFORCE gradient:
+
+$$
+\boxed{
+\nabla_\phi J
+=
+\mathbb E_a[
+(R(a)-b)\nabla_\phi\log\pi_\phi(a)
+]
+}
+$$
+
+Here, $b$ is an optional variance-reducing baseline.
+
+```mermaid
+flowchart TD
+A[Policy controller] --> B[Sample augmentation policy]
+B --> C[Augment training dataset]
+C --> D[Train child model]
+D --> E[Evaluate validation accuracy]
+E --> F[Compute reward]
+F --> A
+```
+
+### Numerical practice
+
+Suppose there are:
+
+- 16 transformation types.
+- 11 probability choices.
+- 10 magnitude choices.
+- Two operations per sub-policy.
+
+Nominal search space:
+
+$$
+(16\times11\times10)^2
+$$
+
+$$
+\boxed{3,097,600}
+$$
+
+possible ordered sub-policies, before accounting for equivalent or redundant choices.
+
+### Comparison
+
+| Property | AugMix | RandAugment | AutoAugment |
+|---|---|---|---|
+| Strategy | Mix transformation chains | Sample random operations | Search for policies |
+| Main optimization | Prediction consistency | Tune $N,M$ | Validation performance |
+| Separate policy search | No | Not required | Original method uses search |
+| Computational overhead | Additional augmented views | Usually low | Potentially high |
+| Main benefit | Corruption robustness | Simplicity | Task-specific policy optimization |

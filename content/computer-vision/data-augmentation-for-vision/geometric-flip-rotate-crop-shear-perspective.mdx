@@ -1,0 +1,183 @@
+---
+id: computer-vision.data-augmentation-for-vision.geometric-flip-rotate-crop-shear-perspective
+title: "Geometric (flip, rotate, crop, shear, perspective)"
+description: "Represent a 2D pixel coordinate in homogeneous coordinates:"
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part I — Geometric Augmentation
+
+### 3. Coordinate transformations
+
+Represent a 2D pixel coordinate in homogeneous coordinates:
+
+$$
+p=\begin{bmatrix}x\\y\\1\end{bmatrix}
+$$
+
+A geometric transformation can be expressed as:
+
+$$
+\boxed{p'\sim Hp}
+$$
+
+where $H\in\mathbb R^{3\times3}$ is a transformation matrix.
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-1" label="Original" />
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-2" label="Horizontal flip" />
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-3" label="Rotation" />
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-4" label="Crop and resize" />
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-5" label="Shear" />
+
+<Diagram file="cv-geometric-flip-rotate-crop-shear-perspective-1-6" label="Perspective" />
+
+Horizontal flip. Rotation. Crop and resize. Shear. Perspective.
+
+#### A. Horizontal and vertical flipping
+
+For an image of width $W$ and height $H$, using zero-indexed pixel coordinates:
+
+Horizontal flip:
+
+$$
+x'=W-1-x,\qquad y'=y
+$$
+
+$$
+H_f=
+\begin{bmatrix}
+-1&0&W-1\\
+0&1&0\\
+0&0&1
+\end{bmatrix}
+$$
+
+Vertical flip:
+
+$$
+x'=x,\qquad y'=H-1-y
+$$
+
+#### B. Rotation
+
+For rotation by angle $\theta$ about the origin:
+
+$$
+\boxed{
+R(\theta)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}
+}
+$$
+
+Rotation about image center $c$:
+
+$$
+p'=R(\theta)(p-c)+c
+$$
+
+#### C. Cropping and resizing
+
+Crop with origin $(a,b)$, width $w$, height $h$, then resize to $W'\times H'$:
+
+$$
+x'=\frac{W'}{w}(x-a)
+$$
+
+$$
+y'=\frac{H'}{h}(y-b)
+$$
+
+These equations use a continuous coordinate convention.
+
+#### D. Shearing
+
+$$
+\boxed{
+S=
+\begin{bmatrix}
+1&s_x&0\\
+s_y&1&0\\
+0&0&1
+\end{bmatrix}
+}
+$$
+
+$$
+x'=x+s_xy,\qquad y'=s_yx+y
+$$
+
+#### E. Perspective transformation
+
+$$
+H=
+\begin{bmatrix}
+h_{11}&h_{12}&h_{13}\\
+h_{21}&h_{22}&h_{23}\\
+h_{31}&h_{32}&h_{33}
+\end{bmatrix}
+$$
+
+$$
+x'=\frac{h_{11}x+h_{12}y+h_{13}}
+{h_{31}x+h_{32}y+h_{33}}
+$$
+
+$$
+y'=\frac{h_{21}x+h_{22}y+h_{23}}
+{h_{31}x+h_{32}y+h_{33}}
+$$
+
+A homography has eight independent degrees of freedom, up to an overall scale.
+
+#### Interactive geometric transformation
+
+The geometric transformation example starts with zero rotation, unit scale, zero shear and no flip.
+
+#### Image resampling
+
+To avoid holes in the output image, image warping generally uses inverse mapping:
+
+$$
+I'(p')=I(H^{-1}p')
+$$
+
+For noninteger coordinates, bilinear interpolation estimates the intensity from neighboring pixels:
+
+$$
+\begin{aligned}
+I(x,y)=&(1-a)(1-b)I_{00}\\
+&+a(1-b)I_{10}\\
+&+(1-a)bI_{01}\\
+&+abI_{11}
+\end{aligned}
+$$
+
+For discrete segmentation labels, nearest-neighbor interpolation is usually appropriate instead.
+
+#### Numerical practice
+
+Rotate point $(3,4)$ by $90^\circ$ counterclockwise in Cartesian coordinates.
+
+$$
+R=
+\begin{bmatrix}0&-1\\1&0\end{bmatrix}
+$$
+
+$$
+p'=
+\begin{bmatrix}0&-1\\1&0\end{bmatrix}
+\begin{bmatrix}3\\4\end{bmatrix}
+=
+\boxed{\begin{bmatrix}-4\\3\end{bmatrix}}
+$$

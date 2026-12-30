@@ -1,0 +1,215 @@
+---
+id: computer-vision.architectures-techniques.self-supervised-vision-mae-simmim-dino-ibot
+title: "Self-Supervised Vision (MAE, SimMIM, DINO, iBOT)"
+description: "The objective of self-supervised vision is to learn useful visual representations without manually annotated class labels."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: simmim-a-simple-framework-for-masked-image-modeling
+    label: "SimMIM: A Simple Framework for Masked Image Modeling"
+    url: "https://arxiv.org/abs/2111.09886"
+---
+
+## Part III — Self-Supervised Vision
+
+The objective of self-supervised vision is to learn useful visual representations without manually annotated class labels.
+
+Instead of externally supplied labels, the model constructs supervision from the image itself or from another network.
+
+### 10. MAE — Masked Autoencoder
+
+Randomly remove a large fraction of image patches and reconstruct the missing pixels from the visible patches.
+
+Original. 75% masked. Reconstructed. Encoder. Decoder. Encode visible patches; reconstruct masked patches.
+
+Let $\mathcal V$ be the visible patches and $\mathcal M$ the masked patches.
+
+Encoder:
+
+$$
+Z=E_\theta(X_{\mathcal V})
+$$
+
+Decoder:
+
+$$
+\hat X=D_\phi(Z,M)
+$$
+
+#### Reconstruction loss
+
+$$
+\boxed{
+\mathcal L_{\text{MAE}}=
+\frac1{|\mathcal M|}
+\sum_{i\in\mathcal M}
+\|\hat x_i-x_i\|_2^2
+}
+$$
+
+Pixel targets may be normalized within each patch.
+
+#### Numerical example
+
+For a $224\times224$ image with $16\times16$ patches:
+
+$$
+N=196
+$$
+
+At a 75% masking ratio:
+
+$$
+N_{\text{visible}}=49,\qquad N_{\text{masked}}=147
+$$
+
+Ignoring additional tokens, the encoder's pairwise attention count becomes:
+
+$$
+\frac{49^2}{196^2}=\frac1{16}
+$$
+
+This substantially reduces the encoder's quadratic attention cost during pretraining.
+
+## 11. SimMIM — Simple Masked Image Modeling
+
+SimMIM simplifies masked image modeling by directly reconstructing RGB pixel values using a lightweight prediction head. Its encoder processes masked image tokens, unlike MAE's visible-only encoder. <Citation id="simmim-a-simple-framework-for-masked-image-modeling" />
+
+$$
+Z=E_\theta(X_{\text{masked}})
+$$
+
+$$
+\hat X=h_\phi(Z)
+$$
+
+### L1 reconstruction loss
+
+$$
+\boxed{
+\mathcal L_{\text{SimMIM}}=
+\frac1{|\mathcal M|}
+\sum_{i\in\mathcal M}
+\|\hat x_i-x_i\|_1
+}
+$$
+
+| Property | BEiT | MAE | SimMIM |
+|---|---|---|---|
+| Target | Discrete visual tokens | Pixels | Pixels |
+| Objective | Cross-entropy | MSE | L1 |
+| Encoder input | Masked sequence | Visible patches | Masked sequence |
+| Reconstruction mechanism | Token classifier | Decoder | Lightweight head |
+
+## 12. DINO — Self-Distillation with No Labels
+
+DINO trains a student to match a teacher's output distribution across different augmented views of the same image.
+
+Input image. Local / global crops. Global crops. Student network. Teacher network. EMA. Cross-entropy distribution matching.
+
+### Student probability distribution
+
+$$
+p_s(x)=\operatorname{softmax}
+\left(\frac{g_{\theta_s}(x)}{\tau_s}\right)
+$$
+
+### Teacher distribution
+
+$$
+p_t(x)=\operatorname{softmax}
+\left(\frac{g_{\theta_t}(x)-c}{\tau_t}\right)
+$$
+
+where $c$ is a running center vector.
+
+### Self-distillation loss
+
+$$
+\boxed{
+\mathcal L_{\text{DINO}}
+=-\sum_k p_{t,k}(x_a)\log p_{s,k}(x_b)
+}
+$$
+
+The teacher and student receive different augmented views.
+
+### Teacher update
+
+The teacher is not updated through ordinary backpropagation. Instead:
+
+$$
+\boxed{
+\theta_t\leftarrow
+m\theta_t+(1-m)\theta_s
+}
+$$
+
+This is an exponential moving average (EMA).
+
+Center update:
+
+$$
+c\leftarrow m_c c+
+(1-m_c)\frac1B\sum_i g_{\theta_t}(x_i)
+$$
+
+### Avoiding representation collapse
+
+Without suitable constraints, all images could receive identical embeddings.
+
+DINO addresses collapse using:
+
+- Centering of teacher outputs.
+- Sharpening through a low teacher temperature.
+- Momentum teacher updates.
+- Prediction across multiple image crops.
+
+### Numerical practice
+
+For:
+
+$$
+\theta_t=0.8,\quad\theta_s=1.2,\quad m=0.99
+$$
+
+$$
+\theta_t'=0.99(0.8)+0.01(1.2)
+=\boxed{0.804}
+$$
+
+## 13. iBOT — Image BERT Pretraining with Online Tokenizer
+
+iBOT combines DINO-style self-distillation with masked patch prediction.
+
+The teacher processes an unmasked view, while the student predicts teacher-generated targets for masked patches.
+
+Global objective:
+
+$$
+\mathcal L_{\text{global}}
+=H(p_t^{\text{CLS}},p_s^{\text{CLS}})
+$$
+
+Patch objective:
+
+$$
+\mathcal L_{\text{patch}}=
+-\frac1{|\mathcal M|}
+\sum_{i\in\mathcal M}\sum_k
+p_{t,i,k}\log p_{s,i,k}
+$$
+
+Combined objective:
+
+$$
+\boxed{
+\mathcal L_{\text{iBOT}}=
+\mathcal L_{\text{global}}
++\lambda\mathcal L_{\text{patch}}
+}
+$$
+
+**Key difference from BEiT:** The tokenizer is learned online through the self-distillation process instead of relying on a separately pretrained, fixed visual tokenizer.

@@ -1,0 +1,306 @@
+---
+id: computer-vision.architectures-techniques.vision-transformers-vit-swin-deit-beit-dinov2
+title: "Vision Transformers (ViT, Swin, DeiT, BEiT, DINOv2)"
+description: "Core idea: Treat an image as a sequence of patches, analogous to treating a sentence as a sequence of tokens."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: beit-v2-masked-image-modeling-with-vector-quantized
+    label: "BEiT v2: Masked Image Modeling with Vector-Quantized Visual Tokenizers"
+    url: "https://arxiv.org/abs/2208.06366"
+  - id: dinov2-learning-robust-visual-features-without-supervision
+    label: "DINOv2: Learning Robust Visual Features without Supervision"
+    url: "https://arxiv.org/abs/2304.07193"
+---
+
+## 3. Vision Transformer (ViT)
+
+**Core idea:** Treat an image as a sequence of patches, analogous to treating a sentence as a sequence of tokens.
+
+### Step 1 — Patchification
+
+Given:
+
+$$
+X\in\mathbb R^{H\times W\times C}
+$$
+
+Divide it into non-overlapping patches of size $P\times P$.
+
+$$
+N=\frac{HW}{P^2}
+$$
+
+Flatten each patch:
+
+$$
+x_p^i\in\mathbb R^{P^2C}
+$$
+
+### Step 2 — Patch embedding
+
+$$
+e_i=x_p^iE,\qquad E\in\mathbb R^{P^2C\times D}
+$$
+
+Add a classification token and positional information:
+
+$$
+Z_0=[x_{\text{CLS}};e_1;\ldots;e_N]+E_{\text{pos}}
+$$
+
+Image patches. Token embeddings. Transformer encoder × L. Prediction head.
+
+### Step 3 — Transformer encoder
+
+$$
+Z_l'=Z_{l-1}+
+\operatorname{MSA}(\operatorname{LN}(Z_{l-1}))
+$$
+
+$$
+Z_l=Z_l'+
+\operatorname{MLP}(\operatorname{LN}(Z_l'))
+$$
+
+Self-attention:
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=\operatorname{softmax}\left(
+\frac{QK^T}{\sqrt{d_k}}
+\right)V
+}
+$$
+
+### Numerical practice — ViT-B/16
+
+Given:
+
+$$
+H=W=224,\quad P=16,\quad C=3,\quad D=768
+$$
+
+Number of patches:
+
+$$
+N=14^2=196
+$$
+
+Each flattened patch:
+
+$$
+16\times16\times3=768
+$$
+
+With the CLS token:
+
+$$
+Z_0\in\mathbb R^{197\times768}
+$$
+
+For 12 attention heads:
+
+$$
+d_k=\frac{768}{12}=64
+$$
+
+Each head produces an attention matrix:
+
+$$
+A\in\mathbb R^{197\times197}
+$$
+
+### Computational complexity
+
+$$
+\mathcal O(N^2D+ND^2)
+$$
+
+The $N^2D$ term arises from global attention.
+
+## 4. Swin Transformer
+
+**Problem:** Global attention becomes expensive for high-resolution images.
+
+**Solution:** Compute attention within local windows and alternate regular and shifted window partitions.
+
+Window attention. Shifted windows. Shifting the partition lets information travel between neighboring windows across successive layers.
+
+### Complexity
+
+For $N=hw$ visual tokens, embedding dimension $D$, and window size $M\times M$:
+
+Global attention:
+
+$$
+\Omega(\mathrm{MSA})=4ND^2+2N^2D
+$$
+
+Window attention:
+
+$$
+\boxed{
+\Omega(\mathrm{W\!-\!MSA})=4ND^2+2M^2ND
+}
+$$
+
+For fixed window size, window attention scales linearly with the number of tokens.
+
+### Patch merging
+
+Group neighboring $2\times2$ tokens:
+
+$$
+(H,W,D)\rightarrow
+\left(\frac H2,\frac W2,4D\right)
+$$
+
+Then apply a linear projection:
+
+$$
+4D\rightarrow2D
+$$
+
+This creates hierarchical, multiscale features suitable for detection and segmentation.
+
+<WorkedExample title="Global and window attention">
+
+For image side length $R$, $4\times4$ patches and $7\times7$ token windows, $N=(R/4)^2$. When the windows tile the image, global attention considers $N^2$ token pairs and window attention considers $49N$. For a $224\times224$ image, the counts are $9{,}834{,}496$ and $153{,}664$, a factor of $64$. The comparison excludes projection costs and implementation overhead.
+
+</WorkedExample>
+
+## 5. DeiT — Data-efficient Image Transformer
+
+DeiT improves the training efficiency of Vision Transformers using a strong supervised training recipe and optional knowledge distillation.
+
+A distillation token interacts with other visual tokens through self-attention.
+
+$$
+Z_0=[x_{\text{CLS}};x_{\text{DIST}};e_1;\ldots;e_N]+E_{\text{pos}}
+$$
+
+### Soft distillation objective
+
+$$
+p_t^\tau=\operatorname{softmax}(z_t/\tau)
+$$
+
+$$
+p_s^\tau=\operatorname{softmax}(z_s/\tau)
+$$
+
+$$
+\boxed{
+\mathcal L=(1-\lambda)\mathcal L_{\text{CE}}
++\lambda\tau^2D_{\text{KL}}(p_t^\tau\|p_s^\tau)
+}
+$$
+
+DeiT also studies hard distillation, using teacher-predicted labels:
+
+$$
+y_t=\arg\max_k z_{t,k}
+$$
+
+$$
+\mathcal L_{\text{hard}}
+=\frac12\operatorname{CE}(z_{\text{CLS}},y)
++\frac12\operatorname{CE}(z_{\text{DIST}},y_t)
+$$
+
+**Reusable concept:** Transfer a teacher's inductive biases and knowledge into a different student architecture.
+
+## 6. BEiT — Bidirectional Encoder Representation from Image Transformers
+
+BEiT applies masked language modeling ideas to images.
+
+Unlike direct pixel reconstruction, BEiT predicts discrete visual tokens.
+
+### Visual tokenization
+
+$$
+z_i=q_\phi(x_i),\qquad z_i\in\{1,\ldots,K\}
+$$
+
+Mask a subset of image patches $\mathcal M$.
+
+Predict the original tokens:
+
+$$
+p_\theta(z_i\mid X_{\text{masked}})
+$$
+
+### Training objective
+
+$$
+\boxed{
+\mathcal L_{\text{BEiT}}
+=-\sum_{i\in\mathcal M}
+\log p_\theta(z_i\mid X_{\text{masked}})
+}
+$$
+
+The later BEiT v2 approach improves the semantic quality of these reconstruction targets through vector-quantized visual tokenization. <Citation id="beit-v2-masked-image-modeling-with-vector-quantized" />
+
+**Key idea:** Reconstruct a visual concept or token rather than necessarily reconstructing exact RGB values.
+
+## 14. DINOv2
+
+DINOv2 scales self-supervised vision learning to produce general-purpose image-level and patch-level features. It combines established self-supervised techniques with large-scale curated training data and distillation into smaller ViT models. <Citation id="dinov2-learning-robust-visual-features-without-supervision" />
+
+Its high-level training objective can be written as:
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{DINO}}
++\lambda_1\mathcal L_{\text{iBOT-patch}}
++\lambda_2\mathcal L_{\text{KoLeo}}
+}
+$$
+
+### KoLeo regularization
+
+For normalized feature embeddings $z_i$, define the nearest-neighbor distance:
+
+$$
+d_i=\min_{j\ne i}\|z_i-z_j\|_2
+$$
+
+Then:
+
+$$
+\mathcal L_{\text{KoLeo}}
+=-\frac1N\sum_i\log(d_i+\epsilon)
+$$
+
+This encourages embeddings to spread through the representation space rather than concentrating too tightly.
+
+### Downstream transfer
+
+Freeze the backbone:
+
+$$
+Z=E_{\text{DINOv2}}(X)
+$$
+
+Train a task-specific prediction head:
+
+$$
+\hat y=h_\phi(Z)
+$$
+
+Applications include:
+
+- Image classification.
+- Semantic segmentation.
+- Depth estimation.
+- Image retrieval.
+- Visual correspondence.
+- Object discovery.
+
+DINOv2 is better understood as a **visual foundation representation** than a task-specific classification architecture.

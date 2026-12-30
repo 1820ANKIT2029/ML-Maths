@@ -1,0 +1,46 @@
+---
+id: computer-vision.core-tasks.instance-segmentation
+title: "Instance Segmentation"
+description: "Detect every object and predict its individual pixel mask."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 6. Instance Segmentation
+
+Detect every object and predict its individual pixel mask.
+
+$$
+f_\theta(X)=\{(b_i,c_i,M_i)\}_{i=1}^N
+$$
+
+$$
+M_i\in\{0,1\}^{H\times W}
+$$
+
+### Mask R-CNN objective
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{cls}}+
+\mathcal L_{\text{box}}+
+\mathcal L_{\text{mask}}
+}
+$$
+
+Mask loss for a selected object class:
+
+$$
+\mathcal L_{\text{mask}}=
+-\frac{1}{m^2}\sum_{u,v}
+[y_{uv}\log p_{uv}
++(1-y_{uv})\log(1-p_{uv})]
+$$
+
+**Models:** Mask R-CNN, YOLACT, SOLO, Mask2Former.
+
+**Metrics:** Mask AP, mask IoU.

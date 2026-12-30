@@ -1,0 +1,63 @@
+---
+id: computer-vision.core-tasks.keypoint-detection-pose-estimation
+title: "Keypoint Detection & Pose Estimation"
+description: "Predict meaningful landmarks in an image, such as joints of a human body."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part III — Motion, Geometry and Spatial Understanding
+
+### 8. Keypoint Detection and Pose Estimation
+
+Predict meaningful landmarks in an image, such as joints of a human body.
+
+<Figure title="Pose keypoints">
+
+<img src="/figures/cv-human-pose-estimation-athlete-colored-skeleton-joint-keypoints-overlay.jpg" alt="human pose estimation athlete colored skeleton joint keypoints overlay" loading="lazy" decoding="async" />
+
+</Figure>
+
+$$
+P=\begin{bmatrix}
+    x_1&y_1\\
+    x_2&y_2\\
+    \vdots&\vdots\\
+    x_K&y_K
+    \end{bmatrix}
+$$
+
+For 3D pose, each keypoint additionally contains a z coordinate.
+
+#### Method 1 — Coordinate regression
+
+$$
+\mathcal L=\frac1K\sum_{k=1}^K
+\|\hat p_k-p_k\|_2^2
+$$
+
+#### Method 2 — Heatmap prediction
+
+Generate a Gaussian target distribution around the true landmark:
+
+$$
+H_k(x,y)=
+\exp\left(
+-\frac{(x-x_k)^2+(y-y_k)^2}{2\sigma^2}
+\right)
+$$
+
+Prediction:
+
+$$
+\hat p_k=\arg\max_{x,y}\hat H_k(x,y)
+$$
+
+Predicted heatmap. Extract keypoint.
+
+**Models:** OpenPose, HRNet, SimpleBaseline, ViTPose.
+
+**Metrics:** PCK, OKS, MPJPE (3D pose).

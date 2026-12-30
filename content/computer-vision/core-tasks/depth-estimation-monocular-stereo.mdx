@@ -1,0 +1,56 @@
+---
+id: computer-vision.core-tasks.depth-estimation-monocular-stereo
+title: "Depth Estimation (monocular & stereo)"
+description: "Predict depth from one or multiple images."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 10. Depth Estimation
+
+Predict depth from one or multiple images.
+
+$$
+D=f_\theta(I),\qquad D\in\mathbb R^{H\times W}
+$$
+
+### A. Monocular depth estimation
+
+Uses a single image to infer depth from visual cues.
+
+Common supervised objective:
+
+$$
+\mathcal L=\frac1N\sum_i|\hat d_i-d_i|
+$$
+
+A single image generally has inherent scale ambiguity unless additional information or learned priors are available.
+
+### B. Stereo depth estimation
+
+Uses two calibrated cameras with known baseline $B$.
+
+<Diagram file="cv-depth-estimation-monocular-stereo-1-1" label="Rectified stereo cameras and the relationship between baseline, disparity, and scene depth" />
+
+$$
+\boxed{Z=\frac{fB}{d}},\qquad d=x_L-x_R
+$$
+
+### Numerical practice
+
+Given:
+
+$$
+f=800\text{ px},\quad B=0.2\text{ m},\quad d=40\text{ px}
+$$
+
+$$
+Z=\frac{800(0.2)}{40}=\boxed{4\text{ m}}
+$$
+
+**Models:** MiDaS, DPT, Depth Anything, PSMNet, RAFT-Stereo.
+
+**Metrics:** RMSE, absolute relative error, threshold accuracy.

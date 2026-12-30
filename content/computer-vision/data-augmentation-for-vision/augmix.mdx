@@ -1,0 +1,156 @@
+---
+id: computer-vision.data-augmentation-for-vision.augmix
+title: "AugMix"
+description: "AugMix combines multiple randomly transformed versions of the same image, together with a prediction consistency objective. It is designed to improve robustness against unseen visual corruptions."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: augmix-a-simple-data-processing-method-to-improve
+    label: "AugMix: A Simple Data Processing Method to Improve Robustness and Uncertainty"
+    url: "https://arxiv.org/abs/1912.02781"
+---
+
+## Part V — Compositional and Automated Augmentation
+
+### 9. AugMix
+
+AugMix combines multiple randomly transformed versions of the same image, together with a prediction consistency objective. It is designed to improve robustness against unseen visual corruptions. <Citation id="augmix-a-simple-data-processing-method-to-improve" />
+
+#### Step 1 — Generate transformation chains
+
+Let each branch contain a composition of randomly sampled transformations:
+
+$$
+A_i=T_{i,L_i}\circ\cdots\circ T_{i,1}
+$$
+
+Generate $K$ augmented images:
+
+$$
+x_i'=A_i(x)
+$$
+
+#### Step 2 — Sample mixture weights
+
+$$
+(w_1,\ldots,w_K)
+\sim\operatorname{Dirichlet}(\alpha,\ldots,\alpha)
+$$
+
+The weights satisfy:
+
+$$
+w_i\geq0,\qquad\sum_iw_i=1
+$$
+
+Generate a weighted mixture:
+
+$$
+x_{\text{mix}}=\sum_{i=1}^Kw_iA_i(x)
+$$
+
+#### Step 3 — Mix with the original image
+
+$$
+m\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+$$
+\boxed{
+x_{\text{aug}}=(1-m)x+mx_{\text{mix}}
+}
+$$
+
+```mermaid
+flowchart TD
+A[Original image] --> B[Transform chain 1]
+A --> C[Transform chain 2]
+A --> D[Transform chain 3]
+B --> E[Dirichlet-weighted mixture]
+C --> E
+D --> E
+A --> F[Beta-weighted interpolation]
+E --> F
+F --> G[Augmented image]
+```
+
+#### Step 4 — Jensen-Shannon consistency loss
+
+Let:
+
+$$
+p_0=f_\theta(x)
+$$
+
+$$
+p_1=f_\theta(x_{\text{aug},1})
+$$
+
+$$
+p_2=f_\theta(x_{\text{aug},2})
+$$
+
+Define their mean distribution:
+
+$$
+\bar p=\frac{p_0+p_1+p_2}{3}
+$$
+
+Jensen-Shannon divergence:
+
+$$
+\boxed{
+JS(p_0,p_1,p_2)
+=\frac13\sum_{i=0}^2D_{\text{KL}}(p_i\|\bar p)
+}
+$$
+
+Overall objective:
+
+$$
+\boxed{
+\mathcal L_{\text{AugMix}}
+=\mathcal L_{\text{CE}}(p_0,y)
++\lambda JS(p_0,p_1,p_2)
+}
+$$
+
+This encourages the model to output consistent probability distributions for different appearances of the same image.
+
+#### Numerical practice
+
+Given one pixel:
+
+$$
+x=0.6
+$$
+
+Three transformed values:
+
+$$
+x_1'=0.2,\quad x_2'=0.8,\quad x_3'=0.9
+$$
+
+Mixture weights:
+
+$$
+w=[0.2,0.3,0.5]
+$$
+
+Then:
+
+$$
+x_{\text{mix}}=0.04+0.24+0.45=0.73
+$$
+
+For $m=0.4$:
+
+$$
+x_{\text{aug}}=0.6(0.6)+0.4(0.73)
+$$
+
+$$
+\boxed{x_{\text{aug}}=0.652}
+$$

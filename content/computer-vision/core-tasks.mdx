@@ -1,0 +1,318 @@
+---
+id: computer-vision.core-tasks
+title: "Core tasks"
+description: "Computer vision aims to extract meaningful information about the visual world from images, videos and 3D sensor measurements or to generate new visual information."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+Computer vision aims to extract meaningful information about the visual world from images, videos and 3D sensor measurements or to generate new visual information.
+
+Mathematically, a computer vision system learns a mapping
+
+$$
+f_\theta:\mathcal X\rightarrow\mathcal Y
+$$
+
+where:
+
+- $\mathcal X$: input space (images, videos, point clouds).
+- $\mathcal Y$: output space (classes, bounding boxes, masks, depth maps, text).
+- $\theta$: learnable model parameters.
+
+The fundamental difference between computer vision tasks is the **structure of their output space and their optimization objective**.
+
+## 1. Core tasks at a glance
+
+<Figure title="Image Classification — One class per image">
+
+<img src="/figures/cv-computer-vision-image-classification-golden-retriever-example.jpg" alt="computer vision image classification golden retriever example" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Object Detection — Class and location of each object">
+
+<img src="/figures/cv-computer-vision-street-scene-object-detection-colored-bounding-boxes-cars-pedestrians.jpg" alt="computer vision street scene object detection colored bounding boxes cars pedestrians" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Semantic Segmentation — Class of every pixel">
+
+<img src="/figures/cv-cityscapes-semantic-segmentation-colored-road-scene-mask.jpg" alt="Cityscapes semantic segmentation colored road scene mask" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Instance Segmentation — Individual object masks">
+
+<img src="/figures/cv-instance-segmentation-street-scene-different-colored-masks-individual-cars-people.jpg" alt="instance segmentation street scene different colored masks individual cars people" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Pose Estimation — Landmark coordinates">
+
+<img src="/figures/cv-human-pose-estimation-skeleton-keypoints-sports-person.jpg" alt="human pose estimation skeleton keypoints sports person" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Depth Estimation — Distance of scene points">
+
+<img src="/figures/cv-monocular-depth-estimation-indoor-scene-rainbow-depth-map-comparison.jpg" alt="monocular depth estimation indoor scene rainbow depth map comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Optical Flow — Pixel-level motion">
+
+<img src="/figures/cv-optical-flow-visualization-driving-scene-color-coded-motion-flow.jpg" alt="optical flow visualization driving scene color coded motion flow" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="3D Perception — Spatial geometry and objects">
+
+<img src="/figures/cv-autonomous-driving-lidar-point-cloud-3d-object-detection-bounding-boxes.jpg" alt="autonomous driving lidar point cloud 3D object detection bounding boxes" loading="lazy" decoding="async" />
+
+</Figure>
+
+| Task | Output |
+|---|---|
+| Image classification | Single class |
+| Multi-label classification | Multiple classes |
+| Object detection | Bounding boxes + classes |
+| Semantic segmentation | Pixel-wise classes |
+| Instance segmentation | Individual object masks |
+| Panoptic segmentation | Semantic classes + instance IDs |
+| Keypoint detection | Landmark coordinates |
+| Optical flow | Pixel displacement vectors |
+| Depth estimation | Pixel-wise distance |
+| 3D object detection | 3D bounding boxes |
+| Reconstruction & SLAM | 3D geometry + camera poses |
+| Image generation | Synthesized image |
+| Super-resolution & restoration | Enhanced image |
+| Video understanding | Temporal predictions |
+| VQA | Answer conditioned on image and question |
+| Image-text retrieval | Similarity scores |
+| Image captioning | Text sequence |
+
+## 19. Unified mathematical perspective
+
+All computer vision tasks can be understood through a small set of reusable mathematical problems.
+
+| Mathematical problem | CV applications | Typical objective |
+|---|---|---|
+| Categorical classification | Image recognition | Cross-entropy |
+| Bernoulli prediction | Multi-label recognition | Binary cross-entropy |
+| Coordinate regression | Pose, bounding boxes | L1, L2, Smooth L1 |
+| Structured set prediction | Object detection | Bipartite matching |
+| Dense prediction | Segmentation, depth | Pixel-wise loss |
+| Motion estimation | Optical flow | Endpoint error |
+| Geometric optimization | Reconstruction, SLAM | Reprojection error |
+| Inverse problems | Image restoration | Fidelity + regularization |
+| Distribution modeling | Image generation | ELBO, adversarial, denoising |
+| Metric learning | Image-text retrieval | Contrastive loss |
+| Sequence modeling | Captioning, VQA | Negative log-likelihood |
+
+The majority of supervised vision problems can be formulated as empirical risk minimization:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+\frac1N\sum_{i=1}^N
+\mathcal L(f_\theta(x_i),y_i)
++\lambda R(\theta)
+}
+$$
+
+The model architecture determines how information is processed, while the loss function defines what the model is encouraged to learn.
+
+---
+
+## 20. Mathematical practice problems
+
+<Exercise title="Exercise 1">
+
+Given logits [1, 2, 3] and true class 3, calculate softmax, cross-entropy and gradient.
+
+<Solution>
+
+p ≈ [0.0900, 0.2447, 0.6652]; loss ≈ 0.4076; gradient ≈ [0.0900, 0.2447, −0.3348].
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 2">
+
+Given two bounding boxes A = (0,0,4,4) and B = (2,2,6,6), in corner-coordinate format, calculate IoU.
+
+<Solution>
+
+Intersection = 4; union = 16 + 16 − 4 = 28; IoU = 1/7 ≈ 0.1429.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 3">
+
+A segmentation model has TP = 80, FP = 10, FN = 20. Calculate IoU and Dice.
+
+<Solution>
+
+IoU = 80/110 ≈ 0.7273; Dice = 160/190 ≈ 0.8421.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 4">
+
+Compute PQ given 3 matched segments with IoU 0.8, 0.7 and 0.9, two false positives and one false negative.
+
+<Solution>
+
+PQ = 2.4/(3 + 1 + 0.5) ≈ 0.5333.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 5">
+
+Ground-truth keypoint (4, 6), predicted keypoint (7, 10). Find Euclidean error and squared error.
+
+<Solution>
+
+Euclidean error = 5; squared error = 25.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 6">
+
+Given Ix = 2, Iy = 3 and It = −12, find the minimum-norm optical flow vector.
+
+<Solution>
+
+u = 24/13, v = 36/13. This minimizes u² + v² subject to 2u + 3v = 12.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 7">
+
+A stereo camera has focal length 1000 px, baseline 0.12 m and disparity 30 px. Find depth.
+
+<Solution>
+
+Z = 1000 × 0.12 / 30 = 4 m.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 8">
+
+Project camera-coordinate point (2, 1, 5) using fx = fy = 800, cx = 320 and cy = 240.
+
+<Solution>
+
+u = 640, v = 400.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 9">
+
+For an 8-bit image with MSE = 25, calculate PSNR.
+
+<Solution>
+
+PSNR ≈ 34.15 dB.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 10">
+
+Ground-truth action interval [2, 8], predicted interval [5, 10]. Calculate temporal IoU.
+
+<Solution>
+
+Intersection length = 3; union length = 8; tIoU = 0.375.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 11">
+
+Compute cosine similarity between vectors (1, 2) and (2, 1).
+
+<Solution>
+
+Similarity = 4/5 = 0.8.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Exercise 12">
+
+An image caption has conditional token probabilities 0.5, 0.8, 0.4. Calculate its sequence probability and NLL.
+
+<Solution>
+
+Probability = 0.16; NLL = −ln(0.16) ≈ 1.8326.
+
+</Solution>
+
+</Exercise>
+
+## 21. Project-based learning roadmap
+
+For your goal of developing independent mathematical reasoning and model-building ability, implement these projects progressively.
+
+| Level | Project | Mathematics to master |
+|---|---|---|
+| 1 | CNN image classifier from scratch | Convolution, softmax, backpropagation |
+| 2 | Multi-label image classifier | BCE, threshold optimization |
+| 3 | Mini object detector | Bounding-box regression, IoU, NMS |
+| 4 | U-Net segmentation | Dense prediction, Dice loss |
+| 5 | Instance segmentation system | Detection, mask prediction |
+| 6 | Human pose estimator | Gaussian heatmaps, regression |
+| 7 | Lucas–Kanade optical flow | Taylor expansion, least squares |
+| 8 | Stereo depth estimator | Epipolar geometry, disparity |
+| 9 | LiDAR perception system | Voxelization, 3D geometry |
+| 10 | Mini visual SLAM | Triangulation, bundle adjustment |
+| 11 | Super-resolution network | Inverse problems, perceptual loss |
+| 12 | Image diffusion model | Gaussian processes, denoising |
+| 13 | Video action classifier | Temporal convolution, attention |
+| 14 | Mini CLIP model | Embedding spaces, contrastive learning |
+| 15 | Image captioning and VQA | Multimodal fusion, autoregressive decoding |
+
+### Recommended learning dependency
+
+```mermaid
+flowchart TD
+A[Linear Algebra + Probability + Calculus] --> B[Image Processing + CNN + ViT]
+B --> C[Classification]
+C --> D[Object Detection]
+D --> E[Segmentation]
+B --> F[Pose + Optical Flow]
+F --> G[Depth + Multi-view Geometry]
+G --> H[3D Perception + SLAM]
+B --> I[Generative Models]
+I --> J[Generation + Restoration]
+B --> K[Temporal Modeling]
+K --> L[Video Understanding]
+B --> M[Vision-Language Alignment]
+M --> N[Retrieval + VQA + Captioning]
+```
+
+**Key takeaway:** Do not memorize computer vision architectures independently. Understand each task through its input representation, output space, mathematical assumptions, objective function, optimization algorithm and evaluation metric. This is what allows you to derive new models rather than merely implement existing ones.

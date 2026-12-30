@@ -1,0 +1,106 @@
+---
+id: computer-vision.data-augmentation-for-vision.copy-paste-augmentation
+title: "Copy-Paste Augmentation"
+description: "Copy-Paste extracts annotated object instances from one image and inserts them into another."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: simple-copy-paste-is-a-strong-data-augmentation
+    label: "Simple Copy-Paste is a Strong Data Augmentation Method for Instance Segmentation"
+    url: "https://arxiv.org/abs/2012.07177"
+---
+
+## Part VI — Object-Level Augmentation
+
+### 12. Copy-Paste Augmentation
+
+Copy-Paste extracts annotated object instances from one image and inserts them into another.
+
+Unlike CutMix, it uses **object-shaped masks** instead of arbitrary rectangular regions. Research has demonstrated its usefulness for instance segmentation, including learning rare object categories. <Citation id="simple-copy-paste-is-a-strong-data-augmentation" />
+
+<Figure title="Simple Copy-Paste strong data augmentation instance segmentation paper example pasted objects images masks">
+
+<img src="/figures/cv-simple-copy-paste-strong-data-augmentation-instance-segmentation-paper-example-pasted-objects-images-masks.jpg" alt="Simple Copy-Paste strong data augmentation instance segmentation paper example pasted objects images masks" loading="lazy" decoding="async" />
+
+</Figure>
+
+#### Mathematical formulation
+
+Given:
+
+- Source image $X_s$.
+- Target image $X_t$.
+- Source instance mask $M_s$.
+
+Apply an optional geometric transformation $T$:
+
+$$
+X_s'=T(X_s),\qquad M_s'=T(M_s)
+$$
+
+Compose the image:
+
+$$
+\boxed{
+\tilde X=M_s'\odot X_s'
++(1-M_s')\odot X_t
+}
+$$
+
+#### Updating instance masks
+
+For existing target mask $M_i$:
+
+$$
+\boxed{
+M_i'=M_i\odot(1-M_s')
+}
+$$
+
+This removes regions occluded by the pasted object.
+
+For an instance detection dataset, bounding boxes can be recomputed from the updated masks:
+
+$$
+x_{\min}=\min\{x:M_i'(x,y)=1\}
+$$
+
+$$
+x_{\max}=\max\{x:M_i'(x,y)=1\}
+$$
+
+Similarly for $y_{\min},y_{\max}$.
+
+Objects that become fully occluded are removed from the visible-instance annotations.
+
+#### Visibility ratio
+
+$$
+\boxed{
+v_i=\frac{|M_i'|}{|M_i|}
+}
+$$
+
+#### Numerical practice
+
+An existing object occupies 800 pixels. A pasted instance occludes 300 pixels of it.
+
+$$
+v_i=\frac{800-300}{800}
+$$
+
+$$
+\boxed{v_i=0.625}
+$$
+
+The remaining object is 62.5% visible.
+
+#### Applications
+
+- Instance segmentation.
+- Object detection.
+- Long-tailed recognition.
+- Rare industrial defect detection.
+- Synthetic scene composition.

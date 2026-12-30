@@ -1,0 +1,94 @@
+---
+id: computer-vision.core-tasks.image-generation-synthesis
+title: "Image Generation & Synthesis"
+description: "Learn the underlying distribution of images:"
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part IV — Image Generation and Enhancement
+
+### 13. Image Generation and Synthesis
+
+Learn the underlying distribution of images:
+
+$$
+p_\theta(X)\approx p_{\text{data}}(X)
+$$
+
+Generate new samples:
+
+$$
+\hat X\sim p_\theta(X)
+$$
+
+For conditional generation:
+
+$$
+\hat X\sim p_\theta(X\mid c)
+$$
+
+where $c$ may be text, a class label, an image or a segmentation mask.
+
+#### A. Generative Adversarial Networks
+
+$$
+z\sim p(z),\qquad \hat x=G_\theta(z)
+$$
+
+$$
+\boxed{
+\min_G\max_D
+\mathbb E_{x\sim p_{\text{data}}}[\log D(x)]
++
+\mathbb E_{z\sim p(z)}[\log(1-D(G(z)))]
+}
+$$
+
+#### B. Variational Autoencoders
+
+$$
+\boxed{
+\mathcal L_{\text{ELBO}}=
+\mathbb E_{q_\phi(z\mid x)}[\log p_\theta(x\mid z)]
+-D_{\text{KL}}(q_\phi(z\mid x)\|p(z))
+}
+$$
+
+Maximize the ELBO.
+
+#### C. Diffusion Models
+
+Forward noising process:
+
+$$
+x_t=\sqrt{\bar\alpha_t}x_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+Noise prediction objective:
+
+$$
+\boxed{
+\mathcal L=
+\mathbb E_{x_0,t,\epsilon}
+\left[\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2\right]
+}
+$$
+
+<Figure title="DDPM diffusion model forward noising reverse denoising process image sequence">
+
+<img src="/figures/cv-ddpm-diffusion-model-forward-noising-reverse-denoising-process-image-sequence.jpg" alt="DDPM diffusion model forward noising reverse denoising process image sequence" loading="lazy" decoding="async" />
+
+</Figure>
+
+**Models:** GAN, StyleGAN, VAE, DDPM, DDIM, Stable Diffusion, DiT, Flow Matching.
+
+**Metrics:** FID, KID, Inception Score, CLIP similarity.

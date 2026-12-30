@@ -1,0 +1,110 @@
+---
+id: computer-vision.core-tasks.image-super-resolution-restoration
+title: "Image Super-Resolution & Restoration"
+description: "An observed degraded image can be modeled as:"
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 14. Image Super-Resolution and Restoration
+
+An observed degraded image can be modeled as:
+
+$$
+\boxed{y=Ax+n}
+$$
+
+where:
+
+- $x$: unknown clean image.
+- $A$: degradation operator.
+- $n$: noise.
+- $y$: observed image.
+
+The objective is to estimate $x$ from $y$.
+
+### Types of restoration
+
+<Figure title="Super-resolution — Recover higher-resolution details.">
+
+<img src="/figures/cv-image-super-resolution-low-resolution-high-resolution-side-by-side-comparison.jpg" alt="image super resolution low resolution high resolution side by side comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Denoising — Remove noise.">
+
+<img src="/figures/cv-image-denoising-noisy-image-clean-image-comparison.jpg" alt="image denoising noisy image clean image comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Deblurring — Recover sharp structures.">
+
+<img src="/figures/cv-motion-blurred-image-deblurring-before-after-comparison.jpg" alt="motion blurred image deblurring before after comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Inpainting — Reconstruct missing regions.">
+
+<img src="/figures/cv-image-inpainting-missing-region-restored-image-comparison.jpg" alt="image inpainting missing region restored image comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+### Classical inverse problem
+
+$$
+\boxed{
+\hat x=\arg\min_x
+\underbrace{\|Ax-y\|_2^2}_{\text{Data fidelity}}
++\lambda\underbrace{R(x)}_{\text{Prior}}
+}
+$$
+
+### Deep learning objective
+
+$$
+\mathcal L=
+\lambda_1\mathcal L_{\text{pixel}}
++\lambda_2\mathcal L_{\text{perceptual}}
++\lambda_3\mathcal L_{\text{adversarial}}
+$$
+
+Pixel loss:
+
+$$
+\mathcal L_{\text{pixel}}=\|x-\hat x\|_1
+$$
+
+Perceptual loss:
+
+$$
+\mathcal L_{\text{perc}}
+=\|\phi(x)-\phi(\hat x)\|_2^2
+$$
+
+where $\phi$ is a feature-extraction network.
+
+### Peak Signal-to-Noise Ratio
+
+$$
+MSE=\frac1N\sum_i(x_i-\hat x_i)^2
+$$
+
+$$
+\boxed{
+PSNR=10\log_{10}\frac{MAX_I^2}{MSE}
+}
+$$
+
+For an 8-bit image with $MSE=100$:
+
+$$
+PSNR=10\log_{10}\frac{255^2}{100}
+\approx\boxed{28.13\text{ dB}}
+$$
+
+**Models:** SRCNN, EDSR, ESRGAN, Real-ESRGAN, SwinIR, Restormer.
+
+**Metrics:** PSNR, SSIM, LPIPS.

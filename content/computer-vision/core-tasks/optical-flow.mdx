@@ -1,0 +1,87 @@
+---
+id: computer-vision.core-tasks.optical-flow
+title: "Optical Flow"
+description: "Estimate apparent pixel motion between consecutive frames."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 9. Optical Flow
+
+Estimate apparent pixel motion between consecutive frames.
+
+$$
+f_\theta(I_t,I_{t+1})=F
+$$
+
+$$
+F\in\mathbb R^{H\times W\times2}
+$$
+
+Each vector:
+
+$$
+F(x,y)=(u(x,y),v(x,y))
+$$
+
+represents horizontal and vertical displacement.
+
+### Brightness constancy assumption
+
+$$
+I(x,y,t)=I(x+u,y+v,t+1)
+$$
+
+Using first-order Taylor expansion for small motion:
+
+$$
+\boxed{I_xu+I_yv+I_t=0}
+$$
+
+This gives one equation with two unknowns, called the **aperture problem**.
+
+### Lucas–Kanade solution
+
+Assume approximately constant flow over a local window.
+
+$$
+A=
+\begin{bmatrix}
+I_{x_1}&I_{y_1}\\
+\vdots&\vdots\\
+I_{x_n}&I_{y_n}
+\end{bmatrix},
+\quad
+b=-\begin{bmatrix}
+I_{t_1}\\
+\vdots\\
+I_{t_n}
+\end{bmatrix}
+$$
+
+Solve least squares:
+
+$$
+\boxed{
+\begin{bmatrix}u\\v\end{bmatrix}
+=(A^TA)^{-1}A^Tb
+}
+$$
+
+provided $A^TA$ is invertible.
+
+Dense motion vector field. Every arrow estimates the direction and magnitude of local pixel displacement.
+
+### Endpoint error
+
+$$
+\boxed{
+EPE=\frac1N\sum_i
+\sqrt{(\hat u_i-u_i)^2+(\hat v_i-v_i)^2}
+}
+$$
+
+**Models:** FlowNet, PWC-Net, RAFT.

@@ -1,0 +1,291 @@
+---
+id: computer-vision.architectures-techniques
+title: "Architectures & techniques"
+description: "Modern computer vision architectures use convolution, attention, representation learning, generative modeling, and scene geometry."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+Modern computer vision architectures can be understood through six fundamental mathematical paradigms:
+
+1. **Spatial feature extraction** — CNNs and Vision Transformers.
+2. **Representation learning** — contrastive learning and self-supervised learning.
+3. **Generative modeling** — diffusion and flow matching.
+4. **3D scene representation** — NeRF and Gaussian Splatting.
+5. **Multimodal alignment** — vision-language models.
+6. **Prompt-conditioned perception** — segmentation, detection and depth estimation foundation models.
+
+## 1. Architecture overview
+
+| Architecture | Fundamental mathematical idea |
+|---|---|
+| CNN | Local convolution and weight sharing |
+| ViT | Global self-attention over image patches |
+| Swin | Shifted window attention |
+| DeiT | Knowledge distillation |
+| BEiT | Masked visual token prediction |
+| DINOv2 | Self-distillation and patch-level learning |
+| CLIP | Symmetric contrastive loss |
+| ALIGN | Large-scale image-text contrastive learning |
+| SigLIP | Pairwise sigmoid loss |
+| MAE | Masked pixel reconstruction |
+| SimMIM | Direct masked pixel regression |
+| DINO | Teacher-student distribution matching |
+| iBOT | Self-distillation with masked token prediction |
+| Stable Diffusion | Latent diffusion |
+| DALL-E 3 | Text-conditioned generation and caption quality |
+| Imagen | Text-conditioned cascaded diffusion |
+| FLUX | Latent rectified flow |
+| NeRF | Continuous radiance field |
+| Instant-NGP | Multiresolution hash encoding |
+| 3D Gaussian Splatting | Differentiable Gaussian rasterization |
+| LLaVA | Visual tokens projected into an LLM |
+| InternVL | Scalable vision-language alignment |
+| Flamingo | Gated cross-attention |
+| CogVLM | Visual expert modules |
+| SAM | Prompt-conditioned mask prediction |
+| Grounding DINO | Language-conditioned detection |
+| OWL-ViT | Open-vocabulary similarity-based detection |
+| Depth Anything | Large-scale depth pseudo-labeling |
+| UniDepth | Monocular metric 3D prediction |
+
+## 31. Mathematical practice problems
+
+Try deriving the answers manually before revealing the solutions.
+
+<Exercise title="ViT patchification">
+
+For a 384 × 384 RGB image with patch size 16, embedding dimension 768 and one CLS token, find the input sequence shape.
+
+<Solution>
+
+576 image patches; sequence shape 577 × 768.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Swin complexity">
+
+For 3,136 tokens and 7 × 7 windows, calculate global and window attention-pair counts.
+
+<Solution>
+
+Global = 9,834,496; window = 153,664; reduction = 64×.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="CLIP">
+
+Given similarity logits [[4, 1], [1, 4]], calculate the symmetric contrastive loss.
+
+<Solution>
+
+−ln(e⁴/(e⁴+e¹)) ≈ 0.04859.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="SigLIP">
+
+For a negative image-text pair with logit 2, compute logistic loss.
+
+<Solution>
+
+ln(1+exp(2)) ≈ 2.1269.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="MAE">
+
+A model uses 1,024 patches and masks 75%. Calculate the visible count and quadratic attention reduction.
+
+<Solution>
+
+256 visible patches; 16× reduction in pairwise attention count.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="DINO">
+
+The teacher weight is 2, student weight is 4, and EMA coefficient is 0.995. Calculate the updated teacher weight.
+
+<Solution>
+
+2.01.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Latent diffusion">
+
+Given ᾱ = 0.64, clean latent z = 2 and noise ε = −1, compute the noisy latent.
+
+<Solution>
+
+√0.64 × 2 + √0.36 × (−1) = 1.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Classifier-free guidance">
+
+Unconditional prediction is 0.2, conditional prediction is 0.5, guidance scale is 4. Find guided prediction.
+
+<Solution>
+
+0.2 + 4(0.5−0.2) = 1.4.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Flow matching">
+
+For noise −3, data 5, and t = 0.75, calculate the interpolated point and target velocity.
+
+<Solution>
+
+Point = 3; velocity = 8.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="NeRF">
+
+Three samples have opacity 0.5, 0.4 and 0.25. Calculate their rendering weights.
+
+<Solution>
+
+Weights = 0.5, 0.2, 0.075; background transmittance = 0.225.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Gaussian Splatting">
+
+For covariance diag(4, 9, 16), calculate standard deviations and Gaussian value at its center.
+
+<Solution>
+
+Standard deviations = 2, 3, 4; unnormalized Gaussian value at center = 1.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Multimodal projection">
+
+A vision encoder outputs 256 × 768 features. The LLM dimension is 4096. Calculate the projection parameter count without bias.
+
+<Solution>
+
+768 × 4096 = 3,145,728 weights.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="SAM">
+
+A binary mask has TP = 90, FP = 20, FN = 10. Calculate Dice loss.
+
+<Solution>
+
+Dice loss = 1 − 180/210 ≈ 0.1429.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="3D depth">
+
+Given pixel (360,280), focal lengths 500, principal point (320,240), and optical-axis depth 10 m, recover the 3D point.
+
+<Solution>
+
+X = 0.8 m, Y = 0.8 m, Z = 10 m.
+
+</Solution>
+
+</Exercise>
+
+---
+
+## 32. Architecture implementation roadmap
+
+For your mathematical ML reference library, implement smaller versions of these architectures before attempting full-scale foundation models.
+
+| Project | Implement from scratch | Mathematical focus |
+|---|---|---|
+| Mini ViT | Patch embedding, MSA, encoder | Matrix operations |
+| Mini Swin | Window attention and merging | Sparse attention |
+| DeiT student | Teacher-student training | KL divergence |
+| Mini CLIP | Image and text dual encoders | Contrastive optimization |
+| Mini SigLIP | Pairwise alignment | Logistic loss |
+| Masked Autoencoder | Masking and reconstruction | Conditional recovery |
+| Mini DINO | Momentum teacher | Distribution matching |
+| Latent diffusion | Autoencoder and denoiser | Gaussian stochastic processes |
+| Rectified flow | Time-conditioned velocity network | ODEs and transport |
+| Tiny NeRF | MLP radiance field and renderer | Numerical integration |
+| Gaussian splatting renderer | Gaussian projection and blending | Covariance and geometry |
+| Mini LLaVA | Visual projector and decoder | Multimodal sequence modeling |
+| Promptable segmenter | Image encoder and prompt decoder | Conditional dense prediction |
+| Open-vocabulary detector | Region-text similarity and box head | Metric learning and matching |
+| Depth estimator | Encoder-decoder and 3D back-projection | Projective geometry |
+
+## 33. Fundamental mathematics to master
+
+| Mathematical domain | Related architectures |
+|---|---|
+| Linear algebra | CNN, ViT, CLIP, VLMs |
+| Probability and information theory | DeiT, BEiT, DINO, diffusion |
+| Metric learning | CLIP, SigLIP, OWL-ViT |
+| Numerical linear algebra | Depth prediction, 3D geometry |
+| Differential equations | Diffusion ODEs, rectified flow |
+| Optimal transport | Flow matching |
+| Multivariate Gaussian distributions | Diffusion, Gaussian Splatting |
+| Fourier analysis | NeRF positional encoding |
+| Calculus and numerical integration | Volume rendering |
+| Projective geometry | NeRF, 3DGS, UniDepth |
+| Combinatorial optimization | Hungarian matching, DETR |
+| Nonlinear optimization | Differentiable rendering and scene reconstruction |
+
+### Final architectural perspective
+
+```mermaid
+flowchart TD
+A[Visual Representation Learning] --> B[CNN]
+A --> C[Vision Transformer]
+C --> D[Contrastive Learning]
+C --> E[Masked Image Modeling]
+C --> F[Self-Distillation]
+D --> G[CLIP / SigLIP]
+E --> H[MAE / BEiT / SimMIM]
+F --> I[DINO / iBOT / DINOv2]
+G --> J[Vision-Language Models]
+G --> K[Open-Vocabulary Detection]
+I --> L[Segmentation and Depth]
+M[Generative Modeling] --> N[Latent Diffusion]
+M --> O[Rectified Flow]
+P[Differentiable Rendering] --> Q[NeRF / Instant-NGP]
+P --> R[3D Gaussian Splatting]
+```
+
+The most important distinction is that **architectures determine how information flows, training objectives determine what is learned, and representations determine what the model can efficiently express.**
+
+For independent model development, study these three components separately, then learn to combine them to solve new computer vision problems.

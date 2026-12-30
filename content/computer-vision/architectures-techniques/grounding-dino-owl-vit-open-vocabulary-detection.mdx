@@ -1,0 +1,137 @@
+---
+id: computer-vision.architectures-techniques.grounding-dino-owl-vit-open-vocabulary-detection
+title: "Grounding DINO & OWL-ViT (open-vocabulary detection)"
+description: "Traditional object detectors predict a predefined set of classes. Grounding DINO extends detection to language-specified categories and referring expressions by integrating language into a transformer detector."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: grounding-dino-hugging-face
+    label: "Grounding DINO · Hugging Face"
+    url: "https://huggingface.co/docs/transformers/model_doc/grounding-dino"
+  - id: paper-page-grounded-sam-assembling-open-world-models
+    label: "Paper page - Grounded SAM: Assembling Open-World Models for Diverse Visual Tasks"
+    url: "https://huggingface.co/papers/2401.14159"
+---
+
+## 27. Grounding DINO
+
+Traditional object detectors predict a predefined set of classes. Grounding DINO extends detection to language-specified categories and referring expressions by integrating language into a transformer detector. <Citation id="grounding-dino-hugging-face" />
+
+$$
+\boxed{
+f_\theta(I,T)=\{(b_i,s_i)\}_{i=1}^N
+}
+$$
+
+For example:
+
+- "Yellow car"
+- "Person wearing a blue jacket"
+- "Dog beside the tree"
+
+### Vision-language representations
+
+$$
+V=E_v(I),\qquad T=E_t(Q)
+$$
+
+Fuse these representations through attention:
+
+$$
+V'=\operatorname{CrossAttn}(V,T,T)
+$$
+
+An illustrative region-text compatibility score:
+
+$$
+s_{ij}=h_i^Tt_j
+$$
+
+where $h_i$ is a detection-query representation and $t_j$ is a text-token representation.
+
+### Hungarian matching
+
+For predicted objects and ground-truth objects:
+
+$$
+\boxed{
+\sigma^*=\arg\min_{\sigma}
+\sum_i\mathcal C(y_i,\hat y_{\sigma(i)})
+}
+$$
+
+A common DETR-style matching cost is:
+
+$$
+\mathcal C=
+\lambda_1\mathcal C_{\text{text}}
++\lambda_2\|b-\hat b\|_1
++\lambda_3\mathcal L_{\text{GIoU}}
+$$
+
+### Grounding DINO + SAM
+
+Given an image $I$ and text prompt $T$, Grounding DINO predicts bounding boxes $B$:
+
+$$
+B=f_{\text{GroundingDINO}}(I,T)
+$$
+
+SAM turns the boxes into segmentation masks $M$:
+
+$$
+M=f_{\text{SAM}}(I,B)
+$$
+
+<Figure title="Text-guided localization">
+
+<img src="/figures/cv-grounding-dino-text-prompt-object-detection-bounding-box-examples.jpg" alt="Grounding DINO text prompt object detection bounding box examples" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Prompt-guided segmentation">
+
+<img src="/figures/cv-grounded-sam-segmentation-masks-corresponding-to-text-prompts-example.jpg" alt="Grounded SAM segmentation masks corresponding to text prompts example" loading="lazy" decoding="async" />
+
+</Figure>
+
+This modular combination turns text-conditioned bounding boxes into segmentation masks. <Citation id="paper-page-grounded-sam-assembling-open-world-models" />
+
+## 28. OWL-ViT
+
+OWL-ViT adapts contrastively pretrained vision-language representations for open-vocabulary object detection.
+
+Instead of a fixed classification matrix, it compares image-region embeddings with embeddings of textual class descriptions.
+
+$$
+R=[r_1,r_2,\ldots,r_N]
+$$
+
+$$
+T=[t_1,t_2,\ldots,t_K]
+$$
+
+Region-text class logits can be represented by:
+
+$$
+\boxed{
+z_{ij}=s_i\cos(r_i,t_j)+b_i
+}
+$$
+
+A bounding-box prediction head estimates:
+
+$$
+b_i=h_{\text{box}}(r_i)
+$$
+
+| Property | Grounding DINO | OWL-ViT |
+|---|---|---|
+| Mathematical foundation | Language-conditioned DETR | Vision-language embedding similarity |
+| Integration | Cross-modal feature fusion | Region-text matching |
+| Detection representation | Object queries | Visual tokens |
+| Vocabulary | Text-dependent | Text-dependent |
+
+**Reusable concept:** Replace a fixed set of learned class parameters with dynamically generated label embeddings.

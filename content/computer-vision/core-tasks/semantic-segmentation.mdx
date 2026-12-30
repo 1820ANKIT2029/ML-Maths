@@ -1,0 +1,75 @@
+---
+id: computer-vision.core-tasks.semantic-segmentation
+title: "Semantic Segmentation"
+description: "Assign a semantic class to every pixel without distinguishing different instances of the same class."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part II — Dense Pixel Prediction
+
+### 5. Semantic Segmentation
+
+Assign a semantic class to every pixel without distinguishing different instances of the same class.
+
+$$
+f_\theta:\mathbb R^{H\times W\times3}
+\rightarrow\mathbb R^{H\times W\times K}
+$$
+
+Each pixel receives a class probability distribution:
+
+$$
+p_{ijk}=\frac{e^{z_{ijk}}}{\sum_c e^{z_{ijc}}}
+$$
+
+#### Pixel-wise cross-entropy
+
+$$
+\boxed{
+\mathcal L_{\text{CE}}
+=-\frac{1}{HW}\sum_{i,j,k}y_{ijk}\log p_{ijk}
+}
+$$
+
+#### Dice loss
+
+For binary segmentation:
+
+$$
+\boxed{
+\mathcal L_{\text{Dice}}
+=1-\frac{2\sum_i p_i y_i+\epsilon}
+{\sum_i p_i+\sum_i y_i+\epsilon}
+}
+$$
+
+#### Numerical practice
+
+Suppose:
+
+$$
+TP=60,\quad FP=20,\quad FN=40
+$$
+
+Then:
+
+$$
+\operatorname{IoU}=\frac{60}{60+20+40}=0.5
+$$
+
+$$
+\operatorname{Dice}=\frac{120}{120+20+40}
+=0.6667
+$$
+
+General relationship for the same binary masks:
+
+$$
+\boxed{\operatorname{Dice}=\frac{2\operatorname{IoU}}{1+\operatorname{IoU}}}
+$$
+
+**Models:** FCN, U-Net, DeepLab, PSPNet, SegFormer.

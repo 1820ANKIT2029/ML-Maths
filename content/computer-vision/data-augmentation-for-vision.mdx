@@ -1,0 +1,465 @@
+---
+id: computer-vision.data-augmentation-for-vision
+title: "Data Augmentation for Vision"
+description: "Data augmentation artificially increases the diversity of training samples by transforming existing data while preserving or appropriately transforming its semantic labels."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+Data augmentation artificially increases the diversity of training samples by transforming existing data while preserving or appropriately transforming its semantic labels.
+
+Its fundamental purpose is to introduce **invariance, equivariance, regularization and robustness** into a model.
+
+## 1. Mathematical foundation
+
+Given a training dataset:
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^N
+$$
+
+Define a stochastic transformation:
+
+$$
+T_\omega\sim p(\omega)
+$$
+
+An augmented sample is:
+
+$$
+\tilde x_i=T_\omega(x_i)
+$$
+
+The resulting optimization objective is:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+\frac1N\sum_{i=1}^N
+\mathbb E_{\omega}
+\left[
+\mathcal L(f_\theta(T_\omega(x_i)),T_\omega^Y(y_i))
+\right]
+}
+$$
+
+Here, $T_\omega^Y$ is the corresponding label transformation.
+
+### Invariance vs equivariance
+
+**Invariance:** Transforming the input should not change the expected prediction.
+
+$$
+f(T(x))=f(x)
+$$
+
+Example: Image classification after horizontal flipping.
+
+**Equivariance:** Transforming the input should transform the prediction correspondingly.
+
+$$
+f(T(x))=T^Y(f(x))
+$$
+
+Example: Rotating an image requires rotating its segmentation mask.
+
+<Figure title="Invariance — Class label remains unchanged.">
+
+<img src="/figures/cv-dog-image-horizontal-flip-classification-data-augmentation-example.jpg" alt="dog image horizontal flip classification data augmentation example" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Equivariance — Bounding boxes transform with the image.">
+
+<img src="/figures/cv-geometric-image-augmentation-rotation-object-detection-bounding-boxes-transformed-example.jpg" alt="geometric image augmentation rotation object detection bounding boxes transformed example" loading="lazy" decoding="async" />
+
+</Figure>
+
+## 2. Overview
+
+| Technique | Fundamental operation | Main purpose |
+|---|---|---|
+| Geometric augmentation | Coordinate transformation | Spatial robustness |
+| Color jitter | Pixel intensity transformation | Lighting robustness |
+| Grayscale | Channel projection | Color invariance |
+| Solarize | Threshold-based inversion | Appearance diversity |
+| Cutout | Regional masking | Occlusion robustness |
+| Random Erasing | Stochastic regional replacement | Occlusion robustness |
+| Mixup | Convex interpolation | Smooth decision boundaries |
+| CutMix | Spatial sample composition | Localized feature learning |
+| AugMix | Mixture of augmentation chains | Corruption robustness |
+| RandAugment | Random transformation selection | Simplified policy search |
+| AutoAugment | Learned augmentation policy | Automated optimization |
+| Copy-Paste | Object-level composition | Instance diversity |
+| Mosaic | Multiple-image composition | Multi-scale object detection |
+| TTA | Prediction ensemble over transformations | Inference robustness |
+
+## 15. How augmentation improves generalization
+
+### A. Regularization through transformation invariance
+
+For a small perturbation:
+
+$$
+x'=x+\delta
+$$
+
+First-order Taylor expansion:
+
+$$
+f_\theta(x+\delta)
+\approx f_\theta(x)+J_f(x)\delta
+$$
+
+where $J_f(x)$ is the model Jacobian.
+
+A consistency objective becomes:
+
+$$
+\mathcal L_{\text{consistency}}
+=\mathbb E_\delta
+\|f_\theta(x+\delta)-f_\theta(x)\|_2^2
+$$
+
+Approximately:
+
+$$
+\mathcal L_{\text{consistency}}
+\approx\mathbb E_\delta\|J_f(x)\delta\|_2^2
+$$
+
+For isotropic perturbation with covariance $\sigma^2I$:
+
+$$
+\boxed{
+\mathcal L_{\text{consistency}}
+\approx\sigma^2\|J_f(x)\|_F^2
+}
+$$
+
+This explains how a local consistency penalty encourages smoother predictions along augmentation directions.
+
+### B. Distribution expansion
+
+The augmented input distribution can be expressed as:
+
+$$
+\boxed{
+p_{\text{aug}}(x')
+=\int p_{\text{data}}(x)q(x'\mid x)\,dx
+}
+$$
+
+where $q(x'\mid x)$ is the conditional augmentation distribution.
+
+Augmentation expands the observed empirical distribution into a larger neighborhood of plausible samples.
+
+### C. Group symmetry
+
+If the valid transformations form a finite group $G$, define:
+
+$$
+\bar f(x)=\frac1{|G|}\sum_{g\in G}f(gx)
+$$
+
+For any $h\in G$:
+
+$$
+\bar f(hx)=\bar f(x)
+$$
+
+Thus, averaging over the complete transformation group produces an invariant predictor.
+
+Not every practical augmentation forms a group: cropping, erasing and clipping, for example, are generally noninvertible.
+
+---
+
+## 16. Task-specific augmentation selection
+
+| Augmentation | Classification | Detection | Segmentation | Depth / Flow |
+|---|---|---|---|---|
+| Horizontal flip | Yes | Yes | Yes | Conditional |
+| Rotation | Yes | Yes | Yes | Conditional |
+| Random crop | Yes | Yes | Yes | With geometry updates |
+| Color jitter | Yes | Yes | Yes | Conditional |
+| Cutout | Yes | Conditional | Conditional | Conditional |
+| Mixup | Yes | Adapted | Adapted | Usually unsuitable |
+| CutMix | Yes | Adapted | Yes | Usually unsuitable |
+| Copy-Paste | Conditional | Yes | Yes | Geometry-dependent |
+| Mosaic | Conditional | Yes | Yes | Usually unsuitable |
+| TTA | Yes | Yes | Yes | Conditional |
+
+### Important annotation rules
+
+- **Object detection:** Transform boxes, clip them and remove invalid boxes.
+- **Semantic segmentation:** Apply the same geometric transformation to the masks.
+- **Pose estimation:** Transform coordinates and update left/right landmark identities when flipping.
+- **Optical flow:** Transform vector directions as well as pixel positions.
+- **Depth estimation:** Transform depth maps consistently and update camera intrinsics when required.
+- **OCR:** Avoid transformations that change readable text or invalidate its label.
+
+An augmentation is useful only when its assumptions are appropriate for the underlying task.
+
+---
+
+## 17. Mathematical practice problems
+
+<Exercise title="Horizontal flip">
+
+An image has width 640. A pixel is located at (100,200). Find its flipped position.
+
+<Solution>
+
+(539,200), using zero-indexed pixel coordinates.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Rotation">
+
+Rotate the Cartesian point (2,3) by 180° about the origin.
+
+<Solution>
+
+(−2,−3).
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Crop and resize">
+
+Crop from origin (20,30), size 100 × 100, and resize to 200 × 200. Transform point (40,60).
+
+<Solution>
+
+(40,60) in the resized image.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Shear">
+
+Transform (3,4) with horizontal shear 0.5 and vertical shear 0.
+
+<Solution>
+
+(5,4).
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Color jitter">
+
+For intensity 0.6, mean 0.4 and contrast factor 1.5, find the new intensity.
+
+<Solution>
+
+0.4 + 1.5(0.6−0.4) = 0.7.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Solarize">
+
+For threshold 0.5 and intensity 0.8, calculate the output.
+
+<Solution>
+
+1−0.8 = 0.2.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Random Erasing">
+
+For an erased area of 2,048 pixels and height-to-width ratio 2, calculate region dimensions.
+
+<Solution>
+
+Height = 64; width = 32.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Mixup">
+
+Mix pixel values 0.2 and 0.8 with λ = 0.25.
+
+<Solution>
+
+0.25(0.2)+0.75(0.8) = 0.65.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Beta distribution">
+
+For symmetric Beta(2,2), calculate mean and variance.
+
+<Solution>
+
+Mean = 0.5; variance = 1/20 = 0.05.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="CutMix">
+
+A 64 × 64 patch is pasted into a 128 × 128 image. Compute the original image's label weight.
+
+<Solution>
+
+λ = 0.75.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="AugMix">
+
+Mix values [0.1,0.5,0.9] using weights [0.2,0.3,0.5]. Then mix the result with original intensity 0.4 using m = 0.5.
+
+<Solution>
+
+Intermediate mixture = 0.62; final intensity = 0.51.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="RandAugment">
+
+Given 10 operations and 3 sequential independent choices, calculate the number of ordered sequences.
+
+<Solution>
+
+10³ = 1,000.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Copy-Paste">
+
+An object with 1,200 pixels is occluded by a pasted instance over 450 pixels. Calculate its remaining visible ratio.
+
+<Solution>
+
+750/1,200 = 62.5%.
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="Mosaic">
+
+Scale a box (20,40,100,120) by 0.5 and translate by (100,200).
+
+<Solution>
+
+(110,220,150,260).
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="TTA">
+
+Average predictions [0.2,0.8], [0.4,0.6], [0.3,0.7].
+
+<Solution>
+
+[0.3,0.7].
+
+</Solution>
+
+</Exercise>
+
+<Exercise title="TTA variance">
+
+Given variance 0.04, 5 predictions and pairwise correlation 0.25, calculate ensemble variance.
+
+<Solution>
+
+0.04(0.25 + 0.75/5) = 0.016.
+
+</Solution>
+
+</Exercise>
+
+## 18. Practical implementation projects
+
+For your mathematical ML reference library, build a small augmentation framework without depending on existing augmentation libraries for the core algorithms.
+
+| Project | Mathematical concepts |
+|---|---|
+| Geometric transformation engine | Matrix multiplication, homogeneous coordinates, interpolation |
+| Photometric transformation engine | Color spaces, intensity mappings |
+| Cutout and Random Erasing | Binary masks, probability distributions |
+| Mixup and CutMix | Convex combinations, Beta distribution |
+| AugMix | Dirichlet distribution, Jensen-Shannon divergence |
+| RandAugment | Stochastic compositions, hyperparameter search |
+| Mini AutoAugment | Bilevel optimization, reinforcement learning |
+| Detection augmentation engine | Box transformations, clipping, IoU |
+| Copy-Paste and Mosaic | Image compositing, object masks |
+| TTA inference engine | Ensemble learning, inverse transformations |
+
+### Recommended experiment
+
+Train the same CNN or ViT on CIFAR-10 under controlled conditions.
+
+| Experiment | Augmentation configuration |
+|---|---|
+| Baseline | No augmentation |
+| Experiment 1 | Flip and crop |
+| Experiment 2 | Geometric + color jitter |
+| Experiment 3 | Cutout |
+| Experiment 4 | Mixup |
+| Experiment 5 | CutMix |
+| Experiment 6 | RandAugment |
+| Experiment 7 | AugMix |
+| Experiment 8 | Best training policy + TTA |
+
+Measure:
+
+- Clean test accuracy.
+- Corrupted test accuracy using CIFAR-10-C.
+- Negative log-likelihood.
+- Expected calibration error.
+- Training cost.
+- Inference latency.
+
+Keep architecture, optimizer, training budget and evaluation protocol controlled, repeat experiments with multiple random seeds, and avoid tuning augmentation policies against the final test set.
+
+---
+
+## 19. Unified mathematical summary
+
+| Technique | Core equation |
+|---|---|
+| Geometric augmentation | $p'\sim Hp$ |
+| Photometric augmentation | $I'=f_\omega(I)$ |
+| Cutout | $\tilde X=M\odot X$ |
+| Random Erasing | $\tilde X=M\odot X+(1-M)\odot R$ |
+| Mixup | $\tilde X=\lambda X_1+(1-\lambda)X_2$ |
+| CutMix | $\tilde X=M\odot X_1+(1-M)\odot X_2$ |
+| AugMix | $x'=(1-m)x+m\sum_iw_iA_i(x)$ |
+| RandAugment | $x'=T_N\circ\cdots\circ T_1(x)$ |
+| AutoAugment | $\phi^*=\arg\min_\phi\mathcal L_{\text{val}}(\theta^*(\phi))$ |
+| Copy-Paste | Mask-conditioned object compositing |
+| Mosaic | $\tilde X=\sum_iM_i\odot T_i(X_i)$ |
+| TTA | $\bar p=K^{-1}\sum_i f_\theta(T_i(x))$ |
+
+**The central insight:** Data augmentation is not simply a way to increase dataset size. It is a mathematical mechanism for encoding assumptions about how the real world can change while preserving or predictably transforming the underlying semantic information.

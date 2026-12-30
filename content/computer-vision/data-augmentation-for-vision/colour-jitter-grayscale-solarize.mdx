@@ -1,0 +1,150 @@
+---
+id: computer-vision.data-augmentation-for-vision.colour-jitter-grayscale-solarize
+title: "Colour Jitter, Grayscale, Solarize"
+description: "Photometric augmentation changes pixel intensities without directly changing their spatial coordinates."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## Part II — Photometric Augmentation
+
+### 4. Color Jitter, Grayscale and Solarize
+
+Photometric augmentation changes pixel intensities without directly changing their spatial coordinates.
+
+Let:
+
+$$
+I\in[0,1]^{H\times W\times3}
+$$
+
+Then:
+
+$$
+I'(x,y)=f_\omega(I(x,y))
+$$
+
+<Figure title="Color jitter">
+
+<img src="/figures/cv-color-jitter-augmentation-brightness-contrast-saturation-image-comparison.jpg" alt="color jitter augmentation brightness contrast saturation image comparison" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="Grayscale and solarization">
+
+<img src="/figures/cv-solarization-image-processing-grayscale-solarize-threshold-photograph-effect-example.jpg" alt="solarization image processing grayscale solarize threshold photograph effect example" loading="lazy" decoding="async" />
+
+</Figure>
+
+#### A. Brightness
+
+Multiply intensity by a factor $\beta$:
+
+$$
+\boxed{I'=\operatorname{clip}(\beta I,0,1)}
+$$
+
+- $\beta=1$: unchanged.
+- $\beta>1$: brighter.
+- $\beta<1$: darker.
+
+#### B. Contrast
+
+Scale intensities around a reference mean $\mu$:
+
+$$
+\boxed{
+I'=\operatorname{clip}(\mu+\alpha(I-\mu),0,1)
+}
+$$
+
+#### C. Saturation
+
+Interpolate between color and grayscale:
+
+$$
+\boxed{
+I'=G(I)+s(I-G(I))
+}
+$$
+
+- $s=0$: grayscale.
+- $s=1$: original image.
+- $s>1$: increased saturation.
+
+Clipping may be necessary.
+
+#### D. Hue
+
+Convert RGB to HSV color space and shift hue:
+
+$$
+H'=(H+\Delta H)\bmod1
+$$
+
+Then convert HSV back to RGB.
+
+#### E. Grayscale
+
+A common luma-weighted projection is:
+
+$$
+\boxed{
+G=0.299R+0.587G+0.114B
+}
+$$
+
+If the network expects three input channels, replicate the grayscale channel.
+
+#### F. Solarize
+
+Invert intensity above or at a chosen threshold $\tau$:
+
+$$
+\boxed{
+I'=
+\begin{cases}
+I&I<\tau\\
+1-I&I\geq\tau
+\end{cases}
+}
+$$
+
+<WorkedExample title="Solarization">
+
+With threshold $0.5$, a pixel of intensity $0.8$ becomes $1-0.8=0.2$.
+
+</WorkedExample>
+
+#### Numerical practice
+
+Given a pixel:
+
+$$
+(R,G,B)=(0.8,0.4,0.2)
+$$
+
+Its grayscale intensity is:
+
+$$
+G=0.299(0.8)+0.587(0.4)+0.114(0.2)
+$$
+
+$$
+\boxed{G=0.4968}
+$$
+
+With saturation factor $s=0.5$:
+
+$$
+I'=0.5I+0.5G
+$$
+
+$$
+\boxed{I'=(0.6484,0.4484,0.3484)}
+$$
+
+**Reusable concept:** Teach a model to recognize semantic structure despite variation in lighting, color and contrast.

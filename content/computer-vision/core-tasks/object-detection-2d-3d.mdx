@@ -1,0 +1,87 @@
+---
+id: computer-vision.core-tasks.object-detection-2d-3d
+title: "Object Detection (2D & 3D)"
+description: "Object detection predicts both the class and spatial location of every object."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 4. Object Detection — 2D and 3D
+
+Object detection predicts both the class and spatial location of every object.
+
+  <Diagram file="cv-object-detection-2d-3d-1-1" label="Car: 0.97. Person: 0.94. Output: variable-size set of objects" />
+
+### 2D output representation
+
+$$
+f_\theta(X)=\{(b_i,c_i,s_i)\}_{i=1}^{N}
+$$
+
+where:
+
+$$
+b_i=(x_i,y_i,w_i,h_i)
+$$
+
+- $b_i$: bounding box.
+- $c_i$: object class.
+- $s_i$: confidence score.
+
+### Intersection over Union
+
+$$
+\boxed{
+\operatorname{IoU}(A,B)=\frac{|A\cap B|}{|A\cup B|}
+}
+$$
+
+<WorkedExample title="Bounding-box overlap">
+
+The overlap model in the example uses intersection area $I=75\max(0,100-|s|)$ at horizontal displacement $s$, and union area $20{,}000-I$. For $s=35$, the intersection is $4{,}875$, the union is $15{,}125$, and IoU is approximately $0.322$.
+
+</WorkedExample>
+
+### Training objective
+
+$$
+\boxed{
+\mathcal L=
+\lambda_1\mathcal L_{\text{cls}}
++\lambda_2\mathcal L_{\text{box}}
++\lambda_3\mathcal L_{\text{obj}}
+}
+$$
+
+The objectness term is architecture-dependent.
+
+Common bounding-box losses:
+
+$$
+\mathcal L_{\text{IoU}}=1-\operatorname{IoU}
+$$
+
+$$
+\mathcal L_{\text{GIoU}}
+=1-\operatorname{IoU}
++\frac{|C-(A\cup B)|}{|C|}
+$$
+
+where $C$ is the smallest enclosing box.
+
+### 3D bounding box
+
+A common upright 3D box representation is:
+
+$$
+b=(x,y,z,l,w,h,\phi)
+$$
+
+where $\phi$ represents yaw.
+
+**Models:** Faster R-CNN, SSD, RetinaNet, YOLO, DETR.
+
+**Metrics:** IoU, AP, mAP, precision-recall curve.

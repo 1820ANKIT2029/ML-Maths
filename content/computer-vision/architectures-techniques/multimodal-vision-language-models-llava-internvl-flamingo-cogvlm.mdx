@@ -1,0 +1,236 @@
+---
+id: computer-vision.architectures-techniques.multimodal-vision-language-models-llava-internvl-flamingo-cogvlm
+title: "Multimodal Vision-Language Models (LLaVA, InternVL, Flamingo, CogVLM)"
+description: "LLaVA, InternVL, Flamingo, and CogVLM combine visual representations with language models."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+  - id: visual-instruction-tuning
+    label: "Visual Instruction Tuning"
+    url: "https://arxiv.org/abs/2304.08485"
+---
+
+## Part VI — Multimodal Vision-Language Models
+
+### 22. LLaVA — Large Language and Vision Assistant
+
+LLaVA connects a vision encoder with a large language model and trains the combined system using visual instruction-following data. <Citation id="visual-instruction-tuning" />
+
+#### Architecture
+
+```mermaid
+flowchart TD
+A[Input image] --> B[Vision Transformer]
+B --> C[Visual embeddings]
+C --> D[Learnable projection]
+E[Text prompt] --> F[Text tokenizer]
+F --> G[Text embeddings]
+D --> H[Combined token sequence]
+G --> H
+H --> I[Large Language Model]
+I --> J[Autoregressive response]
+```
+
+#### Mathematical formulation
+
+Vision encoding:
+
+$$
+Z_v=E_{\text{vision}}(I)
+$$
+
+Project visual embeddings into the LLM embedding space:
+
+$$
+H_v=Z_vW_p+b_p
+$$
+
+where:
+
+$$
+W_p\in\mathbb R^{d_v\times d_{\text{LLM}}}
+$$
+
+The projector may also be an MLP in later variants.
+
+Combined input:
+
+$$
+H=[H_v;H_{\text{text}}]
+$$
+
+#### Training objective
+
+$$
+\boxed{
+\mathcal L=
+-\sum_{t=1}^{T}
+\log p_\theta(y_t\mid I,Q,y_{<t})
+}
+$$
+
+Only the desired response tokens normally contribute to the instruction-tuning loss.
+
+#### Numerical practice
+
+Given:
+
+$$
+Z_v\in\mathbb R^{576\times1024}
+$$
+
+and an LLM embedding dimension of 4096:
+
+$$
+W_p\in\mathbb R^{1024\times4096}
+$$
+
+$$
+H_v\in\mathbb R^{576\times4096}
+$$
+
+The linear projector contains:
+
+$$
+1024\times4096
+=\boxed{4,194,304}
+$$
+
+weights, excluding bias.
+
+## 23. InternVL
+
+InternVL is a family of scalable multimodal models combining strong visual representations with language-model capabilities.
+
+General formulation:
+
+$$
+Z_v=E_v(I)
+$$
+
+$$
+H_v=P_\phi(Z_v)
+$$
+
+$$
+p(Y\mid I,Q)=
+\prod_t p(y_t\mid H_v,Q,y_{<t})
+$$
+
+Important techniques across the family include:
+
+- Large visual encoders.
+- Vision-language representation alignment.
+- Multimodal instruction tuning.
+- Dynamic high-resolution image tiling in later versions.
+- Visual token compression in later versions.
+
+For a tiled image:
+
+$$
+I\rightarrow\{I_1,I_2,\ldots,I_K\}
+$$
+
+$$
+Z=[E_v(I_1);\ldots;E_v(I_K)]
+$$
+
+This allows high-resolution documents and detailed scenes to be processed without treating the entire image as a single enormous token grid.
+
+## 24. Flamingo
+
+Flamingo introduces visual information into a language model through gated cross-attention layers.
+
+### A. Perceiver Resampler
+
+Compress a large number of visual features into a fixed number of latent tokens using learnable queries.
+
+$$
+Q=L W_Q,\quad
+K=Z_vW_K,\quad
+V=Z_vW_V
+$$
+
+$$
+R=\operatorname{Attention}(Q,K,V)
+$$
+
+If $Z_v$ contains $N$ visual tokens and $L$ contains $M$ latent queries, the visual compression attention cost scales as:
+
+$$
+\mathcal O(MND)
+$$
+
+for the pairwise attention operations.
+
+### B. Gated cross-attention
+
+A simplified gated residual operation is:
+
+$$
+\boxed{
+H'=H+\tanh(\alpha)
+\operatorname{CrossAttn}(H,R)
+}
+$$
+
+Initially:
+
+$$
+\alpha=0\Rightarrow H'=H
+$$
+
+This helps introduce multimodal components without immediately disrupting the pretrained language model.
+
+**Reusable concept:** Add new modality-specific capabilities to an existing pretrained network using gated residual connections.
+
+## 25. CogVLM
+
+CogVLM enhances vision-language interaction using dedicated visual expert modules within the language model.
+
+A simplified visual expert projection can be expressed as:
+
+$$
+q_i=
+\begin{cases}
+h_iW_Q^{(v)}&i\text{ is a visual position}\\
+h_iW_Q^{(t)}&i\text{ is a text position}
+\end{cases}
+$$
+
+Similar modality-specific transformations can be applied to keys, values and feed-forward layers.
+
+Unified attention allows the resulting visual and textual tokens to interact:
+
+$$
+A=\operatorname{softmax}
+\left(\frac{QK^T}{\sqrt d}+M\right)
+$$
+
+$$
+H'=AV
+$$
+
+Here, $M$ is the appropriate attention mask.
+
+### Comparison of multimodal architectures
+
+| Model | Main visual integration mechanism |
+|---|---|
+| LLaVA | Projected visual tokens |
+| InternVL | Scaled visual encoder and token alignment |
+| Flamingo | Perceiver resampling and gated cross-attention |
+| CogVLM | Modality-specific visual experts |
+
+They all model:
+
+$$
+\boxed{
+p(Y\mid I,Q)=
+\prod_t p(y_t\mid I,Q,y_{<t})
+}
+$$
+
+Their primary difference is how visual information is represented, compressed and integrated into the language model.

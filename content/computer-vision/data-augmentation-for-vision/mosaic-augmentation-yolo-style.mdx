@@ -1,0 +1,130 @@
+---
+id: computer-vision.data-augmentation-for-vision.mosaic-augmentation-yolo-style
+title: "Mosaic Augmentation (YOLO-style)"
+description: "Mosaic combines four different images into a composite training image, together with their respective annotations."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 13. Mosaic Augmentation (YOLO-style)
+
+Mosaic combines four different images into a composite training image, together with their respective annotations.
+
+<Figure title="urban street scene car pedestrian traffic object detection dataset bounding boxes">
+
+<img src="/figures/cv-urban-street-scene-car-pedestrian-traffic-object-detection-dataset-bounding-boxes.jpg" alt="urban street scene car pedestrian traffic object detection dataset bounding boxes" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="countryside bicycle object detection bounding box dataset image">
+
+<img src="/figures/cv-countryside-bicycle-object-detection-bounding-box-dataset-image.jpg" alt="countryside bicycle object detection bounding box dataset image" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="animals sheep field object detection bounding boxes dataset image">
+
+<img src="/figures/cv-animals-sheep-field-object-detection-bounding-boxes-dataset-image.jpg" alt="animals sheep field object detection bounding boxes dataset image" loading="lazy" decoding="async" />
+
+</Figure>
+
+<Figure title="city bus urban object detection bounding box dataset image">
+
+<img src="/figures/cv-city-bus-urban-object-detection-bounding-box-dataset-image.jpg" alt="city bus urban object detection bounding box dataset image" loading="lazy" decoding="async" />
+
+</Figure>
+
+Illustration of a four-image mosaic containing objects from different scenes and spatial contexts.
+
+### Mathematical formulation
+
+Let:
+
+$$
+X_1,X_2,X_3,X_4
+$$
+
+be four source images.
+
+For each image, define a spatial transformation $T_i$ and a regional mask $M_i$:
+
+$$
+\boxed{
+X_{\text{mosaic}}=
+\sum_{i=1}^4M_i\odot T_i(X_i)
+}
+$$
+
+For disjoint regions covering the entire output:
+
+$$
+\sum_iM_i(p)=1
+$$
+
+### Bounding-box transformation
+
+Given original box:
+
+$$
+b_i=(x_{\min},y_{\min},x_{\max},y_{\max})
+$$
+
+For positive scaling factors $s_x,s_y$ and translation $t_x,t_y$:
+
+$$
+\boxed{
+b_i'=
+(s_xx_{\min}+t_x,\,
+s_yy_{\min}+t_y,\,
+s_xx_{\max}+t_x,\,
+s_yy_{\max}+t_y)
+}
+$$
+
+Bounding boxes are subsequently clipped to the retained image region.
+
+### Numerical practice
+
+Original bounding box:
+
+$$
+b=(100,80,300,240)
+$$
+
+Scaling:
+
+$$
+s_x=s_y=0.5
+$$
+
+Translation:
+
+$$
+t_x=320,\qquad t_y=0
+$$
+
+Then:
+
+$$
+\boxed{b'=(370,40,470,120)}
+$$
+
+### Why Mosaic helps
+
+- Introduces more objects into a single training sample.
+- Exposes the model to varied object scales.
+- Changes background and spatial context.
+- Creates partial occlusion and cropping.
+
+Unlike classification Mixup, Mosaic for object detection combines actual object annotations rather than assigning one area-weighted class label to the entire image.
+
+### Copy-Paste vs Mosaic vs CutMix
+
+| Technique | Unit of composition | Detection annotations |
+|---|---|---|
+| CutMix | Rectangle from another image | Require task-specific handling |
+| Copy-Paste | Individual object | Masks and boxes updated |
+| Mosaic | Multiple image regions | Transform and merge object sets |

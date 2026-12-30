@@ -1,0 +1,86 @@
+---
+id: computer-vision.core-tasks.3d-reconstruction-slam
+title: "3D Reconstruction & SLAM"
+description: "3D reconstruction estimates scene geometry from multiple views. SLAM estimates a sensor trajectory and constructs a map simultaneously."
+status: draft
+references:
+  - id: notes
+    label: "Computer Vision Tasks — supplied notes"
+    url: "https://chatgpt.com/share/6b34b0ad-d78c-83ee-a093-c48847aa8a20"
+---
+
+## 12. 3D Reconstruction and SLAM
+
+### A. 3D reconstruction
+
+Recover 3D geometry from 2D observations.
+
+The pinhole camera projection equation:
+
+$$
+\boxed{
+s\begin{bmatrix}u\\v\\1\end{bmatrix}
+=K[R\mid t]
+\begin{bmatrix}X\\Y\\Z\\1\end{bmatrix}
+}
+$$
+
+where camera intrinsics are:
+
+$$
+K=
+\begin{bmatrix}
+f_x&0&c_x\\
+0&f_y&c_y\\
+0&0&1
+\end{bmatrix}
+$$
+
+- $R,t$: camera extrinsic parameters.
+- $X,Y,Z$: world coordinates.
+- $u,v$: image coordinates.
+
+### B. SLAM — Simultaneous Localization and Mapping
+
+Estimate both sensor trajectory and map:
+
+$$
+p(x_{0:t},m\mid z_{1:t},u_{1:t})
+$$
+
+<Figure title="visual SLAM 3D point cloud map camera trajectory reconstruction indoor environment visualization">
+
+<img src="/figures/cv-visual-slam-3d-point-cloud-map-camera-trajectory-reconstruction-indoor-environment-visualization.jpg" alt="visual SLAM 3D point cloud map camera trajectory reconstruction indoor environment visualization" loading="lazy" decoding="async" />
+
+</Figure>
+
+### Bundle adjustment
+
+Jointly estimate camera poses and 3D landmarks by minimizing reprojection error.
+
+$$
+\boxed{
+\min_{\{R_i,t_i,X_j\}}
+\sum_{(i,j)\in\mathcal O}
+\|u_{ij}-\pi(K_i(R_iX_j+t_i))\|_2^2
+}
+$$
+
+### SLAM pipeline
+
+```mermaid
+flowchart TD
+A[Camera / LiDAR / IMU] --> B[Feature extraction]
+B --> C[Feature matching]
+C --> D[Pose estimation]
+D --> E[Map construction]
+E --> F[Loop closure]
+F --> G[Global optimization]
+G --> H[Optimized map and trajectory]
+```
+
+**Mathematical foundations:** Projective geometry, epipolar geometry, triangulation, nonlinear least squares, Kalman filters, Lie groups $SO(3)$ and $SE(3)$.
+
+**Methods:** Structure from Motion, ORB-SLAM, COLMAP, NeRF, 3D Gaussian Splatting, LOAM.
+
+**Metrics:** Reprojection error, absolute trajectory error (ATE), relative pose error (RPE), Chamfer distance.
