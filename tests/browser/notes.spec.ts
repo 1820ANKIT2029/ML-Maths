@@ -51,13 +51,13 @@ test.describe("supplied revision notes", () => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
       if (
-        !/^((?:un)?supervised-learning-algorithms|ml-pipeline-concepts|generative-ai-engineering)\./.test(
+        !/^((?:un)?supervised-learning-algorithms|reinforcement-learning|ml-pipeline-concepts|generative-ai-engineering)\./.test(
           id,
         )
       )
         continue;
       const html = readFileSync("generated/bodies/" + id + ".html", "utf8");
-      for (const match of html.matchAll(/<img [^>]*src="([^"]+\.svg)"/g))
+      for (const match of html.matchAll(/(?:src|href)="([^"]+\.svg)"/g))
         sources.add(match[1]);
     }
     expect([...sources].some((src) => src.includes("/figures/genai-"))).toBe(
@@ -67,6 +67,7 @@ test.describe("supplied revision notes", () => {
       true,
     );
     expect([...sources].some((src) => src.includes("/figures/unsupervised-"))).toBe(true);
+    expect([...sources].some((src) => src.includes("/figures/rl-s4-"))).toBe(true);
     await page.goto("./library/ml-pipeline-concepts/");
     const failed = await page.evaluate(
       async (urls) => {
@@ -87,6 +88,28 @@ test.describe("supplied revision notes", () => {
       [...sources],
     );
     expect(failed).toEqual([]);
+  });
+  test("RL examples recompute values and relabel goals on mobile", async ({ page }) => {
+    const prefix = "./library/reinforcement-learning/";
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(prefix + "model-free-value-based/q-learning/");
+    const q = page.locator('[data-lab="rlQ"]');
+    await q.scrollIntoViewIfNeeded();
+    await expect(q.locator(".lab-result")).toContainText("5.04");
+    await q.getByRole("slider", { name: "Discount γ" }).press("Home");
+    await expect(q.locator(".lab-result")).toContainText("3.6");
+    await page.goto(prefix + "advanced-rl-topics/goal-conditioned-rl/");
+    await page.getByLabel("Toggle theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const goal = page.locator('[data-lab="rlGoal"]');
+    await goal.scrollIntoViewIfNeeded();
+    await expect(goal.locator(".lab-result")).toContainText("reward −1");
+    const path = await goal.locator("polyline").getAttribute("points");
+    await goal.getByRole("slider").press("End");
+    await expect(goal.locator(".lab-result")).toContainText("reward 0");
+    await expect(goal.locator("polyline")).toHaveAttribute("points", path!);
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 375);
   });
   test("unsupervised plots fit at extreme slider settings on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -175,7 +198,7 @@ test.describe("supplied revision notes", () => {
     ).toBeLessThanOrEqual(390);
   });
   test("all supplied labs render, update and reset", async ({ page }) => {
-    test.setTimeout(100000);
+    test.setTimeout(150000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.emulateMedia({ reducedMotion: "reduce" });

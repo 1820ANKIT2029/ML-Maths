@@ -47,6 +47,8 @@ For a new visualization type, add a Zod schema and an MDX adapter in `components
 
 The unsupervised learning examples use the same `Lab` component. Their controls are in `lib/examples.ts`, the supplied observations are in `lib/unsupervised-data.json`, and the calculations and charts live in `components/UnsupervisedLab.tsx`. Source chapter numbering continues across the topic pages. Keep the taxonomy notes with their chapter overviews.
 
+Reinforcement learning examples use `<Lab kind="rlQ" />` and other `rl` controls defined in `lib/examples.ts`. Keep calculations and plots in `components/ReinforcementLab.tsx`. Label fixed calculations as initial examples so readers can distinguish them from live slider results. Use `Diagram` for static figures.
+
 ## Review
 
 Use `<Lab kind="quadraticDescent" />` for the six gradient descent updates on the squared loss starting at 3.5. The learning rate ranges from 0.01 to 0.95. Readers can inspect each parameter and loss in the accompanying table.

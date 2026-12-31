@@ -3,6 +3,10 @@ id: reinforcement-learning.advanced-rl-topics.goal-conditioned-rl
 title: "Goal-Conditioned RL"
 description: "Learn a policy for multiple goals and reuse trajectories by relabeling achieved outcomes."
 status: draft
+references:
+  - id: notes
+    label: "Reinforcement Learning — Advanced RL Topics"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
 ---
 
 At the same intersection a robot may need to turn left for one destination and right for another. A goal-conditioned policy takes the goal $g$ as an input, giving $\pi(a\mid s,g)$ and a value function $Q(s,a,g)$.
@@ -24,3 +28,9 @@ The tolerance $\epsilon$ determines how close the robot must get for the transit
 A trajectory that missed its requested destination may have reached a different useful location. Select an achieved goal $g'$ from later in the trajectory, retain the observed transition and recompute the reward and any goal-dependent termination flag for $g'$.
 
 This reuse assumes that changing the goal leaves the physical transition valid. Keep the original goals in evaluation so that success on easy relabeled goals does not hide poor performance on requested destinations.
+
+## Relabel the same trajectory
+
+Switch between the requested goal and the state actually reached. This example subtracts 1 from the success indicator above, giving a final reward of −1 for a missed goal and 0 for success.
+
+<Lab kind="rlGoal" />

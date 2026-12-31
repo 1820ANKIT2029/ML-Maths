@@ -6,6 +6,100 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  rlValue: [
+    ["Action 1 probability (%)", 40, 0, 100, 5],
+    ["Q₁", 10, 0, 20],
+    ["Q₂", 4, 0, 20],
+  ],
+  rlExplore: [
+    ["Exploration ε", 0.2, 0, 1, 0.05],
+  ],
+  rlDiscount: [
+    ["Discount γ", 0.9, 0, 1, 0.01],
+  ],
+  rlTree: [
+    ["Stage (0 selection, 1 expansion, 2 simulation, 3 backup)", 0, 0, 3],
+  ],
+  rlQ: [
+    ["Current Q", 4, 0, 15, 0.5],
+    ["Reward", 2, -10, 10, 0.5],
+    ["Maximum next Q", 8, 0, 15, 0.5],
+    ["Learning rate α", 0.2, 0, 1, 0.05],
+    ["Discount γ", 0.9, 0, 0.99, 0.01],
+  ],
+  rlBias: [
+    ["Estimation noise σ", 2, 0, 5, 0.1],
+  ],
+  rlDuel: [
+    ["State value", 8, 0, 15],
+    ["Raw advantage 1", 2, -5, 5],
+    ["Raw advantage 2", -1, -5, 5],
+    ["Raw advantage 3", 3, -5, 5],
+  ],
+  rlReplay: [
+    ["Prioritization α", 0.6, 0, 1, 0.05],
+    ["Importance correction β", 0.4, 0, 1, 0.05],
+  ],
+  rlAtom: [
+    ["Transformed atom", 4.3, 0, 10, 0.1],
+  ],
+  rlQuantile: [
+    ["Quantile τ", 0.8, 0.05, 0.95, 0.05],
+  ],
+  rlGradient: [
+    ["Observed return", 3, -5, 5, 0.5],
+    ["Learning rate", 0.3, 0, 1, 0.05],
+  ],
+  rlClip: [
+    ["Advantage", 1, -2, 2, 0.5],
+    ["Clip width ε", 0.2, 0.05, 0.5, 0.05],
+    ["Probability ratio", 1.5, 0, 2, 0.05],
+  ],
+  rlEntropy: [
+    ["Temperature α", 1, 0.1, 10, 0.1],
+  ],
+  rlTarget: [
+    ["Soft update τ", 0.1, 0.005, 0.5, 0.005],
+  ],
+  rlError: [
+    ["One-step error ε", 0.05, 0.01, 0.2, 0.01],
+    ["Lipschitz constant", 1.2, 0.5, 1.5, 0.05],
+    ["Planning horizon", 15, 1, 30],
+  ],
+  rlPlan: [
+    ["Real interactions", 100, 100, 1000, 100],
+    ["Planning steps per interaction", 10, 0, 50],
+  ],
+  rlMpc: [
+    ["Time step", 0, 0, 4],
+  ],
+  rlPuct: [
+    ["Exploration coefficient", 1.5, 0, 5, 0.1],
+  ],
+  rlBound: [
+    ["One-step TV error", 0.05, 0.01, 0.2, 0.01],
+    ["Discount γ", 0.99, 0.8, 0.99, 0.01],
+    ["Rollout horizon", 5, 1, 30],
+  ],
+  rlRoute: [
+    ["Safety weight", 0.7, 0, 1, 0.05],
+  ],
+  rlGame: [
+    ["A plays heads (p)", 0.5, 0, 1, 0.05],
+    ["B plays heads (q)", 0.5, 0, 1, 0.05],
+  ],
+  rlSafety: [
+    ["Safety cost budget", 3, 0.2, 8, 0.1],
+  ],
+  rlConservative: [
+    ["Conservatism α", 1, 0, 5, 0.1],
+  ],
+  rlExpectile: [
+    ["Expectile τ", 0.7, 0.05, 0.95, 0.05],
+  ],
+  rlGoal: [
+    ["Goal (0 original, 1 hindsight)", 0, 0, 1],
+  ],
   quadraticDescent: [["Learning rate (η)", 0.15, 0.01, 0.95, 0.01]],
   penalties: [
     ["Sample size", 100, 10, 10000, 10],

@@ -1,3 +1,4 @@
+import { ReinforcementLab } from "./ReinforcementLab";
 import { useState } from "react";
 import { UnsupervisedLab } from "./UnsupervisedLab";
 import { UnsupervisedExtrasLab, extraLabKinds } from "./UnsupervisedExtrasLab";
@@ -441,7 +442,11 @@ export function Lab({ kind }: { kind: string }) {
         </button>
       )}
       <div className="lab-result" aria-live="polite">
-        <Result kind={kind} values={values} radius={radius} />
+        {kind.startsWith("rl") ? (
+          <ReinforcementLab kind={kind} values={values} />
+        ) : (
+          <Result kind={kind} values={values} radius={radius} />
+        )}
       </div>
     </>
   );

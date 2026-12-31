@@ -3,6 +3,10 @@ id: reinforcement-learning.advanced-rl-topics.offline-rl-batch-rl
 title: "Offline RL (Batch RL)"
 description: "Learn from fixed transitions and identify when value estimates rely on unsupported actions."
 status: draft
+references:
+  - id: notes
+    label: "Reinforcement Learning — Advanced RL Topics"
+    url: https://chatgpt.com/share/6b33c5ff-c9f8-83e8-a14f-595be9e64161
 ---
 
 Offline RL learns from a fixed collection of transitions $\mathcal D=\{(s_i,a_i,r_i,s'_i,d_i)\}$. The terminal indicator $d_i$ is one when the episode ends at that transition. The learner cannot collect a new outcome to check a promising action.
@@ -24,3 +28,17 @@ The maximum can select an action rarely taken at $s'_i$ in the dataset. If its v
 One approach keeps the learned policy close to the behavior policy that collected the data. Another penalizes optimistic values for poorly supported actions. Both trade potential improvement against reliance on uncertain estimates.
 
 A held-out transition loss measures fit on logged decisions. It cannot establish the return of a policy that repeatedly visits unseen states.
+
+<Diagram file="rl-s4-07" label="Estimated values can develop a false peak outside the recorded action distribution." />
+
+## Conservative value update
+
+The three actions have dataset frequencies of 60%, 40% and 0%. Compare their values before and after one conservative update with step size 0.8.
+
+<Lab kind="rlConservative" />
+
+## Expectile regression
+
+Compare the fitted expectile with the five observed Q-values. At 0.5 the expectile equals their mean.
+
+<Lab kind="rlExpectile" />
