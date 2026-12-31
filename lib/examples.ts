@@ -6,6 +6,7 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  quadraticDescent: [["Learning rate (η)", 0.15, 0.01, 0.95, 0.01]],
   penalties: [
     ["Sample size", 100, 10, 10000, 10],
     ["Parameters", 10, 1, 100],

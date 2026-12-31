@@ -1,0 +1,148 @@
+---
+id: natural-language-processing-nlp.nlp-applications.speech-to-text-asr-whisper-wav2vec-2-0
+title: "Speech-to-Text / ASR (Whisper, wav2vec 2.0)"
+description: "Automatic Speech Recognition converts a continuous audio signal into a discrete sequence of linguistic tokens."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Automatic Speech Recognition converts a continuous audio signal into a discrete sequence of linguistic tokens.
+
+Given a waveform
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+predict the transcription
+
+$$
+\boxed{
+Y^*=\arg\max_Y P_\theta(Y\mid X)
+}
+$$
+
+## Audio representation
+
+The Short-Time Fourier Transform (STFT) converts a waveform into localized frequency information.
+
+$$
+X[m,k]=
+\sum_{n=0}^{L-1}
+x[n+mH]w[n]e^{-j2\pi kn/L}
+$$
+
+where:
+
+- $L$: window length.
+- $H$: hop length.
+- $w[n]$: window function.
+- $k$: frequency bin.
+
+A log-Mel spectrogram can be computed as
+
+$$
+S_{\text{Mel}}=
+\log\left(
+M|\operatorname{STFT}(x)|^2+\epsilon
+\right)
+$$
+
+where $M$ is a Mel filter-bank matrix.
+
+<Diagram file="nlp-app-speech" label="Illustrative waveform and spectrogram for speech recognition." />
+
+[Open full-size diagram](/figures/nlp-app-speech.svg)
+
+## A. Connectionist Temporal Classification (CTC)
+
+Audio frames and output tokens have different sequence lengths and unknown alignments.
+
+CTC introduces a blank token and defines an alignment-collapse function $B$.
+
+The probability of transcription $Y$ is
+
+$$
+\boxed{
+P(Y\mid X)=
+\sum_{\pi:B(\pi)=Y}
+\prod_{t=1}^{T}P(\pi_t\mid X)
+}
+$$
+
+Example alignment:
+
+```text
+Alignment:  h h _ e _ l l _ l o _
+Collapsed:  h e l l o
+```
+
+CTC sums over valid alignments using dynamic programming.
+
+The training objective is
+
+$$
+\mathcal L_{\text{CTC}}=-\log P(Y\mid X)
+$$
+
+## B. wav2vec 2.0
+
+wav2vec 2.0 learns speech representations from raw audio through self-supervised learning.
+
+Its core architecture contains:
+
+1. A convolutional waveform feature encoder.
+2. A Transformer context network.
+3. A quantization module producing discrete training targets.
+
+For masked speech positions, a contrastive objective distinguishes the correct quantized speech representation from distractors:
+
+$$
+\mathcal L_t=
+-\log
+\frac{\exp(\operatorname{sim}(c_t,q_t)/\kappa)}
+{\sum_{\tilde q\in Q_t}
+\exp(\operatorname{sim}(c_t,\tilde q)/\kappa)}
+$$
+
+A diversity loss encourages codebook utilization.
+
+The learned representation can subsequently be fine-tuned for ASR using CTC.
+
+## C. Whisper
+
+Whisper uses an encoder-decoder Transformer trained on large-scale weakly supervised audio-text data.
+
+$$
+H=\operatorname{AudioEncoder}(S_{\text{Mel}})
+$$
+
+$$
+P(Y\mid X)=
+\prod_tP(y_t\mid H,y_{<t})
+$$
+
+Task-specific and language tokens enable multiple speech tasks such as transcription and speech translation.
+
+| Property | wav2vec 2.0 | Whisper |
+|---|---|---|
+| Input | Raw waveform | Log-Mel spectrogram |
+| Pretraining | Self-supervised contrastive learning | Weakly supervised sequence learning |
+| ASR output | Commonly CTC | Autoregressive decoder |
+| Translation support | Requires suitable adaptation | Built into multilingual models |
+
+## Evaluation: Word Error Rate
+
+$$
+\boxed{
+\operatorname{WER}=
+\frac{S+D+I}{N}
+}
+$$
+
+where $S$, $D$, and $I$ are word substitutions, deletions, and insertions, and $N$ is the number of reference words.
+
+Character Error Rate (CER) applies the same principle at character level.

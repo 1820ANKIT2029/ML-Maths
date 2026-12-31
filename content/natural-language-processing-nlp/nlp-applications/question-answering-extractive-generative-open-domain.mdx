@@ -1,0 +1,106 @@
+---
+id: natural-language-processing-nlp.nlp-applications.question-answering-extractive-generative-open-domain
+title: "Question Answering (extractive, generative, open-domain)"
+description: "Question Answering systems produce answers to natural-language questions using provided context, retrieved knowledge, or learned model parameters."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Question Answering systems produce answers to natural-language questions using provided context, retrieved knowledge, or learned model parameters.
+
+## A. Extractive Question Answering
+
+Given a question $q$ and passage
+
+$$
+C=(c_1,\ldots,c_n)
+$$
+
+predict the start and end indices of an answer span.
+
+$$
+P_s(i)=
+\operatorname{softmax}(Hw_s)_i
+$$
+
+$$
+P_e(j)=
+\operatorname{softmax}(Hw_e)_j
+$$
+
+The predicted answer is
+
+$$
+\boxed{
+(i^*,j^*)=
+\arg\max_{i\leq j}P_s(i)P_e(j)
+}
+$$
+
+The joint training loss is
+
+$$
+\mathcal L=
+-\log P_s(i_{\text{true}})
+-\log P_e(j_{\text{true}})
+$$
+
+**Question**
+
+Which algorithm finds shortest paths in a graph with non-negative edge weights?
+
+**Context**
+
+**Dijkstra's algorithm** finds shortest paths in graphs with non-negative edge weights.
+
+The predicted answer span is **Dijkstra's algorithm**.
+
+## B. Generative Question Answering
+
+Generate a response rather than selecting an existing text span.
+
+$$
+\boxed{
+P_\theta(Y\mid q,C)=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid q,C,y_{<t})
+}
+$$
+
+This allows synthesis, explanations, and answers that combine multiple pieces of evidence.
+
+## C. Open-domain Question Answering
+
+Answer questions using a large external knowledge collection rather than a predefined passage.
+
+<Diagram file="nlp-app-question-answering-extractive-generative-open-domain-1" label="Question Answering (extractive, generative, open-domain) — C. Open-domain Question Answering" />
+
+[Open full-size diagram](/figures/nlp-app-question-answering-extractive-generative-open-domain-1.svg)
+
+A probabilistic retriever-reader formulation is
+
+$$
+P(a\mid q)=
+\sum_{d\in\mathcal D}
+P_\eta(d\mid q)
+P_\theta(a\mid q,d)
+$$
+
+| Property | Extractive QA | Generative QA | Open-domain QA |
+|---|---|---|---|
+| Output | Source span | Generated response | Span or generated response |
+| Context | Provided | Provided or optional | Retrieved |
+| Core operation | Span prediction | Conditional generation | Retrieval and answering |
+
+Open-domain QA describes the knowledge-access setting, whereas extractive and generative QA describe the answer-generation mechanism.
+
+## Evaluation metrics
+
+- Exact Match (EM).
+- Token-level F1.
+- Semantic answer correctness.
+- Evidence support.
+- Retrieval Recall@K.

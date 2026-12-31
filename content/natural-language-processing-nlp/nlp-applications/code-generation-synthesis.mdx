@@ -1,0 +1,93 @@
+---
+id: natural-language-processing-nlp.nlp-applications.code-generation-synthesis
+title: "Code Generation / Synthesis"
+description: "Code generation produces computer programs from natural-language descriptions, partial code, examples or formal specifications."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Code generation produces computer programs from natural-language descriptions, partial code, examples or formal specifications.
+
+Given a specification $S$,
+
+$$
+C\sim P_\theta(C\mid S)
+$$
+
+Program synthesis imposes a stronger requirement: find a program whose behavior satisfies a specification.
+
+$$
+\boxed{
+C^*=\arg\min_{C\in\mathcal P}\operatorname{Cost}(C)
+\quad\text{subject to}\quad C\models S
+}
+$$
+
+where $\mathcal P$ is the space of candidate programs.
+
+## A. Neural code generation
+
+Train using natural-language and code pairs:
+
+$$
+\mathcal L_{\text{code}}=
+-\sum_t\log P_\theta(c_t\mid S,c_{<t})
+$$
+
+## B. Programming by example
+
+Given input-output examples
+
+$$
+E=\{(x_i,y_i)\}_{i=1}^{N}
+$$
+
+find a program $C$ satisfying
+
+$$
+C(x_i)=y_i,\qquad \forall i
+$$
+
+## C. Execution-guided synthesis
+
+Generate multiple candidate programs, execute them against test cases, and select or refine the best candidates.
+
+<Diagram file="nlp-app-code-generation-synthesis-1" label="Code Generation / Synthesis — C. Execution-guided synthesis" />
+
+[Open full-size diagram](/figures/nlp-app-code-generation-synthesis-1.svg)
+
+A simplified execution-based reward is
+
+$$
+R(C)=
+\frac1N\sum_{i=1}^{N}
+\mathbf1[C(x_i)=y_i]
+$$
+
+Additional reward terms or constraints can consider:
+
+- Runtime complexity.
+- Space complexity.
+- Code quality.
+- Security properties.
+- Formal verification results.
+
+## D. Pass@k
+
+If $n$ generated programs contain $c$ correct solutions, an estimator of pass@k is
+
+$$
+\boxed{
+\operatorname{pass@k}=
+1-\frac{\binom{n-c}{k}}{\binom nk}
+}
+$$
+
+for $k\leq n$, with the numerator treated as zero if $n-c<k$.
+
+It estimates the probability that at least one of $k$ sampled candidates is correct according to the evaluation tests.
+
+Passing a finite test suite does not prove correctness for all possible inputs. Stronger guarantees require formal verification or exhaustive testing under suitable assumptions.

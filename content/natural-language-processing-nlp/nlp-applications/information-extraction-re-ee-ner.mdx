@@ -1,0 +1,112 @@
+---
+id: natural-language-processing-nlp.nlp-applications.information-extraction-re-ee-ner
+title: "Information Extraction (RE, EE, NER)"
+description: "Information Extraction converts unstructured text into structured facts, entities, relations, and events."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Information Extraction converts unstructured text into structured facts, entities, relations, and events.
+
+Given a document $D$,
+
+$$
+\boxed{
+f_\theta(D)=\mathcal K
+}
+$$
+
+where $\mathcal K$ is a structured representation such as a knowledge graph or a collection of records.
+
+## A. Named Entity Recognition (NER)
+
+Identify entity spans and their semantic types.
+
+$$
+E=\{(s_i,e_i,c_i)\}
+$$
+
+where $s_i$, $e_i$, and $c_i$ are the start position, end position and entity category.
+
+## B. Relation Extraction (RE)
+
+Identify semantic relationships between entities.
+
+Given entities $e_i,e_j$, predict a relation
+
+$$
+P(r\mid X,e_i,e_j)
+=
+\operatorname{softmax}
+\left(W_r[h_i;h_j]+b_r\right)
+$$
+
+Output a relation triple:
+
+$$
+\boxed{
+(e_i,r,e_j)
+}
+$$
+
+## C. Event Extraction (EE)
+
+Extract occurrences of events and identify their participants and attributes.
+
+An event can be represented as
+
+$$
+e=(\tau,c,A)
+$$
+
+where:
+
+- $\tau$: event trigger.
+- $c$: event type.
+- $A$: set of typed event arguments.
+
+Ankit presented a machine learning project at MNNIT Allahabad.
+
+| Entity | Type |
+|---|---|
+| Ankit | PERSON |
+| MNNIT Allahabad | ORGANIZATION |
+
+**Relation extraction**
+
+Ankit → presented → ML project
+
+**Event extraction**
+
+| Attribute | Value |
+|---|---|
+| Event type | Presentation |
+| Trigger | presented |
+| Presenter | Ankit |
+| Topic | Machine learning project |
+| Venue | MNNIT Allahabad |
+
+## Joint extraction formulation
+
+Rather than training independent models for each task, one can jointly optimize entity, relation and event extraction:
+
+$$
+\mathcal L_{\text{IE}}=
+\lambda_1\mathcal L_{\text{NER}}
++\lambda_2\mathcal L_{\text{RE}}
++\lambda_3\mathcal L_{\text{EE}}
+$$
+
+Joint models can reduce inconsistencies between related predictions.
+
+## Applications
+
+- Knowledge graph construction.
+- Scientific literature mining.
+- Resume and invoice parsing.
+- Legal document analysis.
+- Business intelligence.
+- Security log analysis.

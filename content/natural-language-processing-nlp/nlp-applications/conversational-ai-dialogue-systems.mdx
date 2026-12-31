@@ -1,0 +1,99 @@
+---
+id: natural-language-processing-nlp.nlp-applications.conversational-ai-dialogue-systems
+title: "Conversational AI / Dialogue Systems"
+description: "Conversational AI enables systems to maintain coherent multi-turn interactions and respond according to conversational context and objectives."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Conversational AI enables systems to maintain coherent multi-turn interactions and respond according to conversational context and objectives.
+
+Given a dialogue history
+
+$$
+H_t=(u_1,r_1,\ldots,u_{t-1},r_{t-1},u_t)
+$$
+
+the system generates
+
+$$
+r_t\sim P_\theta(r\mid H_t)
+$$
+
+## A. Task-oriented dialogue systems
+
+Designed to achieve a specific goal, such as booking tickets, placing orders, or managing appointments.
+
+<Diagram file="nlp-app-conversational-ai-dialogue-systems-1" label="Conversational AI / Dialogue Systems — A. Task-oriented dialogue systems" />
+
+[Open full-size diagram](/figures/nlp-app-conversational-ai-dialogue-systems-1.svg)
+
+### Intent classification
+
+$$
+i^*=\arg\max_iP_\theta(i\mid u_t)
+$$
+
+### Slot filling
+
+$$
+S_t=\{(k_1,v_1),\ldots,(k_m,v_m)\}
+$$
+
+### Dialogue state tracking
+
+Represent the belief about the user's current objective:
+
+$$
+b_t(s)=P(s_t=s\mid H_t)
+$$
+
+### Dialogue policy
+
+$$
+a_t\sim\pi_\theta(a\mid b_t)
+$$
+
+A partially observable decision process can optimize expected task completion:
+
+$$
+J(\pi)=
+\mathbb E_\pi\left[
+\sum_{t=0}^{T}\gamma^t r_t
+\right]
+$$
+
+**User** — Book two tickets for tomorrow's concert.
+
+**Assistant** — Which concert would you like to attend?
+
+Illustrative dialogue state for a ticket-booking assistant.
+
+| Slot | Value |
+|---|---|
+| Intent | Book tickets |
+| Quantity | 2 |
+| Date | Tomorrow |
+| Event | Unspecified |
+
+## B. Open-domain dialogue systems
+
+Designed for flexible conversation rather than a fixed task.
+
+$$
+P_\theta(r_t\mid H_t,M,K)
+$$
+
+where $M$ is conversation memory and $K$ represents optional external knowledge.
+
+| Property | Task-oriented | Open-domain |
+|---|---|---|
+| Goal | Complete a defined task | Produce useful conversation |
+| State | Explicit or learned task state | Conversational context |
+| Output | Task actions and responses | Flexible responses |
+| Evaluation | Task completion rate | Relevance, coherence, usefulness |
+
+Modern conversational AI systems frequently combine both approaches with RAG, function calling, and structured outputs.

@@ -1,0 +1,106 @@
+---
+id: natural-language-processing-nlp.nlp-applications.semantic-search-dense-retrieval
+title: "Semantic Search & Dense Retrieval"
+description: "Semantic search retrieves documents according to meaning rather than relying exclusively on exact word matches."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Semantic search retrieves documents according to meaning rather than relying exclusively on exact word matches.
+
+## Dual-encoder architecture
+
+$$
+v_q=E_q(q)
+$$
+
+$$
+v_d=E_d(d)
+$$
+
+$$
+s(q,d)=v_q^\top v_d
+$$
+
+<Diagram file="nlp-app-semantic-search-dense-retrieval-1" label="Semantic Search &amp; Dense Retrieval — Dual-encoder architecture" />
+
+[Open full-size diagram](/figures/nlp-app-semantic-search-dense-retrieval-1.svg)
+
+## Contrastive learning
+
+Given relevant query-document pairs $(q_i,d_i^+)$, use other documents as negatives.
+
+$$
+\boxed{
+\mathcal L_i=
+-\log
+\frac{\exp(s(q_i,d_i^+)/\tau)}
+{\sum_{j=1}^{B}\exp(s(q_i,d_j)/\tau)}
+}
+$$
+
+where $B$ is the batch size and $\tau$ is a temperature parameter.
+
+This encourages semantically relevant query-document pairs to be close in embedding space.
+
+## Triplet loss
+
+Given a query, relevant document and irrelevant document,
+
+$$
+\mathcal L=
+\max\left(
+0,
+d(q,d^+)-d(q,d^-)+m
+\right)
+$$
+
+where $m$ is a separation margin.
+
+## Retrieval architectures
+
+| Architecture | Interaction mechanism | Computational trade-off |
+|---|---|---|
+| Bi-encoder | Independently encode query and document | Efficient indexable retrieval |
+| Cross-encoder | Jointly encode query-document pair | Expensive but expressive reranking |
+| Late interaction | Compare token-level embeddings | Intermediate cost and expressiveness |
+
+A late-interaction score, as used in ColBERT-style retrieval, is
+
+$$
+s(q,d)=
+\sum_{i=1}^{|q|}
+\max_{1\leq j\leq|d|}
+q_i^\top d_j
+$$
+
+## Ranking evaluation
+
+**Mean Reciprocal Rank:**
+
+$$
+\operatorname{MRR}=
+\frac1N\sum_{i=1}^{N}
+\frac{1}{\operatorname{rank}_i}
+$$
+
+**Discounted Cumulative Gain:**
+
+$$
+\operatorname{DCG@K}=
+\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}
+$$
+
+**Normalized DCG:**
+
+$$
+\operatorname{NDCG@K}=
+\frac{\operatorname{DCG@K}}
+{\operatorname{IDCG@K}}
+$$
+
+

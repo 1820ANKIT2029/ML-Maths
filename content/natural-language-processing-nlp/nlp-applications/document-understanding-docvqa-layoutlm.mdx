@@ -1,0 +1,106 @@
+---
+id: natural-language-processing-nlp.nlp-applications.document-understanding-docvqa-layoutlm
+title: "Document Understanding (DocVQA, LayoutLM)"
+description: "Document understanding combines textual, spatial, and visual information to analyze structured and semi-structured documents."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Document understanding combines textual, spatial, and visual information to analyze structured and semi-structured documents.
+
+Unlike ordinary NLP, document understanding must account for the physical arrangement of text.
+
+## Multimodal document representation
+
+Represent a document as
+
+$$
+D=\{(w_i,b_i,v_i)\}_{i=1}^{n}
+$$
+
+where:
+
+- $w_i$: textual token.
+- $b_i=(x_0,y_0,x_1,y_1)$: spatial bounding box.
+- $v_i$: optional visual features.
+
+<Diagram file="nlp-app-invoice" label="Document layout provides information beyond the text sequence alone." />
+
+[Open full-size diagram](/figures/nlp-app-invoice.svg)
+
+**Question** — What is the total invoice amount?
+
+**Answer** — ₹800
+
+## A. LayoutLM
+
+LayoutLM incorporates textual embeddings and two-dimensional positional information into a Transformer architecture.
+
+A simplified token representation is
+
+$$
+h_i^{(0)}=
+E_{\text{text}}(w_i)
++E_{\text{1D}}(i)
++E_{\text{2D}}(b_i)
+$$
+
+where
+
+$$
+E_{\text{2D}}(b_i)
+$$
+
+encodes the token's spatial position and dimensions.
+
+Later LayoutLM variants integrate visual image features more directly and use additional multimodal pretraining objectives.
+
+## B. Document Visual Question Answering (DocVQA)
+
+Given a document image $I$ and question $q$,
+
+$$
+\boxed{
+P_\theta(a\mid I,q)
+}
+$$
+
+An OCR-based system may use
+
+$$
+P_\theta(a\mid I,\operatorname{OCR}(I),q)
+$$
+
+whereas an OCR-free model can learn directly from document images.
+
+## Evaluation metrics
+
+A common DocVQA metric is Average Normalized Levenshtein Similarity (ANLS), which measures approximate string agreement.
+
+Define the normalized edit distance:
+
+$$
+\operatorname{NLD}(a,\hat a)=
+\frac{\operatorname{LD}(a,\hat a)}
+{\max(|a|,|\hat a|)}
+$$
+
+Then a commonly used similarity score is
+
+$$
+s(a,\hat a)=
+\begin{cases}
+1-\operatorname{NLD}(a,\hat a)
+& \operatorname{NLD}<0.5\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+ANLS averages the best reference-answer score across examples.
+
+## Applications
+
+Invoice processing, form extraction, scientific document analysis, table understanding, receipt understanding, and document question answering.

@@ -1,0 +1,104 @@
+---
+id: natural-language-processing-nlp.nlp-applications.sentiment-analysis-opinion-mining
+title: "Sentiment Analysis & Opinion Mining"
+description: "Sentiment analysis identifies attitudes or emotional polarity expressed in text, while opinion mining extracts richer information about opinions, their targets, and their holders."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Sentiment analysis identifies attitudes or emotional polarity expressed in text, while opinion mining extracts richer information about opinions, their targets, and their holders.
+
+## A. Document-level sentiment classification
+
+Given a document $X$,
+
+$$
+P(y\mid X)=
+\operatorname{softmax}(Wh+b)
+$$
+
+where
+
+$$
+y\in\{\text{positive},\text{negative},\text{neutral}\}
+$$
+
+and $h=f_\theta(X)$ is a document representation.
+
+The training objective is
+
+$$
+\mathcal L_{\text{CE}}=
+-\sum_{k=1}^{K}y_k\log\hat y_k
+$$
+
+## B. Aspect-Based Sentiment Analysis (ABSA)
+
+Identify specific aspects of an entity and their associated sentiment.
+
+Given text $X$ and aspect $a$,
+
+$$
+\boxed{
+P(y\mid X,a)
+}
+$$
+
+**Review**
+
+> The laptop's display is excellent, but the battery life is disappointing and the keyboard is average.
+
+| Aspect | Sentiment |
+|---|---|
+| Display | Positive |
+| Battery life | Negative |
+| Keyboard | Neutral |
+
+## C. Opinion extraction
+
+An opinion may be represented as a tuple:
+
+$$
+o=(e,a,p,h,t)
+$$
+
+where:
+
+- $e$: target entity.
+- $a$: aspect.
+- $p$: polarity.
+- $h$: opinion holder.
+- $t$: time.
+
+## D. Ordinal sentiment prediction
+
+Sentiment may also be represented using ordered ratings:
+
+$$
+y\in\{1,2,3,4,5\}
+$$
+
+An ordinal regression formulation can model threshold probabilities:
+
+$$
+P(y>k\mid X)=
+\sigma(f_\theta(X)-b_k)
+$$
+
+with ordered thresholds $b_1\leq\cdots\leq b_4$.
+
+## Challenges
+
+- Sarcasm and irony.
+- Negation.
+- Mixed sentiment.
+- Domain-specific terminology.
+- Implicit opinions.
+- Multilingual expressions.
+
+## Evaluation
+
+Accuracy, macro-F1, weighted-F1, and aspect-level extraction and classification F1.

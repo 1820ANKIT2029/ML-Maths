@@ -1,0 +1,117 @@
+---
+id: natural-language-processing-nlp.nlp-applications.text-summarization-extractive-abstractive
+title: "Text Summarization (extractive, abstractive)"
+description: "Text summarization generates a shorter representation of a document while preserving its important information."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Text summarization generates a shorter representation of a document while preserving its important information.
+
+Given a document $D$, the objective is to produce a summary $S$ such that
+
+$$
+|S|<|D|
+$$
+
+while maximizing relevance, information coverage, and factual consistency.
+
+## A. Extractive Summarization
+
+Select important sentences or passages directly from the source document.
+
+Let
+
+$$
+D=(s_1,s_2,\ldots,s_n)
+$$
+
+Introduce binary selection variables:
+
+$$
+z_i\in\{0,1\}
+$$
+
+where $z_i=1$ indicates that sentence $s_i$ is included.
+
+A simplified optimization problem is
+
+$$
+\boxed{
+\max_Z
+\sum_{i=1}^{n}r_i z_i
+-\lambda\sum_{i<j}
+\operatorname{sim}(s_i,s_j)z_iz_j
+}
+$$
+
+subject to
+
+$$
+\sum_{i=1}^{n}|s_i|z_i\leq B
+$$
+
+where:
+
+- $r_i$: sentence importance.
+- $\lambda$: redundancy penalty.
+- $B$: summary length budget.
+
+This is a constrained combinatorial optimization problem.
+
+### TextRank
+
+Represent sentences as vertices of a weighted similarity graph.
+
+$$
+G=(V,E)
+$$
+
+Sentence importance can be estimated using a PageRank-style equation:
+
+$$
+r_i=(1-d)+d
+\sum_{j\in N(i)}
+\frac{w_{ji}}{\sum_k w_{jk}}r_j
+$$
+
+## B. Abstractive Summarization
+
+Generate a new sequence that expresses the important information in the source document.
+
+$$
+\boxed{
+S^*=\arg\max_S P_\theta(S\mid D)
+}
+$$
+
+Common architectures include encoder-decoder Transformers and decoder-only language models.
+
+**Original document**
+
+Neural networks learn representations from data. Deep architectures contain multiple hidden layers. These layers progressively transform inputs into useful features.
+
+| Method | Summary |
+|---|---|
+| Extractive | Neural networks learn representations from data. |
+| Abstractive | Deep neural networks learn hierarchical feature representations. |
+
+| Property | Extractive | Abstractive |
+|---|---|---|
+| Output | Existing source passages | Newly generated language |
+| Formulation | Selection and ranking | Conditional generation |
+| Flexibility | Limited | Higher |
+| Hallucination risk | Generally lower | Generally higher |
+| Classical method | TextRank | Seq2Seq |
+| Modern approach | Sentence classification | Transformer generation |
+
+## Evaluation
+
+- ROUGE-N — N-gram overlap recall or F-score.
+- ROUGE-L — longest common subsequence.
+- BERTScore — contextual embedding similarity.
+- Factual consistency.
+- Information coverage and redundancy.

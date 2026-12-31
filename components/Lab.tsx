@@ -22,6 +22,39 @@ function Result({
   radius: boolean;
 }) {
   switch (kind) {
+    case "quadraticDescent": {
+      const steps = Array.from({ length: 7 }, (_, i) => {
+        const w = 3.5 * (1 - 2 * a) ** i;
+        return [w, w * w];
+      });
+      return (
+        <>
+          <Plot
+            domain={[-4, 4, 0, 16]}
+            curves={[["Loss L(w) = w²", (w) => w * w]]}
+            points={steps}
+            pointLabel="Parameter updates"
+            connectPoints
+          />
+          <p>Initial loss 12.2500 · Loss after 6 updates {steps[6][1].toFixed(4)}</p>
+          <details>
+            <summary>Inspect each update</summary>
+            <table>
+              <thead>
+                <tr><th>Step</th><th>Parameter w</th><th>Loss</th></tr>
+              </thead>
+              <tbody>
+                {steps.map(([w, loss], i) => (
+                  <tr key={i}>
+                    <td>{i}</td><td>{w.toFixed(4)}</td><td>{loss.toFixed(4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
+      );
+    }
     case "penalties":
     case "adjusted":
     case "learning":

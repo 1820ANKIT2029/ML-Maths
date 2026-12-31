@@ -3,6 +3,7 @@ export function Plot({
   domain,
   curves,
   points = [],
+  connectPoints = false,
   pointLabel = "Training data",
   samples = 120,
   band = false,
@@ -13,6 +14,7 @@ export function Plot({
   curves: [string, (x: number) => number][];
   pointLabel?: string;
   points?: number[][];
+  connectPoints?: boolean;
   samples?: number;
   band?: boolean;
   residuals?: boolean;
@@ -111,6 +113,14 @@ export function Plot({
               />
             </g>
           ))}
+        {connectPoints && (
+          <polyline
+            points={points.map(([x, y]) => X(x) + "," + Y(y)).join(" ")}
+            stroke="currentColor"
+            strokeDasharray="4 3"
+            fill="none"
+          />
+        )}
         {points.map(([x, y], i) => (
           <circle key={i} cx={X(x)} cy={Y(y)} r="3" fill="currentColor">
             <title>{x + ", " + y}</title>

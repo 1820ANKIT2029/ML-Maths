@@ -1,0 +1,79 @@
+---
+id: natural-language-processing-nlp.nlp-applications.text-generation
+title: "Text Generation"
+description: "Text generation produces natural-language sequences conditioned on input text, instructions, metadata, or other modalities."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Text generation produces natural-language sequences conditioned on input text, instructions, metadata, or other modalities.
+
+## A. Unconditional generation
+
+$$
+P_\theta(Y)=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid y_{<t})
+$$
+
+## B. Conditional generation
+
+$$
+\boxed{
+P_\theta(Y\mid X)=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid X,y_{<t})
+}
+$$
+
+Training minimizes
+
+$$
+\mathcal L_{\text{NLL}}=
+-\sum_{t=1}^{T}
+\log P_\theta(y_t\mid X,y_{<t})
+$$
+
+## C. Controlled generation
+
+Introduce a control variable $c$ representing attributes such as style, topic, sentiment, length or format.
+
+$$
+P_\theta(Y\mid X,c)
+$$
+
+## D. Neural generation problem
+
+<Diagram file="nlp-app-text-generation-1" label="Text Generation — D. Neural generation problem" />
+
+[Open full-size diagram](/figures/nlp-app-text-generation-1.svg)
+
+Generation continues until an end-of-sequence symbol or another termination condition is reached.
+
+## Training-inference discrepancy
+
+During teacher-forced training, the model receives the correct previous tokens:
+
+$$
+P_\theta(y_t\mid y_{<t}^{\text{true}})
+$$
+
+During inference, it conditions on previously generated tokens:
+
+$$
+P_\theta(y_t\mid\hat y_{<t})
+$$
+
+Errors in previous predictions can consequently propagate into later generation. This discrepancy is commonly called exposure bias.
+
+## Evaluation
+
+- Perplexity.
+- Distinct-N for lexical diversity.
+- BLEU and ROUGE for reference-based tasks.
+- Semantic similarity.
+- Human preference.
+- Factual correctness and instruction adherence.

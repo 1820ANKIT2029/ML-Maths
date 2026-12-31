@@ -1,0 +1,94 @@
+---
+id: natural-language-processing-nlp.nlp-applications.grammatical-error-correction-gec
+title: "Grammatical Error Correction (GEC)"
+description: "Grammatical Error Correction automatically detects and corrects grammatical, spelling, and usage errors in text."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Grammatical Error Correction automatically detects and corrects grammatical, spelling, and usage errors in text.
+
+Given a potentially incorrect sentence $X$, generate a corrected sentence $Y$.
+
+$$
+\boxed{
+Y^*=\arg\max_Y P_\theta(Y\mid X)
+}
+$$
+
+## A. Sequence-to-sequence correction
+
+Treat the incorrect and corrected sentences as a parallel training pair.
+
+$$
+\mathcal L_{\text{GEC}}=
+-\sum_t\log P_\theta(y_t\mid X,y_{<t})
+$$
+
+| Sentence | Example |
+|---|---|
+| Incorrect | She **go** to college every day. |
+| Corrected | She **goes** to college every day. |
+
+## B. Edit-based correction
+
+Instead of generating the entire sentence, predict an edit operation for each token.
+
+$$
+a_i\in
+\{\mathrm{KEEP},\mathrm{DELETE},\mathrm{REPLACE},\mathrm{APPEND},\ldots\}
+$$
+
+Apply the predicted operations to reconstruct the corrected sentence:
+
+$$
+Y=\operatorname{ApplyEdits}(X,A)
+$$
+
+## C. Minimum-edit formulation
+
+A useful objective balances grammatical correctness against preservation of original meaning.
+
+$$
+\boxed{
+Y^*=\arg\max_Y
+\left[
+\log P_\theta(Y\mid X)
+-\lambda d_{\text{edit}}(X,Y)
+\right]
+}
+$$
+
+Levenshtein distance is computed using dynamic programming:
+
+$$
+D(i,j)=
+\min
+\begin{cases}
+D(i-1,j)+1\\
+D(i,j-1)+1\\
+D(i-1,j-1)+\mathbf1[x_i\neq y_j]
+\end{cases}
+$$
+
+## Evaluation
+
+GEC commonly uses edit-level precision and recall.
+
+$$
+F_\beta=
+(1+\beta^2)
+\frac{PR}{\beta^2P+R}
+$$
+
+For $F_{0.5}$,
+
+$$
+F_{0.5}=
+\frac{1.25PR}{0.25P+R}
+$$
+
+This emphasizes precision more strongly than recall, discouraging unnecessary corrections.

@@ -1,0 +1,110 @@
+---
+id: natural-language-processing-nlp.nlp-applications.machine-translation-nmt
+title: "Machine Translation (NMT)"
+description: "Neural Machine Translation automatically translates a sequence from a source language into a target language using neural networks."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Neural Machine Translation automatically translates a sequence from a source language into a target language using neural networks.
+
+Given
+
+$$
+X=(x_1,x_2,\ldots,x_n)
+$$
+
+the objective is to generate a translated sequence
+
+$$
+Y=(y_1,y_2,\ldots,y_m)
+$$
+
+such that
+
+$$
+\boxed{
+Y^*=\arg\max_Y P_\theta(Y\mid X)
+}
+$$
+
+## Encoder-decoder architecture
+
+<Diagram file="nlp-app-machine-translation-nmt-1" label="Machine Translation (NMT) — Encoder-decoder architecture" />
+
+[Open full-size diagram](/figures/nlp-app-machine-translation-nmt-1.svg)
+
+The encoder maps the source sequence to hidden representations:
+
+$$
+H=\operatorname{Encoder}_\theta(X)
+$$
+
+The decoder generates target tokens autoregressively:
+
+$$
+P_\theta(Y\mid X)=
+\prod_{t=1}^{m}
+P_\theta(y_t\mid y_{<t},H)
+$$
+
+## Training objective
+
+Given a parallel corpus
+
+$$
+\mathcal D=\{(X_i,Y_i)\}_{i=1}^{N}
+$$
+
+minimize the negative conditional log-likelihood:
+
+$$
+\boxed{
+\mathcal L_{\text{NMT}}=
+-\sum_{(X,Y)\in\mathcal D}
+\sum_{t=1}^{|Y|}
+\log P_\theta(y_t\mid X,y_{<t})
+}
+$$
+
+## Cross-attention
+
+At decoder layer $l$,
+
+$$
+Q=H_{\text{decoder}}W_Q
+$$
+
+$$
+K=H_{\text{encoder}}W_K,\qquad
+V=H_{\text{encoder}}W_V
+$$
+
+$$
+\operatorname{CrossAttention}(Q,K,V)=
+\operatorname{softmax}
+\left(\frac{QK^\top}{\sqrt{d_k}}\right)V
+$$
+
+This allows each target position to aggregate information from relevant source positions.
+
+## Evaluation metrics
+
+- BLEU — modified N-gram precision.
+- METEOR — word-level matching with additional linguistic information.
+- chrF — character N-gram F-score.
+- COMET — learned translation quality estimation.
+- Human evaluation.
+
+The corpus-level BLEU formulation is
+
+$$
+\operatorname{BLEU}
+=\operatorname{BP}
+\exp\left(\sum_{n=1}^{N}w_n\log p_n\right)
+$$
+
+where $p_n$ is modified N-gram precision and $\operatorname{BP}$ is the brevity penalty.

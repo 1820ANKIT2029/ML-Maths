@@ -49,6 +49,8 @@ The unsupervised learning examples use the same `Lab` component. Their controls 
 
 ## Review
 
+Use `<Lab kind="quadraticDescent" />` for the six gradient descent updates on the squared loss starting at 3.5. The learning rate ranges from 0.01 to 0.95. Readers can inspect each parameter and loss in the accompanying table.
+
 Use `lines: true` on an `Experiment` to compare ordered series on common axes. For pipeline controls, the slider ranges live in `lib/examples.ts` and the calculations in `components/PipelineLab.tsx`. Use `Diagram` for static SVGs and include a full-size link for wide decision trees.
 
 For the imported revision notes, local diagrams live under `public/figures/`. Use `<Diagram file="learning-signals" label="Learning signals" />` with the SVG filename stem and an accessible caption. The build verifies that the image exists. Use `<Lab kind="shrinkage" />` for a parameterized example. The allowed names, original inputs and numerical helpers live in `lib/examples.ts`. The interactive controls in `components/Lab.tsx` load on demand. The `data-task` attribute on each revision checkbox needs a unique stable value across the library. Checkbox selections stay in local storage.

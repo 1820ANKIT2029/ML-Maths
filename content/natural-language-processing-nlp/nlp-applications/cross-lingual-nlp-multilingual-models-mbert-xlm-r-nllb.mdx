@@ -1,0 +1,132 @@
+---
+id: natural-language-processing-nlp.nlp-applications.cross-lingual-nlp-multilingual-models-mbert-xlm-r-nllb
+title: "Cross-lingual NLP & Multilingual Models (mBERT, XLM-R, NLLB)"
+description: "Cross-lingual NLP transfers linguistic knowledge and task-solving capabilities across languages."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Cross-lingual NLP transfers linguistic knowledge and task-solving capabilities across languages.
+
+A multilingual model seeks to learn representations that preserve relevant meaning despite differences in vocabulary, morphology, and syntax.
+
+Given semantically equivalent sequences in languages $l_1$ and $l_2$,
+
+$$
+X^{(l_1)}\sim X^{(l_2)}
+$$
+
+a useful cross-lingual representation satisfies
+
+$$
+f_\theta(X^{(l_1)})
+\approx f_\theta(X^{(l_2)})
+$$
+
+<Diagram file="nlp-app-cross-lingual-nlp-multilingual-models-mbert-xlm-r-nllb-1" label="Cross-lingual NLP &amp; Multilingual Models (mBERT, XLM-R, NLLB)" />
+
+[Open full-size diagram](/figures/nlp-app-cross-lingual-nlp-multilingual-models-mbert-xlm-r-nllb-1.svg)
+
+Conceptual illustration of multilingual semantic alignment, not an actual embedding projection.
+
+## A. Multilingual BERT (mBERT)
+
+mBERT shares a Transformer encoder and WordPiece vocabulary across languages.
+
+Its multilingual masked language modeling objective is
+
+$$
+\mathcal L_{\text{mMLM}}=
+-\sum_{l\in\mathcal L}
+\mathbb E_{X\sim\mathcal D_l}
+\sum_{i\in M}
+\log P_\theta(x_i\mid\widetilde X)
+$$
+
+Shared parameters allow linguistic knowledge learned from one language to influence representations in another.
+
+## B. XLM-R (XLM-RoBERTa)
+
+XLM-R is a multilingual Transformer encoder based on RoBERTa-style masked language modeling and large multilingual corpora.
+
+It uses a shared multilingual subword vocabulary and learns contextual representations through multilingual MLM.
+
+To balance high-resource and low-resource languages, multilingual training systems may sample languages using a smoothed distribution:
+
+$$
+P(l)=
+\frac{n_l^\alpha}
+{\sum_{j\in\mathcal L}n_j^\alpha}
+$$
+
+where:
+
+- $n_l$: number of training examples in language $l$.
+- $\alpha$: language-balancing exponent.
+
+For $0<\alpha<1$, low-resource languages receive greater relative sampling weight than under proportional sampling.
+
+## C. NLLB (No Language Left Behind)
+
+NLLB is a multilingual neural machine translation model family designed to improve translation across many language pairs, including low-resource languages.
+
+The translation distribution includes source and target language information:
+
+$$
+\boxed{
+P_\theta(Y\mid X,l_s,l_t)
+}
+$$
+
+Training minimizes multilingual conditional negative log-likelihood:
+
+$$
+\mathcal L_{\text{NLLB}}=
+-\mathbb E_{(X,Y,l_s,l_t)}
+\sum_t
+\log P_\theta(y_t\mid X,l_s,l_t,y_{<t})
+$$
+
+Larger NLLB architectures also use sparsely activated mixture-of-experts components.
+
+## D. Zero-shot cross-lingual transfer
+
+Train a task-specific model using labeled examples in a source language:
+
+$$
+\theta^*=
+\arg\min_\theta
+\mathbb E_{(X,Y)\sim\mathcal D_{l_s}}
+\mathcal L(f_\theta(X),Y)
+$$
+
+Evaluate directly on a different language $l_t$ without target-language task labels.
+
+## E. Cross-lingual contrastive alignment
+
+Given parallel sentence pairs $(X_i,Y_i)$, align representations using a contrastive objective:
+
+$$
+\mathcal L_i=
+-\log
+\frac{\exp(\operatorname{sim}(f(X_i),f(Y_i))/\tau)}
+{\sum_j\exp(\operatorname{sim}(f(X_i),f(Y_j))/\tau)}
+$$
+
+| Model | Architecture | Primary purpose |
+|---|---|---|
+| mBERT | Transformer encoder | Multilingual understanding |
+| XLM-R | Transformer encoder | Cross-lingual representation and transfer |
+| NLLB | Encoder-decoder Transformer | Multilingual machine translation |
+
+## Challenges
+
+- Unequal training data availability across languages.
+- Script and morphological differences.
+- Tokenization inefficiency.
+- Negative transfer between languages.
+- Dialect variations and code-switching.
+- Cultural and linguistic bias.

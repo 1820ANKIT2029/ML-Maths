@@ -1,0 +1,120 @@
+---
+id: natural-language-processing-nlp.nlp-applications.text-classification-multi-label-classification
+title: "Text Classification & Multi-Label Classification"
+description: "Text classification assigns categories to a document or sequence."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Text classification assigns categories to a document or sequence.
+
+Given
+
+$$
+h=f_\theta(X)
+$$
+
+a prediction head computes
+
+$$
+z=Wh+b
+$$
+
+## A. Binary classification
+
+$$
+P(y=1\mid X)=\sigma(z)
+$$
+
+Binary cross-entropy:
+
+$$
+\mathcal L_{\text{BCE}}=
+-y\log\hat y-(1-y)\log(1-\hat y)
+$$
+
+Examples: spam detection, toxic content detection.
+
+## B. Multi-class classification
+
+Assign exactly one category from $K$ classes.
+
+$$
+P(y=k\mid X)=
+\frac{e^{z_k}}{\sum_{j=1}^{K}e^{z_j}}
+$$
+
+$$
+\mathcal L_{\text{CE}}=
+-\sum_{k=1}^{K}y_k\log\hat y_k
+$$
+
+## C. Multi-label classification
+
+Assign any subset of $K$ categories.
+
+$$
+Y\in\{0,1\}^K
+$$
+
+Predict marginal probabilities independently using sigmoid output units:
+
+$$
+\hat y_k=\sigma(z_k)
+$$
+
+The multi-label loss is
+
+$$
+\boxed{
+\mathcal L_{\text{ML}}=
+-\sum_{k=1}^{K}
+\left[
+y_k\log\hat y_k+
+(1-y_k)\log(1-\hat y_k)
+\right]
+}
+$$
+
+<Diagram file="nlp-app-probabilities" label="Softmax probabilities sum to one. Sigmoid allows multiple labels." />
+
+[Open full-size diagram](/figures/nlp-app-probabilities.svg)
+
+The sigmoid loss does not explicitly model label dependencies, although the shared encoder can learn correlations.
+
+## Handling class imbalance
+
+Weighted cross-entropy:
+
+$$
+\mathcal L_{\text{weighted}}=
+-\sum_k w_ky_k\log\hat y_k
+$$
+
+Focal loss for a true-class probability $p_t$:
+
+$$
+\mathcal L_{\text{focal}}=
+-\alpha_t(1-p_t)^\gamma\log p_t
+$$
+
+## Evaluation
+
+| Task | Recommended metrics |
+|---|---|
+| Binary | Precision, recall, F1, ROC-AUC, PR-AUC |
+| Multi-class | Accuracy, macro-F1, confusion matrix |
+| Multi-label | Micro-F1, macro-F1, Hamming loss, subset accuracy |
+
+Hamming loss measures the fraction of incorrect individual label predictions:
+
+$$
+\operatorname{HL}=
+\frac{1}{NK}\sum_{i=1}^{N}\sum_{k=1}^{K}
+\mathbf1[y_{ik}\neq\hat y_{ik}]
+$$
+
+

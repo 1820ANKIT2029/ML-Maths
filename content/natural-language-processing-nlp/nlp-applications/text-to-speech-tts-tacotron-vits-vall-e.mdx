@@ -1,0 +1,137 @@
+---
+id: natural-language-processing-nlp.nlp-applications.text-to-speech-tts-tacotron-vits-vall-e
+title: "Text-to-Speech / TTS (Tacotron, VITS, VALL-E)"
+description: "Text-to-Speech generates a speech waveform from textual input."
+status: draft
+references:
+  - id: notes
+    label: "NLP applications — supplied notes"
+    url: https://chatgpt.com/share/6b364643-d71c-83ee-9559-abadc33cdc2d
+---
+
+Text-to-Speech generates a speech waveform from textual input.
+
+Given input text $X$, predict or sample a waveform $Y$:
+
+$$
+\boxed{
+Y\sim P_\theta(Y\mid X)
+}
+$$
+
+Speech synthesis is inherently one-to-many because the same sentence can be spoken with different voices, rhythms, speeds, and intonations.
+
+## Classical neural TTS pipeline
+
+<Diagram file="nlp-app-text-to-speech-tts-tacotron-vits-vall-e-1" label="Text-to-Speech / TTS (Tacotron, VITS, VALL-E) — Classical neural TTS pipeline" />
+
+[Open full-size diagram](/figures/nlp-app-text-to-speech-tts-tacotron-vits-vall-e-1.svg)
+
+## A. Tacotron
+
+Tacotron-style architectures use sequence-to-sequence acoustic modeling with attention.
+
+Given text or phoneme embeddings,
+
+$$
+H=\operatorname{Encoder}(X)
+$$
+
+the acoustic decoder predicts spectrogram frames:
+
+$$
+P(S\mid X)=
+\prod_{t=1}^{T}
+P(s_t\mid H,s_{<t})
+$$
+
+Tacotron 2 combines an autoregressive Mel-spectrogram predictor with a neural waveform vocoder.
+
+A simplified acoustic reconstruction loss is
+
+$$
+\mathcal L_{\text{spec}}=
+\|S-\hat S\|_1
+$$
+
+Actual architectures may combine multiple spectrogram losses and a stop-token prediction loss.
+
+## B. VITS (Variational Inference with adversarial learning for end-to-end Text-to-Speech)
+
+VITS integrates variational inference, normalizing flows, duration modeling and adversarial waveform generation.
+
+Introduce latent speech representations $Z$:
+
+$$
+P(Y\mid X)=
+\int P_\theta(Y\mid Z)
+P_\theta(Z\mid X)\,dZ
+$$
+
+A conditional variational objective contains a reconstruction term and a KL-divergence regularization term:
+
+$$
+\mathcal L_{\text{VAE}}=
+-\mathbb E_{q_\phi(Z\mid X,Y)}
+[\log P_\theta(Y\mid Z)]
++
+D_{\text{KL}}
+\left(
+q_\phi(Z\mid X,Y)\|P_\theta(Z\mid X)
+\right)
+$$
+
+This is the underlying variational principle. VITS's practical training objective additionally incorporates spectrogram reconstruction, adversarial, feature-matching, and duration losses.
+
+Normalizing flows provide an expressive transformation between latent distributions.
+
+## C. VALL-E
+
+VALL-E formulates speech synthesis as conditional language modeling over discrete neural audio codec tokens.
+
+An audio codec maps speech into discrete representations:
+
+$$
+C=\operatorname{CodecEncoder}(Y)
+$$
+
+The model predicts codec tokens conditioned on text or phonemes and an acoustic prompt.
+
+$$
+P_\theta(C\mid X,C_{\text{prompt}})
+$$
+
+A codec decoder reconstructs the waveform:
+
+$$
+\hat Y=\operatorname{CodecDecoder}(\hat C)
+$$
+
+<Diagram file="nlp-app-text-to-speech-tts-tacotron-vits-vall-e-2" label="Text-to-Speech / TTS (Tacotron, VITS, VALL-E) — C. VALL-E" />
+
+[Open full-size diagram](/figures/nlp-app-text-to-speech-tts-tacotron-vits-vall-e-2.svg)
+
+Acoustic prompts can convey speaker characteristics and speaking style, so applications involving voice replication require appropriate permission and safeguards.
+
+| Property | Tacotron 2 | VITS | VALL-E |
+|---|---|---|---|
+| Representation | Mel spectrogram | Continuous latent speech | Discrete codec tokens |
+| Main formulation | Seq2Seq acoustic prediction | Conditional variational generation | Audio token prediction |
+| Waveform generation | Separate vocoder | Integrated generator | Codec decoder |
+| Training principle | Supervised prediction | VAE, flows, GAN | Conditional language modeling |
+
+## Evaluation
+
+- Mean Opinion Score (MOS).
+- Word Error Rate from transcribed synthesized speech.
+- Speaker similarity.
+- Prosody and naturalness.
+- Real-time factor:
+
+$$
+\operatorname{RTF}=
+\frac{\text{Synthesis time}}
+{\text{Audio duration}}
+$$
+
+
