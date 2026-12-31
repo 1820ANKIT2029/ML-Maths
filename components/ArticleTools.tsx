@@ -57,6 +57,17 @@ export function Enhancements() {
           signal: controller.signal,
         });
       });
+    document.querySelectorAll(".revision-progress").forEach((header) => {
+      const group = header.closest(".revision-tasks")!;
+      const meter = header.querySelector("progress")!;
+      const count = header.querySelector("output")!;
+      function refresh() {
+        meter.value = group.querySelectorAll("[data-task]:checked").length;
+        count.value = meter.value + "/" + meter.max;
+      }
+      refresh();
+      group.addEventListener("change", refresh, { signal: controller.signal });
+    });
     const roots: ReturnType<typeof createRoot>[] = [];
     let live = true;
     const watcher = new IntersectionObserver((entries) =>

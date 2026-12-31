@@ -6,6 +6,8 @@ export function Plot({
   pointLabel = "Training data",
   samples = 120,
   band = false,
+  interval,
+  residuals = false,
 }: {
   domain: number[];
   curves: [string, (x: number) => number][];
@@ -13,6 +15,8 @@ export function Plot({
   points?: number[][];
   samples?: number;
   band?: boolean;
+  residuals?: boolean;
+  interval?: [number, number];
 }) {
   const [x1, x2, y1, y2] = domain;
   const X = (x: number) => 40 + (330 * (x - x1)) / (x2 - x1),
@@ -52,6 +56,22 @@ export function Plot({
             </g>
           ))}
         </g>
+        {interval && (
+          <polygon
+            points={[
+              [X(interval[0]), Y(0)],
+              ...Array.from({ length: 101 }, (_, i) => {
+                const x = interval[0] + (i * (interval[1] - interval[0])) / 100;
+                return [X(x), Y(curves[0][1](x))];
+              }),
+              [X(interval[1]), Y(0)],
+            ]
+              .map((p) => p.join(","))
+              .join(" ")}
+            fill={colors[0]}
+            opacity=".18"
+          />
+        )}
         {band && (
           <polygon
             points={[...paths[1], ...paths[2].slice().reverse()].join(" ")}
@@ -71,6 +91,26 @@ export function Plot({
             points={p.join(" ")}
           />
         ))}
+        {residuals &&
+          points.map(([x, y], i) => (
+            <g key={i}>
+              <line
+                x1={X(x)}
+                x2={X(x)}
+                y1={Y(y)}
+                y2={Y(curves[0][1](x))}
+                stroke={colors[2]}
+                strokeWidth="2"
+                strokeDasharray="4 3"
+              />
+              <circle
+                cx={X(x)}
+                cy={Y(curves[0][1](x))}
+                r="3"
+                fill={colors[0]}
+              />
+            </g>
+          ))}
         {points.map(([x, y], i) => (
           <circle key={i} cx={X(x)} cy={Y(y)} r="3" fill="currentColor">
             <title>{x + ", " + y}</title>
@@ -86,6 +126,7 @@ export function Plot({
           ),
         )}
         {points.length > 0 && <span>{pointLabel}</span>}
+        {residuals && <span style={{ borderColor: colors[2] }}>Residuals</span>}
       </div>
     </>
   );

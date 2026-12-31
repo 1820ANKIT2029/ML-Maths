@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { UnsupervisedLab } from "./UnsupervisedLab";
+import { UnsupervisedExtrasLab, extraLabKinds } from "./UnsupervisedExtrasLab";
 import {
   controls,
   majority,
@@ -88,11 +89,17 @@ function Result({
         [145, 103],
       ];
       const distances = pts.map(([x, y]) => Math.hypot(x - a, y - 100));
-      const r = radius ? c : [...distances].sort((x, y) => x - y)[b - 1];
+      const nearest = pts
+        .map((_, i) => i)
+        .sort((i, j) => distances[i] - distances[j])
+        .slice(0, b);
+      const r = radius ? c : distances[nearest[b - 1]];
+      const left = Math.min(0, a - r - 4),
+        top = Math.min(0, 96 - r);
       const counts = [0, 0];
       const dots = pts.map(([x, y], i) => {
         const cls = i < 7 || i === 14 ? 0 : 1,
-          chosen = distances[i] <= r;
+          chosen = radius ? distances[i] <= r : nearest.includes(i);
         if (chosen) counts[cls]++;
         return (
           <circle
@@ -110,7 +117,12 @@ function Result({
           <svg
             role="img"
             aria-label="Query neighborhood with selected observations outlined"
-            viewBox="0 0 300 195"
+            viewBox={[
+              left,
+              top,
+              Math.max(300, a + r + 4) - left,
+              200 - 2 * top,
+            ].join(" ")}
           >
             <circle
               cx={a}
@@ -120,6 +132,20 @@ function Result({
               stroke="currentColor"
               strokeDasharray="4 2"
             />
+            {pts.map(
+              ([x, y], i) =>
+                (radius ? distances[i] <= r : nearest.includes(i)) && (
+                  <line
+                    key={i}
+                    x1={a}
+                    y1={100}
+                    x2={x}
+                    y2={y}
+                    stroke="currentColor"
+                    opacity=".28"
+                  />
+                ),
+            )}
             {dots}
             <path
               d={"M" + a + " 92v16m-8 -8h16"}
@@ -128,7 +154,9 @@ function Result({
             />
           </svg>
           <div>
-            Query (+) · Class A {counts[0]} · Class B {counts[1]} ·{" "}
+            Query (+) · <span style={{ color: colors[0] }}>●</span> Class A{" "}
+            {counts[0]} · <span style={{ color: colors[1] }}>●</span> Class B{" "}
+            {counts[1]} ·{" "}
             {counts[0] === counts[1]
               ? counts[0]
                 ? "Tie"
@@ -186,6 +214,8 @@ function Result({
           <Plot
             domain={[1, 100, 0, 1]}
             samples={99}
+            points={[[b, v(b)]]}
+            pointLabel="Selected ensemble"
             curves={[["Relative ensemble variance", v]]}
           />
           Relative variance {v(b).toFixed(4)} · Variance reduction{" "}
@@ -193,49 +223,65 @@ function Result({
         </>
       );
     }
-    case "vote":
+    case "vote": {
+      const accuracy = majority(a, b);
       return (
         <>
-          Individual accuracy {pct(a)}
-          <br />
-          Majority-vote accuracy under independence {pct(majority(a, b))}
+          {[a, accuracy].map((value, i) => (
+            <div key={i}>
+              {i
+                ? "Majority-vote accuracy under independence"
+                : "Individual accuracy"}{" "}
+              {pct(value)}
+              <div className="h-3 rounded bg-[var(--rule)]">
+                <div
+                  className="h-full rounded"
+                  style={{
+                    width: pct(value),
+                    background: i ? "var(--accent)" : "var(--muted)",
+                  }}
+                />
+              </div>
+            </div>
+          ))}
         </>
       );
+    }
     case "boost": {
       const { f, error } = stump(a, b);
       return (
         <>
           <Plot
-            domain={[1, 5, -4, 8]}
+            domain={[1, 5, 0, 10]}
             samples={4}
-            curves={[
-              ["Observed targets", (x) => targets[x - 1]],
-              ["Predictions", (x) => f[x - 1]],
-              ["Residuals", (x) => targets[x - 1] - f[x - 1]],
-            ]}
+            curves={[["Predictions", (x) => f[x - 1]]]}
+            points={targets.map((y, i) => [i + 1, y])}
+            pointLabel="Observed targets"
+            residuals
           />
           Mean squared error {error.toFixed(4)}
         </>
       );
     }
-    case "gain":
+    case "gain": {
+      const gain =
+        0.5 * ((a * a + b * b) / (5 + c) - (a + b) ** 2 / (10 + c)) - d;
       return (
         <>
           Optimal left weight {(-a / (5 + c)).toFixed(3)} · Optimal right weight{" "}
           {(-b / (5 + c)).toFixed(3)}
           <br />
-          Split gain{" "}
-          {(
-            0.5 * ((a * a + b * b) / (5 + c) - (a + b) ** 2 / (10 + c)) -
-            d
-          ).toFixed(3)}
+          Split gain {gain.toFixed(3)} ·{" "}
+          {gain > 0 ? "Improves objective" : "No positive gain"}
         </>
       );
+    }
     case "normal":
       return (
         <>
           <Plot
             domain={[-7, 7, 0, 1]}
+            interval={[a - 1.96 * b, a + 1.96 * b]}
             samples={300}
             curves={[
               [
@@ -267,7 +313,8 @@ function Result({
             samples={20}
             curves={[["Log₁₀ relative magnitude", (x) => x * Math.log10(a)]]}
           />
-          Relative magnitude after 20 layers {(a ** 20).toPrecision(4)}
+          Relative magnitude after 20 layers {(a ** 20).toPrecision(4)} ·{" "}
+          {a < 1 ? "Vanishing" : a > 1 ? "Exploding" : "Stable"}
         </>
       );
     case "basis": {
@@ -286,7 +333,11 @@ function Result({
       );
     }
     default:
-      return <UnsupervisedLab kind={kind} values={[a, b, c, d]} />;
+      return extraLabKinds.has(kind) ? (
+        <UnsupervisedExtrasLab kind={kind} values={[a, b, c, d]} />
+      ) : (
+        <UnsupervisedLab kind={kind} values={[a, b, c, d]} />
+      );
   }
 }
 export function Lab({ kind }: { kind: string }) {

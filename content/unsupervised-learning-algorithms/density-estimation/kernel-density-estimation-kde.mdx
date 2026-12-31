@@ -3,6 +3,10 @@ id: unsupervised-learning-algorithms.density-estimation.kernel-density-estimatio
 title: "Kernel Density Estimation (KDE)"
 description: "Smooth a sample into a density and interpret the effect of bandwidth."
 status: draft
+references:
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
 ---
 
 Place a kernel centered at each observation, then average the contributions. For a nonnegative kernel $K$ that integrates to one, the estimate in $d$ dimensions is
@@ -20,3 +24,21 @@ The factor $h^{-d}$ keeps each scaled kernel's integral equal to one. With a Gau
 A small $h$ separates nearby peaks but can make individual samples look like distinct groups. A large $h$ merges peaks and can hide real structure.
 
 One way to compare bandwidths is to leave each observation out when scoring it. This prevents a point from earning a high density solely from its own kernel. Scale features deliberately because a shared bandwidth acts in the units of the input coordinates.
+
+## Visualizations
+
+<Lab kind="kdeBandwidth" />
+
+<Lab kind="kdeKernels" />
+
+### Multivariate kernel covariance structures
+
+<div className="diagram-grid">
+<Diagram file="unsupervised-kde-covariance-isotropic" label="Isotropic bandwidth" />
+<Diagram file="unsupervised-kde-covariance-diagonal" label="Diagonal bandwidth" />
+<Diagram file="unsupervised-kde-covariance-full" label="Full covariance matrix" />
+</div>
+
+<Diagram file="unsupervised-kde-bias-variance-tradeoff" label="Bias–variance tradeoff across bandwidth h" />
+
+<Lab kind="kdeCurse" />

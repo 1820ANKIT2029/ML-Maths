@@ -6,12 +6,55 @@ const records: Record<string, Article> = JSON.parse(
 );
 test.describe("supplied revision notes", () => {
   test.skip(process.env.ML_FIXTURE === "1", "isolated renderer fixture");
-  test("pipeline and generative AI figures decode from the exported site", async ({
+  test("supervised diagrams and revision progress on mobile", async ({
+    page,
+  }) => {
+    const prefix = "./library/supervised-learning-algorithms/";
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(prefix + "linear-models/");
+    const task = page.locator("[data-task]").first();
+    await task.check();
+    await expect(page.locator(".revision-progress output")).toHaveText("1/10");
+    await page.reload();
+    await expect(page.getByRole("progressbar")).toHaveJSProperty("value", 1);
+    await page.getByLabel("Toggle theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    for (const [id, article] of Object.entries(records)) {
+      if (
+        !article.meta.references.some((r) =>
+          r.url?.endsWith("6b335633-7fd0-83ec-8bd9-0b317c52ea5a"),
+        )
+      )
+        continue;
+      const html = readFileSync("generated/bodies/" + id + ".html", "utf8");
+      if (
+        !/class="(model-flow|model-samples|bootstrap-share|model-comparison)"/.test(
+          html,
+        )
+      )
+        continue;
+      await page.goto("./library/" + id.replaceAll(".", "/") + "/");
+      const diagram = page
+        .locator(
+          ".model-flow,.model-samples,.bootstrap-share,.model-comparison",
+        )
+        .first();
+      await expect(diagram).toBeVisible();
+      const bounds = await diagram.boundingBox();
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
+    }
+  });
+  test("supervised, pipeline and generative AI figures decode from the exported site", async ({
     page,
   }) => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
-      if (!/^(ml-pipeline-concepts|generative-ai-engineering)\./.test(id))
+      if (
+        !/^(supervised-learning-algorithms|ml-pipeline-concepts|generative-ai-engineering)\./.test(
+          id,
+        )
+      )
         continue;
       const html = readFileSync("generated/bodies/" + id + ".html", "utf8");
       for (const match of html.matchAll(/<img [^>]*src="([^"]+\.svg)"/g))

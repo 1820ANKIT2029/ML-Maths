@@ -3,6 +3,10 @@ id: unsupervised-learning-algorithms.density-estimation.parzen-windows
 title: "Parzen Windows"
 description: "Convert a local count into a density by dividing by sample size and window volume."
 status: draft
+references:
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
 ---
 
 Center a cube of side length $h$ at a query point $x$. If $k$ of the $n$ observations fall inside, the estimated probability mass of the cube is $k/n$. Divide by its volume to estimate density.
@@ -18,3 +22,14 @@ Center a cube of side length $h$ at a query point $x$. If $k$ of the $n$ observa
 In two dimensions, doubling the side length quadruples the area. If the count only doubles, the estimated density falls by half even though more observations contribute.
 
 A rectangular window gives every included observation the same weight. A point crossing the boundary therefore changes the estimate abruptly. Replacing the hard boundary with a smooth kernel gives a smooth Parzen estimate. The rectangular window itself is a special case of kernel density estimation.
+
+## Visualizations
+
+<Lab kind="parzenWindow" />
+
+### Parzen windows vs. KNN density estimation
+
+<div className="diagram-grid">
+<Diagram file="unsupervised-parzen-window-fixed-volume" label="Parzen window: fix volume V, count points k" />
+<Diagram file="unsupervised-knn-density-fixed-k" label="KNN density: fix count k, expand volume V" />
+</div>

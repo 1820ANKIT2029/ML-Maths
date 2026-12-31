@@ -3,6 +3,10 @@ id: unsupervised-learning-algorithms.density-estimation.normalizing-flows
 title: "Normalizing Flows"
 description: "Track density through an invertible transformation using its Jacobian determinant."
 status: draft
+references:
+  - id: notes
+    label: Unsupervised Learning
+    url: https://chatgpt.com/share/6b3375db-dfe8-83e8-a7fd-a438513a3fbe
 ---
 
 A normalizing flow starts with a simple random variable $z\sim p_Z$ and generates $x=f(z)$. To score an observation, invert the transformation and account for how much it expanded or compressed local volume.
@@ -21,3 +25,22 @@ If $x=2z$, the same probability mass occupies twice the width. The inverse deriv
 ## Composing transformations
 
 When several invertible layers are composed, their log absolute determinants add. A useful layer must balance flexibility with the cost of inversion and determinant evaluation. An ordinary flow also preserves dimension, which limits the use of narrow bottlenecks.
+
+## Visualizations
+
+<Diagram file="unsupervised-normalizing-flow-transform" label="Invertible transformation mapping a simple base Gaussian to a complex target density" />
+
+<Lab kind="affineFlow" />
+
+<Lab kind="jacobianArea" />
+
+### Radial flow transformations
+
+<div className="diagram-grid">
+<Diagram file="unsupervised-radial-flow-contraction" label="Radial contraction (β = −0.65)" />
+<Diagram file="unsupervised-radial-flow-expansion" label="Radial expansion (β = 1.2)" />
+</div>
+
+<Diagram file="unsupervised-realnvp-affine-coupling" label="RealNVP affine coupling layer architecture" />
+
+<Diagram file="unsupervised-neural-spline-flow" label="Monotonic rational-quadratic neural spline transform" />

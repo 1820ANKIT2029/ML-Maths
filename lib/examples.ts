@@ -155,6 +155,69 @@ export const controls: Record<string, Control[]> = {
   ],
   gradient: [["Gradient multiplier per layer", 0.8, 0.5, 1.5, 0.01]],
   basis: [["Basis width σ", 0.7, 0.15, 2, 0.05]],
+  kdeBandwidth: [
+    ["Bandwidth h", 0.45, 0.1, 2.5, 0.05],
+    ["Show individual kernels (0 off, 1 on)", 1, 0, 1],
+  ],
+  kdeKernels: [["Number of kernels shown", 4, 1, 6]],
+  kdeCurse: [
+    ["Dimensions d", 5, 1, 100],
+    ["Sample size exponent log₁₀(n)", 4, 2, 7],
+  ],
+  parzenWindow: [
+    ["Window center", 3, 2, 8, 0.1],
+    ["Window width h", 2, 0.2, 4, 0.2],
+  ],
+  gmmDensity: [
+    ["Mixing weight π₁", 0.55, 0.05, 0.95, 0.05],
+    ["Component 2 mean μ₂", 6.5, 2, 8, 0.1],
+    ["Component 2 std σ₂", 1, 0.7, 2.5, 0.1],
+  ],
+  emDensity: [["EM iteration", 0, 0, 20]],
+  affineFlow: [
+    ["Scale a", 1.8, 0.4, 3, 0.1],
+    ["Shift b", 1, -3, 3, 0.1],
+  ],
+  jacobianArea: [
+    ["Scale x (sₓ)", 1.5, 0.3, 2.2, 0.1],
+    ["Scale y (sᵧ)", 0.8, 0.3, 2.2, 0.1],
+    ["Shear", 0.5, -1, 1, 0.1],
+  ],
+  anomalyCutoff: [["Expected upper-tail proportion (%)", 5, 1, 30]],
+  iforestScore: [
+    ["Subsample size ψ", 256, 64, 512, 64],
+    ["Average isolation path length", 4, 0, 25, 0.5],
+  ],
+  lofRatio: [
+    ["Observation density", 1, 0.5, 10, 0.5],
+    ["Average neighbor density", 5, 0.5, 10, 0.5],
+  ],
+  mahalanobis: [
+    ["Feature correlation ρ", 0.8, -0.9, 0.9, 0.05],
+    ["Test point x", 2, -3, 3, 0.1],
+    ["Test point y", -2, -3, 3, 0.1],
+  ],
+  ecodTail: [["Observation rank index", 12, 0, 15]],
+  baseRate: [
+    ["Prevalence (%)", 0.1, 0.05, 5, 0.05],
+    ["Recall (%)", 99, 50, 100],
+    ["False positive rate (%)", 1, 0, 5, 0.05],
+  ],
+  hybridScore: [
+    ["Latent score", 8, 0, 15, 0.5],
+    ["Residual score", 2, 0, 15, 0.5],
+    ["Mixing weight α", 0.5, 0, 1, 0.05],
+  ],
+  vaeKl: [
+    ["Posterior mean μ", 1.5, -3, 3, 0.1],
+    ["Posterior std σ", 0.6, 0.25, 2.5, 0.05],
+  ],
+  boltzmannTemp: [["Temperature T", 1, 0.1, 5, 0.1]],
+  emGenerative: [["EM iteration", 0, 0, 20]],
+  bmActivation: [
+    ["Local field h", 1, -5, 5, 0.1],
+    ["Temperature T", 1, 0.1, 3, 0.1],
+  ],
 };
 export function majority(p: number, n: number) {
   let total = 0,
