@@ -1,0 +1,111 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.llama-cpp-ollama-cpu-inference
+title: "llama.cpp / Ollama (CPU inference)"
+description: "Run language models locally with llama.cpp and Ollama."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 14. llama.cpp and Ollama
+
+### 14.1 llama.cpp
+
+llama.cpp is an LLM inference engine designed for efficient execution across CPUs and supported accelerators.
+
+It is particularly useful for running quantised models locally.
+
+#### Main features
+
+- GGUF model support.
+- CPU inference.
+- Quantised weight execution.
+- Multithreading.
+- SIMD optimization.
+- GPU acceleration and layer offloading.
+- Local inference server.
+
+#### Typical workflow
+
+<Diagram file="compression-3-15" label="Local language model inference from tokenization to generation" />
+
+[Open full-size diagram](/figures/compression-3-15.svg)
+
+#### Example
+
+## Implementation
+
+### Shell
+
+```bash
+llama-cli \
+  -m model.gguf \
+  -p "Explain gradient descent" \
+  -n 128 \
+  -t 8 \
+  -ngl 0
+```
+
+Here,
+
+- `-m` — model path.
+- `-p` — prompt.
+- `-n` — maximum generated tokens.
+- `-t` — CPU threads.
+- `-ngl 0` — disable GPU layer offloading.
+
+---
+
+### 14.2 Ollama
+
+Ollama provides model management, local execution and API access for supported language models.
+
+It can use CPU, GPU or mixed execution depending on available hardware and model placement. [Local FAQ](https://docs.ollama.com/faq)
+
+#### Common commands
+
+## Implementation
+
+### Shell
+
+```bash
+ollama list
+```
+
+```bash
+ollama run llama3.2
+```
+
+```bash
+ollama ps
+```
+
+#### Local API example
+
+## Implementation
+
+### Shell
+
+```bash
+curl http://localhost:11434/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "llama3.2",
+    "prompt": "Explain PCA mathematically.",
+    "stream": false
+  }'
+```
+
+#### llama.cpp vs Ollama
+
+| Property | llama.cpp | Ollama |
+|---|---|---|
+| Abstraction | Lower-level inference engine | Model management and serving application |
+| Configuration control | Extensive | Simplified |
+| Quantised models | Supported | Supported |
+| Local API | Available | Integrated |
+| CPU inference | Yes | Yes |
+| GPU acceleration | Yes | Yes |
+| Best use | Benchmarking and detailed control | Local application development |

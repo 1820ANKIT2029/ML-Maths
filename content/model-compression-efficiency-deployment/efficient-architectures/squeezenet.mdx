@@ -1,0 +1,185 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures.squeezenet
+title: "SqueezeNet"
+description: "Examine how Fire modules reduce the parameter count of a convolutional network."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 8. SqueezeNet
+
+### 8.1 Introduction
+
+SqueezeNet focuses on reducing the number of model parameters while maintaining classification performance.
+
+The original study reported AlexNet-level ImageNet accuracy with approximately 50 times fewer parameters. [SqueezeNet: AlexNet-level accuracy with 50x fewer parameters and &#60;0.5MB model size](https://arxiv.org/abs/1602.07360)
+
+#### Design principles
+
+1. Replace many $3\times3$ filters with $1\times1$ filters.
+2. Reduce the number of input channels entering expensive $3\times3$ filters.
+3. Delay downsampling to preserve larger activation maps.
+
+---
+
+### 8.2 Fire module
+
+A Fire module contains two stages.
+
+#### Squeeze layer
+
+A $1\times1$ convolution reduces the number of channels.
+
+#### Expand layer
+
+Two parallel convolution operations generate output features.
+
+- $1\times1$ convolution.
+- $3\times3$ convolution.
+
+Their outputs are concatenated.
+
+<Diagram file="compression-2-10" label="SqueezeNet Fire module with parallel expansion layers" />
+
+[Open full-size diagram](/figures/compression-2-10.svg)
+
+---
+
+### 8.3 Mathematical formulation
+
+Let
+
+- $C$ — input channels.
+- $s$ — squeeze channels.
+- $e_1$ — expand $1\times1$ channels.
+- $e_3$ — expand $3\times3$ channels.
+
+#### Squeeze
+
+$$
+Z=\operatorname{ReLU}(W_s*X)
+$$
+
+$$
+P_s=Cs
+$$
+
+#### Expand
+
+$$
+Y_1=\operatorname{ReLU}(W_1*Z)
+$$
+
+$$
+Y_3=\operatorname{ReLU}(W_3*Z)
+$$
+
+$$
+P_1=se_1
+$$
+
+$$
+P_3=9se_3
+$$
+
+#### Final output
+
+$$
+Y=\operatorname{Concat}(Y_1,Y_3)
+$$
+
+Total parameters
+
+$$
+\boxed{
+P_{Fire}=Cs+se_1+9se_3
+}
+$$
+
+$$
+\boxed{
+P_{Fire}=s(C+e_1+9e_3)
+}
+$$
+
+---
+
+### 8.4 Numerical example
+
+Suppose
+
+$$
+C=128,\quad s=16
+$$
+
+$$
+e_1=64,\quad e_3=64
+$$
+
+#### Squeeze parameters
+
+$$
+P_s=128\times16=2048
+$$
+
+#### Expand parameters
+
+$$
+P_1=16\times64=1024
+$$
+
+$$
+P_3=9\times16\times64=9216
+$$
+
+#### Total
+
+$$
+P_{Fire}=2048+1024+9216
+$$
+
+$$
+\boxed{P_{Fire}=12,288}
+$$
+
+A standard $3\times3$ convolution with the same input and output channel counts requires
+
+$$
+P_{standard}=9\times128\times128
+$$
+
+$$
+=147,456
+$$
+
+Parameter reduction factor
+
+$$
+\boxed{
+\frac{147456}{12288}=12\times
+}
+$$
+
+Parameter reduction
+
+$$
+\boxed{91.67\%}
+$$
+
+The two blocks have different internal structures and representational capacities.
+
+#### Advantages
+
+- Small model file size.
+- Low parameter count.
+- Efficient use of $1\times1$ convolution.
+- Suitable for storage-constrained devices.
+
+#### Limitations
+
+- Large intermediate feature maps can consume memory.
+- Parallel branches introduce execution overhead.
+- Small parameter count alone does not guarantee low latency.

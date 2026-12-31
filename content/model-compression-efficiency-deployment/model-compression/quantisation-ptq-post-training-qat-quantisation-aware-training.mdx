@@ -1,0 +1,405 @@
+---
+id: model-compression-efficiency-deployment.model-compression.quantisation-ptq-post-training-qat-quantisation-aware-training
+title: "Quantisation: PTQ (post-training), QAT (quantisation-aware training)"
+description: "Work through scale, zero point, rounding error, calibration and quantisation-aware training."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 3. Quantisation
+
+### 3.1 Introduction
+
+Quantisation reduces the numerical precision used to represent model weights, activations or other tensors.
+
+For example,
+
+$$
+\text{FP32}\rightarrow\text{INT8}
+$$
+
+$$
+\text{FP16}\rightarrow\text{INT4}
+$$
+
+#### Memory consumption
+
+For $N$ parameters represented using $b$ bits,
+
+$$
+\boxed{
+M=\frac{Nb}{8}\text{ bytes}
+}
+$$
+
+#### Example — 7 billion parameter model
+
+| Precision | Bits per parameter | Raw weight memory |
+|---|---:|---:|
+| FP32 | 32 | 28 GB |
+| FP16 | 16 | 14 GB |
+| BF16 | 16 | 14 GB |
+| FP8 | 8 | 7 GB |
+| INT8 | 8 | 7 GB |
+| INT4 | 4 | 3.5 GB |
+
+These are theoretical weight-only sizes using decimal GB. Actual runtime memory includes quantisation metadata, activations, temporary buffers and KV cache.
+
+---
+
+### 3.2 Mathematical foundation of quantisation
+
+#### Affine quantisation
+
+Convert a floating-point value $x$ into an integer $q$.
+
+$$
+\boxed{
+q=
+\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac{x}{s}\right)+z,
+q_{\min},q_{\max}
+\right)
+}
+$$
+
+Where
+
+- $s$ — scale factor.
+- $z$ — zero point.
+- $q_{\min}$ — minimum integer value.
+- $q_{\max}$ — maximum integer value.
+
+#### Dequantisation
+
+$$
+\boxed{\hat x=s(q-z)}
+$$
+
+#### Scale factor
+
+For asymmetric quantisation,
+
+$$
+s=
+\frac{x_{\max}-x_{\min}}
+{q_{\max}-q_{\min}}
+$$
+
+#### Zero point
+
+$$
+z=
+\operatorname{clip}
+\left(
+\operatorname{round}
+\left(q_{\min}-\frac{x_{\min}}s\right),
+q_{\min},q_{\max}
+\right)
+$$
+
+---
+
+### 3.3 Symmetric quantisation
+
+The representable range is centred around zero.
+
+$$
+z=0
+$$
+
+For signed symmetric INT8 using $[-127,127]$,
+
+$$
+s=\frac{\max|x|}{127}
+$$
+
+$$
+q=\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac{x}{s}\right),
+-127,127
+\right)
+$$
+
+#### Numerical example
+
+Consider
+
+$$
+W=[-2,-1,0,1,2]
+$$
+
+$$
+s=\frac{2}{127}\approx0.015748
+$$
+
+Using nearest rounding with ties to even,
+
+$$
+Q=[-127,-64,0,64,127]
+$$
+
+After dequantisation,
+
+$$
+\hat W\approx[-2,-1.0079,0,1.0079,2]
+$$
+
+The approximation error is called quantisation error.
+
+---
+
+### 3.4 Asymmetric quantisation
+
+Asymmetric quantisation allows an offset zero point.
+
+Useful for distributions that are not centred around zero, such as ReLU activations.
+
+Suppose
+
+$$
+x\in[0,10]
+$$
+
+Using UINT8,
+
+$$
+q\in[0,255]
+$$
+
+$$
+s=\frac{10}{255}=0.039216
+$$
+
+$$
+z=0
+$$
+
+For $x=3.2$,
+
+$$
+q=\operatorname{round}
+\left(\frac{3.2}{0.039216}\right)=82
+$$
+
+$$
+\hat x=82\left(\frac{10}{255}\right)
+$$
+
+$$
+\boxed{\hat x\approx3.2157}
+$$
+
+---
+
+### 3.5 Quantisation error
+
+$$
+e=x-\hat x
+$$
+
+Mean squared quantisation error
+
+$$
+\boxed{
+E_q=\frac1N\sum_{i=1}^{N}(x_i-\hat x_i)^2
+}
+$$
+
+For uniform quantisation without clipping,
+
+$$
+|e|\leq\frac{s}{2}
+$$
+
+Under the approximation
+
+$$
+e\sim U\left(-\frac{s}{2},\frac{s}{2}\right)
+$$
+
+we obtain
+
+$$
+\mathbb E[e]=0
+$$
+
+$$
+\boxed{\operatorname{Var}(e)=\frac{s^2}{12}}
+$$
+
+Reducing the number of bits generally increases the quantisation step and introduces greater approximation error for a fixed range.
+
+---
+
+### 3.6 Quantisation granularity
+
+| Method | Scale allocation | Characteristics |
+|---|---|---|
+| Per-tensor | One scale per tensor | Simple and inexpensive |
+| Per-channel | One scale per channel | Handles channel variation |
+| Per-group | One scale per group of weights | Common in LLM compression |
+| Per-token | One scale per token activation vector | Handles activation variation |
+| Per-block | One scale per numerical block | Useful for low-precision computation |
+
+---
+
+## 4. Post-Training Quantisation (PTQ)
+
+PTQ applies quantisation after model training.
+
+<Diagram file="compression-1-2" label="Post-training quantisation workflow" />
+
+[Open full-size diagram](/figures/compression-1-2.svg)
+
+### 4.1 Dynamic quantisation
+
+- Weights are quantised before inference.
+- Activation quantisation parameters are calculated dynamically during inference.
+- Usually requires no offline activation calibration.
+
+### 4.2 Static quantisation
+
+- Use a representative calibration dataset.
+- Estimate activation ranges.
+- Determine fixed quantisation parameters.
+- Quantise supported weights and activations.
+
+#### Calibration techniques
+
+- Min-Max calibration.
+- Percentile calibration.
+- KL-divergence calibration.
+- Mean squared error calibration.
+
+#### Mathematical objective
+
+Find quantisation parameters that minimize reconstruction error.
+
+$$
+\boxed{
+s^*,z^*=
+\arg\min_{s,z}
+\sum_i
+\left(x_i-s(Q_{s,z}(x_i)-z)\right)^2
+}
+$$
+
+### 4.3 Weight-only quantisation
+
+Only model weights are quantised while activations remain in higher precision.
+
+Examples include
+
+- W8A16.
+- W4A16.
+- W4A BF16.
+
+Here, W4A16 means 4-bit weights and 16-bit activations.
+
+#### Advantages
+
+- No full retraining required.
+- Lower compression cost.
+- Suitable for pretrained LLMs.
+
+#### Limitations
+
+- Accuracy degradation at very low precision.
+- Sensitive to outliers.
+- Calibration quality can affect performance.
+
+---
+
+## 5. Quantisation-Aware Training (QAT)
+
+QAT simulates low-precision computation during training so the network learns to tolerate quantisation errors.
+
+### 5.1 Fake quantisation
+
+During training,
+
+$$
+\boxed{
+\hat w=
+s\left[
+\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac ws\right)+z,
+q_{\min},q_{\max}
+\right)-z
+\right]
+}
+$$
+
+The forward pass uses fake-quantised weights.
+
+$$
+y=\hat Wx
+$$
+
+The underlying trainable weights usually remain in higher precision.
+
+### 5.2 Problem with differentiation
+
+The rounding function has derivative zero almost everywhere.
+
+$$
+\frac{d}{dx}\operatorname{round}(x)=0
+$$
+
+Where the derivative exists, ordinary backpropagation through rounding would prevent useful gradient propagation.
+
+### 5.3 Straight-Through Estimator (STE)
+
+Approximate the gradient of fake quantisation.
+
+$$
+\frac{\partial\hat w}{\partial w}
+\approx
+\begin{cases}
+1&w_{\min}\leq w\leq w_{\max}\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+Using the chain rule,
+
+$$
+\frac{\partial\mathcal L}{\partial w}
+=
+\frac{\partial\mathcal L}{\partial\hat w}
+\frac{\partial\hat w}{\partial w}
+$$
+
+Within the representable range,
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial w}
+\approx
+\frac{\partial\mathcal L}{\partial\hat w}
+}
+$$
+
+#### QAT workflow
+
+<Diagram file="compression-1-3" label="Quantisation-aware training with full-precision weight updates" />
+
+[Open full-size diagram](/figures/compression-1-3.svg)
+
+#### PTQ vs QAT
+
+| Property | PTQ | QAT |
+|---|---|---|
+| Applied | After training | During training or fine-tuning |
+| Training required | Generally no | Yes |
+| Computational cost | Low | Higher |
+| Data requirement | None or calibration data | Training or fine-tuning data |
+| Low-bit accuracy | Can degrade significantly | Often better |
+| Implementation | Simpler | More complex |

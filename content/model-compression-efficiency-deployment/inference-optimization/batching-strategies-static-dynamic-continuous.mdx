@@ -1,0 +1,353 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.batching-strategies-static-dynamic-continuous
+title: "Batching strategies (static, dynamic, continuous)"
+description: "Compare static, dynamic and continuous batching under changing request loads."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 12. Batching Strategies
+
+### 12.1 Introduction
+
+Batching combines multiple inference requests into a single execution.
+
+For a linear layer,
+
+$$
+y=Wx+b
+$$
+
+For a batch of $B$ column-vector inputs,
+
+$$
+X=[x_1,x_2,\dots,x_B]
+$$
+
+$$
+\boxed{
+Y=WX+b\mathbf1^T
+}
+$$
+
+The weight matrix can be reused across multiple samples.
+
+#### Why batching improves efficiency
+
+- Better GPU utilization.
+- Weight reuse.
+- Greater arithmetic intensity.
+- Reduced kernel launch overhead per sample.
+- More efficient matrix multiplication.
+- Amortized request-processing overhead.
+
+---
+
+### 12.2 Static batching
+
+Static batching uses a predetermined batch size.
+
+For example,
+
+$$
+B=4
+$$
+
+<Diagram file="compression-3-12" label="Four requests processed in a static batch" />
+
+[Open full-size diagram](/figures/compression-3-12.svg)
+
+#### Mathematical model
+
+Suppose batch execution time is approximately
+
+$$
+T(B)=a+bB
+$$
+
+Where
+
+- $a$ — fixed execution overhead.
+- $b$ — incremental processing cost per sample.
+
+Throughput
+
+$$
+\boxed{
+Q(B)=\frac B{a+bB}
+}
+$$
+
+As
+
+$$
+B\rightarrow\infty
+$$
+
+$$
+Q(B)\rightarrow\frac1b
+$$
+
+under this simplified model.
+
+#### Numerical example
+
+Suppose
+
+$$
+a=5\text{ ms},\qquad b=1\text{ ms}
+$$
+
+| Batch size | Latency | Throughput |
+|---:|---:|---:|
+| 1 | 6 ms | 166.67/s |
+| 4 | 9 ms | 444.44/s |
+| 8 | 13 ms | 615.38/s |
+| 16 | 21 ms | 761.90/s |
+| 32 | 37 ms | 864.86/s |
+
+#### Applications
+
+- Offline prediction.
+- Dataset processing.
+- Image classification pipelines.
+- Scheduled analytics.
+
+#### Limitation
+
+Waiting to fill an entire batch can increase latency under low request traffic.
+
+---
+
+### 12.3 Dynamic batching
+
+Dynamic batching combines incoming requests according to current traffic, batch size limits and maximum waiting time.
+
+#### Configuration example
+
+$$
+B_{\max}=8
+$$
+
+$$
+T_{\max}=5\text{ ms}
+$$
+
+Execute a batch when either condition is satisfied.
+
+- Eight compatible requests are available.
+- The oldest request reaches the configured batching delay.
+
+#### Example
+
+| Request | Arrival time |
+|---|---:|
+| R1 | 0 ms |
+| R2 | 1 ms |
+| R3 | 2 ms |
+| R4 | 4 ms |
+| R5 | 7 ms |
+
+Under a simple five-millisecond timeout policy, the first four requests can execute together at $t=5$ ms.
+
+#### Mathematical formulation
+
+Assume Poisson arrivals with rate $\lambda$.
+
+The number of additional arrivals during a waiting interval $\Delta$ follows
+
+$$
+N(\Delta)\sim\operatorname{Poisson}(\lambda\Delta)
+$$
+
+Therefore,
+
+$$
+P(N=k)=
+\frac{e^{-\lambda\Delta}(\lambda\Delta)^k}{k!}
+$$
+
+Ignoring ongoing execution and backlog, the batch size becomes
+
+$$
+\boxed{
+B=\min(B_{\max},1+N(\Delta))
+}
+$$
+
+Without the batch-size cap,
+
+$$
+\mathbb E[B]=1+\lambda\Delta
+$$
+
+#### Expected waiting time for full batches
+
+For fixed batch size $B$, Poisson arrivals and no existing backlog, the average batch-formation wait per request is
+
+$$
+\boxed{
+\mathbb E[W_{batch}]
+=
+\frac{B-1}{2\lambda}
+}
+$$
+
+A timeout changes this result.
+
+---
+
+### 12.4 Continuous batching
+
+Continuous batching is particularly important for autoregressive LLM inference.
+
+Different requests generate different numbers of output tokens.
+
+Consider
+
+| Request | Required output tokens |
+|---|---:|
+| A | 2 |
+| B | 5 |
+| C | 3 |
+| D | 4 |
+
+#### Traditional fixed batch
+
+| Decode step | Slot 1 | Slot 2 | Slot 3 | Slot 4 |
+|---:|---|---|---|---|
+| 1 | A | B | C | D |
+| 2 | A | B | C | D |
+| 3 | Idle | B | C | D |
+| 4 | Idle | B | Idle | D |
+| 5 | Idle | B | Idle | Idle |
+
+Total available slots
+
+$$
+4\times5=20
+$$
+
+Useful token slots
+
+$$
+2+5+3+4=14
+$$
+
+Slot utilization
+
+$$
+\boxed{U=\frac{14}{20}=70\%}
+$$
+
+#### Continuous batching
+
+Completed requests are replaced by new waiting requests at decoding iteration boundaries.
+
+| Decode step | Slot 1 | Slot 2 | Slot 3 | Slot 4 |
+|---:|---|---|---|---|
+| 1 | A | B | C | D |
+| 2 | A | B | C | D |
+| 3 | E | B | C | D |
+| 4 | E | B | F | D |
+| 5 | E | B | F | G |
+
+This simplified illustration assumes additional requests are available and their prefill work has been accommodated.
+
+Continuous batching is used by specialized LLM serving engines such as vLLM. [Welcome to vLLM!](https://docs.vllm.ai/en/v0.6.5/index.html?trk=article-ssr-frontend-pulse_little-text-block&utm_source=chatgpt.com)
+
+#### Utilization
+
+For a fixed batch of sequences with lengths $L_1,\dots,L_B$,
+
+$$
+\boxed{
+U=
+\frac{\sum_{i=1}^{B}L_i}
+{B\max_iL_i}
+}
+$$
+
+This measures useful decoding slots under a fixed rectangular schedule, rather than actual GPU utilization.
+
+---
+
+### 12.5 Padding efficiency
+
+Suppose input sequence lengths are
+
+$$
+[10,20,30,100]
+$$
+
+Maximum length
+
+$$
+L_{\max}=100
+$$
+
+Padded tokens
+
+$$
+4\times100=400
+$$
+
+Actual tokens
+
+$$
+10+20+30+100=160
+$$
+
+Padding efficiency
+
+$$
+\boxed{
+\eta=\frac{160}{400}=40\%
+}
+$$
+
+60% of positions contain padding.
+
+#### Length bucketing
+
+Group sequences with similar lengths.
+
+For example,
+
+$$
+B_1=[10,20]
+$$
+
+$$
+B_2=[30,100]
+$$
+
+Total padded positions
+
+$$
+2(20)+2(100)=240
+$$
+
+Efficiency
+
+$$
+\boxed{
+\eta=\frac{160}{240}=66.67\%
+}
+$$
+
+---
+
+### 12.6 Batching comparison
+
+| Property | Static | Dynamic | Continuous |
+|---|---|---|---|
+| Batch size | Fixed | Variable | Active sequences change |
+| Scheduling point | Before execution | Before execution | Between generation iterations |
+| Primary application | Offline inference | Online inference | Autoregressive LLMs |
+| Queue awareness | Limited | Yes | Yes |
+| Variable output lengths | Inefficient in fixed slots | Limited benefit alone | Well suited |
+| Implementation complexity | Low | Medium | High |

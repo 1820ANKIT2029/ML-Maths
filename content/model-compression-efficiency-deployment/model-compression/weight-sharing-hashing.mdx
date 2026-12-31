@@ -1,0 +1,213 @@
+---
+id: model-compression-efficiency-deployment.model-compression.weight-sharing-hashing
+title: "Weight Sharing & Hashing"
+description: "Reduce the number of distinct weights with clustering and hashing."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 9. Weight Sharing and Hashing
+
+### 9.1 Weight Sharing
+
+Weight sharing forces multiple connections to use the same parameter value.
+
+Consider
+
+$$
+W=[0.12,0.11,0.13,0.89,0.91,0.90]
+$$
+
+Approximate these weights using two centroids.
+
+$$
+C=[0.12,0.90]
+$$
+
+Store indices
+
+$$
+I=[0,0,0,1,1,1]
+$$
+
+Reconstructed weights
+
+$$
+\hat W=[0.12,0.12,0.12,0.90,0.90,0.90]
+$$
+
+---
+
+### 9.2 K-Means Weight Sharing
+
+Given $N$ weights and $K$ shared centroids,
+
+$$
+\boxed{
+\min_{C,a}
+\sum_{i=1}^{N}(w_i-c_{a_i})^2
+}
+$$
+
+Where
+
+- $C=\{c_1,\dots,c_K\}$.
+- $a_i$ — cluster assignment of weight $w_i$.
+
+#### Assignment step
+
+$$
+a_i=\arg\min_j|w_i-c_j|^2
+$$
+
+#### Centroid update
+
+$$
+c_j=
+\frac{1}{|S_j|}
+\sum_{i\in S_j}w_i
+$$
+
+#### Gradient update for shared parameters
+
+Since multiple connections depend on the same centroid,
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial c_j}
+=
+\sum_{i:a_i=j}
+\frac{\partial\mathcal L}{\partial\hat w_i}
+}
+$$
+
+---
+
+### 9.3 Memory calculation
+
+Original storage
+
+$$
+M_{original}=Nb
+$$
+
+Compressed storage
+
+$$
+\boxed{
+M_{compressed}
+=
+Kb+N\lceil\log_2K\rceil
+}
+$$
+
+Where $b$ is the number of bits per centroid and original weight.
+
+#### Numerical example
+
+Given
+
+$$
+N=1,000,000,\quad K=256,\quad b=32
+$$
+
+Original memory
+
+$$
+M_o=32,000,000\text{ bits}
+$$
+
+Compressed memory
+
+$$
+M_c=256(32)+1,000,000(8)
+$$
+
+$$
+=8,008,192\text{ bits}
+$$
+
+Compression ratio
+
+$$
+CR=\frac{32,000,000}{8,008,192}
+$$
+
+$$
+\boxed{CR\approx3.996\times}
+$$
+
+---
+
+### 9.4 Weight Hashing — HashedNets
+
+Weight hashing uses a deterministic hash function to map multiple connections to a smaller set of trainable parameters.
+
+Let
+
+$$
+h(i,j)\in\{1,\dots,K\}
+$$
+
+Define a shared parameter vector
+
+$$
+v\in\mathbb R^K
+$$
+
+Then
+
+$$
+\boxed{W_{ij}=v_{h(i,j)}}
+$$
+
+A signed version uses
+
+$$
+\xi(i,j)\in\{-1,+1\}
+$$
+
+$$
+\boxed{
+W_{ij}=\xi(i,j)v_{h(i,j)}
+}
+$$
+
+#### Forward propagation
+
+$$
+y_i=\sum_j\xi(i,j)v_{h(i,j)}x_j
+$$
+
+#### Backpropagation
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial v_k}
+=
+\sum_{(i,j):h(i,j)=k}
+\xi(i,j)
+\frac{\partial\mathcal L}{\partial W_{ij}}
+}
+$$
+
+#### Compression ratio
+
+Ignoring hash-function metadata,
+
+$$
+\boxed{CR=\frac{mn}{K}}
+$$
+
+#### Weight sharing vs hashing
+
+| Property | Weight sharing | Weight hashing |
+|---|---|---|
+| Assignment | Similarity or learned assignment | Deterministic hash |
+| Index storage | Usually required | Can be regenerated |
+| Parameter grouping | Data-dependent | Hash-dependent |
+| Main limitation | Assignment storage | Hash collisions |
+| Training | Centroid optimization | Shared parameter optimization |

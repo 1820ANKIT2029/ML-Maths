@@ -1,0 +1,262 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.tensor-cores-bf16-fp8-on-hopper
+title: "Tensor Cores & BF16/FP8 on Hopper"
+description: "Study matrix operations and reduced-precision computation on Hopper Tensor Cores."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 20. Tensor Cores and BF16/FP8 on Hopper
+
+### 20.1 Tensor Cores
+
+Tensor Cores are specialized NVIDIA GPU execution units designed for matrix multiply-accumulate operations.
+
+The fundamental operation is
+
+$$
+\boxed{
+D=AB+C
+}
+$$
+
+Where the matrices are small hardware-supported tiles.
+
+#### Example
+
+Suppose
+
+$$
+A=
+\begin{bmatrix}
+1&2\\
+3&4
+\end{bmatrix}
+$$
+
+$$
+B=
+\begin{bmatrix}
+5&6\\
+7&8
+\end{bmatrix}
+$$
+
+$$
+C=
+\begin{bmatrix}
+1&1\\
+1&1
+\end{bmatrix}
+$$
+
+Then
+
+$$
+AB=
+\begin{bmatrix}
+19&22\\
+43&50
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+\boxed{
+D=
+\begin{bmatrix}
+20&23\\
+44&51
+\end{bmatrix}
+}
+$$
+
+This is a small mathematical illustration of matrix multiply-accumulate, independent of actual instruction tile sizes.
+
+---
+
+### 20.2 Mixed-precision computation
+
+Use lower-precision inputs while accumulating results using higher precision.
+
+$$
+\boxed{
+C_{FP32}
+\leftarrow
+A_{BF16}B_{BF16}+C_{FP32}
+}
+$$
+
+Benefits include
+
+- Reduced memory bandwidth.
+- Higher arithmetic throughput on compatible hardware.
+- Lower activation memory.
+- Improved accumulation accuracy compared with low-precision accumulation.
+
+---
+
+### 20.3 BF16
+
+BF16 uses 16 bits.
+
+| Component | Bits |
+|---|---:|
+| Sign | 1 |
+| Exponent | 8 |
+| Fraction | 7 |
+
+For normal numbers,
+
+$$
+x=(-1)^s(1.f)_2\,2^{e-127}
+$$
+
+It retains a dynamic range similar to FP32 while reducing fractional precision.
+
+---
+
+### 20.4 FP8
+
+Two common FP8 representations are
+
+| Format | Sign | Exponent | Fraction | Maximum finite value* |
+|---|---:|---:|---:|---:|
+| E4M3 | 1 | 4 | 3 | 448 |
+| E5M2 | 1 | 5 | 2 | 57,344 |
+
+$*$ For the commonly used NVIDIA-compatible E4M3 and E5M2 variants.
+
+#### E4M3
+
+- Greater fractional precision.
+- Smaller dynamic range.
+- Often useful for forward activations and weights.
+
+#### E5M2
+
+- Greater dynamic range.
+- Lower fractional precision.
+- Useful for gradient representations with large magnitude variation.
+
+NVIDIA Hopper supports accelerated BF16 and FP8 computation through its Tensor Core and Transformer Engine capabilities. [Datatype and hardware support matrix](https://docs.nvidia.com/deeplearning/transformer-engine/support_matrix.html)
+
+---
+
+### 20.5 FP8 scaling
+
+Given a tensor
+
+$$
+X\in\mathbb R^{m\times n}
+$$
+
+Let
+
+$$
+a_{\max}=\max_{i,j}|X_{ij}|
+$$
+
+A simplified scaling factor is
+
+$$
+\boxed{
+s_X=
+\frac{FP8_{\max}}{a_{\max}}
+}
+$$
+
+for $a_{\max}>0$.
+
+Quantise
+
+$$
+X_8=Q_{FP8}(s_XX)
+$$
+
+Approximate reconstruction
+
+$$
+\boxed{
+\hat X=\frac{X_8}{s_X}
+}
+$$
+
+For matrix multiplication,
+
+$$
+A_8=Q_{FP8}(s_AA)
+$$
+
+$$
+B_8=Q_{FP8}(s_BB)
+$$
+
+Then
+
+$$
+\boxed{
+AB\approx
+\frac{A_8B_8}{s_As_B}
+}
+$$
+
+Practical implementations use safeguards, scale histories or finer-grained scaling to manage outliers and numerical stability.
+
+#### Numerical example
+
+Suppose
+
+$$
+a_{\max}=14
+$$
+
+Using E4M3,
+
+$$
+FP8_{\max}=448
+$$
+
+$$
+s=\frac{448}{14}=32
+$$
+
+For $x=3.5$,
+
+$$
+x'=32(3.5)=112
+$$
+
+If exactly represented,
+
+$$
+\hat x=\frac{112}{32}=3.5
+$$
+
+---
+
+### 20.6 NVIDIA Hopper architecture
+
+Important features include
+
+- Fourth-generation Tensor Cores.
+- FP8 matrix computation.
+- BF16 and FP16 acceleration.
+- Transformer Engine.
+- Asynchronous data movement facilities.
+- High-bandwidth memory.
+- Hardware support for selected structured sparsity patterns.
+
+#### Precision comparison
+
+| Format | Raw memory relative to FP32 | Dynamic range | Fractional precision |
+|---|---:|---|---|
+| FP32 | 100% | Large | High |
+| FP16 | 50% | Moderate | Moderate |
+| BF16 | 50% | Large | Lower than FP16 |
+| FP8 E4M3 | 25% | Small | Low |
+| FP8 E5M2 | 25% | Larger than E4M3 | Very low |

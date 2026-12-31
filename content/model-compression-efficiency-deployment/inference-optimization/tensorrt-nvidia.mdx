@@ -1,0 +1,117 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.tensorrt-nvidia
+title: "TensorRT (NVIDIA)"
+description: "Follow TensorRT engine construction and inference on NVIDIA GPUs."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 7. TensorRT — NVIDIA
+
+### 7.1 Introduction
+
+TensorRT is NVIDIA's inference optimization toolkit and runtime for supported NVIDIA hardware.
+
+It transforms computational graphs into optimized inference engines using techniques such as kernel selection, operation fusion, reduced precision and memory planning. [NVIDIA TensorRT Product Family](https://docs.nvidia.com/tensorrt/index.html)
+
+<Diagram file="compression-3-6" label="TensorRT engine construction and inference" />
+
+[Open full-size diagram](/figures/compression-3-6.svg)
+
+### 7.2 Main optimization techniques
+
+#### A. Layer fusion
+
+Combine compatible operations such as
+
+$$
+Conv\rightarrow Bias\rightarrow ReLU
+$$
+
+into an optimized execution kernel.
+
+#### B. Precision optimization
+
+Supported combinations depend on the hardware and TensorRT version.
+
+- FP32.
+- TF32.
+- FP16.
+- BF16.
+- INT8.
+- FP8.
+- Selected lower-precision representations.
+
+#### C. Tactic selection
+
+TensorRT selects suitable implementations for the operators in the graph.
+
+$$
+\boxed{
+k^*=\arg\min_k T(k)
+}
+$$
+
+subject to compatibility, precision and workspace constraints.
+
+#### D. Dynamic shape optimization
+
+TensorRT optimization profiles specify a minimum, preferred and maximum input shape. [Dynamic Shapes: Core Concepts](https://docs.nvidia.com/deeplearning/tensorrt/10.x.x/inference-library/dynamic-shapes-basics.html)
+
+For example,
+
+| Profile | Input shape |
+|---|---|
+| Minimum | $1\times3\times224\times224$ |
+| Optimum | $8\times3\times224\times224$ |
+| Maximum | $32\times3\times224\times224$ |
+
+The optimum shape guides engine optimization. Other supported shapes within the profile can also execute.
+
+---
+
+### 7.3 Engine building and benchmarking
+
+An illustrative `trtexec` command for a dynamic-batch ONNX model is
+
+## Implementation
+
+### Shell
+
+```bash
+trtexec \
+  --onnx=model.onnx \
+  --saveEngine=model.engine \
+  --minShapes=input:1x784 \
+  --optShapes=input:8x784 \
+  --maxShapes=input:64x784
+```
+
+Benchmark a generated engine using
+
+```bash
+trtexec \
+  --loadEngine=model.engine \
+  --shapes=input:8x784
+```
+
+Engine portability depends on hardware, TensorRT versions and compatibility settings.
+
+#### Advantages
+
+- Highly optimized NVIDIA GPU inference.
+- Hardware-specific kernel selection.
+- Mixed-precision execution.
+- Memory and graph optimization.
+- Suitable for real-time inference.
+
+#### Limitations
+
+- NVIDIA hardware dependency.
+- Engine compilation overhead.
+- Potential unsupported model operations.
+- Engine compatibility constraints.
+- Dynamic shape profiles require planning.

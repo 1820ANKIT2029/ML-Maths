@@ -1,0 +1,408 @@
+---
+id: model-compression-efficiency-deployment.model-compression.quantisation-formats-int8-int4-fp16-bf16-fp8-gptq-awq-gguf
+title: "Quantisation formats: INT8, INT4, FP16, BF16, FP8, GPTQ, AWQ, GGUF"
+description: "Compare numeric formats, weight quantisation algorithms and the GGUF storage format."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 6. Quantisation Formats and Algorithms
+
+An important distinction exists between numerical formats, quantisation algorithms and model file formats.
+
+| Category | Examples |
+|---|---|
+| Numerical formats | INT8, INT4, FP16, BF16, FP8 |
+| Quantisation algorithms | GPTQ, AWQ |
+| Model file format | GGUF |
+| Training strategies | PTQ, QAT |
+
+### 6.1 INT8
+
+Signed 8-bit integer representation.
+
+$$
+q\in[-128,127]
+$$
+
+Number of possible values
+
+$$
+2^8=256
+$$
+
+Theoretical compression relative to FP32
+
+$$
+CR=\frac{32}{8}=4
+$$
+
+#### Applications
+
+- CNN inference.
+- Edge deployment.
+- CPU inference.
+- Transformer inference.
+
+---
+
+### 6.2 INT4
+
+Signed 4-bit integer representation.
+
+$$
+q\in[-8,7]
+$$
+
+Number of possible values
+
+$$
+2^4=16
+$$
+
+Theoretical compression relative to FP32
+
+$$
+CR=\frac{32}{4}=8
+$$
+
+#### Challenges
+
+- Higher quantisation error.
+- Outlier sensitivity.
+- Greater dependence on quantisation algorithms.
+- Hardware-specific kernel requirements.
+
+---
+
+### 6.3 FP16
+
+Half-precision floating-point representation.
+
+| Component | Bits |
+|---|---:|
+| Sign | 1 |
+| Exponent | 5 |
+| Fraction | 10 |
+| Total | 16 |
+
+For normal numbers,
+
+$$
+x=(-1)^s(1.f)_2\,2^{e-15}
+$$
+
+Maximum finite value
+
+$$
+65504
+$$
+
+#### Advantages
+
+- Half the storage of FP32.
+- Efficient on supported accelerators.
+- Useful for mixed-precision training.
+
+#### Limitations
+
+- Smaller dynamic range than FP32.
+- Gradient underflow.
+- Overflow during training.
+- May require loss scaling.
+
+---
+
+### 6.4 BF16 — Brain Floating Point
+
+| Component | Bits |
+|---|---:|
+| Sign | 1 |
+| Exponent | 8 |
+| Fraction | 7 |
+| Total | 16 |
+
+For normal numbers,
+
+$$
+x=(-1)^s(1.f)_2\,2^{e-127}
+$$
+
+BF16 preserves approximately the same exponent range as FP32.
+
+#### FP16 vs BF16
+
+| Property | FP16 | BF16 |
+|---|---:|---:|
+| Total bits | 16 | 16 |
+| Exponent bits | 5 | 8 |
+| Fraction bits | 10 | 7 |
+| Dynamic range | Smaller | Larger |
+| Fractional precision | Higher | Lower |
+| Maximum finite value | 65,504 | $\approx3.39\times10^{38}$ |
+| Loss scaling | Often needed | Often unnecessary |
+
+---
+
+### 6.5 FP8
+
+FP8 uses eight bits to represent floating-point numbers.
+
+Two common variants are E4M3 and E5M2.
+
+| Format | Sign | Exponent | Fraction |
+|---|---:|---:|---:|
+| E4M3 | 1 | 4 | 3 |
+| E5M2 | 1 | 5 | 2 |
+
+#### E4M3
+
+- Higher fractional precision.
+- Smaller dynamic range.
+- Often used for forward-pass tensors.
+
+#### E5M2
+
+- Larger dynamic range.
+- Lower fractional precision.
+- Often used for gradients.
+
+#### General numerical comparison
+
+| Format | Bits | Raw compression over FP32 |
+|---|---:|---:|
+| FP32 | 32 | 1× |
+| FP16 | 16 | 2× |
+| BF16 | 16 | 2× |
+| FP8 | 8 | 4× |
+| INT8 | 8 | 4× |
+| INT4 | 4 | 8× |
+
+---
+
+### 6.6 GPTQ — Post-Training Quantisation for Generative Transformers
+
+GPTQ is a weight quantisation algorithm that uses approximate second-order information to minimize layer output reconstruction error.
+
+#### Fundamental idea
+
+Quantising a weight introduces error. GPTQ compensates for this error by adjusting the remaining unquantised weights.
+
+#### Mathematical formulation
+
+Consider a linear layer
+
+$$
+Y=WX
+$$
+
+Where
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+$$
+X\in\mathbb R^{n\times N}
+$$
+
+Find quantised weights $\hat W$ that minimize
+
+$$
+\boxed{
+\hat W^*=
+\arg\min_{\hat W\in\mathcal Q}
+\|WX-\hat WX\|_F^2
+}
+$$
+
+Equivalently,
+
+$$
+\mathcal L_q=
+\|(W-\hat W)X\|_F^2
+$$
+
+For one row of $W$, the Hessian of this reconstruction objective is
+
+$$
+H=2XX^T
+$$
+
+A damped version is commonly used.
+
+$$
+H_\lambda=2XX^T+\lambda I
+$$
+
+#### Error compensation
+
+For a weight $w_i$, let
+
+$$
+e_i=w_i-Q(w_i)
+$$
+
+An idealized second-order compensation update over the current free coordinates is
+
+$$
+\boxed{
+\Delta w=
+-\frac{e_i}{[H^{-1}]_{ii}}
+H^{-1}_{:,i}
+}
+$$
+
+This forces the selected weight to its quantised value while compensating through other available weights.
+
+#### Algorithm
+
+1. Collect representative layer inputs.
+2. Estimate the Hessian.
+3. Quantise selected weights.
+4. Calculate quantisation error.
+5. Compensate remaining weights.
+6. Repeat in blocks.
+7. Store the quantised model.
+
+#### Advantages
+
+- Suitable for low-bit LLM compression.
+- Uses input-dependent reconstruction error.
+- Does not require full model retraining.
+
+#### Limitations
+
+- More expensive than simple rounding.
+- Requires calibration data.
+- Hessian-related computation requires additional memory.
+
+---
+
+### 6.7 AWQ — Activation-aware Weight Quantisation
+
+AWQ uses activation statistics to identify important weight channels and protect their contribution during low-bit quantisation.
+
+#### Intuition
+
+A small error in a weight connected to a large activation can produce a large output error.
+
+Consider
+
+$$
+y=\sum_iw_ix_i
+$$
+
+After quantisation,
+
+$$
+\hat y=\sum_i\hat w_ix_i
+$$
+
+Therefore,
+
+$$
+\boxed{
+y-\hat y=\sum_i(w_i-\hat w_i)x_i
+}
+$$
+
+A large $x_i$ amplifies the corresponding weight quantisation error.
+
+#### Mathematical formulation
+
+For
+
+$$
+Y=WX
+$$
+
+introduce a positive diagonal scaling matrix
+
+$$
+S=\operatorname{diag}(s_1,\dots,s_n)
+$$
+
+Then
+
+$$
+Y=(WS)(S^{-1}X)
+$$
+
+This transformation preserves the full-precision output.
+
+After quantisation,
+
+$$
+\hat Y=Q(WS)S^{-1}X
+$$
+
+Find suitable scaling factors.
+
+$$
+\boxed{
+S^*=\arg\min_S
+\|WX-Q(WS)S^{-1}X\|_F^2
+}
+$$
+
+A possible activation-based scaling family is
+
+$$
+s_j=
+\left(\mathbb E[|X_j|]+\epsilon\right)^\alpha
+$$
+
+Where $\alpha$ is selected using calibration data.
+
+#### Advantages
+
+- Protects activation-sensitive channels.
+- Suitable for low-bit weight-only quantisation.
+- Avoids full retraining.
+- Does not require Hessian inversion.
+
+#### GPTQ vs AWQ
+
+| Property | GPTQ | AWQ |
+|---|---|---|
+| Main principle | Second-order error compensation | Activation-aware scaling |
+| Importance information | Input covariance/Hessian | Activation statistics |
+| Weight adjustment | Sequential compensation | Channel rescaling |
+| Calibration | Required | Required |
+| Common application | Low-bit LLMs | Low-bit LLMs |
+
+---
+
+### 6.8 GGUF — GGML Universal File Format
+
+GGUF is a binary file format used to store models and associated metadata, particularly for local LLM inference.
+
+A GGUF file can contain
+
+- Model architecture metadata.
+- Tensor information.
+- Model weights.
+- Tokenizer vocabulary.
+- Special token information.
+- Quantisation type information.
+
+#### Common GGUF quantisation types
+
+| Type | Description |
+|---|---|
+| F32 | 32-bit floating point |
+| F16 | 16-bit floating point |
+| Q8_0 | Block-based 8-bit quantisation |
+| Q6_K | K-block approximately 6-bit quantisation |
+| Q5_K_M | Mixed quantisation centred around 5 bits |
+| Q4_K_M | Mixed quantisation centred around 4 bits |
+| Q3_K_M | Mixed quantisation centred around 3 bits |
+| Q2_K | Very low-bit K-block quantisation |
+
+The effective bits per weight include block metadata and may vary across tensors.
+
+**Remember:** GGUF is a storage format. GPTQ and AWQ are quantisation algorithms. INT4 and FP16 are numerical representations.

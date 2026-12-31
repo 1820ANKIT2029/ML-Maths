@@ -1,0 +1,313 @@
+---
+id: model-compression-efficiency-deployment.model-compression.knowledge-distillation-soft-targets-feature-matching-relational
+title: "Knowledge Distillation: soft targets, feature matching, relational KD, data-free KD"
+description: "Transfer knowledge using softened predictions, hidden features and relations between examples."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 7. Knowledge Distillation (KD)
+
+### 7.1 Introduction
+
+Knowledge distillation trains a smaller student model using information provided by a larger or stronger teacher model.
+
+<Diagram file="compression-1-4" label="Teacher predictions and ground truth guide the student" />
+
+[Open full-size diagram](/figures/compression-1-4.svg)
+
+| Teacher | Student |
+|---|---|
+| Larger or stronger model | Smaller model |
+| Usually pretrained | Being trained |
+| Provides knowledge | Learns knowledge |
+| Greater computational cost | Lower deployment cost |
+
+---
+
+### 7.2 Soft Target Distillation
+
+#### Hard targets
+
+For a classification problem involving cat, dog and car,
+
+$$
+y=[1,0,0]
+$$
+
+#### Soft targets
+
+Teacher predictions might be
+
+$$
+p_T=[0.85,0.14,0.01]
+$$
+
+The teacher communicates that a cat is more similar to a dog than to a car.
+
+This additional information is sometimes called **dark knowledge**.
+
+#### Temperature-scaled softmax
+
+$$
+\boxed{
+p_i^{(T)}
+=
+\frac{\exp(z_i/T)}
+{\sum_j\exp(z_j/T)}
+}
+$$
+
+Where
+
+- $z_i$ — logits.
+- $T$ — temperature.
+
+#### Temperature effect
+
+Consider logits
+
+$$
+z=[4,2,1]
+$$
+
+| Temperature | Class 1 | Class 2 | Class 3 |
+|---:|---:|---:|---:|
+| 1 | 0.844 | 0.114 | 0.042 |
+| 2 | 0.629 | 0.231 | 0.140 |
+| 5 | 0.451 | 0.302 | 0.247 |
+| $\infty$ | 0.333 | 0.333 | 0.333 |
+
+Higher temperatures produce softer probability distributions.
+
+#### Distillation loss
+
+$$
+\mathcal L_{KD}=
+D_{KL}(p_T^{(T)}\|p_S^{(T)})
+$$
+
+$$
+=
+\sum_i p_{T,i}^{(T)}
+\log\frac{p_{T,i}^{(T)}}{p_{S,i}^{(T)}}
+$$
+
+#### Combined loss
+
+$$
+\boxed{
+\mathcal L=
+\alpha\mathcal L_{CE}
++(1-\alpha)T^2\mathcal L_{KD}
+}
+$$
+
+Where
+
+$$
+\mathcal L_{CE}
+=-\sum_i y_i\log p_{S,i}^{(1)}
+$$
+
+The $T^2$ factor compensates for the approximate reduction in gradient magnitude caused by temperature scaling at high temperatures.
+
+---
+
+### 7.3 Feature Matching Distillation
+
+The student learns intermediate representations of the teacher.
+
+Let
+
+$$
+F_T^{(l)}(x)
+$$
+
+represent a teacher feature map and
+
+$$
+F_S^{(k)}(x)
+$$
+
+represent a student feature map.
+
+#### Loss function
+
+$$
+\boxed{
+\mathcal L_{feature}
+=
+\left\|
+F_T^{(l)}(x)
+-g(F_S^{(k)}(x))
+\right\|_F^2
+}
+$$
+
+Where $g$ is a projection function that aligns feature dimensions.
+
+For multiple layers,
+
+$$
+\mathcal L=
+\mathcal L_{CE}
++\lambda\sum_l
+\mathcal L_{feature}^{(l)}
+$$
+
+#### Applications
+
+- CNN compression.
+- Object detection.
+- Image segmentation.
+- Transformer compression.
+- Representation learning.
+
+---
+
+### 7.4 Relational Knowledge Distillation (RKD)
+
+Relational KD transfers relationships between samples in the teacher's representation space.
+
+#### Distance-based distillation
+
+For samples $x_i,x_j$,
+
+$$
+d_{ij}^{T}
+=
+\|f_T(x_i)-f_T(x_j)\|_2
+$$
+
+$$
+d_{ij}^{S}
+=
+\|f_S(x_i)-f_S(x_j)\|_2
+$$
+
+Normalize distances using their respective mean distances.
+
+$$
+\tilde d_{ij}=\frac{d_{ij}}{\mu_d}
+$$
+
+A simplified relational loss is
+
+$$
+\boxed{
+\mathcal L_{distance}
+=
+\sum_{i<j}
+(\tilde d_{ij}^{T}-\tilde d_{ij}^{S})^2
+}
+$$
+
+#### Angle-based distillation
+
+For three feature vectors,
+
+$$
+u=f(x_i)-f(x_j)
+$$
+
+$$
+v=f(x_k)-f(x_j)
+$$
+
+$$
+a_{ijk}=
+\frac{u^Tv}{\|u\|_2\|v\|_2}
+$$
+
+Transfer angular relationships using
+
+$$
+\mathcal L_{angle}
+=
+\sum_{i,j,k}
+(a_{ijk}^{T}-a_{ijk}^{S})^2
+$$
+
+#### Combined relational loss
+
+$$
+\boxed{
+\mathcal L_{RKD}=
+\lambda_d\mathcal L_{distance}
++\lambda_a\mathcal L_{angle}
+}
+$$
+
+Relational KD allows a student with different feature dimensions to learn similar representation geometry.
+
+---
+
+### 7.5 Data-Free Knowledge Distillation
+
+Data-free KD transfers knowledge without access to the original training dataset.
+
+Synthetic samples are generated and used to query the teacher.
+
+<Diagram file="compression-1-5" label="Data-free distillation with synthetic samples" />
+
+[Open full-size diagram](/figures/compression-1-5.svg)
+
+#### Mathematical formulation
+
+Sample random noise
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+Generate synthetic data
+
+$$
+\tilde x=G_\phi(z)
+$$
+
+Train the student using
+
+$$
+\boxed{
+\min_{\theta_S}
+\mathbb E_z
+\left[
+D_{KL}
+\left(
+p_T(G_\phi(z))
+\|p_S(G_\phi(z))
+\right)
+\right]
+}
+$$
+
+The generator also needs an objective that encourages informative and diverse samples.
+
+Possible constraints include
+
+- Teacher confidence.
+- Class diversity.
+- Feature statistics.
+- Image or input regularization.
+- Teacher-student disagreement.
+
+#### Limitations
+
+- Synthetic data distribution mismatch.
+- Mode collapse.
+- Additional optimization complexity.
+- Potential privacy concerns.
+
+#### KD comparison
+
+| Method | Knowledge transferred |
+|---|---|
+| Soft targets | Output probability distributions |
+| Feature matching | Intermediate feature representations |
+| Relational KD | Pairwise and angular relationships |
+| Data-free KD | Teacher behaviour using synthetic inputs |

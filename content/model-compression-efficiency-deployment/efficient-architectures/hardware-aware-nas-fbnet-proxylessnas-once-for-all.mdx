@@ -1,0 +1,533 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures.hardware-aware-nas-fbnet-proxylessnas-once-for-all
+title: "Hardware-Aware NAS (FBNet, ProxylessNAS, Once-for-All)"
+description: "Compare FBNet, ProxylessNAS and Once-for-All search and specialization."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 11. Hardware-Aware Neural Architecture Search
+
+### 11.1 Introduction
+
+Hardware-aware NAS searches for neural networks optimized for specific deployment platforms.
+
+Possible target devices include
+
+- CPUs.
+- GPUs.
+- Mobile processors.
+- NPUs.
+- Microcontrollers.
+- Edge accelerators.
+
+#### Mathematical formulation
+
+Let $h$ represent a hardware platform.
+
+$$
+\boxed{
+a_h^*=
+\arg\min_{a\in\mathcal A}
+\left[
+\mathcal L_{val}(a)
++\lambda T(a,h)
++\mu E(a,h)
++\gamma M(a,h)
+\right]
+}
+$$
+
+The optimal architecture can change when the target hardware changes.
+
+---
+
+## 12. FBNet
+
+### 12.1 Introduction
+
+FBNet uses differentiable neural architecture search to discover efficient architectures for specific devices.
+
+Its search incorporates hardware latency into the optimization objective using a latency lookup table. [FBNet: Hardware-Aware Efficient ConvNet Design via Differentiable Neural Architecture Search](https://arxiv.org/abs/1812.03443)
+
+---
+
+### 12.2 Supernetwork
+
+Suppose a layer has $K$ candidate operations.
+
+$$
+\mathcal O=
+\{o_1,o_2,\dots,o_K\}
+$$
+
+Examples include
+
+- $3\times3$ convolution.
+- $5\times5$ convolution.
+- MBConv3.
+- MBConv6.
+- Skip connection.
+
+Each candidate receives an architecture parameter $\alpha_i$.
+
+#### Selection probability
+
+$$
+\boxed{
+p_i=
+\frac{e^{\alpha_i}}
+{\sum_{j=1}^{K}e^{\alpha_j}}
+}
+$$
+
+A relaxed operation can be represented as
+
+$$
+Y=\sum_{i=1}^{K}p_io_i(X)
+$$
+
+---
+
+### 12.3 Gumbel-Softmax
+
+Discrete operation sampling prevents ordinary gradient propagation through the selection decision.
+
+FBNet uses a differentiable relaxation based on Gumbel-Softmax.
+
+$$
+\boxed{
+m_i=
+\frac{
+\exp((\alpha_i+g_i)/\tau)
+}{
+\sum_j\exp((\alpha_j+g_j)/\tau)
+}
+}
+$$
+
+Where
+
+$$
+g_i=-\log(-\log u_i)
+$$
+
+$$
+u_i\sim U(0,1)
+$$
+
+- $g_i$ — Gumbel noise.
+- $\tau$ — temperature.
+- $\alpha_i$ — architecture logits.
+
+As
+
+$$
+\tau\rightarrow0^+
+$$
+
+the sample approaches a one-hot operation selection.
+
+---
+
+### 12.4 Latency lookup table
+
+Benchmark candidate operations on the target hardware.
+
+An illustrative lookup table might be
+
+| Operation | Latency |
+|---|---:|
+| Conv $3\times3$ | 2.1 ms |
+| Conv $5\times5$ | 3.8 ms |
+| Depthwise $3\times3$ | 0.6 ms |
+| MBConv3 | 1.2 ms |
+| MBConv6 | 1.9 ms |
+| Identity | 0.05 ms |
+
+These values are hypothetical. Real tables must account for tensor dimensions and device configuration.
+
+Expected layer latency
+
+$$
+\mathbb E[T_l]=
+\sum_{i=1}^{K}p_{l,i}T_{l,i}
+$$
+
+Estimated total latency
+
+$$
+\boxed{
+\mathbb E[T]=
+\sum_{l=1}^{L}
+\sum_{i=1}^{K}p_{l,i}T_{l,i}
+}
+$$
+
+#### Numerical example
+
+Suppose
+
+$$
+p=[0.5,0.3,0.2]
+$$
+
+$$
+T=[2,4,1]\text{ ms}
+$$
+
+Then
+
+$$
+\mathbb E[T]=0.5(2)+0.3(4)+0.2(1)
+$$
+
+$$
+\boxed{\mathbb E[T]=2.4\text{ ms}}
+$$
+
+#### Optimization objective
+
+A simplified additive formulation is
+
+$$
+\mathcal L=
+\mathcal L_{CE}
++\lambda\mathbb E[T]
+$$
+
+The original FBNet method uses a multiplicative latency penalty of the form
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{CE}
+\cdot a[\log(LAT)]^b
+}
+$$
+
+with calibrated constants and latency units.
+
+#### Limitation
+
+Summing individual operator latencies provides an estimate. End-to-end latency can differ because of operator fusion, memory reuse and scheduling.
+
+---
+
+## 13. ProxylessNAS
+
+### 13.1 Introduction
+
+ProxylessNAS searches architectures directly on target tasks and hardware while reducing the memory cost of differentiable architecture search. [ProxylessNAS: Direct Neural Architecture Search on Target Task and Hardware](https://arxiv.org/abs/1812.00332)
+
+#### Problem with conventional differentiable NAS
+
+Consider a mixed operation
+
+$$
+Y=\sum_{i=1}^{K}p_io_i(X)
+$$
+
+Computing every candidate operation requires storing multiple intermediate activations.
+
+For $K$ expensive candidate operations, memory consumption can become substantial.
+
+---
+
+### 13.2 Path binarization
+
+ProxylessNAS introduces binary gates to activate selected computational paths.
+
+$$
+g_i\in\{0,1\}
+$$
+
+Subject to
+
+$$
+\sum_{i=1}^{K}g_i=1
+$$
+
+The output becomes
+
+$$
+\boxed{
+Y=\sum_{i=1}^{K}g_io_i(X)
+}
+$$
+
+For example,
+
+$$
+g=[0,1,0,0]
+$$
+
+Therefore,
+
+$$
+Y=o_2(X)
+$$
+
+Only the selected path needs to execute during a single-path weight update.
+
+<Diagram file="compression-2-14" label="ProxylessNAS binary path selection" />
+
+[Open full-size diagram](/figures/compression-2-14.svg)
+
+#### Architecture probabilities
+
+$$
+p_i=\frac{e^{\alpha_i}}{\sum_je^{\alpha_j}}
+$$
+
+Sample
+
+$$
+g\sim\operatorname{Categorical}(p)
+$$
+
+Architecture parameters are updated using gradient estimators or reinforcement learning.
+
+---
+
+### 13.3 Hardware-aware objective
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{task}
++\lambda\mathbb E[T(a,h)]
+}
+$$
+
+Where
+
+$$
+\mathbb E[T(a,h)]
+\approx
+\sum_l\sum_ip_{l,i}T_{l,i}(h)
+$$
+
+#### Advantages
+
+- Lower supernetwork activation memory.
+- Direct search on target tasks.
+- Supports device-specific optimization.
+- Avoids evaluating every candidate path during ordinary weight updates.
+
+#### Limitations
+
+- Gradient estimation introduces approximation.
+- Weight sharing can influence candidate ranking.
+- Requires reliable hardware measurements.
+
+---
+
+## 14. Once-for-All (OFA)
+
+### 14.1 Introduction
+
+Once-for-All trains a single elastic supernetwork from which multiple subnetworks can be selected for different hardware constraints.
+
+This separates expensive supernetwork training from device-specific architecture specialization. [Once-for-All: Train One Network and Specialize it for Efficient Deployment](https://arxiv.org/abs/1908.09791)
+
+<Diagram file="compression-2-15" label="Once-for-All subnet search for target devices" />
+
+[Open full-size diagram](/figures/compression-2-15.svg)
+
+---
+
+### 14.2 Elastic architecture dimensions
+
+#### A. Elastic kernel size
+
+Choose different convolutional kernel sizes.
+
+$$
+k\in\{3,5,7\}
+$$
+
+Smaller kernels use transformed or selected subsets of larger kernel weights.
+
+#### B. Elastic depth
+
+Choose the number of active blocks in a stage.
+
+$$
+d\in\{2,3,4\}
+$$
+
+#### C. Elastic width
+
+Choose different channel expansion ratios.
+
+$$
+e\in\{3,4,6\}
+$$
+
+#### D. Elastic resolution
+
+Choose different input resolutions.
+
+$$
+r\in\{128,160,192,224\}
+$$
+
+An architecture can be represented as
+
+$$
+\boxed{a=(k,d,e,r)}
+$$
+
+These are illustrative choices. Actual OFA search spaces make many decisions independently across blocks and stages.
+
+---
+
+### 14.3 Search space calculation
+
+Suppose a simplified architecture allows
+
+- Three kernel sizes.
+- Three depth choices.
+- Three expansion ratios.
+- Four resolutions.
+
+If each choice applies globally,
+
+$$
+|\mathcal A|=3\times3\times3\times4
+$$
+
+$$
+\boxed{|\mathcal A|=108}
+$$
+
+If five stages independently choose their kernel size, depth and expansion ratio while sharing one image resolution,
+
+$$
+|\mathcal A|=(3\times3\times3)^5\times4
+$$
+
+$$
+\boxed{|\mathcal A|=57,395,628}
+$$
+
+The architecture space grows exponentially with the number of independent decisions.
+
+---
+
+### 14.4 Mathematical formulation
+
+Let $W$ represent supernetwork weights.
+
+A subnetwork $a$ uses a subset or transformation of these weights.
+
+$$
+W_a=S(W,a)
+$$
+
+The supernetwork training objective can be written as
+
+$$
+\boxed{
+\min_W
+\mathbb E_{a\sim P(\mathcal A)}
+\left[
+\mathcal L(f(x;W_a),y)
+\right]
+}
+$$
+
+After training, select a subnetwork for hardware $h$.
+
+$$
+\boxed{
+a_h^*=
+\arg\max_{a\in\mathcal A}
+ACC(a,W_a)
+}
+$$
+
+Subject to
+
+$$
+LAT(a,h)\leq T_{\max}
+$$
+
+$$
+MEM(a,h)\leq M_{\max}
+$$
+
+---
+
+### 14.5 Progressive shrinking
+
+Training every possible subnetwork simultaneously from initialization creates optimization difficulties.
+
+OFA progressively introduces smaller subnetworks.
+
+#### Training stages
+
+1. Train the largest network.
+2. Introduce elastic kernel sizes.
+3. Introduce elastic depth.
+4. Introduce elastic width.
+5. Train across supported input resolutions.
+6. Specialize subnetworks for target hardware.
+
+#### Knowledge distillation
+
+Larger networks can guide smaller subnetworks using soft targets.
+
+$$
+\mathcal L_{sub}=
+\alpha\mathcal L_{CE}
++(1-\alpha)T^2
+D_{KL}(p_{large}^{(T)}\|p_{sub}^{(T)})
+$$
+
+---
+
+### 14.6 Hardware specialization
+
+After supernetwork training,
+
+1. Sample different subnetworks.
+2. Estimate or measure their accuracy.
+3. Build an accuracy predictor.
+4. Construct hardware latency estimators.
+5. Search feasible architectures.
+6. Extract selected subnetworks.
+7. Recalibrate applicable batch normalization statistics.
+8. Benchmark on target devices.
+
+#### Advantages
+
+- Reusable supernetwork.
+- Multiple hardware deployment targets.
+- Reduced repeated architecture-training cost.
+- Flexible resource constraints.
+
+#### Limitations
+
+- Expensive initial supernetwork training.
+- Complex optimization.
+- Shared weights may create conflicting gradients.
+- Accuracy predictors can introduce ranking errors.
+
+---
+
+## 15. Hardware-Aware NAS Comparison
+
+| Property | MnasNet | FBNet | ProxylessNAS | Once-for-All |
+|---|---|---|---|---|
+| Search strategy | Reinforcement learning | Differentiable NAS | Path binarization / RL | Supernetwork specialization |
+| Weight sharing | Separate candidate training | Yes | Yes | Yes |
+| Hardware awareness | Measured latency | Lookup table | Latency model or measurements | Hardware-specific estimators |
+| Main innovation | Platform-aware reward | Differentiable hardware objective | Memory-efficient path selection | Reusable elastic network |
+| Search cost | High | Lower than separate training | Reduced memory requirement | High initial training cost |
+| Multiple devices | Usually new search | Device-specific search | Device-specific search | Reuse trained supernetwork |
+| Main application | Mobile CNNs | Efficient ConvNets | Direct hardware-aware search | Multi-device deployment |

@@ -1,0 +1,156 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.xla-compilation
+title: "XLA compilation"
+description: "Trace XLA compilation and fusion through a TensorFlow example."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 11. XLA Compilation
+
+### 11.1 Introduction
+
+XLA stands for **Accelerated Linear Algebra**.
+
+It is a machine learning compiler that transforms tensor computation graphs into optimized hardware-specific executable programs.
+
+XLA is associated with frameworks such as JAX, TensorFlow and PyTorch/XLA, and supports CPU, GPU and TPU execution through relevant backends. [XLA architecture  |  OpenXLA Project](https://openxla.org/xla/architecture?authuser=1&utm_source=chatgpt.com)
+
+#### Architecture
+
+<Diagram file="compression-3-11" label="XLA compilation and hardware backends" />
+
+[Open full-size diagram](/figures/compression-3-11.svg)
+
+---
+
+### 11.2 High-Level Optimizer — HLO
+
+HLO is an intermediate representation for tensor computation.
+
+It expresses operations such as
+
+- Matrix multiplication.
+- Convolution.
+- Reduction.
+- Broadcasting.
+- Reshaping.
+- Element-wise transformations.
+- Collective communication.
+
+#### Typical optimization passes
+
+- Constant folding.
+- Operation fusion.
+- Algebraic simplification.
+- Layout optimization.
+- Dead code elimination.
+- Buffer assignment.
+- Hardware-specific lowering.
+
+---
+
+### 11.3 Mathematical example of fusion
+
+Consider
+
+$$
+y=\sum_{i=1}^{N}(x_i+a_i)b_i
+$$
+
+Without fusion,
+
+$$
+u_i=x_i+a_i
+$$
+
+$$
+v_i=u_ib_i
+$$
+
+$$
+y=\sum_iv_i
+$$
+
+Ignoring caches and the final scalar write, the approximate memory traffic is
+
+| Operation | Elements read | Elements written |
+|---|---:|---:|
+| Addition | $2N$ | $N$ |
+| Multiplication | $2N$ | $N$ |
+| Reduction | $N$ | Approximately 0 |
+| Total | $5N$ | $2N$ |
+
+Total traffic
+
+$$
+M_{unfused}\approx7N
+$$
+
+With ideal fusion, each input array is read once.
+
+$$
+M_{fused}\approx3N
+$$
+
+Memory traffic reduction
+
+$$
+1-\frac37
+$$
+
+$$
+\boxed{57.14\%}
+$$
+
+Actual reductions depend on cache behavior and the generated reduction implementation.
+
+---
+
+### 11.4 XLA in TensorFlow
+
+## Implementation
+
+### TensorFlow
+
+```python
+import tensorflow as tf
+
+@tf.function(jit_compile=True)
+def forward(x, w, b):
+    return tf.nn.relu(
+        tf.matmul(x, w) + b
+    )
+```
+
+### 11.5 XLA in JAX
+
+## Implementation
+
+### JAX
+
+```python
+import jax
+import jax.numpy as jnp
+
+@jax.jit
+def forward(x, w, b):
+    return jnp.maximum(x @ w + b, 0)
+```
+
+#### Advantages
+
+- Whole-graph optimization.
+- Reduced intermediate-memory traffic.
+- Efficient tensor operation fusion.
+- Accelerator-specific code generation.
+
+#### Limitations
+
+- Compilation overhead.
+- Shape specialization.
+- Potential recompilation.
+- Backend-specific operator support.

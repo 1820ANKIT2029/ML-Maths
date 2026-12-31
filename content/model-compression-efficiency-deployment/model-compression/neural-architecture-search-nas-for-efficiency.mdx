@@ -1,0 +1,236 @@
+---
+id: model-compression-efficiency-deployment.model-compression.neural-architecture-search-nas-for-efficiency
+title: "Neural Architecture Search (NAS) for efficiency"
+description: "Search for architectures that meet resource constraints while preserving accuracy."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 10. Neural Architecture Search (NAS) for Efficiency
+
+### 10.1 Introduction
+
+Neural Architecture Search automatically discovers neural network architectures that satisfy performance and resource requirements.
+
+Instead of manually deciding the number of layers, neurons, filters and operations, NAS searches over possible architectures.
+
+#### Search space
+
+$$
+\mathcal A=
+\{a_1,a_2,\dots,a_N\}
+$$
+
+An architecture can include choices of
+
+- Number of layers.
+- Network width.
+- Kernel size.
+- Attention heads.
+- Hidden dimensions.
+- Expansion ratios.
+- Skip connections.
+- Quantisation precision.
+- Activation functions.
+
+---
+
+### 10.2 Mathematical formulation
+
+#### Accuracy-based NAS
+
+$$
+a^*=
+\arg\max_{a\in\mathcal A}
+\operatorname{Accuracy}(a)
+$$
+
+#### Resource-constrained NAS
+
+$$
+\boxed{
+a^*=
+\arg\max_{a\in\mathcal A}
+\operatorname{Accuracy}(a)
+}
+$$
+
+Subject to
+
+$$
+\operatorname{Latency}(a)\leq T_{\max}
+$$
+
+$$
+\operatorname{Memory}(a)\leq M_{\max}
+$$
+
+$$
+\operatorname{FLOPs}(a)\leq F_{\max}
+$$
+
+#### Multi-objective NAS
+
+$$
+\boxed{
+\mathcal J(a)=
+\mathcal L_{val}(a)
++\lambda_1\operatorname{Latency}(a)
++\lambda_2\operatorname{Memory}(a)
++\lambda_3\operatorname{Energy}(a)
+}
+$$
+
+The resource terms should be normalized or weighted according to their units.
+
+---
+
+### 10.3 Bilevel optimization
+
+Architecture search involves two optimization problems.
+
+#### Inner optimization
+
+Find optimal model weights for a given architecture.
+
+$$
+w^*(a)=
+\arg\min_w
+\mathcal L_{train}(w,a)
+$$
+
+#### Outer optimization
+
+Find the architecture that generalizes well under resource constraints.
+
+$$
+\boxed{
+a^*=
+\arg\min_a
+\left[
+\mathcal L_{val}(w^*(a),a)
++\lambda C(a)
+\right]
+}
+$$
+
+---
+
+### 10.4 NAS search strategies
+
+#### A. Random Search
+
+Randomly sample architectures.
+
+$$
+a_i\sim P(\mathcal A)
+$$
+
+Select the best feasible architecture.
+
+$$
+a^*=\arg\min_{a_i}\mathcal J(a_i)
+$$
+
+#### B. Reinforcement Learning NAS
+
+A controller generates architectures and receives a reward.
+
+$$
+R(a)=
+\operatorname{Accuracy}(a)
+-\lambda\operatorname{Latency}(a)
+$$
+
+Controller objective
+
+$$
+J(\theta)=
+\mathbb E_{a\sim\pi_\theta}[R(a)]
+$$
+
+Policy gradient
+
+$$
+\nabla_\theta J=
+\mathbb E[
+R(a)\nabla_\theta\log\pi_\theta(a)
+]
+$$
+
+#### C. Evolutionary NAS
+
+Uses population-based optimization.
+
+1. Initialize architectures.
+2. Evaluate fitness.
+3. Select efficient candidates.
+4. Apply mutation and crossover.
+5. Replace weaker candidates.
+6. Repeat.
+
+#### D. DARTS — Differentiable Architecture Search
+
+Replace discrete operation selection with a continuous mixture.
+
+$$
+\boxed{
+\bar o(x)=
+\sum_{i=1}^{K}
+\frac{\exp(\alpha_i)}
+{\sum_j\exp(\alpha_j)}
+o_i(x)
+}
+$$
+
+Where
+
+- $o_i$ — candidate operation.
+- $\alpha_i$ — learnable architecture parameter.
+
+After optimization, select the operation with the highest relevant architecture score.
+
+$$
+o^*=\arg\max_{o_i}\alpha_i
+$$
+
+#### E. ProxylessNAS
+
+Searches architectures with target hardware efficiency in mind.
+
+A simplified objective is
+
+$$
+\mathcal L=
+\mathcal L_{task}
++\lambda\mathbb E[\operatorname{Latency}]
+$$
+
+#### F. Once-for-All (OFA)
+
+Train a large supernetwork containing multiple subnetworks.
+
+Different subnetworks can be extracted using different
+
+- Depths.
+- Widths.
+- Kernel sizes.
+- Input resolutions.
+
+<Diagram file="compression-1-6" label="One supernetwork supplies subnetworks for different devices" />
+
+[Open full-size diagram](/figures/compression-1-6.svg)
+
+#### NAS comparison
+
+| Method | Search mechanism | Main advantage | Main limitation |
+|---|---|---|---|
+| Random NAS | Random sampling | Simple baseline | Inefficient search |
+| RL-based NAS | Policy optimization | Flexible reward | High search cost |
+| Evolutionary NAS | Mutation and selection | Multi-objective flexibility | Many evaluations |
+| DARTS | Gradient optimization | Faster search | Relaxation bias |
+| ProxylessNAS | Hardware-aware search | Device-specific efficiency | Hardware dependence |
+| Once-for-All | Shared supernetwork | Multiple deployment targets | Supernetwork training cost |

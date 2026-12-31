@@ -45,13 +45,13 @@ test.describe("supplied revision notes", () => {
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
     }
   });
-  test("learning, pipeline and generative AI figures decode from the exported site", async ({
+  test("revision figures decode from the exported site", async ({
     page,
   }) => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
       if (
-        !/^((?:un)?supervised-learning-algorithms|reinforcement-learning|ml-pipeline-concepts|generative-ai-engineering)\./.test(
+        !/^((?:un)?supervised-learning-algorithms|reinforcement-learning|ml-pipeline-concepts|generative-ai-engineering|model-compression-efficiency-deployment)\./.test(
           id,
         )
       )
@@ -68,6 +68,7 @@ test.describe("supplied revision notes", () => {
     );
     expect([...sources].some((src) => src.includes("/figures/unsupervised-"))).toBe(true);
     expect([...sources].some((src) => src.includes("/figures/rl-s4-"))).toBe(true);
+    expect([...sources].some((src) => src.includes("/figures/compression-"))).toBe(true);
     await page.goto("./library/ml-pipeline-concepts/");
     const failed = await page.evaluate(
       async (urls) => {

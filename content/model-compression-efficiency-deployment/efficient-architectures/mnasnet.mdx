@@ -1,0 +1,173 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures.mnasnet
+title: "MnasNet"
+description: "Balance accuracy and device latency in a mobile architecture search."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 10. MnasNet
+
+### 10.1 Introduction
+
+MnasNet stands for platform-aware neural architecture search for mobile deployment.
+
+It automatically searches for architectures that balance classification accuracy and measured inference latency on target mobile hardware. [MnasNet: Platform-Aware Neural Architecture Search for Mobile](https://arxiv.org/abs/1807.11626)
+
+#### Why FLOPs alone are insufficient
+
+Consider two hypothetical models.
+
+| Model | MACs | Measured latency |
+|---|---:|---:|
+| A | 200M | 25 ms |
+| B | 300M | 18 ms |
+
+Model B performs more arithmetic operations but executes faster.
+
+Possible reasons include
+
+- Better hardware utilization.
+- Improved memory locality.
+- Better kernel implementations.
+- Greater parallelism.
+- Lower operator overhead.
+
+---
+
+### 10.2 Multi-objective reward function
+
+MnasNet uses an accuracy-latency reward of the form
+
+$$
+\boxed{
+R(m)=
+ACC(m)
+\left[
+\frac{LAT(m)}{T}
+\right]^w
+}
+$$
+
+Where
+
+- $m$ — candidate model.
+- $ACC(m)$ — validation accuracy.
+- $LAT(m)$ — measured inference latency.
+- $T$ — target latency.
+- $w$ — latency penalty exponent.
+
+A piecewise exponent can be used.
+
+$$
+w=
+\begin{cases}
+\alpha & LAT(m)\leq T\\
+\beta & LAT(m)>T
+\end{cases}
+$$
+
+Negative exponents penalize higher latency.
+
+---
+
+### 10.3 Numerical example
+
+Suppose
+
+$$
+T=20\text{ ms}
+$$
+
+$$
+w=-0.1
+$$
+
+#### Model A
+
+$$
+ACC_A=0.90,\qquad LAT_A=30
+$$
+
+$$
+R_A=0.90\left(\frac{30}{20}\right)^{-0.1}
+$$
+
+$$
+\boxed{R_A\approx0.8642}
+$$
+
+#### Model B
+
+$$
+ACC_B=0.88,\qquad LAT_B=15
+$$
+
+$$
+R_B=0.88\left(\frac{15}{20}\right)^{-0.1}
+$$
+
+$$
+\boxed{R_B\approx0.9057}
+$$
+
+Although Model A has greater accuracy, Model B receives a higher combined reward under this latency preference.
+
+---
+
+### 10.4 Reinforcement learning-based search
+
+A controller generates candidate architectures.
+
+$$
+a\sim\pi_\theta(a)
+$$
+
+The objective is
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{a\sim\pi_\theta}[R(a)]
+}
+$$
+
+Using the policy gradient identity,
+
+$$
+\nabla_\theta J=
+\mathbb E[
+(R(a)-b)\nabla_\theta\log\pi_\theta(a)
+]
+$$
+
+Where $b$ is a baseline used to reduce gradient variance.
+
+<Diagram file="compression-2-13" label="MnasNet architecture search using measured latency and accuracy" />
+
+[Open full-size diagram](/figures/compression-2-13.svg)
+
+#### Search space
+
+- Convolution operation.
+- Kernel size.
+- Expansion ratio.
+- Number of filters.
+- Number of repeated blocks.
+- Skip connections.
+- Squeeze-and-Excitation configuration.
+
+#### Advantages
+
+- Directly considers target hardware.
+- Discovers efficient architectures automatically.
+- Supports multiple optimization objectives.
+
+#### Limitations
+
+- Expensive candidate evaluation.
+- Requires access to target hardware or reliable estimators.
+- Results may be device-specific.

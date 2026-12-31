@@ -1,0 +1,276 @@
+---
+id: model-compression-efficiency-deployment.model-compression.low-rank-approximation-svd-decomposition-of-weight-matrices
+title: "Low-Rank Approximation (SVD decomposition of weight matrices)"
+description: "Factor a weight matrix with truncated SVD and calculate when a low-rank representation saves storage."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 8. Low-Rank Approximation
+
+### 8.1 Introduction
+
+Low-rank approximation exploits redundancy in large weight matrices by approximating them using products of smaller matrices.
+
+#### Original layer
+
+$$
+y=Wx
+$$
+
+Where
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+Number of parameters
+
+$$
+P_{original}=mn
+$$
+
+Approximate
+
+$$
+W\approx AB
+$$
+
+Where
+
+$$
+A\in\mathbb R^{m\times r}
+$$
+
+$$
+B\in\mathbb R^{r\times n}
+$$
+
+and
+
+$$
+r\ll\min(m,n)
+$$
+
+Then
+
+$$
+y\approx A(Bx)
+$$
+
+Number of parameters
+
+$$
+P_{compressed}=mr+rn
+$$
+
+$$
+\boxed{P_{compressed}=r(m+n)}
+$$
+
+#### Compression ratio
+
+$$
+\boxed{
+CR=\frac{mn}{r(m+n)}
+}
+$$
+
+Compression occurs when
+
+$$
+\boxed{
+r<\frac{mn}{m+n}
+}
+$$
+
+---
+
+### 8.2 Singular Value Decomposition (SVD)
+
+Any real matrix can be decomposed as
+
+$$
+\boxed{W=U\Sigma V^T}
+$$
+
+Where
+
+- $U$ — left singular vectors.
+- $\Sigma$ — diagonal singular value matrix.
+- $V$ — right singular vectors.
+
+Singular values satisfy
+
+$$
+\sigma_1\geq\sigma_2\geq\dots\geq\sigma_p\geq0
+$$
+
+Where
+
+$$
+p=\min(m,n)
+$$
+
+#### Truncated SVD
+
+Keep the largest $r$ singular values.
+
+$$
+\boxed{
+W_r=U_r\Sigma_rV_r^T
+}
+$$
+
+Choose
+
+$$
+A=U_r\Sigma_r^{1/2}
+$$
+
+$$
+B=\Sigma_r^{1/2}V_r^T
+$$
+
+Therefore,
+
+$$
+W_r=AB
+$$
+
+#### Eckart–Young–Mirsky theorem
+
+Truncated SVD provides an optimal rank-$r$ approximation under the Frobenius norm.
+
+$$
+\boxed{
+W_r\in
+\arg\min_{\operatorname{rank}(X)\leq r}
+\|W-X\|_F
+}
+$$
+
+Reconstruction error
+
+$$
+\boxed{
+\|W-W_r\|_F^2
+=
+\sum_{i=r+1}^{p}\sigma_i^2
+}
+$$
+
+#### Retained energy
+
+$$
+\boxed{
+E(r)=
+\frac{\sum_{i=1}^{r}\sigma_i^2}
+{\sum_{i=1}^{p}\sigma_i^2}
+}
+$$
+
+---
+
+### 8.3 Numerical example
+
+Suppose
+
+$$
+W\in\mathbb R^{4096\times4096}
+$$
+
+Original parameters
+
+$$
+4096^2=16,777,216
+$$
+
+Choose
+
+$$
+r=512
+$$
+
+Compressed parameters
+
+$$
+512(4096+4096)
+$$
+
+$$
+=4,194,304
+$$
+
+Compression ratio
+
+$$
+CR=\frac{16,777,216}{4,194,304}
+$$
+
+$$
+\boxed{CR=4\times}
+$$
+
+Parameter reduction
+
+$$
+\boxed{75\%}
+$$
+
+#### Rank selection example
+
+Suppose singular values are
+
+$$
+[10,5,2,1]
+$$
+
+Total energy
+
+$$
+100+25+4+1=130
+$$
+
+For $r=2$,
+
+$$
+E(2)=\frac{125}{130}
+$$
+
+$$
+\boxed{E(2)=96.15\%}
+$$
+
+Reconstruction error
+
+$$
+\|W-W_2\|_F=\sqrt{4+1}
+$$
+
+$$
+=\sqrt5
+$$
+
+Retaining 96.15% of matrix energy does not guarantee retaining the same percentage of predictive accuracy.
+
+#### Applications
+
+- Fully connected layers.
+- Transformer projection matrices.
+- CNN tensor decomposition.
+- Recommendation systems.
+- Embedding compression.
+
+#### SVD vs LoRA
+
+| Property | SVD compression | LoRA |
+|---|---|---|
+| Objective | Compress existing weights | Efficient fine-tuning |
+| Formulation | $W\approx AB$ | $W'=W+BA$ |
+| Original matrix | Can be replaced | Usually retained or merged |
+| Main benefit | Inference storage and computation | Trainable parameter reduction |
+| Inference compression | Possible | Not inherently |

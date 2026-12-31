@@ -1,0 +1,139 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.openvino-intel
+title: "OpenVINO (Intel)"
+description: "Convert and run models with OpenVINO on Intel hardware."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 8. OpenVINO — Intel
+
+### 8.1 Introduction
+
+OpenVINO is an inference optimization toolkit designed for deployment across supported Intel processors and accelerators.
+
+It supports inference on CPUs, integrated and discrete GPUs, and supported NPUs. [OpenVINO™ Model Server](https://docs.openvino.ai/2026/model-server/ovms_what_is_openvino_model_server.html)
+
+#### Architecture
+
+<Diagram file="compression-3-7" label="OpenVINO model conversion, optimization and execution" />
+
+[Open full-size diagram](/figures/compression-3-7.svg)
+
+### 8.2 Intermediate representation
+
+OpenVINO models can be saved in an intermediate representation using
+
+- `.xml` — graph structure and attributes.
+- `.bin` — binary weights and constants.
+
+OpenVINO can also read supported model formats directly.
+
+---
+
+### 8.3 Inference example
+
+## Implementation
+
+### OpenVINO
+
+```python
+import openvino as ov
+import numpy as np
+
+core = ov.Core()
+
+model = core.read_model("model.onnx")
+
+compiled_model = core.compile_model(
+    model,
+    device_name="CPU"
+)
+
+x = np.random.randn(8, 784).astype(np.float32)
+
+result = compiled_model([x])
+
+output = result[compiled_model.output(0)]
+
+print(output.shape)
+```
+
+#### Available devices
+
+## Implementation
+
+### OpenVINO
+
+```python
+print(core.available_devices)
+```
+
+#### Performance optimization modes
+
+| Mode | Objective |
+|---|---|
+| LATENCY | Reduce individual request latency |
+| THROUGHPUT | Increase aggregate processing rate |
+| AUTO | Automatically select supported execution devices |
+| HETERO | Partition supported graph operations across devices |
+
+Device selection and performance hints are separate configuration concepts.
+
+---
+
+### 8.4 Asynchronous inference
+
+Suppose an inference pipeline contains
+
+- Preprocessing time $P$.
+- Computation time $C$.
+- Postprocessing time $R$.
+
+Sequential processing of $N$ samples requires
+
+$$
+T_{seq}=N(P+C+R)
+$$
+
+With ideal pipeline overlap,
+
+$$
+\boxed{
+T_{pipeline}
+=
+P+C+R
++(N-1)\max(P,C,R)
+}
+$$
+
+#### Numerical example
+
+$$
+P=3\text{ ms},\quad C=10\text{ ms},\quad R=2\text{ ms}
+$$
+
+For $N=100$,
+
+$$
+T_{seq}=100(15)=1500\text{ ms}
+$$
+
+$$
+T_{pipeline}=15+99(10)
+$$
+
+$$
+=1005\text{ ms}
+$$
+
+Speedup
+
+$$
+\boxed{S\approx1.49\times}
+$$
+
+This assumes independent resources, sufficient buffering and negligible scheduling overhead.

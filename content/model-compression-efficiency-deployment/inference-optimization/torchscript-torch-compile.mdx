@@ -1,0 +1,253 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.torchscript-torch-compile
+title: "TorchScript / torch.compile"
+description: "Explore graph capture, compilation and execution in PyTorch."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 10. TorchScript and torch.compile
+
+### 10.1 TorchScript
+
+TorchScript is a graph-based representation historically used for serializing and executing PyTorch models outside Python.
+
+**Current status:** PyTorch has deprecated TorchScript and recommends `torch.export` for new export workflows. TorchScript remains relevant when maintaining existing deployments. [CPU threading and TorchScript inference](https://docs.pytorch.org/docs/stable/notes/cpu_threading_torchscript_inference.html)
+
+#### A. Tracing
+
+Tracing records tensor operations executed for example inputs.
+
+## Implementation
+
+### PyTorch
+
+```python
+model.eval()
+
+x = torch.randn(1, 784)
+
+traced_model = torch.jit.trace(model, x)
+
+traced_model.save("model_traced.pt")
+```
+
+Limitation — input-dependent Python control flow may be captured incorrectly.
+
+#### B. Scripting
+
+Scripting converts supported Python model code into TorchScript.
+
+## Implementation
+
+### PyTorch
+
+```python
+scripted_model = torch.jit.script(model)
+
+scripted_model.save("model_scripted.pt")
+```
+
+Scripting supports certain control-flow structures that tracing cannot reliably capture.
+
+---
+
+### 10.2 torch.export
+
+`torch.export` captures a PyTorch program into a standardized exported graph with explicit input constraints.
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch
+
+model.eval()
+
+x = torch.randn(1, 784)
+
+exported = torch.export.export(
+    model,
+    (x,)
+)
+
+torch.export.save(
+    exported,
+    "model.pt2"
+)
+```
+
+An exported program can be consumed by compatible deployment backends.
+
+---
+
+### 10.3 torch.compile
+
+`torch.compile` optimizes PyTorch programs through graph capture and compilation.
+
+Common components include TorchDynamo, AOTAutograd and TorchInductor. Unsupported Python operations can introduce graph breaks and reduce optimization opportunities. [Introduction to torch.compile](https://docs.pytorch.org/tutorials/intermediate/torch_compile_tutorial)
+
+<Diagram file="compression-3-10" label="Graph capture and code generation in torch.compile" />
+
+[Open full-size diagram](/figures/compression-3-10.svg)
+
+#### A. TorchDynamo
+
+Captures supported PyTorch operations from Python execution into computational graphs.
+
+#### B. AOTAutograd
+
+Extracts and transforms forward and backward computation graphs for compatible compilation workflows.
+
+#### C. TorchInductor
+
+Generates optimized execution code for supported hardware.
+
+Optimizations include
+
+- Operator fusion.
+- Loop optimization.
+- Memory planning.
+- Kernel generation.
+- Vectorization.
+- Autotuning.
+
+---
+
+### 10.4 Example
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch
+
+model.eval()
+
+optimized_model = torch.compile(
+    model,
+    mode="default"
+)
+
+x = torch.randn(32, 784)
+
+with torch.inference_mode():
+    output = optimized_model(x)
+```
+
+#### Common compilation modes
+
+| Mode | Purpose |
+|---|---|
+| `default` | Balanced optimization |
+| `reduce-overhead` | Reduce execution overhead where supported |
+| `max-autotune` | Explore additional optimized implementations |
+| `max-autotune-no-cudagraphs` | Autotuning without CUDA graph execution |
+
+---
+
+### 10.5 Compilation break-even point
+
+Compilation introduces an initial cost.
+
+Let
+
+- $C$ — compilation overhead.
+- $T_e$ — eager execution time.
+- $T_c$ — compiled execution time.
+- $N$ — number of executions.
+
+Eager model execution
+
+$$
+T_{eager}=NT_e
+$$
+
+Compiled model execution
+
+$$
+T_{compiled}=C+NT_c
+$$
+
+Compilation becomes beneficial when
+
+$$
+C+NT_c<NT_e
+$$
+
+Therefore,
+
+$$
+\boxed{
+N>\frac C{T_e-T_c}
+}
+$$
+
+Provided $T_c<T_e$.
+
+#### Numerical example
+
+$$
+C=5000\text{ ms}
+$$
+
+$$
+T_e=20\text{ ms}
+$$
+
+$$
+T_c=10\text{ ms}
+$$
+
+$$
+N>\frac{5000}{20-10}
+$$
+
+$$
+\boxed{N>500}
+$$
+
+The compiled model begins saving total execution time after 500 executions, assuming no further recompilation.
+
+---
+
+### 10.6 Graph breaks and recompilation
+
+Consider
+
+## Implementation
+
+### Python
+
+```python
+def forward(x):
+    if x.sum().item() > 0:
+        return x * 2
+    return x - 2
+```
+
+Input-dependent Python control flow and scalar extraction can introduce graph breaks.
+
+Possible consequences include
+
+- Additional Python execution.
+- Reduced operator fusion.
+- Extra synchronization.
+- Multiple compiled graphs.
+
+Changing input shapes can also trigger recompilation when existing shape guards no longer apply.
+
+#### Comparison
+
+| Property | TorchScript | torch.export | torch.compile |
+|---|---|---|---|
+| Primary purpose | Legacy serialization | Graph export | Execution optimization |
+| Graph capture | Tracing or scripting | Export capture | Dynamo |
+| Deployment artifact | `.pt` | Exported program | Backend-dependent |
+| Runtime optimization | JIT-based | Downstream backend | Compiler-generated kernels |
+| New project role | Compatibility | Export workflows | PyTorch performance |

@@ -1,0 +1,334 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.gpu-cuda-cudnn-cublas
+title: "GPU (CUDA, cuDNN, cuBLAS)"
+description: "Map parallel operations to CUDA threads and compare cuDNN and cuBLAS."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 17. GPU Acceleration
+
+### 17.1 CPU vs GPU
+
+| Property | CPU | GPU |
+|---|---|---|
+| Architecture | General-purpose cores | Highly parallel execution units |
+| Optimization | Individual task latency | Aggregate throughput |
+| Control flow | Complex branching | Regular parallel workloads |
+| Parallelism | SIMD and multithreading | SIMT |
+| Matrix operations | Vectorized libraries | Massive parallel kernels |
+| Typical use | Preprocessing and smaller inference | Training and high-throughput inference |
+
+---
+
+### 17.2 Matrix multiplication
+
+Consider
+
+$$
+A\in\mathbb R^{m\times k}
+$$
+
+$$
+B\in\mathbb R^{k\times n}
+$$
+
+$$
+C=AB
+$$
+
+Each output element is
+
+$$
+\boxed{
+C_{ij}=\sum_{r=1}^{k}A_{ir}B_{rj}
+}
+$$
+
+Arithmetic complexity
+
+$$
+O(mnk)
+$$
+
+Approximate FLOPs
+
+$$
+\boxed{FLOPs=2mnk}
+$$
+
+Different output elements can be calculated in parallel.
+
+#### Numerical example
+
+For
+
+$$
+m=n=k=4096
+$$
+
+$$
+FLOPs=2(4096)^3
+$$
+
+$$
+\boxed{\approx137.44\text{ GFLOPs}}
+$$
+
+An accelerator sustaining 10 TFLOPs/s would require
+
+$$
+T=\frac{137.44\times10^9}{10\times10^{12}}
+$$
+
+$$
+\boxed{\approx13.74\text{ ms}}
+$$
+
+assuming that sustained throughput applies to this operation.
+
+---
+
+## 18. CUDA
+
+### 18.1 Introduction
+
+CUDA stands for Compute Unified Device Architecture.
+
+It provides a parallel programming platform for NVIDIA GPUs.
+
+#### Execution hierarchy
+
+<Diagram file="compression-3-17" label="CUDA thread blocks, warps and threads" />
+
+[Open full-size diagram](/figures/compression-3-17.svg)
+
+| Component | Meaning |
+|---|---|
+| Thread | Logical execution unit |
+| Warp | Group of 32 NVIDIA GPU threads |
+| Block | Cooperating group of threads |
+| Grid | Collection of thread blocks |
+| SM | Streaming multiprocessor |
+| Kernel | Function executed on the GPU |
+
+---
+
+### 18.2 CUDA thread indexing
+
+For one-dimensional execution,
+
+$$
+\boxed{
+i=blockIdx.x\times blockDim.x+threadIdx.x
+}
+$$
+
+#### Vector addition
+
+$$
+C_i=A_i+B_i
+$$
+
+CUDA kernel
+
+## Implementation
+
+### CUDA C++
+
+```cpp
+__global__ void vectorAdd(
+    const float* A,
+    const float* B,
+    float* C,
+    int n
+) {
+    int i = blockIdx.x * blockDim.x
+          + threadIdx.x;
+
+    if (i < n) {
+        C[i] = A[i] + B[i];
+    }
+}
+```
+
+Kernel launch
+
+```cpp
+int threads = 256;
+int blocks = (n + threads - 1) / threads;
+
+vectorAdd<<<blocks, threads>>>(A, B, C, n);
+```
+
+For
+
+$$
+N=1,000,000
+$$
+
+$$
+ThreadsPerBlock=256
+$$
+
+Required blocks
+
+$$
+\boxed{
+Blocks=\left\lceil\frac{10^6}{256}\right\rceil
+=3907
+}
+$$
+
+---
+
+### 18.3 CUDA memory hierarchy
+
+| Memory | Scope | Characteristics |
+|---|---|---|
+| Registers | Thread | Very fast, limited capacity |
+| Shared memory | Thread block | Fast cooperative storage |
+| L1 cache | SM | Local caching |
+| L2 cache | GPU | Shared across SMs |
+| Global memory | Device | Large capacity, higher latency |
+| Host memory | CPU system | Requires access or transfer mechanisms |
+
+#### Optimization techniques
+
+- Coalesced memory access.
+- Shared-memory tiling.
+- Register reuse.
+- Reduced warp divergence.
+- Asynchronous memory copies.
+- Kernel fusion.
+- Overlapping data transfer and computation.
+
+---
+
+### 18.4 Warp divergence
+
+Suppose threads within a warp execute different branches.
+
+## Implementation
+
+### CUDA C++
+
+```cpp
+if (x[i] > 0) {
+    y[i] = operationA(x[i]);
+} else {
+    y[i] = operationB(x[i]);
+}
+```
+
+If different threads select different computational paths, execution may require additional serialized or masked work.
+
+A simplified active-lane efficiency measure is
+
+$$
+\boxed{
+\eta=
+\frac{\text{Useful active lane operations}}
+{\text{Total issued lane operations}}
+}
+$$
+
+For one instruction issued across 32 lanes with only 16 active,
+
+$$
+\eta=\frac{16}{32}=50\%
+$$
+
+---
+
+## 19. cuDNN and cuBLAS
+
+### 19.1 cuBLAS
+
+cuBLAS is NVIDIA's GPU-accelerated implementation of Basic Linear Algebra Subprograms.
+
+One of its most important operations is GEMM — General Matrix Multiply. [cuBLAS](https://developer.nvidia.com/cublas/)
+
+$$
+\boxed{
+C=\alpha AB+\beta C
+}
+$$
+
+#### BLAS operation levels
+
+| Level | Operation | Example |
+|---|---|---|
+| Level 1 | Vector-vector | Dot product |
+| Level 2 | Matrix-vector | $y=Ax$ |
+| Level 3 | Matrix-matrix | $C=AB$ |
+
+#### Applications in deep learning
+
+- Fully connected layers.
+- Transformer projections.
+- Attention score calculation.
+- Feedforward networks.
+- Embedding transformations.
+
+---
+
+### 19.2 cuDNN
+
+cuDNN is NVIDIA's CUDA Deep Neural Network library.
+
+It provides optimized implementations of deep learning operations and supported fused computation patterns. [CUDA Deep Neural Network (cuDNN)](https://developer.nvidia.com/cuda/cuda-x-libraries/cudnn)
+
+#### Supported operation categories
+
+- Convolution.
+- Normalization.
+- Pooling.
+- Activation functions.
+- Recurrent neural network operations.
+- Attention.
+- Fused neural network graphs.
+
+#### Convolution using matrix multiplication
+
+A convolution can be expressed as
+
+$$
+Y=W_{matrix}X_{col}
+$$
+
+Where
+
+$$
+W_{matrix}
+\in
+\mathbb R^{C_{out}\times k^2C_{in}}
+$$
+
+$$
+X_{col}
+\in
+\mathbb R^{k^2C_{in}\times H_oW_o}
+$$
+
+Therefore,
+
+$$
+Y\in
+\mathbb R^{C_{out}\times H_oW_o}
+$$
+
+This is the mathematical basis of im2col-based GEMM convolution. Optimized implementations can avoid explicitly materializing the full expanded matrix.
+
+#### CUDA vs cuBLAS vs cuDNN
+
+| Technology | Role |
+|---|---|
+| CUDA | GPU programming platform |
+| cuBLAS | Optimized linear algebra |
+| cuDNN | Optimized deep learning operations |
+| TensorRT | Inference graph optimization and execution |
+| Triton Server | Production inference serving |

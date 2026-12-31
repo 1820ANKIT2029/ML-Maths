@@ -1,0 +1,126 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.tflite-tensorflow-serving
+title: "TFLite / TensorFlow Serving"
+description: "Compare on-device inference with LiteRT and server deployment with TensorFlow Serving."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 9. TFLite / LiteRT and TensorFlow Serving
+
+### 9.1 TensorFlow Lite — LiteRT
+
+TensorFlow Lite has evolved into **LiteRT**, Google's on-device inference runtime. The existing `.tflite` model format remains relevant. [TensorFlow Lite is now LiteRT - Google AI Edge](https://discuss.ai.google.dev/t/tensorflow-lite-is-now-litert/38162)
+
+#### Applications
+
+- Android applications.
+- iOS applications.
+- Embedded devices.
+- Offline inference.
+- Mobile computer vision.
+- On-device NLP.
+- Edge AI systems.
+
+#### Workflow
+
+<Diagram file="compression-3-8" label="LiteRT model conversion and deployment" />
+
+[Open full-size diagram](/figures/compression-3-8.svg)
+
+---
+
+### 9.2 Model conversion
+
+An existing TensorFlow conversion workflow is
+
+## Implementation
+
+### TensorFlow
+
+```python
+import tensorflow as tf
+
+converter = tf.lite.TFLiteConverter.from_saved_model(
+    "saved_model"
+)
+
+converter.optimizations = [
+    tf.lite.Optimize.DEFAULT
+]
+
+tflite_model = converter.convert()
+
+with open("model.tflite", "wb") as file:
+    file.write(tflite_model)
+```
+
+Default optimization can enable weight quantisation. Full integer quantisation generally requires additional configuration and representative calibration data.
+
+---
+
+### 9.3 TensorFlow Serving
+
+TensorFlow Serving is a production model-serving system designed to serve trained models through network APIs.
+
+#### Features
+
+- REST APIs.
+- gRPC APIs.
+- Model versioning.
+- Multiple model serving.
+- Request batching.
+- Model loading and unloading.
+- Production inference management.
+
+TensorFlow Serving supports configurable model version policies and batching. [Tensorflow Serving Configuration  |  TFX  |  TensorFlow](https://www.tensorflow.org/tfx/serving/serving_config?authuser=09&utm_source=chatgpt.com)
+
+<Diagram file="compression-3-9" label="TensorFlow Serving routes requests to model versions" />
+
+[Open full-size diagram](/figures/compression-3-9.svg)
+
+#### Model directory structure
+
+```text
+models/
+└── classifier/
+    ├── 1/
+    │   ├── saved_model.pb
+    │   └── variables/
+    └── 2/
+        ├── saved_model.pb
+        └── variables/
+```
+
+#### Example prediction request
+
+## Implementation
+
+### HTTP
+
+```http
+POST /v1/models/classifier:predict
+Content-Type: application/json
+
+{
+  "instances": [
+    [0.1, 0.2, 0.3, 0.4]
+  ]
+}
+```
+
+This assumes a matching four-feature model signature.
+
+#### LiteRT vs TensorFlow Serving
+
+| Property | LiteRT | TensorFlow Serving |
+|---|---|---|
+| Deployment | Edge and mobile | Server |
+| Execution | On-device | Remote service |
+| Network required for local prediction | No | Typically yes |
+| Primary objective | Resource efficiency | Scalable model serving |
+| Model representation | `.tflite` | SavedModel |
+| Model version management | Application-managed | Server-managed |

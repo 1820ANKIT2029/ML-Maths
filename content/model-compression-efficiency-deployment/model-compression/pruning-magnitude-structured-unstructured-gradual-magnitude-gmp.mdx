@@ -1,0 +1,502 @@
+---
+id: model-compression-efficiency-deployment.model-compression.pruning-magnitude-structured-unstructured-gradual-magnitude-gmp
+title: "Pruning: magnitude, structured, unstructured, gradual magnitude (GMP), movement pruning"
+description: "Compare magnitude, structured, unstructured, gradual and movement pruning."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 2. Pruning
+
+### 2.1 Introduction
+
+Pruning removes parameters, neurons, channels, filters or other model components that contribute relatively little to model performance.
+
+**Intuition:** A neural network may contain redundant connections. Removing some of these connections can preserve most of its predictive ability.
+
+#### Mathematical formulation
+
+Consider a weight matrix
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+Define a binary mask
+
+$$
+M\in\{0,1\}^{m\times n}
+$$
+
+The pruned weight matrix becomes
+
+$$
+\boxed{W'=W\odot M}
+$$
+
+Where $\odot$ represents element-wise multiplication.
+
+#### Sparsity
+
+$$
+\boxed{
+S=1-\frac{\|W'\|_0}{mn}
+}
+$$
+
+Where $\|W'\|_0$ counts non-zero parameters.
+
+#### Optimization objective
+
+$$
+\min_W\mathcal L(W)
+$$
+
+subject to
+
+$$
+\|W\|_0\leq k
+$$
+
+Where $k$ is the maximum number of non-zero parameters allowed.
+
+---
+
+### 2.2 Magnitude Pruning
+
+Magnitude pruning removes weights with small absolute values.
+
+#### Mathematical formulation
+
+$$
+M_{ij}=
+\begin{cases}
+1 & |W_{ij}|\geq \tau\\
+0 & |W_{ij}|<\tau
+\end{cases}
+$$
+
+$$
+W'_{ij}=W_{ij}M_{ij}
+$$
+
+Where $\tau$ is the pruning threshold.
+
+#### Numerical example
+
+Consider
+
+$$
+W=
+\begin{bmatrix}
+0.8&0.02&-0.5\\
+0.01&0.9&0.03\\
+-0.7&0.04&0.6
+\end{bmatrix}
+$$
+
+Let
+
+$$
+\tau=0.1
+$$
+
+Then
+
+$$
+M=
+\begin{bmatrix}
+1&0&1\\
+0&1&0\\
+1&0&1
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+W'=
+\begin{bmatrix}
+0.8&0&-0.5\\
+0&0.9&0\\
+-0.7&0&0.6
+\end{bmatrix}
+$$
+
+Sparsity
+
+$$
+S=\frac49=44.44\%
+$$
+
+#### Types
+
+- **Global magnitude pruning** — select weights across the entire network.
+- **Local magnitude pruning** — select weights independently within each layer.
+
+#### Advantages
+
+- Simple implementation.
+- Low pruning overhead.
+- Applicable to pretrained models.
+
+#### Limitations
+
+- Small weights can still be important.
+- Ignores interactions between parameters.
+- Often requires fine-tuning.
+
+---
+
+### 2.3 Structured Pruning
+
+Structured pruning removes complete computational structures.
+
+These include
+
+- Neurons.
+- Rows and columns.
+- CNN filters.
+- Feature channels.
+- Attention heads.
+- Transformer blocks.
+
+#### Mathematical formulation
+
+Consider a fully connected layer
+
+$$
+y=Wx+b
+$$
+
+Where
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+Calculate the importance of each output neuron using its row norm.
+
+$$
+I_i=\|W_{i,:}\|_2
+$$
+
+$$
+I_i=\sqrt{\sum_{j=1}^{n}W_{ij}^2}
+$$
+
+Remove neurons satisfying
+
+$$
+I_i<\tau
+$$
+
+If $r$ neurons are removed,
+
+$$
+W'\in\mathbb R^{(m-r)\times n}
+$$
+
+The corresponding biases and downstream input connections must also be adjusted.
+
+#### Numerical example
+
+$$
+W=
+\begin{bmatrix}
+0.8&0.6&0.5\\
+0.01&0.02&0.01\\
+0.9&0.7&0.8
+\end{bmatrix}
+$$
+
+Row importance
+
+$$
+I_1=\sqrt{1.25}\approx1.118
+$$
+
+$$
+I_2=\sqrt{0.0006}\approx0.0245
+$$
+
+$$
+I_3=\sqrt{1.94}\approx1.393
+$$
+
+For $\tau=0.1$, remove the second neuron.
+
+$$
+W'=
+\begin{bmatrix}
+0.8&0.6&0.5\\
+0.9&0.7&0.8
+\end{bmatrix}
+$$
+
+#### CNN filter pruning
+
+For a convolutional weight tensor
+
+$$
+W\in\mathbb R^{C_{out}\times C_{in}\times K_h\times K_w}
+$$
+
+Filter importance can be calculated using
+
+$$
+I_i=
+\sum_{c=1}^{C_{in}}
+\sum_{h=1}^{K_h}
+\sum_{w=1}^{K_w}
+|W_{i,c,h,w}|
+$$
+
+Remove filters with low importance.
+
+#### Advantages
+
+- Smaller dense matrices.
+- Compatible with standard dense hardware.
+- Can directly reduce inference latency.
+- Reduces activation memory when channels are removed.
+
+#### Limitations
+
+- May cause greater accuracy degradation.
+- Requires architectural modifications.
+- Residual connections complicate channel removal.
+
+---
+
+### 2.4 Unstructured Pruning
+
+Unstructured pruning removes individual weights independently of their locations.
+
+$$
+W'=
+\begin{bmatrix}
+0.8&0&0.5\\
+0&0.7&0\\
+0.9&0&0
+\end{bmatrix}
+$$
+
+The original dimensions remain unchanged.
+
+#### Sparse representation
+
+Sparse matrices can be stored using
+
+- CSR — Compressed Sparse Row.
+- CSC — Compressed Sparse Column.
+- COO — Coordinate Format.
+
+For CSR storage,
+
+$$
+M_{\text{CSR}}
+=
+k(b_v+b_i)+(m+1)b_p
+$$
+
+Where
+
+- $k$ — number of non-zero elements.
+- $b_v$ — bits per value.
+- $b_i$ — bits per column index.
+- $b_p$ — bits per row pointer.
+
+#### Structured vs unstructured pruning
+
+| Property | Structured | Unstructured |
+|---|---|---|
+| Removal unit | Neuron, channel, filter | Individual weight |
+| Matrix dimensions | Reduced | Unchanged |
+| Dense hardware support | Good | Limited speed benefit |
+| Sparsity flexibility | Lower | Higher |
+| Implementation complexity | Architectural changes | Masking and sparse storage |
+| Inference acceleration | Often easier | Hardware dependent |
+
+**Important:** Setting 90% of weights to zero does not automatically produce a 10× speedup or a 10× reduction in stored model size. Sparse storage and efficient sparse computation are required.
+
+#### Semi-structured pruning
+
+An intermediate approach is $N:M$ sparsity.
+
+For example, 2:4 sparsity retains two weights in every group of four.
+
+$$
+[0.8,0.02,-0.7,0.01]
+$$
+
+becomes
+
+$$
+[0.8,0,-0.7,0]
+$$
+
+This regular structure can be accelerated by compatible hardware.
+
+---
+
+### 2.5 Gradual Magnitude Pruning (GMP)
+
+Instead of removing all unnecessary weights in a single step, gradual magnitude pruning progressively increases sparsity during training.
+
+#### Intuition
+
+The network receives time to adapt to removed connections.
+
+#### Mathematical formulation
+
+A commonly used cubic sparsity schedule is
+
+$$
+\boxed{
+s_t=s_f+(s_i-s_f)
+\left(
+1-\frac{t-t_0}{t_f-t_0}
+\right)^3
+}
+$$
+
+For $t_0\leq t\leq t_f$.
+
+Where
+
+- $s_i$ — initial sparsity.
+- $s_f$ — final sparsity.
+- $t_0$ — pruning start step.
+- $t_f$ — pruning end step.
+- $s_t$ — sparsity at step $t$.
+
+#### Numerical example
+
+Suppose
+
+$$
+s_i=0,\quad s_f=0.9
+$$
+
+$$
+t_0=0,\quad t_f=100
+$$
+
+At $t=50$,
+
+$$
+s_{50}=0.9-0.9(1-0.5)^3
+$$
+
+$$
+=0.9-0.1125
+$$
+
+$$
+\boxed{s_{50}=78.75\%}
+$$
+
+| Training step | Target sparsity |
+|---:|---:|
+| 0 | 0% |
+| 25 | 52.03% |
+| 50 | 78.75% |
+| 75 | 88.59% |
+| 100 | 90% |
+
+#### Algorithm
+
+1. Initialize or load the model.
+2. Train for a warm-up period.
+3. Calculate target sparsity.
+4. Rank weights by magnitude.
+5. Update pruning masks.
+6. Continue training.
+7. Repeat until final sparsity.
+8. Fine-tune the compressed model.
+
+---
+
+### 2.6 Movement Pruning
+
+Movement pruning determines parameter importance using the direction in which weights move during fine-tuning.
+
+It is particularly useful for pretrained Transformer models.
+
+#### Intuition
+
+Consider two weights.
+
+| Weight | Initial | Final | Magnitude movement |
+|---|---:|---:|---|
+| $w_1$ | 0.9 | 0.5 | Towards zero |
+| $w_2$ | 0.1 | 0.4 | Away from zero |
+
+Magnitude pruning may prefer $w_1$, whereas movement pruning may prefer $w_2$ because it is becoming more important for the downstream task.
+
+#### Mathematical formulation
+
+Gradient descent updates
+
+$$
+w_{t+1}=w_t-\eta g_t
+$$
+
+Where
+
+$$
+g_t=\frac{\partial\mathcal L}{\partial w_t}
+$$
+
+The approximate change in squared magnitude is
+
+$$
+w_{t+1}^2-w_t^2
+=
+-2\eta w_tg_t+\eta^2g_t^2
+$$
+
+Ignoring the second-order term,
+
+$$
+\Delta w_t^2\approx-2\eta w_tg_t
+$$
+
+A first-order movement score is therefore
+
+$$
+\boxed{
+S_i=-\sum_t
+w_i^{(t)}
+\frac{\partial\mathcal L}
+{\partial w_i^{(t)}}
+}
+$$
+
+Movement pruning learns importance scores using this principle, typically with a straight-through estimator for mask selection.
+
+$$
+M_i=
+\begin{cases}
+1&i\in\operatorname{TopK}(S)\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+#### Interpretation
+
+- Positive score contribution — moving away from zero.
+- Negative score contribution — moving towards zero.
+
+#### Comparison
+
+| Method | Importance criterion |
+|---|---|
+| Magnitude pruning | $\vert w_i\vert $ |
+| Structured pruning | Group importance |
+| GMP | Magnitude with changing sparsity |
+| Movement pruning | Accumulated gradient-weight interaction |

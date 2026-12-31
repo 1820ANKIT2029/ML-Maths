@@ -1,0 +1,208 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.onnx-export-runtime
+title: "ONNX export & runtime"
+description: "Export a model to ONNX and run it using ONNX Runtime."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 6. ONNX Export and ONNX Runtime
+
+### 6.1 Introduction
+
+ONNX stands for **Open Neural Network Exchange**.
+
+It provides a standardized representation of machine learning models that helps transfer models between training frameworks and deployment environments.
+
+ONNX Runtime executes supported models using hardware-specific execution providers. [Introduction to ONNX](https://docs.pytorch.org/tutorials/beginner/onnx/intro_onnx.html)
+
+<Diagram file="compression-3-4" label="ONNX model conversion and runtime execution providers" />
+
+[Open full-size diagram](/figures/compression-3-4.svg)
+
+---
+
+### 6.2 ONNX model components
+
+| Component | Description |
+|---|---|
+| Graph | Computational structure |
+| Nodes | Operations such as MatMul and Conv |
+| Initializers | Stored weights and constants |
+| Inputs | Input tensor definitions |
+| Outputs | Output tensor definitions |
+| Opset | Versioned operator specifications |
+| Metadata | Additional model information |
+
+#### Example
+
+A fully connected layer
+
+$$
+y=\operatorname{ReLU}(Wx+b)
+$$
+
+can be represented using
+
+<Diagram file="compression-3-5" label="ONNX graph for matrix multiplication, bias and activation" />
+
+[Open full-size diagram](/figures/compression-3-5.svg)
+
+---
+
+### 6.3 PyTorch to ONNX export
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch
+import torch.nn as nn
+from torch.export import Dim
+
+model = nn.Sequential(
+    nn.Linear(784, 256),
+    nn.ReLU(),
+    nn.Linear(256, 10)
+)
+
+model.eval()
+
+x = torch.randn(2, 784)
+
+torch.onnx.export(
+    model,
+    (x,),
+    "model.onnx",
+    input_names=["input"],
+    output_names=["output"],
+    dynamo=True,
+    dynamic_shapes=(
+        {0: Dim("batch", min=1, max=64)},
+    )
+)
+```
+
+The `dynamo=True` exporter uses the modern PyTorch export workflow. [Introduction to ONNX](https://docs.pytorch.org/tutorials/beginner/onnx/intro_onnx.html)
+
+---
+
+### 6.4 ONNX model validation
+
+## Implementation
+
+### ONNX
+
+```python
+import onnx
+
+onnx_model = onnx.load("model.onnx")
+
+onnx.checker.check_model(onnx_model)
+
+print("ONNX model is valid")
+```
+
+Structural validation checks the model representation. Numerical equivalence should be tested separately.
+
+---
+
+### 6.5 ONNX Runtime inference
+
+## Implementation
+
+### ONNX Runtime
+
+```python
+import onnxruntime as ort
+import numpy as np
+
+session = ort.InferenceSession(
+    "model.onnx",
+    providers=["CPUExecutionProvider"]
+)
+
+x = np.random.randn(8, 784).astype(np.float32)
+
+output = session.run(
+    None,
+    {"input": x}
+)
+
+print(output[0].shape)
+```
+
+Expected output shape
+
+$$
+(8,10)
+$$
+
+#### GPU execution
+
+## Implementation
+
+### ONNX Runtime
+
+```python
+session = ort.InferenceSession(
+    "model.onnx",
+    providers=[
+        "CUDAExecutionProvider",
+        "CPUExecutionProvider"
+    ]
+)
+```
+
+This requires an ONNX Runtime installation containing the CUDA provider and compatible GPU dependencies.
+
+---
+
+### 6.6 Execution providers
+
+Execution providers delegate supported graph operations to specialized hardware.
+
+| Execution provider | Target |
+|---|---|
+| CPUExecutionProvider | General-purpose CPU |
+| CUDAExecutionProvider | NVIDIA GPU |
+| TensorrtExecutionProvider | NVIDIA TensorRT |
+| OpenVINOExecutionProvider | Supported Intel hardware |
+| CoreMLExecutionProvider | Apple platforms |
+| QNNExecutionProvider | Qualcomm hardware |
+
+A graph can be partitioned across providers according to capability and priority. Crossing device boundaries can introduce additional transfer overhead.
+
+#### Numerical correctness
+
+Compare original and exported model outputs.
+
+$$
+E_{max}=
+\max_i|y_i-\hat y_i|
+$$
+
+$$
+E_{MSE}=
+\frac1N\sum_i(y_i-\hat y_i)^2
+$$
+
+## Implementation
+
+### PyTorch
+
+```python
+with torch.inference_mode():
+    reference = model(torch.from_numpy(x)).numpy()
+
+np.testing.assert_allclose(
+    reference,
+    output[0],
+    rtol=1e-4,
+    atol=1e-5
+)
+```

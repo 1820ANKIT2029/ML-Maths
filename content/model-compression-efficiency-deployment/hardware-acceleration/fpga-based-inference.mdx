@@ -1,0 +1,223 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.fpga-based-inference
+title: "FPGA-based inference"
+description: "Calculate fixed-point precision, pipeline throughput and the effect of loop unrolling."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 23. FPGA-Based Inference
+
+### 23.1 Introduction
+
+FPGA stands for **Field-Programmable Gate Array**.
+
+An FPGA contains reconfigurable hardware resources that can be programmed to implement specialized digital circuits.
+
+Unlike fixed-function processors, an FPGA can implement a customized hardware datapath for a particular neural network.
+
+AMD's Vitis AI ecosystem is an example of a deployment workflow for supported adaptive computing hardware. [Vitis AI Overview - Vitis AI Overview - 6.2 English](https://docs.amd.com/r/en-US/ug1414-vitis-ai/Vitis-AI-Overview/)
+
+#### Main hardware resources
+
+| Component | Purpose |
+|---|---|
+| LUT | Implement combinational logic |
+| Flip-flop | Store digital state |
+| DSP slice | Arithmetic and multiply-accumulate |
+| BRAM | On-chip memory |
+| Routing fabric | Connect hardware components |
+| External memory controller | Access larger memory |
+
+---
+
+### 23.2 FPGA inference architecture
+
+<Diagram file="compression-3-22" label="FPGA inference pipeline" />
+
+[Open full-size diagram](/figures/compression-3-22.svg)
+
+Different layers can execute concurrently on different input data when the hardware pipeline has been filled.
+
+---
+
+### 23.3 Fixed-point arithmetic
+
+Represent a real number using an integer and a fixed fractional-bit count.
+
+$$
+\boxed{
+x\approx q2^{-F}
+}
+$$
+
+Where
+
+- $q$ — stored integer.
+- $F$ — fractional bits.
+
+Quantisation
+
+$$
+q=\operatorname{round}(x2^F)
+$$
+
+#### Numerical example
+
+Let
+
+$$
+x=3.14159
+$$
+
+$$
+F=8
+$$
+
+Then
+
+$$
+q=\operatorname{round}(3.14159\times256)
+$$
+
+$$
+q=804
+$$
+
+Reconstructed value
+
+$$
+\hat x=\frac{804}{256}
+$$
+
+$$
+\boxed{\hat x=3.140625}
+$$
+
+Absolute error
+
+$$
+\boxed{|e|=0.000965}
+$$
+
+Without clipping, nearest-rounding error satisfies
+
+$$
+|e|\leq2^{-(F+1)}
+$$
+
+---
+
+### 23.4 Hardware pipelining
+
+Suppose a design contains $K$ pipeline stages.
+
+Let
+
+- $D$ — end-to-end pipeline latency in cycles.
+- $II$ — initiation interval in cycles.
+- $f$ — clock frequency.
+- $N$ — number of input samples.
+
+Total execution time
+
+$$
+\boxed{
+T(N)=\frac{D+(N-1)II}{f}
+}
+$$
+
+Steady-state throughput
+
+$$
+\boxed{
+Q=\frac f{II}
+}
+$$
+
+#### Numerical example
+
+Given
+
+$$
+D=100,\quad II=1
+$$
+
+$$
+f=200\text{ MHz}
+$$
+
+First-output latency
+
+$$
+T_{first}=\frac{100}{200\times10^6}
+$$
+
+$$
+\boxed{T_{first}=0.5\ \mu s}
+$$
+
+Steady-state throughput
+
+$$
+Q=\frac{200\times10^6}{1}
+$$
+
+$$
+\boxed{Q=200\text{ million inputs/s}}
+$$
+
+This describes a hypothetical fully pipelined circuit producing one result per cycle, with sufficient bandwidth and hardware resources.
+
+---
+
+### 23.5 Loop unrolling
+
+Consider a dot product
+
+$$
+y=\sum_{i=1}^{N}w_ix_i
+$$
+
+A sequential implementation using one multiplier processes one multiplication per cycle.
+
+With unroll factor $U$, multiple products can be computed in parallel.
+
+An idealized multiplication-cycle count is
+
+$$
+\boxed{
+Cycles\approx\left\lceil\frac NU\right\rceil
+}
+$$
+
+For
+
+$$
+N=1024,\quad U=16
+$$
+
+$$
+Cycles\approx64
+$$
+
+Additional reduction, pipeline and memory-access costs must be considered.
+
+#### FPGA advantages
+
+- Highly customizable numerical precision.
+- Predictable execution latency.
+- Streaming pipelines.
+- Potentially strong energy efficiency.
+- Application-specific parallelism.
+
+#### FPGA limitations
+
+- Complex hardware design.
+- Long compilation and synthesis times.
+- Limited on-chip resources.
+- More difficult debugging.
+- Less convenient for frequently changing model architectures.

@@ -1,0 +1,959 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures
+title: "Efficient Architectures"
+description: "Connect convolution costs, hardware limits and architecture choices to measured efficiency."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 2. Efficient Architectures
+
+### 2.1 Introduction
+
+Efficient neural network architectures are designed to achieve high predictive performance under computational, memory, energy and latency constraints.
+
+While model compression typically optimizes an existing model, efficient architecture design introduces computational efficiency directly into the network structure.
+
+#### Objectives
+
+- Reduce the number of trainable parameters.
+- Reduce floating-point operations (FLOPs).
+- Reduce memory consumption.
+- Minimize inference latency.
+- Reduce energy consumption.
+- Maintain predictive accuracy.
+- Enable deployment on resource-constrained devices.
+
+#### Mathematical formulation
+
+Given an architecture search space $\mathcal A$, find an architecture
+
+$$
+\boxed{
+a^*=\arg\min_{a\in\mathcal A}
+\mathcal L_{val}(w^*(a),a)
+}
+$$
+
+Subject to
+
+$$
+\begin{aligned}
+\operatorname{Parameters}(a)&\leq P_{\max}\\
+\operatorname{FLOPs}(a)&\leq F_{\max}\\
+\operatorname{Latency}(a)&\leq T_{\max}\\
+\operatorname{Memory}(a)&\leq M_{\max}\\
+\operatorname{Energy}(a)&\leq E_{\max}
+\end{aligned}
+$$
+
+Where
+
+- $a$ — neural network architecture.
+- $w^*(a)$ — optimized weights for architecture $a$.
+- $P_{\max}$ — parameter budget.
+- $F_{\max}$ — computational budget.
+- $T_{\max}$ — latency budget.
+- $M_{\max}$ — memory budget.
+- $E_{\max}$ — energy budget.
+
+---
+
+### 2.2 Overview of efficient architectures
+
+| Architecture | Year | Fundamental innovation |
+|---|---:|---|
+| SqueezeNet | 2016 | Fire modules |
+| MobileNetV1 | 2017 | Depthwise separable convolution |
+| ShuffleNetV1 | 2017 | Group convolution and channel shuffle |
+| MobileNetV2 | 2018 | Inverted residuals and linear bottlenecks |
+| ShuffleNetV2 | 2018 | Channel split and hardware efficiency |
+| MnasNet | 2018 | Platform-aware architecture search |
+| ProxylessNAS | 2018 | Direct hardware-aware architecture search |
+| FBNet | 2018 | Differentiable hardware-aware NAS |
+| EfficientNet | 2019 | Compound scaling |
+| MobileNetV3 | 2019 | Hardware-aware NAS and improved building blocks |
+| Once-for-All | 2019 | Train one supernetwork for multiple devices |
+| GhostNet | 2019 | Generate feature maps using cheap operations |
+
+Years indicate initial paper availability.
+
+---
+
+## 3. Mathematical Foundations
+
+Before studying individual architectures, understand where CNN computational costs originate.
+
+### 3.1 Standard convolution
+
+Consider an input tensor
+
+$$
+X\in\mathbb R^{H\times W\times C_{in}}
+$$
+
+A convolutional kernel
+
+$$
+K\in\mathbb R^{k\times k\times C_{in}\times C_{out}}
+$$
+
+An output tensor
+
+$$
+Y\in\mathbb R^{H_o\times W_o\times C_{out}}
+$$
+
+The convolution operation is
+
+$$
+Y_{i,j,n}=
+\sum_{m=1}^{C_{in}}
+\sum_{u=0}^{k-1}
+\sum_{v=0}^{k-1}
+K_{u,v,m,n}X_{i+u,j+v,m}
+$$
+
+Assuming unit stride and appropriate padding.
+
+#### Number of parameters
+
+Ignoring biases,
+
+$$
+\boxed{
+P_{standard}=k^2C_{in}C_{out}
+}
+$$
+
+#### Computational complexity
+
+$$
+\boxed{
+MACs_{standard}
+=
+H_oW_ok^2C_{in}C_{out}
+}
+$$
+
+One multiply-accumulate operation (MAC) is commonly counted as two FLOPs.
+
+$$
+FLOPs\approx2\times MACs
+$$
+
+#### Numerical example
+
+Suppose
+
+$$
+H=W=56
+$$
+
+$$
+C_{in}=64,\qquad C_{out}=128
+$$
+
+$$
+k=3
+$$
+
+Assume stride 1 and same padding.
+
+Parameters
+
+$$
+P=3^2\times64\times128
+$$
+
+$$
+\boxed{P=73,728}
+$$
+
+MACs
+
+$$
+=56^2\times9\times64\times128
+$$
+
+$$
+\boxed{MACs=231,211,008}
+$$
+
+Approximately 231.21 million MACs for a single convolutional layer.
+
+---
+
+### 3.2 Pointwise convolution
+
+Pointwise convolution uses a $1\times1$ kernel to combine information across channels.
+
+$$
+Y_{i,j,n}=
+\sum_{m=1}^{C_{in}}W_{m,n}X_{i,j,m}
+$$
+
+#### Parameters
+
+$$
+\boxed{
+P_{pointwise}=C_{in}C_{out}
+}
+$$
+
+#### MACs
+
+$$
+\boxed{
+MACs_{pointwise}=H_oW_oC_{in}C_{out}
+}
+$$
+
+#### Numerical example
+
+Using the previous dimensions,
+
+$$
+P=64\times128=8192
+$$
+
+$$
+MACs=56^2\times64\times128
+$$
+
+$$
+\boxed{MACs=25,690,112}
+$$
+
+A $1\times1$ convolution performs nine times fewer MACs than a $3\times3$ standard convolution with identical channel dimensions.
+
+However, it cannot independently extract spatial relationships between neighbouring pixels.
+
+#### Applications
+
+- Channel reduction.
+- Channel expansion.
+- Feature fusion.
+- Bottleneck architectures.
+- Cross-channel information exchange.
+
+---
+
+### 3.3 Grouped convolution
+
+Grouped convolution divides input and output channels into $g$ groups.
+
+Each group processes its own subset of input channels.
+
+<Diagram file="compression-2-1" label="Grouped convolution splits and recombines input channels" />
+
+[Open full-size diagram](/figures/compression-2-1.svg)
+
+Assume $g$ divides both channel counts.
+
+#### Parameters
+
+$$
+P=g\left(
+k^2\frac{C_{in}}g\frac{C_{out}}g
+\right)
+$$
+
+$$
+\boxed{
+P_{group}=
+\frac{k^2C_{in}C_{out}}g
+}
+$$
+
+#### Computational cost
+
+$$
+\boxed{
+MACs_{group}=
+\frac{H_oW_ok^2C_{in}C_{out}}g
+}
+$$
+
+#### Theoretical computation reduction factor
+
+$$
+\boxed{
+\frac{MACs_{standard}}{MACs_{group}}=g
+}
+$$
+
+#### Numerical example
+
+For $g=4$,
+
+$$
+P=\frac{73728}{4}=18432
+$$
+
+$$
+MACs=\frac{231211008}{4}
+$$
+
+$$
+\boxed{MACs=57,802,752}
+$$
+
+#### Limitation
+
+Channels belonging to different groups cannot directly exchange information within that grouped convolution.
+
+ShuffleNet addresses this problem through channel shuffling.
+
+## Topics
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.mobilenet-efficientnet-shufflenet">1. MobileNet / EfficientNet / ShuffleNet</Topic>
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.squeezenet">2. SqueezeNet</Topic>
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.ghostnet">3. GhostNet</Topic>
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.mnasnet">4. MnasNet</Topic>
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.depthwise-separable-convolutions">5. Depthwise Separable Convolutions</Topic>
+
+<Topic id="model-compression-efficiency-deployment.efficient-architectures.hardware-aware-nas-fbnet-proxylessnas-once-for-all">6. Hardware-Aware NAS (FBNet, ProxylessNAS, Once-for-All)</Topic>
+
+## 16. Why Fewer FLOPs Do Not Always Mean Faster Inference
+
+This is one of the most important concepts in efficient architecture design.
+
+### 16.1 Compute-bound operations
+
+An operation is compute-bound when execution time is primarily limited by available arithmetic throughput.
+
+$$
+T_{compute}=
+\frac{FLOPs}{\text{Peak FLOPs/s}}
+$$
+
+Examples can include
+
+- Large matrix multiplication.
+- Dense convolutions.
+- Large fully connected layers.
+
+### 16.2 Memory-bound operations
+
+An operation is memory-bound when execution time is primarily limited by transferring data.
+
+$$
+T_{memory}=
+\frac{\text{Bytes transferred}}
+{\text{Memory bandwidth}}
+$$
+
+Examples can include
+
+- Depthwise convolution.
+- Channel shuffle.
+- Element-wise activation.
+- Tensor concatenation.
+- Normalization.
+
+The actual classification depends on tensor shapes and hardware.
+
+---
+
+### 16.3 Arithmetic intensity
+
+$$
+\boxed{
+AI=
+\frac{\text{FLOPs}}
+{\text{Bytes transferred}}
+}
+$$
+
+Measured in FLOPs per byte.
+
+Higher arithmetic intensity indicates greater computation relative to data movement.
+
+---
+
+### 16.4 Roofline model
+
+The attainable arithmetic throughput is bounded by
+
+$$
+\boxed{
+P_{attainable}
+\leq
+\min(P_{peak},BW\times AI)
+}
+$$
+
+Where
+
+- $P_{peak}$ — peak computational throughput.
+- $BW$ — memory bandwidth.
+- $AI$ — arithmetic intensity.
+
+An idealized lower bound on execution time is
+
+$$
+\boxed{
+T\geq
+\max\left(
+\frac{FLOPs}{P_{peak}},
+\frac{Bytes}{BW}
+\right)
+}
+$$
+
+#### Numerical example
+
+Suppose a processor has
+
+$$
+P_{peak}=1\text{ TFLOP/s}
+$$
+
+$$
+BW=100\text{ GB/s}
+$$
+
+#### Model A
+
+$$
+FLOPs=10^9
+$$
+
+$$
+Bytes=200\text{ MB}
+$$
+
+Compute time
+
+$$
+T_c=\frac{10^9}{10^{12}}=1\text{ ms}
+$$
+
+Memory time
+
+$$
+T_m=\frac{200\times10^6}{100\times10^9}
+=2\text{ ms}
+$$
+
+Idealized execution bound
+
+$$
+T_A\geq2\text{ ms}
+$$
+
+#### Model B
+
+$$
+FLOPs=0.5\times10^9
+$$
+
+$$
+Bytes=500\text{ MB}
+$$
+
+$$
+T_c=0.5\text{ ms}
+$$
+
+$$
+T_m=5\text{ ms}
+$$
+
+$$
+T_B\geq5\text{ ms}
+$$
+
+| Metric | Model A | Model B |
+|---|---:|---:|
+| FLOPs | 1 GFLOP | 0.5 GFLOP |
+| Data movement | 200 MB | 500 MB |
+| Compute time bound | 1 ms | 0.5 ms |
+| Memory time bound | 2 ms | 5 ms |
+| Overall idealized bound | 2 ms | 5 ms |
+
+Despite having half the arithmetic operations, Model B has a higher theoretical minimum execution time. Actual latency requires benchmarking.
+
+---
+
+## 17. Pareto Optimality in Efficient Architecture Design
+
+An architecture is Pareto optimal if no other architecture improves one objective without worsening another.
+
+Consider the following hypothetical models.
+
+| Model | Accuracy | Latency | Pareto optimal |
+|---|---:|---:|---|
+| A | 80% | 5 ms | Yes |
+| B | 85% | 10 ms | Yes |
+| C | 84% | 12 ms | No |
+| D | 90% | 20 ms | Yes |
+| E | 88% | 25 ms | No |
+| F | 92% | 35 ms | Yes |
+
+Model B dominates Model C because it has higher accuracy and lower latency.
+
+Model D similarly dominates Model E.
+
+#### Mathematical definition
+
+Architecture $a$ dominates architecture $b$ if
+
+$$
+ACC(a)\geq ACC(b)
+$$
+
+and
+
+$$
+LAT(a)\leq LAT(b)
+$$
+
+with at least one strict inequality.
+
+The Pareto frontier contains all non-dominated architectures.
+
+#### Selecting a model
+
+| Deployment constraint | Selected model |
+|---|---|
+| Latency $\leq5$ ms | A |
+| Latency $\leq10$ ms | B |
+| Latency $\leq20$ ms | D |
+| Latency $\leq35$ ms | F |
+
+The best architecture depends on the deployment constraints.
+
+---
+
+## 18. Complete Architecture Comparison
+
+| Architecture | Core building block | Primary optimization |
+|---|---|---|
+| MobileNetV1 | Depthwise separable convolution | Spatial and channel computation |
+| MobileNetV2 | Inverted residual | Efficient representation learning |
+| MobileNetV3 | SE + Hard-Swish + inverted residual | Mobile latency and accuracy |
+| EfficientNet | MBConv | Balanced network scaling |
+| ShuffleNetV1 | Group convolution + channel shuffle | Pointwise computation |
+| ShuffleNetV2 | Channel split + shuffle | Practical execution efficiency |
+| SqueezeNet | Fire module | Parameter storage |
+| GhostNet | Ghost module | Feature map redundancy |
+| MnasNet | NAS-discovered mobile blocks | Measured mobile latency |
+| FBNet | Differentiable supernetwork | Hardware-aware operation selection |
+| ProxylessNAS | Binary path selection | Search memory and device latency |
+| Once-for-All | Elastic supernetwork | Multi-device specialization |
+
+---
+
+## 19. Pattern Recognition — Designing Your Own Efficient Model
+
+To design a new efficient architecture, first identify the dominant computational bottleneck.
+
+| Observed problem | Mathematical or architectural solution |
+|---|---|
+| Expensive spatial convolution | Depthwise separable convolution |
+| Expensive channel mixing | Grouped pointwise convolution |
+| Isolated channel groups | Channel shuffle |
+| High parameter count | Squeeze bottleneck |
+| Information loss in narrow layers | Linear bottleneck |
+| Redundant feature maps | Ghost module |
+| Unequal channel importance | SE attention |
+| Excessive activation computation | Hard-Swish or simpler activation |
+| Unbalanced scaling | Compound scaling |
+| High memory access | Balanced channel widths |
+| Poor hardware utilization | Hardware-aware NAS |
+| Multiple hardware targets | Elastic supernetwork |
+| Excessive architecture search memory | Path binarization |
+
+---
+
+## 20. Practice with Mathematics
+
+### Problem 1 — Depthwise separable convolution
+
+Given
+
+$$
+X\in\mathbb R^{112\times112\times32}
+$$
+
+$$
+C_{out}=64,\qquad k=3
+$$
+
+Calculate standard and depthwise separable convolution parameters and MACs.
+
+#### Answer
+
+Standard parameters
+
+$$
+P_s=9(32)(64)=18432
+$$
+
+Depthwise separable parameters
+
+$$
+P_{DS}=9(32)+32(64)
+$$
+
+$$
+=2336
+$$
+
+Standard MACs
+
+$$
+=112^2(18432)
+$$
+
+$$
+=231,211,008
+$$
+
+Depthwise separable MACs
+
+$$
+=112^2(2336)
+$$
+
+$$
+=29,302,784
+$$
+
+Reduction factor
+
+$$
+\boxed{7.89\times}
+$$
+
+---
+
+### Problem 2 — MobileNet scaling
+
+A MobileNet model requires 600 million MACs.
+
+Apply
+
+$$
+\alpha=0.75,\qquad\rho=0.5
+$$
+
+Find the approximate computational cost assuming pointwise dominance.
+
+#### Answer
+
+$$
+MACs'=600(0.75)^2(0.5)^2
+$$
+
+$$
+\boxed{84.375\text{ million MACs}}
+$$
+
+---
+
+### Problem 3 — EfficientNet scaling
+
+Given
+
+$$
+\alpha=1.2,\quad\beta=1.1,\quad\gamma=1.15
+$$
+
+Find the scaling factors for $\phi=3$.
+
+#### Answer
+
+$$
+d=1.2^3=1.728
+$$
+
+$$
+w=1.1^3=1.331
+$$
+
+$$
+r=1.15^3=1.520875
+$$
+
+Relative computation
+
+$$
+(1.92027)^3
+$$
+
+$$
+\boxed{\approx7.08\times}
+$$
+
+---
+
+### Problem 4 — SqueezeNet
+
+A Fire module has
+
+$$
+C=256,\quad s=32,\quad e_1=128,\quad e_3=128
+$$
+
+Calculate its parameter count.
+
+#### Answer
+
+$$
+P=32(256+128+9(128))
+$$
+
+$$
+\boxed{P=49,152}
+$$
+
+---
+
+### Problem 5 — GhostNet
+
+Given
+
+$$
+C=128,\quad n=256
+$$
+
+$$
+k=1,\quad d=3,\quad s=2
+$$
+
+Calculate the parameter reduction.
+
+#### Answer
+
+Standard convolution
+
+$$
+P_s=128(256)=32768
+$$
+
+Ghost module
+
+$$
+P_g=128(128+9)
+$$
+
+$$
+=17536
+$$
+
+Reduction
+
+$$
+\boxed{46.48\%}
+$$
+
+---
+
+### Problem 6 — Channel shuffle
+
+Given
+
+$$
+X=[1,2,3,4,5,6,7,8,9,10,11,12]
+$$
+
+Use three groups.
+
+#### Answer
+
+Reshape
+
+$$
+\begin{bmatrix}
+1&2&3&4\\
+5&6&7&8\\
+9&10&11&12
+\end{bmatrix}
+$$
+
+Transpose and flatten.
+
+$$
+\boxed{
+[1,5,9,2,6,10,3,7,11,4,8,12]
+}
+$$
+
+---
+
+### Problem 7 — Hardware-aware NAS
+
+Three candidate operations have probabilities
+
+$$
+p=[0.2,0.5,0.3]
+$$
+
+Their measured latencies are
+
+$$
+T=[1,3,5]\text{ ms}
+$$
+
+Calculate expected latency.
+
+#### Answer
+
+$$
+\mathbb E[T]=0.2(1)+0.5(3)+0.3(5)
+$$
+
+$$
+\boxed{\mathbb E[T]=3.2\text{ ms}}
+$$
+
+---
+
+## 21. Practical Project — Efficient CNN Architecture Design
+
+### Objective
+
+Design your own efficient CNN and experimentally investigate the relationship between mathematical complexity and hardware performance.
+
+#### Dataset
+
+- CIFAR-10.
+- CIFAR-100.
+- Tiny ImageNet for extended experiments.
+
+#### Phase 1 — Baseline
+
+Implement a standard CNN containing
+
+- $3\times3$ convolutions.
+- Batch normalization.
+- ReLU.
+- Max pooling.
+- Global average pooling.
+- Classification layer.
+
+#### Phase 2 — Implement building blocks from scratch
+
+1. Depthwise separable convolution.
+2. Grouped convolution.
+3. Channel shuffle.
+4. Fire module.
+5. Inverted residual block.
+6. Squeeze-and-Excitation.
+7. Ghost module.
+8. MBConv.
+9. ShuffleNetV2 block.
+
+#### Phase 3 — Design an original architecture
+
+Experiment with a combination of the studied techniques.
+
+| Stage | Building block | Output channels | Stride |
+|---|---|---:|---:|
+| Stem | Standard convolution | 32 | 1 |
+| Stage 1 | Depthwise separable convolution | 64 | 1 |
+| Stage 2 | Inverted residual | 96 | 2 |
+| Stage 3 | Ghost bottleneck | 128 | 2 |
+| Stage 4 | MBConv + SE | 192 | 2 |
+| Stage 5 | Pointwise convolution | 256 | 1 |
+| Head | Global average pooling | 256 | — |
+| Classifier | Linear | 10 | — |
+
+This is an experimental architecture. Its efficiency and accuracy must be established through measurement.
+
+#### Phase 4 — Ablation study
+
+| Experiment | Modification | Research question |
+|---|---|---|
+| E1 | Standard CNN | What is baseline performance? |
+| E2 | Replace standard convolution with depthwise separable | How much computation is saved? |
+| E3 | Add grouped pointwise convolution | Can channel mixing become cheaper? |
+| E4 | Add channel shuffle | Does cross-group exchange recover accuracy? |
+| E5 | Add inverted residuals | Does expansion improve representation quality? |
+| E6 | Add SE attention | Is attention worth its additional cost? |
+| E7 | Introduce Ghost modules | How redundant are generated features? |
+| E8 | Apply compound scaling | Which model dimensions should grow together? |
+| E9 | Apply INT8 quantisation | How does compression affect efficient architectures? |
+
+#### Phase 5 — Benchmarking
+
+Measure the following quantities.
+
+| Architecture | Accuracy | Parameters | MACs | Size | CPU latency | GPU latency | Peak RAM |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline CNN | — | — | — | — | — | — | — |
+| MobileNetV1 | — | — | — | — | — | — | — |
+| MobileNetV2 | — | — | — | — | — | — | — |
+| ShuffleNetV2 | — | — | — | — | — | — | — |
+| SqueezeNet | — | — | — | — | — | — | — |
+| GhostNet | — | — | — | — | — | — | — |
+| EfficientNet | — | — | — | — | — | — | — |
+| Custom CNN | — | — | — | — | — | — | — |
+
+Keep training budgets, input resolutions and evaluation conditions comparable.
+
+#### Phase 6 — Mathematical research objectives
+
+Investigate the following.
+
+- Derive the relationship between channel width and model accuracy.
+- Determine the optimal Ghost ratio for a fixed parameter budget.
+- Measure feature-map redundancy using correlation and singular values.
+- Compare theoretical MAC reduction with measured latency reduction.
+- Identify memory-bound and compute-bound layers.
+- Construct an accuracy-latency Pareto frontier.
+- Implement a small hardware-aware architecture search algorithm.
+
+---
+
+## 22. Quick Revision Cheat Sheet
+
+| Concept | Formula |
+|---|---|
+| Standard convolution parameters | $k^2C_{in}C_{out}$ |
+| Standard convolution MACs | $HWk^2C_{in}C_{out}$ |
+| Pointwise parameters | $C_{in}C_{out}$ |
+| Group convolution parameters | $k^2C_{in}C_{out}/g$ |
+| Depthwise parameters | $k^2C_{in}$ |
+| Depthwise separable parameters | $C_{in}(k^2+C_{out})$ |
+| Separable cost ratio | $\frac1{C_{out}}+\frac1{k^2}$ |
+| MobileNet width scaling | $\approx\alpha^2$ |
+| MobileNet resolution scaling | $\approx\rho^2$ |
+| Combined MobileNet scaling | $\approx\alpha^2\rho^2$ |
+| Inverted bottleneck parameters | $tC(C+k^2+C')$ |
+| ReLU6 | $\min(\max(0,x),6)$ |
+| Hard-Swish | $x\operatorname{ReLU6}(x+3)/6$ |
+| SE attention | $X_c\sigma(W_2\delta(W_1z))_c$ |
+| EfficientNet scaling | $d=\alpha^\phi,w=\beta^\phi,r=\gamma^\phi$ |
+| Compound constraint | $\alpha\beta^2\gamma^2\approx2$ |
+| Fire module parameters | $s(C+e_1+9e_3)$ |
+| Ghost module parameters | $\frac ns[k^2C+d^2(s-1)]$ |
+| MnasNet reward | $ACC(LAT/T)^w$ |
+| Expected NAS latency | $\sum_l\sum_ip_{l,i}T_{l,i}$ |
+| Arithmetic intensity | $FLOPs/Bytes$ |
+| Roofline performance bound | $\min(P_{peak},BW\times AI)$ |
+
+### Final conceptual takeaway
+
+The entire field of efficient architecture design can be understood through six reusable mathematical ideas.
+
+| Mathematical idea | Architecture |
+|---|---|
+| Factorisation | MobileNet |
+| Sparse connectivity and permutation | ShuffleNet |
+| Dimensionality reduction | SqueezeNet |
+| Redundant feature generation | GhostNet |
+| Constrained multidimensional scaling | EfficientNet |
+| Multi-objective optimization | MnasNet, FBNet, ProxylessNAS, OFA |
+
+**The ultimate objective is to maximize useful predictive performance per unit of computational resource on the intended hardware.**

@@ -1,0 +1,904 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures.mobilenet-efficientnet-shufflenet
+title: "MobileNet / EfficientNet / ShuffleNet"
+description: "Compare MobileNet blocks, EfficientNet compound scaling and ShuffleNet channel mixing."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 5. MobileNet
+
+MobileNet is a family of efficient CNN architectures designed for mobile and embedded applications.
+
+### 5.1 MobileNetV1
+
+#### Core innovations
+
+- Depthwise separable convolution.
+- Width multiplier.
+- Resolution multiplier.
+
+#### Architecture
+
+<Diagram file="compression-2-3" label="MobileNetV1 architecture" />
+
+[Open full-size diagram](/figures/compression-2-3.svg)
+
+#### A. Width multiplier $\alpha$
+
+The width multiplier reduces the number of channels in every applicable layer.
+
+$$
+C_{in}'=\alpha C_{in}
+$$
+
+$$
+C_{out}'=\alpha C_{out}
+$$
+
+Where
+
+$$
+0<\alpha\leq1
+$$
+
+The resulting computational cost is
+
+$$
+MACs=
+H_oW_o
+\left(
+k^2\alpha C_{in}
++
+\alpha^2C_{in}C_{out}
+\right)
+$$
+
+When pointwise convolution dominates,
+
+$$
+\boxed{
+MACs\approx\alpha^2MACs_{original}
+}
+$$
+
+#### Numerical example
+
+For
+
+$$
+\alpha=0.5
+$$
+
+$$
+MACs\approx0.25MACs_{original}
+$$
+
+Approximately 75% computational reduction.
+
+| Width multiplier | Approximate relative computation |
+|---:|---:|
+| 1.00 | 100% |
+| 0.75 | 56.25% |
+| 0.50 | 25% |
+| 0.25 | 6.25% |
+
+---
+
+#### B. Resolution multiplier $\rho$
+
+Reduce the spatial dimensions of input images and feature maps.
+
+$$
+H'=\rho H
+$$
+
+$$
+W'=\rho W
+$$
+
+Therefore,
+
+$$
+\boxed{
+MACs'\approx\rho^2MACs
+}
+$$
+
+For example,
+
+$$
+224\times224\rightarrow112\times112
+$$
+
+$$
+\rho=0.5
+$$
+
+The spatial computation becomes approximately one-quarter of the original.
+
+Changing resolution generally leaves convolutional parameter counts unchanged.
+
+#### Combined effect
+
+$$
+\boxed{
+MACs'=
+\rho^2H_oW_o
+\left(
+k^2\alpha C_{in}
++\alpha^2C_{in}C_{out}
+\right)
+}
+$$
+
+When pointwise operations dominate,
+
+$$
+\boxed{
+MACs'\approx\alpha^2\rho^2MACs
+}
+$$
+
+For
+
+$$
+\alpha=0.5,\qquad\rho=0.5
+$$
+
+$$
+MACs'\approx0.0625MACs
+$$
+
+Approximately 16 times fewer MACs.
+
+---
+
+### 5.2 MobileNetV2
+
+MobileNetV2 introduced two major concepts.
+
+1. Inverted residual blocks.
+2. Linear bottlenecks.
+
+Its design expands narrow representations, performs spatial filtering in the expanded space and projects the features back into a narrow representation. [MobileNetV2: Inverted Residuals and Linear Bottlenecks](https://arxiv.org/abs/1801.04381)
+
+#### A. Traditional residual bottleneck
+
+<Diagram file="compression-2-4" label="Traditional residual bottleneck" />
+
+[Open full-size diagram](/figures/compression-2-4.svg)
+
+#### B. Inverted residual bottleneck
+
+<Diagram file="compression-2-5" label="MobileNetV2 inverted residual bottleneck" />
+
+[Open full-size diagram](/figures/compression-2-5.svg)
+
+The residual connection is used when stride and dimensions permit an identity shortcut.
+
+#### Mathematical formulation
+
+Let
+
+$$
+X\in\mathbb R^{H\times W\times C}
+$$
+
+Let $t$ be the expansion factor.
+
+##### Step 1 — Expansion
+
+$$
+X_1=\operatorname{ReLU6}(W_e*X)
+$$
+
+$$
+X_1\in\mathbb R^{H\times W\times tC}
+$$
+
+##### Step 2 — Depthwise convolution
+
+$$
+X_2=\operatorname{ReLU6}(DW(X_1))
+$$
+
+##### Step 3 — Linear projection
+
+$$
+X_3=W_p*X_2
+$$
+
+$$
+X_3\in\mathbb R^{H_o\times W_o\times C'}
+$$
+
+##### Step 4 — Residual connection
+
+When the shapes match and stride is one,
+
+$$
+\boxed{Y=X+X_3}
+$$
+
+Batch normalization is omitted from these equations for simplicity.
+
+#### ReLU6
+
+$$
+\boxed{
+\operatorname{ReLU6}(x)=\min(\max(0,x),6)
+}
+$$
+
+---
+
+#### Why use linear bottlenecks?
+
+Consider
+
+$$
+x=
+\begin{bmatrix}
+-2\\
+-1\\
+3
+\end{bmatrix}
+$$
+
+Applying ReLU,
+
+$$
+\operatorname{ReLU}(x)=
+\begin{bmatrix}
+0\\
+0\\
+3
+\end{bmatrix}
+$$
+
+Similarly,
+
+$$
+x'=
+\begin{bmatrix}
+-8\\
+-5\\
+3
+\end{bmatrix}
+$$
+
+produces
+
+$$
+\operatorname{ReLU}(x')=
+\begin{bmatrix}
+0\\
+0\\
+3
+\end{bmatrix}
+$$
+
+Two distinct representations become identical.
+
+A nonlinear activation in a narrow bottleneck can destroy useful information. MobileNetV2 therefore uses a linear final projection within the block.
+
+#### Parameter calculation
+
+For an expanded block,
+
+$$
+P_{expansion}=tC^2
+$$
+
+$$
+P_{depthwise}=k^2tC
+$$
+
+$$
+P_{projection}=tCC'
+$$
+
+Total
+
+$$
+\boxed{
+P=tC(C+k^2+C')
+}
+$$
+
+#### Numerical example
+
+Given
+
+$$
+C=32,\quad C'=32,\quad t=6,\quad k=3
+$$
+
+Expanded channels
+
+$$
+tC=192
+$$
+
+Parameters
+
+$$
+P=32(192)+9(192)+192(32)
+$$
+
+$$
+=6144+1728+6144
+$$
+
+$$
+\boxed{P=14,016}
+$$
+
+A single standard $3\times3$, $32\rightarrow32$ convolution has 9,216 parameters. This example demonstrates that an expanded MobileNetV2 block can exceed the cost of a single standard convolution at the same narrow width. Its efficiency must be evaluated across the complete architecture.
+
+---
+
+### 5.3 MobileNetV3
+
+MobileNetV3 combines efficient convolutional blocks with hardware-aware architecture search, channel attention and hardware-friendly activation functions. [Searching for MobileNetV3](https://arxiv.org/abs/1905.02244)
+
+#### Main components
+
+- Inverted residual blocks.
+- Depthwise separable convolutions.
+- Squeeze-and-Excitation blocks.
+- Hard-Swish activation.
+- Hard-Sigmoid activation.
+- Platform-aware NAS.
+- NetAdapt-based refinement.
+
+#### A. Swish activation
+
+$$
+\operatorname{Swish}(x)=x\sigma(x)
+$$
+
+Where
+
+$$
+\sigma(x)=\frac1{1+e^{-x}}
+$$
+
+#### B. Hard-Sigmoid
+
+$$
+\boxed{
+h\text{-}sigmoid(x)=
+\frac{\operatorname{ReLU6}(x+3)}6
+}
+$$
+
+#### C. Hard-Swish
+
+$$
+\boxed{
+h\text{-}swish(x)=
+x\frac{\operatorname{ReLU6}(x+3)}6
+}
+$$
+
+Piecewise representation
+
+$$
+h\text{-}swish(x)=
+\begin{cases}
+0 & x\leq-3\\
+\frac{x(x+3)}6 & -3<x<3\\
+x & x\geq3
+\end{cases}
+$$
+
+This avoids explicit exponential computation.
+
+#### D. Squeeze-and-Excitation (SE)
+
+SE learns the importance of each feature channel.
+
+##### Squeeze
+
+Global average pooling
+
+$$
+z_c=
+\frac1{HW}
+\sum_{i=1}^H
+\sum_{j=1}^W
+X_{i,j,c}
+$$
+
+##### Excitation
+
+$$
+s=\sigma(W_2\delta(W_1z))
+$$
+
+Where $\delta$ is typically ReLU and the sigmoid can be replaced with hard-sigmoid.
+
+##### Channel recalibration
+
+$$
+\boxed{
+Y_{i,j,c}=s_cX_{i,j,c}
+}
+$$
+
+#### Architecture
+
+<Diagram file="compression-2-6" label="MobileNetV3 block with channel recalibration" />
+
+[Open full-size diagram](/figures/compression-2-6.svg)
+
+#### MobileNet comparison
+
+| Property | V1 | V2 | V3 |
+|---|---|---|---|
+| Depthwise convolution | Yes | Yes | Yes |
+| Inverted residual | No | Yes | Yes |
+| Linear bottleneck | No | Yes | Yes |
+| SE attention | No | No | Selected blocks |
+| Activation | ReLU | ReLU6 | ReLU / Hard-Swish |
+| Hardware-aware NAS | No | No | Yes |
+
+---
+
+## 6. EfficientNet
+
+### 6.1 Introduction
+
+EfficientNet introduced **compound scaling**, a systematic approach to scaling CNN depth, width and input resolution together. [EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks](https://arxiv.org/abs/1905.11946)
+
+#### Three dimensions of model scaling
+
+| Dimension | Meaning | Effect |
+|---|---|---|
+| Depth | Number of layers | More hierarchical feature transformations |
+| Width | Number of channels | More feature representations |
+| Resolution | Input image dimensions | More spatial detail |
+
+---
+
+### 6.2 Individual scaling
+
+#### Depth scaling
+
+$$
+D'=dD
+$$
+
+Approximately,
+
+$$
+FLOPs'\propto d
+$$
+
+#### Width scaling
+
+$$
+C'=wC
+$$
+
+For standard dense convolutions,
+
+$$
+FLOPs'\propto w^2
+$$
+
+Because both input and output channels increase.
+
+#### Resolution scaling
+
+$$
+H'=rH,\qquad W'=rW
+$$
+
+$$
+FLOPs'\propto r^2
+$$
+
+#### Combined computational complexity
+
+$$
+\boxed{
+FLOPs\propto dw^2r^2
+}
+$$
+
+This approximation is most accurate when dense or pointwise convolutions dominate.
+
+---
+
+### 6.3 Compound scaling
+
+EfficientNet introduces a compound coefficient $\phi$.
+
+$$
+\boxed{
+d=\alpha^\phi
+}
+$$
+
+$$
+\boxed{
+w=\beta^\phi
+}
+$$
+
+$$
+\boxed{
+r=\gamma^\phi
+}
+$$
+
+Subject to
+
+$$
+\boxed{
+\alpha\beta^2\gamma^2\approx2
+}
+$$
+
+Where
+
+$$
+\alpha,\beta,\gamma\geq1
+$$
+
+Therefore,
+
+$$
+FLOPs(\phi)
+\propto
+\alpha^\phi
+\beta^{2\phi}
+\gamma^{2\phi}
+$$
+
+$$
+FLOPs(\phi)
+\propto
+(\alpha\beta^2\gamma^2)^\phi
+$$
+
+$$
+\boxed{
+FLOPs(\phi)\approx2^\phi FLOPs(0)
+}
+$$
+
+#### Numerical example
+
+Using scaling coefficients from the EfficientNet study,
+
+$$
+\alpha=1.2,\quad\beta=1.1,\quad\gamma=1.15
+$$
+
+$$
+\alpha\beta^2\gamma^2
+=
+1.2(1.1)^2(1.15)^2
+$$
+
+$$
+=1.92027\approx2
+$$
+
+For $\phi=2$,
+
+$$
+d=1.2^2=1.44
+$$
+
+$$
+w=1.1^2=1.21
+$$
+
+$$
+r=1.15^2=1.3225
+$$
+
+Computational increase
+
+$$
+\approx1.92027^2
+$$
+
+$$
+\boxed{\approx3.69\times}
+$$
+
+The idealized target is approximately $4\times$. Discrete channel and layer rounding also affect the actual computation.
+
+---
+
+### 6.4 MBConv block
+
+MBConv stands for Mobile Inverted Bottleneck Convolution.
+
+It combines
+
+- Pointwise expansion.
+- Depthwise convolution.
+- Swish activation.
+- Squeeze-and-Excitation.
+- Linear projection.
+- Residual connection when compatible.
+
+<Diagram file="compression-2-7" label="EfficientNet MBConv block" />
+
+[Open full-size diagram](/figures/compression-2-7.svg)
+
+#### EfficientNet family
+
+| Model | Input resolution | Approximate parameters |
+|---|---:|---:|
+| EfficientNet-B0 | 224 × 224 | 5.3M |
+| EfficientNet-B1 | 240 × 240 | 7.8M |
+| EfficientNet-B2 | 260 × 260 | 9.2M |
+| EfficientNet-B3 | 300 × 300 | 12M |
+| EfficientNet-B4 | 380 × 380 | 19M |
+| EfficientNet-B5 | 456 × 456 | 30M |
+| EfficientNet-B6 | 528 × 528 | 43M |
+| EfficientNet-B7 | 600 × 600 | 66M |
+
+Approximate original ImageNet architecture specifications. [EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks](https://arxiv.org/abs/1905.11946)
+
+#### Advantages
+
+- Systematic model scaling.
+- Strong accuracy-to-computation trade-off.
+- Multiple model sizes.
+- Suitable for transfer learning.
+
+#### Limitations
+
+- High-resolution variants consume considerable activation memory.
+- Depthwise operations can be memory-bound.
+- Lower FLOPs may not translate into lower measured latency.
+
+---
+
+## 7. ShuffleNet
+
+### 7.1 ShuffleNetV1
+
+ShuffleNet addresses the high cost of pointwise convolution using grouped pointwise convolution and channel shuffle. [ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices](https://arxiv.org/abs/1707.01083)
+
+#### Problem
+
+For a pointwise convolution,
+
+$$
+MACs=HWC_{in}C_{out}
+$$
+
+For sufficiently large channel counts, this becomes the dominant computational cost.
+
+#### Solution
+
+Apply grouped $1\times1$ convolution.
+
+$$
+\boxed{
+MACs=
+\frac{HWC_{in}C_{out}}g
+}
+$$
+
+However, repeated grouped convolutions can isolate channel groups.
+
+---
+
+### 7.2 Channel shuffle
+
+Suppose eight channels are divided into two groups.
+
+$$
+G_1=[1,2,3,4]
+$$
+
+$$
+G_2=[5,6,7,8]
+$$
+
+#### Step 1 — Reshape
+
+$$
+X=
+\begin{bmatrix}
+1&2&3&4\\
+5&6&7&8
+\end{bmatrix}
+$$
+
+#### Step 2 — Transpose
+
+$$
+X^T=
+\begin{bmatrix}
+1&5\\
+2&6\\
+3&7\\
+4&8
+\end{bmatrix}
+$$
+
+#### Step 3 — Flatten
+
+$$
+\boxed{
+X'=[1,5,2,6,3,7,4,8]
+}
+$$
+
+The next grouped convolution receives
+
+$$
+G_1'=[1,5,2,6]
+$$
+
+$$
+G_2'=[3,7,4,8]
+$$
+
+Each new group contains channels from both original groups.
+
+#### Mathematical formulation
+
+Let
+
+$$
+C=gn
+$$
+
+Where
+
+- $g$ — number of groups.
+- $n$ — channels per group.
+
+For zero-based input channel index $i$, its shuffled position is
+
+$$
+\boxed{
+\pi(i)=(i\bmod n)g+
+\left\lfloor\frac in\right\rfloor
+}
+$$
+
+Channel shuffle is a permutation operation with no trainable parameters.
+
+It can still introduce memory movement overhead.
+
+---
+
+### 7.3 ShuffleNetV1 block
+
+<Diagram file="compression-2-8" label="ShuffleNetV1 block" />
+
+[Open full-size diagram](/figures/compression-2-8.svg)
+
+This illustrates a typical stride-one block.
+
+#### Numerical example
+
+Given
+
+$$
+H=W=56,\quad C_{in}=64,\quad C_{out}=128
+$$
+
+Standard pointwise convolution
+
+$$
+MACs=56^2(64)(128)
+$$
+
+$$
+=25,690,112
+$$
+
+With $g=4$,
+
+$$
+MACs=\frac{25,690,112}{4}
+$$
+
+$$
+\boxed{MACs=6,422,528}
+$$
+
+A 75% reduction in pointwise MACs.
+
+---
+
+### 7.4 ShuffleNetV2
+
+ShuffleNetV2 emphasizes practical execution efficiency, including memory access, parallelism and operator overhead. [ShuffleNet V2: Practical Guidelines for Efficient CNN Architecture Design](https://arxiv.org/abs/1807.11164)
+
+#### Four design guidelines
+
+1. Equal input and output channel widths can minimize memory access cost.
+2. Excessive group convolution can increase memory access costs at fixed computational budgets.
+3. Network fragmentation reduces parallelism.
+4. Element-wise operations have measurable execution costs.
+
+#### Mathematical intuition behind equal channel widths
+
+For a pointwise convolution,
+
+$$
+B=HWC_{in}C_{out}
+$$
+
+An approximate memory access cost in elements is
+
+$$
+M=HW(C_{in}+C_{out})+C_{in}C_{out}
+$$
+
+For fixed computational budget $B$,
+
+$$
+C_{in}C_{out}=\frac{B}{HW}
+$$
+
+Using AM-GM inequality,
+
+$$
+C_{in}+C_{out}
+\geq2\sqrt{C_{in}C_{out}}
+$$
+
+Therefore,
+
+$$
+M\geq
+2\sqrt{HWB}+\frac{B}{HW}
+$$
+
+Equality occurs when
+
+$$
+\boxed{C_{in}=C_{out}}
+$$
+
+This is a simplified memory-access model that explains the architectural guideline.
+
+#### ShuffleNetV2 block
+
+<Diagram file="compression-2-9" label="ShuffleNetV2 block" />
+
+[Open full-size diagram](/figures/compression-2-9.svg)
+
+For a stride-one block, one branch passes through unchanged while the other undergoes convolution.
+
+$$
+X=[X_1,X_2]
+$$
+
+$$
+Y=\operatorname{Shuffle}
+\left(
+\operatorname{Concat}(X_1,F(X_2))
+\right)
+$$
+
+#### ShuffleNetV1 vs ShuffleNetV2
+
+| Property | ShuffleNetV1 | ShuffleNetV2 |
+|---|---|---|
+| Main optimization | Arithmetic operations | Practical execution speed |
+| Grouped pointwise convolution | Central component | Avoided in standard blocks |
+| Channel shuffle | Yes | Yes |
+| Channel split | No | Yes |
+| Identity combination | Addition | Concatenation |
+| Memory access considerations | Less explicit | Central design principle |

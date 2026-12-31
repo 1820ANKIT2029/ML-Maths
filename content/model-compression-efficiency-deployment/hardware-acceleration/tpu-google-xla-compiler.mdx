@@ -1,0 +1,170 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.tpu-google-xla-compiler
+title: "TPU (Google) — XLA compiler"
+description: "Follow matrix multiplication on a systolic array and the role of XLA."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 21. TPU — Google Tensor Processing Unit
+
+### 21.1 Introduction
+
+A TPU is an application-specific integrated circuit designed to accelerate machine learning workloads.
+
+Google TPUs use specialized matrix multiplication units and an execution architecture integrated with compiler-based optimization. [Understand TPUs  |  Compute  |  Google Cloud Documentation](https://docs.cloud.google.com/docs/compute-area/tpus)
+
+#### Main components
+
+- Matrix multiplication units (MXUs).
+- Vector processing units.
+- On-chip memory.
+- High-bandwidth memory.
+- Accelerator interconnects.
+- XLA-based compilation infrastructure.
+
+---
+
+### 21.2 Systolic arrays
+
+A systolic array consists of interconnected processing elements that pass data between neighbouring elements in a synchronized pattern.
+
+Each processing element performs an operation such as
+
+$$
+\boxed{
+c_{ij}\leftarrow c_{ij}+a_{ik}b_{kj}
+}
+$$
+
+For a simplified $2\times2$ array,
+
+<Diagram file="compression-3-18" label="Data flow through a systolic array" />
+
+[Open full-size diagram](/figures/compression-3-18.svg)
+
+Inputs are staggered so corresponding operands meet at the correct processing elements.
+
+#### Mathematical intuition
+
+For
+
+$$
+C=AB
+$$
+
+Each processing element $(i,j)$ maintains
+
+$$
+c_{ij}^{(0)}=0
+$$
+
+At accumulation step $t$,
+
+$$
+c_{ij}^{(t)}
+=
+c_{ij}^{(t-1)}
++a_{it}b_{tj}
+$$
+
+After $k$ accumulation steps,
+
+$$
+\boxed{
+c_{ij}^{(k)}=
+\sum_{t=1}^{k}a_{it}b_{tj}
+}
+$$
+
+#### Benefits
+
+- Local data reuse.
+- Reduced repeated external memory accesses.
+- Parallel multiply-accumulate execution.
+- Predictable computation.
+- High utilization for suitable dense matrices.
+
+---
+
+### 21.3 Idealized systolic array throughput
+
+Suppose an array contains
+
+$$
+P\times Q
+$$
+
+processing elements.
+
+Each element performs one MAC per clock cycle.
+
+At clock frequency $f$,
+
+$$
+\boxed{
+Throughput_{MAC}=PQf
+}
+$$
+
+Counting two FLOPs per MAC,
+
+$$
+\boxed{
+Throughput_{FLOPs}=2PQf
+}
+$$
+
+#### Numerical example
+
+For a hypothetical array,
+
+$$
+P=128,\quad Q=128
+$$
+
+$$
+f=1\text{ GHz}
+$$
+
+$$
+Throughput
+=
+2(128)(128)(10^9)
+$$
+
+$$
+\boxed{32.768\text{ TFLOPs/s}}
+$$
+
+This is a theoretical peak excluding pipeline fill, memory and utilization losses.
+
+---
+
+### 21.4 TPU and XLA
+
+<Diagram file="compression-3-19" label="XLA compilation for TPU execution" />
+
+[Open full-size diagram](/figures/compression-3-19.svg)
+
+XLA optimizes computations by
+
+- Fusing operations.
+- Selecting tensor layouts.
+- Managing buffers.
+- Partitioning computations across devices.
+- Generating accelerator-specific execution instructions.
+
+#### GPU vs TPU
+
+| Property | GPU | TPU |
+|---|---|---|
+| Architecture | Programmable parallel processor | ML-focused ASIC |
+| Matrix acceleration | Tensor Cores on supported NVIDIA GPUs | MXUs |
+| Programming ecosystem | CUDA and other GPU ecosystems | XLA-integrated frameworks |
+| Flexibility | Broad parallel workloads | Optimized tensor workloads |
+| Common deployment | Local and cloud | Google infrastructure and Cloud TPU |
+| Performance dependency | Kernels and memory utilization | Compilation, shapes and array utilization |

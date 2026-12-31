@@ -1,0 +1,537 @@
+---
+id: model-compression-efficiency-deployment.model-compression
+title: "Model Compression"
+description: "Compare compression techniques using model size, computation, inference speed and predictive quality."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 1. Model Compression
+
+### 1.1 Introduction
+
+Model compression is the process of reducing the computational cost, memory consumption, storage requirements, and inference latency of machine learning models while preserving their predictive performance as much as possible.
+
+#### Why do we need model compression?
+
+- Deployment on mobile and edge devices.
+- Reduction in GPU and CPU memory consumption.
+- Faster inference.
+- Lower cloud infrastructure costs.
+- Reduced energy consumption.
+- Deployment of large language models on consumer hardware.
+- Real-time machine learning applications.
+
+#### Mathematical formulation
+
+Given a trained model $f_\theta$, find a compressed model $f_{\theta'}$ such that
+
+$$
+\min_{\theta'} C(\theta')
+$$
+
+subject to
+
+$$
+\mathcal L(f_{\theta'},D)
+\leq
+\mathcal L(f_\theta,D)+\epsilon
+$$
+
+Where
+
+- $\theta$ — original model parameters.
+- $\theta'$ — compressed model parameters.
+- $C(\theta')$ — resource cost.
+- $\mathcal L$ — loss function.
+- $\epsilon$ — acceptable performance degradation.
+- $D$ — evaluation dataset.
+
+Alternatively, using a multi-objective loss function,
+
+$$
+\boxed{
+\mathcal J(\theta')=
+\mathcal L(\theta')
++\lambda_1 M(\theta')
++\lambda_2 F(\theta')
++\lambda_3 T(\theta')
+}
+$$
+
+Where $M,F,T$ represent memory, computational operations and inference latency respectively, with appropriately scaled coefficients.
+
+---
+
+### 1.2 Model compression techniques
+
+<Diagram file="compression-1-1" label="Model compression techniques" />
+
+[Open full-size diagram](/figures/compression-1-1.svg)
+
+| Technique | Fundamental idea |
+|---|---|
+| Pruning | Remove less important parameters |
+| Quantisation | Use fewer bits per numerical value |
+| Knowledge distillation | Train a smaller model using a larger model |
+| Low-rank approximation | Decompose large matrices into smaller matrices |
+| Weight sharing | Reuse parameters across multiple connections |
+| Hashing | Map multiple parameters to shared storage |
+| NAS | Search for computationally efficient architectures |
+
+## Topics
+
+<Topic id="model-compression-efficiency-deployment.model-compression.pruning-magnitude-structured-unstructured-gradual-magnitude-gmp">1. Pruning: magnitude, structured, unstructured, gradual magnitude (GMP), movement pruning</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.quantisation-ptq-post-training-qat-quantisation-aware-training">2. Quantisation: PTQ (post-training), QAT (quantisation-aware training)</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.quantisation-formats-int8-int4-fp16-bf16-fp8-gptq-awq-gguf">3. Quantisation formats: INT8, INT4, FP16, BF16, FP8, GPTQ, AWQ, GGUF</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.knowledge-distillation-soft-targets-feature-matching-relational">4. Knowledge Distillation: soft targets, feature matching, relational KD, data-free KD</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.low-rank-approximation-svd-decomposition-of-weight-matrices">5. Low-Rank Approximation (SVD decomposition of weight matrices)</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.weight-sharing-hashing">6. Weight Sharing & Hashing</Topic>
+
+<Topic id="model-compression-efficiency-deployment.model-compression.neural-architecture-search-nas-for-efficiency">7. Neural Architecture Search (NAS) for efficiency</Topic>
+
+## 11. Mathematical Metrics for Model Compression
+
+### 11.1 Compression ratio
+
+$$
+\boxed{
+CR=\frac{M_{original}}{M_{compressed}}
+}
+$$
+
+### 11.2 Storage reduction
+
+$$
+\boxed{
+R_M=
+\left(
+1-\frac{M_{compressed}}{M_{original}}
+\right)100\%
+}
+$$
+
+### 11.3 Parameter reduction
+
+$$
+\boxed{
+R_P=
+\left(
+1-\frac{P_{compressed}}{P_{original}}
+\right)100\%
+}
+$$
+
+### 11.4 Inference speedup
+
+$$
+\boxed{
+Speedup=
+\frac{T_{original}}{T_{compressed}}
+}
+$$
+
+### 11.5 Accuracy degradation
+
+$$
+\boxed{
+\Delta A=A_{original}-A_{compressed}
+}
+$$
+
+When accuracy is expressed as a percentage, the absolute difference is measured in percentage points.
+
+### 11.6 Throughput
+
+$$
+\boxed{
+Throughput=
+\frac{\text{Number of processed samples}}
+{\text{Total time}}
+}
+$$
+
+For LLMs, throughput is often measured in tokens per second.
+
+### 11.7 FLOPs and MACs
+
+For a fully connected layer
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+$$
+MACs=mn
+$$
+
+Counting multiplication and addition separately,
+
+$$
+FLOPs\approx2mn
+$$
+
+For a standard convolution,
+
+$$
+\boxed{
+MACs=
+H_{out}W_{out}C_{out}C_{in}K_hK_w
+}
+$$
+
+For grouped convolution with $g$ groups,
+
+$$
+MACs=
+\frac{
+H_{out}W_{out}C_{out}C_{in}K_hK_w
+}{g}
+$$
+
+### 11.8 Energy per inference
+
+$$
+\boxed{
+E=\int_0^T P(t)\,dt
+}
+$$
+
+For approximately constant power consumption,
+
+$$
+E\approx P_{\text{avg}}T
+$$
+
+---
+
+## 12. Combined Model Compression
+
+Multiple compression techniques can be applied to the same model.
+
+<Diagram file="compression-1-7" label="Combining compression techniques before deployment" />
+
+[Open full-size diagram](/figures/compression-1-7.svg)
+
+The optimal sequence depends on the model architecture, available training data and deployment hardware.
+
+#### Numerical example
+
+Suppose an original model contains
+
+$$
+N=100\text{ million parameters}
+$$
+
+Using FP32,
+
+$$
+M_0=400\text{ MB}
+$$
+
+#### Step 1 — Knowledge distillation
+
+Reduce to 50 million parameters.
+
+$$
+M_1=200\text{ MB}
+$$
+
+#### Step 2 — Structured pruning
+
+Remove 50% of the remaining parameters.
+
+$$
+M_2=100\text{ MB}
+$$
+
+#### Step 3 — INT8 quantisation
+
+$$
+M_3=25\text{ MB}
+$$
+
+#### Total theoretical compression
+
+$$
+CR=\frac{400}{25}
+$$
+
+$$
+\boxed{CR=16\times}
+$$
+
+Storage reduction
+
+$$
+\boxed{93.75\%}
+$$
+
+| Stage | Parameters | Precision | Raw weight size |
+|---|---:|---|---:|
+| Original | 100M | FP32 | 400 MB |
+| Distilled | 50M | FP32 | 200 MB |
+| Pruned | 25M | FP32 | 100 MB |
+| Quantised | 25M | INT8 | 25 MB |
+
+Actual accuracy, latency and runtime memory must be measured independently.
+
+---
+
+## 13. Choosing the Right Compression Technique
+
+| Requirement | Recommended starting point |
+|---|---|
+| Reduce model file size quickly | PTQ |
+| Deploy CNN on mobile | Structured pruning + INT8 |
+| Preserve accuracy at low precision | QAT |
+| Compress pretrained LLM | GPTQ or AWQ |
+| Run LLM locally | Suitable quantised GGUF model with compatible runtime |
+| Reduce redundant matrix parameters | Truncated SVD |
+| Transfer large model capabilities | Knowledge distillation |
+| Compress without original training data | Data-free KD or suitable PTQ |
+| Reduce trainable parameter storage | Weight sharing or hashing |
+| Design an efficient model from scratch | Hardware-aware NAS |
+| Reduce dense inference computation | Structured pruning or low-rank factorisation |
+| Exploit sparse accelerators | Supported structured sparsity |
+
+---
+
+## 14. Practice with Mathematics
+
+### Problem 1 — Magnitude pruning
+
+Given
+
+$$
+W=
+\begin{bmatrix}
+0.2&0.01&0.8\\
+0.03&-0.6&0.02\\
+0.9&0.04&0.7
+\end{bmatrix}
+$$
+
+Using $\tau=0.1$, calculate the pruning mask, pruned matrix and sparsity.
+
+**Answer**
+
+$$
+W'=
+\begin{bmatrix}
+0.2&0&0.8\\
+0&-0.6&0\\
+0.9&0&0.7
+\end{bmatrix}
+$$
+
+The mask contains ones at the five retained positions.
+
+$$
+S=44.44\%
+$$
+
+### Problem 2 — Quantisation
+
+A model contains 1.5 billion parameters. Calculate the theoretical memory required for FP32, FP16, INT8 and INT4.
+
+**Answer**
+
+| Format | Memory |
+|---|---:|
+| FP32 | 6 GB |
+| FP16 | 3 GB |
+| INT8 | 1.5 GB |
+| INT4 | 0.75 GB |
+
+### Problem 3 — Low-rank approximation
+
+Given
+
+$$
+W\in\mathbb R^{1024\times2048}
+$$
+
+and
+
+$$
+r=128
+$$
+
+Calculate the compression ratio.
+
+**Answer**
+
+$$
+P_o=2,097,152
+$$
+
+$$
+P_c=128(1024+2048)=393,216
+$$
+
+$$
+\boxed{CR\approx5.33\times}
+$$
+
+### Problem 4 — Knowledge distillation
+
+Given
+
+$$
+p_T=[0.8,0.2]
+$$
+
+$$
+p_S=[0.6,0.4]
+$$
+
+Calculate KL divergence using natural logarithms.
+
+**Answer**
+
+$$
+D_{KL}(p_T\|p_S)
+=
+0.8\ln\frac{0.8}{0.6}
++
+0.2\ln\frac{0.2}{0.4}
+$$
+
+$$
+\boxed{D_{KL}\approx0.0915}
+$$
+
+### Problem 5 — SVD rank selection
+
+Given singular values
+
+$$
+[12,8,4,2,1]
+$$
+
+Find the minimum rank required to retain at least 95% energy.
+
+**Answer**
+
+$$
+E_{total}=144+64+16+4+1=229
+$$
+
+$$
+E(2)=\frac{208}{229}=90.83\%
+$$
+
+$$
+E(3)=\frac{224}{229}=97.82\%
+$$
+
+$$
+\boxed{r=3}
+$$
+
+---
+
+## 15. Practical Project — Model Compression Benchmark
+
+### Objective
+
+Build a framework that compares multiple compression algorithms under identical evaluation conditions.
+
+#### Dataset
+
+- MNIST for initial mathematical experiments.
+- CIFAR-10 for CNN compression.
+- A text classification dataset for Transformer compression.
+
+#### Models
+
+- MLP.
+- ResNet-18.
+- MobileNet.
+- Small Transformer.
+
+#### Experiments
+
+1. Train a baseline model.
+2. Implement magnitude pruning from scratch.
+3. Implement gradual magnitude pruning.
+4. Perform structured channel pruning.
+5. Implement uniform INT8 quantisation.
+6. Perform PTQ and QAT.
+7. Compress linear layers using truncated SVD.
+8. Train a student using knowledge distillation.
+9. Implement K-Means weight sharing.
+10. Compare combined compression methods.
+
+#### Evaluation table
+
+| Method | Accuracy | Size | Parameters | Latency | Throughput | Peak RAM |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline | — | — | — | — | — | — |
+| Magnitude pruning | — | — | — | — | — | — |
+| Structured pruning | — | — | — | — | — | — |
+| PTQ | — | — | — | — | — | — |
+| QAT | — | — | — | — | — | — |
+| SVD | — | — | — | — | — | — |
+| Distillation | — | — | — | — | — | — |
+| Combined | — | — | — | — | — | — |
+
+Keep hardware, batch size, input dimensions, warm-up iterations and evaluation data consistent.
+
+#### Research questions
+
+- At what sparsity does accuracy begin to collapse?
+- How does quantisation error propagate through layers?
+- Which layers are most sensitive to compression?
+- Does singular-value energy predict accuracy retention?
+- How does temperature affect knowledge distillation?
+- When does reduced computation translate into lower latency?
+- Which compression techniques complement each other?
+
+---
+
+## 16. Quick Revision Cheat Sheet
+
+| Concept | Mathematical expression |
+|---|---|
+| Pruning | $W'=W\odot M$ |
+| Sparsity | $1-\frac{\Vert W'\Vert _0}{mn}$ |
+| Magnitude importance | $\lvert w_i\rvert$ |
+| Structured importance | $\Vert W_{i,:}\Vert _2$ |
+| Movement score | $-\sum_t w_tg_t$ |
+| Quantisation | $q=\operatorname{clip}(\operatorname{round}(x/s)+z)$ |
+| Dequantisation | $\hat x=s(q-z)$ |
+| Quantisation noise variance | $s^2/12$ under uniform noise assumptions |
+| STE | $\partial\hat w/\partial w\approx1$ within range |
+| GPTQ | $\min_{\hat W}\Vert (W-\hat W)X\Vert _F^2$ |
+| AWQ | $\min_S\Vert WX-Q(WS)S^{-1}X\Vert _F^2$ |
+| Temperature softmax | $\operatorname{softmax}(z/T)$ |
+| Knowledge distillation | $\alpha L_{CE}+(1-\alpha)T^2L_{KD}$ |
+| Feature matching | $\Vert F_T-g(F_S)\Vert _F^2$ |
+| Low-rank approximation | $W\approx AB$ |
+| SVD | $W=U\Sigma V^T$ |
+| SVD reconstruction error | $\sum_{i>r}\sigma_i^2$ squared Frobenius error |
+| Weight sharing | $w_i=c_{a_i}$ |
+| Weight hashing | $W_{ij}=\xi(i,j)v_{h(i,j)}$ |
+| NAS | $\min_a L_{val}(a)+\lambda C(a)$ |
+| Compression ratio | $M_o/M_c$ |
+| Speedup | $T_o/T_c$ |
+
+**Fundamental intuition:** Model compression exploits different forms of redundancy.
+
+- **Pruning** exploits connection redundancy.
+- **Quantisation** exploits numerical redundancy.
+- **Distillation** exploits redundancy in model capacity.
+- **SVD** exploits linear algebraic redundancy.
+- **Weight sharing** exploits repeated parameter values.
+- **Hashing** imposes parameter reuse.
+- **NAS** searches for efficient architectural structures.

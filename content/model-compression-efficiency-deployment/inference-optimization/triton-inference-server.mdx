@@ -1,0 +1,118 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization.triton-inference-server
+title: "Triton Inference Server"
+description: "Examine Triton model configuration and request scheduling."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 13. Triton Inference Server
+
+### 13.1 Introduction
+
+NVIDIA Triton Inference Server is a production inference-serving system that supports multiple models, execution backends and scheduling strategies.
+
+Its capabilities include dynamic batching and concurrent execution of model instances. [Dynamic Batching & Concurrent Model Execution](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/tutorials/Conceptual_Guide/Part_2-improving_resource_utilization/README.html)
+
+#### Architecture
+
+<Diagram file="compression-3-13" label="Triton request scheduling and execution backends" />
+
+[Open full-size diagram](/figures/compression-3-13.svg)
+
+---
+
+### 13.2 Core components
+
+#### A. Model repository
+
+Stores models, versions and configuration files.
+
+```text
+model_repository/
+├── classifier/
+│   ├── config.pbtxt
+│   ├── 1/
+│   │   └── model.onnx
+│   └── 2/
+│       └── model.onnx
+└── detector/
+    ├── config.pbtxt
+    └── 1/
+        └── model.plan
+```
+
+#### B. Dynamic batching
+
+Groups compatible independent requests to improve throughput.
+
+#### C. Concurrent model execution
+
+Multiple model instances can execute concurrently where hardware resources permit.
+
+#### D. Sequence batching
+
+Routes related requests belonging to the same stateful sequence to the appropriate execution instance.
+
+#### E. Ensemble models
+
+Connect multiple model stages into an inference pipeline.
+
+<Diagram file="compression-3-14" label="Triton ensemble for an image processing pipeline" />
+
+[Open full-size diagram](/figures/compression-3-14.svg)
+
+---
+
+### 13.3 Example Triton configuration
+
+## Implementation
+
+### Protocol Buffers
+
+```protobuf
+name: "classifier"
+backend: "onnxruntime"
+max_batch_size: 64
+
+input [
+  {
+    name: "input"
+    data_type: TYPE_FP32
+    dims: [784]
+  }
+]
+
+output [
+  {
+    name: "output"
+    data_type: TYPE_FP32
+    dims: [10]
+  }
+]
+
+dynamic_batching {
+  max_queue_delay_microseconds: 2000
+}
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]
+```
+
+This example assumes a compatible GPU backend and an ONNX graph supporting the configured batch sizes.
+
+#### Important distinction
+
+| Technology | Purpose |
+|---|---|
+| TensorRT | Optimize and execute a model |
+| Triton Inference Server | Serve and schedule inference requests |
+| Triton programming language | Write optimized GPU kernels |
+| TensorRT-LLM | Optimize supported LLM execution |

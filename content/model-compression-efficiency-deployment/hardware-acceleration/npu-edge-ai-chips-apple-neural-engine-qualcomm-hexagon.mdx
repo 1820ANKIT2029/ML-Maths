@@ -1,0 +1,127 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.npu-edge-ai-chips-apple-neural-engine-qualcomm-hexagon
+title: "NPU / Edge AI chips (Apple Neural Engine, Qualcomm Hexagon)"
+description: "Explore on-device inference, neural processing units and energy efficiency."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 22. NPU — Neural Processing Unit
+
+### 22.1 Introduction
+
+An NPU is a specialized processor designed to execute neural network workloads with low power consumption and efficient data movement.
+
+#### Applications
+
+- Smartphone image processing.
+- Face recognition.
+- Offline speech recognition.
+- Real-time translation.
+- Local generative AI.
+- Camera enhancement.
+- Wearable devices.
+
+#### Architecture
+
+<Diagram file="compression-3-20" label="On-device runtime and NPU components" />
+
+[Open full-size diagram](/figures/compression-3-20.svg)
+
+---
+
+### 22.2 Apple Neural Engine — ANE
+
+Apple Neural Engine is a specialized ML accelerator integrated into supported Apple chips.
+
+Core ML provides a deployment layer that can use CPU, GPU and Neural Engine resources according to model compatibility and configuration. [Core ML](https://developer.apple.com/documentation/coreml)
+
+#### Workflow
+
+<Diagram file="compression-3-21" label="Core ML conversion and compute unit selection" />
+
+[Open full-size diagram](/figures/compression-3-21.svg)
+
+#### Applications
+
+- On-device computer vision.
+- Speech processing.
+- Image segmentation.
+- Local language models.
+- Computational photography.
+
+---
+
+### 22.3 Qualcomm Hexagon NPU
+
+Qualcomm Hexagon accelerates AI workloads on supported Snapdragon platforms.
+
+It provides specialized scalar, vector and tensor processing capabilities for on-device inference. [NPU Powered AI | Intelligent App Features](https://www.qualcomm.com/snapdragon/laptops-and-tablets/npu-powered-ai-experiences)
+
+#### Deployment ecosystem
+
+- Qualcomm AI Engine.
+- Qualcomm AI Runtime / QNN.
+- ONNX Runtime QNN execution provider.
+- Hardware-specific model compilation.
+- Quantised neural network execution.
+
+---
+
+### 22.4 Energy efficiency and TOPS
+
+TOPS stands for trillion operations per second.
+
+$$
+\boxed{
+1\text{ TOPS}=10^{12}\text{ operations/s}
+}
+$$
+
+Energy efficiency
+
+$$
+\boxed{
+\eta=\frac{\text{TOPS}}{\text{Power in watts}}
+}
+$$
+
+#### Numerical example
+
+Consider two hypothetical accelerators.
+
+| Device | Peak throughput | Power | Efficiency |
+|---|---:|---:|---:|
+| A | 40 TOPS | 10 W | 4 TOPS/W |
+| B | 30 TOPS | 5 W | 6 TOPS/W |
+
+Device B provides greater theoretical operations per joule.
+
+For a model requiring $10^{10}$ operations, at full utilization of a 40 TOPS accelerator,
+
+$$
+T=\frac{10^{10}}{40\times10^{12}}
+$$
+
+$$
+\boxed{T=0.25\text{ ms}}
+$$
+
+At 10 W,
+
+$$
+E=PT
+$$
+
+$$
+E=10(0.00025)
+$$
+
+$$
+\boxed{E=2.5\text{ mJ}}
+$$
+
+These are idealized figures. TOPS comparisons require matching precision, sparsity assumptions and operation-count conventions.

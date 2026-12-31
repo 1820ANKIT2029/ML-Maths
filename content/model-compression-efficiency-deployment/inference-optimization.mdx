@@ -1,0 +1,1192 @@
+---
+id: model-compression-efficiency-deployment.inference-optimization
+title: "Inference Optimization"
+description: "Trace inference from graph optimization and compilation to batching, serving and benchmarking."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 3. Inference Optimization
+
+### 3.1 Introduction
+
+Inference optimization is the process of improving the execution efficiency of a trained machine learning model during prediction while preserving its required predictive quality.
+
+Given a trained model,
+
+$$
+\hat y=f_\theta(x)
+$$
+
+Inference optimization seeks an efficient implementation
+
+$$
+\hat y'=f_{\theta'}^{opt}(x)
+$$
+
+Such that
+
+$$
+f_{\theta'}^{opt}(x)\approx f_\theta(x)
+$$
+
+while minimizing resource consumption.
+
+#### Primary objectives
+
+- Reduce inference latency.
+- Increase throughput.
+- Reduce memory consumption.
+- Improve hardware utilization.
+- Reduce energy consumption.
+- Reduce deployment costs.
+- Support concurrent requests.
+- Maintain numerical correctness and predictive quality.
+
+#### Mathematical formulation
+
+$$
+\boxed{
+\min_{\mathcal E}
+\lambda_1T(\mathcal E)
++\lambda_2M(\mathcal E)
++\lambda_3E(\mathcal E)
++\lambda_4C(\mathcal E)
+}
+$$
+
+Subject to
+
+$$
+\mathcal L(f_{\mathcal E},D)
+\leq
+\mathcal L(f_\theta,D)+\epsilon
+$$
+
+Where
+
+- $\mathcal E$ — execution configuration.
+- $T$ — inference latency.
+- $M$ — memory consumption.
+- $E$ — energy consumption.
+- $C$ — monetary cost.
+- $\epsilon$ — acceptable quality degradation.
+
+---
+
+### 3.2 Model optimization ecosystem
+
+<Diagram file="compression-3-1" label="Model optimization ecosystem" />
+
+[Open full-size diagram](/figures/compression-3-1.svg)
+
+#### Classification of tools
+
+| Tool | Category | Primary purpose |
+|---|---|---|
+| ONNX | Model representation | Framework interoperability |
+| ONNX Runtime | Inference runtime | Optimized graph execution |
+| TensorRT | Inference compiler and runtime | NVIDIA GPU optimization |
+| OpenVINO | Inference optimization toolkit | Intel hardware deployment |
+| TFLite / LiteRT | Edge inference runtime | Mobile and embedded deployment |
+| TensorFlow Serving | Model server | Production inference APIs |
+| TorchScript | Graph representation and runtime | Existing PyTorch deployment workflows |
+| `torch.compile` | Compiler interface | PyTorch execution optimization |
+| XLA | Machine learning compiler | Hardware-specific compilation |
+| Triton Inference Server | Model server | Multi-model inference serving |
+| llama.cpp | LLM inference engine | Local and quantised inference |
+| Ollama | Local model management and serving | Convenient LLM execution |
+
+---
+
+## 4. Mathematical Foundations of Inference Optimization
+
+### 4.1 Inference latency
+
+Latency is the time required to complete an inference request.
+
+$$
+\boxed{
+T_{latency}=T_{finish}-T_{arrival}
+}
+$$
+
+Total end-to-end latency can be decomposed as
+
+$$
+\boxed{
+T_{total}=
+T_{network}
++T_{queue}
++T_{pre}
++T_{transfer}
++T_{compute}
++T_{post}
+}
+$$
+
+Assuming these operations execute sequentially.
+
+| Component | Meaning |
+|---|---|
+| $T_{network}$ | Network communication |
+| $T_{queue}$ | Waiting for execution |
+| $T_{pre}$ | Input preprocessing |
+| $T_{transfer}$ | CPU–accelerator data transfer |
+| $T_{compute}$ | Model execution |
+| $T_{post}$ | Output processing |
+
+#### Latency percentiles
+
+| Metric | Interpretation |
+|---|---|
+| P50 | Median latency |
+| P90 | 90% of requests complete within this time |
+| P95 | 95% of requests complete within this time |
+| P99 | 99% of requests complete within this time |
+| P99.9 | Extreme tail latency |
+
+For production systems, P95 and P99 often reveal performance problems hidden by average latency.
+
+---
+
+### 4.2 Throughput
+
+Throughput measures the number of samples or requests completed per unit time.
+
+$$
+\boxed{
+Q=\frac NT
+}
+$$
+
+Where
+
+- $N$ — processed samples.
+- $T$ — total elapsed time.
+
+For repeated sequential batches of size $B$,
+
+$$
+\boxed{
+Q(B)=\frac B{T(B)}
+}
+$$
+
+#### Numerical example
+
+| Batch size | Batch latency | Throughput |
+|---:|---:|---:|
+| 1 | 10 ms | 100 samples/s |
+| 4 | 15 ms | 266.67 samples/s |
+| 8 | 20 ms | 400 samples/s |
+| 16 | 30 ms | 533.33 samples/s |
+| 32 | 50 ms | 640 samples/s |
+
+Increasing batch size can improve throughput while increasing request latency.
+
+---
+
+### 4.3 Speedup
+
+$$
+\boxed{
+S=\frac{T_{original}}{T_{optimized}}
+}
+$$
+
+Suppose
+
+$$
+T_{original}=100\text{ ms}
+$$
+
+$$
+T_{optimized}=20\text{ ms}
+$$
+
+Then
+
+$$
+S=\frac{100}{20}
+$$
+
+$$
+\boxed{S=5\times}
+$$
+
+Latency reduction
+
+$$
+\boxed{
+R_T=
+\left(1-\frac{T_{optimized}}{T_{original}}\right)100\%
+}
+$$
+
+Here,
+
+$$
+R_T=80\%
+$$
+
+---
+
+### 4.4 Amdahl's Law
+
+Amdahl's Law determines the maximum possible speedup when only part of a system is optimized.
+
+$$
+\boxed{
+S_{total}=
+\frac1{(1-p)+\frac ps}
+}
+$$
+
+Where
+
+- $p$ — fraction of original execution time that can be accelerated.
+- $s$ — speedup of that fraction.
+
+#### Numerical example
+
+Suppose model execution consumes 80% of request latency and preprocessing consumes 20%.
+
+Accelerate model execution by $10\times$.
+
+$$
+S=\frac1{0.2+\frac{0.8}{10}}
+$$
+
+$$
+=\frac1{0.28}
+$$
+
+$$
+\boxed{S\approx3.57\times}
+$$
+
+Even with infinitely fast model execution,
+
+$$
+S_{\max}=\frac1{1-p}
+$$
+
+$$
+\boxed{S_{\max}=5\times}
+$$
+
+**Key insight:** Always profile the complete inference pipeline before optimizing individual operations.
+
+---
+
+### 4.5 Little's Law
+
+Little's Law relates average concurrency, throughput and request latency in a stable system.
+
+$$
+\boxed{L=\lambda W}
+$$
+
+Where
+
+- $L$ — average number of requests in the system.
+- $\lambda$ — average completed request rate.
+- $W$ — average time spent in the system.
+
+#### Example
+
+An inference service handles
+
+$$
+\lambda=500\text{ requests/s}
+$$
+
+Average latency
+
+$$
+W=40\text{ ms}=0.04\text{ s}
+$$
+
+Then
+
+$$
+L=500(0.04)
+$$
+
+$$
+\boxed{L=20}
+$$
+
+On average, 20 requests are present in the system, including requests waiting in queues.
+
+---
+
+## 5. Computational Graph Optimization
+
+A neural network can be represented as a directed computational graph.
+
+$$
+G=(V,E)
+$$
+
+Where
+
+- $V$ — computational operations.
+- $E$ — tensor dependencies.
+
+For a feedforward network,
+
+$$
+f(x)=f_n(f_{n-1}(\dots f_1(x)))
+$$
+
+An inference compiler transforms this graph into a more efficient equivalent or numerically close graph.
+
+---
+
+### 5.1 Operator fusion
+
+Operator fusion combines multiple operations into a smaller number of execution kernels.
+
+#### Before fusion
+
+<Diagram file="compression-3-2" label="Separate convolution, batch normalization and activation" />
+
+[Open full-size diagram](/figures/compression-3-2.svg)
+
+#### After fusion
+
+<Diagram file="compression-3-3" label="Fused convolution, batch normalization and activation" />
+
+[Open full-size diagram](/figures/compression-3-3.svg)
+
+#### Mathematical derivation of Conv-BatchNorm folding
+
+Consider convolution
+
+$$
+z=Wx+b
+$$
+
+Batch normalization during inference
+
+$$
+y=\gamma\frac{z-\mu}{\sqrt{\sigma^2+\epsilon}}+\beta
+$$
+
+Substituting $z$,
+
+$$
+y=
+\gamma\frac{Wx+b-\mu}{\sqrt{\sigma^2+\epsilon}}
++\beta
+$$
+
+Rearranging,
+
+$$
+y=
+\frac{\gamma W}{\sqrt{\sigma^2+\epsilon}}x
++
+\frac{\gamma(b-\mu)}{\sqrt{\sigma^2+\epsilon}}
++\beta
+$$
+
+Define
+
+$$
+\boxed{
+W'=\frac{\gamma W}{\sqrt{\sigma^2+\epsilon}}
+}
+$$
+
+$$
+\boxed{
+b'=\frac{\gamma(b-\mu)}{\sqrt{\sigma^2+\epsilon}}+\beta
+}
+$$
+
+Therefore,
+
+$$
+\boxed{y=W'x+b'}
+$$
+
+The BatchNorm parameters are absorbed into the preceding convolution using the stored inference statistics, independently for each output channel.
+
+#### Benefits
+
+- Fewer kernel launches.
+- Reduced intermediate tensor storage.
+- Lower memory traffic.
+- Better cache utilization.
+
+---
+
+### 5.2 Constant folding
+
+Evaluate expressions containing only constants during compilation.
+
+Given
+
+$$
+y=x(2+3)(4)
+$$
+
+The compiler computes
+
+$$
+(2+3)(4)=20
+$$
+
+The optimized graph becomes
+
+$$
+\boxed{y=20x}
+$$
+
+This removes unnecessary runtime operations.
+
+---
+
+### 5.3 Dead code elimination
+
+Remove operations that do not contribute to the requested output and have no required side effects.
+
+Suppose
+
+$$
+a=Wx
+$$
+
+$$
+b=\operatorname{ReLU}(a)
+$$
+
+$$
+c=\operatorname{Softmax}(a)
+$$
+
+If the requested output is only $b$, computation of $c$ can be removed.
+
+---
+
+### 5.4 Common subexpression elimination
+
+Given
+
+$$
+y_1=Wx+b_1
+$$
+
+$$
+y_2=Wx+b_2
+$$
+
+Compute
+
+$$
+z=Wx
+$$
+
+Once, then reuse it.
+
+$$
+y_1=z+b_1
+$$
+
+$$
+y_2=z+b_2
+$$
+
+---
+
+### 5.5 Memory reuse
+
+Intermediate tensors can share memory when their lifetimes do not overlap.
+
+For tensor $i$, define its lifetime
+
+$$
+I_i=[t_i^{start},t_i^{end})
+$$
+
+If
+
+$$
+I_i\cap I_j=\varnothing
+$$
+
+the memory regions may be reused, subject to size and alignment requirements.
+
+The ideal live-tensor memory requirement is
+
+$$
+M_{live}=
+\max_t
+\sum_{i:t\in I_i}M_i
+$$
+
+Actual peak allocation also depends on memory fragmentation, temporary workspaces and runtime overhead.
+
+---
+
+### 5.6 Kernel autotuning
+
+A mathematical operation can have multiple hardware implementations.
+
+For a given operation $o$, tensor shape $s$ and hardware $h$,
+
+$$
+\boxed{
+k^*=
+\arg\min_{k\in\mathcal K(o,s,h)}
+T(k,s,h)
+}
+$$
+
+Candidate implementations may include
+
+- Direct convolution.
+- GEMM-based convolution.
+- Winograd convolution.
+- FFT-based convolution.
+- Tensor Core kernels.
+- Different tile sizes and thread configurations.
+
+## Topics
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.onnx-export-runtime">1. ONNX export & runtime</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.tensorrt-nvidia">2. TensorRT (NVIDIA)</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.openvino-intel">3. OpenVINO (Intel)</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.tflite-tensorflow-serving">4. TFLite / TensorFlow Serving</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.torchscript-torch-compile">5. TorchScript / torch.compile</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.xla-compilation">6. XLA compilation</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.batching-strategies-static-dynamic-continuous">7. Batching strategies (static, dynamic, continuous)</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.triton-inference-server">8. Triton Inference Server</Topic>
+
+<Topic id="model-compression-efficiency-deployment.inference-optimization.llama-cpp-ollama-cpu-inference">9. llama.cpp / Ollama (CPU inference)</Topic>
+
+## 15. Mathematical Foundations of LLM Inference
+
+### 15.1 Prefill phase
+
+The model processes the original prompt and constructs its attention key-value cache.
+
+For sequence length $L$ and hidden dimension $d$, conventional dense self-attention arithmetic scales as
+
+$$
+O(L^2d)
+$$
+
+Dense linear projections and feedforward layers contribute approximately
+
+$$
+O(Ld^2)
+$$
+
+per Transformer layer for a fixed architecture ratio.
+
+---
+
+### 15.2 Decode phase
+
+At each generation step, the model predicts the next token.
+
+$$
+P(x_{t+1}\mid x_1,\dots,x_t)
+$$
+
+With a KV cache, previous keys and values are reused.
+
+Attention computation per generated token becomes approximately
+
+$$
+O(Ld)
+$$
+
+instead of recomputing attention for every previous token.
+
+Dense projections and feedforward computation still contribute approximately
+
+$$
+O(d^2)
+$$
+
+per generated token per layer.
+
+---
+
+### 15.3 KV cache memory
+
+For a Transformer with uniform attention dimensions,
+
+$$
+\boxed{
+M_{KV}=
+2BNLh_{kv}d_hb
+}
+$$
+
+Where
+
+- $B$ — active batch size.
+- $N$ — number of Transformer layers.
+- $L$ — cached sequence length.
+- $h_{kv}$ — number of key-value heads.
+- $d_h$ — head dimension.
+- $b$ — bytes per cached value.
+- $2$ — keys and values.
+
+#### Numerical example
+
+Suppose
+
+$$
+B=1,\quad N=32,\quad L=4096
+$$
+
+$$
+h_{kv}=8,\quad d_h=128,\quad b=2
+$$
+
+Then
+
+$$
+M_{KV}
+=
+2(1)(32)(4096)(8)(128)(2)
+$$
+
+$$
+=536,870,912\text{ bytes}
+$$
+
+$$
+\boxed{M_{KV}=512\text{ MiB}}
+$$
+
+At batch size 8,
+
+$$
+\boxed{M_{KV}=4\text{ GiB}}
+$$
+
+This excludes allocator overhead and unused cache capacity.
+
+---
+
+### 15.4 CPU inference bandwidth limitation
+
+For low-batch autoregressive decoding, model weight movement can dominate execution time.
+
+Assume
+
+- Model size $M$.
+- Effective memory bandwidth $BW$.
+- Model weights are effectively streamed once per generated token.
+
+An optimistic bandwidth estimate is
+
+$$
+T_{token}\gtrsim\frac M{BW}
+$$
+
+$$
+\boxed{
+Tokens/s\lesssim\frac{BW}{M}
+}
+$$
+
+#### Numerical example
+
+Suppose a CPU system provides
+
+$$
+BW=50\text{ GB/s}
+$$
+
+A 7B model uses approximately 3.5 GB of raw INT4 weights.
+
+$$
+Tokens/s\lesssim\frac{50}{3.5}
+$$
+
+$$
+\boxed{\approx14.29\text{ tokens/s}}
+$$
+
+For FP16 weights,
+
+$$
+M=14\text{ GB}
+$$
+
+$$
+Tokens/s\lesssim\frac{50}{14}
+$$
+
+$$
+\boxed{\approx3.57\text{ tokens/s}}
+$$
+
+These are simplified bandwidth-based estimates. Actual performance includes quantisation metadata, KV-cache traffic, dequantisation and compute costs.
+
+---
+
+### 15.5 LLM inference metrics
+
+| Metric | Meaning |
+|---|---|
+| TTFT | Time to first token |
+| TPOT | Time per output token after the first |
+| ITL | Inter-token latency |
+| TPS | Tokens generated per second |
+| Prefill throughput | Prompt tokens processed per second |
+| Decode throughput | Output tokens generated per second |
+| Request throughput | Completed requests per second |
+| Goodput | Requests meeting defined service objectives per second |
+
+Approximate total generation time for $N\geq1$ output tokens is
+
+$$
+\boxed{
+T_{total}=TTFT+(N-1)TPOT
+}
+$$
+
+---
+
+## 26. Choosing the Right Inference Technology
+
+| Requirement | Recommended starting point |
+|---|---|
+| General CPU inference | ONNX Runtime |
+| Intel CPU or NPU inference | OpenVINO |
+| NVIDIA GPU inference | TensorRT |
+| PyTorch model optimization | `torch.compile` |
+| PyTorch graph export | `torch.export` |
+| Cross-framework model exchange | ONNX |
+| Android deployment | LiteRT |
+| Apple device deployment | Core ML |
+| TensorFlow production service | TensorFlow Serving |
+| Multi-model GPU inference service | Triton Inference Server |
+| JAX and TPU execution | XLA |
+| Local quantised LLM | llama.cpp |
+| Simple local LLM application | Ollama |
+| High-concurrency LLM serving | Continuous batching with vLLM or a suitable LLM backend |
+| Predictable custom hardware pipeline | FPGA |
+| Low-power on-device inference | NPU |
+
+---
+
+## 27. Production Inference System Architecture
+
+For a scalable ML inference system, combine model optimization, hardware acceleration and distributed system design.
+
+<Diagram file="compression-3-26" label="Production inference system architecture" />
+
+[Open full-size diagram](/figures/compression-3-26.svg)
+
+#### Optimization layers
+
+| Layer | Techniques |
+|---|---|
+| Model | Pruning, distillation, quantisation |
+| Architecture | MobileNet, EfficientNet, GhostNet |
+| Graph | Fusion, constant folding |
+| Compiler | TensorRT, XLA, Inductor |
+| Runtime | ONNX Runtime, OpenVINO |
+| Serving | Dynamic batching, concurrency |
+| Hardware | GPU, TPU, NPU |
+| Infrastructure | Load balancing, caching, autoscaling |
+| Observability | P99 latency, utilization, throughput |
+
+---
+
+## 28. Practice with Mathematics
+
+### Problem 1 — Amdahl's Law
+
+An inference pipeline spends 90% of its time executing the model.
+
+The model is accelerated by $20\times$.
+
+Calculate total speedup.
+
+#### Answer
+
+$$
+S=\frac1{0.1+\frac{0.9}{20}}
+$$
+
+$$
+\boxed{S\approx6.90\times}
+$$
+
+---
+
+### Problem 2 — Batch throughput
+
+A model processes 32 images in 40 ms.
+
+Calculate throughput and amortized processing time per sample.
+
+#### Answer
+
+$$
+Q=\frac{32}{0.04}
+$$
+
+$$
+\boxed{Q=800\text{ images/s}}
+$$
+
+Amortized time
+
+$$
+\frac{40}{32}=1.25\text{ ms}
+$$
+
+Each request still waits for its batch execution to complete.
+
+---
+
+### Problem 3 — Compilation break-even
+
+A model requires 12 seconds to compile.
+
+Eager inference takes 25 ms.
+
+Compiled inference takes 10 ms.
+
+Find the minimum number of executions producing a net time saving.
+
+#### Answer
+
+$$
+N>\frac{12000}{25-10}
+$$
+
+$$
+N>800
+$$
+
+$$
+\boxed{N_{\min}=801}
+$$
+
+---
+
+### Problem 4 — KV cache memory
+
+Given
+
+$$
+B=4,\quad N=32,\quad L=8192
+$$
+
+$$
+h_{kv}=8,\quad d_h=128,\quad b=2
+$$
+
+Calculate KV-cache memory.
+
+#### Answer
+
+$$
+M=2(4)(32)(8192)(8)(128)(2)
+$$
+
+$$
+\boxed{M=4\text{ GiB}}
+$$
+
+---
+
+### Problem 5 — GPU matrix multiplication
+
+Given
+
+$$
+A\in\mathbb R^{2048\times4096}
+$$
+
+$$
+B\in\mathbb R^{4096\times1024}
+$$
+
+Calculate approximate FLOPs.
+
+#### Answer
+
+$$
+F=2(2048)(4096)(1024)
+$$
+
+$$
+\boxed{F\approx17.18\text{ GFLOPs}}
+$$
+
+---
+
+### Problem 6 — Bandwidth-limited inference
+
+A quantised model occupies 5 GB.
+
+The effective memory bandwidth is 60 GB/s.
+
+Estimate the optimistic batch-one decoding throughput.
+
+#### Answer
+
+$$
+Q\lesssim\frac{60}{5}
+$$
+
+$$
+\boxed{Q\lesssim12\text{ tokens/s}}
+$$
+
+Under the assumption of one full weight stream per generated token.
+
+---
+
+### Problem 7 — Continuous batching
+
+Four requests generate
+
+$$
+[5,10,15,20]
+$$
+
+tokens.
+
+Calculate fixed-batch decoding slot utilization.
+
+#### Answer
+
+$$
+U=\frac{5+10+15+20}{4(20)}
+$$
+
+$$
+\boxed{U=62.5\%}
+$$
+
+---
+
+### Problem 8 — Pipeline acceleration
+
+A pipeline contains four stages requiring
+
+$$
+[2,5,3,4]\text{ ms}
+$$
+
+Calculate the ideal execution time for 100 samples.
+
+#### Answer
+
+Sequential time
+
+$$
+T_s=100(2+5+3+4)
+$$
+
+$$
+=1400\text{ ms}
+$$
+
+Pipeline time
+
+$$
+T_p=14+99(5)
+$$
+
+$$
+=509\text{ ms}
+$$
+
+Speedup
+
+$$
+\boxed{S\approx2.75\times}
+$$
+
+---
+
+## 29. Practical Project — ML Inference Optimization and Benchmarking Platform
+
+This project combines machine learning mathematics, backend engineering, hardware utilization and production system design.
+
+### Phase 1 — Model preparation
+
+Train or obtain three models.
+
+- MLP for numerical experiments.
+- MobileNetV3 or ResNet-18 for image classification.
+- Small Transformer for text classification.
+
+### Phase 2 — Model conversion
+
+Implement
+
+1. PyTorch eager inference.
+2. `torch.compile`.
+3. ONNX export.
+4. ONNX Runtime CPU inference.
+5. OpenVINO CPU inference.
+6. TensorRT inference when compatible NVIDIA hardware is available.
+7. INT8 quantisation.
+
+### Phase 3 — Benchmarking
+
+| Runtime | Precision | Batch | P50 | P95 | P99 | Throughput | Peak RAM |
+|---|---|---:|---:|---:|---:|---:|---:|
+| PyTorch | FP32 | 1 | — | — | — | — | — |
+| PyTorch compiled | FP32 | 1 | — | — | — | — | — |
+| ONNX Runtime | FP32 | 1 | — | — | — | — | — |
+| ONNX Runtime | INT8 | 1 | — | — | — | — | — |
+| OpenVINO | FP32 | 1 | — | — | — | — | — |
+| OpenVINO | INT8 | 1 | — | — | — | — | — |
+| TensorRT | FP16 | 1 | — | — | — | — | — |
+
+Repeat experiments using batch sizes
+
+$$
+B\in\{1,2,4,8,16,32,64\}
+$$
+
+#### Benchmarking rules
+
+- Use identical model weights and input data where applicable.
+- Verify output correctness and task accuracy.
+- Separate model loading, compilation and warm-up from steady-state inference.
+- Synchronize GPU execution when measuring latency.
+- Record CPU thread counts.
+- Measure both model-only and end-to-end latency.
+- Report distributions over repeated measurements.
+- Monitor memory usage and hardware utilization.
+
+---
+
+### Phase 4 — Implement an inference server
+
+Given your Spring Boot microservices background, an appropriate architecture would be
+
+<Diagram file="compression-3-27" label="Inference server project architecture" />
+
+[Open full-size diagram](/figures/compression-3-27.svg)
+
+#### Backend responsibilities
+
+- Authentication.
+- Request validation.
+- Rate limiting.
+- Model selection.
+- Request scheduling.
+- Batch aggregation.
+- Timeout management.
+- Model version routing.
+- Monitoring.
+
+#### Inference service responsibilities
+
+- Model loading.
+- Tensor preparation.
+- Runtime selection.
+- Hardware execution.
+- Quantisation.
+- Prediction generation.
+- Performance measurement.
+
+---
+
+### Phase 5 — Research experiments
+
+Investigate the following questions.
+
+1. At what batch size does throughput saturate?
+2. When does `torch.compile` recover its compilation cost?
+3. Does INT8 improve CPU inference for every model?
+4. Why can depthwise convolution be slower than expected?
+5. Which models are compute-bound and which are memory-bound?
+6. How does dynamic batching affect P99 latency?
+7. How does sequence length affect KV-cache memory?
+8. How accurately does the Roofline model predict measured performance?
+9. How does request concurrency affect queueing delay?
+10. Which runtime provides the best accuracy-latency-memory trade-off?
+
+---
+
+## 30. Quick Revision Cheat Sheet
+
+| Concept | Mathematical expression |
+|---|---|
+| Latency | $T_{finish}-T_{arrival}$ |
+| Throughput | $N/T$ |
+| Batch throughput | $B/T(B)$ |
+| Speedup | $T_{original}/T_{optimized}$ |
+| Amdahl's Law | $1/((1-p)+p/s)$ |
+| Little's Law | $L=\lambda W$ |
+| BatchNorm folding | $W'=\gamma W/\sqrt{\sigma^2+\epsilon}$ |
+| Compilation break-even | $N>C/(T_e-T_c)$ |
+| Average full-batch formation wait | $(B-1)/(2\lambda)$ |
+| Padding efficiency | $\sum_iL_i/(B\max_iL_i)$ |
+| KV-cache memory | $2BNLh_{kv}d_hb$ |
+| LLM bandwidth estimate | $Tokens/s\lesssim BW/M$ |
+| Generation latency | $TTFT+(N-1)TPOT$ |
+| GEMM computation | $2mnk$ |
+| Tensor Core operation | $D=AB+C$ |
+| FP8 scaling | $s=FP8_{\max}/a_{\max}$ |
+| Systolic array peak | $2PQf$ |
+| Energy | $E=PT$ |
+| Energy efficiency | $TOPS/W$ |
+| FPGA pipeline throughput | $f/II$ |
+| Pipeline execution time | $\sum_it_i+(N-1)\max_it_i$ |
+| Arithmetic intensity | $FLOPs/Bytes$ |
+| Roofline bound | $\min(P_{peak},BW\times AI)$ |
+
+---
+
+## 31. Fundamental Pattern Recognition
+
+All inference optimization and hardware acceleration techniques can be understood through seven reusable principles.
+
+| Principle | Problem solved | Examples |
+|---|---|---|
+| Reduce computation | Excessive arithmetic | Pruning, efficient architectures |
+| Reduce numerical precision | Excessive storage and bandwidth | INT8, FP8, BF16 |
+| Reuse computation | Repeated calculations | KV cache, constant folding |
+| Reduce data movement | Memory bottlenecks | Fusion, tiling, on-chip SRAM |
+| Increase parallelism | Underutilized hardware | CUDA, Tensor Cores, TPU |
+| Amortize overhead | Repeated fixed costs | Batching, compilation |
+| Specialize execution | Inefficient generic execution | TensorRT, OpenVINO, FPGA, XLA |
+
+**The central mathematical principle of inference optimization is**
+
+$$
+\boxed{
+T_{execution}\gtrsim
+\max\left(
+\frac{\text{Required arithmetic operations}}
+{\text{Available computational throughput}},
+\frac{\text{Required data movement}}
+{\text{Available memory bandwidth}}
+\right)
+}
+$$
+
+Together with queueing, communication and scheduling overhead, this relationship explains why reducing parameter count, reducing FLOPs, increasing hardware throughput and reducing actual inference latency are related but distinct optimization objectives.

@@ -1,0 +1,218 @@
+---
+id: model-compression-efficiency-deployment.hardware-acceleration.cerebras-graphcore-sambanova-custom-silicon
+title: "Cerebras / Graphcore / SambaNova (custom silicon)"
+description: "Compare Cerebras, Graphcore and SambaNova approaches to computation and data movement."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 24. Custom AI Silicon
+
+### 24.1 Introduction
+
+Custom AI silicon refers to processors designed around specialized machine learning execution and memory architectures.
+
+Three important architectural approaches are
+
+1. Wafer-scale computing.
+2. Distributed on-chip memory and parallel processing.
+3. Reconfigurable dataflow computing.
+
+---
+
+### 24.2 Cerebras — Wafer-Scale Engine
+
+Cerebras uses wafer-scale processing, combining a very large number of processing elements with distributed on-chip memory and an interconnection fabric. [Wafer-Scale Engine Architecture](https://sdk.cerebras.ai/computing-with-cerebras)
+
+#### Fundamental idea
+
+Conventional large-scale deployments distribute computation across separate accelerator chips.
+
+Wafer-scale processing places a much larger connected compute fabric on one wafer-scale device.
+
+#### Architecture
+
+<Diagram file="compression-3-23" label="Cerebras graph partitioning and local memory" />
+
+[Open full-size diagram](/figures/compression-3-23.svg)
+
+#### Mathematical intuition
+
+For distributed execution,
+
+$$
+T_{total}\approx
+T_{compute}
++T_{communication}
++T_{synchronization}
+$$
+
+A simplified communication model is
+
+$$
+\boxed{
+T_{communication}
+=
+\alpha+\frac MB
+}
+$$
+
+Where
+
+- $\alpha$ — startup communication latency.
+- $M$ — transferred data.
+- $B$ — effective communication bandwidth.
+
+Reducing communication overhead can improve utilization of parallel processing resources.
+
+#### Main characteristics
+
+- Wafer-scale compute fabric.
+- Distributed SRAM.
+- Local data movement.
+- Fine-grained parallelism.
+- Specialized compiler and runtime.
+
+---
+
+### 24.3 Graphcore — Intelligence Processing Unit
+
+Graphcore's IPU uses a large collection of processing tiles with local memory and explicit communication between tiles. [Chapter 1
+
+## Architecture
+
+In this chapter, we int](https://www.graphcore.ai/hubfs/assets/pdf/Citadel%20Securities%20Technical%20Report%20-%20Dissecting%20the%20Graphcore%20IPU%20Architecture%20via%20Microbenchmarking%20Dec%202019.pdf?hsLang=en&utm_source=chatgpt.com#page=7)
+
+#### Architecture
+
+Each tile contains processing resources and local memory.
+
+<Diagram file="compression-3-24" label="Graphcore tiles and data exchange" />
+
+[Open full-size diagram](/figures/compression-3-24.svg)
+
+#### Bulk synchronous parallel execution
+
+Execution is organized into phases involving
+
+1. Local computation.
+2. Synchronization.
+3. Data exchange.
+
+A simplified BSP cost model is
+
+$$
+\boxed{
+T_{step}=
+\max_iw_i+gh+L
+}
+$$
+
+Where
+
+- $w_i$ — local computation time for processor $i$.
+- $g$ — communication time per data unit.
+- $h$ — maximum communication volume per processor.
+- $L$ — synchronization overhead.
+
+#### Load balancing
+
+If processing times are
+
+$$
+[5,5,5,20]\text{ ms}
+$$
+
+Synchronized computation completes after 20 ms.
+
+Compute-stage utilization
+
+$$
+U=
+\frac{\sum_iw_i}
+{P\max_iw_i}
+$$
+
+$$
+U=\frac{35}{4(20)}
+$$
+
+$$
+\boxed{U=43.75\%}
+$$
+
+This demonstrates the importance of balanced graph partitioning.
+
+---
+
+### 24.4 SambaNova — Reconfigurable Dataflow Unit
+
+SambaNova uses Reconfigurable Dataflow Units (RDUs) to map machine learning computation and data movement onto specialized hardware. [RDU | Next-Gen AI Chip for Inference at Scale](https://sambanova.ai/products/rdu-ai-chips)
+
+#### Fundamental idea
+
+A compiler maps portions of the computation graph onto a configurable dataflow architecture.
+
+<Diagram file="compression-3-25" label="SambaNova dataflow through specialized compute stages" />
+
+[Open full-size diagram](/figures/compression-3-25.svg)
+
+Different processing stages can operate concurrently as data moves through the configured pipeline.
+
+#### Mathematical intuition
+
+Suppose a pipeline contains $K$ operations with execution times
+
+$$
+t_1,t_2,\dots,t_K
+$$
+
+Sequential execution of $N$ independent inputs
+
+$$
+T_{seq}=N\sum_{i=1}^{K}t_i
+$$
+
+Ideal pipelined execution
+
+$$
+\boxed{
+T_{pipe}
+=
+\sum_{i=1}^{K}t_i+
+(N-1)\max_it_i
+}
+$$
+
+As $N\rightarrow\infty$,
+
+$$
+\boxed{
+S_{\max}=
+\frac{\sum_it_i}{\max_it_i}
+}
+$$
+
+For equally balanced stages,
+
+$$
+S_{\max}=K
+$$
+
+Actual performance depends on mapping feasibility, memory bandwidth, dependencies and resource availability.
+
+---
+
+### 24.5 Custom silicon comparison
+
+| Property | Cerebras | Graphcore | SambaNova |
+|---|---|---|---|
+| Processor | WSE | IPU | RDU |
+| Core principle | Wafer-scale computing | Distributed processing tiles | Reconfigurable dataflow |
+| Memory approach | Distributed on-chip SRAM | Tile-local SRAM | Compiler-managed memory and dataflow |
+| Parallelism | Massive spatial parallelism | Fine-grained tile parallelism | Spatial and pipeline parallelism |
+| Main optimization | Communication locality | Graph placement and local computation | Data movement and pipeline execution |
+| Programming approach | Specialized compiler | Graph-based compilation | Dataflow compilation |

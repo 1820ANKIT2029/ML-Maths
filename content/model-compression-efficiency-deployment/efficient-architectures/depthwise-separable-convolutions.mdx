@@ -1,0 +1,257 @@
+---
+id: model-compression-efficiency-deployment.efficient-architectures.depthwise-separable-convolutions
+title: "Depthwise Separable Convolutions"
+description: "Separate spatial filtering from channel mixing and calculate the resulting operation count."
+status: draft
+references:
+  - id: notes
+    label: "Model Compression Notes — shared engineering notes"
+    url: https://chatgpt.com/share/6b3683fc-e9f0-83ee-a077-00f6866710ac
+---
+
+## 4. Depthwise Separable Convolutions
+
+### 4.1 Introduction
+
+Depthwise separable convolution decomposes standard convolution into two operations.
+
+1. **Depthwise convolution** — spatial feature extraction independently for each channel.
+2. **Pointwise convolution** — information exchange across channels.
+
+This decomposition is the central building block of MobileNetV1. [MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications](https://arxiv.org/abs/1704.04861)
+
+<Diagram file="compression-2-2" label="Depthwise filtering followed by pointwise channel mixing" />
+
+[Open full-size diagram](/figures/compression-2-2.svg)
+
+---
+
+### 4.2 Depthwise convolution
+
+Each input channel is processed by an independent spatial filter.
+
+Assuming a depth multiplier of one,
+
+$$
+Y_{i,j,m}=
+\sum_{u=0}^{k-1}
+\sum_{v=0}^{k-1}
+K_{u,v,m}X_{i+u,j+v,m}
+$$
+
+#### Parameters
+
+$$
+\boxed{
+P_{DW}=k^2C_{in}
+}
+$$
+
+#### Computational cost
+
+$$
+\boxed{
+MACs_{DW}=H_oW_ok^2C_{in}
+}
+$$
+
+#### Numerical example
+
+$$
+P_{DW}=9\times64=576
+$$
+
+$$
+MACs_{DW}=56^2\times9\times64
+$$
+
+$$
+\boxed{MACs_{DW}=1,806,336}
+$$
+
+The output still contains 64 channels.
+
+---
+
+### 4.3 Pointwise convolution
+
+After spatial filtering, combine information across channels using a $1\times1$ convolution.
+
+$$
+Z_{i,j,n}
+=
+\sum_{m=1}^{C_{in}}
+P_{m,n}Y_{i,j,m}
+$$
+
+#### Parameters
+
+$$
+P_{PW}=C_{in}C_{out}
+$$
+
+#### Computational cost
+
+$$
+MACs_{PW}=H_oW_oC_{in}C_{out}
+$$
+
+---
+
+### 4.4 Total computational complexity
+
+Total parameters
+
+$$
+\boxed{
+P_{DS}=k^2C_{in}+C_{in}C_{out}
+}
+$$
+
+Total MACs
+
+$$
+\boxed{
+MACs_{DS}
+=
+H_oW_oC_{in}(k^2+C_{out})
+}
+$$
+
+#### Derivation of computational reduction
+
+$$
+\frac{MACs_{DS}}{MACs_{standard}}
+=
+\frac{
+H_oW_oC_{in}(k^2+C_{out})
+}{
+H_oW_ok^2C_{in}C_{out}
+}
+$$
+
+Cancelling common terms,
+
+$$
+\boxed{
+\frac{MACs_{DS}}{MACs_{standard}}
+=
+\frac1{C_{out}}+\frac1{k^2}
+}
+$$
+
+Therefore, the theoretical MAC reduction factor is
+
+$$
+\boxed{
+R=
+\frac{1}{
+\frac1{C_{out}}+\frac1{k^2}
+}
+}
+$$
+
+For large $C_{out}$,
+
+$$
+R\approx k^2
+$$
+
+For $3\times3$ convolution,
+
+$$
+R\approx9
+$$
+
+---
+
+### 4.5 Complete numerical comparison
+
+Given
+
+$$
+X\in\mathbb R^{56\times56\times64}
+$$
+
+$$
+C_{out}=128,\qquad k=3
+$$
+
+| Operation | Parameters | MACs |
+|---|---:|---:|
+| Standard convolution | 73,728 | 231,211,008 |
+| Depthwise convolution | 576 | 1,806,336 |
+| Pointwise convolution | 8,192 | 25,690,112 |
+| Depthwise separable total | 8,768 | 27,496,448 |
+
+Reduction factor
+
+$$
+R=\frac{231211008}{27496448}
+$$
+
+$$
+\boxed{R\approx8.41\times}
+$$
+
+Computational reduction
+
+$$
+\boxed{88.11\%}
+$$
+
+#### Important observation
+
+Pointwise convolution contributes
+
+$$
+\frac{8192}{8768}\times100
+$$
+
+$$
+\boxed{93.43\%}
+$$
+
+of the total MACs in this example.
+
+This explains why architectures such as ShuffleNet focus on optimizing pointwise convolution.
+
+---
+
+### 4.6 Mathematical interpretation as factorisation
+
+A standard convolution kernel has the form
+
+$$
+K_{u,v,m,n}
+$$
+
+Depthwise separable convolution imposes the factorisation
+
+$$
+\boxed{
+K_{u,v,m,n}=D_{u,v,m}P_{m,n}
+}
+$$
+
+For a fixed input channel $m$, reshape the kernel into
+
+$$
+K_m\in\mathbb R^{k^2\times C_{out}}
+$$
+
+Then
+
+$$
+K_m=d_mp_m^T
+$$
+
+Therefore,
+
+$$
+\operatorname{rank}(K_m)\leq1
+$$
+
+This holds for the linear depthwise-pointwise composition with depth multiplier one.
+
+The efficiency comes from imposing a lower-rank structure on the convolutional kernel. This also restricts the set of standard convolutions representable by a single such linear block.
