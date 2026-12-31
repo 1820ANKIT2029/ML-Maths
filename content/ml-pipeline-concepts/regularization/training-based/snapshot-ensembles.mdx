@@ -1,0 +1,106 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.snapshot-ensembles
+title: "Snapshot Ensembles"
+description: "Snapshot Ensembles collect multiple models during a single training run using cyclical learning-rate schedules."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1704.00109"
+    url: "https://arxiv.org/abs/1704.00109"
+---
+
+## 8.1 Intuition
+
+Snapshot Ensembles collect multiple models during a single training run using cyclical learning-rate schedules.
+
+Each cycle encourages the optimizer to approach another low-loss solution. <Citation id="source1" />
+
+## 8.2 Mathematical formulation
+
+Suppose total training duration is $T$ epochs and we need $M$ snapshots.
+
+Cycle length,
+
+$$
+C=\frac TM
+$$
+
+A cosine schedule within cycle $k$ is
+
+$$
+\boxed{
+\eta_t=
+\frac{\eta_{\max}}2
+\left[
+1+\cos\left(
+\frac{\pi t_{cur}}C
+\right)
+\right]
+}
+$$
+
+Save a model near the end of each cycle.
+
+$$
+\theta^{(1)},\theta^{(2)},\dots,\theta^{(M)}
+$$
+
+Final prediction,
+
+$$
+\boxed{
+p_{ens}(y|x)
+=
+\frac1M\sum_{m=1}^{M}
+p(y|x,\theta^{(m)})
+}
+$$
+
+## 8.3 Numerical example
+
+Suppose
+
+$$
+T=200,\qquad M=5
+$$
+
+Then,
+
+$$
+C=40
+$$
+
+| Cycle | Epochs | Snapshot |
+|---|---|---|
+| 1 | 1–40 | Model 1 |
+| 2 | 41–80 | Model 2 |
+| 3 | 81–120 | Model 3 |
+| 4 | 121–160 | Model 4 |
+| 5 | 161–200 | Model 5 |
+
+## 8.4 SWA vs Snapshot Ensembles
+
+| Property | SWA | Snapshot Ensemble |
+|---|---|---|
+| Averages | Parameters | Predictions |
+| Final models | One | Multiple |
+| Training runs | One | One |
+| Inference cost | Approximately one model | Approximately $M$ models |
+| Storage | Low | Higher |
+| Checkpoint compatibility | Important | Less restrictive |
+| Main objective | Stable averaged solution | Prediction diversity |
+
+In general,
+
+$$
+\boxed{
+f_{\frac1M\sum_m\theta_m}(x)
+\neq
+\frac1M\sum_mf_{\theta_m}(x)
+}
+$$
+
+This inequality follows from the nonlinear dependence of a neural network on its parameters.

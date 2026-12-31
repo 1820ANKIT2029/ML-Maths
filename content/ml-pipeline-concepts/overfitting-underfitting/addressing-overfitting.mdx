@@ -1,0 +1,543 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting
+title: "ADDRESSING OVERFITTING"
+description: "Overfitting occurs when a model learns training-specific patterns that do not generalize well to unseen data."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## PART C — Addressing Overfitting
+
+### 1. Mathematical Foundation
+
+Overfitting occurs when a model learns training-specific patterns that do not generalize well to unseen data.
+
+$$
+E_{\text{train}}\ll E_{\text{validation}}
+$$
+
+Using the bias–variance decomposition for squared error,
+
+$$
+\boxed{
+E_{\text{generalization}}
+=
+\text{Bias}^2+\text{Variance}+\text{Irreducible Noise}
+}
+$$
+
+Overfitting is typically associated with high variance.
+
+Our objective is to reduce generalization error, even if doing so slightly increases training error or bias.
+
+#### Mathematical example
+
+| Component | Before regularization | After regularization |
+|---|---:|---:|
+| Bias² | 0.02 | 0.08 |
+| Variance | 0.45 | 0.12 |
+| Noise | 0.05 | 0.05 |
+| **Total error** | **0.52** | **0.25** |
+
+Although bias increases, the reduction in variance produces better generalization.
+
+### Classification of techniques
+
+| Category | Techniques |
+|---|---|
+| Data-level | More data, augmentation, noise injection |
+| Model-level | Reduce complexity, feature selection |
+| Parameter-level | L1, L2, Elastic Net, weight decay |
+| Architecture-level | Dropout, DropConnect, stochastic depth |
+| Optimization-level | Early stopping, batch normalization |
+| Target-level | Label smoothing, Mixup, CutMix |
+| Ensemble-level | Bagging, Random Forest |
+| Model selection | Cross-validation |
+
+## 18. Dropout vs DropConnect vs Stochastic Depth
+
+| Property | Dropout | DropConnect | Stochastic Depth |
+|---|---|---|---|
+| Randomly removes | Activations | Weights | Residual branches |
+| Mask shape | Activation tensor | Weight matrix | Branch-level mask |
+| Mathematical operation | $m\odot h$ | $M\odot W$ | $b_lF_l(h)$ |
+| Granularity | Neuron or feature | Connection | Block |
+| Typical application | MLP, Transformer | Fully connected layers | ResNet, ViT |
+| Changes effective depth | Usually no | Usually no | Yes |
+| Regularization mechanism | Activation noise | Weight noise | Path variation |
+
+A unified representation is
+
+$$
+\boxed{
+\tilde Z=\frac{M\odot Z}{q}
+}
+$$
+
+The main difference is the object represented by $Z$ and the dimensions across which the mask is shared.
+
+## Implementation
+
+### PyTorch
+
+**Multiple regularization techniques together**
+
+```python
+import torch
+import torch.nn as nn
+from copy import deepcopy
+
+class RegularizedMLP(nn.Module):
+
+    def __init__(self, input_dim, num_classes):
+        super().__init__()
+
+        self.network = nn.Sequential(
+
+            nn.Linear(input_dim, 256),
+            nn.BatchNorm1d(256),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+
+            nn.Linear(256, 128),
+            nn.BatchNorm1d(128),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+
+            nn.Linear(128, num_classes)
+        )
+
+    def forward(self, x):
+        return self.network(x)
+
+model = RegularizedMLP(
+    input_dim=100,
+    num_classes=10
+)
+
+criterion = nn.CrossEntropyLoss(
+    label_smoothing=0.1
+)
+
+validation_criterion = nn.CrossEntropyLoss()
+
+optimizer = torch.optim.AdamW(
+    model.parameters(),
+    lr=0.001,
+    weight_decay=0.01
+)
+```
+
+**Training with early stopping**
+
+```python
+def train_model(
+    model,
+    train_loader,
+    val_loader,
+    optimizer,
+    epochs=100,
+    patience=5
+):
+    best_loss = float("inf")
+    best_state = None
+    wait = 0
+
+    for epoch in range(epochs):
+
+        model.train()
+
+        for X, y in train_loader:
+
+            optimizer.zero_grad()
+
+            logits = model(X)
+
+            loss = criterion(logits, y)
+
+            loss.backward()
+
+            optimizer.step()
+
+        model.eval()
+
+        total_loss = 0.0
+        total_samples = 0
+
+        with torch.no_grad():
+
+            for X, y in val_loader:
+
+                logits = model(X)
+
+                loss = validation_criterion(
+                    logits, y
+                )
+
+                total_loss += loss.item() * len(y)
+                total_samples += len(y)
+
+        val_loss = total_loss / total_samples
+
+        if val_loss < best_loss:
+
+            best_loss = val_loss
+            best_state = deepcopy(model.state_dict())
+            wait = 0
+
+        else:
+            wait += 1
+
+        if wait >= patience:
+            break
+
+    if best_state is not None:
+        model.load_state_dict(best_state)
+
+    return model
+```
+
+This example combines batch normalization, dropout, label smoothing, AdamW and early stopping. The hyperparameters are illustrative starting values.
+
+```python
+import numpy as np
+
+def mixup(X, y, alpha=0.4):
+
+    lam = np.random.beta(alpha, alpha)
+
+    indices = torch.randperm(
+        X.size(0),
+        device=X.device
+    )
+
+    mixed_X = lam * X + (1 - lam) * X[indices]
+
+    return mixed_X, y, y[indices], lam
+```
+
+Training loss with Mixup
+
+```python
+mixed_X, y1, y2, lam = mixup(X, y)
+
+logits = model(mixed_X)
+
+loss = (
+    lam * criterion(logits, y1)
+    + (1 - lam) * criterion(logits, y2)
+)
+```
+
+```python
+def add_gaussian_noise(X, std=0.05):
+
+    noise = torch.randn_like(X) * std
+
+    return X + noise
+```
+
+Apply noise during training and evaluate on clean validation data.
+
+## 20. Which Technique Should You Use?
+
+| Observed problem | Recommended first experiment |
+|---|---|
+| Small training dataset | More representative data, augmentation |
+| Train accuracy 100%, validation accuracy 70% | Reduce complexity, regularization |
+| Training loss decreases while validation loss increases | Early stopping |
+| Too many irrelevant features | L1, feature selection |
+| Highly correlated features | Ridge, Elastic Net |
+| Unstable decision trees | Bagging, Random Forest |
+| Large neural network memorizing samples | Dropout, weight decay |
+| Overconfident classifier | Label smoothing |
+| Sensitivity to input perturbations | Noise injection, augmentation |
+| Image classifier relying on small regions | CutMix, random erasing |
+| Irregular decision boundaries | Mixup |
+| Very deep residual network | Stochastic depth |
+| Unstable intermediate activations | Batch normalization |
+| Uncertain hyperparameter selection | Cross-validation |
+| Excessive dependence on individual weights | DropConnect |
+
+## 21. Mathematical Practice Problems
+
+### Problem 1 — L1 and L2 penalty
+
+Given
+
+$$
+w=[3,-4,0,2]
+$$
+
+Calculate the L1 norm and squared L2 norm.
+
+#### Solution
+
+$$
+\|w\|_1=3+4+0+2
+$$
+
+$$
+\boxed{\|w\|_1=9}
+$$
+
+$$
+\|w\|_2^2=9+16+0+4
+$$
+
+$$
+\boxed{\|w\|_2^2=29}
+$$
+
+For
+
+$$
+\lambda=0.1
+$$
+
+L1 penalty
+
+$$
+0.1(9)=0.9
+$$
+
+L2 penalty using the half-squared convention
+
+$$
+\frac{0.1}{2}(29)=1.45
+$$
+
+### Problem 2 — Dropout
+
+Given
+
+$$
+h=[10,20,30,40]
+$$
+
+$$
+p=0.25
+$$
+
+$$
+m=[1,0,1,1]
+$$
+
+Calculate inverted dropout output.
+
+#### Solution
+
+$$
+q=1-0.25=0.75
+$$
+
+$$
+\tilde h=\frac{[10,0,30,40]}{0.75}
+$$
+
+$$
+\boxed{
+\tilde h=[13.33,0,40,53.33]
+}
+$$
+
+### Problem 3 — Bagging variance
+
+Given
+
+$$
+B=50,\quad\sigma^2=16,\quad\rho=0.25
+$$
+
+Calculate ensemble variance.
+
+#### Solution
+
+$$
+V=16\left(0.25+\frac{0.75}{50}\right)
+$$
+
+$$
+=16(0.265)
+$$
+
+$$
+\boxed{V=4.24}
+$$
+
+Percentage reduction
+
+$$
+\boxed{73.5\%}
+$$
+
+### Problem 4 — Label smoothing
+
+Given
+
+$$
+K=10,\quad\epsilon=0.2
+$$
+
+Calculate the correct and incorrect class probabilities.
+
+#### Solution
+
+Correct class
+
+$$
+\tilde y_c=1-0.2+\frac{0.2}{10}
+$$
+
+$$
+\boxed{\tilde y_c=0.82}
+$$
+
+Each incorrect class
+
+$$
+\boxed{\tilde y_j=0.02}
+$$
+
+Verification
+
+$$
+0.82+9(0.02)=1
+$$
+
+### Problem 5 — Weight decay
+
+Given
+
+$$
+w_0=100,\quad\eta=0.01,\quad\lambda=0.1
+$$
+
+Assume zero gradients for 1,000 iterations.
+
+#### Solution
+
+$$
+w_{1000}=100(1-0.001)^{1000}
+$$
+
+$$
+\boxed{w_{1000}\approx36.77}
+$$
+
+### Problem 6 — Noise injection
+
+Given
+
+$$
+w=[3,4]
+$$
+
+and
+
+$$
+\epsilon\sim\mathcal N(0,0.04I)
+$$
+
+Calculate the additional expected squared-loss penalty for linear regression.
+
+#### Solution
+
+$$
+\Omega(w)=0.04\|w\|_2^2
+$$
+
+$$
+=0.04(9+16)
+$$
+
+$$
+\boxed{\Omega(w)=1}
+$$
+
+## 22. Quick Revision Cheat Sheet
+
+| Technique | Core mathematical idea | Main effect |
+|---|---|---|
+| More data | $V\propto1/n$ under suitable assumptions | Reduce estimation variance |
+| Data augmentation | $\mathbb E_T[L(f(Tx),y)]$ | Learn invariances |
+| Reduce complexity | $\mathcal H_1\subseteq\mathcal H_2$ | Restrict hypothesis space |
+| L1 | $\lambda\Vert w\Vert _1$ | Sparsity |
+| L2 | $\frac{\lambda}{2}\Vert w\Vert _2^2$ | Weight shrinkage |
+| Elastic Net | $\lambda_1\Vert w\Vert _1+\lambda_2\Vert w\Vert _2^2$ | Sparsity and stability |
+| Dropout | $m\odot h/q$ | Activation regularization |
+| Early stopping | $t^*=\arg\min_tL_{val}(t)$ | Limit optimization |
+| Feature selection | $S\subseteq\{1,\ldots,p\}$ | Reduce irrelevant dimensions |
+| Cross-validation | $\frac1K\sum_k E_k$ | Select generalizable models |
+| Bagging | $\sigma^2[\rho+(1-\rho)/B]$ | Reduce prediction variance |
+| Noise injection | $x+\epsilon$ | Improve local robustness |
+| BatchNorm | $\gamma(x-\mu)/\sqrt{\sigma^2+\epsilon}+\beta$ | Normalize activations |
+| Weight decay | $(1-\eta\lambda)w$ | Parameter shrinkage |
+| Label smoothing | $(1-\epsilon)y+\epsilon/K$ | Reduce overconfidence |
+| Mixup | $\lambda x_i+(1-\lambda)x_j$ | Encourage interpolation |
+| CutMix | $M\odot x_i+(1-M)\odot x_j$ | Regional robustness |
+| Stochastic depth | $h+bF(h)/q$ | Random residual paths |
+| DropConnect | $(M\odot W)/q$ | Connection regularization |
+
+## 23. Unified Mathematical Perspective
+
+Most regularization techniques can be understood through a generalized training objective.
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{\substack{(x,y)\sim\hat P_D\\
+\xi\sim P_\xi}}
+\left[
+\mathcal L
+\left(
+f_{\theta,\xi}(T_\xi(x)),
+S_\xi(y)
+\right)
+\right]
++
+\lambda\Omega(\theta)
+}
+$$
+
+where
+
+| Symbol | Interpretation | Techniques |
+|---|---|---|
+| $\hat P_D$ | Empirical training distribution | Data collection, resampling |
+| $T_\xi(x)$ | Input transformation | Augmentation, noise |
+| $S_\xi(y)$ | Target transformation | Label smoothing |
+| $f_{\theta,\xi}$ | Stochastic model | Dropout, DropConnect, stochastic depth |
+| $\Omega(\theta)$ | Parameter penalty | L1, L2, Elastic Net |
+| $\xi$ | Randomness | Masks, perturbations, sample mixing |
+
+Mixup and CutMix extend this formulation by sampling multiple observations. Early stopping, bagging, cross-validation and decoupled weight decay additionally operate through the training or model-selection procedure.
+
+### Fundamental principle
+
+A successful regularization technique satisfies
+
+$$
+\boxed{
+\text{Reduction in variance}
+>
+\text{Increase in squared bias}
+}
+$$
+
+when variance decreases, bias increases and irreducible noise remains unchanged.
+
+The practical objective is always
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{(X,Y)\sim P_{\text{deployment}}}
+[\mathcal L(Y,f_\theta(X))]
+}
+$$
+
+**A smaller generalization gap alone does not establish improvement. Always verify that performance on representative unseen data actually improves.**

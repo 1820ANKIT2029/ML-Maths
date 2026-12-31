@@ -1,0 +1,94 @@
+---
+id: ml-pipeline-concepts.model-selection
+title: "Model Selection"
+description: "Model selection is the process of choosing the model or configuration that provides the best generalization performance while satisfying requirements concerning complexity, interpretability, computational cost and fairness."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Model selection is the process of choosing the model or configuration that provides the best generalization performance while satisfying requirements concerning complexity, interpretability, computational cost and fairness.
+
+Given a candidate model space,
+
+$$
+\mathcal M=\{M_1,M_2,\ldots,M_k\}
+$$
+
+the objective is
+
+$$
+M^*=\arg\min_{M\in\mathcal M}
+\left[
+\widehat R_{\text{val}}(M)+\lambda\Omega(M)
+\right]
+$$
+
+where:
+
+- $\widehat R_{\text{val}}(M)$: estimated generalization error.
+- $\Omega(M)$: model complexity penalty.
+- $\lambda$: strength of complexity regularization.
+
+## 3. Unified Mathematical Framework
+
+Model selection can be formulated as constrained multi-objective optimization.
+
+$$
+\begin{aligned}
+M^*=\arg\min_{M\in\mathcal M}\quad
+&\widehat R(M)
++\lambda_1\Omega(M)\\
+&+\lambda_2 C(M)
++\lambda_3 ECE(M)\\
+\text{subject to}\quad
+&\Delta_{\text{fairness}}(M)\leq\epsilon,\\
+&T_{\text{inference}}(M)\leq T_{\max},\\
+&\operatorname{Memory}(M)\leq B_{\max}
+\end{aligned}
+$$
+
+This incorporates:
+
+- Predictive risk.
+- Model complexity.
+- Operational cost.
+- Probability calibration.
+- Fairness requirements.
+- Deployment constraints.
+
+## 5. Practical Model Selection Workflow
+
+<Diagram file="pipeline-model-selection-from-task-definition-to-final-evaluation" label="Model selection from task definition to final evaluation" />
+
+[Open full-size diagram](/figures/pipeline-model-selection-from-task-definition-to-final-evaluation.svg)
+
+## 6. Practice with Mathematics
+
+Consider three candidate probabilistic models fitted to the same $n=200$ observations.
+
+| Model | Parameters $k$ | Log-likelihood |
+|---|---:|---:|
+| A | 3 | -120 |
+| B | 8 | -110 |
+| C | 15 | -106 |
+
+**Exercise**
+
+Calculate AIC and BIC for all three models. Select the best model according to each criterion and explain why the choices can differ.
+
+<Solution>
+
+| Model | AIC | BIC |
+|---|---:|---:|
+| A | 246 | 255.89 |
+| B | 236 | 262.39 |
+| C | 242 | 291.47 |
+
+AIC selects model B. BIC selects model A because its complexity penalty uses $\ln(200)\approx 5.298>2$.
+
+</Solution>
+
+**Core takeaway:** Model selection is not simply finding the model with the highest accuracy. It is an optimization problem involving generalization, statistical uncertainty, complexity and application-specific constraints.

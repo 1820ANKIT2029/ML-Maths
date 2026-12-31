@@ -1,0 +1,158 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.weight-standardization
+title: "Weight Standardization"
+description: "Weight Standardization standardizes the weights of each output filter before applying convolution."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1903.10520"
+    url: "https://arxiv.org/abs/1903.10520"
+---
+
+## 14.1 Intuition
+
+BatchNorm standardizes activations.
+
+Weight Standardization standardizes the weights of each output filter before applying convolution.
+
+It was developed particularly for improving optimization under micro-batch training. <Citation id="source1" />
+
+## 14.2 Mathematical formulation
+
+Consider a convolution kernel
+
+$$
+W\in
+\mathbb R^{C_{out}\times C_{in}\times K_h\times K_w}
+$$
+
+Flatten each output filter into a vector.
+
+$$
+W_c\in\mathbb R^d
+$$
+
+Where
+
+$$
+d=C_{in}K_hK_w
+$$
+
+Calculate the mean,
+
+$$
+\mu_c=
+\frac1d\sum_{j=1}^{d}W_{c,j}
+$$
+
+Calculate the variance,
+
+$$
+\sigma_c^2=
+\frac1d\sum_{j=1}^{d}(W_{c,j}-\mu_c)^2
+$$
+
+Standardize weights,
+
+$$
+\boxed{
+\hat W_{c,j}
+=
+\frac{W_{c,j}-\mu_c}
+{\sqrt{\sigma_c^2+\epsilon}}
+}
+$$
+
+The convolution becomes
+
+$$
+\boxed{
+Y=\operatorname{Conv}(X,\hat W)+b
+}
+$$
+
+## 14.3 Numerical example
+
+Suppose a filter contains
+
+$$
+W=[1,2,3,4]
+$$
+
+Mean,
+
+$$
+\mu=2.5
+$$
+
+Variance,
+
+$$
+\sigma^2=1.25
+$$
+
+Therefore,
+
+$$
+\boxed{
+\hat W=
+[-1.342,-0.447,0.447,1.342]
+}
+$$
+
+The effective weights have approximately zero mean and unit variance.
+
+## 14.4 Mathematical properties
+
+Ignoring $\epsilon$,
+
+$$
+\sum_j\hat W_{c,j}=0
+$$
+
+$$
+\frac1d\sum_j\hat W_{c,j}^2=1
+$$
+
+Therefore,
+
+$$
+\boxed{\|\hat W_c\|_2=\sqrt d}
+$$
+
+This controls the length of individual standardized filters, although it does not directly constrain the largest singular value of the full weight matrix.
+
+## 14.5 Weight Standardization vs Weight Normalization
+
+Weight Normalization is a separate technique.
+
+$$
+\boxed{
+\mathbf w=g\frac{\mathbf v}{\|\mathbf v\|_2}
+}
+$$
+
+Where $g$ is a learnable scale.
+
+| Property | Weight Standardization | Weight Normalization |
+|---|---|---|
+| Mean centering | Yes | No |
+| Variance normalization | Yes | No |
+| Direction-magnitude separation | Indirect | Explicit |
+| Learnable magnitude | Optional extension | Yes |
+| Common usage | CNNs with GroupNorm | Various neural networks |
+
+### Common combination
+
+$$
+\boxed{
+\operatorname{Conv}_{WS}
+\rightarrow
+\operatorname{GroupNorm}
+\rightarrow
+\operatorname{Activation}
+}
+$$

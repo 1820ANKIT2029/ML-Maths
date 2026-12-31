@@ -1,0 +1,124 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.layer-wise-adaptive-rate-scaling-lars
+title: "Layer-wise Adaptive Rate Scaling (LARS)"
+description: "Different layers can have significantly different weight and gradient magnitudes."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1708.03888"
+    url: "https://arxiv.org/abs/1708.03888"
+---
+
+## 9.1 Motivation
+
+Different layers can have significantly different weight and gradient magnitudes.
+
+A single global learning rate may produce excessive relative updates in some layers and insufficient updates in others.
+
+LARS was developed for large-batch neural network training. <Citation id="source1" />
+
+## 9.2 Mathematical formulation
+
+For layer $l$, let
+
+$$
+w_l=\text{layer weights}
+$$
+
+$$
+g_l=\nabla_{w_l}\mathcal L
+$$
+
+Define a layer-specific trust ratio.
+
+$$
+\boxed{
+r_l=
+\frac{c\|w_l\|_2}
+{\|g_l\|_2+\lambda\|w_l\|_2+\epsilon}
+}
+$$
+
+Where
+
+- $c$ is the trust coefficient.
+- $\lambda$ is the weight-decay coefficient.
+- $\epsilon$ ensures numerical stability.
+
+A representative update without momentum is
+
+$$
+\boxed{
+w_l^{t+1}
+=
+w_l^t-\eta_t r_l(g_l+\lambda w_l)
+}
+$$
+
+Implementations commonly incorporate momentum and special handling for zero norms.
+
+## 9.3 Mathematical intuition
+
+Ignoring weight decay and numerical stabilization,
+
+$$
+r_l=c\frac{\|w_l\|}{\|g_l\|}
+$$
+
+Then,
+
+$$
+\|\Delta w_l\|
+=
+\eta_tc\|w_l\|
+$$
+
+Therefore,
+
+$$
+\boxed{
+\frac{\|\Delta w_l\|}{\|w_l\|}
+=
+\eta_tc
+}
+$$
+
+Each layer receives approximately the same relative update magnitude.
+
+## 9.4 Numerical example
+
+Consider
+
+$$
+\eta=0.1,\qquad c=0.001
+$$
+
+| Layer | Weight norm | Gradient norm | Trust ratio |
+|---|---:|---:|---:|
+| Layer 1 | 100 | 10 | 0.01 |
+| Layer 2 | 1 | 5 | 0.0002 |
+
+Update magnitudes,
+
+$$
+\|\Delta w_1\|=0.1(0.01)(10)=0.01
+$$
+
+$$
+\|\Delta w_2\|=0.1(0.0002)(5)=0.0001
+$$
+
+Relative updates,
+
+$$
+\frac{0.01}{100}
+=
+\frac{0.0001}{1}
+=
+\boxed{0.0001}
+$$
+
+LARS is primarily an optimization technique that stabilizes relative layer updates.

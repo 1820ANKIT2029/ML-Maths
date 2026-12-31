@@ -1,0 +1,45 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.halving-grid-search-successive-halving
+title: "Halving Grid Search (Successive Halving)"
+description: "Successive Halving combines exhaustive grid generation with progressive resource allocation."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Successive Halving combines exhaustive grid generation with progressive resource allocation.
+
+Initially, evaluate all configurations using a small resource budget, then repeatedly eliminate poorly performing configurations.
+
+Let:
+
+- $n_0$: initial number of configurations.
+- $r_0$: initial resource allocation.
+- $\eta$: elimination factor.
+
+At round $i$:
+
+$$
+n_i=\left\lfloor\frac{n_0}{\eta^i}\right\rfloor
+$$
+
+$$
+r_i=r_0\eta^i
+$$
+
+<Lab kind="halving" />
+
+The resource $r_i$ may represent training samples, iterations, trees or epochs.
+
+**Key assumption:**
+
+$$
+f(\lambda,r_{\text{small}})
+\approx f(\lambda,r_{\text{large}})
+$$
+
+More precisely, low-resource evaluations should provide informative rankings of high-resource performance.
+
+**Limitation:** Slowly improving configurations may be eliminated prematurely.

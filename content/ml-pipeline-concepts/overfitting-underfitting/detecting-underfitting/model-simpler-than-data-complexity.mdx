@@ -1,0 +1,146 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-underfitting.model-simpler-than-data-complexity
+title: "Model Simpler Than Data Complexity"
+description: "A restrictive hypothesis space can produce large approximation error."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### 10.1 Hypothesis space
+
+Let
+
+$$
+\mathcal H
+$$
+
+represent the set of functions that a model can express.
+
+For example,
+
+$$
+\mathcal H_1=\{w_0+w_1x\}
+$$
+
+$$
+\mathcal H_2=\{w_0+w_1x+w_2x^2\}
+$$
+
+$$
+\mathcal H_3=
+\{w_0+w_1x+w_2x^2+w_3x^3\}
+$$
+
+Then,
+
+$$
+\mathcal H_1\subseteq
+\mathcal H_2\subseteq
+\mathcal H_3
+$$
+
+If the true function is
+
+$$
+f^*(x)=3x^2+2x+1
+$$
+
+then
+
+$$
+f^*\notin\mathcal H_1
+$$
+
+but
+
+$$
+f^*\in\mathcal H_2
+$$
+
+### 10.2 Approximation error
+
+Let population risk be
+
+$$
+R(f)=\mathbb E[\mathcal L(Y,f(X))]
+$$
+
+The best function within the hypothesis space is
+
+$$
+f_{\mathcal H}^*
+=
+\arg\min_{f\in\mathcal H}R(f)
+$$
+
+Approximation error
+
+$$
+\boxed{
+E_{\text{approx}}
+=
+R(f_{\mathcal H}^*)-R(f^*)
+}
+$$
+
+Under squared loss,
+
+$$
+E_{\text{approx}}
+=
+\mathbb E_X[
+(f_{\mathcal H}^*(X)-f^*(X))^2
+]
+$$
+
+A restrictive hypothesis space can produce large approximation error.
+
+### 10.3 Excess risk decomposition
+
+$$
+R(\hat f)-R(f^*)
+=
+\underbrace{
+R(f_{\mathcal H}^*)-R(f^*)
+}_{\text{Approximation error}}
++
+\underbrace{
+R(\hat f)-R(f_{\mathcal H}^*)
+}_{\text{Within-class excess risk}}
+$$
+
+The second term can include finite-sample estimation error and imperfect optimization.
+
+### 10.4 Common examples
+
+| Underlying relationship | Insufficient model | Possible improvement |
+|---|---|---|
+| $y=x^2$ | Linear regression | Polynomial regression |
+| XOR | Linear classifier | MLP with nonlinear activation |
+| Circular boundary | Linear SVM | RBF kernel SVM |
+| Feature interactions | Additive linear model | Interaction features |
+| Complex spatial patterns | Very shallow network | CNN |
+| Long-term dependencies | Short fixed-window model | Sequence model with longer context |
+| Complex decision boundaries | Decision stump | Deeper tree or ensemble |
+
+### 10.5 Complexity curve analysis
+
+| Polynomial degree | Train MSE | Validation MSE | Diagnosis |
+|---:|---:|---:|---|
+| 1 | 25.0 | 27.0 | Underfitting |
+| 2 | 12.0 | 14.0 | Underfitting |
+| 3 | 4.0 | 5.0 | Good fit |
+| 5 | 2.0 | 6.0 | Possible overfitting |
+| 10 | 0.5 | 15.0 | Overfitting |
+| 20 | 0.01 | 45.0 | Severe overfitting |
+
+Optimal complexity among these candidates
+
+$$
+\boxed{
+d^*=\arg\min_d E_{\text{val}}(d)=3
+}
+$$

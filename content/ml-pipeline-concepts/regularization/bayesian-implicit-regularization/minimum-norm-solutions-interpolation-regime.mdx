@@ -1,0 +1,308 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.minimum-norm-solutions-interpolation-regime
+title: "Minimum Norm Solutions (interpolation regime)"
+description: "Therefore, initialization can influence the final interpolating solution even when the training error is zero."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 18.1 Motivation
+
+Consider linear regression
+
+$$
+Xw=y
+$$
+
+Where
+
+$$
+X\in\mathbb R^{n\times p}
+$$
+
+Suppose
+
+$$
+p>n
+$$
+
+and $X$ has full row rank.
+
+Infinitely many solutions satisfy
+
+$$
+Xw=y
+$$
+
+Which one should the learning algorithm choose?
+
+The minimum L2 norm interpolating solution is
+
+$$
+\boxed{
+w^*=
+\arg\min_w\frac12\|w\|_2^2
+\quad\text{subject to }Xw=y
+}
+$$
+
+## 18.2 Derivation using Lagrange multipliers
+
+Construct the Lagrangian.
+
+$$
+\mathcal J(w,\lambda)
+=
+\frac12w^Tw+\lambda^T(y-Xw)
+$$
+
+Differentiate with respect to $w$.
+
+$$
+\nabla_w\mathcal J=w-X^T\lambda
+$$
+
+Setting the gradient to zero,
+
+$$
+w=X^T\lambda
+$$
+
+Using the constraint,
+
+$$
+XX^T\lambda=y
+$$
+
+Therefore,
+
+$$
+\lambda=(XX^T)^{-1}y
+$$
+
+Substitute back.
+
+$$
+\boxed{
+w^*=X^T(XX^T)^{-1}y
+}
+$$
+
+Using the Moore–Penrose pseudoinverse,
+
+$$
+\boxed{w^*=X^+y}
+$$
+
+## 18.3 Numerical example
+
+Consider a single training example.
+
+$$
+X=
+\begin{bmatrix}
+1&1
+\end{bmatrix}
+$$
+
+$$
+y=[2]
+$$
+
+Then,
+
+$$
+w_1+w_2=2
+$$
+
+Possible solutions are
+
+| $w_1$ | $w_2$ | Training error | Squared norm |
+|---:|---:|---:|---:|
+| 0 | 2 | 0 | 4 |
+| 1 | 1 | 0 | **2** |
+| 2 | 0 | 0 | 4 |
+| 3 | -1 | 0 | 10 |
+| 10 | -8 | 0 | 164 |
+
+The minimum-norm solution is
+
+$$
+\boxed{w^*=[1,1]^T}
+$$
+
+Using the formula,
+
+$$
+XX^T=[2]
+$$
+
+$$
+w^*=
+\begin{bmatrix}
+1\\1
+\end{bmatrix}
+\frac12(2)
+$$
+
+$$
+\boxed{
+w^*=
+\begin{bmatrix}
+1\\1
+\end{bmatrix}
+}
+$$
+
+## 18.4 Why does gradient descent find the minimum-norm solution?
+
+Consider squared-error loss.
+
+$$
+\mathcal L(w)=\frac12\|Xw-y\|^2
+$$
+
+Gradient descent update,
+
+$$
+w_{t+1}=w_t-\eta X^T(Xw_t-y)
+$$
+
+Every gradient belongs to
+
+$$
+\operatorname{Range}(X^T)
+$$
+
+Assume
+
+$$
+w_0=0
+$$
+
+Then every iterate remains inside
+
+$$
+w_t\in\operatorname{Range}(X^T)
+$$
+
+The fundamental subspace relationship is
+
+$$
+\operatorname{Range}(X^T)
+=
+\operatorname{Null}(X)^\perp
+$$
+
+Every interpolating solution can be represented as
+
+$$
+w=w^*+v
+$$
+
+Where
+
+$$
+v\in\operatorname{Null}(X)
+$$
+
+Since
+
+$$
+w^*\perp v
+$$
+
+we obtain
+
+$$
+\|w\|_2^2=\|w^*\|_2^2+\|v\|_2^2
+$$
+
+Therefore,
+
+$$
+\boxed{\|w\|_2^2\geq\|w^*\|_2^2}
+$$
+
+With a stable learning rate,
+
+$$
+0<\eta<\frac2{\sigma_{\max}^2(X)}
+$$
+
+gradient descent from zero converges to
+
+$$
+\boxed{
+\lim_{t\rightarrow\infty}w_t=X^+y
+}
+$$
+
+This is a concrete example of implicit regularization.
+
+## 18.5 Effect of initialization
+
+If
+
+$$
+w_0\neq0
+$$
+
+gradient descent preserves the initialization component in the null space.
+
+$$
+\boxed{
+w_\infty=
+X^+y+(I-X^+X)w_0
+}
+$$
+
+Therefore, initialization can influence the final interpolating solution even when the training error is zero.
+
+This result applies to ordinary gradient descent on linear least squares. Deep networks and adaptive optimizers can induce different implicit preferences.
+
+## 18.6 Connection to Ridge regression
+
+Ridge regression gives
+
+$$
+w_\lambda=
+(X^TX+\lambda I)^{-1}X^Ty
+$$
+
+An equivalent expression is
+
+$$
+w_\lambda=
+X^T(XX^T+\lambda I)^{-1}y
+$$
+
+Taking the limit,
+
+$$
+\boxed{
+\lim_{\lambda\rightarrow0^+}w_\lambda
+=
+X^+y
+}
+$$
+
+Under full row rank,
+
+$$
+\boxed{
+\lim_{\lambda\rightarrow0^+}w_\lambda
+=
+X^T(XX^T)^{-1}y
+}
+$$
+
+Consequently, the minimum-norm solution connects
+
+- Vanishing Ridge regularization.
+- Gradient descent from zero initialization.
+- Moore–Penrose pseudoinverse.
+- Minimum-norm interpolation.

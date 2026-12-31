@@ -1,0 +1,180 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.variance-estimation-via-bootstrap
+title: "Variance Estimation via Bootstrap"
+description: "Estimate prediction variance by fitting models to bootstrap samples of the training data."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 7.1 Mathematical formulation
+
+Given bootstrap predictions
+
+$$
+\hat f_1^*(x),\ldots,\hat f_B^*(x)
+$$
+
+calculate
+
+$$
+\bar f^*(x)=\frac1B\sum_{b=1}^{B}\hat f_b^*(x)
+$$
+
+Bootstrap variance:
+
+$$
+\boxed{
+\widehat V_{\text{boot}}(x)
+=
+\frac1{B-1}
+\sum_{b=1}^{B}
+(\hat f_b^*(x)-\bar f^*(x))^2
+}
+$$
+
+Bootstrap standard error:
+
+$$
+\boxed{
+SE_{\text{boot}}(x)
+=
+\sqrt{\widehat V_{\text{boot}}(x)}
+}
+$$
+
+## 7.2 Numerical example
+
+Predictions:
+
+$$
+[8,9,10,11,12]
+$$
+
+Mean:
+
+$$
+\bar f^*(x)=10
+$$
+
+Variance:
+
+$$
+\begin{aligned}
+\widehat V
+&=\frac{4+1+0+1+4}{5-1}\\
+&=\frac{10}{4}\\
+&=\boxed{2.5}
+\end{aligned}
+$$
+
+Standard error:
+
+$$
+SE=\sqrt{2.5}\approx1.581
+$$
+
+## 7.3 Average prediction variance
+
+For $m$ evaluation inputs,
+
+$$
+\boxed{
+\widehat V_{\text{avg}}
+=
+\frac1m
+\sum_{j=1}^{m}
+\widehat V_{\text{boot}}(x_j)
+}
+$$
+
+## 7.4 Why approximately 63.2% unique observations?
+
+The probability that a particular observation is excluded from one draw is
+
+$$
+1-\frac1n
+$$
+
+The probability that it is excluded from all $n$ draws is
+
+$$
+\left(1-\frac1n\right)^n
+$$
+
+As $n\rightarrow\infty$,
+
+$$
+\left(1-\frac1n\right)^n\rightarrow e^{-1}
+$$
+
+$$
+\boxed{P(\text{excluded})\approx0.368}
+$$
+
+Therefore,
+
+$$
+\boxed{P(\text{included})\approx0.632}
+$$
+
+This explains the origin of out-of-bag observations in random forests.
+
+## Implementation
+
+### scikit-learn
+
+```python
+import numpy as np
+from sklearn.base import clone
+
+def bootstrap_analysis(
+    model, X_train, y_train, X_eval, B=500
+):
+    rng = np.random.default_rng(42)
+
+    X_train = np.asarray(X_train)
+    y_train = np.asarray(y_train)
+
+    n = len(X_train)
+    predictions = []
+
+    original = clone(model)
+    original.fit(X_train, y_train)
+    original_pred = original.predict(X_eval)
+
+    for _ in range(B):
+        indices = rng.integers(0, n, size=n)
+
+        X_boot = X_train[indices]
+        y_boot = y_train[indices]
+
+        estimator = clone(model)
+        estimator.fit(X_boot, y_boot)
+
+        predictions.append(
+            estimator.predict(X_eval)
+        )
+
+    predictions = np.asarray(predictions)
+
+    mean_pred = predictions.mean(axis=0)
+
+    bootstrap_bias = mean_pred - original_pred
+
+    variance = predictions.var(
+        axis=0, ddof=1
+    )
+
+    return {
+        "mean_prediction": mean_pred,
+        "bootstrap_bias": bootstrap_bias,
+        "variance": variance,
+        "average_variance": variance.mean(),
+        "standard_error": np.sqrt(variance)
+    }
+```
+
+Use a fixed estimator random seed when isolating data-sampling variance. Vary the seed when studying combined data and optimization variance. For dependent observations, use an appropriate group or block bootstrap.

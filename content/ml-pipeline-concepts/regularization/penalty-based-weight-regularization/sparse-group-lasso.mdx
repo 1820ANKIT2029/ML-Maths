@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.sparse-group-lasso
+title: "Sparse Group Lasso"
+description: "Group Lasso encourages group-level sparsity. Sometimes individual features within a selected group are also irrelevant."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "web.stanford.edu · ~hastie/Papers/SGLpaper.pdf"
+    url: "https://web.stanford.edu/~hastie/Papers/SGLpaper.pdf#page=2"
+---
+
+## 5.1 Motivation
+
+Group Lasso encourages group-level sparsity. Sometimes individual features within a selected group are also irrelevant.
+
+Sparse Group Lasso provides both levels of selection. <Citation id="source1" />
+
+## 5.2 Mathematical formulation
+
+$$
+\boxed{
+\begin{aligned}
+J(\mathbf w)
+={}&\mathcal L(\mathbf w)\\
+&+\lambda_1\|\mathbf w\|_1\\
+&+\lambda_2\sum_{g=1}^{G}
+\sqrt{p_g}\|\mathbf w_g\|_2
+\end{aligned}
+}
+$$
+
+The two components perform different operations.
+
+$$
+\underbrace{\lambda_1\|\mathbf w\|_1}
+_{\text{Individual sparsity}}
+$$
+
+$$
+\underbrace{
+\lambda_2\sum_g\sqrt{p_g}\|\mathbf w_g\|_2
+}_{\text{Group sparsity}}
+$$
+
+## 5.3 Proximal solution
+
+For nonoverlapping groups and a separable quadratic loss, first apply individual soft thresholding.
+
+$$
+\mathbf u_g=S_{\lambda_1}(\mathbf z_g)
+$$
+
+Then apply group thresholding.
+
+$$
+\boxed{
+\hat{\mathbf w}_g=
+\left(
+1-\frac{\lambda_2\sqrt{p_g}}
+{\|\mathbf u_g\|_2}
+\right)_+\mathbf u_g
+}
+$$
+
+A zero intermediate group stays zero.
+
+## 5.4 Comparison
+
+Illustrative coefficient patterns are shown below.
+
+| Method | Group 1 | Group 2 | Group 3 |
+|---|---|---|---|
+| Original | $[4,2,0.1]$ | $[0.2,0.3,0.1]$ | $[5,0.2,3]$ |
+| Lasso | $[3,1,0]$ | $[0,0,0]$ | $[4,0,2]$ |
+| Group Lasso | $[3.2,1.6,0.08]$ | $[0,0,0]$ | $[4,0.16,2.4]$ |
+| Sparse Group Lasso | $[2.4,0.8,0]$ | $[0,0,0]$ | $[3.2,0,1.6]$ |
+
+**Best suited for:** hierarchical feature selection and structured model compression.

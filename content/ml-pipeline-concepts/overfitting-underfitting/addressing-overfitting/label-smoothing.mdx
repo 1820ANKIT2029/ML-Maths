@@ -1,0 +1,146 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.label-smoothing
+title: "Label Smoothing"
+description: "One-hot labels encourage a classifier to assign probability approaching 1 to the correct class."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+One-hot labels encourage a classifier to assign probability approaching 1 to the correct class.
+
+Label smoothing distributes a small amount of target probability across classes, discouraging excessive confidence.
+
+## Mathematical formulation
+
+For $K$ classes, the one-hot target is
+
+$$
+y_k=
+\begin{cases}
+1&k=c\\
+0&k\neq c
+\end{cases}
+$$
+
+Smoothed target
+
+$$
+\boxed{
+\tilde y_k=(1-\epsilon)y_k+\frac{\epsilon}{K}
+}
+$$
+
+where
+
+$$
+0\leq\epsilon\leq1
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+K=5,\qquad\epsilon=0.1
+$$
+
+Original target
+
+$$
+y=[0,0,1,0,0]
+$$
+
+Smoothed target
+
+$$
+\boxed{
+\tilde y=[0.02,0.02,0.92,0.02,0.02]
+}
+$$
+
+### Cross-entropy loss
+
+$$
+L=-\sum_{k=1}^{K}\tilde y_k\log p_k
+$$
+
+Substituting,
+
+$$
+L=
+-(1-\epsilon)\log p_c
+-\frac{\epsilon}{K}\sum_{k=1}^{K}\log p_k
+$$
+
+Therefore,
+
+$$
+\boxed{
+L=(1-\epsilon)CE(y,p)+\epsilon CE(u,p)
+}
+$$
+
+where $u$ is the uniform distribution.
+
+Since
+
+$$
+CE(u,p)=H(u)+D_{KL}(u\|p)
+$$
+
+label smoothing introduces a penalty related to
+
+$$
+D_{KL}(u\|p)
+$$
+
+### Gradient with respect to logits
+
+For softmax output,
+
+$$
+p_k=\frac{e^{z_k}}{\sum_je^{z_j}}
+$$
+
+$$
+\boxed{
+\frac{\partial L}{\partial z_k}
+=p_k-\tilde y_k
+}
+$$
+
+Suppose the true class probability is
+
+$$
+p_c=0.99
+$$
+
+Without smoothing,
+
+$$
+\frac{\partial L}{\partial z_c}
+=0.99-1=-0.01
+$$
+
+With smoothing,
+
+$$
+\frac{\partial L}{\partial z_c}
+=0.99-0.92=0.07
+$$
+
+The positive gradient discourages further excessive confidence.
+
+### Advantages
+
+- Reduces overconfidence.
+- Can improve generalization.
+- Can improve probability calibration.
+- Discourages extreme logit differences.
+
+Excessive smoothing can cause underconfidence and reduce class discrimination.

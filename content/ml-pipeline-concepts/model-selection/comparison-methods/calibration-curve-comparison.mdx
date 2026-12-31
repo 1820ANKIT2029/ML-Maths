@@ -1,0 +1,51 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.calibration-curve-comparison
+title: "Calibration Curve Comparison"
+description: "Calibration evaluates whether predicted probabilities correspond to observed event frequencies."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Calibration evaluates whether predicted probabilities correspond to observed event frequencies.
+
+An ideally calibrated model satisfies:
+
+$$
+P(Y=1\mid \hat P=p)=p
+$$
+
+For probability bin $B_m$:
+
+$$
+\operatorname{conf}(B_m)
+=\frac1{|B_m|}\sum_{i\in B_m}\hat p_i
+$$
+
+$$
+\operatorname{freq}(B_m)
+=\frac1{|B_m|}\sum_{i\in B_m}y_i
+$$
+
+Expected Calibration Error:
+
+$$
+ECE=\sum_{m=1}^M
+\frac{|B_m|}{n}
+\left|\operatorname{freq}(B_m)
+-\operatorname{conf}(B_m)\right|
+$$
+
+<Diagram file="pipeline-calibration-curves" label="Calibration curves" />
+
+Other calibration metrics include the Brier score:
+
+$$
+BS=\frac1n\sum_{i=1}^n(\hat p_i-y_i)^2
+$$
+
+and log loss.
+
+A model can have excellent ROC-AUC but poor probability calibration.

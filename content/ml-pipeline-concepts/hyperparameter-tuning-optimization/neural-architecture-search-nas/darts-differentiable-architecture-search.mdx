@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.darts-differentiable-architecture-search
+title: "DARTS (Differentiable Architecture Search)"
+description: "DARTS converts discrete architecture selection into a differentiable continuous optimization problem, allowing gradient descent to optimize architectural decisions."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "arxiv.org · abs/1806.09055"
+    url: "https://arxiv.org/abs/1806.09055"
+---
+
+DARTS converts discrete architecture selection into a differentiable continuous optimization problem, allowing gradient descent to optimize architectural decisions. <Citation id="source1" />
+
+### A. Continuous relaxation
+
+Instead of selecting exactly one operation on edge $(i,j)$, define a weighted mixture of candidate operations:
+
+$$
+\boxed{
+\bar o_{ij}(x)=
+\sum_{o\in\mathcal O}
+\frac{\exp(\alpha_o^{ij})}
+{\sum_{o'\in\mathcal O}\exp(\alpha_{o'}^{ij})}
+o(x)
+}
+$$
+
+where $\alpha_o^{ij}$ is a learnable architecture parameter.
+
+Define:
+
+$$
+p_o=\operatorname{softmax}(\alpha)_o
+$$
+
+Then
+
+$$
+\bar o(x)=\sum_op_oo(x)
+$$
+
+<Lab kind="darts" />
+
+### B. Bilevel optimization
+
+$$
+\min_\alpha
+\mathcal L_{\text{val}}(w^*(\alpha),\alpha)
+$$
+
+$$
+\text{subject to}\quad
+w^*(\alpha)=
+\arg\min_w\mathcal L_{\text{train}}(w,\alpha)
+$$
+
+DARTS approximately alternates:
+
+$$
+w\leftarrow w-\eta_w
+\nabla_w\mathcal L_{\text{train}}(w,\alpha)
+$$
+
+$$
+\alpha\leftarrow\alpha-\eta_\alpha
+\nabla_\alpha
+\mathcal L_{\text{val}}
+\left(
+w-\xi\nabla_w\mathcal L_{\text{train}}(w,\alpha),
+\alpha
+\right)
+$$
+
+The first-order approximation omits the dependence of the updated network weights on architecture parameters. Second-order DARTS accounts for that dependence approximately.
+
+### C. Discretization
+
+For an individual retained edge:
+
+$$
+o_{ij}^*=\arg\max_{o\in\mathcal O}\alpha_o^{ij}
+$$
+
+Then construct the final discrete architecture, select its connections and train it independently.
+
+**Advantages**
+
+- Gradient-based architecture optimization.
+- Much less expensive than independently training every candidate.
+- Supports complex operation search spaces.
+
+**Limitations**
+
+- Evaluating mixed operations increases memory consumption.
+- Continuous search performance may not match the discrete architecture's performance.
+- Can favor easily optimized operations, including skip connections.

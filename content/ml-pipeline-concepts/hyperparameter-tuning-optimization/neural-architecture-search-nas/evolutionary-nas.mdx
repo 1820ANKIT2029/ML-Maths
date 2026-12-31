@@ -1,0 +1,83 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.evolutionary-nas
+title: "Evolutionary NAS"
+description: "Evolutionary NAS treats architectures as individuals in an evolving population."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "cdn.aaai.org · ojs/4405/4405-13-7444-1-10-20190706.pdf"
+    url: "https://cdn.aaai.org/ojs/4405/4405-13-7444-1-10-20190706.pdf#page=1"
+---
+
+Evolutionary NAS treats architectures as individuals in an evolving population.
+
+$$
+\mathcal P_t=\{a_1,\ldots,a_N\}
+$$
+
+Define a fitness function:
+
+$$
+F(a)=
+\operatorname{Accuracy}_{\text{val}}(a)
+-\beta C(a)
+$$
+
+where $C(a)$ may represent model size, floating-point operations or measured latency.
+
+### Evolutionary operations
+
+Mutation can modify architectural properties:
+
+$$
+a'=\operatorname{Mutate}(a)
+$$
+
+Examples:
+
+- Change kernel size.
+- Add or remove a layer.
+- Change channel count.
+- Modify a skip connection.
+- Replace an activation or convolution operation.
+
+### Regularized evolution — Aging Evolution
+
+Choose a random tournament subset:
+
+$$
+S_t\subseteq\mathcal P_t
+$$
+
+Select its best member:
+
+$$
+a_{\text{parent}}=
+\arg\max_{a\in S_t}F(a)
+$$
+
+Generate and evaluate a child:
+
+$$
+a_{\text{child}}=
+\operatorname{Mutate}(a_{\text{parent}})
+$$
+
+Update the population by adding the child and removing the oldest member.
+
+$$
+\mathcal P_{t+1}=
+(\mathcal P_t\cup\{a_{\text{child}}\})
+\setminus\{a_{\text{oldest}}\}
+$$
+
+Aging Evolution was used to discover AmoebaNet architectures. <Citation id="source1" />
+
+<Diagram file="pipeline-architecture-mutation" label="Architecture mutation" />
+
+**Advantages:** Flexible, gradient-free and naturally compatible with multi-objective optimization.
+
+**Limitations:** Potentially expensive because many architectures must be evaluated.

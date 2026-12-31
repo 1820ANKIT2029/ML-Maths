@@ -1,0 +1,139 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.gradient-clipping
+title: "Gradient Clipping"
+description: "During backpropagation, gradients can become extremely large."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 4.1 Motivation
+
+During backpropagation, gradients can become extremely large.
+
+For an RNN,
+
+$$
+\frac{\partial h_T}{\partial h_t}
+=
+\prod_{k=t+1}^{T}
+\frac{\partial h_k}{\partial h_{k-1}}
+$$
+
+If the relevant Jacobian products grow exponentially, exploding gradients occur.
+
+Gradient Clipping limits update magnitudes.
+
+## 4.2 Gradient Clipping by Value
+
+For each gradient component,
+
+$$
+\boxed{
+\tilde g_i=\min(\max(g_i,-c),c)
+}
+$$
+
+### Numerical example
+
+$$
+g=[-12,3,8,-2]
+$$
+
+$$
+c=5
+$$
+
+Then,
+
+$$
+\boxed{\tilde g=[-5,3,5,-2]}
+$$
+
+This method can change the gradient direction.
+
+## 4.3 Gradient Clipping by Norm
+
+Calculate
+
+$$
+\|g\|_2=\sqrt{\sum_i g_i^2}
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde g=
+g\min\left(1,\frac c{\|g\|_2}\right)
+}
+$$
+
+A zero gradient remains zero.
+
+### Numerical example
+
+$$
+g=[6,8]
+$$
+
+$$
+\|g\|_2=10
+$$
+
+For $c=5$,
+
+$$
+\tilde g=\frac5{10}[6,8]
+$$
+
+$$
+\boxed{\tilde g=[3,4]}
+$$
+
+The direction is preserved.
+
+## 4.4 Update bound
+
+For vanilla SGD,
+
+$$
+\theta_{t+1}=\theta_t-\eta\tilde g
+$$
+
+Therefore,
+
+$$
+\boxed{
+\|\theta_{t+1}-\theta_t\|_2\leq\eta c
+}
+$$
+
+This bound applies directly to the clipped SGD step. Adaptive optimizers and momentum can produce different effective update bounds.
+
+## 4.5 Adaptive Gradient Clipping — AGC
+
+AGC clips gradients relative to the associated parameter magnitude.
+
+$$
+\boxed{
+\tilde g_l=
+g_l\min\left(
+1,
+\frac{c\max(\|w_l\|_2,\epsilon)}
+{\|g_l\|_2}
+\right)
+}
+$$
+
+The norms can be calculated at layer or individual unit level.
+
+| Technique | Controls |
+|---|---|
+| Value clipping | Individual gradient coordinates |
+| Norm clipping | Total gradient magnitude |
+| Adaptive clipping | Gradient-to-weight ratio |
+
+Gradient Clipping primarily provides numerical and optimization stability.

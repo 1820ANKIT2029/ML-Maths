@@ -1,0 +1,123 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.mcp-minimax-concave-penalty
+title: "MCP (Minimax Concave Penalty)"
+description: "MCP is another nonconvex penalty that progressively decreases shrinkage as coefficient magnitude increases."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1104.2748"
+    url: "https://arxiv.org/abs/1104.2748"
+---
+
+MCP is another nonconvex penalty that progressively decreases shrinkage as coefficient magnitude increases.
+
+## 12.1 Mathematical formulation
+
+For $t=\vert w\vert$ and $\gamma>1$,
+
+$$
+\boxed{
+p_{\lambda,\gamma}(t)
+=
+\begin{cases}
+\displaystyle
+\lambda t-\frac{t^2}{2\gamma}
+&0\leq t\leq\gamma\lambda\\[8pt]
+\displaystyle
+\frac12\gamma\lambda^2
+&t>\gamma\lambda
+\end{cases}
+}
+$$
+
+Equivalently,
+
+$$
+p_{\lambda,\gamma}(t)
+=
+\lambda\int_0^t
+\left(1-\frac{x}{\gamma\lambda}\right)_+
+dx
+$$
+
+## 12.2 Derivative
+
+$$
+\boxed{
+p_{\lambda,\gamma}'(t)
+=
+\left(\lambda-\frac{t}{\gamma}\right)_+
+}
+$$
+
+Unlike SCAD, MCP starts decreasing its derivative immediately as $t$ increases from zero.
+
+## 12.3 Numerical example
+
+Let
+
+$$
+\lambda=1,\qquad\gamma=3
+$$
+
+| $t$ | MCP penalty | MCP derivative |
+|---:|---:|---:|
+| 0 | 0 | 1 (right derivative) |
+| 0.5 | 0.458 | 0.833 |
+| 1 | 0.833 | 0.667 |
+| 2 | 1.333 | 0.333 |
+| 3 | 1.5 | 0 |
+| 4 | 1.5 | 0 |
+
+## 12.4 Firm thresholding
+
+Consider
+
+$$
+\min_w
+\frac12(w-z)^2+
+p_{\lambda,\gamma}(|w|)
+$$
+
+The solution is
+
+$$
+\boxed{
+w^*=
+\begin{cases}
+0&|z|\leq\lambda\\[4pt]
+\displaystyle
+\frac{S_\lambda(z)}
+{1-1/\gamma}
+&\lambda<|z|\leq\gamma\lambda\\[8pt]
+z&|z|>\gamma\lambda
+\end{cases}
+}
+$$
+
+This is called **firm thresholding**.
+
+For
+
+$$
+\mathbf z=[5,-3,2,0.8,-0.4]
+$$
+
+and
+
+$$
+\lambda=1,\qquad\gamma=3
+$$
+
+we obtain
+
+$$
+\boxed{
+\hat{\mathbf w}=[5,-3,1.5,0,0]
+}
+$$
+
+SCAD and MCP can both reduce shrinkage bias, although their potentially nonconvex objectives make optimization more challenging. <Citation id="source1" />

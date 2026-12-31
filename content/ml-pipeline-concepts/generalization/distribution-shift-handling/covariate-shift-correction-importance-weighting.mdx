@@ -1,0 +1,335 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.covariate-shift-correction-importance-weighting
+title: "Covariate Shift Correction (Importance Weighting)"
+description: "Covariate shift occurs when the input distribution changes while the conditional relationship between inputs and outputs remains unchanged."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 2.1 Definition
+
+Covariate shift occurs when the input distribution changes while the conditional relationship between inputs and outputs remains unchanged.
+
+$$
+\boxed{
+P_S(X)\neq P_T(X)
+}
+$$
+
+$$
+\boxed{
+P_S(Y\mid X)=P_T(Y\mid X)
+}
+$$
+
+### Example
+
+Consider a pedestrian detection model.
+
+| Weather | Training data | Deployment data |
+|---|---:|---:|
+| Sunny | 80% | 30% |
+| Rainy | 15% | 40% |
+| Foggy | 5% | 30% |
+
+Assume the correct conditional labeling rule remains unchanged.
+
+The training dataset underrepresents the environments encountered during deployment.
+
+## 2.2 Mathematical derivation
+
+The objective is to minimize target risk:
+
+$$
+R_T(h)=
+\int\ell(h(x),y)p_T(x,y)\,dx\,dy
+$$
+
+Using conditional probability,
+
+$$
+R_T(h)=
+\int\ell(h(x),y)p_T(y\mid x)p_T(x)\,dx\,dy
+$$
+
+Under covariate shift,
+
+$$
+p_T(y\mid x)=p_S(y\mid x)
+$$
+
+Therefore,
+
+$$
+R_T(h)=
+\int\ell(h(x),y)p_S(y\mid x)p_T(x)\,dx\,dy
+$$
+
+Multiply and divide by $p_S(x)$:
+
+$$
+R_T(h)=
+\int
+\frac{p_T(x)}{p_S(x)}
+\ell(h(x),y)p_S(x,y)\,dx\,dy
+$$
+
+Hence,
+
+$$
+\boxed{
+R_T(h)=
+\mathbb E_{(X,Y)\sim P_S}
+[w(X)\ell(h(X),Y)]
+}
+$$
+
+where
+
+$$
+\boxed{
+w(x)=\frac{p_T(x)}{p_S(x)}
+}
+$$
+
+is the **importance weight** or density ratio.
+
+## 2.3 Importance-weighted ERM
+
+The empirical objective becomes
+
+$$
+\boxed{
+\hat\theta=
+\arg\min_\theta
+\frac1n\sum_{i=1}^{n}
+w(x_i)\ell(f_\theta(x_i),y_i)
+}
+$$
+
+The corresponding gradient update is
+
+$$
+\theta_{t+1}
+=
+\theta_t-
+\frac{\eta}{n}
+\sum_{i=1}^{n}
+w(x_i)\nabla_\theta\ell_i
+$$
+
+Observations with larger importance weights contribute more strongly to optimization.
+
+## 2.4 Numerical example
+
+| Weather | $P_S(X)$ | $P_T(X)$ | Weight |
+|---|---:|---:|---:|
+| Sunny | 0.80 | 0.30 | 0.375 |
+| Rainy | 0.15 | 0.40 | 2.667 |
+| Foggy | 0.05 | 0.30 | 6.000 |
+
+Suppose the environment-specific losses are
+
+$$
+L=(0.05,0.20,0.40)
+$$
+
+### Original source risk
+
+$$
+R_S=
+0.8(0.05)+0.15(0.20)+0.05(0.40)
+$$
+
+$$
+\boxed{R_S=0.09}
+$$
+
+### Importance-weighted risk
+
+$$
+\begin{aligned}
+R_T={}&0.8(0.375)(0.05)\\
+&+0.15(2.6667)(0.20)\\
+&+0.05(6)(0.40)
+\end{aligned}
+$$
+
+$$
+\boxed{R_T=0.215}
+$$
+
+The original training distribution suggests 9% error, whereas the deployment distribution implies 21.5% error.
+
+## 2.5 Estimating importance weights using a classifier
+
+In practice, $p_S(x)$ and $p_T(x)$ are usually unknown.
+
+We can estimate their ratio using a binary domain classifier.
+
+Construct a combined dataset:
+
+$$
+D=
+\begin{cases}
+0 & \text{Source observation}\\
+1 & \text{Target observation}
+\end{cases}
+$$
+
+Train a classifier to estimate
+
+$$
+q(x)=P(D=1\mid X=x)
+$$
+
+By Bayes' theorem,
+
+$$
+P(D=1\mid x)=
+\frac{p_T(x)P(D=1)}{p(x)}
+$$
+
+Similarly,
+
+$$
+P(D=0\mid x)=
+\frac{p_S(x)P(D=0)}{p(x)}
+$$
+
+Dividing,
+
+$$
+\frac{q(x)}{1-q(x)}
+=
+\frac{p_T(x)P(D=1)}
+{p_S(x)P(D=0)}
+$$
+
+Therefore,
+
+$$
+\boxed{
+w(x)=
+\frac{q(x)}{1-q(x)}
+\frac{n_S}{n_T}
+}
+$$
+
+assuming the classifier's training priors reflect the source and target sample counts.
+
+For balanced domain classes,
+
+$$
+\boxed{
+w(x)=\frac{q(x)}{1-q(x)}
+}
+$$
+
+### Example
+
+| Predicted target probability | Importance weight |
+|---:|---:|
+| 0.10 | 0.111 |
+| 0.25 | 0.333 |
+| 0.50 | 1 |
+| 0.75 | 3 |
+| 0.90 | 9 |
+| 0.99 | 99 |
+
+This directly connects **adversarial validation** with covariate shift correction.
+
+Use calibrated, preferably out-of-fold domain probabilities when estimating these weights.
+
+## 2.6 Weight clipping
+
+Large importance weights can produce high-variance estimates.
+
+$$
+\boxed{
+\tilde w_i=\min(w_i,c)
+}
+$$
+
+where $c$ is a clipping threshold.
+
+Clipping reduces variance but generally introduces bias.
+
+## 2.7 Self-normalized importance sampling
+
+$$
+\boxed{
+\hat R_T(h)=
+\frac{\sum_{i=1}^{n}w_i\ell_i}
+{\sum_{i=1}^{n}w_i}
+}
+$$
+
+This estimator is generally biased at finite sample sizes but can be more stable.
+
+## 2.8 Effective sample size (ESS)
+
+$$
+\boxed{
+n_{\text{eff}}=
+\frac{(\sum_iw_i)^2}
+{\sum_iw_i^2}
+}
+$$
+
+For equal positive weights,
+
+$$
+n_{\text{eff}}=n
+$$
+
+For highly concentrated weights,
+
+$$
+n_{\text{eff}}\ll n
+$$
+
+### Example
+
+Given
+
+$$
+w=(1,1,1,1,16)
+$$
+
+$$
+n_{\text{eff}}=
+\frac{20^2}{1+1+1+1+256}
+$$
+
+$$
+\boxed{n_{\text{eff}}\approx1.54}
+$$
+
+Although five observations are available, the importance-weighted estimate has a very low effective sample size.
+
+## 2.9 Density ratio estimation methods
+
+| Method | Approach |
+|---|---|
+| Logistic regression | Domain probability odds |
+| Gradient boosting | Nonlinear domain probability estimation |
+| Kernel Mean Matching (KMM) | Match weighted feature means |
+| KLIEP | Direct density-ratio estimation |
+| uLSIF | Least-squares density-ratio estimation |
+| RuLSIF | Relative density-ratio estimation |
+
+### Fundamental limitation — Support overlap
+
+Importance weighting requires
+
+$$
+\boxed{
+p_T(x)>0\implies p_S(x)>0
+}
+$$
+
+If the target contains observations completely absent from the source distribution, reweighting alone cannot recover their unknown outcomes.

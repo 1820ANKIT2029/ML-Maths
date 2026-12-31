@@ -1,0 +1,428 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization
+title: "IMPROVING GENERALIZATION"
+description: "The objective of machine learning is to learn a prediction function that performs well on unseen data, including situations where the deployment distribution differs from the training distribution."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+### 0. Introduction
+
+The objective of machine learning is to learn a prediction function that performs well on unseen data, including situations where the deployment distribution differs from the training distribution.
+
+Let the training dataset be
+
+$$
+S=\{(x_i,y_i)\}_{i=1}^{n}
+\sim P_{\text{train}}^n
+$$
+
+The standard empirical risk minimization objective is
+
+$$
+\hat\theta=
+\arg\min_\theta
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
+$$
+
+However, our actual objective is
+
+$$
+\boxed{
+\theta^*=
+\arg\min_\theta
+\mathbb E_{(X,Y)\sim P_{\text{test}}}
+[\ell(f_\theta(X),Y)]
+}
+$$
+
+There are two major generalization problems.
+
+| Type | Distribution relationship | Example |
+|---|---|---|
+| In-distribution generalization (IID) | $P_{\text{train}}=P_{\text{test}}$ | New images from the same camera |
+| Out-of-distribution generalization (OOD) | $P_{\text{train}}\neq P_{\text{test}}$ | Images from different cameras, countries or weather conditions |
+
+### Classification of techniques
+
+| Category | Techniques |
+|---|---|
+| Complexity control | Regularization |
+| Data diversity | Data augmentation, domain randomization |
+| Knowledge transfer | Transfer learning, domain adaptation |
+| Shared knowledge | Multi-task learning |
+| Representation learning | Contrastive learning, self-supervised learning |
+| Training strategy | Pre-training and fine-tuning |
+| Distributional robustness | IRM, DRO |
+| Parameter averaging | SWA, model soups |
+
+Throughout these notes, consider a **self-driving car's image classification model** trained primarily on sunny daytime images and deployed across different cities, weather conditions and cameras.
+
+## 14. Complete Comparison of Generalization Techniques
+
+| Technique | Main mathematical idea | Primary problem addressed |
+|---|---|---|
+| Regularization | $\hat R+\lambda\Omega$ | Excessive complexity |
+| Data augmentation | $\mathbb E_T[\ell(f(Tx),y)]$ | Insufficient data variation |
+| Domain randomization | $\mathbb E_\xi[R_\xi]$ | Environmental variation |
+| Transfer learning | Reuse $\theta_S^*$ | Limited target data |
+| Domain adaptation | Reduce source-target discrepancy | Distribution shift |
+| Multi-task learning | $\sum_k\lambda_k\mathcal L_k$ | Limited task-specific supervision |
+| Pre-training + fine-tuning | Initialize from learned representations | Representation quality |
+| Contrastive learning | Positive and negative similarity | Embedding quality |
+| Self-supervised learning | Data-generated supervision | Limited labeled data |
+| IRM | Shared optimal classifier | Spurious correlations |
+| DRO | $\min_\theta\sup_QR_Q(\theta)$ | Worst-case distribution risk |
+| SWA | Average SGD checkpoints | Optimization sensitivity |
+| Model soups | Average fine-tuned parameters | Fine-tuning variability |
+
+## 15. How to Choose a Generalization Technique
+
+| Observed problem | Recommended starting approach |
+|---|---|
+| Large training-validation gap | Regularization, early stopping |
+| Small labeled dataset | Transfer learning |
+| Large unlabeled dataset | Self-supervised pre-training |
+| Model sensitive to rotations or lighting | Data augmentation |
+| Simulator works poorly in reality | Domain randomization |
+| Source and target distributions differ | Domain adaptation |
+| Several related prediction tasks | Multi-task learning |
+| Poor embedding quality | Contrastive learning |
+| Reliance on spurious correlations | IRM and environment-aware evaluation |
+| Poor minority-group performance | Group DRO |
+| Unstable late-stage checkpoints | SWA or EMA |
+| Multiple compatible fine-tuned models | Model soups |
+| Sufficient inference budget for multiple models | Prediction ensembles |
+| Unknown deployment environment | Domain generalization and robustness evaluation |
+
+## 16. Mathematical Practice Problems
+
+### Problem 1 — Regularization
+
+Given
+
+$$
+w=(3,-4,2)
+$$
+
+$$
+\lambda=0.1
+$$
+
+Calculate L1 and L2 penalties.
+
+**Solution**
+
+$$
+\Omega_{L1}=0.1(3+4+2)
+$$
+
+$$
+\boxed{\Omega_{L1}=0.9}
+$$
+
+$$
+\Omega_{L2}=0.1(9+16+4)
+$$
+
+$$
+\boxed{\Omega_{L2}=2.9}
+$$
+
+### Problem 2 — Domain adaptation
+
+Given
+
+$$
+P_S(X)=(0.5,0.3,0.2)
+$$
+
+$$
+P_T(X)=(0.2,0.3,0.5)
+$$
+
+Calculate importance weights.
+
+**Solution**
+
+$$
+w_i=\frac{P_T(x_i)}{P_S(x_i)}
+$$
+
+$$
+\boxed{w=(0.4,1,2.5)}
+$$
+
+### Problem 3 — Multi-task gradient conflict
+
+Given
+
+$$
+g_1=(2,1),\qquad g_2=(-1,-2)
+$$
+
+Calculate their cosine similarity.
+
+**Solution**
+
+$$
+g_1^Tg_2=-2-2=-4
+$$
+
+$$
+\|g_1\|=\|g_2\|=\sqrt5
+$$
+
+$$
+\boxed{\cos(g_1,g_2)=-0.8}
+$$
+
+The tasks have strongly conflicting gradients.
+
+Using PCGrad,
+
+$$
+g_1'=g_1-\frac{-4}{5}g_2
+$$
+
+$$
+\boxed{g_1'=(1.2,-0.6)}
+$$
+
+Verification:
+
+$$
+(g_1')^Tg_2=0
+$$
+
+### Problem 4 — Group DRO
+
+Suppose three group risks are
+
+$$
+R=(0.1,0.2,0.6)
+$$
+
+with initial weights
+
+$$
+q=\left(\frac13,\frac13,\frac13\right)
+$$
+
+and learning rate
+
+$$
+\eta=1
+$$
+
+Calculate the updated weights.
+
+**Solution**
+
+$$
+q'_g=
+\frac{e^{R_g}}{\sum_je^{R_j}}
+$$
+
+$$
+q'=
+\frac{(1.1052,1.2214,1.8221)}{4.1487}
+$$
+
+$$
+\boxed{q'\approx(0.266,0.294,0.439)}
+$$
+
+The worst-performing group receives the largest weight.
+
+### Problem 5 — SWA
+
+Given four checkpoints,
+
+$$
+\theta_1=(1,3,5)
+$$
+
+$$
+\theta_2=(2,4,6)
+$$
+
+$$
+\theta_3=(3,5,7)
+$$
+
+$$
+\theta_4=(4,6,8)
+$$
+
+Calculate SWA parameters.
+
+**Solution**
+
+$$
+\theta_{\text{SWA}}=
+\frac14(10,18,26)
+$$
+
+$$
+\boxed{\theta_{\text{SWA}}=(2.5,4.5,6.5)}
+$$
+
+## 17. Recommended Mathematical ML Project
+
+### Project — Generalization Under Distribution Shift
+
+#### Objective
+
+Experimentally investigate which techniques improve IID generalization, OOD generalization and worst-group accuracy.
+
+#### Dataset construction
+
+Generate a binary classification dataset containing one stable feature and one spurious feature.
+
+Let
+
+$$
+Y\sim\operatorname{Uniform}\{-1,+1\}
+$$
+
+Stable feature:
+
+$$
+X_c=Y+\varepsilon_c
+$$
+
+Spurious feature:
+
+$$
+X_s=\rho_eY+\varepsilon_s
+$$
+
+where
+
+$$
+\varepsilon_c\sim\mathcal N(0,1)
+$$
+
+$$
+\varepsilon_s\sim\mathcal N(0,0.1^2)
+$$
+
+and $\rho_e$ varies across environments.
+
+| Environment | $\rho_e$ |
+|---|---:|
+| Training 1 | 0.9 |
+| Training 2 | 0.5 |
+| Validation | 0.2 |
+| OOD Test 1 | 0 |
+| OOD Test 2 | -0.9 |
+
+The model is
+
+$$
+P(Y=1\mid X)=
+\sigma(w_cX_c+w_sX_s+b)
+$$
+
+#### Experiments
+
+| Experiment | Objective |
+|---|---|
+| ERM | Establish baseline |
+| L1/L2 regularization | Study coefficient shrinkage |
+| Data augmentation | Randomly perturb the spurious feature |
+| Domain randomization | Generate additional environments |
+| Multi-task learning | Add a related auxiliary prediction task |
+| Contrastive learning | Learn representations across valid paired views |
+| IRM | Encourage stable prediction mechanisms |
+| Group DRO | Minimize worst-environment loss |
+| SWA | Study checkpoint averaging |
+| Model soups | Average compatible independently fine-tuned models |
+
+#### Evaluation metrics
+
+1. Training accuracy.
+2. IID test accuracy.
+3. OOD test accuracy.
+4. Worst-group accuracy.
+5. Generalization gap.
+6. Parameter norm.
+7. Spurious feature dependence.
+8. Accuracy variance across random seeds.
+
+Define spurious feature reliance as
+
+$$
+\boxed{
+S=
+\frac{|w_s|}
+{|w_c|+|w_s|}
+}
+$$
+
+for nonzero coefficients and comparable feature scales.
+
+Define worst-group accuracy as
+
+$$
+\boxed{
+\operatorname{Acc}_{\text{worst}}
+=
+\min_e\operatorname{Acc}_e
+}
+$$
+
+Define the distribution-shift accuracy gap as
+
+$$
+\boxed{
+G_{\text{OOD}}=
+\operatorname{Acc}_{\text{IID}}
+-
+\operatorname{Acc}_{\text{OOD}}
+}
+$$
+
+#### Expected research questions
+
+- Does regularization necessarily eliminate spurious correlations?
+- Can a model achieve high IID accuracy and extremely low OOD accuracy?
+- Does IRM learn stable features when training environments lack diversity?
+- Does Group DRO improve worst-group accuracy at the expense of average accuracy?
+- When does parameter averaging outperform the best individual checkpoint?
+- How does representation quality influence sample efficiency?
+
+## 18. Final Mental Model
+
+Generalization can be improved by controlling five fundamental components of the learning process.
+
+$$
+\boxed{
+\text{Learning}
+=
+\text{Data}
++
+\text{Representation}
++
+\text{Hypothesis space}
++
+\text{Objective}
++
+\text{Optimization}
+}
+$$
+
+| Component | Generalization techniques |
+|---|---|
+| **Data** | Augmentation, domain randomization |
+| **Representation** | Contrastive learning, self-supervised learning, transfer learning |
+| **Hypothesis space** | Regularization, parameter sharing, low-rank adaptation |
+| **Objective** | Multi-task learning, domain adaptation, IRM, DRO |
+| **Optimization** | Fine-tuning, early stopping, SWA, model soups |
+
+The deeper principle is that **generalization depends on which patterns the model learns, which variations it ignores, and whether those learned relationships remain useful during deployment.**

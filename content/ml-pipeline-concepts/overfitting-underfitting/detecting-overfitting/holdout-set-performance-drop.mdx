@@ -1,0 +1,120 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-overfitting.holdout-set-performance-drop
+title: "Holdout Set Performance Drop"
+description: "A model can overfit the validation set through repeated hyperparameter tuning and model selection."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Intuition
+
+A model can overfit the validation set through repeated hyperparameter tuning and model selection.
+
+### Dataset partition
+
+$$
+D=D_{\text{train}}\cup D_{\text{val}}\cup D_{\text{test}}
+$$
+
+with mutually disjoint partitions.
+
+- Training set — parameter estimation.
+- Validation set — model selection.
+- Test set — final independent evaluation.
+
+### Mathematical formulation
+
+Select hyperparameters using validation error.
+
+$$
+\lambda^*
+=
+\arg\min_{\lambda\in\Lambda}
+E_{\text{val}}(\lambda)
+$$
+
+Evaluate the selected model on the test set.
+
+$$
+E_{\text{test}}(\lambda^*)
+=
+\frac1q\sum_{i=1}^{q}
+\mathcal L(y_i,\hat f_{\lambda^*}(x_i))
+$$
+
+Holdout performance drop
+
+$$
+\boxed{
+\Delta_{\text{holdout}}
+=
+E_{\text{test}}-E_{\text{val}}
+}
+$$
+
+For accuracy,
+
+$$
+\Delta A_{\text{holdout}}
+=
+A_{\text{val}}-A_{\text{test}}
+$$
+
+### Example
+
+| Dataset | Accuracy |
+|---|---:|
+| Training | 99% |
+| Validation | 96% |
+| Test | 78% |
+
+$$
+\Delta A_{\text{holdout}}=96-78=18\text{ pp}
+$$
+
+### Why does validation overfitting occur?
+
+Suppose estimated validation errors satisfy
+
+$$
+\hat R_j=R_j+\epsilon_j
+$$
+
+where $R_j$ is the true risk and $\epsilon_j$ is zero-mean estimation noise.
+
+Selecting the minimum gives
+
+$$
+\mathbb E\left[\min_j\hat R_j\right]
+\leq
+\min_j\mathbb E[\hat R_j]
+$$
+
+$$
+\boxed{
+\mathbb E[\min_j\hat R_j]\leq\min_jR_j
+}
+$$
+
+The best observed validation score can therefore be optimistically biased.
+
+### Other possible causes
+
+- Data leakage.
+- Distribution shift.
+- Unrepresentative test samples.
+- Excessive hyperparameter search.
+- Different preprocessing across datasets.
+
+### Solutions
+
+- Nested cross-validation.
+- Independent test set.
+- Representative data splitting.
+- Group-aware or time-aware splitting.
+- Consistent preprocessing pipelines.
+
+Avoid repeatedly using the test set to make model-development decisions.

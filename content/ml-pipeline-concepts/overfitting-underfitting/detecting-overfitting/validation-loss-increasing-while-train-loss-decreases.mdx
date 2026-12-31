@@ -1,0 +1,104 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-overfitting.validation-loss-increasing-while-train-loss-decreases
+title: "Validation Loss Increasing While Train Loss Decreases"
+description: "A widening gap between training and validation loss can indicate overfitting."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+This is one of the most useful overfitting diagnostics in iterative learning algorithms, especially neural networks.
+
+### Mathematical formulation
+
+At epoch $t$,
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta\nabla_\theta L_{\text{train}}(\theta_t)
+$$
+
+Training loss
+
+$$
+L_{\text{train}}^{(t)}
+=
+\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,f_{\theta_t}(x_i))
+$$
+
+Validation loss
+
+$$
+L_{\text{val}}^{(t)}
+=
+\frac1m\sum_{i=1}^{m}
+\mathcal L(y_i^{(v)},f_{\theta_t}(x_i^{(v)}))
+$$
+
+### Overfitting condition
+
+A sustained pattern of
+
+$$
+\boxed{
+\Delta L_{\text{train}}^{(t)}<0
+\quad\land\quad
+\Delta L_{\text{val}}^{(t)}>0
+}
+$$
+
+indicates that further training is worsening validation performance.
+
+### Example
+
+| Epoch | Train loss | Validation loss |
+|---:|---:|---:|
+| 1 | 0.90 | 0.95 |
+| 5 | 0.55 | 0.60 |
+| 10 | 0.30 | 0.38 |
+| **15** | **0.20** | **0.31** |
+| 20 | 0.12 | 0.35 |
+| 25 | 0.07 | 0.44 |
+| 30 | 0.02 | 0.62 |
+
+Optimal checkpoint according to validation loss
+
+$$
+t^*=\arg\min_t L_{\text{val}}^{(t)}
+$$
+
+$$
+\boxed{t^*=15}
+$$
+
+### Why can validation loss increase while accuracy remains constant?
+
+Consider binary cross-entropy.
+
+$$
+\mathcal L(y,p)
+=-[y\log p+(1-y)\log(1-p)]
+$$
+
+For $y=1$,
+
+$$
+\mathcal L=-\log p
+$$
+
+| Predicted probability | Prediction | Loss |
+|---:|---|---:|
+| 0.40 | Incorrect | 0.916 |
+| 0.20 | Incorrect | 1.609 |
+| 0.01 | Incorrect | 4.605 |
+| 0.001 | Incorrect | 6.908 |
+
+Accuracy remains unchanged for these observations, while the loss increases dramatically because the model becomes increasingly confident in incorrect predictions.
+
+### Solution — Early stopping
+
+Select the checkpoint with the lowest validation loss and use patience to tolerate short-term fluctuations.

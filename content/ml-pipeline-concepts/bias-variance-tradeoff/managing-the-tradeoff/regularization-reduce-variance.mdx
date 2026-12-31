@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.regularization-reduce-variance
+title: "Regularization (reduce variance)"
+description: "Primary objective — Reduce variance by restricting model flexibility."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Reduce variance by restricting model flexibility.**
+
+General objective:
+
+$$
+\boxed{
+\hat\theta=
+\arg\min_\theta
+\left[
+\frac1n\sum_{i=1}^{n}L(y_i,f_\theta(x_i))
++\lambda\Omega(\theta)
+\right]
+}
+$$
+
+where
+
+- $\lambda$ controls regularization strength.
+- $\Omega(\theta)$ penalizes model complexity.
+
+## 10.1 L1 Regularization — Lasso
+
+$$
+\boxed{
+\min_w
+\|y-Xw\|_2^2+\lambda\sum_{j=1}^{p}|w_j|
+}
+$$
+
+Effects:
+
+- Sparse coefficients.
+- Automatic feature selection.
+- Potential variance reduction.
+- Increased bias through shrinkage.
+
+## 10.2 L2 Regularization — Ridge
+
+$$
+\boxed{
+\min_w
+\|y-Xw\|_2^2+\lambda\sum_{j=1}^{p}w_j^2
+}
+$$
+
+Closed-form solution:
+
+$$
+\boxed{
+\hat w_\lambda=(X^TX+\lambda I)^{-1}X^Ty
+}
+$$
+
+### Mathematical proof of variance reduction
+
+Let $d_j$ be an eigenvalue of $X^TX$.
+
+In the corresponding eigenvector direction,
+
+$$
+\operatorname{Var}(\hat w_{\lambda,j})
+=
+\frac{\sigma^2d_j}{(d_j+\lambda)^2}
+$$
+
+Differentiate with respect to $\lambda$.
+
+$$
+\boxed{
+\frac{\partial V_j}{\partial\lambda}
+=
+-\frac{2\sigma^2d_j}{(d_j+\lambda)^3}
+\leq0
+}
+$$
+
+Therefore, increasing Ridge regularization decreases coefficient variance.
+
+The directional bias is
+
+$$
+\operatorname{Bias}_j
+=
+-\frac{\lambda}{d_j+\lambda}w_j
+$$
+
+Squared bias:
+
+$$
+\boxed{
+B_j^2=
+\frac{\lambda^2w_j^2}{(d_j+\lambda)^2}
+}
+$$
+
+This mathematically demonstrates the bias–variance tradeoff.
+
+## 10.3 Elastic Net
+
+$$
+\boxed{
+\min_w
+\|y-Xw\|_2^2+
+\lambda_1\|w\|_1+
+\lambda_2\|w\|_2^2
+}
+$$
+
+Combines sparsity and coefficient shrinkage.
+
+| Regularization | Bias | Variance | Special property |
+|---|---|---|---|
+| L1 | ↑ | Usually ↓ | Sparsity |
+| L2 | ↑ | ↓ | Smooth shrinkage |
+| Elastic Net | ↑ | Usually ↓ | Sparsity and stability |
+| Dropout | May ↑ | Often ↓ | Stochastic regularization |
+| Early stopping | May ↑ | Often ↓ | Limits fitting time |

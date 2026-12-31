@@ -1,0 +1,53 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.asha-asynchronous-successive-halving
+title: "ASHA (Asynchronous Successive Halving)"
+description: "ASHA removes synchronization barriers from Successive Halving, making it more efficient for distributed tuning with workers that finish trials at different times."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "mlsys.org · 2020/papers/d9b1eb6a-ed9e-51ac-8aa2-182660caadba"
+    url: "https://mlsys.org/2020/papers/d9b1eb6a-ed9e-51ac-8aa2-182660caadba"
+---
+
+ASHA removes synchronization barriers from Successive Halving, making it more efficient for distributed tuning with workers that finish trials at different times. <Citation id="source1" />
+
+Define resource milestones, called rungs:
+
+$$
+r_j=r_{\min}\eta^j
+$$
+
+At a rung, compare the current trial with configurations that have already reached the same resource level.
+
+For minimization, a simplified stopping criterion is
+
+$$
+f(\lambda,r_j)>
+Q_{1/\eta}
+\left(
+\{f(\lambda_k,r_j)\}_{k=1}^{N_j}
+\right)
+$$
+
+where $Q_{1/\eta}$ is the lower $1/\eta$ quantile of recorded losses.
+
+Subject to the scheduler's minimum-observation and promotion rules, promising trials continue while others stop.
+
+<Diagram file="pipeline-synchronous-and-asynchronous-scheduling" label="Synchronous and asynchronous scheduling" />
+
+**Advantages:**
+
+- High worker utilization.
+- No need to wait for every trial at a rung.
+- Efficient distributed training and early stopping.
+
+**Limitations:**
+
+- Decisions may depend on trial completion order.
+- Slow-starting but strong configurations can be pruned.
+- Performance rankings at low fidelity may be unreliable.
+
+**Common implementation:** Ray Tune ASHA scheduler.

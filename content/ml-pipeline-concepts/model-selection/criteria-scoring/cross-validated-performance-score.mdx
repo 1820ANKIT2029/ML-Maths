@@ -1,0 +1,41 @@
+---
+id: ml-pipeline-concepts.model-selection.criteria-scoring.cross-validated-performance-score
+title: "Cross-Validated Performance Score"
+description: "Evaluate a model across multiple training-validation partitions to estimate its generalization performance."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Evaluate a model across multiple training-validation partitions to estimate its generalization performance.
+
+For $K$-fold cross-validation:
+
+$$
+S_i=S(M_{-i},D_i)
+$$
+
+$$
+\bar S=\frac1K\sum_{i=1}^{K}S_i
+$$
+
+The sample standard deviation across folds is
+
+$$
+s=\sqrt{\frac{1}{K-1}
+\sum_{i=1}^{K}(S_i-\bar S)^2}
+$$
+
+**Model selection:**
+
+$$
+M^*=\arg\max_{M\in\mathcal M}\bar S(M)
+$$
+
+For error metrics such as RMSE, use minimization instead.
+
+<Diagram file="pipeline-five-fold-validation-accuracy" label="Five-fold validation accuracy" />
+
+**Important:** Compare models using identical folds and perform preprocessing inside each fold to prevent data leakage.

@@ -1,0 +1,79 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.differential-evolution
+title: "Differential Evolution"
+description: "Differential Evolution is a population-based, derivative-free optimization method that uses differences between individuals to generate candidate solutions."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "groups.csail.mit.edu · EVO-DesignOpt/pb/uploads/Site/differentialEv.pdf"
+    url: "https://groups.csail.mit.edu/EVO-DesignOpt/pb/uploads/Site/differentialEv.pdf#page=1"
+---
+
+Differential Evolution is a population-based, derivative-free optimization method that uses differences between individuals to generate candidate solutions. <Citation id="source1" />
+
+### A. Initialize population
+
+For bounded continuous hyperparameters:
+
+$$
+x_{ij}^{(0)}
+=a_j+u_{ij}(b_j-a_j)
+$$
+
+$$
+u_{ij}\sim U(0,1)
+$$
+
+### B. Differential mutation
+
+For distinct randomly selected indices $r_1,r_2,r_3$, different from target index $i$:
+
+$$
+\boxed{
+v_i=x_{r_1}+F(x_{r_2}-x_{r_3})
+}
+$$
+
+where $F$ controls mutation magnitude.
+
+### C. Binomial crossover
+
+$$
+u_{ij}=
+\begin{cases}
+v_{ij},&
+r_j\leq CR\text{ or }j=j_{\text{rand}}\\
+x_{ij},&\text{otherwise}
+\end{cases}
+$$
+
+where $r_j\sim U(0,1)$ and $CR$ is the crossover probability.
+
+The forced coordinate $j_{\text{rand}}$ ensures at least one mutant coordinate is inherited.
+
+### D. Greedy selection
+
+$$
+x_i^{(t+1)}=
+\begin{cases}
+u_i,&f(u_i)\leq f(x_i^{(t)})\\
+x_i^{(t)},&\text{otherwise}
+\end{cases}
+$$
+
+Bounds must be handled through clipping, reflection, resampling or another repair mechanism.
+
+<Lab kind="mutation" />
+
+### Genetic Algorithm vs CMA-ES vs Differential Evolution
+
+| Method | Search mechanism |
+|---|---|
+| Genetic Algorithm | Crossover and mutation of individuals |
+| CMA-ES | Adaptive multivariate probability distribution |
+| Differential Evolution | Scaled differences between individuals |
+
+**Best suited for:** Non-convex, continuous and derivative-free optimization problems.

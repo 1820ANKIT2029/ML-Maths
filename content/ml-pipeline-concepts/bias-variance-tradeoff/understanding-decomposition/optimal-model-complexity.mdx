@@ -1,0 +1,109 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.optimal-model-complexity
+title: "Optimal Model Complexity"
+description: "Bias² and variance do not need to be equal at the optimum."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+Let $C$ represent model complexity.
+
+$$
+R(C)=B^2(C)+V(C)+\sigma^2
+$$
+
+In the classical setting, as complexity increases,
+
+$$
+B^2(C)\downarrow
+$$
+
+$$
+V(C)\uparrow
+$$
+
+The optimal complexity is
+
+$$
+\boxed{
+C^*=\arg\min_C
+\left[B^2(C)+V(C)\right]
+}
+$$
+
+### Illustrative example
+
+| Polynomial degree | Bias² | Variance | Noise | Test MSE |
+|---:|---:|---:|---:|---:|
+| 1 | 40 | 1 | 4 | 45 |
+| 2 | 20 | 3 | 4 | 27 |
+| 3 | 8 | 5 | 4 | 17 |
+| **4** | **3** | **8** | **4** | **15** |
+| 5 | 2 | 15 | 4 | 21 |
+| 10 | 0.5 | 40 | 4 | 44.5 |
+| 20 | 0.1 | 100 | 4 | 104.1 |
+
+Optimal complexity is degree 4 in this example.
+
+## Mathematical optimization
+
+Assume a simplified model
+
+$$
+B^2(C)=\frac{a}{C^2}
+$$
+
+$$
+V(C)=\frac{bC}{n}
+$$
+
+Therefore,
+
+$$
+R(C)=\frac{a}{C^2}+\frac{bC}{n}+\sigma^2
+$$
+
+Differentiate with respect to $C$.
+
+$$
+\frac{dR}{dC}
+=
+-\frac{2a}{C^3}+\frac{b}{n}
+$$
+
+Setting the derivative to zero,
+
+$$
+\frac{2a}{C^3}=\frac{b}{n}
+$$
+
+$$
+\boxed{
+C^*=\left(\frac{2an}{b}\right)^{1/3}
+}
+$$
+
+Since
+
+$$
+\frac{d^2R}{dC^2}=\frac{6a}{C^4}>0
+$$
+
+this is a minimum for positive $a,b,C$.
+
+### Insights
+
+Under these assumed relationships,
+
+$$
+C^*\propto n^{1/3}
+$$
+
+- More training data supports greater model complexity.
+- Greater variance sensitivity favors simpler models.
+- Optimal complexity occurs when the marginal reduction in squared bias equals the marginal increase in variance.
+
+**Bias² and variance do not need to be equal at the optimum.**

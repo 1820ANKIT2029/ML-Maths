@@ -1,0 +1,238 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.distributionally-robust-optimization-dro
+title: "Distributionally Robust Optimization (DRO)"
+description: "DRO minimizes the worst-case expected loss over a specified family of plausible probability distributions."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/1911.08731"
+    url: "https://arxiv.org/abs/1911.08731"
+---
+
+## 11.1 Definition
+
+DRO minimizes the worst-case expected loss over a specified family of plausible probability distributions.
+
+Standard ERM:
+
+$$
+\min_\theta
+\mathbb E_{P_{\text{train}}}
+[\ell_\theta(X,Y)]
+$$
+
+DRO:
+
+$$
+\boxed{
+\min_\theta
+\sup_{Q\in\mathcal U}
+\mathbb E_Q[\ell_\theta(X,Y)]
+}
+$$
+
+where $\mathcal U$ is an uncertainty set or ambiguity set.
+
+## 11.2 Intuition
+
+Suppose a model has the following errors.
+
+| Environment | Model A | Model B |
+|---|---:|---:|
+| Sunny | 2% | 6% |
+| Rainy | 4% | 7% |
+| Foggy | 40% | 10% |
+
+Assume training proportions are
+
+$$
+\pi=(0.8,0.15,0.05)
+$$
+
+### ERM risk
+
+For Model A,
+
+$$
+R_A=0.8(0.02)+0.15(0.04)+0.05(0.40)
+$$
+
+$$
+R_A=0.042
+$$
+
+For Model B,
+
+$$
+R_B=0.8(0.06)+0.15(0.07)+0.05(0.10)
+$$
+
+$$
+R_B=0.0635
+$$
+
+ERM selects Model A.
+
+### Worst-group risk
+
+$$
+R_A^{\text{worst}}=\max(0.02,0.04,0.40)=0.40
+$$
+
+$$
+R_B^{\text{worst}}=\max(0.06,0.07,0.10)=0.10
+$$
+
+Group DRO selects Model B.
+
+## 11.3 Group DRO
+
+Suppose the dataset is divided into $K$ groups.
+
+$$
+D=D_1\cup D_2\cup\cdots\cup D_K
+$$
+
+Define group risk
+
+$$
+R_g(\theta)=
+\frac1{|D_g|}
+\sum_{i\in D_g}
+\ell(f_\theta(x_i),y_i)
+$$
+
+The Group DRO objective is
+
+$$
+\boxed{
+\min_\theta\max_{g=1,\ldots,K}
+R_g(\theta)
+}
+$$
+
+Equivalently,
+
+$$
+\boxed{
+\min_\theta
+\max_{q\in\Delta_K}
+\sum_{g=1}^{K}q_gR_g(\theta)
+}
+$$
+
+where
+
+$$
+\Delta_K=
+\left\{
+q:q_g\geq0,\ \sum_gq_g=1
+\right\}
+$$
+
+### Group weight update
+
+$$
+\tilde q_g=q_g\exp(\eta_qR_g)
+$$
+
+Normalize:
+
+$$
+\boxed{
+q_g\leftarrow
+\frac{q_g\exp(\eta_qR_g)}
+{\sum_jq_j\exp(\eta_qR_j)}
+}
+$$
+
+Update model parameters:
+
+$$
+\boxed{
+\theta\leftarrow
+\theta-\eta_\theta
+\sum_gq_g\nabla_\theta R_g
+}
+$$
+
+Groups with larger losses receive increasing attention.
+
+Regularization and early stopping remain important because overparameterized models can achieve low training error on every group while generalizing poorly on minority groups. <Citation id="source1" />
+
+## 11.4 KL-divergence DRO
+
+Define the uncertainty set
+
+$$
+\mathcal U=
+\{Q:D_{\text{KL}}(Q\|P_0)\leq\rho\}
+$$
+
+where
+
+$$
+D_{\text{KL}}(Q\|P_0)
+=
+\mathbb E_Q
+\left[
+\ln\frac{dQ}{dP_0}
+\right]
+$$
+
+The robust objective is
+
+$$
+\boxed{
+\min_\theta
+\sup_{Q:D_{\text{KL}}(Q\|P_0)\leq\rho}
+\mathbb E_Q[\ell_\theta]
+}
+$$
+
+A larger $\rho$ allows greater distributional deviation.
+
+## 11.5 Wasserstein DRO
+
+Define
+
+$$
+\mathcal U=
+\{Q:W_p(Q,P_0)\leq\rho\}
+$$
+
+where the Wasserstein distance is
+
+$$
+W_p(P,Q)=
+\left(
+\inf_{\gamma\in\Pi(P,Q)}
+\mathbb E_\gamma[d(X,Y)^p]
+\right)^{1/p}
+$$
+
+The optimization objective is
+
+$$
+\boxed{
+\min_\theta
+\sup_{Q:W_p(Q,P_0)\leq\rho}
+\mathbb E_Q[\ell_\theta]
+}
+$$
+
+Wasserstein uncertainty sets can account for changes in the locations of observations using a specified transportation cost.
+
+## 11.6 ERM vs IRM vs DRO
+
+| Property | ERM | IRM | DRO |
+|---|---|---|---|
+| Objective | Average risk | Shared optimal classifier | Worst-case risk |
+| Main concern | Overall performance | Unstable relationships | Distributional uncertainty |
+| Multiple environments | Optional | Required in standard IRM | Depends on uncertainty set |
+| Group labels | Optional | Environment labels typically required | Required for Group DRO |
+| Spurious correlations | May exploit them | Attempts to avoid unstable ones | Can reduce reliance when harmful to worst-case performance |
+| Conservative behavior | Low | Depends on penalty | Depends on uncertainty set |

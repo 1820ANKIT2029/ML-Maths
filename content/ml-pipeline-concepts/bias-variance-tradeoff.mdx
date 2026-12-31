@@ -1,0 +1,299 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff
+title: "Bias-Variance Tradeoff"
+description: "The bias–variance tradeoff explains how a machine learning model's prediction error arises from systematic errors, sensitivity to training data, and inherent randomness in the data."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+### 1. Understanding & Decomposition
+
+The bias–variance tradeoff explains how a machine learning model's prediction error arises from systematic errors, sensitivity to training data, and inherent randomness in the data.
+
+The fundamental objective is to **minimize expected generalization error**.
+
+$$
+\boxed{
+\text{Expected Test MSE}
+=
+\text{Bias}^2+\text{Variance}+\text{Noise}
+}
+$$
+
+## 16. Classical Tradeoff vs Double Descent vs Grokking
+
+| Property | Classical tradeoff | Double descent | Grokking |
+|---|---|---|---|
+| Main variable | Model complexity | Often model capacity | Training duration |
+| Test error behavior | U-shaped | Decrease, increase, decrease | Delayed sharp decrease |
+| Training error | Generally decreases | Reaches approximately zero | Reaches approximately zero early |
+| Main concern | Balancing bias and variance | Interpolation and generalization | Delayed generalization |
+| Zero training error | Possible overfitting warning | Can generalize well | Can precede generalization |
+| Typical example | Polynomial regression | Overparameterized regression | Modular arithmetic networks |
+
+## 17. Mathematical Practice
+
+### Problem 1 — Bias–variance calculation
+
+Given
+
+$$
+f(x)=8
+$$
+
+$$
+\hat f_D(x)\in[5,7,8,9,11]
+$$
+
+Assume equal probabilities and
+
+$$
+\sigma^2=3
+$$
+
+Calculate bias, variance and expected MSE.
+
+#### Answer
+
+$$
+\bar f=8
+$$
+
+$$
+\operatorname{Bias}^2=0
+$$
+
+$$
+\operatorname{Var}=\frac{9+1+0+1+9}{5}=4
+$$
+
+$$
+\boxed{\operatorname{MSE}=7}
+$$
+
+### Problem 2 — Model selection
+
+| Model | Bias² | Variance | Noise |
+|---|---:|---:|---:|
+| A | 25 | 2 | 4 |
+| B | 9 | 5 | 4 |
+| C | 1 | 20 | 4 |
+| D | 0 | 35 | 4 |
+
+Calculate expected MSE.
+
+#### Answer
+
+$$
+R_A=31,\quad R_B=18
+$$
+
+$$
+R_C=25,\quad R_D=39
+$$
+
+$$
+\boxed{\text{Optimal model}=B}
+$$
+
+### Problem 3 — Optimal complexity
+
+Given
+
+$$
+R(C)=\frac{100}{C}+4C+2
+$$
+
+Find optimal complexity.
+
+#### Solution
+
+$$
+R'(C)=-\frac{100}{C^2}+4
+$$
+
+$$
+C^2=25
+$$
+
+$$
+\boxed{C^*=5}
+$$
+
+Minimum error
+
+$$
+R(5)=20+20+2
+$$
+
+$$
+\boxed{R_{\min}=42}
+$$
+
+### Problem 4 — Ensemble variance
+
+Given
+
+$$
+M=100,\quad v=25,\quad\rho=0.2
+$$
+
+Find ensemble variance.
+
+$$
+V=0.2(25)+\frac{0.8}{100}(25)
+$$
+
+$$
+\boxed{V=5.2}
+$$
+
+## 18. Practical Project — Empirical Bias–Variance Decomposition
+
+### Objective
+
+Experimentally verify the decomposition using polynomial regression.
+
+#### Data-generating function
+
+$$
+X\sim U(-3,3)
+$$
+
+$$
+Y=\sin(X)+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,0.2^2)
+$$
+
+#### Experimental setup
+
+- Training datasets — 500.
+- Samples per dataset — 50.
+- Test grid — 200 points.
+- Polynomial degrees — 1 to 15.
+- Noise variance — 0.04.
+
+## Implementation
+
+### NumPy and Matplotlib
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+
+n_datasets = 500
+n_samples = 50
+noise_std = 0.2
+
+x_test = np.linspace(-3, 3, 200)
+y_true = np.sin(x_test)
+
+degrees = np.arange(1, 16)
+
+bias_squared = []
+variance = []
+expected_mse = []
+
+# Use the same datasets for every polynomial degree.
+X = rng.uniform(-3, 3, (n_datasets, n_samples))
+
+Y = np.sin(X) + rng.normal(
+    0, noise_std, X.shape
+)
+
+for degree in degrees:
+    predictions = []
+
+    for x_train, y_train in zip(X, Y):
+        model = np.polynomial.Polynomial.fit(
+            x_train, y_train, degree
+        )
+
+        predictions.append(model(x_test))
+
+    predictions = np.array(predictions)
+
+    mean_prediction = predictions.mean(axis=0)
+
+    bias2 = np.mean(
+        (mean_prediction - y_true) ** 2
+    )
+
+    var = np.mean(
+        predictions.var(axis=0)
+    )
+
+    mse = bias2 + var + noise_std**2
+
+    bias_squared.append(bias2)
+    variance.append(var)
+    expected_mse.append(mse)
+
+plt.figure(figsize=(10, 6))
+
+plt.plot(degrees, bias_squared, label="Bias²")
+plt.plot(degrees, variance, label="Variance")
+plt.plot(degrees, expected_mse, label="Expected MSE")
+
+plt.axhline(
+    noise_std**2,
+    linestyle="--",
+    color="gray",
+    label="Noise"
+)
+
+plt.yscale("log")
+plt.xlabel("Polynomial Degree")
+plt.ylabel("Error (log scale)")
+plt.title("Bias-Variance Tradeoff")
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+
+best_degree = degrees[np.argmin(expected_mse)]
+
+print("Optimal degree:", best_degree)
+```
+
+<Diagram file="pipeline-bias-variance" label="Squared bias, variance and expected error across polynomial degrees" />
+
+[Open full-size plot](/figures/pipeline-bias-variance.svg)
+
+#### Experiments to perform
+
+1. Increase training samples from 50 to 500.
+2. Increase noise standard deviation from 0.2 to 1.
+3. Replace polynomial regression with Ridge regression.
+4. Compare decision trees and random forests.
+5. Investigate how optimal complexity changes with dataset size.
+6. Extend the experiment to overparameterized linear regression to investigate double descent.
+
+## 19. Quick Revision Sheet
+
+| Concept | Mathematical expression |
+|---|---|
+| True function | $f(x)=\mathbb E[Y\mid X=x]$ |
+| Average prediction | $\bar f(x)=\mathbb E_D[\hat f_D(x)]$ |
+| Bias | $\bar f(x)-f(x)$ |
+| Squared bias | $(\bar f(x)-f(x))^2$ |
+| Variance | $\mathbb E_D[(\hat f_D(x)-\bar f(x))^2]$ |
+| Noise | $\operatorname{Var}(Y\mid X=x)$ |
+| Expected MSE | $B^2+V+\sigma^2$ |
+| Reducible error | $B^2+V$ |
+| Irreducible error | $\sigma^2$ |
+| Optimal complexity | $\arg\min_C[B^2(C)+V(C)]$ |
+| Generalization gap | $R_{\text{val}}-R_{\text{train}}$ |
+| Underfitting | Commonly high bias |
+| Overfitting | Commonly high variance |
+| Double descent | Second decrease in test error |
+| Grokking | Delayed generalization |
+
+**Most important takeaway:** The bias–variance decomposition is a mathematical identity for squared-error prediction. The classical U-shaped relationship between model complexity and test error is a common empirical pattern, not a universal mathematical law.

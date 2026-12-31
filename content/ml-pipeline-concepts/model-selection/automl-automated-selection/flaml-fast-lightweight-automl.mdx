@@ -1,0 +1,74 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.flaml-fast-lightweight-automl
+title: "FLAML (Fast & Lightweight AutoML)"
+description: "FLAML emphasizes finding strong models efficiently when candidate evaluations have heterogeneous computational costs."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "microsoft.github.io · FLAML/docs/Getting-Started"
+    url: "https://microsoft.github.io/FLAML/docs/Getting-Started/"
+---
+
+FLAML emphasizes finding strong models efficiently when candidate evaluations have heterogeneous computational costs. <Citation id="source1" />
+
+Conventional hyperparameter optimization often treats each trial equally. FLAML explicitly accounts for evaluation cost.
+
+### Cost-aware optimization
+
+Let
+
+$$
+f(\lambda)=\mathcal L_{\text{val}}(\lambda)
+$$
+
+$$
+c(\lambda)=T_{\text{train}}(\lambda)
+$$
+
+The goal is to find the lowest validation loss under a cumulative resource budget:
+
+$$
+\boxed{
+\min_{i=1,\ldots,t}f(\lambda_i)
+\quad\text{subject to}\quad
+\sum_{i=1}^tc(\lambda_i)\leq B
+}
+$$
+
+A useful conceptual acquisition criterion is expected improvement per unit cost:
+
+$$
+a(\lambda)=
+\frac{EI(\lambda)}
+{\widehat c(\lambda)}
+$$
+
+This illustrates cost-aware search; it is not the exact implementation of every FLAML optimizer.
+
+<Lab kind="budget" />
+
+### Multi-fidelity evaluations
+
+A configuration can initially be evaluated with limited resources $r$:
+
+$$
+f(\lambda,r)\approx f(\lambda,R_{\max})
+$$
+
+Examples of resource fidelity:
+
+- Number of training observations.
+- Number of trees.
+- Number of training iterations.
+- Number of epochs.
+
+Promising configurations receive more computational resources.
+
+**Advantages:** Resource-efficient optimization, fast experimentation and customizable search.
+
+**Limitations:** Low-budget evaluations may misrank configurations, and the result depends on the budget and search space.
+
+**Best suited for:** Rapid prototyping, limited computing resources and cost-conscious hyperparameter optimization.

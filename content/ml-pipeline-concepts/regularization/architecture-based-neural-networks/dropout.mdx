@@ -1,0 +1,218 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.dropout
+title: "Dropout"
+description: "Dropout randomly sets individual activations to zero during training."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 1.1 Intuition
+
+Dropout randomly sets individual activations to zero during training.
+
+This discourages excessive co-adaptation between neurons and encourages distributed representations.
+
+## 1.2 Mathematical formulation
+
+Let
+
+$$
+\mathbf h=[h_1,h_2,\ldots,h_d]^T
+$$
+
+Generate a Bernoulli mask.
+
+$$
+m_i\sim\operatorname{Bernoulli}(q)
+$$
+
+$$
+m_i=
+\begin{cases}
+1 & \text{with probability }q\\
+0 & \text{with probability }p
+\end{cases}
+$$
+
+Using inverted dropout,
+
+$$
+\boxed{
+\tilde{\mathbf h}
+=
+\frac{\mathbf m\odot\mathbf h}{q}
+}
+$$
+
+Where $\odot$ represents element-wise multiplication.
+
+The next layer receives
+
+$$
+\mathbf z^{(l+1)}
+=
+W^{(l+1)}\tilde{\mathbf h}^{(l)}
++\mathbf b^{(l+1)}
+$$
+
+## 1.3 Why divide by keep probability?
+
+For a fixed activation $h_i$,
+
+$$
+\tilde h_i=\frac{m_ih_i}{q}
+$$
+
+Taking expectation,
+
+$$
+\mathbb E[\tilde h_i]
+=
+\frac{h_i}{q}\mathbb E[m_i]
+$$
+
+Since
+
+$$
+\mathbb E[m_i]=q
+$$
+
+we obtain
+
+$$
+\boxed{\mathbb E[\tilde h_i]=h_i}
+$$
+
+Therefore, inverted dropout preserves the expected activation.
+
+## 1.4 Variance derivation
+
+$$
+\operatorname{Var}(\tilde h_i)
+=
+\frac{h_i^2}{q^2}\operatorname{Var}(m_i)
+$$
+
+For a Bernoulli variable,
+
+$$
+\operatorname{Var}(m_i)=q(1-q)
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Var}(\tilde h_i)
+=
+\frac{p}{1-p}h_i^2
+}
+$$
+
+Increasing dropout probability increases the injected noise.
+
+## 1.5 Numerical example
+
+Given
+
+$$
+\mathbf h=[2,4,6,8]
+$$
+
+$$
+p=0.5,\qquad q=0.5
+$$
+
+Suppose the sampled mask is
+
+$$
+\mathbf m=[1,0,1,0]
+$$
+
+Then,
+
+$$
+\tilde{\mathbf h}
+=
+\frac{[1,0,1,0]\odot[2,4,6,8]}{0.5}
+$$
+
+$$
+\boxed{
+\tilde{\mathbf h}=[4,0,12,0]
+}
+$$
+
+During ordinary inference,
+
+$$
+\boxed{\tilde{\mathbf h}=\mathbf h}
+$$
+
+## 1.6 Backpropagation
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial h_i}
+=
+\frac{m_i}{q}
+\frac{\partial\mathcal L}{\partial\tilde h_i}
+}
+$$
+
+If $m_i=0$, no gradient passes through that activation during that training step.
+
+## 1.7 Connection between Dropout and L2
+
+Consider linear regression with independent input dropout.
+
+$$
+\hat y=\sum_j w_j\frac{m_jx_j}{q}
+$$
+
+Using the bias-variance identity,
+
+$$
+\mathbb E_m[(y-\hat y)^2]
+=
+(y-\mathbb E_m[\hat y])^2+
+\operatorname{Var}_m(\hat y)
+$$
+
+Therefore,
+
+$$
+\boxed{
+\mathbb E_m[(y-\hat y)^2]
+=
+(y-\mathbf w^T\mathbf x)^2
++
+\frac pq\sum_jw_j^2x_j^2
+}
+$$
+
+The second term is a data-dependent L2 penalty.
+
+For standardized features with unit empirical second moments, averaging over the dataset gives
+
+$$
+\boxed{
+\mathcal L_{\text{dropout}}
+=
+\mathcal L_{\text{original}}
++
+\frac pq\|\mathbf w\|_2^2
+}
+$$
+
+This exact equivalence applies to the stated linear squared-error setting.
+
+### Applications
+
+- Fully connected networks.
+- Transformer attention and feed-forward layers.
+- Classification heads.
+- Recurrent neural networks.

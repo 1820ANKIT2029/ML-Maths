@@ -1,0 +1,59 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.hyperopt
+title: "Hyperopt"
+description: "Hyperopt performs black-box optimization over hierarchical probabilistic search spaces, particularly through the Tree-structured Parzen Estimator."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "hyperopt.github.io · hyperopt/getting-started/minimizing_functions"
+    url: "https://hyperopt.github.io/hyperopt/getting-started/minimizing_functions/"
+---
+
+Hyperopt performs black-box optimization over hierarchical probabilistic search spaces, particularly through the Tree-structured Parzen Estimator. <Citation id="source1" />
+
+Define the optimization problem:
+
+$$
+\lambda^*=\arg\min_{\lambda\sim p(\lambda)}
+f(\lambda)
+$$
+
+A search space describes distributions and conditional branches.
+
+## Implementation
+
+### Hyperopt
+
+```python
+from hyperopt import hp, fmin, tpe, Trials
+
+space = {
+    "learning_rate": hp.loguniform("lr", -10, -2),
+    "depth": hp.quniform("depth", 2, 12, 1)
+}
+
+def search(objective):
+    trials = Trials()
+
+    best = fmin(
+        fn=objective,
+        space=space,
+        algo=tpe.suggest,
+        max_evals=100,
+        trials=trials
+    )
+    return best
+```
+
+Here, `objective` is a user-defined loss function; quantized numerical values should be converted to integers when required by the model.
+
+| Optuna | Hyperopt |
+|---|---|
+| Define-by-run search space | Explicit probabilistic search space |
+| Integrated pruning | More focused on configuration search |
+| Study and Trial abstractions | `fmin` and `Trials` abstractions |
+
+**Best suited for:** TPE-based optimization and hierarchical configuration spaces.

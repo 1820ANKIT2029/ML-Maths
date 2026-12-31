@@ -1,0 +1,62 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.azure-automl
+title: "Azure AutoML"
+description: "Azure Automated ML creates and evaluates candidate machine learning pipelines across different algorithms, preprocessing methods and hyperparameter configurations, with support for managed execution."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "learn.microsoft.com · en-us/azure/machine-learning/concept-automated-ml"
+    url: "https://learn.microsoft.com/en-us/azure/machine-learning/concept-automated-ml?view=azureml-api-2"
+---
+
+Azure Automated ML creates and evaluates candidate machine learning pipelines across different algorithms, preprocessing methods and hyperparameter configurations, with support for managed execution. <Citation id="source1" />
+
+### Constrained pipeline optimization
+
+$$
+P^*=\arg\max_{P\in\mathcal P}
+S_{\text{val}}(P)
+$$
+
+subject to user-defined experiment constraints such as:
+
+$$
+T_{\text{experiment}}\leq T_{\max}
+$$
+
+$$
+N_{\text{trials}}\leq N_{\max}
+$$
+
+### Parallel candidate evaluation
+
+For a batch of $q$ candidate pipelines:
+
+$$
+\mathcal B_t=\{P_{t,1},\ldots,P_{t,q}\}
+$$
+
+Evaluate them concurrently:
+
+$$
+s_{t,j}=S_{\text{val}}(P_{t,j})
+$$
+
+Update the search history:
+
+$$
+\mathcal H_{t+1}
+=\mathcal H_t\cup
+\{(P_{t,j},s_{t,j})\}_{j=1}^q
+$$
+
+<Diagram file="pipeline-parallel-automl-evaluation" label="Parallel AutoML evaluation" />
+
+**Advantages:** Managed compute, experiment tracking, automated featurization and Azure ecosystem integration.
+
+**Limitations:** Cloud cost, service dependency and reduced control compared with a fully custom optimization engine.
+
+**Best suited for:** Enterprise ML workflows integrated with Azure Machine Learning.

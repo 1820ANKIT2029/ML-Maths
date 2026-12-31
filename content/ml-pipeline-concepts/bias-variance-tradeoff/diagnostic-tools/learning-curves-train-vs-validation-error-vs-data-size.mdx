@@ -1,0 +1,216 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.learning-curves-train-vs-validation-error-vs-data-size
+title: "Learning Curves (train vs. validation error vs. data size)"
+description: "A learning curve describes how training and validation performance change as the training dataset size increases."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 1.1 Definition
+
+A learning curve describes how training and validation performance change as the training dataset size increases.
+
+$$
+\boxed{\text{Error}=f(\text{Training dataset size})}
+$$
+
+| Axis | Quantity |
+|---|---|
+| X-axis | Number of training observations |
+| Y-axis | Error or performance metric |
+| Curve 1 | Training error |
+| Curve 2 | Validation error |
+
+## 1.2 Mathematical formulation
+
+Let the training dataset containing $m$ observations be
+
+$$
+D_m=\{(x_i,y_i)\}_{i=1}^{m}
+$$
+
+Train a model
+
+$$
+\hat f_m=\mathcal A(D_m)
+$$
+
+Training error:
+
+$$
+\boxed{
+E_{\text{train}}(m)
+=
+\frac{1}{m}\sum_{i=1}^{m}
+(y_i-\hat f_m(x_i))^2
+}
+$$
+
+Validation error:
+
+$$
+\boxed{
+E_{\text{val}}(m)
+=
+\frac{1}{n_v}\sum_{i=1}^{n_v}
+(y_i^{(v)}-\hat f_m(x_i^{(v)}))^2
+}
+$$
+
+Generalization gap:
+
+$$
+\boxed{
+G(m)=E_{\text{val}}(m)-E_{\text{train}}(m)
+}
+$$
+
+For reliable learning curves, average these quantities over multiple training subsets or cross-validation splits.
+
+## 1.3 Case 1 — High Bias
+
+Assume the achievable MSE is approximately 5.
+
+| Training size | Training MSE | Validation MSE |
+|---:|---:|---:|
+| 50 | 35 | 50 |
+| 100 | 40 | 48 |
+| 500 | 43 | 47 |
+| 1,000 | 44 | 46 |
+| 5,000 | 45 | 46 |
+
+### Observation
+
+$$
+E_{\text{train}}\approx E_{\text{val}}\gg 5
+$$
+
+Both errors converge to a high value.
+
+### Diagnosis
+
+- Model underfitting.
+- Insufficient model capacity.
+- Excessive regularization.
+- Missing important features.
+
+### Solution
+
+- Increase model complexity.
+- Introduce nonlinear features.
+- Reduce regularization.
+- Improve optimization.
+
+Collecting additional data alone is unlikely to provide substantial improvement if approximation bias dominates.
+
+## 1.4 Case 2 — High Variance
+
+| Training size | Training MSE | Validation MSE |
+|---:|---:|---:|
+| 50 | 0.1 | 100 |
+| 100 | 0.5 | 75 |
+| 500 | 1.2 | 40 |
+| 1,000 | 2.5 | 25 |
+| 5,000 | 4.0 | 12 |
+
+### Observation
+
+$$
+E_{\text{train}}\ll E_{\text{val}}
+$$
+
+As training size increases,
+
+$$
+G(m)\downarrow
+$$
+
+### Diagnosis
+
+- Overfitting.
+- Insufficient training data.
+- Excessive model flexibility.
+
+### Solution
+
+- Collect more training data.
+- Increase regularization.
+- Apply bagging.
+- Reduce unnecessary complexity.
+- Apply data augmentation.
+
+## 1.5 Case 3 — Good Fit
+
+| Training size | Training MSE | Validation MSE |
+|---:|---:|---:|
+| 50 | 2.0 | 15 |
+| 100 | 3.5 | 10 |
+| 500 | 4.2 | 7 |
+| 1,000 | 4.8 | 5.8 |
+| 5,000 | 5.0 | 5.2 |
+
+Both errors converge close to the achievable error.
+
+$$
+E_{\text{train}}\approx E_{\text{val}}
+\approx \sigma^2
+$$
+
+## 1.6 Learning Curve Power Law
+
+Learning curves can sometimes be approximated by
+
+$$
+\boxed{
+E(m)=E_\infty+Am^{-\alpha}
+}
+$$
+
+where
+
+- $E_\infty$ — Asymptotic error.
+- $A$ — Scaling constant.
+- $m$ — Training dataset size.
+- $\alpha>0$ — Learning rate exponent.
+
+The asymptotic error may include both irreducible noise and persistent model bias.
+
+Differentiating,
+
+$$
+\frac{dE}{dm}
+=
+-\alpha Am^{-\alpha-1}
+$$
+
+This describes diminishing returns from additional data.
+
+### Numerical example
+
+Suppose
+
+$$
+E(m)=5+\frac{100}{\sqrt m}
+$$
+
+| Training size | Expected error |
+|---:|---:|
+| 100 | 15 |
+| 400 | 10 |
+| 1,600 | 7.5 |
+| 10,000 | 6 |
+| 40,000 | 5.5 |
+
+To achieve error $E^*$,
+
+$$
+\boxed{
+m=
+\left(\frac{A}{E^*-E_\infty}\right)^{1/\alpha}
+}
+$$
+
+This can help estimate dataset requirements when the fitted power law is reliable.

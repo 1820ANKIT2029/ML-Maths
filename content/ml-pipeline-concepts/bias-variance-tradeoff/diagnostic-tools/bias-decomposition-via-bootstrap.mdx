@@ -1,0 +1,142 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.bias-decomposition-via-bootstrap
+title: "Bias Decomposition via Bootstrap"
+description: "Bootstrap is a resampling technique used to approximate the sampling distribution of an estimator using an observed dataset."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 6.1 What is bootstrap?
+
+Bootstrap is a resampling technique used to approximate the sampling distribution of an estimator using an observed dataset.
+
+Given
+
+$$
+D=\{z_1,z_2,\ldots,z_n\}
+$$
+
+generate $B$ datasets of size $n$ by sampling with replacement.
+
+$$
+D_1^*,D_2^*,\ldots,D_B^*
+$$
+
+Train a separate model on each dataset.
+
+$$
+\hat f_b^*=\mathcal A(D_b^*)
+$$
+
+## 6.2 Bootstrap procedure
+
+<Diagram file="pipeline-bootstrap-resampling-and-model-fitting" label="Bootstrap resampling and model fitting" />
+
+[Open full-size diagram](/figures/pipeline-bootstrap-resampling-and-model-fitting.svg)
+
+## 6.3 Mathematical formulation
+
+Bootstrap mean prediction:
+
+$$
+\boxed{
+\bar f^*(x)
+=
+\frac1B\sum_{b=1}^{B}\hat f_b^*(x)
+}
+$$
+
+Original model prediction:
+
+$$
+\hat f(x)=\mathcal A(D)(x)
+$$
+
+The conventional bootstrap estimate of estimator bias is
+
+$$
+\boxed{
+\widehat{\operatorname{Bias}}_{\text{boot}}(x)
+=
+\bar f^*(x)-\hat f(x)
+}
+$$
+
+This estimates sampling bias relative to the empirical distribution.
+
+### When the true function is known
+
+For synthetic experiments, we can directly compare the average prediction against the true function.
+
+$$
+\boxed{
+\widehat B^2(x)
+=
+(\bar f^*(x)-f(x))^2
+}
+$$
+
+This remains a bootstrap approximation to population-level squared bias.
+
+### Important limitation
+
+In real-world datasets, $f(x)$ is generally unknown.
+
+Using
+
+$$
+(\bar f^*(x)-y)^2
+$$
+
+as squared bias also incorporates observation noise.
+
+Bootstrap alone cannot reliably separate model approximation bias from irreducible noise without additional assumptions or information.
+
+## 6.4 Numerical example
+
+Original model prediction:
+
+$$
+\hat f(x)=10
+$$
+
+Bootstrap predictions:
+
+$$
+[8,9,10,9,9]
+$$
+
+Mean prediction:
+
+$$
+\bar f^*(x)=9
+$$
+
+Bootstrap bias estimate:
+
+$$
+\widehat{\operatorname{Bias}}_{\text{boot}}=9-10=-1
+$$
+
+Suppose the true regression function is known to be
+
+$$
+f(x)=12
+$$
+
+Then the average bootstrap prediction's deviation from truth is
+
+$$
+9-12=-3
+$$
+
+Squared deviation:
+
+$$
+\boxed{9}
+$$
+
+These two calculations answer different statistical questions.

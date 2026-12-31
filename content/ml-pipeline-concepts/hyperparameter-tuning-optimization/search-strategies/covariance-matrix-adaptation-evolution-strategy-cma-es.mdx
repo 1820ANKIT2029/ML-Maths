@@ -1,0 +1,94 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.covariance-matrix-adaptation-evolution-strategy-cma-es
+title: "Covariance Matrix Adaptation Evolution Strategy (CMA-ES)"
+description: "CMA-ES is a derivative-free evolutionary method for continuous, nonlinear and non-convex optimization. It adapts a multivariate Gaussian search distribution using the most successful configurations."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "arxiv.org · abs/1604.00772"
+    url: "https://arxiv.org/abs/1604.00772"
+---
+
+CMA-ES is a derivative-free evolutionary method for continuous, nonlinear and non-convex optimization. It adapts a multivariate Gaussian search distribution using the most successful configurations. <Citation id="source1" />
+
+### A. Sampling
+
+At generation $t$:
+
+$$
+\lambda_i^{(t)}
+=m_t+\sigma_t y_i
+$$
+
+$$
+y_i\sim\mathcal N(0,C_t)
+$$
+
+Equivalently,
+
+$$
+\lambda_i^{(t)}
+\sim\mathcal N(m_t,\sigma_t^2C_t)
+$$
+
+where:
+
+- $m_t$: search distribution mean.
+- $\sigma_t$: global step size.
+- $C_t$: covariance matrix.
+
+### B. Selection and mean update
+
+Sort the sampled configurations by objective value and select the best $\mu$ individuals.
+
+$$
+m_{t+1}=
+\sum_{i=1}^{\mu}w_i\lambda_{i:N}^{(t)}
+$$
+
+$$
+\sum_{i=1}^{\mu}w_i=1
+$$
+
+### C. Covariance adaptation
+
+A simplified rank-one and rank-$\mu$ covariance update is
+
+$$
+\begin{aligned}
+C_{t+1}={}&(1-c_1-c_\mu)C_t\\
+&+c_1p_cp_c^\top\\
+&+c_\mu\sum_{i=1}^{\mu}w_i
+y_{i:N}y_{i:N}^\top
+\end{aligned}
+$$
+
+where $p_c$ is the covariance evolution path.
+
+### D. Step-size adaptation
+
+Cumulative step-size adaptation uses a second evolution path $p_\sigma$:
+
+$$
+\sigma_{t+1}=
+\sigma_t\exp\left[
+\frac{c_\sigma}{d_\sigma}
+\left(
+\frac{\|p_\sigma\|}
+{\mathbb E\|\mathcal N(0,I_d)\|}-1
+\right)
+\right]
+$$
+
+<Diagram file="pipeline-search-distribution-adaptation" label="Search distribution adaptation" />
+
+CMA-ES can learn correlations between hyperparameters, such as the interaction between learning rate and regularization strength.
+
+**Advantages:** Gradient-free, adaptive and effective on non-convex continuous problems.
+
+**Limitations:** Full covariance matrices require $O(d^2)$ memory; discrete and conditional variables require additional handling.
+
+**Best suited for:** Correlated continuous hyperparameters and difficult optimization landscapes.

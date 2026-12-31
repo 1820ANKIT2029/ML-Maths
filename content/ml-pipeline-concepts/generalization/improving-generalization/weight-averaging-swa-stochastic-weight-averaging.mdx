@@ -1,0 +1,211 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.weight-averaging-swa-stochastic-weight-averaging
+title: "Weight Averaging (SWA — Stochastic Weight Averaging)"
+description: "Stochastic Weight Averaging averages model parameters obtained from different checkpoints along a single training trajectory."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "pytorch.org · blog/stochastic-weight-averaging-in-pytorch"
+    url: "https://pytorch.org/blog/stochastic-weight-averaging-in-pytorch/"
+---
+
+## 12.1 Definition
+
+Stochastic Weight Averaging averages model parameters obtained from different checkpoints along a single training trajectory.
+
+Instead of deploying the final SGD checkpoint, SWA computes
+
+$$
+\boxed{
+\theta_{\text{SWA}}=
+\frac1K\sum_{k=1}^{K}\theta_k
+}
+$$
+
+SWA is motivated by the observation that averaging late-stage SGD iterates can move the model toward a broader region of low loss. <Citation id="source1" />
+
+## 12.2 Motivation — Sharp and flat minima
+
+Consider a local minimum $\theta^*$.
+
+Using a second-order Taylor expansion,
+
+$$
+\mathcal L(\theta^*+\varepsilon)
+\approx
+\mathcal L(\theta^*)
++
+\frac12
+\varepsilon^TH(\theta^*)\varepsilon
+$$
+
+where
+
+$$
+H(\theta^*)=\nabla_\theta^2\mathcal L(\theta^*)
+$$
+
+is the Hessian matrix.
+
+| Property | Sharp minimum | Flat minimum |
+|---|---|---|
+| Local curvature | Large | Small |
+| Parameter sensitivity | High | Low |
+| Loss under small perturbations | Can increase rapidly | Changes more slowly |
+| Generalization | Sometimes poorer | Sometimes better |
+
+Flatness depends on model parameterization and does not universally guarantee better generalization.
+
+## 12.3 Running average derivation
+
+Let
+
+$$
+\bar\theta_k=
+\frac1k\sum_{i=1}^{k}\theta_i
+$$
+
+Then
+
+$$
+\bar\theta_{k+1}
+=
+\frac{k\bar\theta_k+\theta_{k+1}}{k+1}
+$$
+
+Rearranging,
+
+$$
+\boxed{
+\bar\theta_{k+1}
+=
+\bar\theta_k+
+\frac{\theta_{k+1}-\bar\theta_k}{k+1}
+}
+$$
+
+This requires storing only the running average and the current model.
+
+## 12.4 Numerical example
+
+Suppose three SGD checkpoints are
+
+$$
+\theta_1=(2,4)
+$$
+
+$$
+\theta_2=(4,6)
+$$
+
+$$
+\theta_3=(3,5)
+$$
+
+Then
+
+$$
+\theta_{\text{SWA}}
+=
+\frac{(2,4)+(4,6)+(3,5)}3
+$$
+
+$$
+\boxed{\theta_{\text{SWA}}=(3,5)}
+$$
+
+## 12.5 Training algorithm
+
+1. Train the model normally until it reaches a low-loss region.
+2. Switch to a suitable constant or cyclical learning-rate schedule.
+3. Collect late-stage parameter checkpoints.
+4. Update the running parameter average.
+5. Recalculate BatchNorm running statistics when applicable.
+6. Evaluate the averaged model.
+
+## 12.6 Why averaging can reduce variance
+
+Suppose scalar checkpoint estimates have
+
+$$
+\operatorname{Var}(\theta_i)=\sigma^2
+$$
+
+and equal pairwise correlation $\rho$.
+
+Then
+
+$$
+\operatorname{Var}(\bar\theta)
+=
+\frac1{K^2}
+\left[
+K\sigma^2+
+K(K-1)\rho\sigma^2
+\right]
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Var}(\bar\theta)
+=
+\sigma^2
+\left(
+\rho+\frac{1-\rho}{K}
+\right)
+}
+$$
+
+If checkpoints are independent,
+
+$$
+\rho=0
+$$
+
+$$
+\operatorname{Var}(\bar\theta)=\frac{\sigma^2}{K}
+$$
+
+If checkpoints are perfectly correlated,
+
+$$
+\rho=1
+$$
+
+$$
+\operatorname{Var}(\bar\theta)=\sigma^2
+$$
+
+This simplified calculation explains a possible benefit of averaging. Neural network prediction risk also depends on the geometry of the loss surface.
+
+## 12.7 SWA vs Exponential Moving Average (EMA)
+
+SWA:
+
+$$
+\theta_{\text{SWA}}=
+\frac1K\sum_{k=1}^{K}\theta_k
+$$
+
+EMA:
+
+$$
+\boxed{
+\theta_t^{\text{EMA}}=
+\beta\theta_{t-1}^{\text{EMA}}
++(1-\beta)\theta_t
+}
+$$
+
+| Property | SWA | EMA |
+|---|---|---|
+| Weighting | Uniform | Exponentially decaying |
+| Emphasis | Selected checkpoints | Recent checkpoints |
+| Typical collection | Late training | Throughout training or after warm-up |
+| Additional model storage | One averaged model | One averaged model |
+| Inference cost | Single model | Single model |

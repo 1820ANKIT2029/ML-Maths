@@ -1,0 +1,72 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.optuna
+title: "Optuna"
+description: "Optuna provides define-by-run hyperparameter search spaces, interchangeable samplers and trial pruning."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "optuna.readthedocs.io · en/latest/reference/generated/optuna.study.Study.html"
+    url: "https://optuna.readthedocs.io/en/latest/reference/generated/optuna.study.Study.html"
+  - id: source2
+    label: "optuna.readthedocs.io · en/stable/tutorial/10_key_features/003_efficient_optimization_algorithms.html"
+    url: "https://optuna.readthedocs.io/en/stable/tutorial/10_key_features/003_efficient_optimization_algorithms.html"
+---
+
+Optuna provides define-by-run hyperparameter search spaces, interchangeable samplers and trial pruning. <Citation id="source1" /> <Citation id="source2" />
+
+### Core abstractions
+
+| Component | Meaning |
+|---|---|
+| Study | Complete optimization experiment |
+| Trial | Evaluation of one configuration |
+| Sampler | Proposes hyperparameters |
+| Pruner | Stops unpromising trials |
+| Storage | Persists experiment history |
+
+The default sampler for ordinary single-objective studies is TPE.
+
+$$
+\lambda_{t+1}
+\approx\arg\max_\lambda
+\frac{l(\lambda)}{g(\lambda)}
+$$
+
+## Implementation
+
+### Optuna
+
+**Conditional search spaces**
+
+```python
+def sample_parameters(trial):
+    optimizer = trial.suggest_categorical(
+        "optimizer", ["Adam", "SGD"]
+    )
+
+    lr = trial.suggest_float(
+        "lr", 1e-5, 1e-1, log=True
+    )
+
+    params = {"optimizer": optimizer, "lr": lr}
+    if optimizer == "SGD":
+        params["momentum"] = trial.suggest_float(
+            "momentum", 0.0, 0.99
+        )
+    return params
+```
+
+Only hyperparameters belonging to the selected optimizer are active.
+
+### Optimization capabilities
+
+- TPE.
+- Random and grid sampling.
+- CMA-ES.
+- Multi-objective optimization.
+- Median, percentile, Successive Halving and Hyperband pruning.
+
+**Best suited for:** General-purpose ML and deep learning research with customizable objective functions.

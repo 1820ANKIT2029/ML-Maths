@@ -1,0 +1,174 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.cutmix
+title: "CutMix"
+description: "CutMix replaces a rectangular region of one training image with a region from another image."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1905.04899"
+    url: "https://arxiv.org/abs/1905.04899"
+---
+
+## 4.1 Intuition
+
+CutMix replaces a rectangular region of one training image with a region from another image.
+
+The target labels are mixed according to the actual area occupied by each source image. <Citation id="source1" />
+
+## 4.2 Mathematical formulation
+
+Given
+
+$$
+(x_A,y_A),\qquad(x_B,y_B)
+$$
+
+Generate a binary mask
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde x=M\odot x_A+(1-M)\odot x_B
+}
+$$
+
+The mixed label is
+
+$$
+\boxed{
+\tilde y=\lambda y_A+(1-\lambda)y_B
+}
+$$
+
+Where
+
+$$
+\boxed{
+\lambda=\frac{\sum_{i,j}M_{ij}}{HW}
+}
+$$
+
+## 4.3 Bounding box generation
+
+Initially sample
+
+$$
+\lambda_0\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Calculate the desired patch ratio.
+
+$$
+r=\sqrt{1-\lambda_0}
+$$
+
+Patch dimensions,
+
+$$
+\boxed{
+w_c=Wr
+}
+$$
+
+$$
+\boxed{
+h_c=Hr
+}
+$$
+
+Select a random center and clip the rectangle to the image boundaries.
+
+Recalculate the actual mixing coefficient.
+
+$$
+\boxed{
+\lambda=
+1-\frac{(x_2-x_1)(y_2-y_1)}{HW}
+}
+$$
+
+This correction accounts for clipping and integer rounding.
+
+## 4.4 Numerical example
+
+Image A
+
+$$
+X_A=
+\begin{bmatrix}
+1&1&1&1\\
+1&1&1&1\\
+1&1&1&1\\
+1&1&1&1
+\end{bmatrix}
+$$
+
+Image B
+
+$$
+X_B=
+\begin{bmatrix}
+9&9&9&9\\
+9&9&9&9\\
+9&9&9&9\\
+9&9&9&9
+\end{bmatrix}
+$$
+
+Replace the central $2\times2$ region.
+
+$$
+\tilde X=
+\begin{bmatrix}
+1&1&1&1\\
+1&9&9&1\\
+1&9&9&1\\
+1&1&1&1
+\end{bmatrix}
+$$
+
+The mixing coefficient is
+
+$$
+\lambda=1-\frac4{16}=0.75
+$$
+
+Given
+
+$$
+y_A=[1,0]
+$$
+
+$$
+y_B=[0,1]
+$$
+
+Then,
+
+$$
+\boxed{\tilde y=[0.75,0.25]}
+$$
+
+The target represents 75% class A and 25% class B.
+
+Area weighting is an approximation because object importance does not necessarily correspond to pixel area.
+
+## 4.5 Mixup vs CutMix vs Cutout
+
+| Property | Cutout | Mixup | CutMix |
+|---|---|---|---|
+| Number of source images | 1 | 2 | 2 |
+| Operation | Mask region | Blend images | Replace region |
+| Label | Original | Weighted mixture | Area-weighted mixture |
+| Pixel-level blending | No | Yes | No |
+| Local texture preservation | Partial | Reduced | Strong |
+| Occlusion robustness | Yes | Indirect | Yes |
+| Main objective | Distributed feature learning | Smooth interpolation | Localized feature learning |

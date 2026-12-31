@@ -1,0 +1,164 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.nuclear-norm-regularization-matrix-factorization
+title: "Nuclear Norm Regularization (matrix factorization)"
+description: "Nuclear norm regularization encourages low-rank matrices."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+Nuclear norm regularization encourages low-rank matrices.
+
+## 8.1 Background
+
+Suppose
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+Using Singular Value Decomposition,
+
+$$
+W=U\Sigma V^T
+$$
+
+where
+
+$$
+\Sigma=\operatorname{diag}(\sigma_1,\dots,\sigma_r)
+$$
+
+The rank is the number of nonzero singular values.
+
+$$
+\operatorname{rank}(W)
+=
+\sum_i\mathbb 1(\sigma_i>0)
+$$
+
+Direct rank minimization is generally computationally difficult.
+
+## 8.2 Mathematical formulation
+
+The nuclear norm is
+
+$$
+\boxed{
+\|W\|_*=\sum_i\sigma_i(W)
+}
+$$
+
+The regularized objective becomes
+
+$$
+\boxed{
+J(W)=\mathcal L(W)+\lambda\|W\|_*
+}
+$$
+
+### Important analogy
+
+| Vector regularization | Matrix regularization |
+|---|---|
+| L0 counts nonzero coefficients | Rank counts nonzero singular values |
+| L1 promotes sparse coefficients | Nuclear norm promotes low rank |
+| L2 norm | Frobenius norm |
+
+## 8.3 Singular value thresholding
+
+Consider
+
+$$
+\min_W
+\frac12\|W-Z\|_F^2+\lambda\|W\|_*
+$$
+
+Let
+
+$$
+Z=U\Sigma V^T
+$$
+
+The solution is
+
+$$
+\boxed{
+W^*
+=
+U\operatorname{diag}
+((\sigma_i-\lambda)_+)V^T
+}
+$$
+
+This applies soft thresholding to singular values.
+
+## 8.4 Numerical example
+
+Suppose the singular values are
+
+$$
+[10,5,2,0.8,0.2]
+$$
+
+For $\lambda=2$,
+
+$$
+[10,5,2,0.8,0.2]
+\longrightarrow
+[8,3,0,0,0]
+$$
+
+Therefore,
+
+$$
+\boxed{\operatorname{rank}(W):5\rightarrow2}
+$$
+
+## 8.5 Matrix completion
+
+Suppose $M$ is a partially observed user-item rating matrix.
+
+Let $\mathcal O$ denote observed entries.
+
+$$
+\boxed{
+\min_W
+\frac12
+\sum_{(i,j)\in\mathcal O}
+(W_{ij}-M_{ij})^2
++\lambda\|W\|_*
+}
+$$
+
+The model learns a low-rank representation to estimate missing ratings.
+
+## 8.6 Connection to matrix factorization
+
+An important identity is
+
+$$
+\boxed{
+\|W\|_*
+=
+\min_{W=AB^T}
+\frac12
+\left(
+\|A\|_F^2+\|B\|_F^2
+\right)
+}
+$$
+
+assuming sufficient factor dimension.
+
+This connects L2-regularized matrix factorization to nuclear norm minimization.
+
+### Applications
+
+- Recommendation systems.
+- Matrix completion.
+- Image compression.
+- Multi-task learning.
+- Low-rank neural network compression.

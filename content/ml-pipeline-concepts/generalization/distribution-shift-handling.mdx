@@ -1,0 +1,670 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling
+title: "DISTRIBUTION SHIFT HANDLING"
+description: "Traditional machine learning assumes that training and testing observations come from the same probability distribution."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+### 0. Introduction
+
+Traditional machine learning assumes that training and testing observations come from the same probability distribution.
+
+$$
+P_{\text{train}}(X,Y)=P_{\text{test}}(X,Y)
+$$
+
+However, real-world environments continuously change.
+
+$$
+\boxed{
+P_{\text{train}}(X,Y)\neq P_{\text{test}}(X,Y)
+}
+$$
+
+This phenomenon is called **distribution shift** or **dataset shift**.
+
+A model can achieve excellent training and validation performance and still fail after deployment because the underlying distribution has changed.
+
+#### Real-world examples
+
+| Application | Training environment | Deployment environment |
+|---|---|---|
+| Fraud detection | Historical transactions | New fraud patterns |
+| Autonomous driving | Sunny weather | Rain and fog |
+| Sentiment analysis | Product reviews | Social media posts |
+| Medical imaging | Hospital A | Hospital B |
+| Recommendation system | Historical preferences | Changing user interests |
+| Demand forecasting | Normal business days | Festival season |
+| Spam detection | Existing spam patterns | New spam patterns |
+
+## 1. Mathematical Foundations of Distribution Shift
+
+Let the source distribution be
+
+$$
+P_S(X,Y)
+$$
+
+and the target distribution be
+
+$$
+P_T(X,Y)
+$$
+
+Using the probability chain rule,
+
+$$
+\boxed{
+P(X,Y)=P(Y\mid X)P(X)
+}
+$$
+
+Alternatively,
+
+$$
+\boxed{
+P(X,Y)=P(X\mid Y)P(Y)
+}
+$$
+
+Changes in these individual components produce different categories of distribution shift.
+
+### 1.1 Types of distribution shift
+
+| Shift | Mathematical condition | What changes? |
+|---|---|---|
+| Covariate shift | $P_S(X)\neq P_T(X)$, same $P(Y\mid X)$ | Input distribution |
+| Label shift | $P_S(Y)\neq P_T(Y)$, same $P(X\mid Y)$ | Class proportions |
+| Concept shift | $P_S(Y\mid X)\neq P_T(Y\mid X)$ | Input-output relationship |
+| Conditional shift | $P_S(X\mid Y)\neq P_T(X\mid Y)$ | Class-conditional features |
+| Joint distribution shift | $P_S(X,Y)\neq P_T(X,Y)$ | General distribution |
+| Support shift | Target contains previously unsupported regions | Input coverage |
+
+These categories can overlap.
+
+### 1.2 Source risk and target risk
+
+Source risk:
+
+$$
+R_S(h)=
+\mathbb E_{(X,Y)\sim P_S}
+[\ell(h(X),Y)]
+$$
+
+Target risk:
+
+$$
+R_T(h)=
+\mathbb E_{(X,Y)\sim P_T}
+[\ell(h(X),Y)]
+$$
+
+The distribution-shift risk difference is
+
+$$
+\boxed{
+\Delta_{\text{shift}}(h)=R_T(h)-R_S(h)
+}
+$$
+
+The total gap between deployment risk and training error decomposes as
+
+$$
+\boxed{
+\begin{aligned}
+R_T(h)-\hat R_S(h)
+={}&
+\underbrace{R_T(h)-R_S(h)}
+_{\text{Distribution-shift effect}}\\
+&+
+\underbrace{R_S(h)-\hat R_S(h)}
+_{\text{IID generalization gap}}
+\end{aligned}
+}
+$$
+
+This explains how a model with excellent IID generalization can still perform poorly after deployment.
+
+## 9. What Can Be Detected Without Labels?
+
+This distinction is critical for production machine learning systems.
+
+| Technique | Requires target task labels? |
+|---|---|
+| Covariate shift detection | No |
+| Importance-weight estimation | No |
+| KS test | No |
+| PSI | No |
+| Wasserstein distance | No |
+| MMD | No |
+| Adversarial validation | No |
+| OOD scoring | No for individual inference |
+| DANN | No in standard unsupervised adaptation |
+| ADWIN on feature values | No |
+| ADWIN on prediction errors | Yes |
+| DDM | Yes |
+| EDDM | Yes |
+| Page-Hinkley on prediction losses | Yes |
+| Direct concept drift verification | Generally yes |
+
+### Fundamental impossibility example
+
+Consider two environments.
+
+#### Training
+
+$$
+X\sim\mathcal N(0,1)
+$$
+
+$$
+Y=\mathbf1[X>0]
+$$
+
+#### Deployment
+
+$$
+X\sim\mathcal N(0,1)
+$$
+
+$$
+Y=\mathbf1[X<0]
+$$
+
+The feature distribution is identical:
+
+$$
+P_S(X)=P_T(X)
+$$
+
+But the conditional relationship has reversed:
+
+$$
+P_S(Y\mid X)\neq P_T(Y\mid X)
+$$
+
+A classifier trained on the original rule goes from 100% accuracy to 0% accuracy.
+
+Nevertheless, population-level feature monitoring gives:
+
+- KS statistic — 0.
+- PSI — 0.
+- MMD — 0.
+- Optimal adversarial validation AUC — 0.5.
+
+**Critical conclusion:** Pure concept drift can be invisible to every detector that observes only the input distribution.
+
+## 10. Production ML Distribution Shift Monitoring Architecture
+
+<Diagram file="pipeline-monitoring-distribution-shift-in-production" label="Monitoring distribution shift in production" />
+
+[Open full-size diagram](/figures/pipeline-monitoring-distribution-shift-in-production.svg)
+
+### Monitoring layers
+
+| Layer | What to monitor |
+|---|---|
+| Data quality | Missing values, schema, invalid ranges |
+| Feature distribution | KS, PSI, Wasserstein |
+| Multivariate distribution | MMD, adversarial validation |
+| Representation distribution | Embedding distance and covariance |
+| Prediction distribution | Predicted class proportions and entropy |
+| OOD behavior | Energy, KNN, Mahalanobis |
+| Model performance | Accuracy, F1, RMSE, calibration |
+| Temporal drift | ADWIN, DDM, EDDM, Page-Hinkley |
+| Business performance | Revenue, conversion, rejection rate |
+
+Compare both a fixed training reference and a rolling recent reference. A rolling reference alone can conceal slow cumulative drift.
+
+## 11. Distribution Shift Correction Strategy
+
+| Detected problem | Recommended approach |
+|---|---|
+| Covariate shift with adequate overlap | Importance weighting |
+| Label shift with stable class-conditionals | Class-prior correction |
+| Concept drift | Recent labeled data and retraining |
+| Sudden drift | Investigate abrupt changes and update affected models |
+| Gradual drift | Sliding-window or incremental learning |
+| Recurring drift | Maintain environment-specific models when justified |
+| Domain discrepancy | DANN, CORAL, MMD |
+| Spurious correlations | Causal learning, IRM |
+| Worst-group degradation | Group DRO |
+| Unsupported target regions | Collect representative labeled observations |
+| Individual unfamiliar observations | OOD detection and abstention |
+| Unknown shift | Adversarial validation and statistical checks |
+| Data pipeline failure | Correct the pipeline and reprocess affected observations |
+
+## 12. Mathematical Revision Cheat Sheet
+
+| Concept | Formula |
+|---|---|
+| Distribution shift | $P_S(X,Y)\neq P_T(X,Y)$ |
+| Covariate shift | $P_S(X)\neq P_T(X)$, same $P(Y\mid X)$ |
+| Concept drift | $P_t(Y\mid X)\neq P_{t+1}(Y\mid X)$ |
+| Importance weight | $w(x)=p_T(x)/p_S(x)$ |
+| Classifier density ratio | $\frac{q(x)}{1-q(x)}\frac{n_S}{n_T}$ |
+| Effective sample size | $(\sum_iw_i)^2/\sum_iw_i^2$ |
+| ADWIN | Compare adaptive subwindow means |
+| DDM | $p_t+\sqrt{p_t(1-p_t)/t}$ |
+| EDDM | $(\bar d+2s_d)/M_{\max}$ |
+| Page-Hinkley | $PH_t=m_t-\min_{i\leq t}m_i$ |
+| DANN | $\min_{F,C}\max_D(\mathcal L_y-\lambda\mathcal L_d)$ |
+| Structural causal model | $Z_i=f_i(Pa_i,U_i)$ |
+| MSP OOD score | $1-\max_kp_k$ |
+| Energy score | $-T\log\sum_ke^{z_k/T}$ |
+| Mahalanobis distance | $\sqrt{(x-\mu)^T\Sigma^{-1}(x-\mu)}$ |
+| KS statistic | $\sup_x\vert F_n(x)-G_m(x)\vert$ |
+| PSI | $\sum_i(q_i-p_i)\ln(q_i/p_i)$ |
+| KL divergence | $\sum_ip_i\ln(p_i/q_i)$ |
+| JS divergence | $\frac12KL(P\Vert M)+\frac12KL(Q\Vert M)$ |
+| MMD | $\Vert \mathbb E_P\phi-\mathbb E_Q\phi\Vert _{\mathcal H}$ |
+| Optimal domain accuracy | $(1+\operatorname{TV}(P,Q))/2$ |
+
+## 13. Practice with Mathematics
+
+### Problem 1 — Importance weighting
+
+Given
+
+$$
+P_S=(0.6,0.3,0.1)
+$$
+
+$$
+P_T=(0.2,0.3,0.5)
+$$
+
+and conditional losses
+
+$$
+L=(0.1,0.2,0.4)
+$$
+
+Calculate the importance weights, source risk and target risk.
+
+**Solution**
+
+$$
+w=
+\left(\frac13,1,5\right)
+$$
+
+$$
+R_S=0.6(0.1)+0.3(0.2)+0.1(0.4)
+$$
+
+$$
+\boxed{R_S=0.16}
+$$
+
+$$
+R_T=0.2(0.1)+0.3(0.2)+0.5(0.4)
+$$
+
+$$
+\boxed{R_T=0.28}
+$$
+
+### Problem 2 — DDM
+
+Given
+
+$$
+p_{\min}=0.08,\qquad s_{\min}=0.01
+$$
+
+Current values are
+
+$$
+p_t=0.105,\qquad s_t=0.008
+$$
+
+Determine the detector state.
+
+**Solution**
+
+Warning threshold:
+
+$$
+0.08+2(0.01)=0.10
+$$
+
+Drift threshold:
+
+$$
+0.08+3(0.01)=0.11
+$$
+
+Current statistic:
+
+$$
+0.105+0.008=0.113
+$$
+
+$$
+\boxed{\text{Drift detected}}
+$$
+
+### Problem 3 — Adversarial validation
+
+Suppose
+
+$$
+n_S=8000,\qquad n_T=2000
+$$
+
+and a calibrated domain classifier predicts
+
+$$
+P(D=1\mid x)=0.75
+$$
+
+Calculate the importance weight assuming natural sample proportions.
+
+**Solution**
+
+$$
+w(x)=
+\frac{0.75}{0.25}\times\frac{8000}{2000}
+$$
+
+$$
+\boxed{w(x)=12}
+$$
+
+### Problem 4 — Effective sample size
+
+Given
+
+$$
+w=(1,2,3,4)
+$$
+
+Calculate ESS.
+
+**Solution**
+
+$$
+ESS=
+\frac{(1+2+3+4)^2}
+{1^2+2^2+3^2+4^2}
+$$
+
+$$
+\boxed{ESS=\frac{100}{30}\approx3.33}
+$$
+
+### Problem 5 — PSI
+
+Given
+
+$$
+P=(0.5,0.5)
+$$
+
+$$
+Q=(0.8,0.2)
+$$
+
+Calculate PSI.
+
+**Solution**
+
+$$
+PSI=
+0.3\ln(1.6)-0.3\ln(0.4)
+$$
+
+$$
+=0.3\ln4
+$$
+
+$$
+\boxed{PSI\approx0.4159}
+$$
+
+This represents a substantial shift under conventional PSI heuristics.
+
+### Problem 6 — Optimal domain classification
+
+Suppose
+
+$$
+P_S=(0.7,0.2,0.1)
+$$
+
+$$
+P_T=(0.2,0.3,0.5)
+$$
+
+Calculate total variation distance and optimal balanced domain accuracy.
+
+**Solution**
+
+$$
+TV=
+\frac12(0.5+0.1+0.4)
+$$
+
+$$
+TV=0.5
+$$
+
+$$
+A^*=\frac{1+0.5}{2}
+$$
+
+$$
+\boxed{A^*=75\%}
+$$
+
+## 14. Recommended Implementation Project
+
+### Project — Distribution Shift Detection and Adaptive ML System
+
+#### Objective
+
+Build an end-to-end mathematical and engineering framework that detects, diagnoses and handles distribution shift in a deployed machine learning model.
+
+### Phase 1 — Generate controlled distribution shifts
+
+Generate the reference dataset:
+
+$$
+X\sim\mathcal N(0,I_2)
+$$
+
+$$
+P(Y=1\mid X)=
+\sigma(2X_1+3X_2)
+$$
+
+Create independent experimental scenarios.
+
+#### Experiment A — Covariate shift
+
+$$
+X_T\sim\mathcal N
+\left(
+\begin{bmatrix}2\\1\end{bmatrix},
+I_2
+\right)
+$$
+
+Keep
+
+$$
+P_T(Y=1\mid X)=\sigma(2X_1+3X_2)
+$$
+
+#### Experiment B — Concept drift
+
+Keep the original input distribution and change
+
+$$
+P_T(Y=1\mid X)=
+\sigma(-2X_1+3X_2)
+$$
+
+#### Experiment C — Gradual drift
+
+$$
+P_t(Y=1\mid X)=
+\sigma(\beta_t^TX)
+$$
+
+where
+
+$$
+\beta_t=(1-\alpha_t)\beta_0+\alpha_t\beta_1
+$$
+
+and
+
+$$
+\alpha_t=\min(1,t/T)
+$$
+
+#### Experiment D — OOD observations
+
+Introduce observations from
+
+$$
+X_{\text{OOD}}\sim
+\mathcal N
+\left(
+\begin{bmatrix}8\\8\end{bmatrix},
+I_2
+\right)
+$$
+
+#### Experiment E — Dependency shift
+
+Keep marginal distributions fixed and change the covariance matrix:
+
+$$
+\Sigma_S=
+\begin{bmatrix}
+1&0.9\\
+0.9&1
+\end{bmatrix}
+$$
+
+$$
+\Sigma_T=
+\begin{bmatrix}
+1&-0.9\\
+-0.9&1
+\end{bmatrix}
+$$
+
+### Phase 2 — Implement algorithms from scratch
+
+| Module | Algorithms |
+|---|---|
+| Statistical monitoring | KS, PSI, KL, JS, Wasserstein, MMD |
+| Online drift detection | ADWIN-style detector, DDM, EDDM, Page-Hinkley |
+| Domain analysis | Adversarial validation |
+| Shift correction | Importance weighting |
+| Representation adaptation | DANN |
+| OOD detection | MSP, entropy, energy, Mahalanobis |
+| Adaptive learning | Sliding-window retraining |
+
+### Phase 3 — Mathematical evaluation
+
+Measure:
+
+- Detection delay.
+- False alarm rate.
+- Missed drift rate.
+- Target prediction accuracy.
+- OOD AUROC.
+- Effective sample size.
+- Worst-environment risk.
+- Performance recovery after adaptation.
+
+For a change occurring at time $t_c$ and the first subsequent alarm at $t_d$,
+
+$$
+\boxed{
+\text{Detection delay}=t_d-t_c
+}
+$$
+
+For evaluating a correction method,
+
+$$
+\boxed{
+\text{Risk reduction}
+=
+R_T(h_{\text{original}})
+-
+R_T(h_{\text{adapted}})
+}
+$$
+
+### Phase 4 — Production architecture
+
+Considering your existing experience with Spring Boot, Kafka and microservices, this project can also become a strong ML systems engineering portfolio project.
+
+| Component | Technology |
+|---|---|
+| Prediction service | Python, FastAPI, PyTorch |
+| Event streaming | Apache Kafka |
+| Drift monitoring service | Python, River |
+| Statistical analysis | NumPy, SciPy, scikit-learn |
+| Model management | MLflow |
+| Monitoring | Prometheus, Grafana |
+| Metadata storage | PostgreSQL |
+| API Gateway | Spring Cloud Gateway |
+| Dashboard | Next.js |
+| Deployment | Docker Compose |
+
+### Phase 5 — Research questions
+
+1. Can feature-based monitoring detect pure concept drift?
+2. How does importance weighting affect estimator variance?
+3. At what point does low effective sample size make reweighting unreliable?
+4. Which drift detector minimizes detection delay for a fixed false alarm rate?
+5. Can adversarial validation detect shifts that univariate tests miss?
+6. Does feature alignment through DANN always improve target accuracy?
+7. Can a neural network confidently misclassify OOD observations?
+8. How does delayed label availability affect drift detection?
+
+## 15. Final Mental Model
+
+Distribution shift handling consists of four interconnected stages.
+
+| Stage | Fundamental question | Techniques |
+|---|---|---|
+| **Detection** | Has something changed? | KS, PSI, MMD, ADWIN, adversarial validation |
+| **Diagnosis** | Which distributional component changed? | Covariate, label, concept and support analysis |
+| **Correction** | How can the model recover? | Importance weighting, DANN, causal learning, retraining |
+| **Protection** | When should the model avoid predicting? | OOD detection, uncertainty estimation, abstention |
+
+The most important distinction to remember is
+
+$$
+\boxed{
+P(X)\text{ changed}
+\;\not\Rightarrow\;
+P(Y\mid X)\text{ changed}
+}
+$$
+
+and conversely,
+
+$$
+\boxed{
+P(X)\text{ unchanged}
+\;\not\Rightarrow\;
+P(Y\mid X)\text{ unchanged}
+}
+$$
+
+**Distribution monitoring, predictive performance monitoring and concept drift detection are complementary responsibilities.** A reliable production ML system needs all three.

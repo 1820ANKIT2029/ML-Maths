@@ -1,0 +1,739 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks
+title: "ARCHITECTURE-BASED (NEURAL NETWORKS)"
+description: "Architecture-based regularization controls neural network complexity, learning dynamics and sensitivity by modifying activations, connections, computational paths or parameter representations."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+Architecture-based regularization controls neural network complexity, learning dynamics and sensitivity by modifying activations, connections, computational paths or parameter representations.
+
+These techniques can be divided into three major categories.
+
+| Category | Techniques | Main objective |
+|---|---|---|
+| Stochastic regularization | Dropout, DropConnect, Stochastic Depth, Spatial Dropout, Alpha Dropout, Variational Dropout, Concrete Dropout | Prevent excessive dependency on particular components |
+| Activation normalization | BatchNorm, LayerNorm, GroupNorm, InstanceNorm | Stabilize activation distributions and optimization |
+| Weight normalization techniques | Weight Standardization, Spectral Normalization | Control weight statistics or amplification |
+
+**Important distinction:** Normalization primarily improves optimization and training stability. Some normalization methods also provide regularization effects, but these effects are not guaranteed.
+
+## 0. Mathematical Foundation
+
+Consider a fully connected neural network layer.
+
+$$
+\mathbf z^{(l)}
+=
+W^{(l)}\mathbf h^{(l-1)}+\mathbf b^{(l)}
+$$
+
+$$
+\mathbf h^{(l)}=\phi(\mathbf z^{(l)})
+$$
+
+Where
+
+| Symbol | Meaning |
+|---|---|
+| $W^{(l)}$ | Weight matrix |
+| $\mathbf b^{(l)}$ | Bias vector |
+| $\mathbf h^{(l)}$ | Layer activations |
+| $\phi$ | Activation function |
+| $l$ | Layer index |
+| $p$ | Drop probability |
+| $q=1-p$ | Keep probability |
+
+For stochastic regularization, introduce a random variable $\xi$.
+
+$$
+\hat y=f_\theta(x;\xi)
+$$
+
+The training objective becomes
+
+$$
+\boxed{
+\min_\theta
+\frac1n\sum_{i=1}^{n}
+\mathbb E_{\xi}
+\left[
+\ell(y_i,f_\theta(x_i;\xi))
+\right]
+}
+$$
+
+Instead of training under one fixed computational configuration, the model learns under multiple randomly perturbed configurations.
+
+## PART A — Stochastic Regularization
+
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.dropout">Dropout</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.dropconnect">DropConnect</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.stochastic-depth">Stochastic Depth</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.spatial-dropout-2d-dropout-for-cnns">Spatial Dropout (2D Dropout for CNNs)</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.alpha-dropout-selu-networks">Alpha Dropout (SELU networks)</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.variational-dropout">Variational Dropout</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.concrete-dropout">Concrete Dropout</Topic>
+
+## PART B — Activation Normalization
+
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.batch-normalization">Batch Normalization</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.layer-normalization">Layer Normalization</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.group-normalization">Group Normalization</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.instance-normalization">Instance Normalization</Topic>
+
+## 8. General Mathematical Framework
+
+Almost every activation normalization technique follows the same mathematical structure.
+
+Given a collection of activations $S$,
+
+#### Step 1 — Calculate mean
+
+$$
+\mu_S=\frac1{|S|}\sum_{i\in S}x_i
+$$
+
+#### Step 2 — Calculate variance
+
+$$
+\sigma_S^2
+=
+\frac1{|S|}
+\sum_{i\in S}(x_i-\mu_S)^2
+$$
+
+#### Step 3 — Standardize
+
+$$
+\hat x_i=
+\frac{x_i-\mu_S}
+{\sqrt{\sigma_S^2+\epsilon}}
+$$
+
+#### Step 4 — Apply learnable affine transformation
+
+$$
+\boxed{
+y_i=\gamma_i\hat x_i+\beta_i
+}
+$$
+
+Where
+
+| Parameter | Purpose |
+|---|---|
+| $\mu$ | Centering |
+| $\sigma^2$ | Variance normalization |
+| $\epsilon$ | Numerical stability |
+| $\gamma$ | Learnable scaling |
+| $\beta$ | Learnable shifting |
+
+**The main difference between BatchNorm, LayerNorm, GroupNorm and InstanceNorm is which activations belong to $S$.**
+
+## 13. BatchNorm vs LayerNorm vs GroupNorm vs InstanceNorm
+
+### 13.1 Normalization axes
+
+Consider the same CNN tensor.
+
+$$
+\boxed{X\in\mathbb R^{N\times C\times H\times W}}
+$$
+
+| Method | Normalized dimensions | Independent statistics for |
+|---|---|---|
+| BatchNorm | $N,H,W$ | Each channel |
+| LayerNorm | $C,H,W$ | Each sample |
+| GroupNorm | $C/G,H,W$ | Each sample-group |
+| InstanceNorm | $H,W$ | Each sample-channel |
+
+The LayerNorm row assumes normalization over the full per-sample CNN feature tensor.
+
+### 13.2 Same tensor numerical comparison
+
+Consider
+
+$$
+N=2,\quad C=4,\quad H=1,\quad W=2
+$$
+
+The first sample is
+
+$$
+X^{(1)}=
+\begin{bmatrix}
+1&3\\
+5&7\\
+9&11\\
+13&15
+\end{bmatrix}
+$$
+
+The second sample is
+
+$$
+X^{(2)}=
+\begin{bmatrix}
+2&4\\
+6&8\\
+10&12\\
+14&16
+\end{bmatrix}
+$$
+
+Each row represents one channel.
+
+We want to normalize the first element,
+
+$$
+x=X_{1,1,1,1}=1
+$$
+
+Assume $\gamma=1,\beta=0,\epsilon\approx0$.
+
+#### Batch Normalization
+
+Collect channel 1 across both samples.
+
+$$
+S_{BN}=[1,3,2,4]
+$$
+
+$$
+\mu=2.5,\qquad\sigma^2=1.25
+$$
+
+$$
+\boxed{
+\hat x_{BN}=\frac{1-2.5}{\sqrt{1.25}}
+=-1.342
+}
+$$
+
+#### Layer Normalization
+
+Collect all values from sample 1.
+
+$$
+S_{LN}=[1,3,5,7,9,11,13,15]
+$$
+
+$$
+\mu=8,\qquad\sigma^2=21
+$$
+
+$$
+\boxed{
+\hat x_{LN}=\frac{1-8}{\sqrt{21}}
+=-1.528
+}
+$$
+
+#### Group Normalization
+
+Let $G=2$. Collect channels 1 and 2 from sample 1.
+
+$$
+S_{GN}=[1,3,5,7]
+$$
+
+$$
+\mu=4,\qquad\sigma^2=5
+$$
+
+$$
+\boxed{
+\hat x_{GN}=\frac{1-4}{\sqrt5}
+=-1.342
+}
+$$
+
+#### Instance Normalization
+
+Collect channel 1 from sample 1.
+
+$$
+S_{IN}=[1,3]
+$$
+
+$$
+\mu=2,\qquad\sigma^2=1
+$$
+
+$$
+\boxed{
+\hat x_{IN}=\frac{1-2}{1}=-1
+}
+$$
+
+#### Final comparison
+
+| Method | Elements used | Mean | Variance | Output |
+|---|---:|---:|---:|---:|
+| BatchNorm | 4 | 2.5 | 1.25 | -1.342 |
+| LayerNorm | 8 | 8 | 21 | -1.528 |
+| GroupNorm | 4 | 4 | 5 | -1.342 |
+| InstanceNorm | 2 | 2 | 1 | -1.000 |
+
+BatchNorm and GroupNorm happen to produce the same normalized value in this example despite using different statistics.
+
+### 13.3 Practical comparison
+
+| Property | BN | LN | GN | IN |
+|---|---|---|---|---|
+| Batch dependent | Yes | No | No | No* |
+| Requires running statistics | Usually | No | No | Usually no |
+| Small-batch suitability | Limited | Good | Good | Good |
+| Transformer suitability | Limited | Excellent | Uncommon | Uncommon |
+| CNN suitability | Excellent | Architecture-dependent | Excellent | Task-dependent |
+| Style transfer | Less common | Possible | Possible | Excellent |
+| Batch-induced regularization | Yes | No | No | No |
+
+$*$ InstanceNorm can optionally use running statistics in some implementations.
+
+## PART C — Weight Normalization Techniques
+
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.weight-standardization">Weight Standardization</Topic>
+- <Topic id="ml-pipeline-concepts.regularization.architecture-based-neural-networks.spectral-normalization">Spectral Normalization</Topic>
+
+## 16. Complete Comparison Table
+
+| Technique | Operates on | Core mathematics | Main benefit |
+|---|---|---|---|
+| Dropout | Activations | Bernoulli mask | Reduces co-adaptation |
+| DropConnect | Connections | Weight mask | Connection-level regularization |
+| Stochastic Depth | Residual branches | Bernoulli survival | Regularizes deep networks |
+| Spatial Dropout | Feature channels | Channel-wise mask | Reduces channel dependency |
+| Alpha Dropout | SELU activations | Affine-corrected masking | Preserves target moments |
+| Variational Dropout | Weight distributions | ELBO, KL divergence | Bayesian regularization |
+| Concrete Dropout | Drop probabilities | Continuous Bernoulli relaxation | Learns dropout rates |
+| BatchNorm | Batch-channel activations | Batch statistics | Optimization stability |
+| LayerNorm | Sample features | Feature statistics | Sequence model stability |
+| GroupNorm | Channel groups | Group statistics | Small-batch CNN training |
+| InstanceNorm | Individual feature maps | Spatial statistics | Appearance normalization |
+| Weight Standardization | Filter weights | Mean and variance normalization | Stable convolution training |
+| Spectral Normalization | Weight matrices | Largest singular value | Sensitivity control |
+
+## 17. Training vs Inference
+
+| Technique | Training | Ordinary inference |
+|---|---|---|
+| Dropout | Random masks | Disabled |
+| DropConnect | Random weight masks | Full effective weights |
+| Stochastic Depth | Random residual branches | All branches active |
+| Spatial Dropout | Random channels | All channels active |
+| Alpha Dropout | Random replacement and correction | Disabled |
+| Variational Dropout | Sample distributions | Posterior approximation or sampling |
+| Concrete Dropout | Learned stochastic masks | Deterministic approximation or MC sampling |
+| BatchNorm | Batch statistics | Running statistics |
+| LayerNorm | Current feature statistics | Same calculation |
+| GroupNorm | Current group statistics | Same calculation |
+| InstanceNorm | Current spatial statistics | Usually same calculation |
+| Weight Standardization | Standardized weights | Standardized weights |
+| Spectral Normalization | Normalized weights | Normalized weights |
+
+#### MC Dropout for uncertainty estimation
+
+Dropout can intentionally remain active during inference.
+
+Perform $T$ stochastic forward passes.
+
+$$
+\hat y_t=f_\theta(x;m_t)
+$$
+
+Predictive mean,
+
+$$
+\boxed{
+\bar y=\frac1T\sum_{t=1}^{T}\hat y_t
+}
+$$
+
+Estimated predictive variation across masks,
+
+$$
+\boxed{
+s^2=
+\frac1{T-1}
+\sum_{t=1}^{T}(\hat y_t-\bar y)^2
+}
+$$
+
+This provides an approximate measure of model uncertainty. Additional observation-noise modeling may be required for total predictive uncertainty.
+
+## 18. Choosing the Right Technique
+
+<Diagram file="pipeline-choosing-a-neural-network-regularizer" label="Choosing a neural network regularizer" />
+
+[Open full-size diagram](/figures/pipeline-choosing-a-neural-network-regularizer.svg)
+
+### Architecture-specific recommendations
+
+| Architecture | Common starting combination |
+|---|---|
+| MLP | Dropout + L2 or weight decay |
+| CNN | BatchNorm + weight decay |
+| Small-batch CNN | GroupNorm + Weight Standardization |
+| ResNet | BatchNorm + Stochastic Depth |
+| Vision Transformer | LayerNorm + Dropout + DropPath |
+| Transformer | LayerNorm + attention/residual dropout |
+| RNN/LSTM | Locked dropout + LayerNorm |
+| Self-normalizing network | SELU + Alpha Dropout |
+| GAN discriminator | Spectral Normalization |
+| Style transfer network | InstanceNorm or AdaIN |
+| Bayesian neural network | Variational Dropout |
+| Diffusion U-Net | GroupNorm + residual connections |
+
+These are starting configurations. Their usefulness should be evaluated through validation and ablation experiments.
+
+## 19. Practice with Mathematics
+
+### Problem 1 — Dropout expectation and variance
+
+Given
+
+$$
+h=8,\qquad p=0.25
+$$
+
+Calculate the expected activation and variance under inverted dropout.
+
+#### Solution
+
+$$
+q=0.75
+$$
+
+$$
+\mathbb E[\tilde h]=8
+$$
+
+$$
+\operatorname{Var}(\tilde h)
+=
+\frac{0.25}{0.75}(8)^2
+$$
+
+$$
+\boxed{\operatorname{Var}(\tilde h)=21.333}
+$$
+
+### Problem 2 — Stochastic Depth
+
+A residual network contains 50 blocks.
+
+The survival probability decreases according to
+
+$$
+q_l=1-\frac{0.4l}{50}
+$$
+
+Calculate the expected number of active residual branches.
+
+#### Solution
+
+$$
+\mathbb E[D]
+=
+50-\frac{0.4(51)}2
+$$
+
+$$
+\boxed{\mathbb E[D]=39.8}
+$$
+
+### Problem 3 — Normalization tensor dimensions
+
+Given
+
+$$
+X\in\mathbb R^{32\times64\times28\times28}
+$$
+
+Let
+
+$$
+G=8
+$$
+
+Calculate the number of independent mean values computed by each normalization method.
+
+#### Solution
+
+| Method | Number of means | Elements per mean |
+|---|---:|---:|
+| BatchNorm | $64$ | $32\times28\times28=25,088$ |
+| LayerNorm | $32$ | $64\times28\times28=50,176$ |
+| GroupNorm | $32\times8=256$ | $8\times28\times28=6,272$ |
+| InstanceNorm | $32\times64=2,048$ | $28\times28=784$ |
+
+### Problem 4 — Spectral Normalization
+
+Given
+
+$$
+W=
+\begin{bmatrix}
+1&2\\
+2&1
+\end{bmatrix}
+$$
+
+Find the spectral norm and normalized weight matrix.
+
+#### Solution
+
+$$
+W^TW=
+\begin{bmatrix}
+5&4\\
+4&5
+\end{bmatrix}
+$$
+
+Characteristic equation,
+
+$$
+(5-\lambda)^2-16=0
+$$
+
+Eigenvalues,
+
+$$
+\lambda_1=9,\qquad\lambda_2=1
+$$
+
+Therefore,
+
+$$
+\boxed{\sigma_{\max}(W)=3}
+$$
+
+Normalized matrix,
+
+$$
+\boxed{
+\bar W=
+\begin{bmatrix}
+1/3&2/3\\
+2/3&1/3
+\end{bmatrix}
+}
+$$
+
+### Problem 5 — Lipschitz bound
+
+A three-layer neural network uses ReLU activation.
+
+The spectral norms are
+
+$$
+\sigma_1=2,\qquad
+\sigma_2=3,\qquad
+\sigma_3=4
+$$
+
+Find the Lipschitz upper bound.
+
+#### Solution
+
+$$
+K\leq2\times3\times4
+$$
+
+$$
+\boxed{K\leq24}
+$$
+
+After applying exact unit spectral normalization to every linear layer,
+
+$$
+\boxed{K\leq1}
+$$
+
+## 20. Mini Project — Neural Network Regularization Laboratory
+
+### Objective
+
+Implement regularization techniques from scratch and experimentally investigate their effects on generalization, optimization and sensitivity.
+
+### Dataset
+
+Use Fashion-MNIST or CIFAR-10.
+
+### Baseline architecture
+
+<Diagram file="pipeline-convolutional-baseline-architecture" label="Convolutional baseline architecture" />
+
+[Open full-size diagram](/figures/pipeline-convolutional-baseline-architecture.svg)
+
+### Experiment 1 — Dropout probability
+
+Train models with
+
+$$
+p\in\{0,0.1,0.2,0.3,0.5,0.7\}
+$$
+
+Measure
+
+$$
+\text{Generalization gap}
+=
+\mathcal L_{val}-\mathcal L_{train}
+$$
+
+Evaluate both losses in inference mode for a fair comparison.
+
+### Experiment 2 — Normalization and batch size
+
+Compare
+
+$$
+\{\text{BN},\text{LN},\text{GN},\text{IN}\}
+$$
+
+using batch sizes
+
+$$
+B\in\{2,4,8,16,32,64,128\}
+$$
+
+Investigate how batch size affects optimization stability and validation accuracy.
+
+### Experiment 3 — Weight amplification
+
+For each layer, calculate
+
+$$
+\sigma_{\max}(W_l)
+$$
+
+Track the sequential linear-layer bound
+
+$$
+K_{\text{linear}}=
+\prod_l\sigma_{\max}(W_l)
+$$
+
+Compare models trained with and without Spectral Normalization while accounting for other operations when interpreting the full network's sensitivity.
+
+### Experiment 4 — Predictive uncertainty
+
+Train a classifier with Dropout.
+
+Perform 100 stochastic forward passes for each test sample.
+
+Calculate mean class probabilities,
+
+$$
+\bar p_c=
+\frac1{100}\sum_{t=1}^{100}p_{t,c}
+$$
+
+Predictive entropy,
+
+$$
+\boxed{
+H(\bar p)=
+-\sum_{c=1}^{C}\bar p_c\log\bar p_c
+}
+$$
+
+Compare uncertainty on correctly and incorrectly classified examples.
+
+### Expected deliverables
+
+- Custom regularization layers.
+- Mathematical derivations.
+- Forward and backward pass verification.
+- Training and validation loss curves.
+- Generalization gap comparison.
+- Activation distribution plots.
+- Singular value analysis.
+- Ablation study.
+- Uncertainty calibration analysis.
+
+## 21. Final Revision Cheat Sheet
+
+| What changes? | Technique |
+|---|---|
+| Random neuron activations | Dropout |
+| Random individual weights | DropConnect |
+| Random residual branches | Stochastic Depth |
+| Random feature channels | Spatial Dropout |
+| Activations while preserving SELU moments | Alpha Dropout |
+| Probability distributions over parameters | Variational Dropout |
+| Learnable dropout probabilities | Concrete Dropout |
+| Activations across a batch | BatchNorm |
+| Features within a sample or token | LayerNorm |
+| Groups of channels | GroupNorm |
+| Individual spatial feature maps | InstanceNorm |
+| Mean and variance of filters | Weight Standardization |
+| Maximum singular value | Spectral Normalization |
+
+### Core mathematical ideas to remember
+
+#### 1. Stochastic regularization
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{\xi}
+[\mathcal L(f_\theta(x;\xi),y)]
+}
+$$
+
+Learn parameters that perform well under random perturbations.
+
+#### 2. Activation normalization
+
+$$
+\boxed{
+y=\gamma\frac{x-\mu_S}
+{\sqrt{\sigma_S^2+\epsilon}}+\beta
+}
+$$
+
+Choose the correct set $S$ over which statistics are computed.
+
+#### 3. Weight Standardization
+
+$$
+\boxed{
+\hat W=\frac{W-\mu_W}
+{\sqrt{\sigma_W^2+\epsilon}}
+}
+$$
+
+Control the distribution of individual filters.
+
+#### 4. Spectral Normalization
+
+$$
+\boxed{
+\bar W=\frac W{\sigma_{\max}(W)}
+}
+$$
+
+Control the maximum amplification of a linear transformation.
+
+#### 5. Bayesian regularization
+
+$$
+\boxed{
+J=
+-\mathbb E_q[\log P(\mathcal D|W)]
++
+D_{KL}(q(W)\|P(W))
+}
+$$
+
+Balance data fitting with a prior over parameters.
+
+**The reusable model-design principle** is to identify which property of the network needs control — dependency, activation statistics, weight distribution, uncertainty or sensitivity — and choose a mathematical operation that directly influences that property.

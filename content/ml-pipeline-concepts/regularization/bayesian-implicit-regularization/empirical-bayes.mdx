@@ -1,0 +1,163 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.empirical-bayes
+title: "Empirical Bayes"
+description: "Bayesian regularization requires selecting prior hyperparameters."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "gaussianprocess.org · gpml/chapters/RW5.pdf"
+    url: "https://gaussianprocess.org/gpml/chapters/RW5.pdf"
+---
+
+## 14.1 Motivation
+
+Bayesian regularization requires selecting prior hyperparameters.
+
+For instance,
+
+$$
+w\sim\mathcal N(0,\tau^2I)
+$$
+
+How should we choose $\tau^2$?
+
+Empirical Bayes estimates prior hyperparameters using the observed data.
+
+## 14.2 Mathematical formulation
+
+Assume
+
+$$
+P(\theta|\alpha)
+$$
+
+is a prior parameterized by hyperparameters $\alpha$.
+
+The marginal likelihood is
+
+$$
+\boxed{
+P(\mathcal D|\alpha)
+=
+\int
+P(\mathcal D|\theta)
+P(\theta|\alpha)
+\,d\theta
+}
+$$
+
+Select
+
+$$
+\boxed{
+\alpha^*=
+\arg\max_\alpha P(\mathcal D|\alpha)
+}
+$$
+
+Then calculate
+
+$$
+P(\theta|\mathcal D,\alpha^*)
+$$
+
+This is also called **Type-II Maximum Likelihood** or evidence maximization.
+
+## 14.3 Bayesian linear regression example
+
+Assume
+
+$$
+w\sim\mathcal N(0,\tau^2I)
+$$
+
+$$
+y|w\sim\mathcal N(Xw,\sigma^2I)
+$$
+
+Integrating out $w$,
+
+$$
+\boxed{
+y\sim\mathcal N(0,C)
+}
+$$
+
+Where
+
+$$
+C=\tau^2XX^T+\sigma^2I
+$$
+
+The log marginal likelihood is
+
+$$
+\boxed{
+\log P(y|X,\tau^2,\sigma^2)
+=
+-\frac12y^TC^{-1}y
+-\frac12\log|C|
+-\frac n2\log(2\pi)
+}
+$$
+
+## 14.4 Interpretation of evidence
+
+$$
+\underbrace{-\frac12y^TC^{-1}y}
+_{\text{Data fit}}
+$$
+
+$$
+\underbrace{-\frac12\log|C|}
+_{\text{Complexity contribution}}
+$$
+
+$$
+\underbrace{-\frac n2\log(2\pi)}
+_{\text{Constant}}
+$$
+
+The marginal likelihood balances fit against the range of predictions permitted by the model.
+
+The same principle is widely used for GP kernel hyperparameter learning. <Citation id="source1" />
+
+## 14.5 Gradient of log marginal likelihood
+
+Let
+
+$$
+a=C^{-1}y
+$$
+
+Then,
+
+$$
+\boxed{
+\frac{\partial\log P(y|\alpha)}
+{\partial\alpha_j}
+=
+\frac12
+\operatorname{Tr}
+\left[
+(aa^T-C^{-1})
+\frac{\partial C}{\partial\alpha_j}
+\right]
+}
+$$
+
+This permits gradient-based hyperparameter optimization.
+
+## 14.6 Bayesian approaches comparison
+
+| Method | Parameter treatment | Hyperparameter treatment |
+|---|---|---|
+| MLE | Point estimate | Usually fixed or externally tuned |
+| MAP | Posterior mode | Usually fixed |
+| Empirical Bayes | Conditional posterior or its estimate | Estimated from evidence |
+| Fully Bayesian | Posterior distribution | Hyperprior and posterior integration |
+
+Empirical Bayes generally understates uncertainty associated with hyperparameter estimation because it plugs in a single estimated value.

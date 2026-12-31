@@ -1,0 +1,198 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.curriculum-learning
+title: "Curriculum Learning"
+description: "Curriculum Learning presents examples in a meaningful progression, usually from easier to more difficult examples."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 10.1 Intuition
+
+Curriculum Learning presents examples in a meaningful progression, usually from easier to more difficult examples.
+
+For handwritten digit recognition,
+
+| Stage | Training examples |
+|---|---|
+| 1 | Clean, centered digits |
+| 2 | Slightly rotated digits |
+| 3 | Noisy and translated digits |
+| 4 | Partially occluded digits |
+| 5 | Highly ambiguous examples |
+
+Curriculum Learning primarily modifies optimization and sample scheduling. Its generalization benefits depend on the task and curriculum.
+
+## 10.2 Mathematical formulation
+
+Let
+
+$$
+d_i=d(x_i,y_i)
+$$
+
+represent the difficulty of training example $i$.
+
+Define a time-dependent weight
+
+$$
+w_i(t)\geq0
+$$
+
+The objective becomes
+
+$$
+\boxed{
+J_t(\theta)
+=
+\frac{
+\sum_{i=1}^{n}w_i(t)
+\ell(f_\theta(x_i),y_i)
+}{
+\sum_{i=1}^{n}w_i(t)
+}
+}
+$$
+
+As training progresses, the weighting distribution changes.
+
+## 10.3 Hard curriculum
+
+Define a difficulty threshold $\tau(t)$.
+
+$$
+\boxed{
+w_i(t)=
+\mathbb1[d_i\leq\tau(t)]
+}
+$$
+
+Initially,
+
+$$
+\tau(t)\text{ is small}
+$$
+
+Only easy examples are available.
+
+Later,
+
+$$
+\tau(t)\text{ increases}
+$$
+
+More difficult examples enter the training set.
+
+### Linear schedule
+
+$$
+\boxed{
+\tau(t)=
+\min\left(
+1,\tau_0+
+(1-\tau_0)\frac tT
+\right)
+}
+$$
+
+Where $\tau_0$ is initial difficulty threshold and $T$ is curriculum duration.
+
+## 10.4 Numerical example
+
+Suppose five examples have difficulty scores
+
+$$
+d=[0.1,0.3,0.5,0.7,0.9]
+$$
+
+| Epoch | Threshold | Selected examples |
+|---:|---:|---|
+| 1 | 0.2 | $x_1$ |
+| 2 | 0.4 | $x_1,x_2$ |
+| 3 | 0.6 | $x_1,x_2,x_3$ |
+| 4 | 0.8 | $x_1,x_2,x_3,x_4$ |
+| 5 | 1.0 | All examples |
+
+## 10.5 Soft curriculum
+
+Instead of selecting or rejecting examples completely, assign continuous weights.
+
+$$
+\boxed{
+w_i(t)=
+\exp\left(-\frac{d_i}{T(t)}\right)
+}
+$$
+
+Where $T(t)>0$ increases during training.
+
+For small temperature, easy examples receive much larger relative weights.
+
+As
+
+$$
+T(t)\rightarrow\infty
+$$
+
+$$
+w_i(t)\rightarrow1
+$$
+
+All examples eventually receive approximately equal weights.
+
+## 10.6 Self-Paced Learning
+
+Self-Paced Learning dynamically determines difficulty using the model's current performance.
+
+Introduce latent selection variables
+
+$$
+v_i\in\{0,1\}
+$$
+
+The optimization problem becomes
+
+$$
+\boxed{
+\min_{\theta,v}
+\sum_{i=1}^{n}
+v_i\ell_i(\theta)
+-\lambda\sum_{i=1}^{n}v_i
+}
+$$
+
+For fixed $\theta$,
+
+$$
+v_i^*=
+\begin{cases}
+1&\ell_i(\theta)<\lambda\\
+0&\ell_i(\theta)>\lambda
+\end{cases}
+$$
+
+At equality, either choice minimizes the objective.
+
+As $\lambda$ increases, more difficult examples become eligible.
+
+## 10.7 Curriculum Learning vs related methods
+
+| Method | Selection strategy |
+|---|---|
+| Curriculum Learning | Predetermined easy-to-hard progression |
+| Self-Paced Learning | Model determines current difficulty |
+| Hard Example Mining | Focus on high-loss examples |
+| Anti-Curriculum | Difficult examples first |
+| Random Sampling | Uniform random selection |
+| Active Learning | Select informative examples for labeling |
+
+### Applications
+
+- Reinforcement learning.
+- Machine translation.
+- Large language model training.
+- Object detection.
+- Mathematics reasoning models.
+- Progressive image-resolution training.

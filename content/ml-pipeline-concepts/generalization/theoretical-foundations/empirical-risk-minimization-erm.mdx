@@ -1,0 +1,166 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.empirical-risk-minimization-erm
+title: "Empirical Risk Minimization (ERM)"
+description: "ERM selects the hypothesis that minimizes average training loss."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 6.1 Definition
+
+ERM selects the hypothesis that minimizes average training loss.
+
+$$
+\boxed{
+\hat h_{\text{ERM}}=
+\arg\min_{h\in\mathcal H}
+\hat R_S(h)
+}
+$$
+
+Equivalently,
+
+$$
+\boxed{
+\hat h_{\text{ERM}}=
+\arg\min_{h\in\mathcal H}
+\frac1n\sum_{i=1}^{n}
+\ell(h(x_i),y_i)
+}
+$$
+
+## 6.2 Examples
+
+### Linear regression
+
+$$
+\hat w=
+\arg\min_w
+\frac1n\sum_{i=1}^{n}
+(y_i-w^Tx_i)^2
+$$
+
+When $X^TX$ is invertible,
+
+$$
+\boxed{
+\hat w=(X^TX)^{-1}X^Ty
+}
+$$
+
+### Logistic regression
+
+$$
+p_i=\sigma(w^Tx_i)
+$$
+
+$$
+\hat w=\arg\min_w
+-\frac1n\sum_{i=1}^{n}
+\left[
+y_i\ln p_i+
+(1-y_i)\ln(1-p_i)
+\right]
+$$
+
+### Neural networks
+
+$$
+\hat\theta=
+\arg\min_\theta
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
+$$
+
+Gradient-based optimization attempts to solve this objective, often approximately.
+
+## 6.3 Why does ERM work?
+
+Let
+
+$$
+h^*=\arg\min_{h\in\mathcal H}R(h)
+$$
+
+Assume uniform convergence gives
+
+$$
+\sup_{h\in\mathcal H}
+|R(h)-\hat R_S(h)|\leq\epsilon
+$$
+
+Then
+
+$$
+R(\hat h)\leq\hat R_S(\hat h)+\epsilon
+$$
+
+By the definition of ERM,
+
+$$
+\hat R_S(\hat h)\leq\hat R_S(h^*)
+$$
+
+Therefore,
+
+$$
+R(\hat h)\leq\hat R_S(h^*)+\epsilon
+$$
+
+Using uniform convergence again,
+
+$$
+R(\hat h)\leq R(h^*)+2\epsilon
+$$
+
+Hence,
+
+$$
+\boxed{
+R(\hat h)-R(h^*)\leq2\epsilon
+}
+$$
+
+This is an **excess risk bound**.
+
+## 6.4 Risk decomposition
+
+Let $R_{\text{Bayes}}$ denote the smallest possible population risk over all measurable prediction functions.
+
+$$
+\boxed{
+\begin{aligned}
+R(\hat h)
+={}&R_{\text{Bayes}}\\
+&+\underbrace{
+R(h^*)-R_{\text{Bayes}}
+}_{\text{Approximation error}}\\
+&+\underbrace{
+R(\hat h)-R(h^*)
+}_{\text{Estimation error}}
+\end{aligned}
+}
+$$
+
+For exact ERM:
+
+| Error | Cause | Possible remedy |
+|---|---|---|
+| Bayes risk | Irreducible uncertainty given available inputs | More informative inputs |
+| Approximation error | Restricted hypothesis space | More expressive models |
+| Estimation error | Finite training data | More data, complexity control |
+
+For approximate optimization, an additional empirical optimization error can enter the excess-risk bound.
+
+## 6.5 ERM vs SRM
+
+| Property | ERM | SRM |
+|---|---|---|
+| Objective | Minimize training risk | Minimize penalized training risk |
+| Hypothesis class | Usually fixed | Multiple complexity levels |
+| Complexity control | Through the chosen class | Explicit complexity penalty |
+| Overfitting protection | Depends on class and algorithm | Explicitly encouraged |
+| Example | Ordinary least squares | Bound-based polynomial degree selection |

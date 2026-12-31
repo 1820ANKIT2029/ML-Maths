@@ -1,0 +1,246 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.sam-sharpness-aware-minimization
+title: "SAM (Sharpness-Aware Minimization)"
+description: "Two parameter configurations can achieve nearly identical training losses while behaving differently under small parameter perturbations."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/2010.01412"
+    url: "https://arxiv.org/abs/2010.01412"
+---
+
+## 10.1 Motivation
+
+Two parameter configurations can achieve nearly identical training losses while behaving differently under small parameter perturbations.
+
+A desirable solution may satisfy
+
+$$
+\mathcal L(\theta+\epsilon)
+\approx\mathcal L(\theta)
+$$
+
+for small perturbations $\epsilon$.
+
+SAM explicitly optimizes the worst-case loss inside a parameter neighborhood. <Citation id="source1" />
+
+## 10.2 Mathematical formulation
+
+Standard optimization,
+
+$$
+\min_\theta\mathcal L(\theta)
+$$
+
+SAM optimization,
+
+$$
+\boxed{
+\min_\theta
+\max_{\|\epsilon\|_2\leq\rho}
+\mathcal L(\theta+\epsilon)
+}
+$$
+
+Optionally including L2 regularization,
+
+$$
+\boxed{
+\min_\theta
+\left[
+\max_{\|\epsilon\|_2\leq\rho}
+\mathcal L(\theta+\epsilon)
++\frac{\lambda}{2}\|\theta\|_2^2
+\right]
+}
+$$
+
+Where $\rho$ controls the perturbation radius.
+
+## 10.3 Sharpness definition
+
+$$
+\boxed{
+S_\rho(\theta)
+=
+\max_{\|\epsilon\|\leq\rho}
+\left[
+\mathcal L(\theta+\epsilon)-\mathcal L(\theta)
+\right]
+}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\mathcal L_{\text{SAM}}(\theta)
+=
+\mathcal L(\theta)+S_\rho(\theta)
+}
+$$
+
+SAM penalizes both loss and local sharpness.
+
+## 10.4 Derivation of the SAM perturbation
+
+Using first-order Taylor expansion,
+
+$$
+\mathcal L(\theta+\epsilon)
+\approx
+\mathcal L(\theta)+\epsilon^Tg
+$$
+
+Where
+
+$$
+g=\nabla_\theta\mathcal L(\theta)
+$$
+
+The inner optimization becomes
+
+$$
+\max_{\|\epsilon\|_2\leq\rho}\epsilon^Tg
+$$
+
+Using Cauchy–Schwarz inequality,
+
+$$
+\epsilon^Tg\leq\|\epsilon\|_2\|g\|_2
+$$
+
+$$
+\epsilon^Tg\leq\rho\|g\|_2
+$$
+
+Equality occurs when $\epsilon$ is aligned with $g$.
+
+Therefore, for nonzero gradients,
+
+$$
+\boxed{
+\epsilon^*
+=
+\rho\frac{g}{\|g\|_2}
+}
+$$
+
+## 10.5 SAM algorithm
+
+### Step 1 — Calculate original gradient
+
+$$
+g_t=\nabla\mathcal L(\theta_t)
+$$
+
+### Step 2 — Construct perturbation
+
+$$
+\epsilon_t=
+\rho\frac{g_t}{\|g_t\|_2+\delta}
+$$
+
+### Step 3 — Move to perturbed parameters
+
+$$
+\theta'_t=\theta_t+\epsilon_t
+$$
+
+### Step 4 — Calculate perturbed gradient
+
+$$
+g'_t=\nabla\mathcal L(\theta'_t)
+$$
+
+### Step 5 — Update original parameters
+
+$$
+\boxed{
+\theta_{t+1}=\theta_t-\eta g'_t
+}
+$$
+
+The usual approximation treats the computed perturbation as fixed during the second gradient calculation.
+
+<Diagram file="pipeline-the-two-gradient-evaluations-in-sam" label="The two gradient evaluations in SAM" />
+
+[Open full-size diagram](/figures/pipeline-the-two-gradient-evaluations-in-sam.svg)
+
+## 10.6 Numerical example
+
+Consider
+
+$$
+\mathcal L(w)=w_1^2+4w_2^2
+$$
+
+Let
+
+$$
+w=[1,1]
+$$
+
+$$
+\rho=0.1,\qquad\eta=0.01
+$$
+
+First gradient,
+
+$$
+g=[2,8]
+$$
+
+$$
+\|g\|=\sqrt{68}\approx8.246
+$$
+
+Perturbation,
+
+$$
+\epsilon=
+0.1\frac{[2,8]}{8.246}
+$$
+
+$$
+\epsilon\approx[0.02425,0.09701]
+$$
+
+Perturbed weights,
+
+$$
+w'=[1.02425,1.09701]
+$$
+
+Second gradient,
+
+$$
+g'=[2.0485,8.7761]
+$$
+
+Update original parameters,
+
+$$
+w_{new}=[1,1]-0.01g'
+$$
+
+$$
+\boxed{w_{new}\approx[0.9795,0.9122]}
+$$
+
+Ordinary gradient descent would produce
+
+$$
+w_{GD}=[0.98,0.92]
+$$
+
+SAM responds more strongly to the high-curvature direction in this example.
+
+### Limitations
+
+- Usually requires two gradient evaluations per update.
+- Sensitive to perturbation radius.
+- Naive sharpness depends on parameter scaling.

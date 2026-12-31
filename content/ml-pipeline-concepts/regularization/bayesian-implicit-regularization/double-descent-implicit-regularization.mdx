@@ -1,0 +1,141 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.double-descent-implicit-regularization
+title: "Double Descent Implicit Regularization"
+description: "Classically, increasing complexity reduces bias but increases variance, producing a U-shaped test error curve."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1812.11118"
+    url: "https://arxiv.org/abs/1812.11118"
+  - id: source2
+    label: "arxiv.org · abs/1903.08560"
+    url: "https://arxiv.org/abs/1903.08560"
+---
+
+## 16.1 Classical bias-variance tradeoff
+
+For squared-error regression,
+
+$$
+\boxed{
+\mathbb E[(Y-\hat f(x))^2]
+=
+\operatorname{Bias}^2
++\operatorname{Variance}
++\sigma^2
+}
+$$
+
+Classically, increasing complexity reduces bias but increases variance, producing a U-shaped test error curve.
+
+## 16.2 Modern double descent
+
+Modern overparameterized models can exhibit a second reduction in test error after reaching the interpolation threshold. <Citation id="source1" />
+
+<Experiment data={{lines:true,title:"Illustrative Double Descent",description:"Illustrative values from the supplied notes.",x:"Increasing Model Complexity",y:"Error",series:[{label:"Test",points:[[1,0.85],[2,0.6],[3,0.4],[4,0.32],[5,0.42],[6,0.9],[7,0.6],[8,0.4],[9,0.29],[10,0.23],[11,0.2],[12,0.18]]},{label:"Training",points:[[1,0.72],[2,0.5],[3,0.32],[4,0.21],[5,0.1],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0]]}]}} />
+
+The first curve represents illustrative test error. The second represents training error.
+
+## 16.3 Three regimes
+
+| Regime | Relationship | Behavior |
+|---|---|---|
+| Underparameterized | $p<n$ | Often approximation-limited |
+| Interpolation threshold | $p\approx n$ | Potential noise amplification |
+| Overparameterized | $p>n$ | Multiple interpolating solutions may exist |
+
+This parameter-count interpretation is particularly applicable to linear regression with generic full-rank data. Neural network interpolation thresholds can differ substantially.
+
+## 16.4 Mathematical example — Ridgeless linear regression
+
+Suppose
+
+$$
+y=X\beta^*+\epsilon
+$$
+
+Where
+
+$$
+X_{ij}\sim\mathcal N(0,1)
+$$
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+Let
+
+$$
+\gamma=\frac pn
+$$
+
+In an isotropic high-dimensional asymptotic setting, the excess prediction risk of the minimum-norm least-squares solution takes the form
+
+### Underparameterized regime
+
+$$
+\boxed{
+R(\gamma)=
+\sigma^2\frac{\gamma}{1-\gamma}
+\qquad \gamma<1
+}
+$$
+
+### Overparameterized regime
+
+$$
+\boxed{
+R(\gamma)=
+\|\beta^*\|_2^2
+\left(1-\frac1\gamma\right)
++
+\frac{\sigma^2}{\gamma-1}
+\qquad \gamma>1
+}
+$$
+
+These formulas assume a well-specified isotropic linear model and appropriate limiting signal strength. They illustrate the interpolation peak and subsequent variance decrease. <Citation id="source2" />
+
+### Numerical example
+
+Let
+
+$$
+\sigma^2=1,\qquad\|\beta^*\|^2=1
+$$
+
+| $\gamma=p/n$ | Excess prediction risk |
+|---:|---:|
+| 0.2 | 0.250 |
+| 0.5 | 1.000 |
+| 0.8 | 4.000 |
+| 0.9 | 9.000 |
+| 1.0 | Diverges in the limit |
+| 1.1 | 10.091 |
+| 1.5 | 2.333 |
+| 2 | 1.500 |
+| 5 | 1.050 |
+| 10 | 1.011 |
+
+This simplified model isolates the interpolation behavior. It does not contain the initial decline from reducing approximation bias seen in a complete double-descent curve.
+
+## 16.5 Why can overparameterization improve generalization?
+
+When $p>n$, many parameter vectors may perfectly fit the training examples.
+
+The optimizer's implicit preference can determine whether it selects a solution with desirable predictive behavior.
+
+Relevant factors include
+
+- Minimum-norm bias.
+- Feature covariance structure.
+- Signal-to-noise ratio.
+- Optimization dynamics.
+- Initialization.
+- Learned representations.
+
+Double descent is a phenomenon, rather than an optimization algorithm or a guarantee that additional parameters improve performance.

@@ -1,0 +1,127 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.noise-injection-to-training-data
+title: "Noise Injection to Training Data"
+description: "Introduce controlled random perturbations during training to encourage robustness to small input variations."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Introduce controlled random perturbations during training to encourage robustness to small input variations.
+
+## Mathematical formulation
+
+$$
+\tilde x=x+\epsilon
+$$
+
+where
+
+$$
+\epsilon\sim\mathcal N(0,\sigma_\epsilon^2I)
+$$
+
+Training objective
+
+$$
+\boxed{
+J(w)=
+\frac1n\sum_{i=1}^{n}
+\mathbb E_\epsilon
+[
+\mathcal L(y_i,f_w(x_i+\epsilon))
+]
+}
+$$
+
+## Mathematical proof — Gaussian noise as L2 regularization
+
+Consider linear regression.
+
+$$
+f_w(x)=w^Tx
+$$
+
+Squared error with noisy input
+
+$$
+\mathcal L=
+(y-w^T(x+\epsilon))^2
+$$
+
+Expanding,
+
+$$
+=(y-w^Tx)^2
+-2(y-w^Tx)w^T\epsilon
++(w^T\epsilon)^2
+$$
+
+Taking expectation,
+
+$$
+\mathbb E[\epsilon]=0
+$$
+
+and
+
+$$
+\mathbb E[\epsilon\epsilon^T]
+=\sigma_\epsilon^2I
+$$
+
+Therefore,
+
+$$
+\mathbb E[(w^T\epsilon)^2]
+=
+w^T\mathbb E[\epsilon\epsilon^T]w
+$$
+
+$$
+=\sigma_\epsilon^2w^Tw
+$$
+
+Hence,
+
+$$
+\boxed{
+\mathbb E_\epsilon[\mathcal L]
+=
+(y-w^Tx)^2+
+\sigma_\epsilon^2\|w\|_2^2
+}
+$$
+
+**Gaussian input noise is exactly equivalent to an L2 penalty for linear regression with squared loss under these assumptions.**
+
+### General covariance
+
+If
+
+$$
+\epsilon\sim\mathcal N(0,\Sigma_\epsilon)
+$$
+
+then the induced penalty becomes
+
+$$
+\boxed{\Omega(w)=w^T\Sigma_\epsilon w}
+$$
+
+### Types of noise injection
+
+| Noise type | Mathematical representation |
+|---|---|
+| Gaussian | $x+\epsilon$ |
+| Uniform | $x+U(-a,a)$ |
+| Multiplicative | $x\odot(1+\epsilon)$ |
+| Masking noise | $m\odot x$ |
+| Weight noise | $W+\epsilon$ |
+| Hidden activation noise | $h+\epsilon$ |
+
+Excessive noise can destroy meaningful information and produce underfitting.

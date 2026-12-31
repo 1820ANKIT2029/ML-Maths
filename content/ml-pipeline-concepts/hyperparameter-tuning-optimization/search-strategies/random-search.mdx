@@ -1,0 +1,70 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.random-search
+title: "Random Search"
+description: "Random search samples configurations from predefined probability distributions."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Random search samples configurations from predefined probability distributions.
+
+$$
+\lambda_t\sim p(\lambda),
+\qquad t=1,\ldots,T
+$$
+
+$$
+\lambda^*=
+\arg\min_{\lambda_t}f(\lambda_t)
+$$
+
+### Probability of finding a good configuration
+
+Suppose a fraction $p$ of the search space consists of acceptable configurations.
+
+The probability of finding at least one acceptable configuration in $n$ independent trials is
+
+$$
+\boxed{P(\text{success})=1-(1-p)^n}
+$$
+
+For a desired confidence level $q$:
+
+$$
+n\geq\frac{\ln(1-q)}{\ln(1-p)}
+$$
+
+<Lab kind="randomSearch" />
+
+### Grid search vs random search
+
+<Diagram file="pipeline-grid-and-random-search" label="Grid and random search" />
+
+Random search is particularly effective when only a small subset of hyperparameters significantly affects model performance.
+
+### Log-uniform sampling
+
+For scale parameters such as learning rate:
+
+$$
+u\sim U(\log a,\log b)
+$$
+
+$$
+\lambda=e^u
+$$
+
+The probability density is
+
+$$
+p(\lambda)=\frac1{\lambda\ln(b/a)}
+$$
+
+This allocates equal probability to equal logarithmic intervals.
+
+**Advantages:** Efficient high-dimensional exploration, flexible distributions and readily parallelizable evaluation.
+
+**Limitations:** Does not learn from previous evaluations.

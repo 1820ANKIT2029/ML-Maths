@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.domain-randomization
+title: "Domain Randomization"
+description: "Domain randomization trains a model across randomly generated environments so that it becomes robust to variations encountered during deployment."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/1703.06907"
+    url: "https://arxiv.org/abs/1703.06907"
+---
+
+## 3.1 Definition
+
+Domain randomization trains a model across randomly generated environments so that it becomes robust to variations encountered during deployment.
+
+It is particularly useful in robotics, autonomous driving and simulation-to-real-world transfer. <Citation id="source1" />
+
+## 3.2 Mathematical formulation
+
+Let $\xi$ represent environmental parameters:
+
+$$
+\xi=(\text{lighting},\text{texture},\text{weather},
+\text{camera},\ldots)
+$$
+
+Sample
+
+$$
+\xi\sim P_\Xi
+$$
+
+The simulator produces observations from
+
+$$
+(x,y)\sim P_\xi
+$$
+
+The training objective becomes
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{\xi\sim P_\Xi}
+\mathbb E_{(x,y)\sim P_\xi}
+[\ell(f_\theta(x),y)]
+}
+$$
+
+Equivalently,
+
+$$
+\min_\theta\mathbb E_\xi[R_\xi(\theta)]
+$$
+
+## 3.3 Example — Autonomous driving
+
+| Environment parameter | Randomization |
+|---|---|
+| Weather | Sunny, rainy, foggy, snowy |
+| Lighting | Day, night, sunset |
+| Camera | Position, resolution, focal length |
+| Road | Texture, color, surface |
+| Vehicles | Shape, size, appearance |
+| Background | Buildings, trees, terrain |
+| Sensor | Blur, noise, exposure |
+| Physics | Friction, mass, response delay |
+
+The model is encouraged to recognize pedestrians and vehicles across environmental variations.
+
+## 3.4 Data augmentation vs domain randomization
+
+| Property | Data augmentation | Domain randomization |
+|---|---|---|
+| Operates on | Existing observations | Environment or simulator |
+| Main objective | Transformation robustness | Environmental robustness |
+| Example | Brightness adjustment | Simulating different sunlight conditions |
+| Generates new scenes | Sometimes | Typically |
+| Common application | General supervised learning | Robotics and simulation |
+
+**Limitation:** Randomizing irrelevant or unrealistic environmental parameters can reduce performance. The randomization distribution should cover plausible deployment conditions.

@@ -1,0 +1,84 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-overfitting.high-variance-in-cv-scores
+title: "High Variance in CV Scores"
+description: "An unstable model may perform well on some data partitions and poorly on others."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Intuition
+
+An unstable model may perform well on some data partitions and poorly on others.
+
+### Mathematical formulation
+
+For $K$-fold cross-validation, let the scores be
+
+$$
+S_1,S_2,\ldots,S_K
+$$
+
+Mean score
+
+$$
+\bar S=\frac1K\sum_{k=1}^{K}S_k
+$$
+
+Sample variance
+
+$$
+\boxed{
+s^2=\frac1{K-1}
+\sum_{k=1}^{K}(S_k-\bar S)^2
+}
+$$
+
+Standard deviation
+
+$$
+s=\sqrt{s^2}
+$$
+
+### Numerical example
+
+| Fold | Model A | Model B |
+|---|---:|---:|
+| 1 | 95% | 86% |
+| 2 | 65% | 84% |
+| 3 | 90% | 87% |
+| 4 | 70% | 85% |
+| 5 | 80% | 83% |
+| Mean | 80% | 85% |
+| Standard deviation | 12.75 pp | 1.58 pp |
+
+For Model A,
+
+$$
+s_A^2=
+\frac{15^2+(-15)^2+10^2+(-10)^2+0^2}{4}
+$$
+
+$$
+=162.5
+$$
+
+$$
+s_A=\sqrt{162.5}=12.75
+$$
+
+Model B has better average performance and greater consistency.
+
+### Possible causes of high CV variance
+
+- Overly complex model.
+- Small dataset.
+- Class imbalance.
+- Outliers.
+- Heterogeneous subpopulations.
+- Distribution differences between folds.
+- Inappropriate splitting strategy.
+
+**Important distinction:** Cross-validation score variance is different from the prediction variance in bias–variance decomposition. Fold scores also depend on validation sample difficulty and have correlated training sets.

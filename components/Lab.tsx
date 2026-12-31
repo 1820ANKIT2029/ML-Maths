@@ -8,96 +8,8 @@ import {
   stump,
   targets,
 } from "@/lib/examples";
-const colors = ["var(--accent)", "#6286de", "#dc8128", "#b673bf"];
-function Plot({
-  domain,
-  curves,
-  points = [],
-  samples = 120,
-  band = false,
-}: {
-  domain: number[];
-  curves: [string, (x: number) => number][];
-  points?: number[][];
-  samples?: number;
-  band?: boolean;
-}) {
-  const [x1, x2, y1, y2] = domain;
-  const X = (x: number) => 40 + (330 * (x - x1)) / (x2 - x1),
-    Y = (y: number) => 170 - (152 * (y - y1)) / (y2 - y1);
-  const paths = curves.map(([, fn]) =>
-    Array.from({ length: samples + 1 }, (_, i) => {
-      const x = x1 + ((x2 - x1) * i) / samples;
-      return X(x).toFixed(2) + "," + Y(fn(x)).toFixed(2);
-    }),
-  );
-  return (
-    <>
-      <svg
-        role="img"
-        aria-label={curves.map(([s]) => s).join(", ")}
-        viewBox="0 0 390 202"
-      >
-        <g fill="currentColor" fontSize="11">
-          {[0, 0.5, 1].map((i) => (
-            <g key={i}>
-              <text x={40 + 330 * i} y={189} textAnchor="middle">
-                {+(x1 + i * (x2 - x1)).toFixed(2)}
-              </text>
-              <text x="32" y={174 - 152 * i} textAnchor="end">
-                {+(y1 + i * (y2 - y1)).toFixed(2)}
-              </text>
-              <path
-                stroke="var(--rule)"
-                d={
-                  "M40 " +
-                  (170 - 152 * i) +
-                  "h330 M" +
-                  (40 + 330 * i) +
-                  " 18v152"
-                }
-              />
-            </g>
-          ))}
-        </g>
-        {band && (
-          <polygon
-            points={[...paths[1], ...paths[2].slice().reverse()].join(" ")}
-            fill={colors[1]}
-            opacity=".15"
-          />
-        )}
-        {paths.map((p, i) => (
-          <polyline
-            key={i}
-            fill="none"
-            stroke={colors[band && i ? 1 : i]}
-            strokeWidth="2"
-            strokeDasharray={
-              i ? (i === 1 ? "6 3" : band ? "6 3" : "2 3") : undefined
-            }
-            points={p.join(" ")}
-          />
-        ))}
-        {points.map(([x, y], i) => (
-          <circle key={i} cx={X(x)} cy={Y(y)} r="3" fill="currentColor">
-            <title>{x + ", " + y}</title>
-          </circle>
-        ))}
-      </svg>
-      <div className="legend">
-        {curves.map(([s], i) =>
-          band && i === 2 ? null : (
-            <span key={s} style={{ borderColor: colors[i] }}>
-              {s}
-            </span>
-          ),
-        )}
-        {points.length > 0 && <span>Training data</span>}
-      </div>
-    </>
-  );
-}
+import { Plot, colors } from "./LabPlot";
+import { PipelineLab } from "./PipelineLab";
 const pct = (v: number) => (100 * v).toFixed(2) + "%";
 function Result({
   kind,
@@ -109,6 +21,24 @@ function Result({
   radius: boolean;
 }) {
   switch (kind) {
+    case "penalties":
+    case "adjusted":
+    case "learning":
+    case "costs":
+    case "fairness":
+    case "bagging":
+    case "budget":
+    case "ensembleWeight":
+    case "randomSearch":
+    case "halving":
+    case "acquisition":
+    case "annealing":
+    case "mutation":
+    case "darts":
+    case "stopping":
+    case "percentile":
+    case "latency":
+      return <PipelineLab kind={kind} values={[a, b, c]} />;
     case "shrinkage": {
       const soft = (t: number) => Math.sign(b) * Math.max(0, Math.abs(b) - t);
       return (

@@ -1,0 +1,124 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.ensemble-methods-bagging-reduce-variance
+title: "Ensemble Methods — Bagging (reduce variance)"
+description: "The correlation between models creates a variance floor."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Reduce variance.**
+
+Bagging stands for Bootstrap Aggregating.
+
+## 11.1 Algorithm
+
+1. Generate $M$ bootstrap datasets.
+2. Train one model on each dataset.
+3. Aggregate their predictions.
+
+Regression:
+
+$$
+\boxed{
+\hat f_{\text{bag}}(x)
+=
+\frac1M\sum_{m=1}^{M}\hat f_m(x)
+}
+$$
+
+Classification with hard voting:
+
+$$
+\hat y=
+\operatorname{mode}
+\{\hat f_1(x),\ldots,\hat f_M(x)\}
+$$
+
+## 11.2 Mathematical derivation
+
+Assume each base learner has
+
+$$
+\operatorname{Var}(\hat f_m)=v
+$$
+
+and pairwise correlation
+
+$$
+\operatorname{Corr}(\hat f_i,\hat f_j)=\rho
+$$
+
+Then
+
+$$
+\begin{aligned}
+\operatorname{Var}(\hat f_{\text{bag}})
+=&\frac1{M^2}
+\left[
+Mv+M(M-1)\rho v
+\right]
+\end{aligned}
+$$
+
+Therefore,
+
+$$
+\boxed{
+V_{\text{bag}}
+=
+\rho v+\frac{(1-\rho)v}{M}
+}
+$$
+
+### Case 1 — Independent models
+
+$$
+\rho=0
+$$
+
+$$
+V_{\text{bag}}=\frac vM
+$$
+
+### Case 2 — Perfectly correlated models
+
+$$
+\rho=1
+$$
+
+$$
+V_{\text{bag}}=v
+$$
+
+### Case 3 — Infinite ensemble
+
+$$
+\boxed{
+\lim_{M\rightarrow\infty}V_{\text{bag}}=\rho v
+}
+$$
+
+The correlation between models creates a variance floor.
+
+## 11.3 Numerical example
+
+Assume
+
+$$
+v=100,\qquad \rho=0.1
+$$
+
+| Models | Ensemble variance |
+|---:|---:|
+| 1 | 100 |
+| 5 | 28 |
+| 10 | 19 |
+| 50 | 11.8 |
+| 100 | 10.9 |
+| 1,000 | 10.09 |
+| $\infty$ | 10 |
+
+Random forests introduce random feature subsets to reduce correlation between decision trees.

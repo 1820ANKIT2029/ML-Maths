@@ -1,0 +1,184 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.hyperparameter-tuning-increase-capacity
+title: "Hyperparameter Tuning (increase capacity)"
+description: "A suitable algorithm may underfit because its hyperparameters impose excessively restrictive behavior."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+A suitable algorithm may underfit because its hyperparameters impose excessively restrictive behavior.
+
+## Mathematical formulation
+
+For hyperparameter configuration $\lambda$,
+
+$$
+\theta^*(\lambda)=
+\arg\min_\theta
+L_{\text{train}}(\theta;\lambda)
+$$
+
+Hyperparameter selection becomes a bilevel optimization problem.
+
+$$
+\boxed{
+\lambda^*=
+\arg\min_\lambda
+L_{\text{val}}(\theta^*(\lambda);\lambda)
+}
+$$
+
+## 7.1 K-Nearest Neighbors
+
+KNN regression predicts
+
+$$
+\hat f_k(x)=
+\frac1k\sum_{i\in N_k(x)}y_i
+$$
+
+Large $k$ produces more smoothing.
+
+When
+
+$$
+k=n
+$$
+
+$$
+\boxed{
+\hat f_n(x)=\bar y
+}
+$$
+
+Every input receives the same prediction.
+
+Under independent homoscedastic observation noise, conditional on the inputs,
+
+$$
+\operatorname{Var}(\hat f_k(x)\mid X)
+=
+\frac{\sigma^2}{k}
+$$
+
+Reducing $k$ increases local flexibility while increasing noise variance.
+
+### Example
+
+| $k$ | Train accuracy | Validation accuracy |
+|---:|---:|---:|
+| 100 | 65% | 64% |
+| 50 | 72% | 71% |
+| 20 | 84% | 82% |
+| 5 | 95% | 90% |
+| 1 | 100% | 81% |
+
+Choose
+
+$$
+\boxed{k=5}
+$$
+
+## 7.2 Support Vector Machine
+
+Soft-margin SVM objective
+
+$$
+\min_{w,b,\xi}
+\frac12\|w\|^2+
+C\sum_{i=1}^{n}\xi_i
+$$
+
+subject to
+
+$$
+y_i(w^Tx_i+b)\geq1-\xi_i
+$$
+
+$$
+\xi_i\geq0
+$$
+
+### Effect of $C$
+
+- Small $C$ — stronger relative regularization and greater tolerance of training violations.
+- Large $C$ — stronger penalty for margin violations and greater emphasis on fitting training data.
+
+Increasing $C$ may reduce underfitting.
+
+### Effect of RBF $\gamma$
+
+$$
+K(x,x')=
+\exp(-\gamma\|x-x'\|^2)
+$$
+
+The equivalent Gaussian length scale is
+
+$$
+\boxed{
+\ell=\frac1{\sqrt{2\gamma}}
+}
+$$
+
+Small $\gamma$ produces broad influence.
+
+Large $\gamma$ produces localized influence.
+
+Increasing $\gamma$ can make the decision boundary more flexible.
+
+### Example
+
+For
+
+$$
+\|x-x'\|=2
+$$
+
+| $\gamma$ | Kernel similarity |
+|---:|---:|
+| 0.01 | 0.9608 |
+| 0.1 | 0.6703 |
+| 1 | 0.0183 |
+| 10 | $4.25\times10^{-18}$ |
+
+## 7.3 Hyperparameter Adjustment Cheat Sheet
+
+| Algorithm | Hyperparameter | Adjustment for underfitting |
+|---|---|---|
+| Polynomial regression | `degree` | Increase |
+| Ridge | `alpha` | Decrease |
+| Lasso | `alpha` | Decrease |
+| Elastic Net | `alpha` | Decrease |
+| Logistic regression | `C` | Increase |
+| SVM | `C` | Increase |
+| RBF SVM | `gamma` | Consider increasing |
+| KNN | `n_neighbors` | Decrease |
+| Decision Tree | `max_depth` | Increase |
+| Decision Tree | `min_samples_split` | Decrease |
+| Decision Tree | `min_samples_leaf` | Decrease |
+| Decision Tree | `ccp_alpha` | Decrease |
+| Random Forest | `max_depth` | Increase |
+| Random Forest | `min_samples_leaf` | Decrease |
+| Gradient Boosting | `n_estimators` | Increase |
+| Gradient Boosting | `max_depth` | Increase |
+| XGBoost | `max_depth` | Increase |
+| XGBoost | `min_child_weight` | Decrease |
+| XGBoost | `reg_alpha`, `reg_lambda` | Decrease |
+| LightGBM | `num_leaves` | Increase |
+| Neural Network | Hidden units | Increase |
+| Neural Network | Hidden layers | Increase |
+| Neural Network | Dropout | Decrease |
+| Neural Network | Weight decay | Decrease |
+| Neural Network | Epochs | Increase if still learning |
+
+### Important distinction
+
+Increasing the number of trees in a Random Forest primarily reduces ensemble randomness. It may have little effect on bias if every individual tree is severely restricted.
+
+Increasing the number of boosting iterations directly expands the sequential additive model.

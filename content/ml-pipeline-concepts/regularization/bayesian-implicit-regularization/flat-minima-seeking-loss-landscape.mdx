@@ -1,0 +1,228 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.flat-minima-seeking-loss-landscape
+title: "Flat Minima Seeking (loss landscape)"
+description: "The same perturbation produces 100 times more loss increase in the sharp quadratic."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1703.04933"
+    url: "https://arxiv.org/abs/1703.04933"
+---
+
+## 17.1 Motivation
+
+Suppose two parameter configurations satisfy
+
+$$
+\mathcal L(\theta_A)
+=
+\mathcal L(\theta_B)
+$$
+
+Their neighborhoods may behave very differently.
+
+At a flat minimum,
+
+$$
+\mathcal L(\theta_A+\epsilon)
+\approx\mathcal L(\theta_A)
+$$
+
+At a sharp minimum,
+
+$$
+\mathcal L(\theta_B+\epsilon)
+\gg\mathcal L(\theta_B)
+$$
+
+for some small perturbations.
+
+## 17.2 Hessian matrix
+
+The Hessian is
+
+$$
+\boxed{
+H(\theta)=\nabla_\theta^2\mathcal L(\theta)
+}
+$$
+
+For two parameters,
+
+$$
+H=
+\begin{bmatrix}
+\frac{\partial^2L}{\partial w_1^2}
+&
+\frac{\partial^2L}{\partial w_1\partial w_2}\\
+\frac{\partial^2L}{\partial w_2\partial w_1}
+&
+\frac{\partial^2L}{\partial w_2^2}
+\end{bmatrix}
+$$
+
+## 17.3 Second-order Taylor expansion
+
+$$
+\mathcal L(\theta+\epsilon)
+\approx
+\mathcal L(\theta)
++
+\nabla\mathcal L(\theta)^T\epsilon
++
+\frac12\epsilon^TH\epsilon
+$$
+
+At a stationary point,
+
+$$
+\nabla\mathcal L(\theta)=0
+$$
+
+Therefore,
+
+$$
+\boxed{
+\Delta\mathcal L
+\approx
+\frac12\epsilon^TH\epsilon
+}
+$$
+
+Consider perturbations satisfying
+
+$$
+\|\epsilon\|_2\leq\rho
+$$
+
+At a smooth local minimum, the maximum second-order loss increase is
+
+$$
+\boxed{
+\max_{\|\epsilon\|\leq\rho}
+\Delta\mathcal L
+\approx
+\frac{\rho^2}{2}\lambda_{\max}(H)
+}
+$$
+
+This connects curvature with the SAM objective.
+
+## 17.4 Numerical example
+
+Consider two quadratic losses.
+
+### Flat minimum
+
+$$
+\mathcal L_1(w)=w^2
+$$
+
+$$
+\mathcal L_1''(w)=2
+$$
+
+### Sharp minimum
+
+$$
+\mathcal L_2(w)=100w^2
+$$
+
+$$
+\mathcal L_2''(w)=200
+$$
+
+Both have minimum at
+
+$$
+w=0
+$$
+
+For perturbation
+
+$$
+\epsilon=0.1
+$$
+
+Flat minimum,
+
+$$
+\mathcal L_1(0.1)=0.01
+$$
+
+Sharp minimum,
+
+$$
+\mathcal L_2(0.1)=1
+$$
+
+The same perturbation produces 100 times more loss increase in the sharp quadratic.
+
+## 17.5 Flatness measures
+
+| Measure | Mathematical expression |
+|---|---|
+| Maximum Hessian eigenvalue | $\lambda_{\max}(H)$ |
+| Hessian trace | $\operatorname{Tr}(H)$ |
+| Neighborhood sharpness | $\max_{\Vert \epsilon\Vert \leq\rho}[L(\theta+\epsilon)-L(\theta)]$ |
+| Expected perturbation loss | $\mathbb E_\epsilon[L(\theta+\epsilon)]-L(\theta)$ |
+| Adaptive sharpness | Sharpness under parameter-dependent scaling |
+
+For isotropic Gaussian perturbations,
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+At a stationary point,
+
+$$
+\boxed{
+\mathbb E_\epsilon[\Delta\mathcal L]
+\approx
+\frac{\sigma^2}{2}\operatorname{Tr}(H)
+}
+$$
+
+## 17.6 Why flatness is not a universal generalization measure
+
+Consider a ReLU network.
+
+$$
+f(x)=W_2\operatorname{ReLU}(W_1x)
+$$
+
+Since ReLU is positively homogeneous,
+
+$$
+\operatorname{ReLU}(cx)=c\operatorname{ReLU}(x)
+$$
+
+for $c>0$.
+
+We can reparameterize
+
+$$
+W_1'=cW_1
+$$
+
+$$
+W_2'=\frac1cW_2
+$$
+
+Then,
+
+$$
+W_2'\operatorname{ReLU}(W_1'x)
+=
+W_2\operatorname{ReLU}(W_1x)
+$$
+
+The represented function is identical.
+
+However, the Euclidean Hessian and parameter-space sharpness may change.
+
+Consequently, naive flatness measures can be misleading when comparing neural networks with different parameter scalings. <Citation id="source1" />

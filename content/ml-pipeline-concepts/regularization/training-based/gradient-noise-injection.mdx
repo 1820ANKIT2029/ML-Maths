@@ -1,0 +1,150 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.gradient-noise-injection
+title: "Gradient Noise Injection"
+description: "Add random noise to gradients during training to encourage exploration and potentially escape stationary or poorly conditioned regions."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1511.06807"
+    url: "https://arxiv.org/abs/1511.06807"
+---
+
+## 5.1 Intuition
+
+Add random noise to gradients during training to encourage exploration and potentially escape stationary or poorly conditioned regions.
+
+## 5.2 Mathematical formulation
+
+Original gradient,
+
+$$
+g_t=\nabla_\theta\mathcal L(\theta_t)
+$$
+
+Sample Gaussian noise,
+
+$$
+\xi_t\sim\mathcal N(0,\sigma_t^2I)
+$$
+
+The noisy gradient is
+
+$$
+\boxed{\tilde g_t=g_t+\xi_t}
+$$
+
+Parameter update,
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta_t(g_t+\xi_t)
+}
+$$
+
+## 5.3 Annealed gradient noise
+
+A commonly studied schedule is
+
+$$
+\boxed{
+\sigma_t^2=\frac{a}{(1+t)^\gamma}
+}
+$$
+
+Noise is initially larger and gradually decreases. <Citation id="source1" />
+
+## 5.4 Numerical example
+
+Given
+
+$$
+\theta=[2,3]
+$$
+
+$$
+g=[0.4,-0.6]
+$$
+
+$$
+\xi=[0.1,0.2]
+$$
+
+$$
+\eta=0.1
+$$
+
+Then,
+
+$$
+\tilde g=[0.5,-0.4]
+$$
+
+$$
+\theta_{new}
+=
+[2,3]-0.1[0.5,-0.4]
+$$
+
+$$
+\boxed{\theta_{new}=[1.95,3.04]}
+$$
+
+## 5.5 Expected update
+
+Since
+
+$$
+\mathbb E[\xi_t]=0
+$$
+
+$$
+\boxed{
+\mathbb E[\theta_{t+1}\mid\theta_t]
+=
+\theta_t-\eta_tg_t
+}
+$$
+
+Conditional update covariance is
+
+$$
+\boxed{
+\operatorname{Cov}(\Delta\theta_t\mid\theta_t)
+=
+\eta_t^2\sigma_t^2I
+}
+$$
+
+The expected one-step update remains unchanged while the trajectory becomes stochastic.
+
+## 5.6 Connection to Langevin dynamics
+
+A Langevin-style update is
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta\nabla U(\theta_t)
++\sqrt{2\eta T}\epsilon_t
+}
+$$
+
+Where
+
+$$
+\epsilon_t\sim\mathcal N(0,I)
+$$
+
+Under suitable conditions, the corresponding continuous-time dynamics have stationary density
+
+$$
+p(\theta)\propto e^{-U(\theta)/T}
+$$
+
+Choosing $U$ as the negative log posterior connects optimization with Bayesian sampling. Arbitrary gradient noise does not automatically produce valid posterior samples.

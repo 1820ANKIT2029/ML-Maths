@@ -1,0 +1,265 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization
+title: "Hyperparameter Tuning/Optimization"
+description: "Hyperparameter optimization (HPO) is the process of finding the configuration of a machine learning algorithm that maximizes generalization performance under computational and operational constraints."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Hyperparameter optimization (HPO) is the process of finding the configuration of a machine learning algorithm that maximizes generalization performance under computational and operational constraints.
+
+### 1. Mathematical Foundation
+
+#### Parameters vs Hyperparameters
+
+| Model parameters $\theta$ | Hyperparameters $\lambda$ |
+|---|---|
+| Learned during training | Selected outside or alongside training |
+| Weights, biases, coefficients | Learning rate, tree depth, regularization |
+| Optimized using training loss | Optimized using validation performance |
+| Gradient descent, MLE | Grid search, Bayesian optimization, evolutionary search |
+
+#### Bilevel optimization problem
+
+**Inner optimization — model training:**
+
+$$
+\theta^*(\lambda)=
+\arg\min_\theta
+\mathcal L_{\text{train}}(\theta;\lambda)
+$$
+
+**Outer optimization — hyperparameter selection:**
+
+$$
+\boxed{
+\lambda^*=
+\arg\min_{\lambda\in\Lambda}
+\mathcal L_{\text{val}}(\theta^*(\lambda);\lambda)
+}
+$$
+
+Define the black-box objective:
+
+$$
+f(\lambda)=\mathcal L_{\text{val}}(\theta^*(\lambda);\lambda)
+$$
+
+Then hyperparameter optimization becomes
+
+$$
+\lambda^*=\arg\min_{\lambda\in\Lambda}f(\lambda)
+$$
+
+subject to a computational budget:
+
+$$
+\sum_{t=1}^{T}c(\lambda_t)\leq B
+$$
+
+#### Types of search spaces
+
+| Type | Example |
+|---|---|
+| Continuous | Learning rate $\in[10^{-5},10^{-1}]$ |
+| Integer | Maximum tree depth $\in[1,30]$ |
+| Categorical | Optimizer $\in\{\text{Adam, SGD}\}$ |
+| Conditional | Polynomial degree when kernel is polynomial |
+| Logarithmic | Regularization strength spanning orders of magnitude |
+
+<Diagram file="pipeline-hyperparameter-optimization-landscape" label="Hyperparameter optimization landscape" />
+
+## 4. Early Stopping & Pruning Comparison
+
+| Technique | Decision criterion | Compares across trials | Main objective |
+|---|---|---|---|
+| Validation early stopping | Lack of self-improvement | No | Prevent overfitting |
+| Median pruning | Median historical performance | Yes | Save computation |
+| Percentile pruning | Historical performance quantile | Yes | Adjustable pruning |
+| Successive Halving | Rank at predefined resource levels | Yes | Progressive elimination |
+| Hyperband pruning | Multiple halving schedules | Yes | Balance exploration and resource allocation |
+| Learning curve extrapolation | Predicted final performance | Usually | Anticipate future outcomes |
+
+Pruning in this section refers to terminating **training trials**, not removing weights, neurons, channels or attention heads from a trained network.
+
+## 5. Practice with Mathematics
+
+### Exercise 1 — DARTS softmax relaxation
+
+Given architecture logits
+
+$$
+\alpha=(2,1,0)
+$$
+
+calculate the mixed-operation weights.
+
+<Solution>
+
+$$
+Z=e^2+e^1+e^0\approx11.1073
+$$
+
+$$
+p_1=\frac{e^2}{Z}\approx0.6652
+$$
+
+$$
+p_2\approx0.2447,\qquad p_3\approx0.0900
+$$
+
+$$
+\boxed{
+\bar o(x)=0.6652o_1(x)+0.2447o_2(x)+0.0900o_3(x)
+}
+$$
+
+</Solution>
+
+### Exercise 2 — Hardware-aware NAS
+
+Consider three candidate architectures:
+
+| Architecture | Accuracy | Latency |
+|---|---:|---:|
+| A | 96% | 30 ms |
+| B | 94% | 15 ms |
+| C | 91% | 5 ms |
+
+Select the architecture maximizing accuracy given a latency constraint and explore a penalized objective.
+
+<Lab kind="latency" />
+
+Alternatively, define
+
+$$
+J(a)=\operatorname{Accuracy}(a)
+-\beta\operatorname{Latency}(a)
+$$
+
+and study how changing $\beta$ changes the optimal architecture. The units of accuracy and latency determine the appropriate scale of $\beta$.
+
+### Exercise 3 — Predictive pruning
+
+Suppose a learning curve model predicts final validation loss:
+
+$$
+L_R\sim\mathcal N(0.35,0.05^2)
+$$
+
+The incumbent loss is $0.30$, and the pruning threshold is $\epsilon=0.20$.
+
+Should the trial be pruned?
+
+<Solution>
+
+$$
+z=\frac{0.30-0.35}{0.05}=-1
+$$
+
+$$
+P(L_R<0.30)=\Phi(-1)
+\approx0.1587
+$$
+
+$$
+0.1587<0.20
+$$
+
+**Prune trial**
+
+The configuration has an estimated 15.87% probability of outperforming the incumbent, below the specified continuation threshold.
+
+</Solution>
+
+## 6. Implementation Projects for Your ML Reference Library
+
+### Project A — Mini Neural Architecture Search Engine
+
+Implement a small searchable CNN with candidate choices for:
+
+- Number of convolutional layers.
+- Kernel sizes.
+- Feature channels.
+- Pooling operations.
+- Skip connections.
+
+Compare:
+
+1. Random NAS.
+2. Evolutionary NAS.
+3. Reinforcement Learning-based NAS.
+4. DARTS.
+
+Evaluate each optimizer under identical computational budgets.
+
+Useful measurements:
+
+$$
+\operatorname{SearchCost}
+=\sum_i\operatorname{TrainingCost}(a_i)
+$$
+
+$$
+\operatorname{Params}(a)=
+\sum_{l=1}^{L}|\theta_l|
+$$
+
+Calculate Spearman or Kendall rank correlation between low-cost architecture estimates and independently trained performance.
+
+### Project B — Distributed Hyperparameter Optimization Platform
+
+This project combines your system design and machine learning interests.
+
+<Diagram file="pipeline-distributed-search-and-trial-pruning" label="Distributed search and trial pruning" />
+
+[Open full-size diagram](/figures/pipeline-distributed-search-and-trial-pruning.svg)
+
+Suggested technology stack:
+
+| Component | Technology |
+|---|---|
+| Experiment API | FastAPI |
+| Hyperparameter optimizer | Optuna |
+| Distributed execution | Ray |
+| Trial storage | PostgreSQL |
+| Job queue | Redis or Kafka |
+| Experiment tracking | MLflow |
+| Checkpoint storage | S3-compatible object storage |
+| Model training | PyTorch |
+| Visualization | Next.js |
+
+#### Mathematics to implement independently
+
+- TPE density estimation.
+- Gaussian Process surrogate.
+- Expected Improvement.
+- Median and percentile pruning.
+- Successive Halving.
+- Hyperband scheduling.
+- Learning curve extrapolation.
+- Pareto-frontier model selection.
+- Differentiable architecture search.
+
+## 7. Final Revision Summary
+
+| Concept | Fundamental mathematical idea |
+|---|---|
+| DARTS | Continuous relaxation and bilevel gradient optimization |
+| ENAS | Shared parameters and policy gradients |
+| Random NAS | Monte Carlo exploration |
+| Evolutionary NAS | Population evolution and selection |
+| RL-based NAS | Expected reward maximization |
+| OFA | Supernetwork training and constrained subnet selection |
+| ProxylessNAS | Binary path sampling and latency-aware optimization |
+| Tuning frameworks | Sequential black-box optimization and trial orchestration |
+| Validation early stopping | Optimal stopping and implicit regularization |
+| Median/percentile pruning | Empirical order statistics |
+| Hyperband | Adaptive resource allocation |
+| Learning curve extrapolation | Probabilistic performance forecasting |
+| Successive Halving | Rank-based progressive elimination |
+
+**Core takeaway:** Modern automated model development jointly optimizes architecture, training hyperparameters and computational resources. NAS determines what to build, tuning frameworks determine how to conduct experiments, and pruning algorithms determine where further computation is worthwhile.

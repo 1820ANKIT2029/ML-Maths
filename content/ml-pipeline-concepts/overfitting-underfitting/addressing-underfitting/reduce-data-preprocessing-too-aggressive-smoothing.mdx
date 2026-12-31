@@ -1,0 +1,314 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.reduce-data-preprocessing-too-aggressive-smoothing
+title: "Reduce Data Preprocessing (too aggressive smoothing)"
+description: "Preprocessing can remove noise, but excessive transformations may also destroy predictive information."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Preprocessing can remove noise, but excessive transformations may also destroy predictive information.
+
+Examples include
+
+- Excessive moving-average smoothing.
+- Aggressive dimensionality reduction.
+- Excessive feature removal.
+- Aggressive outlier clipping.
+- Very coarse discretization.
+- Excessive image downsampling.
+- Removal of meaningful text tokens.
+
+## 8.1 Mathematical Explanation of Information Loss
+
+Let the original features be
+
+$$
+X
+$$
+
+Apply deterministic preprocessing
+
+$$
+Z=T(X)
+$$
+
+The optimal squared-error predictor using $X$ is
+
+$$
+f_X^*(X)=\mathbb E[Y\mid X]
+$$
+
+Using only transformed features,
+
+$$
+f_Z^*(Z)=\mathbb E[Y\mid Z]
+$$
+
+By the law of total variance,
+
+$$
+\boxed{
+R_Z^*-R_X^*
+=
+\mathbb E\left[
+\left(
+\mathbb E[Y\mid X]
+-
+\mathbb E[Y\mid Z]
+\right)^2
+\right]\geq0
+}
+$$
+
+Thus, deterministic preprocessing cannot improve the unrestricted Bayes-optimal squared-error risk.
+
+It can still improve practical finite-sample performance through reduced estimation difficulty, improved conditioning or a more suitable representation.
+
+### Information-theoretic interpretation
+
+Since
+
+$$
+Y\rightarrow X\rightarrow T(X)
+$$
+
+the data processing inequality gives
+
+$$
+\boxed{
+I(Y;T(X))\leq I(Y;X)
+}
+$$
+
+A transformation can discard information relevant to prediction.
+
+## 8.2 Excessive Moving Average Smoothing
+
+A moving average with window size $k$ is
+
+$$
+\boxed{
+\tilde x_t=
+\frac1k\sum_{i=0}^{k-1}x_{t-i}
+}
+$$
+
+Suppose the original sequence is
+
+$$
+x=[0,0,0,100,0,0,0]
+$$
+
+For a centered moving average with window size 3, the central peak becomes
+
+$$
+\tilde x_4=\frac{0+100+0}{3}=33.33
+$$
+
+For window size 5,
+
+$$
+\tilde x_4=
+\frac{0+0+100+0+0}{5}=20
+$$
+
+For window size 7,
+
+$$
+\tilde x_4=\frac{100}{7}=14.29
+$$
+
+| Window size | Peak value |
+|---:|---:|
+| 1 | 100 |
+| 3 | 33.33 |
+| 5 | 20 |
+| 7 | 14.29 |
+
+If the peak represents a meaningful anomaly, excessive smoothing makes it harder to detect.
+
+### Frequency-domain interpretation
+
+The moving-average filter has frequency response
+
+$$
+H(e^{j\omega})
+=
+\frac1k\sum_{r=0}^{k-1}e^{-j\omega r}
+$$
+
+Using the geometric series formula,
+
+$$
+\boxed{
+H(e^{j\omega})=
+e^{-j\omega(k-1)/2}
+\frac{\sin(k\omega/2)}
+{k\sin(\omega/2)}
+}
+$$
+
+Magnitude response
+
+$$
+|H(e^{j\omega})|=
+\left|
+\frac{\sin(k\omega/2)}
+{k\sin(\omega/2)}
+\right|
+$$
+
+Increasing the window size narrows the main passband and can suppress meaningful high-frequency patterns.
+
+## 8.3 Excessive PCA Dimensionality Reduction
+
+Suppose covariance eigenvalues are
+
+$$
+\lambda_1\geq\lambda_2\geq\cdots\geq\lambda_d
+$$
+
+PCA retains the first $k$ principal components.
+
+$$
+Z=XW_k
+$$
+
+Explained variance ratio
+
+$$
+\boxed{
+EVR(k)=
+\frac{\sum_{i=1}^{k}\lambda_i}
+{\sum_{i=1}^{d}\lambda_i}
+}
+$$
+
+PCA prioritizes input variance. Predictive information may exist in low-variance directions.
+
+### Counterexample
+
+Suppose independent variables
+
+$$
+X_1\sim\mathcal N(0,100)
+$$
+
+$$
+X_2\sim\mathcal N(0,1)
+$$
+
+and
+
+$$
+Y=X_2
+$$
+
+Covariance matrix
+
+$$
+\Sigma=
+\begin{bmatrix}
+100&0\\
+0&1
+\end{bmatrix}
+$$
+
+Retaining only the first principal component preserves
+
+$$
+\frac{100}{101}\times100
+\approx99.01\%
+$$
+
+of input variance.
+
+However,
+
+$$
+Z=X_1
+$$
+
+Since $X_1$ and $Y$ are independent,
+
+$$
+\mathbb E[Y\mid X_1]=0
+$$
+
+Minimum prediction MSE
+
+$$
+R_Z^*=\mathbb E[Y^2]=1
+$$
+
+Using both original features,
+
+$$
+R_X^*=0
+$$
+
+**PCA preserved 99.01% of input variance while discarding all predictive information in this example.**
+
+## 8.4 Excessive Outlier Removal
+
+Consider clipping.
+
+$$
+\tilde x=
+\begin{cases}
+a&x<a\\
+x&a\leq x\leq b\\
+b&x>b
+\end{cases}
+$$
+
+For an upper threshold of 100,
+
+$$
+T(120)=T(150)=T(1000)=100
+$$
+
+If the target satisfies
+
+$$
+Y=2X
+$$
+
+the original targets are
+
+$$
+240,\quad300,\quad2000
+$$
+
+After clipping, all three inputs become identical.
+
+A deterministic model using only the clipped value cannot distinguish these observations.
+
+### Solutions
+
+- Increase clipping thresholds.
+- Preserve an outlier indicator.
+- Use a logarithmic transformation.
+- Use robust loss functions.
+- Investigate whether extreme observations are valid.
+
+## 8.5 Other Aggressive Preprocessing Examples
+
+| Preprocessing | Information potentially lost | Possible improvement |
+|---|---|---|
+| Excessive smoothing | Peaks and rapid changes | Smaller smoothing window |
+| Excessive PCA | Low-variance predictive features | Retain more components |
+| Aggressive binning | Continuous relationships | More bins or original values |
+| Excessive clipping | Meaningful extremes | Robust estimation |
+| Image downsampling | Small objects, fine details | Higher resolution |
+| Grayscale conversion | Color information | Preserve RGB channels |
+| Stopword removal | Negation and context | Preserve task-relevant words |
+| Aggressive stemming | Semantic distinctions | Lemmatization or original tokens |
+| Feature removal | Interactions and weak signals | Reevaluate feature subsets |
+
+Ordinary invertible standardization generally preserves information and can improve optimization. Removing useful scaling simply because a model underfits is unlikely to help.

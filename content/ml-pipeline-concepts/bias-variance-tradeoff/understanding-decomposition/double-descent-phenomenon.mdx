@@ -1,0 +1,120 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.double-descent-phenomenon
+title: "Double Descent Phenomenon"
+description: "Classical bias–variance reasoning often predicts a U-shaped test error curve."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+  - id: source1
+    label: "arxiv.org · abs/1812.11118"
+    url: "https://arxiv.org/abs/1812.11118"
+---
+
+Classical bias–variance reasoning often predicts a U-shaped test error curve.
+
+Modern overparameterized models can exhibit a second decrease in test error after reaching the interpolation threshold. This phenomenon is called **double descent**. <Citation id="source1" />
+
+## 13.1 Three regimes
+
+| Regime | Training error | Test error |
+|---|---|---|
+| Underparameterized | Decreasing | Initially decreasing |
+| Interpolation threshold | Approaches zero | May peak sharply |
+| Highly overparameterized | Remains near zero | May decrease again |
+
+### Illustrative example
+
+Suppose $n=100$ training observations.
+
+| Parameters | Training MSE | Test MSE |
+|---:|---:|---:|
+| 5 | 45 | 50 |
+| 20 | 15 | 20 |
+| 50 | 5 | 12 |
+| 80 | 1 | 25 |
+| 100 | 0 | 150 |
+| 150 | 0 | 40 |
+| 500 | 0 | 15 |
+| 1,000 | 0 | 8 |
+
+These are illustrative values. The interpolation threshold depends on the model and data.
+
+## 13.2 Mathematical intuition
+
+Consider linear regression.
+
+$$
+X\in\mathbb R^{n\times p}
+$$
+
+where
+
+- $n$ is the number of training observations.
+- $p$ is the number of parameters.
+
+### Case 1 — $p<n$
+
+Assuming full column rank,
+
+$$
+\hat w=(X^TX)^{-1}X^Ty
+$$
+
+The parameter covariance is
+
+$$
+\operatorname{Cov}(\hat w)=\sigma^2(X^TX)^{-1}
+$$
+
+### Case 2 — $p\approx n$
+
+The design matrix may become poorly conditioned.
+
+Using singular value decomposition,
+
+$$
+X=U\Sigma V^T
+$$
+
+$$
+\hat w=X^+y
+$$
+
+Small nonzero singular values amplify noise through factors of
+
+$$
+\frac{1}{s_i}
+$$
+
+This can produce very high variance.
+
+### Case 3 — $p>n$
+
+Assuming full row rank, infinitely many solutions satisfy
+
+$$
+Xw=y
+$$
+
+The minimum-norm solution is
+
+$$
+\hat w=\arg\min_w\|w\|_2
+\quad\text{subject to }Xw=y
+$$
+
+$$
+\boxed{
+\hat w=X^T(XX^T)^{-1}y
+}
+$$
+
+Under suitable data distributions, this solution can generalize well despite achieving zero training error.
+
+### Key insight
+
+Double descent challenges the assumption that variance must always increase with model capacity.
+
+The mathematical bias–variance decomposition remains valid.

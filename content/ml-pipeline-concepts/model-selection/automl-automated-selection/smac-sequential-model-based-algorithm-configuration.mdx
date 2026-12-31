@@ -1,0 +1,105 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.smac-sequential-model-based-algorithm-configuration
+title: "SMAC (Sequential Model-based Algorithm Configuration)"
+description: "SMAC is a general-purpose algorithm configuration and Bayesian hyperparameter optimization framework. Unlike complete AutoML systems, it primarily provides the optimization engine. It combines model-based optimization with efficient comparison of candidate configurations."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "automl.github.io · SMAC3/main"
+    url: "https://automl.github.io/SMAC3/main/"
+  - id: source2
+    label: "automl.github.io · SMAC3/main/advanced_usage/2_multi_fidelity"
+    url: "https://automl.github.io/SMAC3/main/advanced_usage/2_multi_fidelity/"
+---
+
+SMAC is a general-purpose algorithm configuration and Bayesian hyperparameter optimization framework. Unlike complete AutoML systems, it primarily provides the optimization engine. It combines model-based optimization with efficient comparison of candidate configurations. <Citation id="source1" />
+
+### A. Objective function
+
+$$
+\lambda^*=\arg\min_{\lambda\in\Lambda}
+f(\lambda)
+$$
+
+where evaluating $f(\lambda)$ may require training and validating an expensive ML model.
+
+### B. Surrogate model
+
+Classic SMAC uses a random forest surrogate to estimate the performance of unevaluated configurations.
+
+For $B$ trees:
+
+$$
+\mu(\lambda)=\frac1B
+\sum_{b=1}^B T_b(\lambda)
+$$
+
+A simplified uncertainty estimate is
+
+$$
+\sigma^2(\lambda)=
+\frac1{B-1}\sum_{b=1}^B
+(T_b(\lambda)-\mu(\lambda))^2
+$$
+
+### C. Expected improvement
+
+Let the best observed objective value be
+
+$$
+f_{\min}=\min_{i\leq t} f(\lambda_i)
+$$
+
+Define improvement:
+
+$$
+I(\lambda)=\max(0,f_{\min}-f(\lambda))
+$$
+
+Expected improvement:
+
+$$
+EI(\lambda)=\mathbb E[I(\lambda)]
+$$
+
+Under a Gaussian predictive approximation:
+
+$$
+\boxed{
+EI(\lambda)=
+(f_{\min}-\mu)\Phi(z)+\sigma\phi(z)
+}
+$$
+
+where
+
+$$
+z=\frac{f_{\min}-\mu}{\sigma}
+$$
+
+and $\Phi$, $\phi$ are the standard normal CDF and PDF.
+
+Select the next configuration:
+
+$$
+\lambda_{t+1}=\arg\max_\lambda EI(\lambda)
+$$
+
+<Diagram file="pipeline-bayesian-optimization" label="Bayesian optimization" />
+
+### D. Intensification and racing
+
+Configurations are compared through repeated evaluations across seeds, instances or resource budgets.
+
+Poor candidates are discarded early, while promising candidates receive more evaluations.
+
+SMAC also supports multi-fidelity optimization using mechanisms such as Successive Halving and Hyperband. <Citation id="source2" />
+
+**Advantages:** Handles categorical, continuous, integer and conditional search spaces.
+
+**Limitations:** Surrogate quality affects optimization efficiency; the user must define the objective and evaluation process.
+
+**Best suited for:** Building customized hyperparameter optimization systems and research-oriented AutoML engines.

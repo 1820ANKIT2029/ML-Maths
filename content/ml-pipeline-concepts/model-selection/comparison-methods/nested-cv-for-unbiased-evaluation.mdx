@@ -1,0 +1,34 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.nested-cv-for-unbiased-evaluation
+title: "Nested CV for Unbiased Evaluation"
+description: "Nested cross-validation separates hyperparameter optimization from performance estimation."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Nested cross-validation separates hyperparameter optimization from performance estimation.
+
+- **Inner CV:** Model and hyperparameter selection.
+- **Outer CV:** Generalization performance estimation.
+
+For outer fold $i$:
+
+$$
+\lambda_i^*=\arg\min_\lambda
+\frac1{K_{\text{inner}}}
+\sum_{j=1}^{K_{\text{inner}}}
+\mathcal L_{ij}(\lambda)
+$$
+
+$$
+\widehat R_{\text{nested}}
+=\frac1{K_{\text{outer}}}
+\sum_i\mathcal L_{\text{outer},i}(\lambda_i^*)
+$$
+
+<Diagram file="pipeline-nested-cross-validation" label="Nested cross-validation" />
+
+Nested CV reduces optimistic model-selection bias. It estimates the performance of the entire model-selection procedure rather than just a fixed model.

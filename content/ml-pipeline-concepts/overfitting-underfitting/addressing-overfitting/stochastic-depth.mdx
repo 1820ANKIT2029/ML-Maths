@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.stochastic-depth
+title: "Stochastic Depth"
+description: "Randomly bypass entire residual branches during training."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+  - id: source1
+    label: "arxiv.org · abs/1603.09382"
+    url: "https://arxiv.org/abs/1603.09382"
+---
+
+## Intuition
+
+Randomly bypass entire residual branches during training.
+
+The model effectively trains networks of varying depths while retaining the full architecture for inference. <Citation id="source1" />
+
+## Standard residual network
+
+For residual block $l$,
+
+$$
+h_l=h_{l-1}+F_l(h_{l-1};W_l)
+$$
+
+## Stochastic depth formulation
+
+Let
+
+$$
+b_l\sim\operatorname{Bernoulli}(q_l)
+$$
+
+where $q_l$ is the survival probability.
+
+Using inverted scaling,
+
+$$
+\boxed{
+h_l=
+h_{l-1}
++
+\frac{b_l}{q_l}F_l(h_{l-1};W_l)
+}
+$$
+
+### Case 1 — Branch survives
+
+$$
+b_l=1
+$$
+
+$$
+h_l=h_{l-1}+\frac1{q_l}F_l(h_{l-1})
+$$
+
+### Case 2 — Branch dropped
+
+$$
+b_l=0
+$$
+
+$$
+\boxed{h_l=h_{l-1}}
+$$
+
+The identity connection remains available.
+
+<Diagram file="pipeline-identity-and-residual-paths-in-stochastic-depth" label="Identity and residual paths in stochastic depth" />
+
+[Open full-size diagram](/figures/pipeline-identity-and-residual-paths-in-stochastic-depth.svg)
+
+### Expected residual contribution
+
+Conditioning on the input,
+
+$$
+\mathbb E[h_l\mid h_{l-1}]
+=
+h_{l-1}
++\frac{\mathbb E[b_l]}{q_l}F_l(h_{l-1})
+$$
+
+$$
+=h_{l-1}+F_l(h_{l-1})
+$$
+
+### Expected network depth
+
+For $L$ stochastic residual blocks,
+
+$$
+D=\sum_{l=1}^{L}b_l
+$$
+
+$$
+\boxed{
+\mathbb E[D]=\sum_{l=1}^{L}q_l
+}
+$$
+
+### Linear survival schedule
+
+$$
+q_l=1-\frac{l}{L}(1-q_L)
+$$
+
+Therefore,
+
+$$
+\mathbb E[D]
+=
+L-\frac{(1-q_L)(L+1)}2
+$$
+
+### Numerical example
+
+$$
+L=100,\qquad q_L=0.5
+$$
+
+$$
+\mathbb E[D]
+=
+100-\frac{0.5(101)}2
+$$
+
+$$
+\boxed{\mathbb E[D]=74.75}
+$$
+
+Approximately 75 residual branches are active on average during training.
+
+### Applications
+
+- ResNet.
+- Vision Transformer.
+- Swin Transformer.
+- ConvNeXt.
+- Deep residual architectures.
+
+Stochastic depth is also commonly implemented as DropPath.

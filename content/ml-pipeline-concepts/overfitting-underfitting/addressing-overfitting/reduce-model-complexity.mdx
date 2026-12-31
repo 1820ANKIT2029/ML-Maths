@@ -1,0 +1,121 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.reduce-model-complexity
+title: "Reduce Model Complexity"
+description: "A highly flexible model can memorize noise and accidental relationships."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+A highly flexible model can memorize noise and accidental relationships.
+
+Restricting the hypothesis space reduces its ability to fit such patterns.
+
+## Mathematical formulation
+
+Consider nested hypothesis spaces.
+
+$$
+\mathcal H_1\subseteq\mathcal H_2
+\subseteq\cdots\subseteq\mathcal H_d
+$$
+
+For polynomial regression,
+
+$$
+f_d(x)=\sum_{j=0}^{d}w_jx^j
+$$
+
+Increasing $d$ increases representational capacity.
+
+For exact empirical risk minimization,
+
+$$
+\min_{f\in\mathcal H_{d+1}}\hat R(f)
+\leq
+\min_{f\in\mathcal H_d}\hat R(f)
+$$
+
+Training error cannot increase when the hypothesis space expands under these conditions. Validation error can increase.
+
+### Numerical example
+
+| Polynomial degree | Train MSE | Validation MSE |
+|---:|---:|---:|
+| 1 | 20 | 21 |
+| 2 | 8 | 10 |
+| 3 | 3 | 4 |
+| 5 | 1 | 7 |
+| 10 | 0.1 | 20 |
+| 20 | 0.001 | 70 |
+
+Optimal degree among these candidates
+
+$$
+\boxed{
+d^*=\arg\min_d E_{\text{val}}(d)=3
+}
+$$
+
+### Complexity reduction methods
+
+| Model | Reduce complexity by |
+|---|---|
+| Decision Tree | Reduce `max_depth`, increase `min_samples_leaf` |
+| Polynomial Regression | Reduce polynomial degree |
+| KNN | Increase $k$ |
+| SVM | Reduce $C$, potentially reduce RBF $\gamma$ |
+| Neural Network | Reduce layers or hidden units |
+| Gradient Boosting | Reduce tree depth or boosting iterations |
+| Random Forest | Restrict individual tree complexity |
+| Transformer | Reduce layers, embedding dimension or FFN width |
+
+### Neural network parameter example
+
+For a fully connected layer,
+
+$$
+P=d_{\text{in}}d_{\text{out}}+d_{\text{out}}
+$$
+
+Architecture A
+
+$$
+100\rightarrow512\rightarrow256\rightarrow1
+$$
+
+$$
+P=(100\times512+512)
++(512\times256+256)
++(256+1)
+$$
+
+$$
+P=183297
+$$
+
+Architecture B
+
+$$
+100\rightarrow64\rightarrow32\rightarrow1
+$$
+
+$$
+P=6464+2080+33
+$$
+
+$$
+P=8577
+$$
+
+Parameter reduction
+
+$$
+\boxed{95.32\%}
+$$
+
+Parameter count is only one measure of effective model complexity, especially in deep learning.

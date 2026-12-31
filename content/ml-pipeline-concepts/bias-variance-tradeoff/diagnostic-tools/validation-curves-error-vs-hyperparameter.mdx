@@ -1,0 +1,99 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.validation-curves-error-vs-hyperparameter
+title: "Validation Curves (error vs. hyperparameter)"
+description: "A validation curve describes how training and validation errors change with a particular hyperparameter."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 2.1 Definition
+
+A validation curve describes how training and validation errors change with a particular hyperparameter.
+
+$$
+\boxed{
+\text{Error}=f(\text{Hyperparameter})
+}
+$$
+
+Examples include:
+
+- Ridge regularization strength $\lambda$.
+- KNN neighbors $K$.
+- Decision tree depth.
+- SVM parameter $C$.
+- Neural network width.
+- Learning rate.
+
+## 2.2 Mathematical formulation
+
+Let $\theta$ represent a hyperparameter.
+
+$$
+\hat f_\theta=\mathcal A(D_{\text{train}},\theta)
+$$
+
+Training risk:
+
+$$
+R_{\text{train}}(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+L(y_i,\hat f_\theta(x_i))
+$$
+
+Validation risk:
+
+$$
+R_{\text{val}}(\theta)
+=
+\frac1m\sum_{i=1}^{m}
+L(y_i^{(v)},\hat f_\theta(x_i^{(v)}))
+$$
+
+Optimal hyperparameter:
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta R_{\text{val}}(\theta)
+}
+$$
+
+## 2.3 Example — Ridge Regression
+
+$$
+\hat w_\lambda
+=
+\arg\min_w
+\left[
+\|y-Xw\|_2^2+\lambda\|w\|_2^2
+\right]
+$$
+
+| $\lambda$ | Training MSE | Validation MSE | Diagnosis |
+|---:|---:|---:|---|
+| 0 | 0.1 | 35 | Overfitting |
+| 0.01 | 0.5 | 20 | High variance |
+| 0.1 | 2 | 10 | Improving |
+| **1** | **4** | **6** | **Optimal** |
+| 10 | 12 | 15 | High bias |
+| 100 | 40 | 43 | Underfitting |
+
+$$
+\boxed{\lambda^*=1}
+$$
+
+Increasing regularization usually produces
+
+$$
+\text{Bias}^2\uparrow
+$$
+
+$$
+\text{Variance}\downarrow
+$$
+
+The validation curve helps identify an appropriate balance.

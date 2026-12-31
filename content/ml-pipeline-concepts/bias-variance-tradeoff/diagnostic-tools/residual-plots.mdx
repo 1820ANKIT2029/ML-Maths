@@ -1,0 +1,137 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.residual-plots
+title: "Residual Plots"
+description: "A residual is the difference between an observed target and its predicted value."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 5.1 Definition
+
+A residual is the difference between an observed target and its predicted value.
+
+$$
+\boxed{
+e_i=y_i-\hat y_i
+}
+$$
+
+A residual plot visualizes residuals against quantities such as:
+
+- Predicted values.
+- Individual input features.
+- Time.
+- Observation index.
+
+Out-of-sample residuals are particularly useful for diagnosing generalization problems.
+
+## 5.2 Mathematical intuition
+
+Assume
+
+$$
+Y=f(X)+\epsilon
+$$
+
+Then
+
+$$
+e=Y-\hat f(X)
+$$
+
+$$
+e=f(X)-\hat f(X)+\epsilon
+$$
+
+For a fixed fitted model and a fresh observation,
+
+$$
+\boxed{
+\mathbb E[e\mid X=x]
+=f(x)-\hat f(x)
+}
+$$
+
+Systematic residual patterns indicate that the fitted model may be missing predictable structure.
+
+## 5.3 Residual patterns
+
+| Residual pattern | Interpretation | Possible solution |
+|---|---|---|
+| Random scatter around zero | No obvious remaining mean structure | Validate other assumptions |
+| U-shaped pattern | Missing nonlinearity | Polynomial or spline features |
+| Increasing funnel | Heteroscedasticity | Weighted regression, target transformation |
+| Decreasing funnel | Changing noise variance | Model conditional variance |
+| Periodic pattern | Missing seasonality | Fourier or seasonal features |
+| Separate clusters | Missing group information | Group features or hierarchical model |
+| Extreme isolated points | Potential outliers | Investigate observations |
+| Long consecutive positive residuals | Possible autocorrelation | Time-series modeling |
+| Mostly positive residuals | Underprediction | Improve calibration or model fit |
+| Mostly negative residuals | Overprediction | Improve calibration or model fit |
+
+## 5.4 Example — Missing nonlinear relationship
+
+Suppose
+
+$$
+y=x^2
+$$
+
+We fit a constant model
+
+$$
+\hat y=2
+$$
+
+| $x$ | $y$ | $\hat y$ | Residual |
+|---:|---:|---:|---:|
+| −2 | 4 | 2 | 2 |
+| −1 | 1 | 2 | −1 |
+| 0 | 0 | 2 | −2 |
+| 1 | 1 | 2 | −1 |
+| 2 | 4 | 2 | 2 |
+
+The residual function is
+
+$$
+e(x)=x^2-2
+$$
+
+Although
+
+$$
+\bar e=0
+$$
+
+the model has a systematic nonlinear error.
+
+**Zero average residual does not guarantee a correctly specified model.**
+
+## 5.5 Heteroscedasticity
+
+Constant conditional noise variance:
+
+$$
+\operatorname{Var}(\epsilon\mid X=x)=\sigma^2
+$$
+
+Changing conditional noise variance:
+
+$$
+\operatorname{Var}(\epsilon\mid X=x)=\sigma^2(x)
+$$
+
+Weighted least squares can account for the difference.
+
+$$
+\boxed{
+\min_\theta
+\sum_{i=1}^{n}
+\frac{(y_i-f_\theta(x_i))^2}{\sigma_i^2}
+}
+$$
+
+Observations with greater noise receive smaller weights.

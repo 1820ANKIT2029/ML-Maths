@@ -1,0 +1,513 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.concept-drift-detection-adwin-ddm-eddm-page-hinkley
+title: "Concept Drift Detection (ADWIN, DDM, EDDM, Page-Hinkley)"
+description: "Concept drift occurs when the relationship between inputs and outputs changes over time."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "scikit-multiflow.readthedocs.io · en/latest/api/generated/skmultiflow.drift_detection.ADWIN.html"
+    url: "https://scikit-multiflow.readthedocs.io/en/latest/api/generated/skmultiflow.drift_detection.ADWIN.html"
+  - id: source2
+    label: "scikit-multiflow.readthedocs.io · en/latest/api/generated/skmultiflow.drift_detection.DDM.html"
+    url: "https://scikit-multiflow.readthedocs.io/en/latest/api/generated/skmultiflow.drift_detection.DDM.html"
+---
+
+## 3.1 Definition
+
+Concept drift occurs when the relationship between inputs and outputs changes over time.
+
+$$
+\boxed{
+P_t(Y\mid X)\neq P_{t+1}(Y\mid X)
+}
+$$
+
+For example, a transaction pattern historically associated with legitimate users may become associated with fraudulent behavior.
+
+The same input may require a different prediction at a later time.
+
+## 3.2 Types of concept drift
+
+| Type | Description | Example |
+|---|---|---|
+| Sudden drift | Abrupt concept replacement | A new business rule |
+| Gradual drift | Old and new concepts coexist temporarily | Gradual change in shopping habits |
+| Incremental drift | Concept continuously evolves | Slowly changing user preferences |
+| Recurring drift | Earlier concepts reappear | Seasonal purchasing behavior |
+
+A related phenomenon called virtual drift involves a change in $P(X)$ while $P(Y\mid X)$ remains stable.
+
+## 3.3 Error stream
+
+Suppose a deployed classifier generates a prediction $\hat y_t$.
+
+Once the actual label arrives, define
+
+$$
+e_t=
+\begin{cases}
+1 & \hat y_t\neq y_t\\
+0 & \hat y_t=y_t
+\end{cases}
+$$
+
+The estimated cumulative error rate is
+
+$$
+\hat p_t=\frac1t\sum_{i=1}^{t}e_i
+$$
+
+Drift detectors monitor changes in this stream or other statistics.
+
+An increase in errors is evidence of performance degradation. It does not uniquely establish that $P(Y\mid X)$ has changed.
+
+## 3.4 ADWIN — Adaptive Windowing
+
+## Definition
+
+ADWIN maintains a dynamically sized window of recent observations and detects statistically significant differences between older and newer portions of the window.
+
+It adapts its window length according to observed changes. <Citation id="source1" />
+
+## Mathematical formulation
+
+Consider a window
+
+$$
+W=(x_1,x_2,\ldots,x_n)
+$$
+
+Divide it into two consecutive subwindows:
+
+$$
+W=W_0\cup W_1
+$$
+
+with sizes
+
+$$
+|W_0|=n_0,\qquad |W_1|=n_1
+$$
+
+Calculate their means:
+
+$$
+\hat\mu_0=
+\frac1{n_0}\sum_{x\in W_0}x
+$$
+
+$$
+\hat\mu_1=
+\frac1{n_1}\sum_{x\in W_1}x
+$$
+
+Define
+
+$$
+m=
+\left(\frac1{n_0}+\frac1{n_1}\right)^{-1}
+$$
+
+For independent observations bounded in $[0,1]$, a simplified Hoeffding threshold for a fixed split is
+
+$$
+\boxed{
+\epsilon=
+\sqrt{
+\frac1{2m}\ln\frac2\delta
+}
+}
+$$
+
+Detect a change when
+
+$$
+\boxed{
+|\hat\mu_0-\hat\mu_1|>\epsilon
+}
+$$
+
+Actual ADWIN implementations use additional corrections for repeated split testing and may incorporate empirical variance.
+
+## Numerical example
+
+Given
+
+$$
+n_0=n_1=500
+$$
+
+$$
+\hat\mu_0=0.05,\qquad
+\hat\mu_1=0.25
+$$
+
+$$
+\delta=0.01
+$$
+
+Then
+
+$$
+m=250
+$$
+
+$$
+\epsilon=
+\sqrt{\frac{\ln200}{500}}
+\approx0.103
+$$
+
+Observed difference:
+
+$$
+|0.05-0.25|=0.20
+$$
+
+Since
+
+$$
+0.20>0.103
+$$
+
+the simplified test indicates a change.
+
+## Algorithm
+
+1. Add a new observation to the window.
+2. Evaluate candidate splits.
+3. Compare subwindow means.
+4. Detect statistically significant changes.
+5. Remove obsolete observations.
+6. Continue monitoring.
+
+### Advantages
+
+- Adaptive memory.
+- No fixed window size required.
+- Can monitor errors, losses and bounded feature statistics.
+- Can detect increases and decreases.
+
+### Limitations
+
+- Sensitivity depends on the confidence parameter.
+- Small changes may require many observations.
+- Temporal dependence can affect statistical guarantees.
+
+## 3.5 DDM — Drift Detection Method
+
+## Definition
+
+DDM monitors the classification error rate and its estimated standard deviation.
+
+Its motivation is that a learner should generally improve or stabilize as it receives more stationary training observations. <Citation id="source2" />
+
+## Mathematical formulation
+
+Let
+
+$$
+p_t=\frac1t\sum_{i=1}^{t}e_i
+$$
+
+Assuming Bernoulli errors, estimate the standard error:
+
+$$
+\boxed{
+s_t=
+\sqrt{\frac{p_t(1-p_t)}t}
+}
+$$
+
+Maintain the historical pair $p_{\min},s_{\min}$ corresponding to the minimum observed value of
+
+$$
+p_t+s_t
+$$
+
+after an initial warm-up.
+
+### Normal state
+
+$$
+p_t+s_t<
+p_{\min}+2s_{\min}
+$$
+
+### Warning state
+
+$$
+\boxed{
+p_t+s_t\geq
+p_{\min}+2s_{\min}
+}
+$$
+
+### Drift state
+
+$$
+\boxed{
+p_t+s_t\geq
+p_{\min}+3s_{\min}
+}
+$$
+
+The drift condition takes precedence over the warning condition.
+
+## Numerical example
+
+Suppose
+
+$$
+p_{\min}=0.05,\qquad s_{\min}=0.01
+$$
+
+Warning threshold:
+
+$$
+0.05+2(0.01)=0.07
+$$
+
+Drift threshold:
+
+$$
+0.05+3(0.01)=0.08
+$$
+
+| Current $p_t+s_t$ | State |
+|---:|---|
+| 0.06 | Normal |
+| 0.075 | Warning |
+| 0.09 | Drift |
+
+### Limitations
+
+- Requires labeled classification observations.
+- Cumulative statistics can respond slowly after long stable periods.
+- Gradual changes may be difficult to detect.
+- The thresholds are heuristic monitoring rules.
+
+## 3.6 EDDM — Early Drift Detection Method
+
+## Definition
+
+EDDM monitors the distance between consecutive classification errors.
+
+It was designed to improve sensitivity to gradual deterioration.
+
+A well-performing model tends to produce increasingly separated errors.
+
+When the model deteriorates, errors occur closer together.
+
+## Mathematical formulation
+
+Suppose classification errors occur at observation indices
+
+$$
+t_1,t_2,\ldots,t_k
+$$
+
+The distance between consecutive errors is
+
+$$
+d_i=t_i-t_{i-1}
+$$
+
+Calculate mean error distance:
+
+$$
+\bar d_k=
+\frac1{k-1}
+\sum_{i=2}^{k}d_i
+$$
+
+Calculate its standard deviation $s_{d,k}$.
+
+Define
+
+$$
+M_k=\bar d_k+2s_{d,k}
+$$
+
+Maintain
+
+$$
+M_{\max}=\max_{j\leq k}M_j
+$$
+
+The monitoring statistic is
+
+$$
+\boxed{
+r_k=\frac{M_k}{M_{\max}}
+}
+$$
+
+Common threshold settings after sufficient errors have been observed are
+
+| Condition | State |
+|---|---|
+| $r_k\geq0.95$ | Normal |
+| $0.90\leq r_k<0.95$ | Warning |
+| $r_k<0.90$ | Drift |
+
+## Numerical example
+
+Suppose
+
+$$
+\bar d_{\max}=50,\qquad s_{\max}=10
+$$
+
+at the historical maximum.
+
+Then
+
+$$
+M_{\max}=50+2(10)=70
+$$
+
+Currently,
+
+$$
+\bar d_k=35,\qquad s_{d,k}=8
+$$
+
+$$
+M_k=35+2(8)=51
+$$
+
+$$
+r_k=\frac{51}{70}=0.729
+$$
+
+Since
+
+$$
+0.729<0.90
+$$
+
+drift is detected.
+
+### DDM vs EDDM
+
+| Property | DDM | EDDM |
+|---|---|---|
+| Monitored statistic | Error rate | Distance between errors |
+| Strong use case | Abrupt deterioration | Gradual deterioration |
+| Requires labels | Yes | Yes |
+| Main limitation | Historical inertia | Needs enough errors |
+
+## 3.7 Page-Hinkley Test
+
+## Definition
+
+Page-Hinkley is a sequential change detection method that monitors cumulative deviations from an estimated mean.
+
+It is closely related to cumulative sum methods such as CUSUM.
+
+## Mathematical formulation
+
+Let $x_t$ be an incoming observation, such as prediction loss.
+
+Calculate the running mean:
+
+$$
+\bar x_t=
+\bar x_{t-1}+
+\frac{x_t-\bar x_{t-1}}t
+$$
+
+Maintain cumulative deviation:
+
+$$
+\boxed{
+m_t=m_{t-1}+x_t-\bar x_t-\delta
+}
+$$
+
+where $\delta$ is the tolerated change.
+
+Track the minimum cumulative deviation:
+
+$$
+M_t=\min_{1\leq i\leq t}m_i
+$$
+
+The Page-Hinkley statistic is
+
+$$
+\boxed{
+PH_t=m_t-M_t
+}
+$$
+
+An upward change is detected when
+
+$$
+\boxed{
+PH_t>\lambda
+}
+$$
+
+where $\lambda$ is the detection threshold.
+
+A separate reversed test can detect downward shifts.
+
+## Numerical example
+
+Suppose
+
+$$
+m_t=12.5,\qquad M_t=2.1
+$$
+
+$$
+\lambda=8
+$$
+
+Then
+
+$$
+PH_t=12.5-2.1=10.4
+$$
+
+Since
+
+$$
+10.4>8
+$$
+
+a change is detected.
+
+## Hyperparameters
+
+| Parameter | Meaning |
+|---|---|
+| $\delta$ | Tolerated deviation |
+| $\lambda$ | Detection threshold |
+| $\alpha$ | Optional forgetting factor in some variants |
+| Minimum observations | Warm-up period |
+
+## 3.8 Comparison of drift detection algorithms
+
+| Property | ADWIN | DDM | EDDM | Page-Hinkley |
+|---|---|---|---|---|
+| Main statistic | Window means | Error rate | Error distances | Cumulative deviation |
+| Input | Bounded numeric statistic | Binary errors | Binary errors | Numeric statistic |
+| Requires target labels | Depends on signal | Yes | Yes | Depends on signal |
+| Sudden drift | Good candidate | Good candidate | Possible | Good candidate |
+| Gradual drift | Possible | Often slower | Designed for this | Possible |
+| Adaptive window | Yes | No | No | No |
+| Memory | Compressed window | Constant | Constant | Constant |
+
+## 3.9 Actions after drift detection
+
+<Diagram file="pipeline-responding-to-drift-in-incoming-observations" label="Responding to drift in incoming observations" />
+
+[Open full-size diagram](/figures/pipeline-responding-to-drift-in-incoming-observations.svg)
+
+A drift alert should trigger investigation. Automatically retraining on every alert can amplify data-quality problems.

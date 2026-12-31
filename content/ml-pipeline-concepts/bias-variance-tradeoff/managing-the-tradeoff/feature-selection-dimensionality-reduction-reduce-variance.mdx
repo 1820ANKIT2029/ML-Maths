@@ -1,0 +1,132 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.feature-selection-dimensionality-reduction-reduce-variance
+title: "Feature Selection / Dimensionality Reduction (reduce variance)"
+description: "Primary objective — Reduce estimation variance and unnecessary complexity."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Reduce estimation variance and unnecessary complexity.**
+
+Suppose
+
+$$
+X\in\mathbb R^{n\times p}
+$$
+
+When the number of features approaches the number of observations, parameter estimation can become unstable.
+
+## 9.1 Mathematical intuition
+
+For a correctly specified ordinary least squares model with full column rank, define the hat matrix
+
+$$
+H=X(X^TX)^{-1}X^T
+$$
+
+Predictions are
+
+$$
+\hat y=Hy
+$$
+
+Therefore,
+
+$$
+\operatorname{Cov}(\hat y)=\sigma^2H
+$$
+
+Average prediction variance at the training inputs is
+
+$$
+\begin{aligned}
+\frac1n\operatorname{tr}(\sigma^2H)
+&=\frac{\sigma^2}{n}\operatorname{tr}(H)\\
+&=\boxed{\frac{\sigma^2p}{n}}
+\end{aligned}
+$$
+
+Reducing the number of fitted parameters reduces this variance contribution.
+
+### Example
+
+Suppose
+
+$$
+n=1000,\qquad \sigma^2=10
+$$
+
+| Parameters | Average fitted-value variance |
+|---:|---:|
+| 500 | 5 |
+| 100 | 1 |
+| 50 | 0.5 |
+| 10 | 0.1 |
+
+Removing informative features can increase bias.
+
+## 9.2 Feature selection
+
+Select a subset
+
+$$
+S\subseteq\{1,2,\ldots,p\}
+$$
+
+$$
+\boxed{
+S^*=
+\arg\min_S
+\left[
+R_{\text{train}}(S)+\lambda|S|
+\right]
+}
+$$
+
+| Method | Examples |
+|---|---|
+| Filter | Correlation, mutual information, ANOVA |
+| Wrapper | RFE, forward selection |
+| Embedded | Lasso, tree-based selection |
+
+## 9.3 PCA
+
+Given centered input data,
+
+$$
+\Sigma=\frac1{n-1}X^TX
+$$
+
+Eigenvalue decomposition:
+
+$$
+\Sigma=V\Lambda V^T
+$$
+
+Select the first $k$ eigenvectors.
+
+$$
+\boxed{Z=XV_k}
+$$
+
+where
+
+$$
+k<p
+$$
+
+Explained variance ratio:
+
+$$
+\boxed{
+\frac{\sum_{i=1}^{k}\lambda_i}
+{\sum_{i=1}^{p}\lambda_i}
+}
+$$
+
+PCA can reduce instability caused by small-variance directions and multicollinearity. However, low-variance directions may still contain important predictive information.
+
+Feature selection and PCA must be fitted inside training folds to prevent data leakage.

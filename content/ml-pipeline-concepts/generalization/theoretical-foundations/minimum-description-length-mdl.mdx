@@ -1,0 +1,183 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.minimum-description-length-mdl
+title: "Minimum Description Length (MDL)"
+description: "The central idea is that a useful model should provide a compact description of the observed data."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "ndl.ethernet.edu.et · bitstream/123456789/49701/1/Peter D. Grunwald_2005.pdf"
+    url: "https://ndl.ethernet.edu.et/bitstream/123456789/49701/1/Peter%20D.%20Grunwald_2005.pdf#page=51"
+---
+
+## 8.1 Motivation
+
+MDL applies information theory to model selection.
+
+The central idea is that a useful model should provide a compact description of the observed data.
+
+## 8.2 Mathematical formulation
+
+In two-part MDL,
+
+$$
+\boxed{
+h_{\text{MDL}}=
+\arg\min_{h\in\mathcal H}
+\left[
+L(h)+L(D\mid h)
+\right]
+}
+$$
+
+Where:
+
+- $L(h)$ — Number of bits required to describe the model.
+- $L(D\mid h)$ — Number of bits required to describe the data given the model.
+
+The first term penalizes complexity, while the second rewards goodness of fit. <Citation id="source1" />
+
+## 8.3 Example
+
+Consider the sequence
+
+$$
+2,4,6,8,10,\ldots,200
+$$
+
+A compact description is
+
+$$
+x_i=2i,\qquad i=1,\ldots,100
+$$
+
+Explicitly storing every observation requires more information under ordinary numerical encodings.
+
+## 8.4 Numerical model selection
+
+Suppose we obtain the following valid code lengths.
+
+| Model | Model bits | Residual bits | Total bits |
+|---|---:|---:|---:|
+| Linear | 20 | 150 | 170 |
+| Quadratic | 40 | 60 | **100** |
+| Degree 5 | 100 | 20 | 120 |
+| Memorization | 500 | 0 | 500 |
+
+MDL selects the quadratic model.
+
+## 8.5 Relationship with probability
+
+Shannon's ideal code length is
+
+$$
+L(x)=-\log_2P(x)
+$$
+
+Therefore,
+
+$$
+L(D\mid h)=-\log_2P(D\mid h)
+$$
+
+If we use a probability-based model code,
+
+$$
+L(h)=-\log_2P(h)
+$$
+
+then
+
+$$
+h_{\text{MDL}}
+=
+\arg\min_h
+\left[
+-\log_2P(h)-\log_2P(D\mid h)
+\right]
+$$
+
+Equivalently,
+
+$$
+\boxed{
+h_{\text{MDL}}
+=
+\arg\max_h P(D\mid h)P(h)
+}
+$$
+
+This particular coding choice corresponds to maximum a posteriori (MAP) estimation for a discrete model space.
+
+## 8.6 Relationship with regularization
+
+Assume Gaussian observation noise:
+
+$$
+Y=Xw+\varepsilon
+$$
+
+$$
+\varepsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+and Gaussian prior:
+
+$$
+w\sim\mathcal N(0,\tau^2I)
+$$
+
+The negative log-posterior, ignoring constants, becomes
+
+$$
+\frac1{2\sigma^2}\|y-Xw\|_2^2
++
+\frac1{2\tau^2}\|w\|_2^2
+$$
+
+Multiplying by $2\sigma^2$,
+
+$$
+\boxed{
+\min_w
+\|y-Xw\|_2^2+
+\frac{\sigma^2}{\tau^2}\|w\|_2^2
+}
+$$
+
+This is ridge regression with the sum-of-squares convention.
+
+## 8.7 Description-length generalization bound
+
+Suppose hypotheses have a fixed prefix-free binary encoding of length $L(h)$.
+
+Kraft's inequality gives
+
+$$
+\sum_h2^{-L(h)}\leq1
+$$
+
+Assign
+
+$$
+\delta_h=\delta 2^{-L(h)}
+$$
+
+Applying one-sided Hoeffding bounds and a union bound gives
+
+$$
+\boxed{
+R(h)\leq\hat R_S(h)+
+\sqrt{
+\frac{
+L(h)\ln2+\ln(1/\delta)
+}{2n}
+}
+}
+$$
+
+simultaneously for all encoded hypotheses with bounded loss in $[0,1]$.
+
+**Key insight:** Shorter model descriptions can produce tighter generalization guarantees.

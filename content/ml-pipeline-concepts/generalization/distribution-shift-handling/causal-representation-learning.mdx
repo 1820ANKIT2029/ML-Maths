@@ -1,0 +1,169 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.causal-representation-learning
+title: "Causal Representation Learning"
+description: "Standard predictive learning often exploits statistical associations."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "proceedings.nips.cc · paper_files/paper/2023/hash/8e5de4cb639ef718f44060dc257cb04f-Abstract-Conference.html"
+    url: "https://proceedings.nips.cc/paper_files/paper/2023/hash/8e5de4cb639ef718f44060dc257cb04f-Abstract-Conference.html"
+---
+
+## 5.1 Motivation
+
+Standard predictive learning often exploits statistical associations.
+
+Causal representation learning attempts to discover underlying variables and mechanisms responsible for generating observations.
+
+These mechanisms may remain stable across environments even when statistical correlations change.
+
+## 5.2 Example — Spurious correlation
+
+Consider an animal classification problem.
+
+| Feature | Training correlation | Deployment stability |
+|---|---|---|
+| Animal anatomy | High | Usually stable |
+| Body shape | High | Usually stable |
+| Background grass | High | Potentially unstable |
+| Camera watermark | High | Potentially unstable |
+| Lighting | Moderate | Potentially unstable |
+
+A model relying on environmental shortcuts can fail under distribution shift.
+
+## 5.3 Structural Causal Model (SCM)
+
+A structural causal model represents variables through structural equations:
+
+$$
+\boxed{
+Z_i=f_i(\operatorname{Pa}(Z_i),U_i)
+}
+$$
+
+where
+
+- $Z_i$ is an endogenous variable.
+- $\operatorname{Pa}(Z_i)$ denotes its causal parents.
+- $U_i$ represents exogenous influences.
+- $f_i$ is a structural mechanism.
+
+Observed high-dimensional data may be generated through
+
+$$
+X=g(Z_1,Z_2,\ldots,Z_k)
+$$
+
+The representation learner seeks a mapping
+
+$$
+\boxed{
+\hat Z=\Phi_\theta(X)
+}
+$$
+
+that recovers relevant latent causal factors or an identifiable transformation of them.
+
+## 5.4 Causal graph example
+
+<Diagram file="pipeline-environment-background-and-causal-features" label="Environment, background and causal features" />
+
+[Open full-size diagram](/figures/pipeline-environment-background-and-causal-features.svg)
+
+The observed image contains both animal-related information and environmental information.
+
+The environment may change while the mechanism generating animal anatomy remains stable.
+
+## 5.5 Observational vs interventional probability
+
+Observational probability:
+
+$$
+P(Y\mid X=x)
+$$
+
+Interventional probability:
+
+$$
+\boxed{
+P(Y\mid do(X=x))
+}
+$$
+
+The intervention $do(X=x)$ replaces the structural mechanism generating $X$ with a fixed assignment.
+
+In general,
+
+$$
+P(Y\mid X=x)\neq P(Y\mid do(X=x))
+$$
+
+because confounding and reverse causality can produce associations.
+
+## 5.6 Backdoor adjustment
+
+Suppose $Z$ satisfies the backdoor criterion for the causal effect of $X$ on $Y$.
+
+Then
+
+$$
+\boxed{
+P(Y\mid do(X=x))
+=
+\sum_zP(Y\mid X=x,Z=z)P(Z=z)
+}
+$$
+
+This formula adjusts for an appropriate set of confounders.
+
+## 5.7 Invariant prediction
+
+Suppose we can learn a representation $Z_c$ such that
+
+$$
+\boxed{
+P^e(Y\mid Z_c)=P^{e'}(Y\mid Z_c)
+}
+$$
+
+for relevant environments $e,e'$.
+
+Then a predictor
+
+$$
+\hat Y=h(Z_c)
+$$
+
+can remain useful across those environments.
+
+An illustrative learning objective is
+
+$$
+\mathcal L=
+\mathcal L_{\text{prediction}}
++\lambda\mathcal L_{\text{invariance}}
++\beta\mathcal L_{\text{structure}}
+$$
+
+There is no single universal causal representation learning loss.
+
+## 5.8 Methods
+
+| Method | Core idea |
+|---|---|
+| Invariant Risk Minimization | Shared optimal classifier |
+| Invariant Causal Prediction | Test stability of conditional mechanisms |
+| Causal discovery | Infer causal graph structure |
+| Causal VAE | Incorporate causal latent structure |
+| Counterfactual augmentation | Vary nuisance factors while preserving intended semantics |
+| Intervention-based learning | Learn from controlled changes |
+| Independent mechanisms | Exploit modularity of causal processes |
+
+### Fundamental limitation — Identifiability
+
+Different latent causal models can generate the same observational distribution.
+
+Recovering the true causal structure generally requires additional assumptions, interventions, temporal information, multiple environments or other supervision. Research on causal representation identification explicitly studies these conditions. <Citation id="source1" />

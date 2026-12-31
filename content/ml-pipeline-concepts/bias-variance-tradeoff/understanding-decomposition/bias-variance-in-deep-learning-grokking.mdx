@@ -1,0 +1,198 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.bias-variance-in-deep-learning-grokking
+title: "Bias-Variance in Deep Learning (grokking)"
+description: "Deep learning introduces several additional sources of randomness."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+  - id: source1
+    label: "arxiv.org · abs/1810.08591"
+    url: "https://arxiv.org/abs/1810.08591"
+  - id: source2
+    label: "arxiv.org · abs/2201.02177"
+    url: "https://arxiv.org/abs/2201.02177"
+---
+
+Deep learning introduces several additional sources of randomness.
+
+- Training dataset sampling.
+- Weight initialization.
+- Mini-batch ordering.
+- Dropout.
+- Data augmentation.
+- Stochastic optimization.
+
+Let
+
+$$
+\hat f_{D,S}(x)
+$$
+
+represent a neural network trained on dataset $D$ with random seed $S$.
+
+## 14.1 Variance decomposition
+
+Using the law of total variance,
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{Var}_{D,S}(\hat f)
+=&\operatorname{Var}_D
+(\mathbb E_S[\hat f\mid D])\\
+&+\mathbb E_D
+[\operatorname{Var}_S(\hat f\mid D)]
+\end{aligned}
+}
+$$
+
+| Component | Meaning |
+|---|---|
+| Data variance | Sensitivity to training dataset |
+| Optimization variance | Sensitivity to initialization and training randomness |
+
+Research on neural network width has demonstrated settings where increasing width reduces both bias and variance. <Citation id="source1" />
+
+## 14.2 Why large neural networks can generalize
+
+Several mechanisms can contribute.
+
+- Implicit regularization through optimization.
+- Weight decay.
+- Architectural inductive biases.
+- Distributed feature representations.
+- Minimum-norm solutions in certain settings.
+- Learning shared structures across examples.
+
+Parameter count alone is an incomplete measure of effective model complexity.
+
+## 15. Grokking — Delayed Generalization
+
+Grokking is a phenomenon in which a neural network initially memorizes its training examples and later develops strong generalization after substantially more training.
+
+It was demonstrated by Power et al. on small algorithmically generated datasets. <Citation id="source2" />
+
+## 15.1 Example — Modular addition
+
+Consider the task
+
+$$
+f(a,b)=(a+b)\bmod 7
+$$
+
+Training examples include
+
+$$
+(2,3)\rightarrow5
+$$
+
+$$
+(5,4)\rightarrow2
+$$
+
+$$
+(6,6)\rightarrow5
+$$
+
+Initially, a neural network may memorize individual input-output pairs.
+
+After extended training, it may learn a representation that generalizes to unseen pairs.
+
+$$
+(4,6)\rightarrow3
+$$
+
+## 15.2 Training dynamics
+
+Illustrative results for a seven-class task,
+
+| Training steps | Training accuracy | Validation accuracy |
+|---:|---:|---:|
+| 100 | 30% | 15% |
+| 1,000 | 95% | 16% |
+| 2,000 | 100% | 15% |
+| 10,000 | 100% | 17% |
+| 30,000 | 100% | 45% |
+| 50,000 | 100% | 98% |
+| 100,000 | 100% | 100% |
+
+### Phase 1 — Learning
+
+$$
+L_{\text{train}}\downarrow
+$$
+
+The model begins fitting the training examples.
+
+### Phase 2 — Memorization
+
+$$
+\operatorname{Acc}_{\text{train}}\approx100\%
+$$
+
+$$
+\operatorname{Acc}_{\text{validation}}\approx\text{chance}
+$$
+
+The model fits training examples but generalizes poorly.
+
+### Phase 3 — Grokking
+
+$$
+\operatorname{Acc}_{\text{train}}\approx100\%
+$$
+
+$$
+\operatorname{Acc}_{\text{validation}}\uparrow
+$$
+
+The model develops a generalizable solution.
+
+## 15.3 Mathematical intuition
+
+Consider a regularized objective.
+
+$$
+\mathcal L(\theta)
+=
+\mathcal L_{\text{data}}(\theta)
++\lambda\|\theta\|_2^2
+$$
+
+Suppose two solutions exist.
+
+**Memorization solution**
+
+$$
+\mathcal L_{\text{data}}(\theta_m)\approx0
+$$
+
+**Generalization solution**
+
+$$
+\mathcal L_{\text{data}}(\theta_g)\approx0
+$$
+
+If
+
+$$
+\|\theta_g\|_2^2<\|\theta_m\|_2^2
+$$
+
+and their data losses are equal, then for $\lambda>0$,
+
+$$
+\mathcal L(\theta_g)<\mathcal L(\theta_m)
+$$
+
+Regularization can therefore favor the generalizing solution.
+
+This is one possible explanation under these assumptions. A smaller parameter norm does not universally guarantee generalization.
+
+### Relationship with bias and variance
+
+Grokking demonstrates that generalization can improve substantially even after training accuracy reaches 100%.
+
+A single training curve cannot establish whether this improvement comes from reduced bias, reduced variance, or both. Measuring them requires repeated training experiments.

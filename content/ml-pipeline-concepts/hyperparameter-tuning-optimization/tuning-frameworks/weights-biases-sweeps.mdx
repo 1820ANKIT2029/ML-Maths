@@ -1,0 +1,57 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.weights-biases-sweeps
+title: "Weights & Biases Sweeps"
+description: "Training agents execute trial configurations and report metrics to the experiment management system."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "docs.coreweave.com · products/wandb/sweeps"
+    url: "https://docs.coreweave.com/products/wandb/sweeps"
+---
+
+W&B Sweeps combines automated hyperparameter search with experiment tracking and visualization. It supports search methods including grid, random and Bayesian search. <Citation id="source1" />
+
+### Declarative search configuration
+
+```yaml
+program: train.py
+
+method: bayes
+
+metric:
+  name: val_loss
+  goal: minimize
+
+parameters:
+  learning_rate:
+    distribution: log_uniform_values
+    min: 0.00001
+    max: 0.1
+
+  batch_size:
+    values: [32, 64, 128]
+
+  optimizer:
+    values: [adam, sgd]
+
+early_terminate:
+  type: hyperband
+  min_iter: 5
+```
+
+Training agents execute trial configurations and report metrics to the experiment management system.
+
+### Analysis capabilities
+
+- Hyperparameter importance.
+- Parallel coordinates plots.
+- Learning curve comparison.
+- Run tables.
+- Model artifact tracking.
+
+<Diagram file="pipeline-illustrative-sweep-analysis" label="Illustrative sweep analysis" />
+
+**Best suited for:** Collaborative experiment management and visually analyzing many training runs.

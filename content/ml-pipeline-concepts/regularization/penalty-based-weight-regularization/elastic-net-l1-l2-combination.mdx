@@ -1,0 +1,111 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.elastic-net-l1-l2-combination
+title: "Elastic Net (L1 + L2 combination)"
+description: "The L1 component performs thresholding, followed by L2 shrinkage."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+Elastic Net combines L1 and L2 regularization.
+
+## 3.1 Mathematical formulation
+
+$$
+\boxed{
+J(\mathbf w)
+=
+\mathcal L(\mathbf w)
++\lambda_1\|\mathbf w\|_1
++\frac{\lambda_2}{2}\|\mathbf w\|_2^2
+}
+$$
+
+Alternatively,
+
+$$
+J(\mathbf w)=\mathcal L(\mathbf w)
++\lambda
+\left[
+\alpha\|\mathbf w\|_1
++
+\frac{1-\alpha}{2}\|\mathbf w\|_2^2
+\right]
+$$
+
+Where
+
+$$
+0\leq\alpha\leq1
+$$
+
+| $\alpha$ | Regularization |
+|---|---|
+| 0 | Ridge |
+| 0.25 | L2-dominant |
+| 0.5 | Equal mixing coefficients |
+| 0.75 | L1-dominant |
+| 1 | Lasso |
+
+## 3.2 Mathematical solution
+
+Consider
+
+$$
+J(w)=\frac12(w-z)^2
++\lambda_1|w|
++\frac{\lambda_2}{2}w^2
+$$
+
+The solution is
+
+$$
+\boxed{
+w^*=
+\frac{S_{\lambda_1}(z)}
+{1+\lambda_2}
+}
+$$
+
+The L1 component performs thresholding, followed by L2 shrinkage.
+
+## 3.3 Numerical example
+
+$$
+\mathbf z=[5,-3,0.8,-0.4,0.1]
+$$
+
+$$
+\lambda_1=1,\qquad\lambda_2=0.5
+$$
+
+First,
+
+$$
+S_1(\mathbf z)=[4,-2,0,0,0]
+$$
+
+Then,
+
+$$
+\hat{\mathbf w}
+=
+\frac{[4,-2,0,0,0]}{1.5}
+$$
+
+$$
+\boxed{
+\hat{\mathbf w}
+=[2.667,-1.333,0,0,0]
+}
+$$
+
+### Why use Elastic Net?
+
+- Lasso provides sparsity.
+- Ridge provides stability.
+- Elastic Net encourages correlated predictors to be retained together.
+
+**Best suited for:** high-dimensional datasets containing correlated and irrelevant features.

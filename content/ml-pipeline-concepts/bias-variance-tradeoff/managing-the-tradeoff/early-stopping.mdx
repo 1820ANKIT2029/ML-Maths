@@ -1,0 +1,128 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.early-stopping
+title: "Early Stopping"
+description: "Primary objective — Prevent excessive fitting of training-specific patterns."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Prevent excessive fitting of training-specific patterns.**
+
+Early stopping terminates training when validation performance stops improving sufficiently.
+
+## 15.1 Mathematical formulation
+
+Let $\theta_t$ represent model parameters after epoch $t$.
+
+$$
+R_{\text{train}}(t)
+=
+\frac1n\sum_iL(y_i,f_{\theta_t}(x_i))
+$$
+
+$$
+R_{\text{val}}(t)
+=
+\frac1m\sum_iL(y_i^{(v)},f_{\theta_t}(x_i^{(v)}))
+$$
+
+Best observed epoch:
+
+$$
+\boxed{
+t^*=\arg\min_tR_{\text{val}}(t)
+}
+$$
+
+Restore the corresponding parameters.
+
+$$
+\boxed{\theta^*=\theta_{t^*}}
+$$
+
+## 15.2 Numerical example
+
+| Epoch | Training loss | Validation loss |
+|---:|---:|---:|
+| 1 | 0.90 | 0.95 |
+| 5 | 0.60 | 0.65 |
+| 10 | 0.40 | 0.45 |
+| **15** | **0.25** | **0.32** |
+| 20 | 0.15 | 0.36 |
+| 25 | 0.08 | 0.42 |
+| 30 | 0.02 | 0.58 |
+
+$$
+\boxed{t^*=15}
+$$
+
+## 15.3 Early stopping as implicit regularization
+
+Consider linear regression with gradient descent.
+
+$$
+L(w)=\frac12\|Xw-y\|_2^2
+$$
+
+Gradient:
+
+$$
+\nabla L(w)=X^T(Xw-y)
+$$
+
+Update:
+
+$$
+w_{t+1}
+=
+(I-\eta X^TX)w_t+\eta X^Ty
+$$
+
+Assuming zero initialization and invertible $X^TX$,
+
+$$
+\boxed{
+w_t=
+[I-(I-\eta X^TX)^t]
+(X^TX)^{-1}X^Ty
+}
+$$
+
+For eigenvalue $d_j$, the shrinkage factor relative to least squares is
+
+$$
+\boxed{
+g_t(d_j)=1-(1-\eta d_j)^t
+}
+$$
+
+For small $d_j$ and moderate $t$,
+
+$$
+g_t(d_j)\approx\eta td_j
+$$
+
+Small-eigenvalue directions are learned slowly. Stopping early limits their contribution and can reduce noise amplification.
+
+Compare with Ridge regression:
+
+$$
+g_\lambda(d_j)=\frac{d_j}{d_j+\lambda}
+$$
+
+Both perform spectral shrinkage through different mechanisms.
+
+## 15.4 Important parameters
+
+| Parameter | Meaning |
+|---|---|
+| Patience | Allowed epochs without sufficient improvement |
+| Minimum delta | Minimum improvement considered meaningful |
+| Monitor | Validation metric being tracked |
+| Restore best weights | Recover best checkpoint |
+| Warm-up | Initial period before stopping checks |
+
+Early stopping is not universally optimal. Grokking and epoch-wise double descent demonstrate that validation performance can sometimes improve after a prolonged plateau.

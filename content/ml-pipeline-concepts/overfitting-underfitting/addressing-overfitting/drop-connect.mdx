@@ -1,0 +1,155 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.drop-connect
+title: "Drop Connect"
+description: "Dropout randomly masks activations. DropConnect randomly masks individual weights connecting neurons."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+  - id: source1
+    label: "proceedings.mlr.press · v28/wan13.html"
+    url: "https://proceedings.mlr.press/v28/wan13.html"
+---
+
+## Intuition
+
+Dropout randomly masks activations. DropConnect randomly masks individual weights connecting neurons. <Citation id="source1" />
+
+## Standard neural network layer
+
+$$
+h=\phi(Wx+b)
+$$
+
+## DropConnect formulation
+
+Generate a random weight mask.
+
+$$
+M_{ij}\sim\operatorname{Bernoulli}(q)
+$$
+
+Using inverted scaling,
+
+$$
+\tilde W=\frac{M\odot W}{q}
+$$
+
+$$
+\boxed{
+h=\phi\left(
+\frac{M\odot W}{q}x+b
+\right)
+}
+$$
+
+### Numerical example
+
+Weight matrix
+
+$$
+W=
+\begin{bmatrix}
+1&2&3\\
+4&5&6
+\end{bmatrix}
+$$
+
+Random mask
+
+$$
+M=
+\begin{bmatrix}
+1&0&1\\
+0&1&0
+\end{bmatrix}
+$$
+
+Retention probability
+
+$$
+q=0.5
+$$
+
+Effective weight matrix
+
+$$
+\tilde W=
+\frac1{0.5}
+\begin{bmatrix}
+1&0&3\\
+0&5&0
+\end{bmatrix}
+$$
+
+$$
+\boxed{
+\tilde W=
+\begin{bmatrix}
+2&0&6\\
+0&10&0
+\end{bmatrix}
+}
+$$
+
+For
+
+$$
+x=
+\begin{bmatrix}
+1\\2\\3
+\end{bmatrix}
+$$
+
+the preactivation with zero bias is
+
+$$
+\tilde Wx=
+\begin{bmatrix}
+20\\20
+\end{bmatrix}
+$$
+
+### Expected weight
+
+$$
+\mathbb E[\tilde W_{ij}]
+=
+\frac{\mathbb E[M_{ij}]}qW_{ij}
+$$
+
+$$
+\boxed{\mathbb E[\tilde W_{ij}]=W_{ij}}
+$$
+
+### Weight variance
+
+$$
+\boxed{
+\operatorname{Var}(\tilde W_{ij})
+=
+\frac{1-q}{q}W_{ij}^2
+}
+$$
+
+For independent masks and fixed input, preactivation variance is
+
+$$
+\operatorname{Var}(z_i\mid x)
+=
+\frac{1-q}{q}
+\sum_jW_{ij}^2x_j^2
+$$
+
+### Advantages
+
+- Reduces dependence on individual connections.
+- Introduces parameter-level stochasticity.
+- Encourages alternative computational pathways.
+
+### Limitations
+
+- Potentially expensive random weight masking.
+- Less commonly used than standard dropout.
+- Expectation through nonlinear activations is generally difficult to compute exactly.

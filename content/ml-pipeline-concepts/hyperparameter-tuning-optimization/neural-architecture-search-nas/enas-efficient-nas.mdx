@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.enas-efficient-nas
+title: "ENAS (Efficient NAS)"
+description: "ENAS reduces architecture evaluation costs using shared model parameters and a reinforcement learning controller."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "proceedings.mlr.press · v80/pham18a"
+    url: "https://proceedings.mlr.press/v80/pham18a"
+---
+
+ENAS reduces architecture evaluation costs using shared model parameters and a reinforcement learning controller. <Citation id="source1" />
+
+### A. Shared supernetwork
+
+Construct a supernetwork $G$ containing all candidate operations.
+
+Each architecture is a subgraph:
+
+$$
+a\subseteq G
+$$
+
+Instead of maintaining independently trained weights $w_a$ for every architecture, extract the corresponding subset of shared weights:
+
+$$
+w_a=W|_a
+$$
+
+<Diagram file="pipeline-enas-parameter-sharing" label="ENAS parameter sharing" />
+
+### B. Controller optimization
+
+A controller parameterized by $\phi$ samples architectures:
+
+$$
+a\sim\pi_\phi(a)
+$$
+
+Train shared weights to minimize expected training loss:
+
+$$
+W^*=
+\arg\min_W
+\mathbb E_{a\sim\pi_\phi}
+[\mathcal L_{\text{train}}(W|_a,a)]
+$$
+
+The controller maximizes expected validation reward:
+
+$$
+J(\phi)=
+\mathbb E_{a\sim\pi_\phi}[R(a,W)]
+$$
+
+Using REINFORCE:
+
+$$
+\boxed{
+\nabla_\phi J=
+\mathbb E_{a\sim\pi_\phi}
+[(R(a,W)-b)\nabla_\phi\log\pi_\phi(a)]
+}
+$$
+
+where $b$ is a reward baseline used to reduce variance.
+
+**Advantages:** Avoids independently training all sampled architectures.
+
+**Limitations:** Shared weights may introduce biased performance estimates, making architecture rankings unreliable.

@@ -1,0 +1,186 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.l2-regularization-ridge-weight-decay
+title: "L2 Regularization — Ridge (weight decay)"
+description: "Small eigenvalues become larger, improving numerical conditioning and reducing sensitivity to noise."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1711.05101"
+    url: "https://arxiv.org/abs/1711.05101"
+---
+
+## 2.1 Mathematical formulation
+
+L2 regularization penalizes squared weight magnitudes.
+
+$$
+\Omega(\mathbf w)
+=
+\frac12\|\mathbf w\|_2^2
+=
+\frac12\sum_{j=1}^{p}w_j^2
+$$
+
+$$
+\boxed{
+J(\mathbf w)
+=
+\frac{1}{2n}\|\mathbf y-X\mathbf w\|_2^2
++
+\frac{\lambda}{2}\|\mathbf w\|_2^2
+}
+$$
+
+## 2.2 Gradient derivation
+
+$$
+\nabla J(\mathbf w)
+=
+\frac1nX^T(X\mathbf w-\mathbf y)
++\lambda\mathbf w
+$$
+
+Setting the gradient to zero,
+
+$$
+X^TX\mathbf w-X^T\mathbf y+n\lambda\mathbf w=0
+$$
+
+$$
+(X^TX+n\lambda I)\mathbf w=X^T\mathbf y
+$$
+
+Therefore,
+
+$$
+\boxed{
+\hat{\mathbf w}_{ridge}
+=
+(X^TX+n\lambda I)^{-1}X^T\mathbf y
+}
+$$
+
+For ordinary least squares, assuming full column rank,
+
+$$
+\hat{\mathbf w}_{OLS}
+=(X^TX)^{-1}X^T\mathbf y
+$$
+
+Ridge makes the matrix invertible for $\lambda>0$, even when $X^TX$ is singular.
+
+## 2.3 Why does Ridge handle multicollinearity?
+
+Let
+
+$$
+X^TX=Q\Lambda Q^T
+$$
+
+Then
+
+$$
+X^TX+n\lambda I
+=
+Q(\Lambda+n\lambda I)Q^T
+$$
+
+Each eigenvalue changes from
+
+$$
+d_j\longrightarrow d_j+n\lambda
+$$
+
+Small eigenvalues become larger, improving numerical conditioning and reducing sensitivity to noise.
+
+## 2.4 Weight decay derivation
+
+Using vanilla gradient descent,
+
+$$
+\mathbf w_{t+1}
+=
+\mathbf w_t-\eta
+(\nabla\mathcal L+\lambda\mathbf w_t)
+$$
+
+Rearranging,
+
+$$
+\boxed{
+\mathbf w_{t+1}
+=
+(1-\eta\lambda)\mathbf w_t
+-\eta\nabla\mathcal L
+}
+$$
+
+The factor
+
+$$
+1-\eta\lambda
+$$
+
+multiplicatively shrinks the weights.
+
+### Important distinction — L2 vs weight decay
+
+L2 regularization and weight decay are equivalent under vanilla SGD with appropriate scaling. With adaptive optimizers such as Adam, they generally differ. AdamW implements decoupled weight decay. <Citation id="source1" />
+
+## 2.5 Numerical example
+
+Consider
+
+$$
+J(w)=\frac12(w-z)^2+\frac{\lambda}{2}w^2
+$$
+
+Differentiating,
+
+$$
+w-z+\lambda w=0
+$$
+
+$$
+\boxed{w=\frac{z}{1+\lambda}}
+$$
+
+For
+
+$$
+\mathbf z=[5,-3,0.8,-0.4,0.1]
+$$
+
+and $\lambda=1$,
+
+$$
+\boxed{
+\hat{\mathbf w}
+=[2.5,-1.5,0.4,-0.2,0.05]
+}
+$$
+
+All coefficients shrink while retaining their nonzero values.
+
+## 2.6 Geometric interpretation
+
+$$
+w_1^2+w_2^2\leq t
+$$
+
+This creates a circular feasible region in two dimensions.
+
+### Advantages
+
+- Handles multicollinearity.
+- Provides stable parameter estimates.
+- Differentiable everywhere.
+- Closed-form solution for linear regression.
+
+### Limitations
+
+- Generally produces dense models.
+- Does not directly perform feature selection.

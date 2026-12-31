@@ -1,0 +1,338 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies
+title: "SEARCH STRATEGIES"
+description: "Compare hyperparameter searches by how they sample configurations, learn from previous trials and allocate resources."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+## 3. Comprehensive Comparison
+
+| Search strategy | Method family | Learns from trials | Resource pruning | Search space |
+|---|---|---|---|---|
+| Grid Search | Exhaustive | No | No | Discrete |
+| Random Search | Stochastic | No | No | Mixed |
+| Halving Grid Search | Multi-fidelity | Partial | Yes | Discrete |
+| Halving Random Search | Multi-fidelity | Partial | Yes | Mixed |
+| GP Bayesian Optimization | Surrogate-based | Yes | Optional | Mainly continuous |
+| TPE | Density-based | Yes | Optional | Mixed, conditional |
+| SMAC | Surrogate-based | Yes | Supported | Mixed, conditional |
+| CMA-ES | Evolutionary | Yes | Optional | Continuous |
+| PBT | Evolutionary, dynamic | Yes | Supports replacement | Mutable hyperparameters |
+| Hyperband | Multi-fidelity | Partial | Yes | Mixed |
+| ASHA | Asynchronous multi-fidelity | Partial | Yes | Mixed |
+| Genetic Algorithm | Evolutionary | Yes | Optional | Mixed |
+| Simulated Annealing | Stochastic local search | Yes | No | Mixed |
+| Differential Evolution | Evolutionary | Yes | Optional | Continuous |
+
+## 4. Taxonomy of HPO Algorithms
+
+<Diagram file="pipeline-families-of-hyperparameter-search-algorithms" label="Families of hyperparameter search algorithms" />
+
+[Open full-size diagram](/figures/pipeline-families-of-hyperparameter-search-algorithms.svg)
+
+### Search algorithm vs resource scheduler
+
+This is an important architectural distinction when building your own HPO framework.
+
+- **Search algorithm:** Determines which configuration to evaluate.
+- **Resource scheduler:** Determines how long to evaluate it.
+
+They can be combined.
+
+| Search algorithm | Resource scheduler | Combined approach |
+|---|---|---|
+| Random Search | Successive Halving | Halving Random Search |
+| Grid Search | Successive Halving | Halving Grid Search |
+| Random Search | Hyperband | Hyperband |
+| KDE-based optimization | Hyperband | BOHB |
+| TPE | ASHA | Bayesian-guided asynchronous tuning |
+
+## 5. When to Use Which Algorithm?
+
+| Situation | Suitable methods |
+|---|---|
+| Few discrete hyperparameters | Grid Search |
+| Large search space, inexpensive training | Random Search |
+| Expensive model training | Bayesian Optimization |
+| Complex conditional search space | TPE, SMAC |
+| Limited computational resources | Successive Halving, Hyperband |
+| Distributed GPU training | ASHA |
+| Dynamic learning-rate schedules | PBT |
+| Correlated continuous hyperparameters | CMA-ES |
+| Pipeline or architecture optimization | Genetic Algorithm |
+| Non-convex neighborhood search | Simulated Annealing |
+| Bounded continuous global optimization | Differential Evolution |
+
+For most practical ML projects, start with Random Search or TPE. Add a resource scheduler when training is sufficiently expensive and provides informative intermediate results.
+
+## 6. Python Frameworks
+
+| Framework | Relevant optimization methods |
+|---|---|
+| Scikit-learn | Grid Search, Random Search, Halving |
+| Optuna | TPE, CMA-ES, random sampling, pruning |
+| Hyperopt | TPE, Random Search |
+| SMAC3 | Bayesian Optimization, multi-fidelity optimization |
+| Ray Tune | ASHA, PBT, Hyperband and search integrations |
+| SciPy | Differential Evolution, Dual Annealing |
+| PyCMA | CMA-ES |
+| DEAP | Genetic Algorithms, evolutionary optimization |
+| BoTorch / Ax | Gaussian Process Bayesian Optimization |
+| GPyOpt / scikit-optimize | GP-based Bayesian Optimization |
+
+The table describes framework capabilities rather than guaranteeing API compatibility across versions. GPyOpt is primarily a historical learning reference; check maintenance status and dependencies before starting a new project.
+
+## 7. Practice with Mathematics
+
+### Exercise 1 — Search space complexity
+
+Consider the following XGBoost search space:
+
+| Hyperparameter | Candidate values |
+|---|---:|
+| Learning rate | 8 |
+| Maximum depth | 10 |
+| Number of estimators | 6 |
+| Subsample ratio | 5 |
+| Regularization | 7 |
+
+Using five-fold CV, calculate the total number of model fits required by Grid Search.
+
+<Solution>
+
+$$
+N=8\times10\times6\times5\times7=16800
+$$
+
+$$
+N_{\text{fits}}=5\times16800
+$$
+
+$$
+\boxed{N_{\text{fits}}=84000}
+$$
+
+Random Search with 100 configurations would require only 500 CV fits, excluding final refitting.
+
+</Solution>
+
+### Exercise 2 — Expected Improvement
+
+A Bayesian optimizer has
+
+$$
+f_{\min}=0.20,\quad
+\mu=0.23,\quad
+\sigma=0.05,\quad
+\xi=0
+$$
+
+Calculate the expected improvement.
+
+<Solution>
+
+$$
+z=\frac{0.20-0.23}{0.05}=-0.6
+$$
+
+Using
+
+$$
+\Phi(-0.6)\approx0.2743
+$$
+
+$$
+\phi(-0.6)\approx0.3332
+$$
+
+$$
+EI=-0.03(0.2743)+0.05(0.3332)
+$$
+
+$$
+\boxed{EI\approx0.00843}
+$$
+
+Despite having a worse predicted mean than the incumbent, the configuration has positive expected improvement because of predictive uncertainty.
+
+</Solution>
+
+### Exercise 3 — Differential Evolution
+
+Given:
+
+$$
+x_1=(2,4),\quad
+x_2=(5,8),\quad
+x_3=(1,2)
+$$
+
+and $F=0.5$, calculate the mutant vector.
+
+<Solution>
+
+$$
+v=x_1+F(x_2-x_3)
+$$
+
+$$
+v=(2,4)+0.5(4,6)
+$$
+
+$$
+\boxed{v=(4,7)}
+$$
+
+</Solution>
+
+### Exercise 4 — Simulated Annealing
+
+A proposed configuration increases validation loss by $0.15$. The current temperature is $0.1$.
+
+Calculate its acceptance probability.
+
+<Solution>
+
+$$
+P=e^{-\Delta/T}
+$$
+
+$$
+P=e^{-0.15/0.1}=e^{-1.5}
+$$
+
+$$
+\boxed{P\approx22.31\%}
+$$
+
+</Solution>
+
+## 8. Implementation Project — Build an HPO Framework from Scratch
+
+For your ML reference library, implement a reusable optimization framework instead of creating separate notebooks for each optimizer.
+
+#### Architecture
+
+<Diagram file="pipeline-search-engine-components" label="Search engine components" />
+
+[Open full-size diagram](/figures/pipeline-search-engine-components.svg)
+
+#### Suggested project structure
+
+```text
+hyperparameter-optimization/
+├── search_space/
+├── optimizers/
+│   ├── grid_search.py
+│   ├── random_search.py
+│   ├── bayesian_optimization.py
+│   ├── tpe.py
+│   ├── cma_es.py
+│   ├── genetic_algorithm.py
+│   ├── simulated_annealing.py
+│   └── differential_evolution.py
+├── schedulers/
+│   ├── successive_halving.py
+│   ├── hyperband.py
+│   ├── asha.py
+│   └── pbt.py
+├── surrogates/
+│   ├── gaussian_process.py
+│   ├── random_forest.py
+│   └── density_estimator.py
+├── acquisition/
+│   ├── expected_improvement.py
+│   ├── probability_improvement.py
+│   └── confidence_bound.py
+├── benchmarks/
+├── experiments/
+└── tests/
+```
+
+#### Mathematical benchmark functions
+
+Before tuning real ML models, test all continuous optimizers on known objective functions.
+
+**Sphere function**
+
+$$
+f(x)=\sum_{i=1}^d x_i^2
+$$
+
+**Rosenbrock function**
+
+$$
+f(x)=\sum_{i=1}^{d-1}
+[100(x_{i+1}-x_i^2)^2+(1-x_i)^2]
+$$
+
+**Rastrigin function**
+
+$$
+f(x)=10d+
+\sum_{i=1}^d
+[x_i^2-10\cos(2\pi x_i)]
+$$
+
+**Ackley function**
+
+$$
+\begin{aligned}
+f(x)={}&-20\exp\left(
+-0.2\sqrt{\frac1d\sum_i x_i^2}
+\right)\\
+&-\exp\left(
+\frac1d\sum_i\cos(2\pi x_i)
+\right)+20+e
+\end{aligned}
+$$
+
+<Diagram file="pipeline-sphere-convex-and-unimodal" label="Sphere — convex and unimodal" />
+
+<Diagram file="pipeline-rosenbrock-narrow-curved-valley" label="Rosenbrock — narrow curved valley" />
+
+<Diagram file="pipeline-rastrigin-many-local-minima" label="Rastrigin — many local minima" />
+
+<Diagram file="pipeline-ackley-multimodal-landscape" label="Ackley — multimodal landscape" />
+
+#### Evaluation metrics for optimization algorithms
+
+Simple regret:
+
+$$
+r_T=\min_{t\leq T}f(\lambda_t)-f(\lambda^*)
+$$
+
+Cumulative regret:
+
+$$
+R_T=\sum_{t=1}^T
+[f(\lambda_t)-f(\lambda^*)]
+$$
+
+Also measure:
+
+- Best objective value versus number of evaluations.
+- Best objective value versus wall-clock time.
+- Total computational resource consumption.
+- Optimization overhead.
+- Stability across random seeds.
+
+## 9. Best Practices
+
+1. Use logarithmic distributions for scale-sensitive hyperparameters.
+2. Define conditional search spaces instead of evaluating invalid combinations.
+3. Fit preprocessing transformations exclusively on training partitions.
+4. Use identical evaluation protocols when comparing configurations.
+5. Track both predictive performance and computational costs.
+6. Use early stopping only when low-fidelity performance is informative.
+7. Record random seeds, configurations and checkpoints for reproducibility.
+8. Use nested cross-validation or an untouched test set to evaluate the selected model.
+9. Retrain the selected configuration on the appropriate full development dataset.
+10. Avoid excessively tuning against a single validation set.
+
+**Core takeaway:** Hyperparameter optimization brings together probability, statistics, black-box optimization, evolutionary computation and resource scheduling. The fundamental challenge is balancing exploration, exploitation and computational cost to obtain the best generalizing model within a finite budget.

@@ -1,0 +1,88 @@
+---
+id: ml-pipeline-concepts.regularization.training-based
+title: "TRAINING-BASED"
+description: "The previous regularization techniques modified the loss function, architecture or training data. This section focuses on how a model learns, which solution it converges to, and why certain solutions generalize better than others."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+The previous regularization techniques modified the loss function, architecture or training data. This section focuses on **how a model learns, which solution it converges to, and why certain solutions generalize better than others.**
+
+### Classification
+
+| Category | Techniques | Main objective |
+|---|---|---|
+| Training duration | Early Stopping | Prevent excessive fitting |
+| Optimization scheduling | Learning Rate Scheduling | Control optimization dynamics |
+| Parameter averaging | SWA | Find stable parameter regions |
+| Gradient manipulation | Gradient Clipping, Gradient Noise | Control gradient behavior |
+| Knowledge transfer | Knowledge Distillation | Transfer learned representations |
+| Prediction averaging | Ensemble Averaging, Snapshot Ensembles | Reduce prediction variance |
+| Adaptive optimization | LARS | Balance layer-wise updates |
+| Loss landscape | SAM, ASAM | Improve local robustness |
+| Bayesian regularization | MAP, GP Priors, Empirical Bayes | Incorporate prior knowledge |
+| Implicit regularization | SGD Noise, Minimum Norm | Understand optimizer-induced preferences |
+| Modern generalization | Double Descent, Flat Minima | Understand overparameterized learning |
+
+Some of these techniques primarily improve optimization stability or computational efficiency. Their regularization effects depend on the model, dataset and training configuration.
+
+## PART A — Training-Based Regularization
+
+## 0. Mathematical Foundation
+
+Consider a neural network
+
+$$
+\hat y=f_\theta(x)
+$$
+
+with empirical loss
+
+$$
+\mathcal L(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
+$$
+
+Standard gradient descent follows
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta_t\nabla_\theta\mathcal L(\theta_t)
+}
+$$
+
+Where
+
+- $\theta_t$ represents parameters at iteration $t$.
+- $\eta_t$ represents the learning rate.
+- $\nabla\mathcal L$ represents the gradient.
+
+Training-based regularization can modify several components.
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta_t\mathcal G_t(\theta_t)
+}
+$$
+
+Here $\mathcal G_t$ represents a potentially modified gradient or update direction.
+
+| Method | Modified component |
+|---|---|
+| Early Stopping | Number of iterations |
+| LR Scheduling | $\eta_t$ |
+| Gradient Clipping | Gradient magnitude |
+| Gradient Noise | Gradient distribution |
+| LARS | Layer-specific learning rate |
+| SAM | Gradient evaluation point |
+| SWA | Final parameter selection |
+| Ensemble | Final prediction function |

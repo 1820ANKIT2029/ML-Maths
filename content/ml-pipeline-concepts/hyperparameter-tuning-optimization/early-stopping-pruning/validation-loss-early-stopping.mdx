@@ -1,0 +1,103 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.early-stopping-pruning.validation-loss-early-stopping
+title: "Validation Loss Early Stopping"
+description: "Optionally restore the best saved model weights rather than retaining the final epoch's weights."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+During iterative training, record validation loss after each epoch:
+
+$$
+L_t=\mathcal L_{\text{val}}(\theta_t)
+$$
+
+The ideal best checkpoint is
+
+$$
+t^*=\arg\min_{t\leq T}L_t
+$$
+
+$$
+\theta_{\text{best}}=\theta_{t^*}
+$$
+
+### Patience-based stopping
+
+Let:
+
+- $p$: patience.
+- $\delta$: minimum meaningful improvement.
+- $b_t$: best accepted validation loss.
+- $c_t$: consecutive epochs without sufficient improvement.
+
+If sufficient improvement occurs:
+
+$$
+L_t<b_{t-1}-\delta
+$$
+
+then
+
+$$
+b_t=L_t,\qquad c_t=0
+$$
+
+Otherwise:
+
+$$
+b_t=b_{t-1},\qquad c_t=c_{t-1}+1
+$$
+
+Terminate when
+
+$$
+\boxed{c_t\geq p}
+$$
+
+Optionally restore the best saved model weights rather than retaining the final epoch's weights.
+
+<Lab kind="stopping" />
+
+### Connection to implicit regularization
+
+For linear least squares, optimize
+
+$$
+\mathcal L(w)=\frac12\|Xw-y\|_2^2
+$$
+
+Gradient descent gives
+
+$$
+w_{t+1}=(I-\eta X^\top X)w_t+\eta X^\top y
+$$
+
+Starting from $w_0=0$, and assuming invertibility:
+
+$$
+w_t=
+[I-(I-\eta X^\top X)^t]
+(X^\top X)^{-1}X^\top y
+$$
+
+Using the singular value decomposition:
+
+$$
+X=U\Sigma V^\top
+$$
+
+the coefficient along singular direction $i$ becomes
+
+$$
+w_{t,i}=
+\frac{1-(1-\eta\sigma_i^2)^t}{\sigma_i}
+u_i^\top y
+$$
+
+Low-singular-value directions are learned more slowly, so stopping early can suppress unstable components.
+
+This explains why early stopping can act as a form of implicit regularization.

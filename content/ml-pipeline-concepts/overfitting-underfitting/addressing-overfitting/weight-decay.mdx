@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.weight-decay
+title: "Weight Decay"
+description: "Shrink model parameters during optimization so that excessively large weights are discouraged."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+  - id: source1
+    label: "arxiv.org · abs/1711.05101"
+    url: "https://arxiv.org/abs/1711.05101"
+---
+
+## Intuition
+
+Shrink model parameters during optimization so that excessively large weights are discouraged.
+
+## Mathematical formulation
+
+Standard gradient descent
+
+$$
+w_{t+1}=w_t-\eta g_t
+$$
+
+where
+
+$$
+g_t=\nabla_wL(w_t)
+$$
+
+Weight decay update
+
+$$
+\boxed{
+w_{t+1}
+=
+(1-\eta\lambda)w_t-\eta g_t
+}
+$$
+
+where
+
+- $\eta$ — learning rate
+- $\lambda$ — weight decay coefficient
+
+### Numerical example
+
+$$
+w_t=10,\quad\eta=0.01
+$$
+
+$$
+\lambda=0.1,\quad g_t=2
+$$
+
+Without weight decay,
+
+$$
+w_{t+1}=10-0.01(2)=9.98
+$$
+
+With weight decay,
+
+$$
+w_{t+1}=(1-0.001)10-0.02
+$$
+
+$$
+\boxed{w_{t+1}=9.97}
+$$
+
+### Repeated weight decay
+
+Assuming zero gradient and constant learning rate,
+
+$$
+w_t=(1-\eta\lambda)^tw_0
+$$
+
+For small $\eta\lambda$,
+
+$$
+\boxed{
+w_t\approx e^{-\eta\lambda t}w_0
+}
+$$
+
+This produces exponential shrinkage.
+
+## L2 regularization vs weight decay
+
+### Standard SGD without momentum
+
+L2 regularization gives
+
+$$
+w_{t+1}
+=
+w_t-\eta(g_t+\lambda w_t)
+$$
+
+which is equivalent to
+
+$$
+w_{t+1}
+=
+(1-\eta\lambda)w_t-\eta g_t
+$$
+
+### Adam with coupled L2 regularization
+
+$$
+g_t'=\nabla L(w_t)+\lambda w_t
+$$
+
+The regularization term enters Adam's first- and second-moment estimates.
+
+### AdamW
+
+AdamW decouples weight decay from the adaptive gradient update.
+
+$$
+\boxed{
+w_{t+1}
+=
+(1-\eta\lambda)w_t
+-
+\eta\frac{\hat m_t}
+{\sqrt{\hat v_t}+\epsilon}
+}
+$$
+
+Here the moments are calculated using the original loss gradient.
+
+L2 regularization and weight decay are equivalent for ordinary SGD under matching conventions, but generally differ for adaptive optimizers such as Adam. <Citation id="source1" />
+
+| Property | L2 regularization | Decoupled weight decay |
+|---|---|---|
+| Applied to | Loss function | Parameter update |
+| Adds gradient penalty | Yes | No |
+| Equivalent for plain SGD | Yes | Yes |
+| Equivalent for Adam | Generally no | Generally no |
+| Common optimizer | SGD with L2 | AdamW |

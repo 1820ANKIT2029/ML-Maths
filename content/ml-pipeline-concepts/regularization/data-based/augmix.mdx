@@ -1,0 +1,215 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.augmix
+title: "AugMix"
+description: "AugMix combines multiple augmentation chains and encourages consistency between predictions on clean and augmented inputs."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1912.02781"
+    url: "https://arxiv.org/abs/1912.02781"
+---
+
+## 5.1 Motivation
+
+A model may achieve excellent accuracy on clean images while performing poorly under distribution shifts such as
+
+- Blur.
+- Noise.
+- Contrast changes.
+- Compression artifacts.
+- Weather-related image degradation.
+
+AugMix combines multiple augmentation chains and encourages consistency between predictions on clean and augmented inputs. <Citation id="source1" />
+
+## 5.2 Architecture
+
+<Diagram file="pipeline-augmix-augmentation-chains" label="AugMix augmentation chains" />
+
+[Open full-size diagram](/figures/pipeline-augmix-augmentation-chains.svg)
+
+## 5.3 Mathematical formulation
+
+Let $K$ be the number of augmentation chains.
+
+Each chain contains a composition of transformations.
+
+$$
+T_k=T_{k,d_k}\circ\cdots\circ T_{k,1}
+$$
+
+Generate augmented versions.
+
+$$
+x_k=T_k(x)
+$$
+
+### Step 1 — Sample mixing weights
+
+$$
+\boxed{
+(w_1,\dots,w_K)
+\sim\operatorname{Dirichlet}(\alpha,\dots,\alpha)
+}
+$$
+
+Where
+
+$$
+w_k\geq0,\qquad\sum_{k=1}^{K}w_k=1
+$$
+
+### Step 2 — Combine augmentation chains
+
+$$
+\boxed{
+x_{\text{mix}}=\sum_{k=1}^{K}w_kT_k(x)
+}
+$$
+
+### Step 3 — Mix with the original input
+
+Sample
+
+$$
+m\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde x=(1-m)x+mx_{\text{mix}}
+}
+$$
+
+The label remains unchanged.
+
+$$
+\boxed{\tilde y=y}
+$$
+
+## 5.4 Numerical example
+
+Suppose
+
+$$
+x=[1,2,3]
+$$
+
+Three augmentation chains produce
+
+$$
+T_1(x)=[2,3,4]
+$$
+
+$$
+T_2(x)=[0,1,2]
+$$
+
+$$
+T_3(x)=[1,3,5]
+$$
+
+Sample weights
+
+$$
+w=[0.5,0.3,0.2]
+$$
+
+Calculate
+
+$$
+x_{\text{mix}}
+=
+0.5T_1(x)+0.3T_2(x)+0.2T_3(x)
+$$
+
+$$
+x_{\text{mix}}=[1.2,2.4,3.6]
+$$
+
+For $m=0.5$,
+
+$$
+\tilde x=0.5x+0.5x_{\text{mix}}
+$$
+
+$$
+\boxed{\tilde x=[1.1,2.2,3.3]}
+$$
+
+## 5.5 Jensen–Shannon divergence consistency loss
+
+AugMix commonly generates two independently augmented versions of the same example.
+
+$$
+x_0=x,\qquad x_1=T_1^{aug}(x),\qquad x_2=T_2^{aug}(x)
+$$
+
+Compute predicted distributions.
+
+$$
+p_0=f_\theta(x_0)
+$$
+
+$$
+p_1=f_\theta(x_1)
+$$
+
+$$
+p_2=f_\theta(x_2)
+$$
+
+Calculate their average.
+
+$$
+\boxed{
+m=\frac{p_0+p_1+p_2}{3}
+}
+$$
+
+The Jensen–Shannon divergence is
+
+$$
+\boxed{
+JSD(p_0,p_1,p_2)
+=
+\frac13\sum_{i=0}^{2}
+D_{KL}(p_i\|m)
+}
+$$
+
+Where
+
+$$
+D_{KL}(p\|q)
+=
+\sum_cp_c\log\frac{p_c}{q_c}
+$$
+
+The final objective is
+
+$$
+\boxed{
+\mathcal L
+=
+CE(p_0,y)
++
+\lambda_{JS}JSD(p_0,p_1,p_2)
+}
+$$
+
+When predictions agree,
+
+$$
+p_0=p_1=p_2
+$$
+
+$$
+JSD=0
+$$
+
+The consistency term encourages stable predictions across augmented views.

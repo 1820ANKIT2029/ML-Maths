@@ -1,0 +1,225 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-underfitting.low-feature-importance-across-all-features
+title: "Low Feature Importance Across All Features"
+description: "A model that fails to exploit informative features may produce nearly constant predictions and exhibit low feature sensitivity."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Intuition
+
+A model that fails to exploit informative features may produce nearly constant predictions and exhibit low feature sensitivity.
+
+However, **low feature importance alone is an unreliable underfitting diagnostic.**
+
+### 11.1 Linear model coefficients
+
+Consider
+
+$$
+\hat y=w_0+\sum_{j=1}^{p}w_jx_j
+$$
+
+Feature sensitivity
+
+$$
+\frac{\partial\hat y}{\partial x_j}=w_j
+$$
+
+For standardized features, a simple coefficient-based importance measure is
+
+$$
+I_j=|w_j|
+$$
+
+If
+
+$$
+w_j\approx0\quad\forall j
+$$
+
+then
+
+$$
+\hat y\approx w_0
+$$
+
+The model behaves approximately like a constant predictor.
+
+### 11.2 Excessive regularization
+
+Consider Ridge regression with centered features and target.
+
+$$
+J(w)=
+\|y-Xw\|_2^2+\lambda\|w\|_2^2
+$$
+
+Differentiate,
+
+$$
+\nabla_wJ
+=
+-2X^T(y-Xw)+2\lambda w
+$$
+
+Setting it equal to zero,
+
+$$
+(X^TX+\lambda I)w=X^Ty
+$$
+
+Therefore,
+
+$$
+\boxed{
+w=(X^TX+\lambda I)^{-1}X^Ty
+}
+$$
+
+As
+
+$$
+\lambda\to\infty
+$$
+
+we obtain
+
+$$
+w\to0
+$$
+
+With an unpenalized intercept, predictions approach the training target mean.
+
+$$
+\boxed{\hat y\to\bar y}
+$$
+
+Excessive regularization can therefore cause underfitting.
+
+### 11.3 Permutation feature importance
+
+First calculate the original validation loss.
+
+$$
+L_{\text{original}}=
+\frac1m\sum_{i=1}^{m}
+\mathcal L(y_i,\hat f(x_i))
+$$
+
+Randomly permute feature $j$.
+
+$$
+X_j\longrightarrow X_j^{\pi}
+$$
+
+Calculate the new loss.
+
+$$
+L_{\text{permuted},j}
+$$
+
+Feature importance
+
+$$
+\boxed{
+I_j=L_{\text{permuted},j}
+-L_{\text{original}}
+}
+$$
+
+### Example
+
+Original validation MSE
+
+$$
+L_{\text{original}}=100
+$$
+
+| Feature | Permuted MSE | Importance |
+|---|---:|---:|
+| $X_1$ | 100.2 | 0.2 |
+| $X_2$ | 100.1 | 0.1 |
+| $X_3$ | 100.0 | 0.0 |
+| $X_4$ | 100.3 | 0.3 |
+
+The model appears to rely very little on individual features.
+
+Possible causes include
+
+- Excessive regularization.
+- Weak or irrelevant features.
+- Missing nonlinear transformations.
+- Correlated or redundant features.
+- Poor model optimization.
+- Inappropriate model architecture.
+
+### 11.4 Important counterexample — XOR
+
+Consider
+
+$$
+Y=X_1\oplus X_2
+$$
+
+where the inputs are independent, uniformly distributed binary variables.
+
+| $X_1$ | $X_2$ | $Y$ |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+Individually,
+
+$$
+\operatorname{Cov}(X_1,Y)=0
+$$
+
+$$
+\operatorname{Cov}(X_2,Y)=0
+$$
+
+Similarly, mutual information satisfies
+
+$$
+I(X_1;Y)=I(X_2;Y)=0
+$$
+
+But jointly,
+
+$$
+I((X_1,X_2);Y)=1\text{ bit}
+$$
+
+The exact relationship is
+
+$$
+\boxed{
+Y=X_1+X_2-2X_1X_2
+}
+$$
+
+A linear model using only the original features cannot capture this interaction. Adding $X_1X_2$ makes the relationship exactly representable.
+
+### 11.5 Normalized importance caveat
+
+Many tree-based feature importance methods satisfy
+
+$$
+\sum_{j=1}^{p}I_j=1
+$$
+
+when the model makes at least one positive-importance split.
+
+With 1,000 equally important features,
+
+$$
+I_j=\frac1{1000}=0.001
+$$
+
+Each importance appears small, although the features may collectively provide excellent predictive performance.

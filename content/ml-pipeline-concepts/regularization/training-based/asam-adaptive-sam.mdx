@@ -1,0 +1,169 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.asam-adaptive-sam
+title: "ASAM (Adaptive SAM)"
+description: "Parameters with significantly different magnitudes may require different perturbation scales."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/2102.11600"
+    url: "https://arxiv.org/abs/2102.11600"
+---
+
+## 11.1 Motivation
+
+SAM uses an absolute perturbation radius.
+
+Parameters with significantly different magnitudes may require different perturbation scales.
+
+ASAM introduces parameter-dependent perturbations to improve scale invariance. <Citation id="source1" />
+
+## 11.2 Mathematical formulation
+
+Define a positive diagonal scaling matrix.
+
+$$
+T_\theta=
+\operatorname{diag}(|\theta_1|+\delta,\dots,|\theta_d|+\delta)
+$$
+
+The adaptive neighborhood is
+
+$$
+\boxed{
+\|T_\theta^{-1}\epsilon\|_2\leq\rho
+}
+$$
+
+The optimization objective becomes
+
+$$
+\boxed{
+\min_\theta
+\max_{\|T_\theta^{-1}\epsilon\|_2\leq\rho}
+\mathcal L(\theta+\epsilon)
+}
+$$
+
+SAM uses a spherical neighborhood. ASAM uses a parameter-dependent ellipsoidal neighborhood.
+
+## 11.3 Perturbation derivation
+
+Let
+
+$$
+v=T_\theta^{-1}\epsilon
+$$
+
+Then,
+
+$$
+\epsilon=T_\theta v
+$$
+
+The first-order inner problem becomes
+
+$$
+\max_{\|v\|_2\leq\rho}
+g^TT_\theta v
+$$
+
+Therefore,
+
+$$
+v^*=
+\rho\frac{T_\theta g}{\|T_\theta g\|_2}
+$$
+
+Substituting,
+
+$$
+\boxed{
+\epsilon^*=
+\rho
+\frac{T_\theta^2g}
+{\|T_\theta g\|_2}
+}
+$$
+
+The update becomes
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-
+\eta\nabla\mathcal L(\theta_t+\epsilon_t^*)
+}
+$$
+
+## 11.4 Numerical example
+
+Suppose
+
+$$
+\theta=[1,10]
+$$
+
+$$
+g=[1,1],\qquad\rho=0.1
+$$
+
+Ignoring $\delta$,
+
+$$
+T_\theta=
+\begin{bmatrix}
+1&0\\
+0&10
+\end{bmatrix}
+$$
+
+Then,
+
+$$
+T_\theta g=[1,10]
+$$
+
+$$
+T_\theta^2g=[1,100]
+$$
+
+Therefore,
+
+$$
+\epsilon_{\text{ASAM}}
+=
+0.1\frac{[1,100]}{\sqrt{101}}
+$$
+
+$$
+\boxed{
+\epsilon_{\text{ASAM}}
+\approx[0.00995,0.99504]
+}
+$$
+
+Ordinary SAM gives
+
+$$
+\boxed{
+\epsilon_{\text{SAM}}
+\approx[0.07071,0.07071]
+}
+$$
+
+ASAM permits larger absolute perturbations in directions associated with larger parameter magnitudes.
+
+## 11.5 SAM vs ASAM
+
+| Property | SAM | ASAM |
+|---|---|---|
+| Neighborhood | Spherical | Adaptive ellipsoid |
+| Scaling | Absolute | Parameter-dependent |
+| Perturbation | $\rho g/\Vert g\Vert$ | $\rho T^2g/\Vert Tg\Vert$ |
+| Scale sensitivity | Higher | Reduced |
+| Gradient evaluations | Usually two | Usually two |
+| Main objective | Local robustness | Scale-adaptive local robustness |

@@ -1,0 +1,126 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.ensemble-methods-boosting-reduce-bias
+title: "Ensemble Methods — Boosting (reduce bias)"
+description: "Primary objective — Reduce bias through sequential error correction."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Reduce bias through sequential error correction.**
+
+Boosting constructs a strong learner by sequentially adding weaker learners.
+
+## 12.1 Additive model
+
+$$
+\boxed{
+F_M(x)=F_0(x)+\sum_{m=1}^{M}\eta h_m(x)
+}
+$$
+
+where
+
+- $h_m$ is a weak learner.
+- $\eta$ is the learning rate.
+- $M$ is the number of boosting rounds.
+
+## 12.2 Gradient Boosting
+
+At iteration $m$, calculate negative loss gradients.
+
+$$
+\boxed{
+r_{im}
+=
+-\left[
+\frac{\partial L(y_i,F(x_i))}
+{\partial F(x_i)}
+\right]_{F=F_{m-1}}
+}
+$$
+
+Fit a weak learner:
+
+$$
+h_m=
+\arg\min_h
+\sum_{i=1}^{n}
+(r_{im}-h(x_i))^2
+$$
+
+Update:
+
+$$
+\boxed{
+F_m(x)=F_{m-1}(x)+\eta h_m(x)
+}
+$$
+
+For squared loss,
+
+$$
+L(y,F)=\frac12(y-F)^2
+$$
+
+the negative gradient becomes
+
+$$
+r_{im}=y_i-F_{m-1}(x_i)
+$$
+
+Thus, each learner attempts to predict the previous model's residuals.
+
+## 12.3 Numerical example
+
+Suppose
+
+$$
+y=100,\qquad F_0(x)=40
+$$
+
+Learning rate:
+
+$$
+\eta=0.5
+$$
+
+Assume each learner perfectly predicts the current residual at this observation.
+
+| Iteration | Prediction | Residual |
+|---:|---:|---:|
+| 0 | 40 | 60 |
+| 1 | 70 | 30 |
+| 2 | 85 | 15 |
+| 3 | 92.5 | 7.5 |
+| 4 | 96.25 | 3.75 |
+| 5 | 98.125 | 1.875 |
+
+Under this idealized assumption,
+
+$$
+e_m=(1-\eta)e_{m-1}
+$$
+
+$$
+\boxed{
+e_m=(1-\eta)^me_0
+}
+$$
+
+This illustrates progressive training-error correction. Continued boosting can eventually increase variance by fitting noise.
+
+## 12.4 Bagging vs Boosting
+
+| Property | Bagging | Boosting |
+|---|---|---|
+| Training | Independent fits | Sequential fits |
+| Primary objective | Reduce variance | Reduce bias |
+| Data strategy | Bootstrap samples | Residuals, gradients or weights |
+| Aggregation | Averaging | Additive combination |
+| Typical base learner | Deep tree | Shallow tree |
+| Parallelization | Easy | Limited across rounds |
+| Noise sensitivity | Often lower | Can be higher |
+| Examples | Random Forest | XGBoost, LightGBM, CatBoost |

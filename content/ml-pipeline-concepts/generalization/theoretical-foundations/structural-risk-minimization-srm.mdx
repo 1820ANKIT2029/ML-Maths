@@ -1,0 +1,113 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.structural-risk-minimization-srm
+title: "Structural Risk Minimization (SRM)"
+description: "Increasing model complexity typically reduces the minimum achievable training error."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 5.1 Motivation
+
+Increasing model complexity typically reduces the minimum achievable training error.
+
+However, greater complexity can increase estimation uncertainty.
+
+SRM selects a hypothesis class by balancing empirical risk against a complexity penalty.
+
+## 5.2 Nested hypothesis spaces
+
+Consider
+
+$$
+\mathcal H_1\subseteq
+\mathcal H_2\subseteq
+\cdots\subseteq\mathcal H_K
+$$
+
+For example:
+
+| Hypothesis space | Model |
+|---|---|
+| $\mathcal H_1$ | Linear polynomial |
+| $\mathcal H_2$ | Quadratic polynomial |
+| $\mathcal H_3$ | Cubic polynomial |
+| $\mathcal H_4$ | Degree-10 polynomial |
+
+For each hypothesis space,
+
+$$
+\hat h_k=
+\arg\min_{h\in\mathcal H_k}\hat R_S(h)
+$$
+
+SRM chooses
+
+$$
+\boxed{
+\hat k=
+\arg\min_k
+\left[
+\hat R_S(\hat h_k)+
+\Omega(\mathcal H_k,n,\delta_k)
+\right]
+}
+$$
+
+where $\Omega$ is a complexity penalty obtained from a generalization bound.
+
+Choose confidence allocations satisfying
+
+$$
+\sum_k\delta_k\leq\delta
+$$
+
+to obtain simultaneous guarantees across classes.
+
+## 5.3 Numerical example
+
+| Model | Training error | Complexity penalty | SRM objective |
+|---|---:|---:|---:|
+| Linear | 0.20 | 0.02 | 0.22 |
+| Quadratic | 0.10 | 0.04 | **0.14** |
+| Cubic | 0.07 | 0.09 | 0.16 |
+| Degree 10 | 0.00 | 0.25 | 0.25 |
+
+SRM selects the quadratic model.
+
+## 5.4 Relationship with regularization
+
+A related practical optimization objective is
+
+$$
+\boxed{
+\min_w
+\left[
+\frac1n\sum_{i=1}^{n}
+\ell(f_w(x_i),y_i)
++\lambda\Omega(w)
+\right]
+}
+$$
+
+Examples:
+
+### Ridge regression
+
+$$
+\min_w
+\frac1n\|Xw-y\|_2^2+
+\lambda\|w\|_2^2
+$$
+
+### Lasso regression
+
+$$
+\min_w
+\frac1n\|Xw-y\|_2^2+
+\lambda\|w\|_1
+$$
+
+Regularized ERM implements a similar preference for controlling model complexity. Its penalty need not be a formal SRM generalization bound.

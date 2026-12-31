@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.proxylessnas
+title: "ProxylessNAS"
+description: "ProxylessNAS performs hardware-aware neural architecture search directly on the target task rather than relying on smaller proxy tasks."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "arxiv.org · abs/1812.00332"
+    url: "https://arxiv.org/abs/1812.00332"
+---
+
+ProxylessNAS performs hardware-aware neural architecture search directly on the target task rather than relying on smaller proxy tasks.
+
+It uses path-level binarization to reduce the memory requirements of differentiable NAS. <Citation id="source1" />
+
+### Binary architecture gates
+
+Instead of simultaneously evaluating all operations:
+
+$$
+\bar o(x)=\sum_{i=1}^m p_io_i(x)
+$$
+
+sample a one-hot gate:
+
+$$
+g\sim\operatorname{Categorical}(p_1,\ldots,p_m)
+$$
+
+Then
+
+$$
+\boxed{
+o(x)=\sum_{i=1}^m g_io_i(x)
+}
+$$
+
+where exactly one $g_i=1$.
+
+Only the selected path needs to be active during a weight-training forward pass. Specialized gradient approximations and path sampling are used to optimize architecture parameters.
+
+<Diagram file="pipeline-darts-and-proxylessnas" label="DARTS and ProxylessNAS" />
+
+### Differentiable latency estimation
+
+For block $l$ with operation probabilities $p_{l,i}$:
+
+$$
+\mathbb E[T_l]=
+\sum_i p_{l,i}T_{l,i}
+$$
+
+Under an additive sequential-block approximation:
+
+$$
+\mathbb E[T(a)]
+=\sum_l\sum_i p_{l,i}T_{l,i}
+$$
+
+Optimize a hardware-aware objective:
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{task}}+
+\beta\mathbb E[T(a)]
+}
+$$
+
+Actual end-to-end latency can differ from the additive approximation, so selected architectures should be benchmarked directly on the target hardware.
+
+**Advantages:** Memory-efficient architecture search and direct hardware specialization.
+
+**Limitations:** Gradient estimation for discrete gates is approximate; hardware latency models require profiling.

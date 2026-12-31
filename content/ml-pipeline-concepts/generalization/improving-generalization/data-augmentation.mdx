@@ -1,0 +1,216 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.data-augmentation
+title: "Data Augmentation"
+description: "Data augmentation generates additional training examples by applying transformations to existing observations while preserving or appropriately transforming their labels."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 2.1 Definition
+
+Data augmentation generates additional training examples by applying transformations to existing observations while preserving or appropriately transforming their labels.
+
+For an observation
+
+$$
+(x,y)
+$$
+
+apply transformation $T$:
+
+$$
+(x',y')=(T_x(x),T_y(y))
+$$
+
+For label-preserving classification transformations,
+
+$$
+y'=y
+$$
+
+For object detection, bounding boxes must also be transformed.
+
+## 2.2 Mathematical formulation
+
+Let
+
+$$
+T\sim P_{\mathcal T}
+$$
+
+be a randomly sampled transformation.
+
+The augmented training objective is
+
+$$
+\boxed{
+\min_\theta
+\frac1n\sum_{i=1}^{n}
+\mathbb E_{T\sim P_{\mathcal T}}
+\left[
+\ell(f_\theta(T(x_i)),y_i)
+\right]
+}
+$$
+
+This encourages the model to satisfy
+
+$$
+f_\theta(T(x))\approx f_\theta(x)
+$$
+
+for transformations that preserve the target.
+
+## 2.3 Types of augmentation
+
+| Domain | Techniques |
+|---|---|
+| Computer vision | Rotation, cropping, flipping, color jitter |
+| NLP | Back-translation, masking, paraphrasing |
+| Audio | Time stretching, pitch shifting, background noise |
+| Time series | Jittering, scaling, window slicing, time warping |
+| Tabular data | Controlled noise, interpolation, synthetic sampling |
+| Graphs | Edge dropping, feature masking, subgraph sampling |
+
+## 2.4 Mixup
+
+Select two observations:
+
+$$
+(x_i,y_i),\quad(x_j,y_j)
+$$
+
+Sample
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Generate
+
+$$
+\boxed{
+\tilde x=\lambda x_i+(1-\lambda)x_j
+}
+$$
+
+$$
+\boxed{
+\tilde y=\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+### Numerical example
+
+Let
+
+$$
+x_i=(2,4),\qquad x_j=(6,8)
+$$
+
+$$
+y_i=(1,0),\qquad y_j=(0,1)
+$$
+
+$$
+\lambda=0.75
+$$
+
+Then
+
+$$
+\tilde x=0.75(2,4)+0.25(6,8)
+$$
+
+$$
+\boxed{\tilde x=(3,5)}
+$$
+
+$$
+\boxed{\tilde y=(0.75,0.25)}
+$$
+
+Mixup encourages approximately linear predictions between training observations.
+
+## 2.5 CutMix
+
+Let $M$ be a binary spatial mask.
+
+$$
+\boxed{
+\tilde x=M\odot x_i+(1-M)\odot x_j
+}
+$$
+
+$$
+\tilde y=\lambda y_i+(1-\lambda)y_j
+$$
+
+where
+
+$$
+\lambda=\frac{\sum_{u,v}M_{uv}}{HW}
+$$
+
+The label weights correspond to the retained image areas.
+
+## 2.6 Mathematical connection with regularization
+
+Consider linear regression with Gaussian input noise:
+
+$$
+\tilde x=x+\varepsilon
+$$
+
+$$
+\varepsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+The expected squared loss becomes
+
+$$
+\mathbb E_\varepsilon
+[(y-w^T(x+\varepsilon))^2]
+$$
+
+Expanding,
+
+$$
+=(y-w^Tx)^2
+-2(y-w^Tx)\mathbb E[w^T\varepsilon]
++\mathbb E[(w^T\varepsilon)^2]
+$$
+
+Since
+
+$$
+\mathbb E[\varepsilon]=0
+$$
+
+and
+
+$$
+\mathbb E[\varepsilon\varepsilon^T]=\sigma^2I
+$$
+
+we obtain
+
+$$
+\boxed{
+\mathbb E_\varepsilon[\ell]
+=
+(y-w^Tx)^2+\sigma^2\|w\|_2^2
+}
+$$
+
+**Important result:** Gaussian input noise in linear regression with squared loss is equivalent in expectation to L2 regularization.
+
+### Limitations
+
+- Invalid transformations can introduce incorrect labels.
+- Excessive augmentation can destroy predictive information.
+- Augmented observations are dependent on their original examples.
+- Augmentation should be applied after separating training and evaluation data.

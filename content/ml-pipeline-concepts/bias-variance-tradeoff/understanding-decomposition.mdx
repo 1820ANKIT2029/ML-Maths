@@ -1,0 +1,225 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition
+title: "UNDERSTANDING & DECOMPOSITION"
+description: "Different training datasets produce different learned functions."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+Assume the true data-generating process is
+
+$$
+Y=f(X)+\epsilon
+$$
+
+where
+
+- $X$ — Input features.
+- $Y$ — Observed target.
+- $f(X)=\mathbb E[Y\mid X]$ — True regression function.
+- $\epsilon$ — Random noise.
+
+Assume
+
+$$
+\mathbb E[\epsilon\mid X]=0
+$$
+
+$$
+\operatorname{Var}(\epsilon\mid X=x)=\sigma^2(x)
+$$
+
+Given a training dataset
+
+$$
+D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+a learning algorithm produces a model
+
+$$
+\hat f_D=\mathcal A(D)
+$$
+
+Different training datasets produce different learned functions.
+
+$$
+D_1\rightarrow\hat f_1(x)
+$$
+
+$$
+D_2\rightarrow\hat f_2(x)
+$$
+
+$$
+D_3\rightarrow\hat f_3(x)
+$$
+
+The average prediction across possible training datasets is
+
+$$
+\boxed{
+\bar f(x)=\mathbb E_D[\hat f_D(x)]
+}
+$$
+
+This quantity is fundamental to understanding bias and variance.
+
+### 5. Bias vs Variance
+
+Assume the true target is $10$.
+
+| Predictions | Mean | Bias² | Variance | Condition |
+|---|---:|---:|---:|---|
+| 9, 10, 11 | 10 | 0 | 0.67 | Low bias, low variance |
+| 4, 5, 6 | 5 | 25 | 0.67 | High bias, low variance |
+| 2, 10, 18 | 10 | 0 | 42.67 | Low bias, high variance |
+| −3, 5, 13 | 5 | 25 | 42.67 | High bias, high variance |
+
+Values use the empirical distribution of the listed predictions.
+
+| Property | Bias | Variance |
+|---|---|---|
+| Meaning | Systematic deviation | Prediction instability |
+| Main concern | Average correctness | Consistency |
+| Common symptom | Underfitting | Overfitting |
+| Increasing classical model complexity | Usually decreases | Usually increases |
+| Increasing regularization | Usually increases | Usually decreases |
+| Increasing training data | May decrease | Usually decreases |
+
+## 12. Bias–Variance in Different Algorithms
+
+| Algorithm | Increasing parameter | Bias tendency | Variance tendency |
+|---|---|---|---|
+| Polynomial regression | Degree | ↓ | ↑ |
+| KNN | Number of neighbors $K$ | ↑ | ↓ |
+| Decision tree | Maximum depth | ↓ | ↑ |
+| Ridge regression | $\lambda$ | ↑ | ↓ |
+| Lasso regression | $\lambda$ | ↑ | Usually ↓ |
+| RBF SVM | $\gamma$ | Usually ↓ | Usually ↑ |
+| Random forest | Number of trees | Approximately stable | ↓ toward a limit |
+| Gradient boosting | Number of rounds | Usually ↓ initially | May ↑ |
+| Neural network | Width | Often ↓ | Can be non-monotonic |
+
+### Example A — KNN
+
+KNN regression predicts
+
+$$
+\hat f(x)=\frac{1}{K}\sum_{i\in N_K(x)}y_i
+$$
+
+Assuming independent, homoscedastic observation noise and fixed neighbor inputs,
+
+$$
+\operatorname{Var}_{\epsilon}(\hat f(x))
+=\frac{\sigma^2}{K}
+$$
+
+Increasing $K$ reduces the noise contribution to variance.
+
+However, distant neighbors may introduce additional bias.
+
+| $K$ | Bias | Variance |
+|---:|---|---|
+| 1 | Low | High |
+| 5 | Moderate | Moderate |
+| $n$ | Potentially high | Low |
+
+### Example B — Ridge Regression
+
+Objective function
+
+$$
+\min_w\|y-Xw\|_2^2+\lambda\|w\|_2^2
+$$
+
+Closed-form solution
+
+$$
+\boxed{
+\hat w_\lambda=(X^TX+\lambda I)^{-1}X^Ty
+}
+$$
+
+Assume
+
+$$
+y=Xw+\epsilon,\qquad
+\operatorname{Cov}(\epsilon)=\sigma^2I
+$$
+
+For fixed $X$,
+
+$$
+\mathbb E[\hat w_\lambda]
+=(X^TX+\lambda I)^{-1}X^TXw
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Bias}(\hat w_\lambda)
+=-\lambda(X^TX+\lambda I)^{-1}w
+}
+$$
+
+The covariance is
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{Cov}(\hat w_\lambda)
+=&\sigma^2(X^TX+\lambda I)^{-1}\\
+&X^TX(X^TX+\lambda I)^{-1}
+\end{aligned}
+}
+$$
+
+Increasing $\lambda$ shrinks the coefficients and reduces estimation variance while introducing bias.
+
+### Example C — Bagging
+
+Suppose $M$ models have equal prediction variance $v$ and pairwise correlation $\rho$.
+
+Ensemble prediction
+
+$$
+\hat f_{\text{ens}}(x)=\frac1M\sum_{i=1}^{M}\hat f_i(x)
+$$
+
+Ensemble variance
+
+$$
+\boxed{
+\operatorname{Var}(\hat f_{\text{ens}})
+=
+\rho v+\frac{1-\rho}{M}v
+}
+$$
+
+If models are independent,
+
+$$
+\rho=0
+$$
+
+$$
+\operatorname{Var}(\hat f_{\text{ens}})=\frac{v}{M}
+$$
+
+If predictions are perfectly correlated,
+
+$$
+\rho=1
+$$
+
+$$
+\operatorname{Var}(\hat f_{\text{ens}})=v
+$$
+
+**This explains why diversity among ensemble models matters.**

@@ -1,0 +1,98 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.early-stopping-pruning.learning-curve-extrapolation
+title: "Learning Curve Extrapolation"
+description: "Learning curve extrapolation predicts a trial's final performance from its partially observed learning trajectory."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "ijcai.org · proceedings/2015/487"
+    url: "https://ijcai.org/proceedings/2015/487"
+---
+
+Learning curve extrapolation predicts a trial's final performance from its partially observed learning trajectory.
+
+Rather than pruning based only on current performance, it estimates whether a trial could eventually outperform the incumbent. <Citation id="source1" />
+
+### A. Parametric learning curve models
+
+**Exponential decay:**
+
+$$
+f(t)=c+ae^{-bt}
+$$
+
+**Power-law decay:**
+
+$$
+f(t)=c+at^{-b}
+$$
+
+where $a,b>0$, $t>0$, and $c$ represents the asymptotic loss.
+
+Given intermediate observations:
+
+$$
+\mathcal D_t=\{(r_i,L_i)\}_{i=1}^t
+$$
+
+estimate the curve parameters:
+
+$$
+\hat\theta=\arg\min_\theta
+\sum_{i=1}^{t}
+[L_i-f(r_i;\theta)]^2
+$$
+
+Predict final performance at maximum resource $R$:
+
+$$
+\widehat L_R=f(R;\hat\theta)
+$$
+
+### B. Probabilistic extrapolation
+
+Estimate a predictive distribution:
+
+$$
+p(L_R\mid\mathcal D_t)
+$$
+
+Let $L^*$ be the best observed final validation loss.
+
+Prune when
+
+$$
+\boxed{
+P(L_R<L^*\mid\mathcal D_t)<\epsilon
+}
+$$
+
+Under a Gaussian predictive model:
+
+$$
+L_R\mid\mathcal D_t\sim
+\mathcal N(\mu_R,\sigma_R^2)
+$$
+
+$$
+P(L_R<L^*)=
+\Phi\left(
+\frac{L^*-\mu_R}{\sigma_R}
+\right)
+$$
+
+<Diagram file="pipeline-learning-curve-extrapolation" label="Learning curve extrapolation" />
+
+### Advanced modeling approaches
+
+- Gaussian Process learning curve models.
+- Bayesian ensembles of parametric curves.
+- Recurrent performance predictors.
+- Multi-fidelity surrogate models.
+
+**Advantages:** Accounts for predicted future performance, potentially preserving slow-starting configurations.
+
+**Limitations:** Extrapolation can fail when training dynamics change, such as after learning-rate decay or optimizer transitions.

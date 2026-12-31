@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.fairness-aware-model-selection
+title: "Fairness-aware Model Selection"
+description: "Select models that balance predictive performance with fairness across protected or relevant demographic groups."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Select models that balance predictive performance with fairness across protected or relevant demographic groups.
+
+Let $A$ denote a sensitive attribute.
+
+### Demographic parity
+
+$$
+P(\hat Y=1\mid A=0)
+=P(\hat Y=1\mid A=1)
+$$
+
+### Equal opportunity
+
+$$
+P(\hat Y=1\mid Y=1,A=0)
+=P(\hat Y=1\mid Y=1,A=1)
+$$
+
+### Equalized odds
+
+$$
+\hat Y\perp A\mid Y
+$$
+
+Both true-positive and false-positive rates should be equal across groups.
+
+### Predictive parity
+
+$$
+P(Y=1\mid \hat Y=1,A=0)
+=P(Y=1\mid \hat Y=1,A=1)
+$$
+
+### Fairness-constrained optimization
+
+$$
+\boxed{
+\min_\theta\mathcal L(\theta)
+\quad \text{subject to}\quad
+\Delta_{\text{fairness}}(\theta)\leq\epsilon
+}
+$$
+
+Alternatively:
+
+$$
+\min_\theta
+\left[\mathcal L(\theta)+
+\lambda\Delta_{\text{fairness}}(\theta)\right]
+$$
+
+<Lab kind="fairness" />
+
+Different fairness definitions can be mathematically incompatible when group base rates differ. Consequently, fairness criteria must be selected according to the application and the harms being addressed.

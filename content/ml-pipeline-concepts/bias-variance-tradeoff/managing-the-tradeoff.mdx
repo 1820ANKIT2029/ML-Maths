@@ -1,0 +1,294 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff
+title: "MANAGING THE TRADEOFF"
+description: "Different techniques manipulate different components of the prediction error."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+The objective is to minimize
+
+$$
+\boxed{
+R=\text{Bias}^2+\text{Variance}+\text{Noise}
+}
+$$
+
+Different techniques manipulate different components of the prediction error.
+
+## 17. Complete Bias–Variance Management Table
+
+| Technique | Bias tendency | Variance tendency | Primary use |
+|---|---|---|---|
+| Increase independent data | Stable or ↓ | ↓ | High variance |
+| Feature selection | May ↑ | ↓ | Irrelevant features |
+| PCA | May ↑ | ↓ | High dimensionality |
+| L1 regularization | ↑ | Usually ↓ | Sparse models |
+| L2 regularization | ↑ | ↓ | Unstable coefficients |
+| Bagging | Often similar | ↓ | Unstable learners |
+| Random Forest | May change | ↓ | High-variance trees |
+| Boosting | Usually ↓ initially | May ↑ | Underfitting |
+| Increase complexity | Usually ↓ | Often ↑ | High bias |
+| Decrease complexity | Usually ↑ | Often ↓ | High variance |
+| Cross-validation | Indirect | Indirect | Model selection |
+| Early stopping | May ↑ | Often ↓ | Excessive training |
+| Data augmentation | May change | Often ↓ | Limited training diversity |
+| Better features | Can ↓ | Can ↓ | Missing predictive information |
+
+## 18. Practical Diagnostic Decision Framework
+
+<Diagram file="pipeline-diagnosing-bias-and-variance" label="Diagnosing bias and variance" />
+
+[Open full-size diagram](/figures/pipeline-diagnosing-bias-and-variance.svg)
+
+Before changing the model, verify dataset quality, evaluation metrics, data leakage, distribution consistency and the achievable error benchmark.
+
+## 19. Mathematical Practice
+
+### Problem 1 — Learning curve
+
+Given
+
+$$
+E(n)=0.05+\frac{2}{\sqrt n}
+$$
+
+How many observations are required to achieve an expected error of $0.07$?
+
+#### Solution
+
+$$
+0.07=0.05+\frac2{\sqrt n}
+$$
+
+$$
+\sqrt n=100
+$$
+
+$$
+\boxed{n=10,000}
+$$
+
+### Problem 2 — Bootstrap variance
+
+Bootstrap predictions are
+
+$$
+[4,6,8,10,12]
+$$
+
+Original model prediction is 7.
+
+#### Solution
+
+$$
+\bar f^*=8
+$$
+
+Bootstrap bias estimate:
+
+$$
+8-7=\boxed1
+$$
+
+Variance:
+
+$$
+\frac{16+4+0+4+16}{4}
+=\boxed{10}
+$$
+
+Standard error:
+
+$$
+\boxed{SE=\sqrt{10}\approx3.162}
+$$
+
+### Problem 3 — Required ensemble size
+
+Given
+
+$$
+v=100,\qquad \rho=0.1
+$$
+
+Find the minimum number of models required to achieve variance at most 15.
+
+$$
+15\geq10+\frac{90}{M}
+$$
+
+$$
+5\geq\frac{90}{M}
+$$
+
+$$
+\boxed{M\geq18}
+$$
+
+### Problem 4 — Optimal regularization
+
+Suppose a one-dimensional Ridge estimation problem has
+
+$$
+R(\lambda)
+=
+\frac{\lambda^2w^2+\sigma^2d}
+{(d+\lambda)^2}
+$$
+
+Find the optimal $\lambda$, assuming $d>0$ and $w\neq0$.
+
+#### Solution
+
+Differentiate:
+
+$$
+R'(\lambda)=
+\frac{2d(\lambda w^2-\sigma^2)}
+{(d+\lambda)^3}
+$$
+
+Setting the derivative to zero,
+
+$$
+\lambda w^2=\sigma^2
+$$
+
+$$
+\boxed{
+\lambda^*=\frac{\sigma^2}{w^2}
+}
+$$
+
+#### Interpretation
+
+- Higher observation noise favors stronger regularization.
+- Stronger underlying signal favors weaker regularization.
+
+In practice, the true coefficient is unknown, so we estimate an appropriate regularization strength using validation.
+
+## 20. Practical Project — Bias–Variance Diagnostic Laboratory
+
+### Objective
+
+Build an experimental framework that diagnoses bias and variance and evaluates corrective techniques.
+
+#### Dataset generation
+
+$$
+x\sim U(-3,3)
+$$
+
+$$
+y=\sin(2x)+0.5x^2+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,0.3^2)
+$$
+
+#### Experiments
+
+| Experiment | Variable | Objective |
+|---|---|---|
+| Learning curves | $n=50,100,500,1000,5000$ | Measure data requirements |
+| Validation curves | $\lambda=10^{-5},\ldots,10^5$ | Optimize regularization |
+| Complexity curves | Polynomial degree 1–20 | Identify underfitting and overfitting |
+| Residual analysis | Model family | Detect missing structure |
+| Bootstrap | 500 resamples | Estimate prediction stability |
+| Bagging | 1–500 estimators | Measure variance reduction |
+| Boosting | 1–500 rounds | Measure error correction |
+| Early stopping | Training iterations | Identify optimal checkpoint |
+| Augmentation | Input noise strength | Measure regularization effects |
+
+#### Evaluation metrics
+
+$$
+\widehat{\text{Bias}}^2
+=
+\frac1m\sum_{j=1}^{m}
+(\bar f(x_j)-f(x_j))^2
+$$
+
+$$
+\widehat{\text{Variance}}
+=
+\frac1m\sum_{j=1}^{m}
+\frac1B\sum_{b=1}^{B}
+(\hat f_b(x_j)-\bar f(x_j))^2
+$$
+
+$$
+\widehat{\text{MSE}}
+=
+\widehat{\text{Bias}}^2+
+\widehat{\text{Variance}}+0.09
+$$
+
+Use independently generated training datasets for the primary decomposition experiment. Compare the resulting variance estimates with bootstrap estimates from a single dataset.
+
+#### Expected learning outcomes
+
+By completing this project, you should be able to:
+
+1. Mathematically decompose prediction errors.
+2. Diagnose underfitting and overfitting.
+3. Determine whether collecting more data is worthwhile.
+4. Explain regularization through eigenvalues.
+5. Derive ensemble variance reduction.
+6. Estimate prediction instability through bootstrap.
+7. Select model complexity using cross-validation.
+8. Design experiments that distinguish theoretical expectations from empirical behavior.
+
+## 21. Final Revision Cheat Sheet
+
+| Diagnostic tool | Fundamental question |
+|---|---|
+| Learning curve | Do I need more training data? |
+| Validation curve | Which hyperparameter should I choose? |
+| Complexity curve | Is my model sufficiently expressive? |
+| Train/validation gap | Is my model generalizing? |
+| Test error | How well does the selected model perform on unseen data? |
+| Residual plot | What structure has my model failed to learn? |
+| Bootstrap bias | How biased is my estimator under resampling? |
+| Bootstrap variance | How sensitive are predictions to training observations? |
+
+#### Fundamental equations to remember
+
+$$
+\boxed{\text{MSE}=B^2+V+\sigma^2}
+$$
+
+$$
+\boxed{G=E_{\text{val}}-E_{\text{train}}}
+$$
+
+$$
+\boxed{E(n)=E_\infty+An^{-\alpha}}
+$$
+
+$$
+\boxed{V_{\text{bag}}=\rho v+\frac{(1-\rho)v}{M}}
+$$
+
+$$
+\boxed{\hat w_{\text{ridge}}=(X^TX+\lambda I)^{-1}X^Ty}
+$$
+
+$$
+\boxed{F_m=F_{m-1}+\eta h_m}
+$$
+
+$$
+\boxed{C^*=\arg\min_C CV(C)}
+$$
+
+$$
+\boxed{t^*=\arg\min_t R_{\text{val}}(t)}
+$$
+
+**Core principle:** Diagnose the source of generalization error before selecting an optimization technique. High bias generally requires improving the model's ability to learn meaningful structure. High variance generally requires improving prediction stability across training datasets.

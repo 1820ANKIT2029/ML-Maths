@@ -1,0 +1,108 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.early-stopping-pruning.optuna-pruning-median-pruner-percentile-pruner
+title: "Optuna Pruning (Median Pruner, Percentile Pruner)"
+description: "Optuna pruners examine intermediate trial scores to stop configurations that are unlikely to justify further computation."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "optuna.readthedocs.io · en/stable/tutorial/10_key_features/003_efficient_optimization_algorithms.html"
+    url: "https://optuna.readthedocs.io/en/stable/tutorial/10_key_features/003_efficient_optimization_algorithms.html"
+  - id: source2
+    label: "optuna.readthedocs.io · en/stable/reference/generated/optuna.pruners.MedianPruner.html"
+    url: "https://optuna.readthedocs.io/en/stable/reference/generated/optuna.pruners.MedianPruner.html"
+  - id: source3
+    label: "optuna.readthedocs.io · en/stable/reference/generated/optuna.pruners.PercentilePruner.html"
+    url: "https://optuna.readthedocs.io/en/stable/reference/generated/optuna.pruners.PercentilePruner.html"
+---
+
+Optuna pruners examine intermediate trial scores to stop configurations that are unlikely to justify further computation. <Citation id="source1" />
+
+### A. Median Pruner
+
+Let $L_i(t)$ be the intermediate loss of the current trial at step $t$.
+
+Its best intermediate result is
+
+$$
+L_i^{\text{best}}(t)=
+\min_{s\leq t}L_i(s)
+$$
+
+Compute the median loss of eligible previous completed trials at the same step:
+
+$$
+m(t)=
+\operatorname{Median}
+\{L_j(t):j\in\mathcal C_t\}
+$$
+
+For minimization, prune when
+
+$$
+\boxed{
+L_i^{\text{best}}(t)>m(t)
+}
+$$
+
+provided the configured startup, warm-up and minimum-observation conditions are satisfied. <Citation id="source2" />
+
+### B. Percentile Pruner
+
+Generalize the median rule to a selected percentile $q$:
+
+$$
+Q_q(t)=
+\operatorname{Quantile}_q
+\{L_j(t):j\in\mathcal C_t\}
+$$
+
+For minimization:
+
+$$
+L_i^{\text{best}}(t)>Q_q(t)
+$$
+
+implies pruning, subject to the configured conditions.
+
+A smaller kept percentile generally produces more aggressive pruning. The Median Pruner corresponds to the 50th percentile. <Citation id="source3" />
+
+<Lab kind="percentile" />
+
+## Implementation
+
+### Optuna
+
+```python
+import optuna
+
+def run_study(build_model, train_one_epoch, evaluate):
+    def objective(trial):
+        model = build_model(trial)
+
+        for epoch in range(100):
+            train_one_epoch(model)
+            val_loss = evaluate(model)
+
+            trial.report(val_loss, step=epoch)
+
+            if trial.should_prune():
+                raise optuna.TrialPruned()
+
+        return val_loss
+
+    study = optuna.create_study(
+        direction="minimize",
+        pruner=optuna.pruners.MedianPruner(
+            n_startup_trials=5,
+            n_warmup_steps=10
+        )
+    )
+
+    study.optimize(objective, n_trials=100)
+    return study
+```
+
+The model-building, training and evaluation functions are placeholders for your implementation.

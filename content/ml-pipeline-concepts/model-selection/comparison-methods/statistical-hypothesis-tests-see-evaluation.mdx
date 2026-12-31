@@ -1,0 +1,45 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.statistical-hypothesis-tests-see-evaluation
+title: "Statistical Hypothesis Tests (see Evaluation)"
+description: "Determine whether observed performance differences are statistically significant."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Determine whether observed performance differences are statistically significant.
+
+Given two models $A$ and $B$:
+
+$$
+H_0:\mathbb E[S_A-S_B]=0
+$$
+
+$$
+H_1:\mathbb E[S_A-S_B]\ne0
+$$
+
+For independent paired differences satisfying the paired t-test assumptions:
+
+$$
+d_i=S_{A,i}-S_{B,i}
+$$
+
+$$
+t=\frac{\bar d}{s_d/\sqrt n}
+$$
+
+| Test | Application |
+|---|---|
+| Paired t-test | Paired numerical performance differences |
+| Wilcoxon signed-rank | Paired nonparametric comparison |
+| McNemar's test | Paired classification predictions |
+| 5×2 CV test | Comparing two learning algorithms |
+| Friedman test | Multiple algorithms across datasets |
+| Nemenyi test | Post-hoc multiple comparisons |
+
+**Important:** Standard cross-validation fold scores are dependent because training sets overlap. A naive paired t-test on these scores can underestimate uncertainty.
+
+Statistical significance should also be distinguished from practical significance.

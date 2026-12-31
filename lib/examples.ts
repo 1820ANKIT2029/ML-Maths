@@ -6,6 +6,54 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  penalties: [
+    ["Sample size", 100, 10, 10000, 10],
+    ["Parameters", 10, 1, 100],
+  ],
+  adjusted: [
+    ["R²", 0.9, 0, 1, 0.01],
+    ["Predictors", 10, 1, 98],
+  ],
+  learning: [["Fit (1 high variance, 2 high bias, 3 good)", 1, 1, 3]],
+  costs: [
+    ["False positive cost (₹)", 100, 0, 2000, 100],
+    ["False negative cost (₹)", 1000, 0, 10000, 100],
+  ],
+  fairness: [["Maximum TPR disparity", 0.08, 0, 0.2, 0.01]],
+  bagging: [
+    ["Ensemble members", 10, 1, 50],
+    ["Error correlation", 0.2, 0, 1, 0.01],
+  ],
+  budget: [["Time limit per candidate (s)", 120, 10, 240, 5]],
+  ensembleWeight: [["Weight of model 1", 0.5, 0, 1, 0.01]],
+  randomSearch: [
+    ["Good configurations (%)", 5, 1, 30],
+    ["Trials", 60, 1, 300],
+  ],
+  halving: [["Reduction factor η", 3, 2, 4]],
+  acquisition: [
+    ["Acquisition (1 EI, 2 PI, 3 LCB)", 1, 1, 3],
+    ["Exploration", 1.5, 0, 5, 0.1],
+  ],
+  annealing: [
+    ["Temperature", 1, 0.05, 5, 0.05],
+    ["Loss increase", 1, 0, 5, 0.05],
+  ],
+  mutation: [["Mutation scale F", 0.8, 0, 1.5, 0.05]],
+  darts: [
+    ["Convolution logit", 1.5, -3, 3, 0.1],
+    ["Pooling logit", 0.5, -3, 3, 0.1],
+    ["Skip logit", 0, -3, 3, 0.1],
+  ],
+  stopping: [
+    ["Patience (epochs)", 4, 1, 7],
+    ["Minimum improvement", 0.005, 0, 0.03, 0.001],
+  ],
+  percentile: [
+    ["Kept percentile", 50, 10, 90, 10],
+    ["Trial loss", 0.35, 0.1, 0.6, 0.01],
+  ],
+  latency: [["Maximum latency (ms)", 20, 1, 40]],
   centroids: [["Iteration", 0, 0, 8]],
   outlier: [["Outlier position", 30, 5, 50]],
   linkage: [["Linkage (1 single, 2 complete, 3 average, 4 centroid)", 1, 1, 4]],

@@ -16,6 +16,7 @@ export type Item = {
 export type Heading = { id: string; text: string; depth: number };
 export type Series = { label: string; points: [number, number][] };
 export type Chart = {
+  lines?: boolean;
   title: string;
   description: string;
   x: string;

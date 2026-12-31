@@ -1,0 +1,218 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.reduce-regularization
+title: "Reduce Regularization"
+description: "Regularization discourages complex solutions. Excessive regularization can prevent the model from learning meaningful relationships."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Regularization discourages complex solutions. Excessive regularization can prevent the model from learning meaningful relationships.
+
+## Mathematical formulation
+
+$$
+J(w)=L(w)+\lambda\Omega(w)
+$$
+
+When $\lambda$ is excessively large, the penalty dominates the data-fitting objective.
+
+## 4.1 Reduce L2 Regularization
+
+Consider Ridge regression.
+
+$$
+J(w)=
+\frac1{2n}\|y-Xw\|_2^2+
+\frac{\lambda}{2}\|w\|_2^2
+$$
+
+Solution
+
+$$
+\boxed{
+\hat w_\lambda=
+(X^TX+n\lambda I)^{-1}X^Ty
+}
+$$
+
+Assume
+
+$$
+\frac{X^TX}{n}=I
+$$
+
+Then
+
+$$
+\boxed{
+\hat w_\lambda=
+\frac{\hat w_{\text{OLS}}}{1+\lambda}
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\hat w_{\text{OLS}}=10
+$$
+
+| $\lambda$ | Estimated weight |
+|---:|---:|
+| 0 | 10.000 |
+| 0.01 | 9.901 |
+| 0.1 | 9.091 |
+| 1 | 5.000 |
+| 10 | 0.909 |
+| 100 | 0.099 |
+
+Excessive regularization shrinks an important coefficient toward zero.
+
+### Mathematical bias of Ridge regression
+
+Assume
+
+$$
+y=Xw^*+\epsilon
+$$
+
+Then,
+
+$$
+\mathbb E[\hat w_\lambda\mid X]
+=
+(X^TX+n\lambda I)^{-1}X^TXw^*
+$$
+
+Therefore,
+
+$$
+\operatorname{Bias}(\hat w_\lambda\mid X)
+=
+\mathbb E[\hat w_\lambda\mid X]-w^*
+$$
+
+$$
+\boxed{
+\operatorname{Bias}(\hat w_\lambda\mid X)
+=
+-n\lambda(X^TX+n\lambda I)^{-1}w^*
+}
+$$
+
+As
+
+$$
+\lambda\rightarrow0
+$$
+
+for a full-rank design,
+
+$$
+\operatorname{Bias}(\hat w_\lambda\mid X)\rightarrow0
+$$
+
+Reducing regularization decreases this shrinkage bias while potentially increasing variance.
+
+## 4.2 Reduce L1 Regularization
+
+For standardized orthonormal features, the Lasso solution is
+
+$$
+\hat w_j=
+\operatorname{sign}(z_j)
+\max(|z_j|-\lambda,0)
+$$
+
+Suppose
+
+$$
+z=[5,-3,0.8,0.4,0.1]
+$$
+
+### Strong regularization
+
+$$
+\lambda=1
+$$
+
+$$
+\hat w=[4,-2,0,0,0]
+$$
+
+### Weaker regularization
+
+$$
+\lambda=0.2
+$$
+
+$$
+\hat w=[4.8,-2.8,0.6,0.2,0]
+$$
+
+Reducing $\lambda$ allows additional features to participate in prediction.
+
+## 4.3 Reduce Dropout
+
+Using inverted dropout,
+
+$$
+\tilde h=\frac{m\odot h}{1-p}
+$$
+
+where
+
+$$
+m_i\sim\operatorname{Bernoulli}(1-p)
+$$
+
+Expected active neurons
+
+$$
+\boxed{\mathbb E[N_{\text{active}}]=N(1-p)}
+$$
+
+For a hidden layer with 100 neurons,
+
+| Dropout probability | Expected active neurons |
+|---:|---:|
+| 0.8 | 20 |
+| 0.6 | 40 |
+| 0.5 | 50 |
+| 0.3 | 70 |
+| 0.1 | 90 |
+| 0 | 100 |
+
+Activation variance
+
+$$
+\operatorname{Var}(\tilde h_i\mid h_i)
+=
+\frac{p}{1-p}h_i^2
+$$
+
+Reducing $p$ decreases injected activation noise.
+
+## 4.4 Other Regularization Adjustments
+
+| Regularization technique | Possible adjustment for underfitting |
+|---|---|
+| L1 | Reduce $\lambda_1$ |
+| L2 | Reduce $\lambda_2$ |
+| Elastic Net | Reduce overall penalty |
+| Dropout | Reduce dropout probability |
+| Weight decay | Reduce decay coefficient |
+| Early stopping | Increase patience or training budget |
+| Label smoothing | Reduce smoothing coefficient |
+| Data augmentation | Reduce transformation intensity |
+| Stochastic depth | Increase survival probability |
+| DropConnect | Reduce connection-drop probability |
+| Mixup | Reduce mixing intensity |
+
+Change these settings incrementally and compare validation performance.

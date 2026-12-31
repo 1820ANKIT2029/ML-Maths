@@ -1,0 +1,827 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting
+title: "ADDRESSING UNDERFITTING"
+description: "Underfitting occurs when a model fails to capture important underlying relationships in the training data."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## PART D — Addressing Underfitting
+
+### 1. Mathematical Foundation
+
+Underfitting occurs when a model fails to capture important underlying relationships in the training data.
+
+#### Typical diagnostic condition
+
+$$
+E_{\text{train}}\approx E_{\text{val}}
+\gg E_{\text{achievable}}
+$$
+
+Using bias–variance decomposition for squared error,
+
+$$
+\boxed{
+E_{\text{generalization}}
+=
+\text{Bias}^2+\text{Variance}+\sigma^2
+}
+$$
+
+Underfitting is typically associated with **high bias**.
+
+The objective is to improve the model's ability to represent and learn meaningful patterns while controlling the resulting increase in variance.
+
+#### Numerical example
+
+| Component | Before improvement | After improvement |
+|---|---:|---:|
+| Bias² | 0.50 | 0.08 |
+| Variance | 0.03 | 0.12 |
+| Irreducible noise | 0.05 | 0.05 |
+| **Total error** | **0.58** | **0.25** |
+
+Although variance increases, the reduction in bias improves generalization.
+
+### 1.1 Sources of Underfitting
+
+Let
+
+$$
+R(f)=\mathbb E_{X,Y}[\mathcal L(Y,f(X))]
+$$
+
+be the population risk.
+
+Define
+
+$$
+f^*=\arg\min_f R(f)
+$$
+
+as the optimal prediction function and
+
+$$
+f_{\mathcal H}^*=\arg\min_{f\in\mathcal H}R(f)
+$$
+
+as the best function within hypothesis space $\mathcal H$.
+
+#### Approximation error
+
+$$
+\boxed{
+E_{\text{approx}}
+=
+R(f_{\mathcal H}^*)-R(f^*)
+}
+$$
+
+The model family cannot adequately represent the underlying relationship.
+
+#### Optimization error
+
+Let $\hat R(f)$ denote empirical risk and $f_t$ the model obtained after $t$ optimization steps.
+
+$$
+\boxed{
+E_{\text{opt}}(t)=
+\hat R(f_t)-\min_{f\in\mathcal H}\hat R(f)
+}
+$$
+
+The training algorithm has failed to reach the best achievable empirical performance within the model family.
+
+#### Other sources
+
+| Source | Cause | Solution |
+|---|---|---|
+| Approximation error | Insufficient model capacity | Increase complexity |
+| Representation error | Missing informative features | Feature engineering |
+| Optimization error | Incomplete or ineffective training | Train longer, improve optimizer |
+| Regularization bias | Excessive parameter restrictions | Reduce regularization |
+| Information loss | Aggressive preprocessing | Preserve more information |
+| Algorithm mismatch | Unsuitable inductive bias | Change algorithm |
+
+## 10. Complete Diagnostic Decision Framework
+
+<Diagram file="pipeline-diagnosing-high-training-and-validation-error" label="Diagnosing high training and validation error" />
+
+[Open full-size diagram](/figures/pipeline-diagnosing-high-training-and-validation-error.svg)
+
+## Implementation
+
+### scikit-learn
+
+**11.1 Increasing polynomial complexity**
+
+```python
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.pipeline import make_pipeline
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+
+rng = np.random.default_rng(42)
+
+X = rng.uniform(-3, 3, size=(300, 1))
+
+y = (
+    3 * X[:, 0] ** 2
+    + 2 * X[:, 0]
+    + 5
+    + rng.normal(0, 1, 300)
+)
+
+X_train, X_val, y_train, y_val = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42
+)
+
+for degree in [1, 2, 3, 5, 10, 20]:
+
+    model = make_pipeline(
+        PolynomialFeatures(
+            degree=degree,
+            include_bias=False
+        ),
+        LinearRegression()
+    )
+
+    model.fit(X_train, y_train)
+
+    train_mse = mean_squared_error(
+        y_train,
+        model.predict(X_train)
+    )
+
+    val_mse = mean_squared_error(
+        y_val,
+        model.predict(X_val)
+    )
+
+    print(
+        f"Degree={degree}, "
+        f"Train MSE={train_mse:.4f}, "
+        f"Validation MSE={val_mse:.4f}"
+    )
+```
+
+**11.2 Reducing regularization**
+
+```python
+from sklearn.linear_model import Ridge
+from sklearn.preprocessing import StandardScaler
+
+for alpha in [10000, 1000, 100, 10, 1, 0.1, 0.01]:
+
+    model = make_pipeline(
+        PolynomialFeatures(
+            degree=2,
+            include_bias=False
+        ),
+        StandardScaler(),
+        Ridge(alpha=alpha)
+    )
+
+    model.fit(X_train, y_train)
+
+    train_mse = mean_squared_error(
+        y_train,
+        model.predict(X_train)
+    )
+
+    val_mse = mean_squared_error(
+        y_val,
+        model.predict(X_val)
+    )
+
+    print(
+        f"Alpha={alpha}, "
+        f"Train={train_mse:.4f}, "
+        f"Validation={val_mse:.4f}"
+    )
+```
+
+**11.3 Hyperparameter tuning**
+
+```python
+from sklearn.tree import DecisionTreeRegressor
+
+from sklearn.model_selection import (
+    GridSearchCV,
+    KFold
+)
+
+model = DecisionTreeRegressor(
+    random_state=42
+)
+
+param_grid = {
+    "max_depth": [1, 2, 3, 5, 10, None],
+    "min_samples_split": [2, 5, 10],
+    "min_samples_leaf": [1, 2, 5, 10]
+}
+
+cv = KFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+search = GridSearchCV(
+    estimator=model,
+    param_grid=param_grid,
+    scoring="neg_mean_squared_error",
+    cv=cv,
+    n_jobs=-1
+)
+
+search.fit(X_train, y_train)
+
+print("Best parameters:", search.best_params_)
+print("Best CV MSE:", -search.best_score_)
+
+predictions = search.predict(X_val)
+
+print(
+    "Validation MSE:",
+    mean_squared_error(y_val, predictions)
+)
+```
+
+**11.4 Gradient boosting**
+
+```python
+from sklearn.ensemble import GradientBoostingRegressor
+
+model = GradientBoostingRegressor(
+    n_estimators=300,
+    learning_rate=0.05,
+    max_depth=3,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+train_errors = []
+val_errors = []
+
+for train_pred, val_pred in zip(
+    model.staged_predict(X_train),
+    model.staged_predict(X_val)
+):
+
+    train_errors.append(
+        mean_squared_error(y_train, train_pred)
+    )
+
+    val_errors.append(
+        mean_squared_error(y_val, val_pred)
+    )
+
+best_iteration = np.argmin(val_errors) + 1
+
+print("Best boosting rounds:", best_iteration)
+print("Minimum validation MSE:", min(val_errors))
+```
+
+**11.5 Visualizing boosting progress**
+
+```python
+import matplotlib.pyplot as plt
+
+iterations = np.arange(1, len(train_errors) + 1)
+
+plt.figure(figsize=(10, 5))
+
+plt.plot(
+    iterations,
+    train_errors,
+    label="Training MSE"
+)
+
+plt.plot(
+    iterations,
+    val_errors,
+    label="Validation MSE"
+)
+
+plt.axvline(
+    best_iteration,
+    color="red",
+    linestyle="--",
+    label="Best iteration"
+)
+
+plt.xlabel("Boosting iterations")
+plt.ylabel("Mean squared error")
+plt.title("Underfitting and Boosting Progress")
+
+plt.legend()
+plt.grid(alpha=0.3)
+plt.show()
+```
+
+<Diagram file="pipeline-boosting-progress" label="Boosting progress with the best validation iteration marked" />
+
+[Open full-size plot](/figures/pipeline-boosting-progress.svg)
+
+These examples are illustrative. Use a separate untouched test set for final evaluation after selecting the model.
+
+## 12. Mathematical Practice Problems
+
+### Problem 1 — Polynomial feature expansion
+
+A dataset contains 5 original features.
+
+Calculate the number of polynomial features up to degree 3, including the constant term.
+
+#### Solution
+
+$$
+P=\binom{d+k}{k}
+$$
+
+$$
+P=\binom83
+$$
+
+$$
+=\frac{8!}{3!5!}
+$$
+
+$$
+\boxed{P=56}
+$$
+
+Excluding the constant term gives 55 features.
+
+### Problem 2 — Reducing Ridge regularization
+
+Suppose
+
+$$
+\hat w_{\text{OLS}}=[10,6,2]
+$$
+
+and the normalized design satisfies
+
+$$
+\frac{X^TX}{n}=I
+$$
+
+Calculate Ridge coefficients for $\lambda=4$ and $\lambda=0.25$.
+
+#### Solution
+
+$$
+\hat w_\lambda=
+\frac{\hat w_{\text{OLS}}}{1+\lambda}
+$$
+
+For $\lambda=4$,
+
+$$
+\hat w_4=
+\frac{[10,6,2]}5
+$$
+
+$$
+\boxed{\hat w_4=[2,1.2,0.4]}
+$$
+
+For $\lambda=0.25$,
+
+$$
+\hat w_{0.25}
+=
+\frac{[10,6,2]}{1.25}
+$$
+
+$$
+\boxed{\hat w_{0.25}=[8,4.8,1.6]}
+$$
+
+The weaker penalty produces less shrinkage.
+
+### Problem 3 — Required training iterations
+
+Given
+
+$$
+J(w)=\frac12(w-10)^2
+$$
+
+$$
+w_0=0,\qquad\eta=0.2
+$$
+
+Find the minimum number of iterations required for
+
+$$
+|w_t-10|\leq0.1
+$$
+
+#### Solution
+
+$$
+|w_t-10|=10(0.8)^t
+$$
+
+Therefore,
+
+$$
+10(0.8)^t\leq0.1
+$$
+
+$$
+(0.8)^t\leq0.01
+$$
+
+Taking logarithms,
+
+$$
+t\geq\frac{\ln(0.01)}{\ln(0.8)}
+$$
+
+$$
+t\geq20.64
+$$
+
+$$
+\boxed{t_{\min}=21}
+$$
+
+### Problem 4 — Decision tree capacity
+
+A decision tree has maximum depth 3.
+
+Its depth is increased to 7.
+
+Calculate the increase in maximum leaf count.
+
+#### Solution
+
+Original capacity
+
+$$
+L_1=2^3=8
+$$
+
+New capacity
+
+$$
+L_2=2^7=128
+$$
+
+Ratio
+
+$$
+\frac{128}{8}=16
+$$
+
+$$
+\boxed{\text{Maximum leaf capacity increases by }16\times}
+$$
+
+### Problem 5 — Gradient boosting update
+
+Given
+
+$$
+y=[10,20,30]
+$$
+
+Current predictions
+
+$$
+F_0=[15,15,15]
+$$
+
+Weak learner predictions
+
+$$
+h_1=[-5,5,15]
+$$
+
+Learning rate
+
+$$
+\eta=0.2
+$$
+
+Calculate updated predictions and MSE.
+
+#### Solution
+
+$$
+F_1=F_0+\eta h_1
+$$
+
+$$
+=[15,15,15]+0.2[-5,5,15]
+$$
+
+$$
+\boxed{F_1=[14,16,18]}
+$$
+
+Original MSE
+
+$$
+MSE_0=
+\frac{25+25+225}{3}
+$$
+
+$$
+=91.67
+$$
+
+New MSE
+
+$$
+MSE_1=
+\frac{16+16+144}{3}
+$$
+
+$$
+\boxed{MSE_1=58.67}
+$$
+
+Percentage reduction
+
+$$
+\frac{91.67-58.67}{91.67}\times100
+\approx36\%
+$$
+
+### Problem 6 — Bias–variance tradeoff
+
+Consider three models.
+
+| Model | Bias² | Variance | Noise |
+|---|---:|---:|---:|
+| A | 0.60 | 0.02 | 0.05 |
+| B | 0.15 | 0.10 | 0.05 |
+| C | 0.03 | 0.40 | 0.05 |
+
+Find the best model.
+
+#### Solution
+
+$$
+E_A=0.60+0.02+0.05=0.67
+$$
+
+$$
+E_B=0.15+0.10+0.05=0.30
+$$
+
+$$
+E_C=0.03+0.40+0.05=0.48
+$$
+
+$$
+\boxed{\text{Model B is optimal among the three}}
+$$
+
+Model A has high bias, while Model C has high variance.
+
+## 13. Overfitting vs Underfitting — Complete Comparison
+
+| Technique | Addressing underfitting | Addressing overfitting |
+|---|---|---|
+| Model complexity | Increase | Reduce when excessive |
+| Polynomial degree | Increase | Decrease |
+| Decision tree depth | Increase | Decrease |
+| Minimum leaf samples | Decrease | Increase |
+| KNN $k$ | Decrease | Increase |
+| SVM $C$ | Increase | Decrease |
+| RBF $\gamma$ | Increase if overly smooth | Decrease if overly localized |
+| Neural network width | Increase | Reduce when excessive |
+| Neural network depth | Increase if useful | Reduce or regularize |
+| L1 regularization | Decrease | Increase |
+| L2 regularization | Decrease | Increase |
+| Dropout | Decrease | Increase |
+| Weight decay | Decrease | Increase |
+| Training epochs | Increase if still learning | Early stopping |
+| Feature count | Add informative features | Remove irrelevant features |
+| Data augmentation | Reduce if excessive | Introduce valid transformations |
+| Smoothing | Reduce if excessive | Increase when noise dominates |
+| Ensemble method | Boosting | Bagging |
+| Optimization | Improve convergence | Control excessive fitting |
+| Training data | Collect missing informative cases | Increase representative observations |
+| Primary objective | Reduce bias | Reduce variance |
+
+## 14. Practical Mini Project — Addressing Underfitting
+
+### Objective
+
+Experimentally investigate how model complexity, feature engineering, regularization and boosting affect bias and variance.
+
+#### Data-generating function
+
+$$
+X\sim U(-3,3)
+$$
+
+$$
+\epsilon\sim\mathcal N(0,0.25)
+$$
+
+$$
+\boxed{
+Y=2X^3-3X^2+4\sin(3X)+\epsilon
+}
+$$
+
+#### Experiment 1 — Model complexity
+
+Train polynomial regression with
+
+$$
+d\in\{1,2,3,5,7,10,15,20\}
+$$
+
+Record
+
+$$
+MSE_{\text{train}},\quad
+MSE_{\text{val}},\quad
+MSE_{\text{test}}
+$$
+
+Reserve test evaluation until model selection is finished.
+
+#### Experiment 2 — Feature engineering
+
+Compare feature representations.
+
+$$
+\phi_1(x)=[x]
+$$
+
+$$
+\phi_2(x)=[x,x^2]
+$$
+
+$$
+\phi_3(x)=[x,x^2,x^3]
+$$
+
+$$
+\phi_4(x)=[x,x^2,x^3,\sin(3x)]
+$$
+
+The fourth representation contains the true regression function.
+
+#### Experiment 3 — Regularization
+
+Evaluate
+
+$$
+\lambda\in
+\{10^{-5},10^{-4},\ldots,10^5\}
+$$
+
+Plot validation error against
+
+$$
+\log_{10}\lambda
+$$
+
+#### Experiment 4 — Boosting
+
+Evaluate
+
+$$
+M\in\{1,5,10,50,100,200,500\}
+$$
+
+and
+
+$$
+\eta\in\{0.01,0.05,0.1,0.5\}
+$$
+
+#### Experiment 5 — Empirical bias–variance decomposition
+
+Generate $B=100$ independent training datasets.
+
+For each model, estimate
+
+$$
+\bar f(x)=
+\frac1B\sum_{b=1}^{B}\hat f_b(x)
+$$
+
+Squared bias
+
+$$
+\boxed{
+\widehat{\operatorname{Bias}}^2(x)=
+(\bar f(x)-f^*(x))^2
+}
+$$
+
+Prediction variance
+
+$$
+\boxed{
+\widehat{\operatorname{Var}}(x)=
+\frac1{B-1}\sum_{b=1}^{B}
+(\hat f_b(x)-\bar f(x))^2
+}
+$$
+
+Irreducible noise
+
+$$
+\boxed{\sigma^2=0.25}
+$$
+
+Average the estimates over a dense evaluation grid.
+
+#### Expected visualizations
+
+1. Fitted regression functions at different model complexities.
+2. Training and validation error versus polynomial degree.
+3. Bias² and variance versus complexity.
+4. Validation error versus regularization strength.
+5. Training and validation error versus boosting rounds.
+6. Prediction variability across independent training datasets.
+
+## 15. Quick Revision Cheat Sheet
+
+| Technique | Mathematical principle | Primary effect |
+|---|---|---|
+| Increase model complexity | $\mathcal H_1\subseteq\mathcal H_2$ | Reduce approximation error |
+| Feature engineering | $f(x)=w^T\phi(x)$ | Improve representation |
+| Add informative features | $R^*_{X,Z}\leq R^*_X$ | Reduce achievable error |
+| Reduce L2 | $\hat w_\lambda=\hat w_{OLS}/(1+\lambda)$ under orthonormal design | Reduce shrinkage bias |
+| Reduce L1 | $(\vert z\vert -\lambda)_+$ | Retain useful coefficients |
+| Reduce dropout | $N_{\text{active}}\approx N(1-p)$ | Reduce activation noise |
+| Train longer | $w_{t+1}=w_t-\eta\nabla J$ | Reduce optimization error |
+| More powerful algorithm | Richer function family | Capture complex relationships |
+| Hyperparameter tuning | $\arg\min_\lambda E_{CV}(\lambda)$ | Select appropriate capacity |
+| Reduce aggressive preprocessing | $I(Y;T(X))\leq I(Y;X)$ | Preserve predictive information |
+| Gradient boosting | $F_m=F_{m-1}+\eta h_m$ | Correct residual errors |
+| AdaBoost | $w_i\propto w_ie^{-\alpha y_ih_m(x_i)}$ | Emphasize difficult observations |
+| XGBoost | $w_j^*=-G_j/(H_j+\lambda)$ | Regularized sequential correction |
+
+## 16. Final Mathematical Intuition
+
+Under squared error, assuming unchanged irreducible noise, increasing model complexity is beneficial when
+
+$$
+\boxed{
+\text{Reduction in Bias}^2
+>
+\text{Increase in Variance}
+}
+$$
+
+More formally, moving from model $A$ to model $B$ improves expected prediction error when
+
+$$
+B_A^2+V_A>B_B^2+V_B
+$$
+
+Rearranging,
+
+$$
+\boxed{
+B_A^2-B_B^2>V_B-V_A
+}
+$$
+
+The central diagnostic question is whether poor performance comes from **insufficient representation, insufficient information or insufficient optimization**.
+
+| Problem | Mathematical interpretation | Remedy |
+|---|---|---|
+| Cannot represent the function | High approximation error | Increase capacity |
+| Cannot discover the solution | High optimization error | Improve training |
+| Cannot access relevant information | High conditional uncertainty | Collect better features |
+| Cannot use available capacity | Excessive regularization bias | Relax constraints |
+| Cannot capture remaining patterns | Systematic residual errors | Boosting |
+
+The ultimate model selection objective remains
+
+$$
+\boxed{
+\min_{f\in\mathcal H}
+\mathbb E_{(X,Y)\sim P_{\text{deployment}}}
+[\mathcal L(Y,f(X))]
+}
+$$
+
+**A successful underfitting remedy improves performance on representative unseen data. Reducing training error alone is insufficient.**

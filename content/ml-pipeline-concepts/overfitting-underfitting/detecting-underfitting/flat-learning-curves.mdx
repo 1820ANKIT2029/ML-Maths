@@ -1,0 +1,91 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-underfitting.flat-learning-curves
+title: "Flat Learning Curves"
+description: "Increasing training data produces little improvement because the model has already approached the performance limit of its current representation or training procedure."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Intuition
+
+Increasing training data produces little improvement because the model has already approached the performance limit of its current representation or training procedure.
+
+### Example
+
+| Training samples | Train error | Validation error |
+|---:|---:|---:|
+| 100 | 30% | 35% |
+| 500 | 31% | 34% |
+| 1,000 | 32% | 33% |
+| 5,000 | 32% | 33% |
+| 10,000 | 32% | 33% |
+
+### Mathematical condition
+
+$$
+\frac{dL_{\text{train}}(n)}{dn}\approx0
+$$
+
+$$
+\frac{dL_{\text{val}}(n)}{dn}\approx0
+$$
+
+while
+
+$$
+L_{\text{train}}(n)
+\approx L_{\text{val}}(n)
+\gg L_{\text{reference}}
+$$
+
+### Explanation using bias and variance
+
+Consider an illustrative learning curve
+
+$$
+E(n)=
+\underbrace{B^2}_{\text{Bias}^2}
++
+\underbrace{\frac{c}{n}}_{\text{Variance}}
++
+\underbrace{\sigma^2}_{\text{Noise}}
+$$
+
+As $n\to\infty$,
+
+$$
+\lim_{n\to\infty}E(n)=B^2+\sigma^2
+$$
+
+If $B^2$ is large, additional data alone may provide limited improvement.
+
+### Numerical example
+
+Suppose
+
+$$
+E(n)=0.30+\frac{10}{n}+0.02
+$$
+
+| $n$ | Expected error |
+|---:|---:|
+| 100 | 0.4200 |
+| 1,000 | 0.3300 |
+| 10,000 | 0.3210 |
+| 100,000 | 0.3201 |
+| $\infty$ | 0.3200 |
+
+The model approaches an error floor of $0.32$.
+
+### Solutions
+
+- Increase model capacity.
+- Introduce nonlinear features.
+- Reduce excessive regularization.
+- Improve optimization.
+- Add informative features.
+
+A flat curve can also arise from irreducible noise or missing information. Check the achievable performance before concluding underfitting.

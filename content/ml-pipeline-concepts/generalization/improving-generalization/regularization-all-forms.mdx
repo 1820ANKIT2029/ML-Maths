@@ -1,0 +1,125 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.regularization-all-forms
+title: "Regularization (all forms)"
+description: "Regularization introduces constraints, penalties or training mechanisms that discourage undesirable model behavior and improve generalization."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 1.1 Definition
+
+Regularization introduces constraints, penalties or training mechanisms that discourage undesirable model behavior and improve generalization.
+
+The general regularized objective is
+
+$$
+\boxed{
+\min_\theta
+\underbrace{
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
+}_{\text{Empirical risk}}
++
+\lambda
+\underbrace{\Omega(\theta)}_{\text{Regularization}}
+}
+$$
+
+Where
+
+- $\lambda$ controls regularization strength.
+- $\Omega(\theta)$ measures undesirable model complexity or behavior.
+
+## 1.2 Penalty-based regularization
+
+| Method | Penalty or constraint | Effect |
+|---|---|---|
+| L1 — Lasso | $\lambda\sum_j\vert w_j\vert$ | Sparsity |
+| L2 — Ridge | $\lambda\sum_jw_j^2$ | Small weights |
+| Elastic Net | $\lambda_1\Vert w\Vert _1+\lambda_2\Vert w\Vert _2^2$ | Sparsity and shrinkage |
+| Group Lasso | $\lambda\sum_g\Vert w_g\Vert _2$ | Group selection |
+| Sparse Group Lasso | $\lambda_1\Vert w\Vert _1+\lambda_2\sum_g\Vert w_g\Vert _2$ | Group and individual sparsity |
+| Tikhonov | $\lambda\Vert \Gamma w\Vert _2^2$ | Structured smoothness |
+| Max-Norm | $\Vert w\Vert _2\leq c$ | Bounds weight magnitude |
+| Nuclear Norm | $\lambda\sum_i\sigma_i(W)$ | Low-rank matrices |
+| Fused Lasso | $\lambda_1\Vert w\Vert _1+\lambda_2\sum_j\vert w_j-w_{j-1}\vert$ | Piecewise constant coefficients |
+| Adaptive Lasso | $\lambda\sum_j a_j\vert w_j\vert$ | Feature-specific sparsity |
+| SCAD | Non-convex penalty | Reduced shrinkage of large coefficients |
+| MCP | Concave penalty | Sparse estimation with less shrinkage bias |
+
+## 1.3 Architecture-based regularization
+
+| Method | Mathematical mechanism |
+|---|---|
+| Dropout | Random activation masking |
+| DropConnect | Random weight masking |
+| Stochastic Depth | Random residual-block removal |
+| Spatial Dropout | Random feature-map removal |
+| Alpha Dropout | Preserves self-normalizing activation statistics |
+| Variational Dropout | Probabilistic multiplicative noise |
+| Concrete Dropout | Learnable dropout probabilities |
+| Spectral Normalization | Controls the largest singular value |
+| Weight Standardization | Standardizes weight distributions |
+| Batch Normalization | Batch-dependent normalization and stochasticity |
+
+Layer normalization, group normalization and instance normalization primarily stabilize or modify representations. Their generalization benefits depend on the application.
+
+## 1.4 Training-based regularization
+
+| Method | Mechanism |
+|---|---|
+| Early stopping | Limits optimization duration |
+| Weight decay | Shrinks parameters during updates |
+| Label smoothing | Reduces excessive prediction confidence |
+| Noise injection | Encourages local smoothness |
+| Mixup | Encourages linear behavior between examples |
+| CutMix | Encourages distributed visual evidence |
+| Knowledge distillation | Transfers soft target information |
+| Jacobian regularization | Penalizes input sensitivity |
+| Consistency regularization | Encourages agreement across transformations |
+| Sharpness-Aware Minimization (SAM) | Minimizes loss under parameter perturbations |
+
+## 1.5 Why regularization improves generalization
+
+For a linear hypothesis class,
+
+$$
+\mathcal H=
+\{x\mapsto w^Tx:\|w\|_2\leq B\}
+$$
+
+assuming
+
+$$
+\|x\|_2\leq R
+$$
+
+we previously derived
+
+$$
+\boxed{
+\hat{\mathfrak R}_S(\mathcal H)
+\leq\frac{BR}{\sqrt n}
+}
+$$
+
+Reducing the permissible weight norm $B$ reduces this Rademacher complexity bound.
+
+For an appropriate bounded, Lipschitz loss, this can tighten the associated generalization bound.
+
+### Trade-off
+
+$$
+\lambda\uparrow
+\Rightarrow
+\begin{cases}
+\text{Effective complexity generally decreases}\\
+\text{Variance may decrease}\\
+\text{Bias may increase}
+\end{cases}
+$$
+
+Excessive regularization can cause underfitting.

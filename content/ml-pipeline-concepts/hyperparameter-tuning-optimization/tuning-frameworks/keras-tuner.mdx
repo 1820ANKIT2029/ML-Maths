@@ -1,0 +1,63 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.keras-tuner
+title: "Keras Tuner"
+description: "Keras Tuner optimizes architectures and training hyperparameters within the Keras ecosystem."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "keras.io · keras_tuner"
+    url: "https://keras.io/keras_tuner/"
+---
+
+Keras Tuner optimizes architectures and training hyperparameters within the Keras ecosystem.
+
+Its built-in tuners include Bayesian Optimization, Hyperband and Random Search. <Citation id="source1" />
+
+Define a family of neural networks:
+
+$$
+f_\theta(x;\lambda)
+$$
+
+where $\lambda$ controls architecture dimensions and training configuration.
+
+## Implementation
+
+### Keras Tuner
+
+```python
+import keras
+
+def build_model(hp):
+    model = keras.Sequential()
+
+    model.add(keras.Input(shape=(20,)))
+
+    for _ in range(hp.Int("depth", 1, 4)):
+        model.add(
+            keras.layers.Dense(
+                hp.Choice("units", [32, 64, 128]),
+                activation="relu"
+            )
+        )
+
+    model.add(keras.layers.Dense(1))
+
+    model.compile(
+        optimizer=keras.optimizers.Adam(
+            learning_rate=hp.Float(
+                "lr", 1e-5, 1e-2, sampling="log"
+            )
+        ),
+        loss="mse"
+    )
+
+    return model
+```
+
+This search space changes both network depth and hidden-layer width. The repeated `units` name intentionally uses a shared width across the hidden layers.
+
+**Best suited for:** Keras neural networks and straightforward architecture-level optimization.

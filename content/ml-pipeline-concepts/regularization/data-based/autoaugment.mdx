@@ -1,0 +1,113 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.autoaugment
+title: "AutoAugment"
+description: "AutoAugment automatically searches for augmentation policies that maximize validation performance."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1805.09501"
+    url: "https://arxiv.org/abs/1805.09501"
+---
+
+## 7.1 Intuition
+
+AutoAugment automatically searches for augmentation policies that maximize validation performance.
+
+The original formulation uses reinforcement learning to discover augmentation policies. <Citation id="source1" />
+
+## 7.2 Policy representation
+
+A policy consists of multiple sub-policies.
+
+$$
+\pi=\{S_1,S_2,\dots,S_K\}
+$$
+
+Each sub-policy contains augmentation operations.
+
+$$
+S_i=
+\left[
+(T_{i1},p_{i1},m_{i1}),
+(T_{i2},p_{i2},m_{i2})
+\right]
+$$
+
+Where
+
+- $T$ is the operation.
+- $p$ is the application probability.
+- $m$ is the magnitude.
+
+### Example policy
+
+| Sub-policy | Operation 1 | Operation 2 |
+|---|---|---|
+| 1 | Rotate, $p=0.8,m=4$ | Contrast, $p=0.6,m=5$ |
+| 2 | Solarize, $p=0.5,m=3$ | TranslateX, $p=0.7,m=6$ |
+| 3 | Equalize, $p=0.9$ | Brightness, $p=0.4,m=5$ |
+
+These are illustrative policies.
+
+## 7.3 Mathematical formulation — Bilevel optimization
+
+### Inner optimization
+
+For a particular augmentation policy $\pi$, train model parameters.
+
+$$
+\boxed{
+\theta^*(\pi)
+=
+\arg\min_\theta
+\mathbb E_{(x,y)\sim D_{train}}
+\mathbb E_{T\sim\pi}
+[\ell(f_\theta(Tx),y)]
+}
+$$
+
+### Outer optimization
+
+Find the policy that maximizes validation accuracy.
+
+$$
+\boxed{
+\pi^*
+=
+\arg\max_\pi
+\operatorname{Accuracy}
+(\theta^*(\pi),D_{val})
+}
+$$
+
+This is an example of **bilevel optimization**.
+
+## 7.4 Reinforcement learning interpretation
+
+| RL component | AutoAugment equivalent |
+|---|---|
+| Agent | Policy controller |
+| Action | Select augmentation operations |
+| Action parameters | Probability and magnitude |
+| Environment | Child model training |
+| Reward | Validation accuracy |
+| Objective | Discover a high-performing augmentation policy |
+
+<Diagram file="pipeline-autoaugment-policy-search" label="AutoAugment policy search" />
+
+[Open full-size diagram](/figures/pipeline-autoaugment-policy-search.svg)
+
+## 7.5 AutoAugment vs RandAugment vs AugMix
+
+| Property | AutoAugment | RandAugment | AugMix |
+|---|---|---|---|
+| Main idea | Search policies | Random operations | Mix augmentation chains |
+| Policy search | Yes | Small parameter search | Usually predefined |
+| Main hyperparameters | Operations, probabilities, magnitudes | $N,M$ | Width, depth, severity |
+| Search cost | High | Low | Low |
+| Training overhead | Policy-dependent | Usually low | Higher with consistency loss |
+| Consistency loss | No requirement | No requirement | Commonly included |
+| Main objective | Validation performance | Efficient augmentation | Corruption robustness |

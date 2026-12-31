@@ -1,0 +1,49 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.random-nas
+title: "Random NAS"
+description: "Random NAS samples architectures independently from the defined search space."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Random NAS samples architectures independently from the defined search space.
+
+$$
+a_i\sim p(a),
+\qquad i=1,\ldots,N
+$$
+
+$$
+a^*=
+\arg\min_{a_i}
+\mathcal L_{\text{val}}(w^*(a_i),a_i)
+$$
+
+If the probability of sampling an architecture from a desirable region is $p$:
+
+$$
+P(\text{at least one desirable architecture})
+=1-(1-p)^N
+$$
+
+### Architecture encoding example
+
+$$
+a=(d,c,k,s)
+$$
+
+where:
+
+- $d$: number of layers.
+- $c$: channels per layer.
+- $k$: kernel size.
+- $s$: skip-connection configuration.
+
+Random NAS can use full training, weight sharing or early-stopping evaluation.
+
+**Advantages:** Simple, parallelizable and an essential baseline for comparing sophisticated NAS methods.
+
+**Limitations:** Does not learn which architectural decisions are beneficial.

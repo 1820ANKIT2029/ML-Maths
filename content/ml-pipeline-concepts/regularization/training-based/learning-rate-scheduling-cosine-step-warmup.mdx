@@ -1,0 +1,248 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.learning-rate-scheduling-cosine-step-warmup
+title: "Learning Rate Scheduling (cosine, step, warmup)"
+description: "The learning rate determines the magnitude of parameter updates."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1608.03983"
+    url: "https://arxiv.org/abs/1608.03983"
+---
+
+## 2.1 Motivation
+
+The learning rate determines the magnitude of parameter updates.
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta_tg_t
+$$
+
+Large learning rates encourage exploration.
+
+Small learning rates allow more precise optimization.
+
+A learning rate scheduler defines
+
+$$
+\boxed{\eta_t=S(t)}
+$$
+
+## 2.2 Step Decay
+
+Reduce the learning rate after a fixed number of epochs.
+
+$$
+\boxed{
+\eta_t=
+\eta_0\gamma^{\lfloor t/s\rfloor}
+}
+$$
+
+Where
+
+- $\eta_0$ is the initial learning rate.
+- $\gamma\in(0,1)$ is the decay factor.
+- $s$ is the step interval.
+
+### Numerical example
+
+$$
+\eta_0=0.1,\quad\gamma=0.1,\quad s=30
+$$
+
+| Epoch | Learning rate |
+|---:|---:|
+| 0–29 | 0.1 |
+| 30–59 | 0.01 |
+| 60–89 | 0.001 |
+| 90–119 | 0.0001 |
+
+### Advantages
+
+- Simple implementation.
+- Predictable behavior.
+- Useful for conventional CNN training.
+
+### Limitation
+
+Sudden learning-rate changes can produce abrupt changes in training dynamics.
+
+## 2.3 Exponential Decay
+
+The learning rate decreases exponentially.
+
+$$
+\boxed{
+\eta_t=\eta_0\gamma^t
+}
+$$
+
+Alternatively,
+
+$$
+\boxed{
+\eta_t=\eta_0e^{-kt}
+}
+$$
+
+### Numerical example
+
+$$
+\eta_0=0.1,\qquad\gamma=0.95
+$$
+
+At epoch 10,
+
+$$
+\eta_{10}=0.1(0.95)^{10}
+$$
+
+$$
+\boxed{\eta_{10}\approx0.05987}
+$$
+
+## 2.4 Cosine Annealing
+
+Cosine annealing gradually reduces the learning rate using a cosine function.
+
+$$
+\boxed{
+\eta_t=
+\eta_{\min}
++
+\frac{\eta_{\max}-\eta_{\min}}2
+\left(
+1+\cos\frac{\pi t}{T}
+\right)
+}
+$$
+
+Where
+
+- $T$ is the schedule duration.
+- $\eta_{\max}$ is the maximum learning rate.
+- $\eta_{\min}$ is the minimum learning rate.
+
+### Numerical example
+
+$$
+\eta_{\max}=0.1,\quad
+\eta_{\min}=0,\quad T=100
+$$
+
+| Epoch | Learning rate |
+|---:|---:|
+| 0 | 0.10000 |
+| 25 | 0.08536 |
+| 50 | 0.05000 |
+| 75 | 0.01464 |
+| 100 | 0.00000 |
+
+<Experiment data={{lines:true,title:"Cosine Learning Rate Schedule",description:"Illustrative values from the supplied notes.",x:"Epoch",y:"Learning Rate",series:[{label:"Learning Rate",points:[[0,0.1],[10,0.09755],[20,0.09045],[30,0.07939],[40,0.06545],[50,0.05],[60,0.03455],[70,0.02061],[80,0.00955],[90,0.00245],[100,0]]}]}} />
+
+### Applications
+
+- Transformers.
+- Vision Transformers.
+- CNNs.
+- Self-supervised learning.
+- Large-scale neural networks.
+
+## 2.5 Learning Rate Warmup
+
+Warmup gradually increases the learning rate during the initial training phase.
+
+### Linear warmup
+
+$$
+\boxed{
+\eta_t=
+\eta_{\max}\frac{t}{T_w}
+}
+$$
+
+For
+
+$$
+0\leq t\leq T_w
+$$
+
+Where $T_w$ is the warmup duration.
+
+### Numerical example
+
+$$
+\eta_{\max}=0.001,\qquad T_w=1000
+$$
+
+| Step | Learning rate |
+|---:|---:|
+| 0 | 0 |
+| 100 | 0.0001 |
+| 250 | 0.00025 |
+| 500 | 0.0005 |
+| 1000 | 0.001 |
+
+### Why use warmup?
+
+- Stabilizes initial updates.
+- Reduces the risk of early divergence.
+- Helps large-batch training.
+- Allows representations and optimizer statistics to develop gradually.
+
+## 2.6 Warmup + Cosine Decay
+
+A widely used combination is
+
+$$
+\boxed{
+\eta_t=
+\begin{cases}
+\displaystyle
+\eta_{\max}\frac{t}{T_w}
+&t<T_w\\[8pt]
+\displaystyle
+\eta_{\min}+
+\frac{\eta_{\max}-\eta_{\min}}2
+\left(
+1+\cos\frac{\pi(t-T_w)}{T-T_w}
+\right)
+&t\geq T_w
+\end{cases}
+}
+$$
+
+<Experiment data={{lines:true,title:"Warmup followed by Cosine Decay",description:"Illustrative values from the supplied notes.",x:"Training Progress",y:"Relative Learning Rate",series:[{label:"Relative Learning Rate",points:[[0,0],[5,0.5],[10,1],[20,0.97],[30,0.883],[40,0.75],[50,0.587],[60,0.413],[70,0.25],[80,0.117],[90,0.03],[100,0]]}]}} />
+
+## 2.7 Cosine Annealing with Warm Restarts — SGDR
+
+Periodically restart the learning rate at a higher value.
+
+$$
+\boxed{
+\eta_t=
+\eta_{\min}+
+\frac{\eta_{\max}-\eta_{\min}}2
+\left(
+1+\cos\frac{\pi T_{cur}}{T_i}
+\right)
+}
+$$
+
+Where
+
+- $T_{cur}$ is the time since the last restart.
+- $T_i$ is the current cycle length.
+
+The next cycle length may increase.
+
+$$
+T_{i+1}=T_iT_{mult}
+$$
+
+Warm restarts can help the optimizer explore different parameter regions and are useful for Snapshot Ensembles. <Citation id="source1" />

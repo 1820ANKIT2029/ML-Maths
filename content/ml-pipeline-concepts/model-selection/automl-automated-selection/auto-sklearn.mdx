@@ -1,0 +1,81 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.auto-sklearn
+title: "Auto-sklearn"
+description: "Auto-sklearn automates scikit-learn pipeline construction using Bayesian optimization, meta-learning and ensemble selection."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "automl.github.io · auto-sklearn"
+    url: "https://automl.github.io/auto-sklearn/"
+  - id: source2
+    label: "link.springer.com · chapter/10.1007/978-3-030-05318-5_6"
+    url: "https://link.springer.com/chapter/10.1007/978-3-030-05318-5_6"
+---
+
+Auto-sklearn automates scikit-learn pipeline construction using Bayesian optimization, meta-learning and ensemble selection. <Citation id="source1" /> <Citation id="source2" />
+
+### A. Meta-learning
+
+Use knowledge from previously evaluated datasets to warm-start optimization on a new dataset.
+
+Represent a dataset through its meta-features:
+
+$$
+\phi(D)=
+[n,d,\text{skewness},\text{entropy},\ldots]
+$$
+
+Find similar historical datasets:
+
+$$
+D_i^*=\arg\min_{D_i}
+\|\phi(D_{\text{new}})-\phi(D_i)\|_1
+$$
+
+Configurations with strong performance on similar datasets become initial candidates.
+
+### B. Bayesian optimization
+
+Instead of exhaustively evaluating every configuration, construct a surrogate model of the validation loss:
+
+$$
+f(\theta)=\mathcal L_{\text{val}}(P_\theta)
+$$
+
+The next configuration is selected through an acquisition function:
+
+$$
+\theta_{t+1}=\arg\max_{\theta\in\Theta}
+a(\theta\mid\mathcal H_t)
+$$
+
+where $\mathcal H_t$ contains previously evaluated configurations and their losses.
+
+Auto-sklearn uses SMAC-based optimization.
+
+### C. Ensemble selection
+
+Select and combine multiple configurations rather than relying exclusively on the best individual model.
+
+$$
+\hat y(x)=\sum_{j=1}^m w_jh_j(x)
+$$
+
+$$
+w_j\geq0,\qquad \sum_jw_j=1
+$$
+
+The ensemble is constructed to improve validation performance using greedy ensemble selection.
+
+<Diagram file="pipeline-auto-sklearn-pipeline-search-and-ensemble-selection" label="Auto-sklearn pipeline search and ensemble selection" />
+
+[Open full-size diagram](/figures/pipeline-auto-sklearn-pipeline-search-and-ensemble-selection.svg)
+
+**Advantages:** Automated preprocessing, mixed hyperparameter search and robust ensembling.
+
+**Limitations:** Computational expense, dependency compatibility and less direct control over selected pipelines.
+
+**Best suited for:** Classical supervised learning with structured datasets.

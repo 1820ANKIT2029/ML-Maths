@@ -1,0 +1,349 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.out-of-distribution-ood-detection
+title: "Out-of-Distribution (OOD) Detection"
+description: "OOD detection determines whether an incoming observation is sufficiently different from the distribution on which the model was trained."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/2010.03759"
+    url: "https://arxiv.org/abs/2010.03759"
+---
+
+## 6.1 Definition
+
+OOD detection determines whether an incoming observation is sufficiently different from the distribution on which the model was trained.
+
+Given training distribution
+
+$$
+X\sim P_{\text{in}}
+$$
+
+an incoming observation may come from
+
+$$
+X'\sim P_{\text{out}}
+$$
+
+Define an OOD score $S(x)$, where higher values indicate stronger evidence of OOD behavior.
+
+$$
+\boxed{
+g(x)=
+\begin{cases}
+\text{OOD} & S(x)>\tau\\
+\text{ID} & S(x)\leq\tau
+\end{cases}
+}
+$$
+
+## 6.2 Types of OOD
+
+| Type | Example |
+|---|---|
+| Near-OOD | Unseen dog breed in an animal dataset |
+| Far-OOD | Aircraft image presented to an animal classifier |
+| Semantic OOD | Previously unseen semantic class |
+| Covariate OOD | Known objects under unusual lighting |
+| Contextual OOD | Familiar observation in an unusual context |
+
+## 6.3 Maximum Softmax Probability (MSP)
+
+Suppose the model produces logits
+
+$$
+z=(z_1,\ldots,z_K)
+$$
+
+Softmax probabilities are
+
+$$
+p_k=
+\frac{e^{z_k}}
+{\sum_{j=1}^{K}e^{z_j}}
+$$
+
+Maximum softmax probability:
+
+$$
+\operatorname{MSP}(x)=\max_kp_k
+$$
+
+Define the OOD score:
+
+$$
+\boxed{
+S_{\text{MSP}}(x)=1-\max_kp_k
+}
+$$
+
+### Example
+
+| Input | Softmax probabilities | OOD score |
+|---|---|---:|
+| Familiar input | $(0.95,0.03,0.02)$ | 0.05 |
+| Uncertain input | $(0.40,0.35,0.25)$ | 0.60 |
+| Confident unfamiliar input | $(0.99,0.005,0.005)$ | 0.01 |
+
+### Limitation
+
+Neural networks can make highly confident predictions on unfamiliar observations. MSP can therefore fail to detect OOD inputs.
+
+## 6.4 Energy-Based OOD Detection
+
+Define the energy score
+
+$$
+\boxed{
+E(x)=
+-T\log
+\sum_{k=1}^{K}
+\exp\left(\frac{z_k(x)}T\right)
+}
+$$
+
+where $T>0$ is temperature.
+
+In common energy-based detectors:
+
+- Lower energy suggests an in-distribution observation.
+- Higher energy suggests an OOD observation.
+
+Energy-based detection uses information from the logits that softmax normalization may discard. <Citation id="source1" />
+
+### Numerical example
+
+Consider
+
+$$
+z_A=(5,4,3)
+$$
+
+$$
+z_B=(2,1,0)
+$$
+
+Their softmax probabilities are identical because adding a constant to every logit leaves softmax unchanged.
+
+For $T=1$,
+
+$$
+E_A=-\ln(e^5+e^4+e^3)
+$$
+
+$$
+\boxed{E_A\approx-5.408}
+$$
+
+Similarly,
+
+$$
+E_B=-\ln(e^2+e^1+e^0)
+$$
+
+$$
+\boxed{E_B\approx-2.408}
+$$
+
+Energy scores distinguish these logit vectors despite their identical softmax probabilities.
+
+Whether this distinction predicts OOD status must be evaluated empirically.
+
+## 6.5 Mahalanobis Distance-Based Detection
+
+Assume learned feature representations follow class-conditional Gaussian distributions.
+
+$$
+Z\mid Y=k\sim\mathcal N(\mu_k,\Sigma)
+$$
+
+For class $k$, calculate
+
+$$
+D_k^2(z)=
+(z-\mu_k)^T\Sigma^{-1}(z-\mu_k)
+$$
+
+Define
+
+$$
+\boxed{
+S_{\text{Mahalanobis}}(x)=
+\min_k
+(z-\mu_k)^T\Sigma^{-1}(z-\mu_k)
+}
+$$
+
+A large minimum distance suggests that the observation is far from every known class.
+
+### Numerical example
+
+Let
+
+$$
+z=
+\begin{bmatrix}
+4\\5
+\end{bmatrix},
+\qquad
+\mu=
+\begin{bmatrix}
+1\\1
+\end{bmatrix}
+$$
+
+$$
+\Sigma=
+\begin{bmatrix}
+4&0\\
+0&1
+\end{bmatrix}
+$$
+
+Then
+
+$$
+D^2=
+\frac{(4-1)^2}{4}
++
+\frac{(5-1)^2}{1}
+$$
+
+$$
+D^2=2.25+16=18.25
+$$
+
+$$
+\boxed{D\approx4.272}
+$$
+
+## 6.6 KNN-Based OOD Detection
+
+Let
+
+$$
+z=f_\theta(x)
+$$
+
+Calculate distances to training representations.
+
+$$
+\boxed{
+S_{\text{KNN}}(x)=
+\frac1K\sum_{j\in N_K(z)}
+\|z-z_j\|_2
+}
+$$
+
+A large average nearest-neighbor distance suggests an unfamiliar observation.
+
+## 6.7 Autoencoder-Based OOD Detection
+
+Train an autoencoder using in-distribution observations.
+
+$$
+z=f_\theta(x)
+$$
+
+$$
+\hat x=g_\phi(z)
+$$
+
+Define reconstruction error:
+
+$$
+\boxed{
+S_{\text{AE}}(x)=
+\|x-g_\phi(f_\theta(x))\|_2^2
+}
+$$
+
+Large reconstruction errors can identify unfamiliar examples.
+
+However, sufficiently expressive autoencoders may also reconstruct OOD observations accurately.
+
+## 6.8 Predictive entropy
+
+$$
+\boxed{
+H(Y\mid x)=
+-\sum_{k=1}^{K}p_k(x)\ln p_k(x)
+}
+$$
+
+Maximum entropy occurs for a uniform distribution:
+
+$$
+H_{\max}=\ln K
+$$
+
+High entropy indicates predictive uncertainty, which can arise from either unfamiliarity or ambiguity among familiar classes.
+
+## 6.9 Deep ensembles
+
+Given $M$ independently trained models,
+
+$$
+\bar p(y\mid x)=
+\frac1M\sum_{m=1}^{M}p_m(y\mid x)
+$$
+
+A disagreement-based score is
+
+$$
+\boxed{
+S(x)=
+H(\bar p)
+-\frac1M\sum_{m=1}^{M}H(p_m)
+}
+$$
+
+This measures disagreement among model predictions and can indicate epistemic uncertainty.
+
+## 6.10 Comparison of OOD detection methods
+
+| Method | Main statistic | Extra inference cost |
+|---|---|---|
+| MSP | Maximum probability | Low |
+| Entropy | Prediction uncertainty | Low |
+| Energy score | Log-sum-exp of logits | Low |
+| Mahalanobis | Class-conditional distance | Moderate |
+| KNN | Neighborhood distance | Moderate to high |
+| Autoencoder | Reconstruction error | Additional model |
+| MC Dropout | Stochastic prediction variation | Multiple passes |
+| Deep ensembles | Model disagreement | Multiple models |
+| One-Class SVM | Learned support boundary | Model-dependent |
+| Isolation Forest | Isolation depth | Model-dependent |
+
+## 6.11 OOD evaluation metrics
+
+Assuming OOD is the positive class:
+
+| Metric | Interpretation | Desired value |
+|---|---|---|
+| AUROC | OOD ranking quality | Higher |
+| AUPR-OOD | Precision-recall for OOD | Higher |
+| FPR@95TPR | ID observations rejected at 95% OOD recall | Lower |
+| Detection error | Combined false acceptance and rejection | Lower |
+| ID accuracy | Classification performance on familiar inputs | Higher |
+
+For example,
+
+$$
+\boxed{
+\operatorname{FPR@95TPR}
+=
+P(S(X_{\text{ID}})>\tau)
+}
+$$
+
+where the threshold satisfies
+
+$$
+P(S(X_{\text{OOD}})>\tau)=0.95
+$$
+
+Some publications use ID as the positive class, so always verify the convention.

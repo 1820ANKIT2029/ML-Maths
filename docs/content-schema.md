@@ -1,5 +1,7 @@
 # Content schema
 
+The optional `lines` boolean in `Experiment` data connects each series in supplied order on shared axes. The series selector highlights a curve and selects its data table. Omit it for independent scatter plots.
+
 The runtime contract for front matter is the strict Zod object in `lib/schema.ts`. Unsupported keys fail ingestion.
 
 | Field | Value |

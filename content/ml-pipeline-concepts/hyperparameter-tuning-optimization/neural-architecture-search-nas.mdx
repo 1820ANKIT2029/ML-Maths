@@ -1,0 +1,116 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas
+title: "NEURAL ARCHITECTURE SEARCH (NAS)"
+description: "This section extends traditional hyperparameter optimization to automated neural network architecture discovery, experiment management and efficient allocation of training resources."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+This section extends traditional hyperparameter optimization to automated neural network architecture discovery, experiment management and efficient allocation of training resources.
+
+## 1. Neural Architecture Search (NAS)
+
+Neural Architecture Search automates the design of neural networks by searching over architectures instead of manually choosing layers, connections and operations.
+
+### 1.1 Mathematical Foundation
+
+Let:
+
+- $a\in\mathcal A$: neural architecture.
+- $w\in\mathcal W(a)$: trainable weights associated with architecture $a$.
+- $\lambda$: training hyperparameters.
+
+The NAS problem is a bilevel optimization problem.
+
+**Inner optimization:**
+
+$$
+w^*(a,\lambda)=
+\arg\min_w
+\mathcal L_{\text{train}}(w,a,\lambda)
+$$
+
+**Outer optimization:**
+
+$$
+\boxed{
+(a^*,\lambda^*)=
+\arg\min_{a,\lambda}
+\mathcal L_{\text{val}}(w^*(a,\lambda),a)
+}
+$$
+
+For hardware-aware NAS, additional objectives can be included:
+
+$$
+\begin{aligned}
+\min_{a,\lambda}\quad
+&\mathcal L_{\text{val}}(a,\lambda)
++\beta_1\operatorname{FLOPs}(a)\\
+&+\beta_2\operatorname{Latency}(a)
++\beta_3\operatorname{Memory}(a)
+\end{aligned}
+$$
+
+Alternatively, minimize validation loss subject to explicit deployment constraints.
+
+#### Three fundamental components
+
+<Diagram file="pipeline-neural-architecture-search" label="Neural architecture search" />
+
+#### Architecture search space
+
+A neural network can be represented as a directed acyclic graph:
+
+$$
+G=(V,E)
+$$
+
+For node $j$:
+
+$$
+x_j=\sum_{i<j}o_{ij}(x_i)
+$$
+
+where $o_{ij}$ is an operation chosen from a candidate set:
+
+$$
+\mathcal O=
+\{\text{Conv},\text{Pooling},\text{Identity},
+\text{Attention},\text{Zero},\ldots\}
+$$
+
+If a search space contains $E$ edges and $m$ independently selectable operations per edge, it contains
+
+$$
+N=m^E
+$$
+
+possible operation assignments.
+
+This combinatorial explosion motivates efficient NAS algorithms.
+
+### 1.9 NAS Comparison
+
+| Method | Search mechanism | Weight sharing | Primary strength |
+|---|---|---|---|
+| DARTS | Gradient descent | Yes | Differentiable search |
+| ENAS | Controller with RL | Yes | Cheap architecture evaluations |
+| Random NAS | Random sampling | Optional | Baseline performance |
+| Evolutionary NAS | Mutation and selection | Optional | Flexible discrete optimization |
+| RL-based NAS | Policy gradients | Optional | Sequential architecture construction |
+| OFA | Elastic supernetwork and specialization | Yes | Multi-device deployment |
+| ProxylessNAS | Binary path search | Yes | Hardware-aware, memory-efficient NAS |
+
+The major mathematical challenge in weight-sharing NAS is determining whether
+
+$$
+\operatorname{Rank}_{\text{shared}}(a)
+\approx
+\operatorname{Rank}_{\text{independent}}(a)
+$$
+
+A cheap architecture evaluation is only useful if it identifies architectures that perform well after final training.

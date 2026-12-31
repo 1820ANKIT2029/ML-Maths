@@ -1,0 +1,65 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.autogluon
+title: "AutoGluon"
+description: "AutoGluon is an AutoML framework originally developed at Amazon that emphasizes model diversity, bagging and multilayer stacking rather than relying entirely on hyperparameter optimization."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "auto.gluon.ai · stable/tutorials/tabular/how-it-works.html"
+    url: "https://auto.gluon.ai/stable/tutorials/tabular/how-it-works.html"
+---
+
+AutoGluon is an AutoML framework originally developed at Amazon that emphasizes model diversity, bagging and multilayer stacking rather than relying entirely on hyperparameter optimization. <Citation id="source1" />
+
+### A. Bagging
+
+Train $K$ versions of a model on different data partitions or resamples.
+
+For regression or probability prediction:
+
+$$
+\hat f_j(x)=\frac1K\sum_{k=1}^Kf_j^{(k)}(x)
+$$
+
+If individual prediction errors have variance $\sigma^2$ and equal pairwise correlation $\rho$, the ensemble variance is
+
+$$
+\boxed{
+\operatorname{Var}(\hat f_j)
+=\sigma^2\left(\rho+\frac{1-\rho}{K}\right)
+}
+$$
+
+This reveals why model diversity is important: highly correlated models provide less variance reduction.
+
+<Lab kind="bagging" />
+
+### B. Multilayer stacking
+
+At layer $\ell$, define
+
+$$
+X^{(\ell+1)}
+=[X,Z^{(\ell)}]
+$$
+
+where
+
+$$
+Z^{(\ell)}=
+[h_1^{(\ell)}(X^{(\ell)}),\ldots,
+h_m^{(\ell)}(X^{(\ell)})]
+$$
+
+Training features for subsequent layers must use leakage-safe predictions.
+
+<Diagram file="pipeline-multilayer-stacking" label="Multilayer stacking" />
+
+**Advantages:** Strong predictive ensembles, automated preprocessing and support for multiple data modalities through its broader framework.
+
+**Limitations:** Large ensemble memory requirements and potentially slower inference.
+
+**Best suited for:** High-performing tabular prediction, multimodal applications and forecasting.

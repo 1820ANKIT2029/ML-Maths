@@ -74,6 +74,7 @@ export const metaSchema = z
         });
   });
 export const chartSchema = z.object({
+  lines: z.boolean().optional(),
   title: text,
   description: text,
   x: text,

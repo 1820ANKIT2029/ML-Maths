@@ -1,0 +1,248 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.increase-model-complexity
+title: "Increase Model Complexity"
+description: "A simple model may lack sufficient representational capacity to capture nonlinear relationships, interactions and complicated decision boundaries."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+A simple model may lack sufficient representational capacity to capture nonlinear relationships, interactions and complicated decision boundaries.
+
+Increasing complexity expands the hypothesis space.
+
+## Mathematical formulation
+
+Consider nested hypothesis spaces.
+
+$$
+\mathcal H_1\subseteq\mathcal H_2
+\subseteq\cdots\subseteq\mathcal H_k
+$$
+
+Then,
+
+$$
+\boxed{
+\min_{f\in\mathcal H_{k+1}}R(f)
+\leq
+\min_{f\in\mathcal H_k}R(f)
+}
+$$
+
+Therefore, increasing the hypothesis space cannot increase the minimum achievable approximation error.
+
+However, the learned model may have higher variance.
+
+## 2.1 Polynomial Regression
+
+Suppose the true function is
+
+$$
+y=2x^2+3x+1+\epsilon
+$$
+
+### Model 1 — Linear regression
+
+$$
+\hat y=w_0+w_1x
+$$
+
+This model cannot represent the quadratic term.
+
+### Model 2 — Quadratic regression
+
+$$
+\hat y=w_0+w_1x+w_2x^2
+$$
+
+The underlying function is representable using
+
+$$
+w_0=1,\qquad w_1=3,\qquad w_2=2
+$$
+
+### Model 3 — Higher-degree polynomial
+
+$$
+\hat y=\sum_{j=0}^{d}w_jx^j
+$$
+
+Increasing $d$ increases flexibility.
+
+### Numerical example
+
+| Polynomial degree | Train MSE | Validation MSE | Diagnosis |
+|---:|---:|---:|---|
+| 1 | 45.0 | 47.0 | Severe underfitting |
+| 2 | 5.0 | 5.5 | Good fit |
+| 3 | 4.8 | 5.7 | Good fit |
+| 5 | 3.5 | 7.0 | Possible overfitting |
+| 10 | 0.2 | 18.0 | Overfitting |
+| 20 | 0.001 | 65.0 | Severe overfitting |
+
+Optimal complexity among these candidates
+
+$$
+\boxed{
+d^*=\arg\min_d E_{\text{val}}(d)=2
+}
+$$
+
+## 2.2 Increase Decision Tree Depth
+
+A binary decision tree of maximum depth $d$ can contain at most
+
+$$
+\boxed{L_{\max}=2^d}
+$$
+
+leaf nodes.
+
+Maximum number of total nodes
+
+$$
+\boxed{N_{\max}=2^{d+1}-1}
+$$
+
+| Maximum depth | Maximum leaves | Maximum nodes |
+|---:|---:|---:|
+| 1 | 2 | 3 |
+| 2 | 4 | 7 |
+| 3 | 8 | 15 |
+| 5 | 32 | 63 |
+| 10 | 1,024 | 2,047 |
+| 15 | 32,768 | 65,535 |
+
+A regression tree represents a piecewise constant function.
+
+$$
+f(x)=\sum_{j=1}^{L}c_j
+\mathbf1(x\in R_j)
+$$
+
+where
+
+- $R_j$ — region corresponding to leaf $j$
+- $c_j$ — predicted value in region $R_j$
+
+Increasing depth enables finer partitions of the feature space.
+
+## 2.3 Increase Neural Network Width
+
+Consider a single-hidden-layer neural network.
+
+$$
+f(x)=
+\sum_{j=1}^{m}
+a_j\phi(w_j^Tx+b_j)+c
+$$
+
+where $m$ is the number of hidden neurons.
+
+Increasing $m$ allows more nonlinear basis functions.
+
+### Parameter calculation
+
+For a fully connected layer,
+
+$$
+P=d_{\text{in}}d_{\text{out}}+d_{\text{out}}
+$$
+
+### Architecture A
+
+$$
+100\rightarrow16\rightarrow1
+$$
+
+$$
+P=(100\times16+16)+(16\times1+1)
+$$
+
+$$
+\boxed{P=1633}
+$$
+
+### Architecture B
+
+$$
+100\rightarrow128\rightarrow1
+$$
+
+$$
+P=(100\times128+128)+(128+1)
+$$
+
+$$
+\boxed{P=13057}
+$$
+
+Architecture B has approximately eight times as many parameters.
+
+## 2.4 Increase Neural Network Depth
+
+A deep neural network represents a composition of functions.
+
+$$
+\boxed{
+f(x)=f_L\circ f_{L-1}\circ\cdots\circ f_1(x)
+}
+$$
+
+Each layer computes
+
+$$
+h_l=\phi(W_lh_{l-1}+b_l)
+$$
+
+Deeper architectures can learn hierarchical representations.
+
+| Layer | Example representation in image classification |
+|---|---|
+| Initial layers | Edges and gradients |
+| Intermediate layers | Textures and shapes |
+| Deeper layers | Object parts |
+| Final layers | Task-specific representations |
+
+### Important mathematical observation
+
+Increasing depth without nonlinear activations does not increase the expressive power of a purely affine network.
+
+$$
+h_1=W_1x+b_1
+$$
+
+$$
+h_2=W_2h_1+b_2
+$$
+
+Substituting,
+
+$$
+h_2=W_2W_1x+W_2b_1+b_2
+$$
+
+Let
+
+$$
+W'=W_2W_1
+$$
+
+$$
+b'=W_2b_1+b_2
+$$
+
+Therefore,
+
+$$
+\boxed{h_2=W'x+b'}
+$$
+
+The entire network remains an affine transformation.
+
+Nonlinear activation functions are essential for learning nonlinear relationships.

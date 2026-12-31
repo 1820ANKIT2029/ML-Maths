@@ -1,0 +1,50 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.grid-search-exhaustive
+title: "Grid Search (Exhaustive)"
+description: "Grid search evaluates every combination in a predefined discrete hyperparameter space."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Grid search evaluates every combination in a predefined discrete hyperparameter space.
+
+Given $d$ hyperparameters:
+
+$$
+\Lambda=\Lambda_1\times\Lambda_2
+\times\cdots\times\Lambda_d
+$$
+
+The total number of configurations is
+
+$$
+\boxed{N=\prod_{j=1}^d|\Lambda_j|}
+$$
+
+With $K$-fold cross-validation:
+
+$$
+N_{\text{fits}}=K\prod_{j=1}^d|\Lambda_j|
+$$
+
+If each parameter has $m$ candidate values:
+
+$$
+N=m^d
+$$
+
+This exponential growth is known as the **curse of dimensionality**.
+
+### Algorithm
+
+1. Define candidate values for each hyperparameter.
+2. Generate their Cartesian product.
+3. Evaluate every configuration using validation or CV.
+4. Select the configuration with the best score.
+
+**Advantages:** Simple, reproducible and exhaustive over the specified grid.
+
+**Limitations:** Wasteful when some hyperparameters have little influence; expensive in high-dimensional spaces.

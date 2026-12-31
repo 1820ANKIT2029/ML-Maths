@@ -6,6 +6,73 @@ const records: Record<string, Article> = JSON.parse(
 );
 test.describe("supplied revision notes", () => {
   test.skip(process.env.ML_FIXTURE === "1", "isolated renderer fixture");
+  test("pipeline figures decode from the exported site", async ({ page }) => {
+    const sources = new Set<string>();
+    for (const id of Object.keys(records)) {
+      if (!id.startsWith("ml-pipeline-concepts.")) continue;
+      const html = readFileSync("generated/bodies/" + id + ".html", "utf8");
+      for (const match of html.matchAll(/<img [^>]*src="([^"]+\.svg)"/g))
+        sources.add(match[1]);
+    }
+    expect(sources.size).toBeGreaterThan(0);
+    await page.goto("./library/ml-pipeline-concepts/");
+    const failed = await page.evaluate(
+      async (urls) => {
+        const results = await Promise.all(
+          urls.map(async (url) => {
+            const image = new Image();
+            image.src = url;
+            try {
+              await image.decode();
+              return image.naturalWidth && image.naturalHeight ? null : url;
+            } catch {
+              return url;
+            }
+          }),
+        );
+        return results.filter(Boolean);
+      },
+      [...sources],
+    );
+    expect(failed).toEqual([]);
+  });
+  test("pipeline line charts, constraints and diagrams", async ({ page }) => {
+    const prefix = "./library/ml-pipeline-concepts/model-selection/";
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(prefix + "comparison-methods/roc-curve-overlay/");
+    const chart = page.locator("[data-chart]");
+    await chart.scrollIntoViewIfNeeded();
+    await expect(chart.locator("polyline")).toHaveCount(3);
+    const series = chart.getByRole("combobox");
+    await series.selectOption("1");
+    await chart.getByText("View data").click();
+    await expect(chart.locator("tbody tr").nth(1)).toContainText("0.05");
+    await chart.getByRole("button", { name: "Reset" }).click();
+    await expect(series).toHaveValue("0");
+    await page.getByLabel("Toggle theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.goto(
+      prefix + "comparison-methods/fairness-aware-model-selection/",
+    );
+    const lab = page.locator('[data-lab="fairness"]');
+    await lab.scrollIntoViewIfNeeded();
+    await expect(lab).toContainText("Selected C");
+    await lab.getByRole("slider").press("Home");
+    await expect(lab).toContainText("No feasible candidate");
+    await lab.getByRole("slider").press("End");
+    await expect(lab).toContainText("Selected A");
+    await page.goto(prefix);
+    const image = page.locator(".diagram img").first();
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(page.getByText("Open full-size diagram")).toHaveAttribute(
+      "href",
+      (await image.getAttribute("src")) as string,
+    );
+  });
   test("reading and formula navigation on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./library/types-of-learning/supervised-learning/");

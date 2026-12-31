@@ -1,0 +1,130 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.bayesian-optimization-gaussian-process-gpyopt-scikit-optimize
+title: "Bayesian Optimization (Gaussian Process — GPyOpt, scikit-optimize)"
+description: "Bayesian optimization constructs a probabilistic approximation of an expensive objective function and uses this approximation to intelligently choose subsequent evaluations."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "papers.nips.cc · paper/2012/file/05311655a15b75fab86956663e1819cd-Paper.pdf"
+    url: "https://papers.nips.cc/paper/2012/file/05311655a15b75fab86956663e1819cd-Paper.pdf#page=1"
+---
+
+Bayesian optimization constructs a probabilistic approximation of an expensive objective function and uses this approximation to intelligently choose subsequent evaluations. <Citation id="source1" />
+
+It is particularly useful when training a single model is expensive.
+
+### A. Gaussian Process surrogate
+
+Assume the unknown objective is sampled from a Gaussian Process:
+
+$$
+f(\lambda)\sim\mathcal{GP}
+(m(\lambda),k(\lambda,\lambda'))
+$$
+
+A common covariance function is the RBF kernel:
+
+$$
+k(\lambda,\lambda')
+=\sigma_f^2\exp\left(
+-\frac{\|\lambda-\lambda'\|^2}{2\ell^2}
+\right)
+$$
+
+Given observations:
+
+$$
+\mathcal D_t=\{(\lambda_i,y_i)\}_{i=1}^t
+$$
+
+$$
+y_i=f(\lambda_i)+\epsilon_i,
+\qquad \epsilon_i\sim\mathcal N(0,\sigma_n^2)
+$$
+
+For a zero-mean GP prior, the posterior predictive mean is
+
+$$
+\boxed{
+\mu_*=k_*^\top(K+\sigma_n^2I)^{-1}\mathbf y
+}
+$$
+
+The posterior predictive variance of the latent function is
+
+$$
+\boxed{
+\sigma_*^2=k_{**}
+-k_*^\top(K+\sigma_n^2I)^{-1}k_*
+}
+$$
+
+Thus, the surrogate estimates both expected performance and uncertainty.
+
+### B. Acquisition functions
+
+An acquisition function balances:
+
+- **Exploitation:** Evaluating configurations expected to perform well.
+- **Exploration:** Evaluating uncertain regions that may contain better configurations.
+
+#### Expected Improvement (EI)
+
+For minimization, let $f_{\min}$ be the best observed loss.
+
+$$
+I(\lambda)=
+\max(0,f_{\min}-f(\lambda)-\xi)
+$$
+
+$$
+\boxed{
+EI(\lambda)=
+(f_{\min}-\mu-\xi)\Phi(z)
++\sigma\phi(z)
+}
+$$
+
+$$
+z=\frac{f_{\min}-\mu-\xi}{\sigma}
+$$
+
+where $\xi\geq0$ is an improvement margin.
+
+#### Probability of Improvement (PI)
+
+$$
+PI(\lambda)=
+\Phi\left(
+\frac{f_{\min}-\mu(\lambda)-\xi}
+{\sigma(\lambda)}
+\right)
+$$
+
+#### Lower Confidence Bound (LCB)
+
+For minimization:
+
+$$
+LCB(\lambda)=
+\mu(\lambda)-\kappa\sigma(\lambda)
+$$
+
+Select the configuration minimizing LCB.
+
+<Lab kind="acquisition" />
+
+### C. Optimization algorithm
+
+<Diagram file="pipeline-bayesian-optimization-loop" label="Bayesian optimization loop" />
+
+[Open full-size diagram](/figures/pipeline-bayesian-optimization-loop.svg)
+
+**Computational complexity:** Exact GP fitting typically requires $O(t^3)$ time and $O(t^2)$ memory for $t$ observations.
+
+**Libraries:** GPyOpt, scikit-optimize, BoTorch.
+
+**Best suited for:** Expensive evaluations with low-to-moderate-dimensional continuous search spaces.

@@ -1,0 +1,181 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.batch-normalization
+title: "Batch Normalization"
+description: "Batch Normalization normalizes each feature or channel using statistics computed across a mini-batch."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 9.1 Intuition
+
+Batch Normalization normalizes each feature or channel using statistics computed across a mini-batch.
+
+For fully connected networks,
+
+$$
+X\in\mathbb R^{N\times D}
+$$
+
+Each feature is normalized across $N$ samples.
+
+## 9.2 Mathematical formulation
+
+For feature $j$,
+
+$$
+\mu_j=\frac1N\sum_{i=1}^{N}x_{ij}
+$$
+
+$$
+\sigma_j^2=
+\frac1N\sum_{i=1}^{N}(x_{ij}-\mu_j)^2
+$$
+
+$$
+\hat x_{ij}
+=
+\frac{x_{ij}-\mu_j}
+{\sqrt{\sigma_j^2+\epsilon}}
+$$
+
+$$
+\boxed{
+y_{ij}=\gamma_j\hat x_{ij}+\beta_j
+}
+$$
+
+## 9.3 Numerical example
+
+Consider
+
+$$
+X=
+\begin{bmatrix}
+1&2\\
+3&4\\
+5&6
+\end{bmatrix}
+$$
+
+Column-wise means,
+
+$$
+\mu=[3,4]
+$$
+
+Column-wise variances,
+
+$$
+\sigma^2=
+\left[\frac83,\frac83\right]
+$$
+
+Ignoring $\epsilon$,
+
+$$
+\boxed{
+\hat X=
+\begin{bmatrix}
+-1.225&-1.225\\
+0&0\\
+1.225&1.225
+\end{bmatrix}
+}
+$$
+
+## 9.4 BatchNorm in CNNs
+
+For
+
+$$
+X\in\mathbb R^{N\times C\times H\times W}
+$$
+
+BatchNorm calculates one mean and variance per channel.
+
+$$
+\boxed{
+\mu_c=
+\frac1{NHW}\sum_{n,h,w}X_{n,c,h,w}
+}
+$$
+
+$$
+\boxed{
+\sigma_c^2=
+\frac1{NHW}
+\sum_{n,h,w}
+(X_{n,c,h,w}-\mu_c)^2
+}
+$$
+
+Reduction axes are
+
+$$
+\boxed{(N,H,W)}
+$$
+
+## 9.5 Training vs inference
+
+During training, BatchNorm uses current mini-batch statistics.
+
+Running estimates are commonly maintained as
+
+$$
+\mu_{\text{run}}
+\leftarrow
+(1-r)\mu_{\text{run}}+r\mu_B
+$$
+
+$$
+\sigma_{\text{run}}^2
+\leftarrow
+(1-r)\sigma_{\text{run}}^2+r s_B^2
+$$
+
+Here $s_B^2$ denotes the batch variance estimate used for the running statistic, whose convention can vary by implementation.
+
+During ordinary inference,
+
+$$
+\boxed{
+y=
+\gamma
+\frac{x-\mu_{\text{run}}}
+{\sqrt{\sigma_{\text{run}}^2+\epsilon}}
++\beta
+}
+$$
+
+## 9.6 Why does BatchNorm regularize?
+
+A sample's normalized output depends on other samples in the mini-batch.
+
+Different batches produce different statistics.
+
+$$
+\mu_{B_1}\neq\mu_{B_2}
+$$
+
+$$
+\sigma_{B_1}^2\neq\sigma_{B_2}^2
+$$
+
+This introduces stochasticity during training, which can improve generalization.
+
+### Advantages
+
+- Often accelerates optimization.
+- Can support higher learning rates.
+- Improves training stability.
+- Provides implicit regularization in some settings.
+
+### Limitations
+
+- Sensitive to small or unrepresentative batches.
+- Training and inference behave differently.
+- Distributed training may require synchronized statistics.
+- Less convenient for variable-length sequence models.

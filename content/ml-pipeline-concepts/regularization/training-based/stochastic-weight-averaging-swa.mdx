@@ -1,0 +1,155 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.stochastic-weight-averaging-swa
+title: "Stochastic Weight Averaging (SWA)"
+description: "During late-stage training, SGD may oscillate around a low-loss region."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1803.05407"
+    url: "https://arxiv.org/abs/1803.05407"
+---
+
+## 3.1 Intuition
+
+During late-stage training, SGD may oscillate around a low-loss region.
+
+SWA averages multiple parameter checkpoints collected along this trajectory to obtain a potentially more stable solution. <Citation id="source1" />
+
+## 3.2 Mathematical formulation
+
+Collect checkpoints
+
+$$
+\theta_1,\theta_2,\dots,\theta_K
+$$
+
+Calculate the average.
+
+$$
+\boxed{
+\theta_{\text{SWA}}
+=
+\frac1K\sum_{k=1}^{K}\theta_k
+}
+$$
+
+## 3.3 Online update
+
+Storing every checkpoint is unnecessary.
+
+$$
+\boxed{
+\bar\theta_k
+=
+\bar\theta_{k-1}
++\frac1k(\theta_k-\bar\theta_{k-1})
+}
+$$
+
+This requires storage for the current model and its running average.
+
+## 3.4 Numerical example
+
+Suppose three checkpoints are
+
+$$
+\theta_1=[2,4]
+$$
+
+$$
+\theta_2=[4,6]
+$$
+
+$$
+\theta_3=[3,5]
+$$
+
+Then,
+
+$$
+\theta_{\text{SWA}}
+=
+\frac{[2,4]+[4,6]+[3,5]}3
+$$
+
+$$
+\boxed{\theta_{\text{SWA}}=[3,5]}
+$$
+
+## 3.5 Why can averaging help?
+
+Consider a quadratic loss
+
+$$
+\mathcal L(\theta)
+=
+\frac12(\theta-\theta^*)^TH(\theta-\theta^*)
+$$
+
+Assume
+
+$$
+\theta_k=\theta^*+\epsilon_k
+$$
+
+with independent perturbations satisfying
+
+$$
+\mathbb E[\epsilon_k]=0
+$$
+
+$$
+\operatorname{Cov}(\epsilon_k)=\Sigma
+$$
+
+The averaged parameter error is
+
+$$
+\bar\epsilon=\frac1K\sum_k\epsilon_k
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Cov}(\bar\epsilon)=\frac{\Sigma}{K}
+}
+$$
+
+Expected excess loss becomes
+
+$$
+\boxed{
+\mathbb E[\mathcal L(\bar\theta)]
+=
+\frac1{2K}\operatorname{Tr}(H\Sigma)
+}
+$$
+
+Real SGD checkpoints are typically correlated, so the actual reduction is usually smaller.
+
+## 3.6 SWA vs Exponential Moving Average
+
+EMA uses
+
+$$
+\boxed{
+\theta_t^{EMA}
+=
+\beta\theta_{t-1}^{EMA}
++(1-\beta)\theta_t
+}
+$$
+
+| Property | SWA | EMA |
+|---|---|---|
+| Weighting | Equal checkpoint weights | Exponentially decreasing weights |
+| Recent checkpoints | Equal importance | Higher importance |
+| Typical usage | Late-stage training | Throughout or late training |
+| Learning rate | Often constant or cyclical | Flexible |
+| Inference models | One | One |
+
+**Important:** For models containing BatchNorm, SWA generally requires recomputing running activation statistics using the averaged model.

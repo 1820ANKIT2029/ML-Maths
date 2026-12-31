@@ -1,0 +1,278 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.add-more-features-feature-engineering
+title: "Add More Features / Feature Engineering"
+description: "Sometimes the model has sufficient learning capacity, but the input representation does not expose the information needed to solve the problem efficiently."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Sometimes the model has sufficient learning capacity, but the input representation does not expose the information needed to solve the problem efficiently.
+
+Feature engineering creates a more informative representation.
+
+## Mathematical formulation
+
+Original feature vector
+
+$$
+x\in\mathbb R^d
+$$
+
+Apply feature transformation
+
+$$
+\phi:\mathbb R^d\rightarrow\mathbb R^p
+$$
+
+The model becomes
+
+$$
+\boxed{
+f(x)=w^T\phi(x)+b
+}
+$$
+
+Although linear in parameters, this model can be nonlinear in its original inputs.
+
+## 3.1 Polynomial Features
+
+Suppose
+
+$$
+y=3x^2+2x+5
+$$
+
+Original feature representation
+
+$$
+\phi_1(x)=[x]
+$$
+
+Linear model
+
+$$
+\hat y=w_0+w_1x
+$$
+
+Expanded feature representation
+
+$$
+\phi_2(x)=[x,x^2]
+$$
+
+Model
+
+$$
+\hat y=w_0+w_1x+w_2x^2
+$$
+
+The expanded model can represent the true function exactly.
+
+### Number of polynomial features
+
+For $d$ input features and polynomial degree at most $k$, including the constant term,
+
+$$
+\boxed{
+P=\binom{d+k}{k}
+}
+$$
+
+Example:
+
+$$
+d=3,\qquad k=2
+$$
+
+$$
+P=\binom52=10
+$$
+
+Features
+
+$$
+[1,x_1,x_2,x_3,x_1^2,x_2^2,x_3^2,
+x_1x_2,x_1x_3,x_2x_3]
+$$
+
+### Dimensionality growth
+
+| Original features | Degree | Expanded features including bias |
+|---:|---:|---:|
+| 3 | 2 | 10 |
+| 10 | 2 | 66 |
+| 10 | 3 | 286 |
+| 100 | 2 | 5,151 |
+| 100 | 3 | 176,851 |
+
+Excessive polynomial expansion can introduce overfitting and computational problems.
+
+## 3.2 Interaction Features
+
+An interaction occurs when the effect of one feature depends on another feature.
+
+### Additive model
+
+$$
+y=w_0+w_1x_1+w_2x_2
+$$
+
+The marginal effect of $x_1$ is
+
+$$
+\frac{\partial y}{\partial x_1}=w_1
+$$
+
+### Interaction model
+
+$$
+y=w_0+w_1x_1+w_2x_2+w_3x_1x_2
+$$
+
+Now,
+
+$$
+\boxed{
+\frac{\partial y}{\partial x_1}
+=w_1+w_3x_2
+}
+$$
+
+The influence of $x_1$ depends on $x_2$.
+
+### Example — XOR problem
+
+| $x_1$ | $x_2$ | $x_1x_2$ | $y$ |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 0 |
+
+The exact relationship is
+
+$$
+\boxed{
+y=x_1+x_2-2x_1x_2
+}
+$$
+
+A linear model using the engineered interaction feature can solve XOR exactly.
+
+## 3.3 Nonlinear Transformations
+
+| Underlying relationship | Engineered feature |
+|---|---|
+| $y=a+bx^2$ | $x^2$ |
+| $y=a+b\log x$ | $\log x$ |
+| $y=a+b\sqrt{x}$ | $\sqrt{x}$ |
+| $y=a+b/x$ | $1/x$ |
+| $y=a+be^x$ | $e^x$ |
+| $y=a+b\sin x$ | $\sin x$ |
+| $y=a+bx_1x_2$ | $x_1x_2$ |
+
+Transformations must respect the mathematical domain of the input.
+
+## 3.4 Cyclical Features
+
+Suppose hour of day is represented as
+
+$$
+h\in\{0,1,\ldots,23\}
+$$
+
+A numerical representation suggests
+
+$$
+|23-0|=23
+$$
+
+However, 23:00 and 00:00 are only one hour apart.
+
+Use cyclical encoding.
+
+$$
+\boxed{
+x_{\sin}=\sin\left(\frac{2\pi h}{24}\right)
+}
+$$
+
+$$
+\boxed{
+x_{\cos}=\cos\left(\frac{2\pi h}{24}\right)
+}
+$$
+
+The Euclidean distance between two encoded times is
+
+$$
+d(h_1,h_2)=
+2\left|
+\sin\left(\frac{\pi(h_1-h_2)}{24}\right)
+\right|
+$$
+
+For $h_1=23$ and $h_2=0$,
+
+$$
+d\approx0.261
+$$
+
+The representation now captures periodic proximity.
+
+## 3.5 Adding Informative Features
+
+Suppose the original prediction is based on $X$, and a new feature $Z$ becomes available.
+
+Under squared loss, the optimal predictors are
+
+$$
+f_X^*(X)=\mathbb E[Y\mid X]
+$$
+
+and
+
+$$
+f_{X,Z}^*(X,Z)=\mathbb E[Y\mid X,Z]
+$$
+
+Using the law of total variance,
+
+$$
+\mathbb E[\operatorname{Var}(Y\mid X)]
+=
+\mathbb E[\operatorname{Var}(Y\mid X,Z)]
++
+\mathbb E[
+\operatorname{Var}(
+\mathbb E[Y\mid X,Z]\mid X
+)]
+$$
+
+Therefore,
+
+$$
+\boxed{
+R_X^*-R_{X,Z}^*
+=
+\mathbb E[
+\operatorname{Var}(
+\mathbb E[Y\mid X,Z]\mid X
+)]
+\geq0
+}
+$$
+
+Adding informative features can reduce the minimum achievable prediction error.
+
+### Important distinction
+
+- **Feature engineering** can make existing information easier for a restricted model to use.
+- **Collecting new features** can introduce genuinely new predictive information.
+
+For deterministic transformations $Z=\phi(X)$, the Bayes-optimal predictor already has access to that information through $X$.

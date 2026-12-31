@@ -1,0 +1,347 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations
+title: "THEORETICAL FOUNDATIONS"
+description: "The objective of machine learning is to minimize the expected prediction error on future observations."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+The fundamental question of statistical learning theory is:
+
+> How can a model trained on a finite number of observations make accurate predictions on an unknown population?
+
+Suppose we train three models.
+
+| Model | Training accuracy | Test accuracy | Observation |
+|---|---:|---:|---|
+| A | 75% | 73% | Possible underfitting |
+| B | 98% | 96% | Good generalization |
+| C | 100% | 71% | Overfitting |
+
+The objective of machine learning is to minimize the expected prediction error on future observations.
+
+### Mathematical foundations
+
+Let:
+
+- $\mathcal X$ — Input space
+- $\mathcal Y$ — Output space
+- $\mathcal D$ — Unknown joint probability distribution
+- $\mathcal H$ — Hypothesis space
+- $h\in\mathcal H$ — A prediction function
+- $\ell$ — Loss function
+- $n$ — Number of training observations
+
+The training dataset is
+
+$$
+S=\{(x_1,y_1),\ldots,(x_n,y_n)\}
+$$
+
+Assume observations are independently and identically distributed (i.i.d.).
+
+$$
+(x_i,y_i)\sim\mathcal D
+$$
+
+#### Population risk (True risk)
+
+$$
+\boxed{
+R(h)=
+\mathbb E_{(X,Y)\sim\mathcal D}
+[\ell(h(X),Y)]
+}
+$$
+
+It represents the expected loss over the entire population.
+
+For classification with 0–1 loss,
+
+$$
+R(h)=P(h(X)\neq Y)
+$$
+
+For regression with squared loss,
+
+$$
+R(h)=\mathbb E[(Y-h(X))^2]
+$$
+
+#### Empirical risk (Training risk)
+
+$$
+\boxed{
+\hat R_S(h)=
+\frac1n\sum_{i=1}^{n}
+\ell(h(x_i),y_i)
+}
+$$
+
+#### Generalization gap
+
+$$
+\boxed{
+G_S(h)=R(h)-\hat R_S(h)
+}
+$$
+
+Example:
+
+$$
+\hat R_S(h)=0.02
+$$
+
+$$
+R(h)=0.08
+$$
+
+Therefore,
+
+$$
+G_S(h)=0.08-0.02=0.06
+$$
+
+The generalization gap is 6 percentage points.
+
+**Important:** A small generalization gap alone does not guarantee a good model. A model with training error of 40% and population error of 41% has a small gap but poor predictive performance.
+
+## 11. How all concepts are connected
+
+<Diagram file="pipeline-from-population-risk-to-a-generalization-guarantee" label="From population risk to a generalization guarantee" />
+
+[Open full-size diagram](/figures/pipeline-from-population-risk-to-a-generalization-guarantee.svg)
+
+## 12. Mathematical revision cheat sheet
+
+| Concept | Important formula |
+|---|---|
+| Population risk | $R(h)=\mathbb E[\ell(h(X),Y)]$ |
+| Empirical risk | $\hat R(h)=\frac1n\sum_i\ell(h(x_i),y_i)$ |
+| Generalization gap | $R(h)-\hat R(h)$ |
+| PAC guarantee | $P(R(h)\leq\epsilon)\geq1-\delta$ |
+| Realizable finite PAC | $n\geq\frac{\ln(\lvert H\rvert/\delta)}{\epsilon}$ |
+| Agnostic finite PAC | $O(\ln(\lvert H\rvert/\delta)/\epsilon^2)$ |
+| VC dimension | Maximum shattered set size |
+| Linear classifier VC | $d+1$ |
+| Rademacher bound for linear functions | $BR/\sqrt n$ |
+| Hoeffding deviation | $\sqrt{\ln(2/\delta)/(2n)}$ |
+| ERM | $\arg\min_h\hat R(h)$ |
+| SRM | $\arg\min_k[\hat R(\hat h_k)+\Omega_k]$ |
+| MDL | $L(h)+L(D\mid h)$ |
+| Kolmogorov complexity | $\min_{p:U(p)=x}\lvert p\rvert$ |
+| Minimum-norm interpolation | $X^T(XX^T)^{-1}y$ |
+| Benign overfitting | $\hat R=0,\ R-R_{\text{Bayes}}\to0$ |
+
+## 13. Practice with mathematics
+
+### Problem 1 — PAC sample complexity
+
+Given
+
+$$
+|\mathcal H|=10000,\quad
+\epsilon=0.02,\quad
+\delta=0.05
+$$
+
+Find a sufficient sample size for realizable PAC learning with a consistent learner.
+
+**Solution**
+
+$$
+n\geq\frac{\ln(10000/0.05)}{0.02}
+$$
+
+$$
+\boxed{n=611}
+$$
+
+### Problem 2 — VC dimension
+
+Find the VC dimension of an affine linear classifier with 20 input features.
+
+**Solution**
+
+$$
+VC(\mathcal H)=d+1
+$$
+
+$$
+\boxed{VC(\mathcal H)=21}
+$$
+
+### Problem 3 — Rademacher complexity
+
+Given
+
+$$
+\|w\|_2\leq4,\qquad
+\|x_i\|_2\leq3,\qquad
+n=1600
+$$
+
+Calculate the linear function class complexity upper bound.
+
+**Solution**
+
+$$
+\hat{\mathfrak R}_S
+\leq\frac{4\times3}{\sqrt{1600}}
+$$
+
+$$
+\boxed{\hat{\mathfrak R}_S\leq0.3}
+$$
+
+### Problem 4 — ERM excess risk
+
+Suppose
+
+$$
+\sup_h|R(h)-\hat R(h)|\leq0.03
+$$
+
+and
+
+$$
+R(h^*)=0.08
+$$
+
+Find an upper bound on the ERM population risk.
+
+**Solution**
+
+$$
+R(\hat h)\leq R(h^*)+2\epsilon
+$$
+
+$$
+R(\hat h)\leq0.08+0.06
+$$
+
+$$
+\boxed{R(\hat h)\leq0.14}
+$$
+
+### Problem 5 — Minimum-norm interpolation
+
+Given
+
+$$
+X=
+\begin{bmatrix}
+1&0&1\\
+0&1&1
+\end{bmatrix}
+$$
+
+and
+
+$$
+y=
+\begin{bmatrix}
+2\\3
+\end{bmatrix}
+$$
+
+Find the minimum-norm interpolating solution.
+
+**Solution**
+
+$$
+XX^T=
+\begin{bmatrix}
+2&1\\
+1&2
+\end{bmatrix}
+$$
+
+$$
+(XX^T)^{-1}=
+\frac13
+\begin{bmatrix}
+2&-1\\
+-1&2
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+w=X^T(XX^T)^{-1}y
+$$
+
+$$
+\boxed{
+w=
+\begin{bmatrix}
+1/3\\
+4/3\\
+5/3
+\end{bmatrix}
+}
+$$
+
+Verification:
+
+$$
+Xw=
+\begin{bmatrix}
+1/3+5/3\\
+4/3+5/3
+\end{bmatrix}
+=
+\begin{bmatrix}
+2\\3
+\end{bmatrix}
+$$
+
+Training error is zero.
+
+## 14. Recommended implementation project
+
+### Project — Mathematical Investigation of Generalization and Double Descent
+
+Implement the following experiments using NumPy and Matplotlib.
+
+| Experiment | Objective |
+|---|---|
+| PAC simulation | Compare theoretical sample complexity with empirical failure probability |
+| VC shattering | Enumerate binary labelings and test linear separability |
+| Rademacher complexity | Estimate complexity using random signs |
+| Uniform convergence | Measure maximum empirical–population risk deviation |
+| ERM vs SRM | Select polynomial degree using training loss and penalties |
+| MDL | Compare model and residual description lengths |
+| Double descent | Vary feature count across the interpolation threshold |
+| Benign overfitting | Compare isotropic and anisotropic feature distributions |
+| Implicit regularization | Compare gradient descent with the pseudoinverse solution |
+
+For the double-descent experiment, start with
+
+$$
+n=200,\qquad p\in\{10,20,\ldots,1000\}
+$$
+
+Generate
+
+$$
+X_{ij}\sim\mathcal N(0,1)
+$$
+
+$$
+y=X\beta^*+\varepsilon
+$$
+
+$$
+\varepsilon\sim\mathcal N(0,0.1I)
+$$
+
+Use a common underlying signal concentrated in the first few features, repeat the experiment across multiple random datasets, and measure training MSE, test MSE, weight norm, smallest singular value and condition number.
+
+The most important relationship to investigate is how the geometry of the data and the learning algorithm determine which interpolating solution is selected.
+
+**Central takeaway:** Generalization depends on the interaction between data distribution, sample size, hypothesis space, inductive bias, loss function and optimization algorithm. Parameter count and training accuracy alone cannot explain it.

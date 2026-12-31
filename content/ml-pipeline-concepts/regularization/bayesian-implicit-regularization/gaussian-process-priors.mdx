@@ -1,0 +1,230 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.gaussian-process-priors
+title: "Gaussian Process Priors"
+description: "Bayesian linear regression places a prior over parameters."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "gaussianprocess.org · gpml/chapters/RW2.pdf"
+    url: "https://gaussianprocess.org/gpml/chapters/RW2.pdf"
+---
+
+## 13.1 Intuition
+
+Bayesian linear regression places a prior over parameters.
+
+Gaussian Processes place a prior directly over functions.
+
+$$
+\boxed{
+f(x)\sim\mathcal{GP}(m(x),k(x,x'))
+}
+$$
+
+Where
+
+$$
+m(x)=\mathbb E[f(x)]
+$$
+
+and
+
+$$
+k(x,x')=\operatorname{Cov}(f(x),f(x'))
+$$
+
+For every finite collection of inputs,
+
+$$
+\boxed{
+\mathbf f=
+[f(x_1),\dots,f(x_n)]^T
+\sim\mathcal N(\mathbf m,K)
+}
+$$
+
+Where
+
+$$
+K_{ij}=k(x_i,x_j)
+$$
+
+The kernel encodes assumptions about function behavior. <Citation id="source1" />
+
+## 13.2 RBF kernel
+
+$$
+\boxed{
+k(x,x')
+=
+\sigma_f^2
+\exp\left(
+-\frac{\|x-x'\|_2^2}{2\ell^2}
+\right)
+}
+$$
+
+Where
+
+- $\sigma_f^2$ controls function amplitude.
+- $\ell$ controls correlation length.
+
+### Effect of length scale
+
+| Length scale | Function behavior |
+|---|---|
+| Small $\ell$ | Rapid local variation |
+| Medium $\ell$ | Moderate variation |
+| Large $\ell$ | Slowly varying functions |
+
+## 13.3 Gaussian Process regression
+
+Assume
+
+$$
+y=f(X)+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,\sigma_n^2I)
+$$
+
+For a zero-mean GP,
+
+$$
+\begin{bmatrix}
+y\\f_*
+\end{bmatrix}
+\sim
+\mathcal N\left(
+0,
+\begin{bmatrix}
+K+\sigma_n^2I&K_*\\
+K_*^T&K_{**}
+\end{bmatrix}
+\right)
+$$
+
+Using conditional Gaussian distributions,
+
+$$
+\boxed{
+\mu_*
+=
+K_*^T(K+\sigma_n^2I)^{-1}y
+}
+$$
+
+$$
+\boxed{
+\Sigma_*
+=
+K_{**}
+-
+K_*^T(K+\sigma_n^2I)^{-1}K_*
+}
+$$
+
+The posterior distribution is
+
+$$
+\boxed{
+f_*|\mathcal D
+\sim\mathcal N(\mu_*,\Sigma_*)
+}
+$$
+
+This variance describes latent function uncertainty. Predictive observation variance additionally includes observation noise.
+
+## 13.4 Numerical example
+
+Suppose one observation is available.
+
+$$
+x_1=0,\qquad y_1=2
+$$
+
+Use the kernel
+
+$$
+k(x,x')=\exp\left(-\frac{(x-x')^2}{2}\right)
+$$
+
+Observation noise variance,
+
+$$
+\sigma_n^2=0.1
+$$
+
+Predict at
+
+$$
+x_*=1
+$$
+
+Then,
+
+$$
+K=[1]
+$$
+
+$$
+K_*=[e^{-0.5}]\approx[0.6065]
+$$
+
+$$
+K_{**}=[1]
+$$
+
+Posterior mean,
+
+$$
+\mu_*=\frac{0.6065}{1.1}(2)
+$$
+
+$$
+\boxed{\mu_*\approx1.1028}
+$$
+
+Posterior latent variance,
+
+$$
+\Sigma_*=1-\frac{0.6065^2}{1.1}
+$$
+
+$$
+\boxed{\Sigma_*\approx0.6656}
+$$
+
+## 13.5 Connection with Kernel Ridge Regression
+
+Kernel Ridge Regression minimizes
+
+$$
+\boxed{
+\min_{f\in\mathcal H_k}
+\frac12\sum_i(y_i-f(x_i))^2
++
+\frac\lambda2\|f\|_{\mathcal H_k}^2
+}
+$$
+
+The solution is
+
+$$
+f(x_*)=
+k_*^T(K+\lambda I)^{-1}y
+$$
+
+For the corresponding GP model,
+
+$$
+\boxed{\lambda=\sigma_n^2}
+$$
+
+The GP posterior mean and Kernel Ridge prediction coincide under these conventions.
+
+Gaussian Processes additionally provide a posterior uncertainty distribution.

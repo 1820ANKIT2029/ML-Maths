@@ -1,0 +1,316 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.spectral-normalization
+title: "Spectral Normalization"
+description: "Large weight matrices can excessively amplify small input perturbations."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1802.05957"
+    url: "https://arxiv.org/abs/1802.05957"
+---
+
+## 15.1 Motivation
+
+Large weight matrices can excessively amplify small input perturbations.
+
+Given
+
+$$
+f(x)=Wx
+$$
+
+and a perturbation $\delta$,
+
+$$
+f(x+\delta)-f(x)=W\delta
+$$
+
+Therefore,
+
+$$
+\|f(x+\delta)-f(x)\|_2
+\leq
+\|W\|_2\|\delta\|_2
+$$
+
+Here $\Vert W\Vert _2$ denotes the matrix spectral norm.
+
+Spectral Normalization directly controls the maximum amplification of a linear transformation.
+
+## 15.2 Spectral norm definition
+
+$$
+\boxed{
+\|W\|_2=
+\max_{\mathbf x\neq0}
+\frac{\|W\mathbf x\|_2}{\|\mathbf x\|_2}
+}
+$$
+
+Using SVD,
+
+$$
+W=U\Sigma V^T
+$$
+
+The spectral norm is the largest singular value.
+
+$$
+\boxed{
+\sigma_{\max}(W)
+=
+\sqrt{\lambda_{\max}(W^TW)}
+}
+$$
+
+## 15.3 Mathematical formulation
+
+Normalize the weight matrix.
+
+$$
+\boxed{
+\bar W=
+\frac{W}{\sigma_{\max}(W)}
+}
+$$
+
+For nonzero $W$, this yields
+
+$$
+\|\bar W\|_2=1
+$$
+
+A generalized version is
+
+$$
+\boxed{
+\bar W=
+c\frac{W}{\sigma_{\max}(W)}
+}
+$$
+
+Therefore,
+
+$$
+\|\bar W\|_2=c
+$$
+
+Spectral Normalization was introduced as a computationally efficient way to stabilize GAN discriminator training. <Citation id="source1" />
+
+## 15.4 Numerical example
+
+Given
+
+$$
+W=
+\begin{bmatrix}
+3&0\\
+0&4
+\end{bmatrix}
+$$
+
+Calculate
+
+$$
+W^TW=
+\begin{bmatrix}
+9&0\\
+0&16
+\end{bmatrix}
+$$
+
+The maximum eigenvalue is
+
+$$
+\lambda_{\max}=16
+$$
+
+Therefore,
+
+$$
+\sigma_{\max}(W)=4
+$$
+
+Normalized matrix,
+
+$$
+\boxed{
+\bar W=
+\begin{bmatrix}
+0.75&0\\
+0&1
+\end{bmatrix}
+}
+$$
+
+For
+
+$$
+x=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+$$
+
+Original output,
+
+$$
+Wx=
+\begin{bmatrix}
+3\\8
+\end{bmatrix}
+$$
+
+Normalized output,
+
+$$
+\bar Wx=
+\begin{bmatrix}
+0.75\\2
+\end{bmatrix}
+$$
+
+## 15.5 Connection with Lipschitz continuity
+
+A function is $K$-Lipschitz if
+
+$$
+\boxed{
+\|f(x)-f(y)\|_2
+\leq K\|x-y\|_2
+}
+$$
+
+For a linear layer,
+
+$$
+f(x)=Wx+b
+$$
+
+$$
+\|f(x)-f(y)\|_2
+=
+\|W(x-y)\|_2
+$$
+
+$$
+\leq\sigma_{\max}(W)\|x-y\|_2
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Lip}(f)=\sigma_{\max}(W)
+}
+$$
+
+### Deep neural network
+
+Consider
+
+$$
+f=f_L\circ f_{L-1}\circ\cdots\circ f_1
+$$
+
+Then,
+
+$$
+\boxed{
+\operatorname{Lip}(f)
+\leq
+\prod_{l=1}^{L}
+\operatorname{Lip}(f_l)
+}
+$$
+
+For a sequential network with 1-Lipschitz activations,
+
+$$
+\operatorname{Lip}(f)
+\leq
+\prod_{l=1}^{L}\sigma_{\max}(W_l)
+$$
+
+If every linear transformation has spectral norm at most 1,
+
+$$
+\boxed{\operatorname{Lip}(f)\leq1}
+$$
+
+Residual additions, normalization layers and other operations must be accounted for separately. For convolutions, normalizing a flattened kernel matrix may only approximate control of the full convolution operator.
+
+## 15.6 Power iteration
+
+Computing the full SVD at every training step is expensive.
+
+Power iteration approximates the largest singular value.
+
+Initialize a unit vector $v$.
+
+### Step 1
+
+$$
+u\leftarrow\frac{Wv}{\|Wv\|_2}
+$$
+
+### Step 2
+
+$$
+v\leftarrow\frac{W^Tu}{\|W^Tu\|_2}
+$$
+
+### Step 3
+
+$$
+\boxed{
+\sigma_{\max}(W)\approx u^TWv
+}
+$$
+
+### Step 4
+
+$$
+\bar W=\frac W{u^TWv}
+$$
+
+The vectors can be retained across optimization steps to reduce computation.
+
+## 15.7 Spectral Norm vs Nuclear Norm vs Frobenius Norm
+
+Consider singular values
+
+$$
+\sigma_1,\sigma_2,\ldots,\sigma_r
+$$
+
+| Norm | Formula | Controls |
+|---|---|---|
+| Spectral | $\max_i\sigma_i$ | Maximum amplification |
+| Frobenius | $\sqrt{\sum_i\sigma_i^2}$ | Total squared weight magnitude |
+| Nuclear | $\sum_i\sigma_i$ | Low-rank preference when penalized |
+
+For
+
+$$
+W=
+\begin{bmatrix}
+3&0\\
+0&4
+\end{bmatrix}
+$$
+
+$$
+\boxed{\|W\|_2=4}
+$$
+
+$$
+\boxed{\|W\|_F=5}
+$$
+
+$$
+\boxed{\|W\|_*=7}
+$$

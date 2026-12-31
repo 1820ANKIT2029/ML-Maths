@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.randaugment
+title: "RandAugment"
+description: "Manually selecting augmentation operations, probabilities and strengths is difficult."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1909.13719"
+    url: "https://arxiv.org/abs/1909.13719"
+---
+
+## 6.1 Motivation
+
+Manually selecting augmentation operations, probabilities and strengths is difficult.
+
+RandAugment simplifies augmentation design using two main hyperparameters. <Citation id="source1" />
+
+| Parameter | Meaning |
+|---|---|
+| $N$ | Number of augmentation operations |
+| $M$ | Shared magnitude level |
+
+## 6.2 Augmentation search space
+
+Let
+
+$$
+\mathcal A=\{T_1,T_2,\dots,T_K\}
+$$
+
+Possible operations include
+
+- Rotation.
+- ShearX and ShearY.
+- TranslateX and TranslateY.
+- Brightness.
+- Contrast.
+- Color.
+- Sharpness.
+- Posterize.
+- Solarize.
+- Equalize.
+- AutoContrast.
+
+## 6.3 Mathematical formulation
+
+Randomly sample $N$ operations.
+
+$$
+a_i\sim\operatorname{Uniform}(\mathcal A)
+$$
+
+Apply them sequentially with magnitude level $M$.
+
+$$
+\boxed{
+\tilde x=
+T_{a_N}^{(M)}
+\circ\cdots\circ
+T_{a_1}^{(M)}(x)
+}
+$$
+
+The same magnitude level is mapped to operation-specific physical parameters.
+
+$$
+\tilde y=y
+$$
+
+## 6.4 Example
+
+Suppose
+
+$$
+N=3,\qquad M=9
+$$
+
+A sampled sequence might be
+
+<Diagram file="pipeline-randaugment-operations" label="RandAugment operations" />
+
+[Open full-size diagram](/figures/pipeline-randaugment-operations.svg)
+
+Another image can receive a different set of transformations using the same $N,M$.
+
+## 6.5 Search space reduction
+
+Suppose the number of available operations is
+
+$$
+K=14
+$$
+
+For $N=3$, sampling with replacement gives
+
+$$
+14^3=2744
+$$
+
+possible operation sequences.
+
+The user only needs to tune the shared parameters $N$ and $M$ in the basic formulation.
+
+### Advantages
+
+- Simple hyperparameter search.
+- Low policy-search overhead.
+- Diverse transformations.
+- Easy integration into training pipelines.
+
+### Limitations
+
+- Some operations may be inappropriate for a dataset.
+- Excessive magnitude can destroy useful information.
+- Shared magnitude may be suboptimal for particular operations.

@@ -1,0 +1,71 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.tpot-tree-based-pipeline-optimization-tool
+title: "TPOT (Tree-based Pipeline Optimization Tool)"
+description: "TPOT uses genetic programming to discover and optimize machine learning pipelines. Its newer graph-based implementation supports more flexible search spaces and multi-objective optimization."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "proceedings.mlr.press · v64/olson_tpot_2016"
+    url: "https://proceedings.mlr.press/v64/olson_tpot_2016"
+  - id: source2
+    label: "epistasislab.github.io · tpot/latest"
+    url: "https://epistasislab.github.io/tpot/latest/"
+---
+
+TPOT uses genetic programming to discover and optimize machine learning pipelines. Its newer graph-based implementation supports more flexible search spaces and multi-objective optimization. <Citation id="source1" /> <Citation id="source2" />
+
+Each candidate is represented as a computational tree or graph:
+
+$$
+P=T_k\circ T_{k-1}\circ\cdots\circ T_1
+$$
+
+where each $T_i$ is a preprocessing, feature engineering or estimation operator.
+
+### Evolutionary optimization
+
+Initialize a population of pipelines:
+
+$$
+\mathcal P_0=\{P_1,P_2,\ldots,P_N\}
+$$
+
+Evaluate fitness:
+
+$$
+F(P)=S_{\text{CV}}(P)
+$$
+
+Generate new populations through:
+
+1. Selection of promising pipelines.
+2. Crossover between pipeline structures.
+3. Mutation of operators or hyperparameters.
+4. Survival based on fitness.
+
+<Diagram file="pipeline-genetic-pipeline-optimization" label="Genetic pipeline optimization" />
+
+### Multi-objective optimization
+
+Rather than optimizing predictive performance alone:
+
+$$
+\min_P
+\left(
+1-S_{\text{CV}}(P),
+\operatorname{Complexity}(P)
+\right)
+$$
+
+A pipeline $P_a$ Pareto-dominates $P_b$ if it is no worse in every objective and strictly better in at least one.
+
+<Diagram file="pipeline-pareto-frontier" label="Pareto frontier" />
+
+**Advantages:** Flexible pipeline discovery, multi-objective search and structural optimization.
+
+**Limitations:** Expensive evolutionary evaluation and potentially large search spaces.
+
+**Best suited for:** Discovering optimized end-to-end classical ML pipelines.

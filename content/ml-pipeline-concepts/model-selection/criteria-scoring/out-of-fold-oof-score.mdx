@@ -1,0 +1,42 @@
+---
+id: ml-pipeline-concepts.model-selection.criteria-scoring.out-of-fold-oof-score
+title: "Out-of-Fold (OOF) Score"
+description: "OOF predictions are generated for every training observation by a model that has not been trained on that observation."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+OOF predictions are generated for every training observation by a model that has not been trained on that observation.
+
+For $i\in D_j$:
+
+$$
+\hat y_i^{OOF}=f_{\theta_{-j}}(x_i)
+$$
+
+The global OOF score is
+
+$$
+S_{OOF}=S(\mathbf y,\hat{\mathbf y}^{OOF})
+$$
+
+<Diagram file="pipeline-out-of-fold-predictions" label="Out-of-fold predictions" />
+
+**Difference from mean CV score:**
+
+$$
+S_{OOF}\ne\frac1K\sum_{j=1}^KS_j
+$$
+
+in general, particularly for nonlinear metrics such as F1 and ROC-AUC.
+
+**Applications:**
+
+- Stacking ensembles.
+- Model comparison.
+- Threshold optimization.
+- Error analysis.
+- Leakage-aware generation of meta-model features.

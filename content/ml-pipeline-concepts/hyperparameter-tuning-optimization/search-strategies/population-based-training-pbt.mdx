@@ -1,0 +1,102 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.population-based-training-pbt
+title: "Population-based Training (PBT)"
+description: "PBT jointly optimizes model weights and hyperparameters during training. Unlike conventional HPO, it discovers a potentially time-varying hyperparameter schedule."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "arxiv.org · abs/1711.09846"
+    url: "https://arxiv.org/abs/1711.09846"
+---
+
+PBT jointly optimizes model weights and hyperparameters during training. Unlike conventional HPO, it discovers a potentially time-varying hyperparameter schedule. <Citation id="source1" />
+
+### A. Population representation
+
+Each population member contains
+
+$$
+P_i^{(t)}=
+(\theta_i^{(t)},\lambda_i^{(t)},s_i^{(t)})
+$$
+
+where:
+
+- $\theta_i^{(t)}$: model weights.
+- $\lambda_i^{(t)}$: current hyperparameters.
+- $s_i^{(t)}$: validation performance.
+
+### B. Train
+
+Each member independently updates its model weights:
+
+$$
+\theta_i^{(t+1)}
+=\theta_i^{(t)}
+-\alpha_i^{(t)}
+\nabla_\theta\mathcal L_{\text{train}}
+$$
+
+### C. Exploit
+
+A poorly performing member copies the weights and hyperparameters of a better-performing member $j$:
+
+$$
+\theta_i\leftarrow\theta_j
+$$
+
+$$
+\lambda_i\leftarrow\lambda_j
+$$
+
+### D. Explore
+
+Perturb the copied hyperparameters:
+
+$$
+\lambda_i'\leftarrow
+\operatorname{Mutation}(\lambda_j)
+$$
+
+For a positive continuous hyperparameter:
+
+$$
+\lambda_i'=\lambda_jc,
+\qquad c\in\{0.8,1.2\}
+$$
+
+This requires the ability to resume compatible model checkpoints.
+
+<Diagram file="pipeline-population-based-training" label="Population-based training" />
+
+### Hyperparameter schedule optimization
+
+Conventional HPO optimizes a fixed configuration:
+
+$$
+\lambda^*=\arg\min_\lambda
+\mathcal L_{\text{val}}(\theta_T(\lambda))
+$$
+
+PBT searches over a sequence:
+
+$$
+(\lambda_1^*,\ldots,\lambda_T^*)
+=\arg\min_{\lambda_{1:T}}
+\mathcal L_{\text{val}}(\theta_T)
+$$
+
+with
+
+$$
+\theta_{t+1}=U(\theta_t,\lambda_t)
+$$
+
+**Advantages:** Discovers dynamic learning-rate, regularization and augmentation schedules.
+
+**Limitations:** Requires multiple simultaneous training runs, checkpoint management and substantial computational resources.
+
+**Best suited for:** Deep learning, reinforcement learning and long-running neural network training.

@@ -1,0 +1,69 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.sequential-model-based-optimization-smac
+title: "Sequential Model-based Optimization (SMAC)"
+description: "SMAC uses sequential model-based optimization, traditionally with a random forest surrogate, together with efficient evaluation and racing strategies."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "automl.github.io · SMAC3/main"
+    url: "https://automl.github.io/SMAC3/main/"
+  - id: source2
+    label: "jmlr.org · papers/v23/21-0888.html"
+    url: "https://jmlr.org/papers/v23/21-0888.html"
+---
+
+SMAC uses sequential model-based optimization, traditionally with a random forest surrogate, together with efficient evaluation and racing strategies. <Citation id="source1" /> <Citation id="source2" />
+
+### Random forest surrogate
+
+Given $B$ regression trees:
+
+$$
+\mu(\lambda)=\frac1B
+\sum_{b=1}^B\mu_b(\lambda)
+$$
+
+Using the law of total variance:
+
+$$
+\sigma^2(\lambda)=
+\frac1B\sum_{b=1}^B
+\left[\sigma_b^2(\lambda)+\mu_b^2(\lambda)\right]
+-\mu^2(\lambda)
+$$
+
+The acquisition function can then use expected improvement under a Gaussian approximation.
+
+$$
+\lambda_{t+1}=
+\arg\max_\lambda EI(\lambda)
+$$
+
+### Intensification
+
+Compare a challenger $\lambda_c$ against the incumbent $\lambda^*$, using additional evaluations across problem instances, random seeds or budgets.
+
+$$
+\widehat f(\lambda)=
+\frac1M\sum_{j=1}^M f(\lambda,z_j)
+$$
+
+where $z_j$ represents the evaluation instance or seed.
+
+Promising candidates receive additional evaluations, while clearly inferior candidates need not consume the full evaluation budget.
+
+### Bayesian optimization variants
+
+| Property | GP-based BO | TPE | SMAC |
+|---|---|---|---|
+| Surrogate | Gaussian Process | Density estimators | Traditionally random forest |
+| Models | $p(y\mid\lambda)$ | $p(\lambda\mid y)$ | $p(y\mid\lambda)$, approximated |
+| Continuous space | Strong | Supported | Supported |
+| Categorical space | Requires suitable kernels or encoding | Strong | Strong |
+| Conditional space | More difficult | Strong | Strong |
+| Core mechanism | Acquisition optimization | Density-ratio optimization | Acquisition + racing |
+
+**Best suited for:** Complex algorithm configuration and heterogeneous hyperparameter spaces.

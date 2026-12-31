@@ -1,0 +1,206 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.cutout-random-erasing
+title: "Cutout / Random Erasing"
+description: "A CNN may learn to classify an object using only its most discriminative region."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1708.04552"
+    url: "https://arxiv.org/abs/1708.04552"
+---
+
+## 2.1 Motivation
+
+A CNN may learn to classify an object using only its most discriminative region.
+
+For example, a dog classifier might rely excessively on the face while ignoring the remaining body.
+
+Cutout and Random Erasing force the network to learn information from multiple image regions. <Citation id="source1" />
+
+## 2.2 Cutout
+
+Cutout randomly masks a rectangular region, commonly a square, within an image.
+
+Let
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+Where
+
+$$
+M_{ij}=
+\begin{cases}
+0&(i,j)\in R\\
+1&\text{otherwise}
+\end{cases}
+$$
+
+Here $R$ is the selected region.
+
+The augmented image is
+
+$$
+\boxed{
+\tilde X=M\odot X
+}
+$$
+
+The mask is broadcast across channels.
+
+The target remains
+
+$$
+\boxed{\tilde y=y}
+$$
+
+### Numerical example
+
+Original image
+
+$$
+X=
+\begin{bmatrix}
+1&2&3&4\\
+5&6&7&8\\
+9&10&11&12\\
+13&14&15&16
+\end{bmatrix}
+$$
+
+Mask
+
+$$
+M=
+\begin{bmatrix}
+1&1&1&1\\
+1&0&0&1\\
+1&0&0&1\\
+1&1&1&1
+\end{bmatrix}
+$$
+
+Result
+
+$$
+\boxed{
+\tilde X=
+\begin{bmatrix}
+1&2&3&4\\
+5&0&0&8\\
+9&0&0&12\\
+13&14&15&16
+\end{bmatrix}
+}
+$$
+
+The proportion of erased pixels is
+
+$$
+r=\frac{2\times2}{4\times4}=0.25
+$$
+
+Therefore, 25% of the spatial image has been masked.
+
+## 2.3 Random Erasing
+
+Random Erasing introduces greater variability in the erased region's area, aspect ratio and replacement values.
+
+Let
+
+$$
+A=HW
+$$
+
+Sample an area ratio
+
+$$
+s\sim U(s_{\min},s_{\max})
+$$
+
+Then,
+
+$$
+A_e=sA
+$$
+
+Sample an aspect ratio
+
+$$
+r=\frac{h_e}{w_e}
+$$
+
+The desired rectangle dimensions are
+
+$$
+\boxed{
+h_e=\sqrt{A_er}
+}
+$$
+
+$$
+\boxed{
+w_e=\sqrt{\frac{A_e}{r}}
+}
+$$
+
+Round to valid integer dimensions and sample a position where the rectangle fits.
+
+The augmented image becomes
+
+$$
+\boxed{
+\tilde X=M\odot X+(1-M)\odot V
+}
+$$
+
+Where $V$ contains replacement values.
+
+These may be
+
+- Zeros.
+- Dataset mean values.
+- Random pixel values.
+- Random channel values.
+
+### Numerical example
+
+Suppose
+
+$$
+H=W=100
+$$
+
+$$
+s=0.2,\qquad r=2
+$$
+
+Then,
+
+$$
+A_e=0.2(10000)=2000
+$$
+
+$$
+h_e=\sqrt{4000}\approx63
+$$
+
+$$
+w_e=\sqrt{1000}\approx32
+$$
+
+Approximately a $63\times32$ rectangle is erased.
+
+## 2.4 Cutout vs Random Erasing
+
+| Property | Cutout | Random Erasing |
+|---|---|---|
+| Region size | Commonly fixed | Random |
+| Shape | Usually square | Variable rectangle |
+| Fill values | Usually constant | Constant or random |
+| Target label | Unchanged | Unchanged |
+| Main objective | Occlusion robustness | Diverse occlusion robustness |

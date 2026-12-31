@@ -1,0 +1,171 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.invariant-risk-minimization-irm
+title: "Invariant Risk Minimization (IRM)"
+description: "A model can learn spurious correlations that work well during training but fail under distribution shift."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/1907.02893"
+    url: "https://arxiv.org/abs/1907.02893"
+---
+
+## 10.1 Motivation
+
+A model can learn spurious correlations that work well during training but fail under distribution shift.
+
+Consider classifying cows and camels.
+
+| Environment | Cow background | Camel background |
+|---|---|---|
+| Training environment 1 | Mostly grass | Mostly desert |
+| Training environment 2 | Often grass | Often desert |
+| Test environment | Desert | Grass |
+
+A model relying on background information may fail.
+
+IRM attempts to learn a representation supporting the same optimal classifier across multiple training environments. <Citation id="source1" />
+
+## 10.2 Mathematical setup
+
+Let the training environments be
+
+$$
+\mathcal E_{\text{train}}=
+\{e_1,e_2,\ldots,e_K\}
+$$
+
+Each environment has a distribution
+
+$$
+P^e(X,Y)
+$$
+
+The environment-specific risk is
+
+$$
+R^e(f)=
+\mathbb E_{(X,Y)\sim P^e}
+[\ell(f(X),Y)]
+$$
+
+## 10.3 Standard ERM
+
+$$
+\boxed{
+\min_f
+\sum_{e\in\mathcal E_{\text{train}}}
+\pi_eR^e(f)
+}
+$$
+
+ERM minimizes weighted average risk across environments.
+
+## 10.4 IRM objective
+
+Decompose the prediction function:
+
+$$
+f=w\circ\Phi
+$$
+
+where
+
+- $\Phi$ is the representation function.
+- $w$ is the classifier.
+
+The ideal IRM objective is
+
+$$
+\boxed{
+\begin{aligned}
+\min_{\Phi,w}\quad&
+\sum_e R^e(w\circ\Phi)\\
+\text{subject to}\quad&
+w\in\arg\min_{\bar w}
+R^e(\bar w\circ\Phi),
+\quad\forall e
+\end{aligned}
+}
+$$
+
+The same classifier $w$ must be optimal across all training environments.
+
+## 10.5 IRMv1 — Practical approximation
+
+The original constrained objective is difficult to optimize.
+
+IRMv1 uses a scalar dummy classifier $w$ evaluated at $w=1$.
+
+$$
+\boxed{
+\min_\Phi
+\sum_e
+\left[
+R^e(\Phi)
++
+\lambda
+\left\|
+\nabla_wR^e(w\Phi)
+\big|_{w=1}
+\right\|_2^2
+\right]
+}
+$$
+
+The gradient penalty encourages a shared stationary classifier across environments.
+
+## 10.6 Mathematical example
+
+Consider a scalar representation $Z=\Phi(X)$.
+
+Using squared loss,
+
+$$
+R^e(w)=
+\mathbb E_e[(Y-wZ)^2]
+$$
+
+Differentiate:
+
+$$
+\frac{\partial R^e}{\partial w}
+=
+-2\mathbb E_e[ZY]
++2w\mathbb E_e[Z^2]
+$$
+
+Setting the derivative to zero,
+
+$$
+\boxed{
+w_e^*=
+\frac{\mathbb E_e[ZY]}
+{\mathbb E_e[Z^2]}
+}
+$$
+
+For an invariant classifier, we require
+
+$$
+w_1^*=w_2^*=\cdots=w_K^*
+$$
+
+Suppose two candidate features have the following optimal coefficients.
+
+| Feature | Environment 1 | Environment 2 | Environment 3 |
+|---|---:|---:|---:|
+| Object shape | 2 | 2 | 2 |
+| Background color | 5 | 1 | -3 |
+
+The shape feature supports a shared optimal coefficient and is preferable under the invariance constraint.
+
+### Limitations
+
+- Requires sufficiently diverse training environments.
+- Environment definitions can be difficult to obtain.
+- The practical gradient penalty may admit undesirable solutions.
+- Invariance alone does not guarantee causal feature discovery.
+- IRM can underperform well-tuned ERM.

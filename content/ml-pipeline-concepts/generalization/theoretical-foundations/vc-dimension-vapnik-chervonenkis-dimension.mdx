@@ -1,0 +1,220 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.vc-dimension-vapnik-chervonenkis-dimension
+title: "VC Dimension (Vapnik-Chervonenkis Dimension)"
+description: "VC dimension allows us to measure the expressive capacity of an infinite binary hypothesis class."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "www.bloch.ece.gatech.edu · ece6254su20/ece6254su20-lecture10-notes-v1.0.pdf"
+    url: "https://www.bloch.ece.gatech.edu/ece6254su20/ece6254su20-lecture10-notes-v1.0.pdf#page=1"
+---
+
+## 2.1 Motivation
+
+The finite PAC bound depends on
+
+$$
+\ln|\mathcal H|
+$$
+
+But consider linear classifiers:
+
+$$
+h(x)=\mathbf1[w^Tx+b\geq0]
+$$
+
+Since
+
+$$
+w\in\mathbb R^d,\qquad b\in\mathbb R
+$$
+
+there are infinitely many possible hypotheses.
+
+$$
+|\mathcal H|=\infty
+$$
+
+VC dimension allows us to measure the expressive capacity of an infinite binary hypothesis class. <Citation id="source1" />
+
+## 2.2 Shattering
+
+A hypothesis class $\mathcal H$ shatters a set of $m$ distinct points if it can correctly represent every possible binary labeling of those points.
+
+The number of possible labelings is
+
+$$
+2^m
+$$
+
+Mathematically,
+
+$$
+\left|
+\left\{
+(h(x_1),\ldots,h(x_m)):
+h\in\mathcal H
+\right\}
+\right|=2^m
+$$
+
+For three points,
+
+$$
+2^3=8
+$$
+
+| Labeling | $x_1$ | $x_2$ | $x_3$ |
+|---|---:|---:|---:|
+| 1 | 0 | 0 | 0 |
+| 2 | 0 | 0 | 1 |
+| 3 | 0 | 1 | 0 |
+| 4 | 0 | 1 | 1 |
+| 5 | 1 | 0 | 0 |
+| 6 | 1 | 0 | 1 |
+| 7 | 1 | 1 | 0 |
+| 8 | 1 | 1 | 1 |
+
+If all eight labelings are achievable, these three points are shattered.
+
+## 2.3 Mathematical definition
+
+$$
+\boxed{
+VC(\mathcal H)=
+\sup\{m:\exists S,\ |S|=m,\ S\text{ is shattered by }\mathcal H\}
+}
+$$
+
+VC dimension measures the maximum number of points that can be shattered.
+
+## 2.4 Example 1 — Threshold classifier
+
+Consider
+
+$$
+h_\theta(x)=\mathbf1[x\geq\theta]
+$$
+
+For two points,
+
+$$
+x_1<x_2
+$$
+
+| Labeling | Possible? |
+|---|---|
+| 00 | Yes |
+| 01 | Yes |
+| 10 | No |
+| 11 | Yes |
+
+One point can be shattered, but two cannot.
+
+$$
+\boxed{VC(\mathcal H)=1}
+$$
+
+## 2.5 Example 2 — Interval classifier
+
+$$
+h_{a,b}(x)=\mathbf1[a\leq x\leq b]
+$$
+
+Two points can realize all four labelings.
+
+For three ordered points,
+
+$$
+x_1<x_2<x_3
+$$
+
+the labeling
+
+$$
+(1,0,1)
+$$
+
+is impossible using a single interval.
+
+$$
+\boxed{VC(\mathcal H)=2}
+$$
+
+## 2.6 Example 3 — Linear classifiers
+
+An affine linear classifier in $\mathbb R^d$ has
+
+$$
+\boxed{VC(\mathcal H)=d+1}
+$$
+
+Three non-collinear points in two dimensions can be shattered by straight lines.
+
+Four points cannot always realize arbitrary labelings. For example, XOR labeling on the corners of a square is impossible with a single straight line.
+
+## 2.7 Common VC dimensions
+
+| Hypothesis class | VC dimension |
+|---|---:|
+| Fixed-direction threshold on $\mathbb R$ | 1 |
+| Single interval | 2 |
+| Union of $k$ intervals | $2k$ |
+| Affine line in 2D | 3 |
+| Affine plane in 3D | 4 |
+| Affine hyperplane in $\mathbb R^d$ | $d+1$ |
+| Homogeneous hyperplane in $\mathbb R^d$ | $d$ |
+| Axis-aligned rectangle in 2D | 4 |
+| Axis-aligned box in $\mathbb R^d$ | $2d$ |
+| All binary functions on an infinite domain | $\infty$ |
+
+## 2.8 Growth function
+
+The maximum number of labelings achievable on $n$ points is
+
+$$
+\Pi_{\mathcal H}(n)=
+\max_{x_1,\ldots,x_n}
+\left|
+\{(h(x_1),\ldots,h(x_n)):h\in\mathcal H\}
+\right|
+$$
+
+If $n\leq d_{VC}$,
+
+$$
+\Pi_{\mathcal H}(n)=2^n
+$$
+
+### Sauer–Shelah lemma
+
+For $n\geq d_{VC}\geq1$,
+
+$$
+\boxed{
+\Pi_{\mathcal H}(n)
+\leq
+\sum_{i=0}^{d_{VC}}\binom ni
+\leq
+\left(\frac{en}{d_{VC}}\right)^{d_{VC}}
+}
+$$
+
+This explains why some infinite hypothesis spaces remain learnable. Their number of distinguishable labelings grows polynomially once the sample size exceeds their fixed VC dimension.
+
+## 2.9 Fundamental theorem of statistical learning
+
+Under standard measurability assumptions for binary classification,
+
+$$
+\boxed{
+VC(\mathcal H)<\infty
+\iff
+\mathcal H\text{ is PAC-learnable}
+}
+$$
+
+Finite VC dimension is also equivalent to agnostic PAC learnability and uniform convergence in this setting.

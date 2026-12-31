@@ -1,0 +1,237 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.mixup-cutmix
+title: "Mixup / CutMix"
+description: "Generate synthetic training observations by interpolating between two examples and their corresponding labels."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+  - id: source1
+    label: "openaccess.thecvf.com · content_ICCV_2019/papers/Yun_CutMix_Regularization_Strategy_to_Train_Strong_Classifiers_With_Localizable_Features_ICCV_2019_paper.pdf"
+    url: "https://openaccess.thecvf.com/content_ICCV_2019/papers/Yun_CutMix_Regularization_Strategy_to_Train_Strong_Classifiers_With_Localizable_Features_ICCV_2019_paper.pdf#page=1"
+---
+
+## Intuition
+
+Generate synthetic training observations by interpolating between two examples and their corresponding labels.
+
+## Mathematical formulation
+
+Select two examples.
+
+$$
+(x_i,y_i),\quad(x_j,y_j)
+$$
+
+Sample
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Construct
+
+$$
+\boxed{
+\tilde x=\lambda x_i+(1-\lambda)x_j
+}
+$$
+
+$$
+\boxed{
+\tilde y=\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+The training objective becomes
+
+$$
+\min_\theta
+\mathbb E_{i,j,\lambda}
+[
+\mathcal L(f_\theta(\tilde x),\tilde y)
+]
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+x_i=[2,4],\qquad y_i=[1,0]
+$$
+
+$$
+x_j=[8,10],\qquad y_j=[0,1]
+$$
+
+Let
+
+$$
+\lambda=0.7
+$$
+
+Then
+
+$$
+\tilde x=0.7[2,4]+0.3[8,10]
+$$
+
+$$
+\boxed{\tilde x=[3.8,5.8]}
+$$
+
+Similarly,
+
+$$
+\boxed{\tilde y=[0.7,0.3]}
+$$
+
+### Why does Mixup reduce overfitting?
+
+It encourages approximately linear behavior between training observations.
+
+$$
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx
+\lambda y_i+(1-\lambda)y_j
+$$
+
+When the original examples are fitted well, this encourages
+
+$$
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx
+\lambda f_\theta(x_i)+(1-\lambda)f_\theta(x_j)
+$$
+
+### Role of $\alpha$
+
+For
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+$$
+\mathbb E[\lambda]=\frac12
+$$
+
+$$
+\operatorname{Var}(\lambda)
+=\frac1{4(2\alpha+1)}
+$$
+
+| $\alpha$ | Behavior |
+|---:|---|
+| 0.1 | Samples usually close to original examples |
+| 0.5 | Mild to moderate interpolation |
+| 1 | Uniform mixing coefficient |
+| 2 | More probability near balanced mixtures |
+| Large | Concentrated near 0.5 |
+
+Mixup requires care when interpolation creates invalid observations or meaningless target combinations.
+
+## 15. CutMix
+
+## Intuition
+
+Replace a rectangular region of one image with a region from another image.
+
+Mix the labels according to the actual area contributed by each image. <Citation id="source1" />
+
+## Mathematical formulation
+
+Let
+
+$$
+M\in\{0,1\}^{H\times W}
+$$
+
+be a binary mask.
+
+$$
+\boxed{
+\tilde x=M\odot x_A+(1-M)\odot x_B
+}
+$$
+
+The retained fraction of image A is
+
+$$
+\lambda=\frac{\sum_{i,j}M_{ij}}{HW}
+$$
+
+Mixed label
+
+$$
+\boxed{
+\tilde y=\lambda y_A+(1-\lambda)y_B
+}
+$$
+
+### Numerical example
+
+Image dimensions
+
+$$
+H=W=100
+$$
+
+Inserted patch dimensions
+
+$$
+h=w=40
+$$
+
+Total area
+
+$$
+A=10000
+$$
+
+Patch area
+
+$$
+A_{\text{patch}}=1600
+$$
+
+Therefore,
+
+$$
+\lambda=1-\frac{1600}{10000}=0.84
+$$
+
+Suppose
+
+$$
+y_A=[1,0],\qquad y_B=[0,1]
+$$
+
+Then
+
+$$
+\boxed{\tilde y=[0.84,0.16]}
+$$
+
+### Advantages
+
+- Encourages distributed visual feature learning.
+- Improves robustness to partial occlusion.
+- Preserves local image texture.
+- Reduces excessive dependence on a single object region.
+
+### Limitation
+
+Pixel area is an approximation of semantic contribution. A small inserted patch may contain an entire object, while a large patch may contain only background.
+
+## Mixup vs CutMix vs Cutout
+
+| Property | Mixup | CutMix | Cutout |
+|---|---|---|---|
+| Operation | Linear interpolation | Replace image region | Remove image region |
+| Input mixing | Global | Local | None |
+| Label mixing | Yes | Yes | Usually no |
+| Preserves local texture | Partially | Yes | In retained regions |
+| Main effect | Smooth interpolation | Regional robustness | Occlusion robustness |

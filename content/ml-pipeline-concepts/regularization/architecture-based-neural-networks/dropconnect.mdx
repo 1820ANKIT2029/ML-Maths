@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.dropconnect
+title: "DropConnect"
+description: "Dropout removes activations, whereas DropConnect randomly removes individual connections between neurons."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 2.1 Intuition
+
+Dropout removes activations, whereas DropConnect randomly removes individual connections between neurons.
+
+## 2.2 Mathematical formulation
+
+Standard layer
+
+$$
+\mathbf h=\phi(W\mathbf x+\mathbf b)
+$$
+
+Generate a random matrix
+
+$$
+M_{ij}\sim\operatorname{Bernoulli}(q)
+$$
+
+Using inverted scaling,
+
+$$
+\boxed{
+\tilde W=\frac{M\odot W}{q}
+}
+$$
+
+The resulting layer is
+
+$$
+\boxed{
+\mathbf h=
+\phi\left(
+\frac{M\odot W}{q}\mathbf x+\mathbf b
+\right)
+}
+$$
+
+## 2.3 Numerical example
+
+Suppose
+
+$$
+W=
+\begin{bmatrix}
+1&2&3\\
+4&5&6
+\end{bmatrix}
+$$
+
+$$
+\mathbf x=
+\begin{bmatrix}
+1\\2\\1
+\end{bmatrix}
+$$
+
+Without regularization,
+
+$$
+W\mathbf x=
+\begin{bmatrix}
+8\\20
+\end{bmatrix}
+$$
+
+Let $p=0.5$ and
+
+$$
+M=
+\begin{bmatrix}
+1&0&1\\
+0&1&0
+\end{bmatrix}
+$$
+
+Then,
+
+$$
+\tilde W=
+\begin{bmatrix}
+2&0&6\\
+0&10&0
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\tilde W\mathbf x=
+\begin{bmatrix}
+8\\20
+\end{bmatrix}
+}
+$$
+
+This particular mask happens to reproduce the original output. Other masks generate different outputs.
+
+## 2.4 Dropout vs DropConnect
+
+| Property | Dropout | DropConnect |
+|---|---|---|
+| Randomly removes | Activations | Weights |
+| Mask dimension | Activation vector | Weight matrix |
+| Mathematical operation | $m\odot h$ | $M\odot W$ |
+| Granularity | Neuron activation | Individual connection |
+| Computational overhead | Usually lower | Usually higher |

@@ -1,0 +1,100 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.increase-data-reduce-variance
+title: "Increase Data (reduce variance)"
+description: "How a larger training sample can reduce prediction variance."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Reduce variance.**
+
+## 8.1 Mathematical intuition
+
+Consider estimating a population mean.
+
+$$
+\hat\mu=\frac1n\sum_{i=1}^{n}X_i
+$$
+
+Assuming independent observations with variance $\sigma^2$,
+
+$$
+\operatorname{Var}(\hat\mu)
+=
+\frac1{n^2}\sum_{i=1}^{n}\operatorname{Var}(X_i)
+$$
+
+$$
+\boxed{
+\operatorname{Var}(\hat\mu)=\frac{\sigma^2}{n}
+}
+$$
+
+Standard error:
+
+$$
+\boxed{
+SE(\hat\mu)=\frac{\sigma}{\sqrt n}
+}
+$$
+
+### Numerical example
+
+Assume
+
+$$
+\sigma^2=100
+$$
+
+| Dataset size | Variance | Standard error |
+|---:|---:|---:|
+| 10 | 10 | 3.162 |
+| 100 | 1 | 1 |
+| 400 | 0.25 | 0.5 |
+| 1,000 | 0.1 | 0.316 |
+| 10,000 | 0.01 | 0.1 |
+
+Four times more observations halves the standard error in this setting.
+
+## 8.2 Linear regression
+
+$$
+\hat\beta=(X^TX)^{-1}X^Ty
+$$
+
+Under standard fixed-design assumptions,
+
+$$
+\operatorname{Cov}(\hat\beta)
+=
+\sigma^2(X^TX)^{-1}
+$$
+
+If
+
+$$
+X^TX\approx n\Sigma_X
+$$
+
+then
+
+$$
+\boxed{
+\operatorname{Cov}(\hat\beta)
+\approx
+\frac{\sigma^2}{n}\Sigma_X^{-1}
+}
+$$
+
+### Limitations
+
+Additional data may provide limited improvement when:
+
+- The model has severe approximation bias.
+- New observations are highly redundant.
+- Labels contain systematic errors.
+- The training distribution differs from deployment.
+- Important predictive features are unavailable.

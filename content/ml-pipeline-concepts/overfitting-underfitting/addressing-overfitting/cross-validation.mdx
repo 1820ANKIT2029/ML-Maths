@@ -1,0 +1,96 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.cross-validation
+title: "Cross-Validation"
+description: "Cross-validation estimates how reliably a model generalizes across different partitions of the available data."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Cross-validation estimates how reliably a model generalizes across different partitions of the available data.
+
+It helps prevent selection of excessively complex models.
+
+## Mathematical formulation
+
+Divide dataset $D$ into $K$ folds.
+
+$$
+D=D_1\cup D_2\cup\cdots\cup D_K
+$$
+
+For hyperparameter configuration $\lambda$,
+
+$$
+\hat f_\lambda^{(-k)}
+=
+\operatorname{Train}(D\setminus D_k,\lambda)
+$$
+
+Cross-validation error
+
+$$
+\boxed{
+E_{\text{CV}}(\lambda)
+=
+\frac1K\sum_{k=1}^{K}
+\frac1{|D_k|}
+\sum_{(x_i,y_i)\in D_k}
+\mathcal L(y_i,\hat f_\lambda^{(-k)}(x_i))
+}
+$$
+
+Select
+
+$$
+\boxed{
+\lambda^*=
+\arg\min_\lambda E_{\text{CV}}(\lambda)
+}
+$$
+
+### Example — Decision tree complexity
+
+| Maximum depth | Train accuracy | Mean CV accuracy |
+|---:|---:|---:|
+| 2 | 78% | 76% |
+| 4 | 88% | 85% |
+| 6 | 94% | 90% |
+| 10 | 99% | 84% |
+| Unlimited | 100% | 79% |
+
+Choose
+
+$$
+\boxed{\text{max depth}=6}
+$$
+
+### One-standard-error rule
+
+Let
+
+$$
+\lambda_{\min}=\arg\min_\lambda E_{\text{CV}}(\lambda)
+$$
+
+Choose the simplest candidate satisfying
+
+$$
+E_{\text{CV}}(\lambda)
+\leq
+E_{\text{CV}}(\lambda_{\min})
++
+SE(\lambda_{\min})
+$$
+
+This heuristic favors simpler models when validation performance is close.
+
+### Important distinction
+
+Cross-validation primarily detects and manages overfitting through model selection. It does not directly regularize a fixed model.
+
+Repeated tuning can also overfit CV estimates. Nested cross-validation helps estimate the performance of the complete selection procedure.

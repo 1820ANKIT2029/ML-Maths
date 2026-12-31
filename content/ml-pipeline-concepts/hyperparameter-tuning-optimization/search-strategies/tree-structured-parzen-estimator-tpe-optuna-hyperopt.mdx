@@ -1,0 +1,108 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.tree-structured-parzen-estimator-tpe-optuna-hyperopt
+title: "Tree-structured Parzen Estimator (TPE — Optuna, Hyperopt)"
+description: "TPE is a sequential model-based optimization algorithm that models the distribution of hyperparameters conditioned on observed performance."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "proceedings.neurips.cc · paper/2011/file/86e8f7ab32cfd12577bc2619bc635690-Paper.pdf"
+    url: "https://proceedings.neurips.cc/paper/2011/file/86e8f7ab32cfd12577bc2619bc635690-Paper.pdf#page=4"
+---
+
+TPE is a sequential model-based optimization algorithm that models the distribution of hyperparameters conditioned on observed performance.
+
+Unlike GP-based optimization, which models $p(y\mid\lambda)$, TPE models $p(\lambda\mid y)$. <Citation id="source1" />
+
+### A. Split observations
+
+Choose a loss threshold $y^*$ such that
+
+$$
+P(y<y^*)=\gamma
+$$
+
+Partition evaluated configurations into two groups:
+
+$$
+p(\lambda\mid y)=
+\begin{cases}
+l(\lambda),&y<y^*\\
+g(\lambda),&y\geq y^*
+\end{cases}
+$$
+
+- $l(\lambda)$: density of good configurations.
+- $g(\lambda)$: density of remaining configurations.
+
+### B. Parzen density estimation
+
+For a continuous hyperparameter, a simplified kernel density estimator is
+
+$$
+l(\lambda)=\frac1{n_lh}
+\sum_{i=1}^{n_l}
+K\left(\frac{\lambda-\lambda_i}{h}\right)
+$$
+
+Similarly, construct $g(\lambda)$ from the remaining observations.
+
+### C. Expected improvement derivation
+
+Using Bayes' theorem:
+
+$$
+p(y\mid\lambda)=
+\frac{p(\lambda\mid y)p(y)}{p(\lambda)}
+$$
+
+where
+
+$$
+p(\lambda)=\gamma l(\lambda)+(1-\gamma)g(\lambda)
+$$
+
+Expected improvement relative to threshold $y^*$ is
+
+$$
+EI_{y^*}(\lambda)=
+\int_{-\infty}^{y^*}
+(y^*-y)p(y\mid\lambda)\,dy
+$$
+
+Under the TPE density model:
+
+$$
+\boxed{
+EI_{y^*}(\lambda)\propto
+\left[
+\gamma+(1-\gamma)\frac{g(\lambda)}{l(\lambda)}
+\right]^{-1}
+}
+$$
+
+Consequently, selecting high-EI candidates is equivalent to maximizing the density ratio:
+
+$$
+\lambda_{\text{next}}
+\approx\arg\max_\lambda
+\frac{l(\lambda)}{g(\lambda)}
+$$
+
+<Diagram file="pipeline-tpe-density-ratio" label="TPE density ratio" />
+
+### D. Tree-structured search spaces
+
+TPE naturally accommodates conditional hyperparameters.
+
+<Diagram file="pipeline-conditional-hyperparameters-by-model-family" label="Conditional hyperparameters by model family" />
+
+[Open full-size diagram](/figures/pipeline-conditional-hyperparameters-by-model-family.svg)
+
+Only the hyperparameters belonging to the selected branch become active.
+
+**Libraries:** Optuna, Hyperopt.
+
+**Best suited for:** Mixed, categorical and conditional search spaces.

@@ -1,0 +1,446 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.dataset-shift-analysis-train-test-distributional-check
+title: "Dataset Shift Analysis (Train-Test Distributional Check)"
+description: "Dataset shift analysis statistically compares reference and current datasets to identify significant distributional changes."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/1810.11953"
+    url: "https://arxiv.org/abs/1810.11953"
+---
+
+## 7.1 Definition
+
+Dataset shift analysis statistically compares reference and current datasets to identify significant distributional changes.
+
+Let
+
+$$
+X_S=\{x_1,\ldots,x_n\}
+$$
+
+$$
+X_T=\{x'_1,\ldots,x'_m\}
+$$
+
+The hypothesis testing problem is
+
+$$
+H_0:P_S=P_T
+$$
+
+$$
+H_1:P_S\neq P_T
+$$
+
+Dataset shift can be investigated through individual features, multivariate distributions, learned representations and model outputs. <Citation id="source1" />
+
+## 7.2 Statistical summary comparison
+
+For numerical features, compare:
+
+- Mean and median.
+- Variance and standard deviation.
+- Minimum and maximum.
+- Quantiles.
+- Skewness and kurtosis.
+- Missing-value percentage.
+
+For categorical features, compare:
+
+- Category frequencies.
+- Cardinality.
+- Unseen categories.
+- Missing categories.
+
+### Standardized mean difference
+
+$$
+\boxed{
+\operatorname{SMD}=
+\frac{\mu_T-\mu_S}
+{\sqrt{(\sigma_S^2+\sigma_T^2)/2}}
+}
+$$
+
+It measures mean change relative to feature variability.
+
+## 7.3 Kolmogorov–Smirnov Test (KS Test)
+
+The empirical cumulative distribution functions are
+
+$$
+F_n(x)=
+\frac1n\sum_{i=1}^{n}\mathbf1[x_i\leq x]
+$$
+
+$$
+G_m(x)=
+\frac1m\sum_{j=1}^{m}\mathbf1[x'_j\leq x]
+$$
+
+The KS statistic is
+
+$$
+\boxed{
+D_{n,m}=\sup_x|F_n(x)-G_m(x)|
+}
+$$
+
+A large value indicates substantial distributional separation.
+
+For continuous distributions, an approximate 5% critical value is
+
+$$
+D_{\text{critical}}
+\approx
+1.36\sqrt{\frac{n+m}{nm}}
+$$
+
+### Example
+
+Given
+
+$$
+n=m=1000
+$$
+
+$$
+D_{\text{critical}}\approx0.0608
+$$
+
+If
+
+$$
+D_{n,m}=0.15
+$$
+
+then
+
+$$
+0.15>0.0608
+$$
+
+We reject the equal-distribution hypothesis at the approximate 5% significance level.
+
+## 7.4 Population Stability Index (PSI)
+
+PSI compares the proportions of observations across fixed bins.
+
+Let
+
+$$
+p_i=\text{Reference bin proportion}
+$$
+
+$$
+q_i=\text{Current bin proportion}
+$$
+
+Then
+
+$$
+\boxed{
+PSI=
+\sum_{i=1}^{K}
+(q_i-p_i)\ln\frac{q_i}{p_i}
+}
+$$
+
+### Numerical example
+
+| Bin | Reference | Current |
+|---|---:|---:|
+| Low | 0.50 | 0.30 |
+| Medium | 0.30 | 0.40 |
+| High | 0.20 | 0.30 |
+
+$$
+\begin{aligned}
+PSI={}&(-0.2)\ln(0.6)\\
+&+0.1\ln(4/3)\\
+&+0.1\ln(1.5)
+\end{aligned}
+$$
+
+$$
+\boxed{PSI\approx0.1715}
+$$
+
+Frequently encountered industry heuristics are
+
+| PSI | Conventional interpretation |
+|---|---|
+| $<0.10$ | Small shift |
+| $0.10-0.25$ | Moderate shift |
+| $>0.25$ | Large shift |
+
+These thresholds are heuristics. They should be calibrated for the application, sample size and binning strategy.
+
+Zero-frequency bins require smoothing or suitable bin merging.
+
+## 7.5 Kullback–Leibler Divergence
+
+$$
+\boxed{
+D_{\mathrm{KL}}(P\|Q)=
+\sum_i p_i\ln\frac{p_i}{q_i}
+}
+$$
+
+Properties:
+
+$$
+D_{\mathrm{KL}}(P\|Q)\geq0
+$$
+
+$$
+D_{\mathrm{KL}}(P\|Q)
+\neq D_{\mathrm{KL}}(Q\|P)
+\quad\text{in general}
+$$
+
+If $p_i>0$ but $q_i=0$, the divergence is infinite.
+
+### Relationship with PSI
+
+$$
+\boxed{
+PSI=
+D_{\mathrm{KL}}(P\|Q)
++
+D_{\mathrm{KL}}(Q\|P)
+}
+$$
+
+for the same discrete bin distributions with appropriate support.
+
+This quantity is also known as Jeffreys divergence.
+
+## 7.6 Jensen–Shannon Divergence
+
+Define the mixture
+
+$$
+M=\frac12(P+Q)
+$$
+
+Then
+
+$$
+\boxed{
+JS(P,Q)=
+\frac12D_{\mathrm{KL}}(P\|M)
++
+\frac12D_{\mathrm{KL}}(Q\|M)
+}
+$$
+
+Properties:
+
+$$
+JS(P,Q)=JS(Q,P)
+$$
+
+Using natural logarithms,
+
+$$
+0\leq JS(P,Q)\leq\ln2
+$$
+
+Using base-2 logarithms,
+
+$$
+0\leq JS(P,Q)\leq1
+$$
+
+The Jensen–Shannon distance is
+
+$$
+d_{\mathrm{JS}}(P,Q)=\sqrt{JS(P,Q)}
+$$
+
+## 7.7 Wasserstein Distance
+
+Wasserstein distance measures the minimum transportation cost required to transform one distribution into another.
+
+$$
+\boxed{
+W_p(P,Q)=
+\left(
+\inf_{\gamma\in\Pi(P,Q)}
+\mathbb E_{(X,Y)\sim\gamma}
+[d(X,Y)^p]
+\right)^{1/p}
+}
+$$
+
+For one-dimensional distributions,
+
+$$
+\boxed{
+W_1(P,Q)=
+\int_{-\infty}^{\infty}
+|F_P(x)-F_Q(x)|\,dx
+}
+$$
+
+### Numerical example
+
+$$
+X_S=(1,2,3)
+$$
+
+$$
+X_T=(3,4,5)
+$$
+
+For equally weighted sorted samples,
+
+$$
+W_1=
+\frac{|1-3|+|2-4|+|3-5|}{3}
+$$
+
+$$
+\boxed{W_1=2}
+$$
+
+Unlike many divergences, Wasserstein distance incorporates the geometry of the feature space.
+
+## 7.8 Chi-Square Test
+
+Used for categorical distribution comparison.
+
+$$
+\boxed{
+\chi^2=
+\sum_{i,j}
+\frac{(O_{ij}-E_{ij})^2}{E_{ij}}
+}
+$$
+
+where
+
+- $O_{ij}$ is the observed count.
+- $E_{ij}$ is the expected count under independence.
+
+For a contingency table,
+
+$$
+E_{ij}=
+\frac{(\text{Row total}_i)(\text{Column total}_j)}
+{\text{Grand total}}
+$$
+
+Degrees of freedom:
+
+$$
+df=(r-1)(c-1)
+$$
+
+## 7.9 Maximum Mean Discrepancy (MMD)
+
+MMD compares multivariate distributions using kernel embeddings.
+
+$$
+\boxed{
+\operatorname{MMD}^2(P,Q)=
+\left\|
+\mathbb E_P[\phi(X)]
+-
+\mathbb E_Q[\phi(Y)]
+\right\|_{\mathcal H}^2
+}
+$$
+
+An empirical estimator is
+
+$$
+\begin{aligned}
+\widehat{\operatorname{MMD}}^2
+={}&\frac1{n^2}\sum_{i,j}k(x_i,x_j)\\
+&+\frac1{m^2}\sum_{i,j}k(y_i,y_j)\\
+&-\frac2{nm}\sum_{i,j}k(x_i,y_j)
+\end{aligned}
+$$
+
+A commonly used Gaussian RBF kernel is
+
+$$
+k(x,y)=
+\exp\left(
+-\frac{\|x-y\|_2^2}{2\sigma^2}
+\right)
+$$
+
+For characteristic kernels, population MMD is zero exactly when the distributions coincide.
+
+Statistical significance can be estimated using a permutation test.
+
+## 7.10 Comparison of distributional checks
+
+| Method | Data type | Detects | Major limitation |
+|---|---|---|---|
+| Mean comparison | Numerical | Location shift | Misses shape changes |
+| KS test | Continuous numerical | CDF differences | Primarily univariate |
+| PSI | Binned data | Frequency changes | Sensitive to bins |
+| KL divergence | Probability distributions | Relative divergence | Asymmetric |
+| JS divergence | Probability distributions | Symmetric divergence | Requires distribution estimation |
+| Wasserstein | Numerical | Geometric displacement | Scale-dependent |
+| Chi-square | Categorical | Category frequency changes | Sparse counts |
+| MMD | Multivariate | Joint distribution changes | Kernel selection and computational cost |
+| Adversarial validation | Mixed or multivariate | Domain separability | Depends on classifier quality |
+
+## 7.11 Why univariate checks are insufficient
+
+Consider two datasets.
+
+### Training distribution
+
+$$
+X_1\sim\mathcal N(0,1)
+$$
+
+$$
+X_2=X_1
+$$
+
+### Testing distribution
+
+$$
+X_1\sim\mathcal N(0,1)
+$$
+
+$$
+X_2=-X_1
+$$
+
+Both features have identical marginal distributions:
+
+$$
+X_1,X_2\sim\mathcal N(0,1)
+$$
+
+However,
+
+$$
+\operatorname{Corr}_S(X_1,X_2)=1
+$$
+
+$$
+\operatorname{Corr}_T(X_1,X_2)=-1
+$$
+
+Individual feature distribution tests cannot identify the population-level difference.
+
+A multivariate detector can discover it using
+
+$$
+X_1X_2
+$$
+
+because the product is positive in the training distribution and negative in the testing distribution, almost surely.

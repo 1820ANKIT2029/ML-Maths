@@ -1,0 +1,141 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.implicit-regularization-via-sgd-noise
+title: "Implicit Regularization via SGD Noise"
+description: "Implicit regularization occurs when the learning algorithm itself prefers certain solutions, even without adding an explicit penalty."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1710.06451"
+    url: "https://arxiv.org/abs/1710.06451"
+---
+
+## 15.1 What is implicit regularization?
+
+Implicit regularization occurs when the learning algorithm itself prefers certain solutions, even without adding an explicit penalty.
+
+Consider
+
+$$
+\min_\theta\mathcal L(\theta)
+$$
+
+Suppose many solutions achieve
+
+$$
+\mathcal L(\theta)=0
+$$
+
+The optimization algorithm, initialization, learning rate and parameterization influence which solution is selected.
+
+## 15.2 Full-batch gradient descent
+
+$$
+g(\theta)=
+\frac1n\sum_{i=1}^{n}
+\nabla\ell_i(\theta)
+$$
+
+Update,
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta g(\theta_t)
+$$
+
+## 15.3 Mini-batch SGD
+
+Select a random mini-batch $B_t$ with size $b$.
+
+$$
+g_{B_t}(\theta)=
+\frac1b\sum_{i\in B_t}
+\nabla\ell_i(\theta)
+$$
+
+Define gradient noise,
+
+$$
+\boxed{
+\xi_t=g_{B_t}(\theta_t)-g(\theta_t)
+}
+$$
+
+Then,
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta g(\theta_t)-\eta\xi_t
+}
+$$
+
+Under uniform sampling,
+
+$$
+\mathbb E[\xi_t|\theta_t]=0
+$$
+
+For independent sampling with replacement,
+
+$$
+\boxed{
+\operatorname{Cov}(\xi_t|\theta_t)
+=
+\frac{\Sigma(\theta_t)}b
+}
+$$
+
+Where $\Sigma(\theta)$ is the covariance of individual-example gradients.
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Cov}(\Delta\theta_t|\theta_t)
+=
+\frac{\eta^2}{b}\Sigma(\theta_t)
+}
+$$
+
+Sampling without replacement introduces a finite-population correction.
+
+## 15.4 Effect of batch size
+
+| Batch size | Gradient noise | Optimization behavior |
+|---|---|---|
+| 1 | Very high | Highly stochastic |
+| 16–64 | Relatively high | Greater exploration |
+| 128–512 | Lower | More stable updates |
+| Very large batch | Low | More deterministic behavior |
+| Full batch | Zero sampling noise | Deterministic gradient |
+
+## 15.5 Continuous-time approximation
+
+For small learning rates, SGD can sometimes be approximated by a stochastic differential equation.
+
+$$
+\boxed{
+d\theta=
+-\nabla\mathcal L(\theta)\,dt
++
+\sqrt{\frac{\eta}{b}}
+\Sigma(\theta)^{1/2}dW_t
+}
+$$
+
+Where $W_t$ represents Brownian motion.
+
+The approximate stochasticity scale depends on
+
+$$
+\boxed{\frac{\eta}{b}}
+$$
+
+SGD noise can influence which regions of the loss landscape are visited and selected. Its relationship to Bayesian inference and generalization depends on assumptions about the noise and optimization dynamics. <Citation id="source1" />
+
+**Important:** SGD noise is generally anisotropic and parameter-dependent. Small batches do not universally guarantee better generalization or flatter solutions.

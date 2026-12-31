@@ -1,0 +1,192 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.train-longer-more-epochs
+title: "Train Longer (more epochs)"
+description: "A model may be sufficiently expressive but insufficiently optimized."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+A model may be sufficiently expressive but insufficiently optimized.
+
+Increasing training duration allows the optimizer to move closer to a suitable solution.
+
+## Mathematical formulation
+
+Gradient descent update
+
+$$
+\boxed{
+w_{t+1}=w_t-\eta\nabla J(w_t)
+}
+$$
+
+where
+
+- $w_t$ — parameters after iteration $t$
+- $\eta$ — learning rate
+- $J(w)$ — training objective
+
+## 5.1 Gradient Descent on a Quadratic Function
+
+Consider
+
+$$
+J(w)=\frac12(w-5)^2
+$$
+
+Optimal parameter
+
+$$
+w^*=5
+$$
+
+Gradient
+
+$$
+\nabla J(w)=w-5
+$$
+
+Update rule
+
+$$
+w_{t+1}=w_t-\eta(w_t-5)
+$$
+
+$$
+w_{t+1}=(1-\eta)w_t+5\eta
+$$
+
+Subtracting $5$,
+
+$$
+w_{t+1}-5=(1-\eta)(w_t-5)
+$$
+
+Repeated substitution gives
+
+$$
+\boxed{
+w_t=5+(1-\eta)^t(w_0-5)
+}
+$$
+
+Let
+
+$$
+w_0=0,\qquad\eta=0.1
+$$
+
+Then,
+
+$$
+w_t=5(1-0.9^t)
+$$
+
+### Numerical example
+
+| Iteration | Parameter $w_t$ | Loss |
+|---:|---:|---:|
+| 0 | 0.000 | 12.500 |
+| 1 | 0.500 | 10.125 |
+| 5 | 2.048 | 4.358 |
+| 10 | 3.257 | 1.520 |
+| 20 | 4.392 | 0.185 |
+| 50 | 4.974 | 0.000332 |
+| 100 | 4.99987 | $8.82\times10^{-9}$ |
+
+Stopping after five iterations produces a poorly optimized model.
+
+Training longer solves this particular problem.
+
+## 5.2 Convergence Rate
+
+For an $L$-smooth, $\mu$-strongly convex objective with learning rate
+
+$$
+\eta=\frac1L
+$$
+
+gradient descent satisfies
+
+$$
+\boxed{
+J(w_t)-J(w^*)
+\leq
+\left(1-\frac{\mu}{L}\right)^t
+[J(w_0)-J(w^*)]
+}
+$$
+
+Define the condition number
+
+$$
+\kappa=\frac{L}{\mu}
+$$
+
+Then,
+
+$$
+J(w_t)-J(w^*)
+\leq
+\left(1-\frac1\kappa\right)^t
+[J(w_0)-J(w^*)]
+$$
+
+Iterations required to achieve objective error at most $\epsilon$ are bounded in order by
+
+$$
+\boxed{
+t=O\left(
+\kappa\log\frac{J(w_0)-J(w^*)}{\epsilon}
+\right)
+}
+$$
+
+Poorly conditioned problems can require considerably more iterations.
+
+These global convergence guarantees generally do not apply directly to nonconvex neural networks.
+
+## 5.3 Interpreting Training Curves
+
+| Epoch | Train loss | Validation loss |
+|---:|---:|---:|
+| 1 | 2.30 | 2.35 |
+| 5 | 1.80 | 1.87 |
+| 10 | 1.30 | 1.40 |
+| 20 | 0.90 | 0.98 |
+| 30 | 0.60 | 0.70 |
+| 50 | 0.30 | 0.42 |
+| 80 | 0.15 | 0.32 |
+| 100 | 0.08 | 0.39 |
+
+From epochs 1 to 80, both losses decrease.
+
+$$
+\Delta L_{\text{train}}<0
+$$
+
+$$
+\Delta L_{\text{val}}<0
+$$
+
+Training longer is beneficial during this period.
+
+After epoch 80, validation loss increases, suggesting the onset of overfitting.
+
+### Diagnostic rules
+
+| Observed behavior | Recommended action |
+|---|---|
+| Both losses decreasing | Continue training |
+| Both losses high and flat | Check capacity, optimizer and learning rate |
+| Loss oscillating substantially | Consider reducing learning rate |
+| Loss decreasing extremely slowly | Check learning rate and conditioning |
+| Training loss decreases, validation loss rises | Consider early stopping |
+| Loss becomes NaN | Investigate numerical instability |
+
+**Training longer addresses optimization error. It cannot overcome a fundamentally insufficient hypothesis space.**

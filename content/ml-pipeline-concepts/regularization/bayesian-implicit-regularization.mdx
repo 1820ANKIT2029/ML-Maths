@@ -1,0 +1,712 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization
+title: "BAYESIAN & IMPLICIT REGULARIZATION"
+description: "Compare priors and posterior estimates with the solutions favored by optimization."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 19. Unified Mathematical Example
+
+Consider
+
+$$
+X=
+\begin{bmatrix}
+1&1
+\end{bmatrix},
+\qquad y=2
+$$
+
+The squared-error objective is
+
+$$
+\mathcal L(w)
+=
+\frac12(w_1+w_2-2)^2
+$$
+
+Every point on the line
+
+$$
+w_1+w_2=2
+$$
+
+achieves zero training error.
+
+### 19.1 Gradient descent with Early Stopping
+
+Initialize
+
+$$
+w_0=[0,0]
+$$
+
+Let
+
+$$
+\eta=0.1
+$$
+
+The gradient is
+
+$$
+\nabla\mathcal L=
+(w_1+w_2-2)
+\begin{bmatrix}1\\1\end{bmatrix}
+$$
+
+By symmetry,
+
+$$
+w_{1,t}=w_{2,t}=a_t
+$$
+
+Then,
+
+$$
+a_{t+1}=a_t-0.1(2a_t-2)
+$$
+
+$$
+a_{t+1}=0.8a_t+0.2
+$$
+
+Solving the recurrence,
+
+$$
+\boxed{a_t=1-0.8^t}
+$$
+
+| Iteration | $w_1$ | $w_2$ |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 1 | 0.200 | 0.200 |
+| 2 | 0.360 | 0.360 |
+| 5 | 0.672 | 0.672 |
+| 10 | 0.893 | 0.893 |
+| 20 | 0.988 | 0.988 |
+| $\infty$ | 1 | 1 |
+
+Early Stopping selects a partially fitted solution.
+
+### 19.2 Ridge regression
+
+$$
+\min_w
+\frac12(w_1+w_2-2)^2
++
+\frac\lambda2(w_1^2+w_2^2)
+$$
+
+By symmetry,
+
+$$
+w_1=w_2=a
+$$
+
+The optimality condition is
+
+$$
+2a-2+\lambda a=0
+$$
+
+Therefore,
+
+$$
+\boxed{
+a=\frac2{2+\lambda}
+}
+$$
+
+For $\lambda=1$,
+
+$$
+\boxed{
+w_{\text{Ridge}}=[0.667,0.667]
+}
+$$
+
+This approximately matches Early Stopping after five iterations.
+
+### 19.3 Bayesian MAP
+
+Choose
+
+$$
+\sigma^2=1,\qquad\tau^2=1
+$$
+
+Then,
+
+$$
+\lambda=\frac{\sigma^2}{\tau^2}=1
+$$
+
+Therefore,
+
+$$
+\boxed{
+w_{\text{MAP}}=[0.667,0.667]
+}
+$$
+
+### 19.4 Minimum-norm interpolation
+
+Training gradient descent to convergence from zero gives
+
+$$
+\boxed{
+w_{\min}=[1,1]
+}
+$$
+
+### 19.5 Comparison
+
+| Method | Result | Selection principle |
+|---|---|---|
+| Early Stopping, $t=5$ | $[0.672,0.672]$ | Limited optimization time |
+| Ridge, $\lambda=1$ | $[0.667,0.667]$ | Explicit L2 penalty |
+| Gaussian MAP | $[0.667,0.667]$ | Gaussian prior |
+| Minimum-norm interpolation | $[1,1]$ | Smallest interpolating norm |
+| GD from zero at convergence | $[1,1]$ | Implicit optimizer preference |
+| Arbitrary interpolator | $[10,-8]$ | Only training fit |
+
+This example demonstrates how different mathematical perspectives can produce identical or closely related solutions.
+
+## 20. Complete Comparison Table
+
+| Technique | Core mathematics | Primary purpose |
+|---|---|---|
+| Early Stopping | $\arg\min_t L_{val}(\theta_t)$ | Limit excessive fitting |
+| Step LR | $\eta_0\gamma^{\lfloor t/s\rfloor}$ | Periodic decay |
+| Cosine LR | Cosine interpolation | Smooth decay |
+| Warmup | $\eta_{\max}t/T_w$ | Stable initial optimization |
+| SWA | $\frac1K\sum_k\theta_k$ | Average parameter solutions |
+| Gradient Clipping | $g\min(1,c/\Vert g\Vert )$ | Bound gradient magnitude |
+| Gradient Noise | $g+\epsilon$ | Stochastic exploration |
+| Knowledge Distillation | $CE+\alpha T^2KL$, with weighting | Transfer teacher knowledge |
+| Ensemble Averaging | $\frac1M\sum_mf_m(x)$ | Reduce prediction variance |
+| Snapshot Ensembles | Cyclical checkpoint averaging of predictions | Efficient model diversity |
+| LARS | $\Vert w_l\Vert /\Vert g_l\Vert$ | Balance layer updates |
+| SAM | $\min_\theta\max_{\Vert \epsilon\Vert \leq\rho}L(\theta+\epsilon)$ | Local robustness |
+| ASAM | Adaptive perturbation neighborhood | Scale-adaptive robustness |
+| Bayesian MAP | Negative log likelihood + negative log prior | Incorporate prior assumptions |
+| GP Priors | $f\sim GP(m,k)$ | Function-space regularization |
+| Empirical Bayes | Maximize marginal likelihood | Learn prior hyperparameters |
+| SGD implicit bias | Stochastic optimization dynamics | Algorithm-dependent solution selection |
+| Double Descent | Risk around interpolation threshold | Explain modern generalization |
+| Flat Minima | Hessian and perturbation sensitivity | Analyze local robustness |
+| Minimum Norm | $X^+y$ | Select low-norm interpolators |
+
+## 21. Practice with Mathematics
+
+### Problem 1 — Step learning rate
+
+Given
+
+$$
+\eta_0=0.01,\quad\gamma=0.5,\quad s=10
+$$
+
+Calculate the learning rate at epoch 35.
+
+#### Solution
+
+$$
+\eta_{35}
+=
+0.01(0.5)^{\lfloor35/10\rfloor}
+$$
+
+$$
+=0.01(0.5)^3
+$$
+
+$$
+\boxed{\eta_{35}=0.00125}
+$$
+
+### Problem 2 — Gradient Clipping
+
+Given
+
+$$
+g=[3,4,12]
+$$
+
+$$
+c=6.5
+$$
+
+Calculate the norm-clipped gradient.
+
+#### Solution
+
+$$
+\|g\|=\sqrt{9+16+144}=13
+$$
+
+$$
+\tilde g=\frac{6.5}{13}[3,4,12]
+$$
+
+$$
+\boxed{\tilde g=[1.5,2,6]}
+$$
+
+### Problem 3 — Ensemble variance
+
+Suppose
+
+$$
+M=5,\qquad\sigma^2=10,\qquad\rho=0.2
+$$
+
+Calculate ensemble prediction variance.
+
+#### Solution
+
+$$
+\operatorname{Var}(f_{ens})
+=
+10\left(0.2+\frac{0.8}{5}\right)
+$$
+
+$$
+\boxed{\operatorname{Var}(f_{ens})=3.6}
+$$
+
+### Problem 4 — SAM perturbation
+
+Given
+
+$$
+g=[3,4]
+$$
+
+$$
+\rho=0.05
+$$
+
+Calculate the SAM perturbation.
+
+#### Solution
+
+$$
+\|g\|=5
+$$
+
+$$
+\epsilon^*
+=
+0.05\frac{[3,4]}5
+$$
+
+$$
+\boxed{\epsilon^*=[0.03,0.04]}
+$$
+
+### Problem 5 — Bayesian regularization
+
+Suppose
+
+$$
+\sigma^2=4,\qquad\tau^2=2
+$$
+
+Calculate the equivalent Ridge coefficient using summed squared-error loss.
+
+#### Solution
+
+$$
+\lambda=\frac{\sigma^2}{\tau^2}
+$$
+
+$$
+\boxed{\lambda=2}
+$$
+
+### Problem 6 — Minimum-norm solution
+
+Given
+
+$$
+X=
+\begin{bmatrix}
+1&2
+\end{bmatrix}
+$$
+
+$$
+y=5
+$$
+
+Find the minimum-norm interpolating solution.
+
+#### Solution
+
+$$
+XX^T=1^2+2^2=5
+$$
+
+$$
+w^*=X^T(XX^T)^{-1}y
+$$
+
+$$
+=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+\frac15(5)
+$$
+
+$$
+\boxed{
+w^*=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+}
+$$
+
+Verification,
+
+$$
+1(1)+2(2)=5
+$$
+
+## 22. Mini Project — Understanding Why Overparameterized Models Generalize
+
+### Objective
+
+Experimentally investigate explicit regularization, implicit regularization, optimization dynamics and double descent.
+
+### Part 1 — Generate a regression dataset
+
+Generate
+
+$$
+X\in\mathbb R^{200\times p}
+$$
+
+with independent standard Gaussian features.
+
+Create labels,
+
+$$
+y=X\beta^*+\epsilon
+$$
+
+Where
+
+$$
+\epsilon\sim\mathcal N(0,0.1I)
+$$
+
+Vary the number of parameters.
+
+$$
+p\in
+\{20,50,100,150,190,200,210,250,400,800,1600\}
+$$
+
+Use a fixed underlying signal supported within the first 20 features and append independent noise features as $p$ increases.
+
+### Part 2 — Implement mathematical models
+
+Implement using NumPy.
+
+1. Ordinary least squares.
+2. Moore–Penrose pseudoinverse.
+3. Ridge regression.
+4. Gradient descent from zero initialization.
+5. Gradient descent from random initialization.
+6. Early Stopping.
+7. Mini-batch SGD.
+8. Bayesian linear regression.
+9. Gaussian Process regression.
+
+### Part 3 — Verify theoretical relationships
+
+#### Experiment A — Minimum norm
+
+Verify numerically that
+
+$$
+\boxed{
+\|w_{GD}-X^+y\|_2\rightarrow0
+}
+$$
+
+for zero initialization and stable gradient descent.
+
+#### Experiment B — Initialization dependence
+
+Verify
+
+$$
+w_\infty=
+X^+y+(I-X^+X)w_0
+$$
+
+#### Experiment C — Vanishing Ridge
+
+Verify
+
+$$
+\boxed{
+\lim_{\lambda\rightarrow0^+}w_\lambda=X^+y
+}
+$$
+
+#### Experiment D — Double descent
+
+Plot
+
+$$
+\frac pn
+\quad\text{against}\quad
+\operatorname{TestMSE}
+$$
+
+Investigate the interpolation peak near
+
+$$
+p=n
+$$
+
+#### Experiment E — SGD noise
+
+Compare batch sizes
+
+$$
+b\in\{1,8,16,32,64,128,200\}
+$$
+
+Measure
+
+- Gradient variance.
+- Parameter norm.
+- Convergence speed.
+- Test error.
+- Sensitivity to initialization.
+
+### Part 4 — Neural network experiments
+
+Train a residual network on CIFAR-10.
+
+| Experiment | Training configuration |
+|---|---|
+| E1 | Standard SGD |
+| E2 | SGD + Early Stopping |
+| E3 | SGD + Cosine Annealing |
+| E4 | SGD + Warmup + Cosine |
+| E5 | SGD + SWA |
+| E6 | SGD + Gradient Clipping |
+| E7 | SGD + Gradient Noise |
+| E8 | SAM |
+| E9 | ASAM |
+| E10 | Snapshot Ensemble |
+| E11 | Knowledge Distillation |
+
+Compare equal-epoch and equal-compute results where practical, particularly for SAM and ASAM.
+
+### Evaluation metrics
+
+#### Generalization gap
+
+$$
+G=L_{test}-L_{train}
+$$
+
+#### Parameter norm
+
+$$
+\|\theta\|_2
+$$
+
+#### Gradient norm
+
+$$
+\|\nabla_\theta\mathcal L\|_2
+$$
+
+#### Maximum Hessian eigenvalue
+
+$$
+\lambda_{\max}(H)
+$$
+
+#### Empirical sharpness
+
+$$
+S_\rho(\theta)
+=
+\max_{\|\epsilon\|\leq\rho}
+[L(\theta+\epsilon)-L(\theta)]
+$$
+
+#### Predictive uncertainty
+
+$$
+H(p)=-\sum_cp_c\log p_c
+$$
+
+### Expected deliverables
+
+- Mathematical derivations.
+- NumPy implementations.
+- Neural network training experiments.
+- Learning-rate schedule visualizations.
+- Double-descent curves.
+- Parameter norm vs test error plots.
+- Hessian curvature analysis.
+- SWA vs ensemble comparison.
+- Multiple-seed ablation study.
+- Verification of minimum-norm convergence.
+
+## 23. Complete Regularization — Unified Mathematical Framework
+
+Combining all four sections of regularization, we can represent a broad family of learning problems as
+
+$$
+\boxed{
+\begin{aligned}
+\min_\theta\Bigg[
+&
+\mathbb E_{\substack{
+(x,y)\sim P_t\\
+(\tilde x,\tilde y)\sim Q(\cdot|x,y)\\
+\xi\sim P_\xi
+}}
+\Big[
+\max_{\epsilon\in\mathcal E_\theta}
+\ell\big(
+f_{\theta+\epsilon}(\tilde x;\xi),
+\tilde y
+\big)
+\Big]\\
+&+\lambda\Omega(\theta)
++\alpha\mathcal R_{consistency}
++\beta\mathcal R_{distillation}
+\Bigg]
+\end{aligned}
+}
+$$
+
+This is a general design template. Individual regularization methods use selected components, and training dynamics additionally determine which solution is obtained.
+
+| Component | Regularization interpretation |
+|---|---|
+| $\Omega(\theta)$ | L1, L2, Elastic Net, structured penalties |
+| $P_t$ | Curriculum Learning, synthetic data mixture |
+| $Q(\tilde x,\tilde y\mid x,y)$ | Augmentation, Mixup, CutMix, Label Smoothing |
+| $\xi$ | Dropout, DropConnect, Stochastic Depth |
+| $\mathcal E_\theta$ | SAM, ASAM |
+| $\mathcal R_{consistency}$ | AugMix, consistency regularization |
+| $\mathcal R_{distillation}$ | Knowledge Distillation |
+| $-\log P(\theta)$ | Bayesian prior penalty |
+| $\eta_t$ | Learning rate scheduling |
+| $t^*$ | Early Stopping |
+| $\theta_0$ | Initialization-dependent implicit bias |
+| Optimizer | Implicit solution preference |
+| Final aggregation | SWA, EMA, Ensemble Averaging |
+
+## 24. Final Revision Cheat Sheet
+
+| Desired property | Technique |
+|---|---|
+| Stop before memorization | Early Stopping |
+| Gradually reduce update size | Cosine Annealing |
+| Stabilize initial training | Warmup |
+| Explore multiple minima | Warm Restarts |
+| Average parameter trajectories | SWA |
+| Prevent exploding gradients | Gradient Clipping |
+| Encourage stochastic exploration | Gradient Noise Injection |
+| Compress a large model | Knowledge Distillation |
+| Reduce prediction variance | Ensemble Averaging |
+| Build an ensemble in one training run | Snapshot Ensembles |
+| Balance relative layer updates | LARS |
+| Minimize worst-case neighborhood loss | SAM |
+| Incorporate parameter scaling into sharpness | ASAM |
+| Incorporate prior knowledge | Bayesian MAP |
+| Specify function smoothness | Gaussian Process Priors |
+| Learn prior hyperparameters | Empirical Bayes |
+| Understand optimizer-induced preferences | Implicit SGD Regularization |
+| Understand interpolation peaks | Double Descent |
+| Analyze local parameter sensitivity | Flat Minima |
+| Select smallest interpolating solution | Minimum Norm |
+
+### Five fundamental mathematical principles
+
+#### 1. Explicit regularization
+
+$$
+\boxed{
+\min_\theta\mathcal L(\theta)+\lambda\Omega(\theta)
+}
+$$
+
+Explicitly specify the preferred solution structure.
+
+#### 2. Bayesian regularization
+
+$$
+\boxed{
+\min_\theta
+-\log P(\mathcal D|\theta)-\log P(\theta)
+}
+$$
+
+Represent structural preferences through probability distributions.
+
+#### 3. Robust optimization
+
+$$
+\boxed{
+\min_\theta\max_{\epsilon\in\mathcal E}
+\mathcal L(\theta+\epsilon)
+}
+$$
+
+Learn solutions that tolerate parameter perturbations.
+
+#### 4. Implicit regularization
+
+$$
+\boxed{
+\theta^*=\lim_{t\rightarrow\infty}
+\mathcal A_t(\theta_0,\mathcal D)
+}
+$$
+
+Understand the preferences introduced by the learning algorithm itself.
+
+#### 5. Model averaging
+
+$$
+\boxed{
+f_{\text{final}}(x)=
+\mathbb E_{\theta\sim Q}[f_\theta(x)]
+}
+$$
+
+Combine predictions across plausible models to reduce sensitivity to individual solutions.
+
+**The deepest concept in regularization is solution selection.**
+
+Modern overparameterized models may possess infinitely many solutions with zero training error.
+
+$$
+\mathcal S=
+\{\theta:\mathcal L_{train}(\theta)=0\}
+$$
+
+The fundamental learning problem becomes determining which member of $\mathcal S$ will perform well on unseen data.
+
+Regularization provides the mathematical assumptions, optimization dynamics and statistical preferences that guide this selection.

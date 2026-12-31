@@ -1,0 +1,504 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.boosting-methods
+title: "Boosting Methods"
+description: "Each new learner attempts to correct errors that the existing ensemble has failed to explain."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Boosting combines multiple weak learners sequentially.
+
+Each new learner attempts to correct errors that the existing ensemble has failed to explain.
+
+This makes boosting particularly useful for reducing approximation bias.
+
+## General mathematical formulation
+
+$$
+\boxed{
+F_M(x)=F_0(x)+
+\sum_{m=1}^{M}\eta\alpha_mh_m(x)
+}
+$$
+
+where
+
+- $F_0(x)$ — initial model
+- $h_m(x)$ — weak learner
+- $\alpha_m$ — learner coefficient
+- $\eta$ — learning rate
+- $M$ — number of boosting rounds
+
+<Diagram file="pipeline-sequential-boosting-updates" label="Sequential boosting updates" />
+
+[Open full-size diagram](/figures/pipeline-sequential-boosting-updates.svg)
+
+## 9.1 Gradient Boosting
+
+Gradient boosting performs sequential optimization in function space.
+
+### Step 1 — Initialize model
+
+$$
+F_0(x)=
+\arg\min_c
+\sum_{i=1}^{n}\mathcal L(y_i,c)
+$$
+
+### Step 2 — Calculate pseudo-residuals
+
+$$
+\boxed{
+r_{im}=
+-\left[
+\frac{\partial\mathcal L(y_i,F(x_i))}
+{\partial F(x_i)}
+\right]_{F=F_{m-1}}
+}
+$$
+
+### Step 3 — Fit weak learner
+
+$$
+h_m=
+\arg\min_h
+\sum_{i=1}^{n}
+(r_{im}-h(x_i))^2
+$$
+
+### Step 4 — Optimize step size
+
+$$
+\alpha_m=
+\arg\min_\alpha
+\sum_{i=1}^{n}
+\mathcal L
+(y_i,F_{m-1}(x_i)+\alpha h_m(x_i))
+$$
+
+### Step 5 — Update model
+
+$$
+\boxed{
+F_m(x)=F_{m-1}(x)+
+\eta\alpha_mh_m(x)
+}
+$$
+
+Repeat until the stopping criterion is satisfied.
+
+## 9.2 Gradient Boosting with Squared Error
+
+Consider
+
+$$
+\mathcal L(y,F)=\frac12(y-F)^2
+$$
+
+Derivative
+
+$$
+\frac{\partial\mathcal L}{\partial F}=F-y
+$$
+
+Negative gradient
+
+$$
+\boxed{r_i=y_i-F(x_i)}
+$$
+
+The pseudo-residual is exactly the ordinary residual.
+
+A new weak learner predicts these residuals.
+
+## 9.3 Numerical Example of Gradient Boosting
+
+Consider the dataset
+
+| $x$ | $y$ |
+|---:|---:|
+| 1 | 2 |
+| 2 | 4 |
+| 3 | 6 |
+| 4 | 8 |
+
+### Step 1 — Initial prediction
+
+$$
+F_0=\bar y=\frac{2+4+6+8}{4}=5
+$$
+
+Predictions
+
+$$
+F_0=[5,5,5,5]
+$$
+
+Residuals
+
+$$
+r_1=[-3,-1,1,3]
+$$
+
+Initial MSE
+
+$$
+MSE_0=
+\frac{9+1+1+9}{4}
+$$
+
+$$
+\boxed{MSE_0=5}
+$$
+
+### Step 2 — First decision stump
+
+Split at
+
+$$
+x=2.5
+$$
+
+Left leaf
+
+$$
+\frac{-3-1}{2}=-2
+$$
+
+Right leaf
+
+$$
+\frac{1+3}{2}=2
+$$
+
+Therefore,
+
+$$
+h_1=[-2,-2,2,2]
+$$
+
+Let
+
+$$
+\eta=1
+$$
+
+Updated prediction
+
+$$
+F_1=F_0+h_1
+$$
+
+$$
+F_1=[3,3,7,7]
+$$
+
+Residuals
+
+$$
+r_2=[-1,1,-1,1]
+$$
+
+MSE
+
+$$
+\boxed{MSE_1=1}
+$$
+
+### Step 3 — Second decision stump
+
+Split at
+
+$$
+x=1.5
+$$
+
+Left leaf
+
+$$
+-1
+$$
+
+Right leaf
+
+$$
+\frac{1-1+1}{3}=\frac13
+$$
+
+Therefore,
+
+$$
+h_2=
+\left[-1,\frac13,\frac13,\frac13\right]
+$$
+
+Updated predictions
+
+$$
+F_2=
+\left[
+2,\frac{10}{3},\frac{22}{3},\frac{22}{3}
+\right]
+$$
+
+MSE
+
+$$
+MSE_2=
+\frac14
+\left[
+0+\frac49+\frac{16}{9}+\frac49
+\right]
+$$
+
+$$
+\boxed{MSE_2=\frac23}
+$$
+
+### Improvement
+
+| Model | Training MSE |
+|---|---:|
+| Initial constant model | 5.000 |
+| After first stump | 1.000 |
+| After second stump | 0.667 |
+
+Sequentially combining simple learners produces a more expressive model.
+
+## 9.4 AdaBoost
+
+AdaBoost increases the importance of incorrectly classified observations.
+
+Assume
+
+$$
+y_i\in\{-1,+1\}
+$$
+
+### Step 1 — Initialize sample weights
+
+$$
+w_i^{(1)}=\frac1n
+$$
+
+### Step 2 — Train weak learner
+
+$$
+h_m(x)\in\{-1,+1\}
+$$
+
+### Step 3 — Weighted classification error
+
+$$
+\epsilon_m=
+\sum_{i=1}^{n}
+w_i^{(m)}
+\mathbf1(y_i\neq h_m(x_i))
+$$
+
+assuming normalized weights.
+
+### Step 4 — Learner importance
+
+$$
+\boxed{
+\alpha_m=
+\frac12\log\left(
+\frac{1-\epsilon_m}{\epsilon_m}
+\right)
+}
+$$
+
+### Step 5 — Update sample weights
+
+$$
+\boxed{
+w_i^{(m+1)}
+=
+\frac{
+w_i^{(m)}
+e^{-\alpha_my_ih_m(x_i)}
+}{Z_m}
+}
+$$
+
+where $Z_m$ normalizes the weights.
+
+Correct classification
+
+$$
+y_ih_m(x_i)=1
+$$
+
+$$
+w_i\propto e^{-\alpha_m}
+$$
+
+Incorrect classification
+
+$$
+y_ih_m(x_i)=-1
+$$
+
+$$
+w_i\propto e^{\alpha_m}
+$$
+
+### Final classifier
+
+$$
+\boxed{
+H(x)=
+\operatorname{sign}
+\left(
+\sum_{m=1}^{M}\alpha_mh_m(x)
+\right)
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\epsilon_m=0.2
+$$
+
+Then,
+
+$$
+\alpha_m=
+\frac12\ln\left(\frac{0.8}{0.2}\right)
+$$
+
+$$
+\boxed{\alpha_m=0.6931}
+$$
+
+Correct sample multiplier
+
+$$
+e^{-0.6931}=0.5
+$$
+
+Incorrect sample multiplier
+
+$$
+e^{0.6931}=2
+$$
+
+Before normalization, an incorrectly classified observation receives four times the relative multiplier of a correctly classified observation.
+
+AdaBoost can be sensitive to mislabeled observations because it repeatedly emphasizes difficult examples.
+
+## 9.5 XGBoost
+
+XGBoost uses a regularized additive tree objective.
+
+$$
+\boxed{
+J=
+\sum_{i=1}^{n}
+\mathcal L(y_i,\hat y_i)
++
+\sum_{m=1}^{M}\Omega(f_m)
+}
+$$
+
+A common tree penalty is
+
+$$
+\Omega(f)=
+\gamma T+\frac{\lambda}{2}\sum_{j=1}^{T}w_j^2
+$$
+
+where
+
+- $T$ — number of leaves
+- $w_j$ — leaf prediction
+- $\gamma$ — structural complexity penalty
+- $\lambda$ — leaf-weight regularization
+
+Using second-order Taylor approximation,
+
+$$
+J^{(t)}
+\approx
+\sum_{i=1}^{n}
+\left[
+g_if_t(x_i)+
+\frac12h_if_t(x_i)^2
+\right]
++\Omega(f_t)
+$$
+
+where
+
+$$
+g_i=\frac{\partial\mathcal L}{\partial\hat y_i}
+$$
+
+$$
+h_i=\frac{\partial^2\mathcal L}{\partial\hat y_i^2}
+$$
+
+For leaf $j$,
+
+$$
+G_j=\sum_{i\in I_j}g_i
+$$
+
+$$
+H_j=\sum_{i\in I_j}h_i
+$$
+
+Optimal leaf weight
+
+$$
+\boxed{
+w_j^*=-\frac{G_j}{H_j+\lambda}
+}
+$$
+
+Increasing $\lambda$ shrinks the leaf prediction.
+
+Reducing excessive $\lambda$ allows stronger error corrections.
+
+### Split gain
+
+$$
+\boxed{
+\operatorname{Gain}
+=
+\frac12
+\left[
+\frac{G_L^2}{H_L+\lambda}
++
+\frac{G_R^2}{H_R+\lambda}
+-
+\frac{(G_L+G_R)^2}{H_L+H_R+\lambda}
+\right]-\gamma
+}
+$$
+
+Reducing excessive $\gamma$ allows more candidate splits with positive gain.
+
+## 9.6 Bagging vs Boosting
+
+| Property | Bagging | Boosting |
+|---|---|---|
+| Primary purpose | Reduce variance | Reduce bias |
+| Training | Independent or parallel | Sequential |
+| Data emphasis | Bootstrap samples | Residuals or sample weights |
+| Base learners | Often high-variance trees | Often shallow trees |
+| Combination | Average or voting | Additive weighted combination |
+| Typical underfitting benefit | Limited for highly biased learners | Strong |
+| Typical overfitting benefit | Strong for unstable learners | Depends on regularization |
+| Examples | Random Forest, Bagging | AdaBoost, GBM, XGBoost, LightGBM |
+
+These are general tendencies. Boosting can also reduce variance in some settings, and excessive boosting can overfit.

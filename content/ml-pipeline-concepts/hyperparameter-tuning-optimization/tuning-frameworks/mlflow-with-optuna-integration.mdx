@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.mlflow-with-optuna-integration
+title: "MLflow with Optuna Integration"
+description: "Optuna handles hyperparameter optimization, while MLflow handles experiment tracking, metrics, models and artifacts. Trials can be organized under a parent experiment run."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "mlflow.org · docs/latest/ml/traditional-ml/tutorials/hyperparameter-tuning/notebooks/hyperparameter-tuning-with-child-runs"
+    url: "https://mlflow.org/docs/latest/ml/traditional-ml/tutorials/hyperparameter-tuning/notebooks/hyperparameter-tuning-with-child-runs"
+---
+
+Optuna handles hyperparameter optimization, while MLflow handles experiment tracking, metrics, models and artifacts. Trials can be organized under a parent experiment run. <Citation id="source1" />
+
+### Mathematical representation
+
+Store trial records as
+
+$$
+\mathcal R_i=
+(\lambda_i,\mathbf m_i,\mathbf c_i,A_i)
+$$
+
+where:
+
+- $\mathbf m_i$: recorded evaluation metrics.
+- $\mathbf c_i$: computational measurements.
+- $A_i$: checkpoints and model artifacts.
+
+Model selection becomes a query over recorded experiments:
+
+$$
+i^*=\arg\min_i \mathcal R_i[\text{validation loss}]
+$$
+
+## Implementation
+
+### MLflow and Optuna
+
+```python
+import mlflow
+import optuna
+
+def run_study(train_and_validate):
+    def objective(trial):
+        params = {
+            "learning_rate": trial.suggest_float(
+                "learning_rate", 1e-4, 1e-1, log=True
+            )
+        }
+
+        with mlflow.start_run(nested=True):
+            mlflow.log_params(params)
+
+            loss = train_and_validate(params)
+
+            mlflow.log_metric("val_loss", loss)
+
+        return loss
+
+    with mlflow.start_run(run_name="tuning-study"):
+        study = optuna.create_study(
+            direction="minimize"
+        )
+
+        study.optimize(objective, n_trials=50)
+
+        mlflow.log_params(study.best_params)
+        mlflow.log_metric("best_loss", study.best_value)
+    return study
+```
+
+`train_and_validate` represents your own model-training function.
+
+**Best suited for:** Reproducible MLOps pipelines, experiment history and model lifecycle management.

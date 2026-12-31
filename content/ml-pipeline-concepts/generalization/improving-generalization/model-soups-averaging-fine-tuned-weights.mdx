@@ -1,0 +1,256 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.model-soups-averaging-fine-tuned-weights
+title: "Model Soups (averaging fine-tuned weights)"
+description: "Model soups combine the weights of multiple independently fine-tuned models, typically originating from the same pretrained checkpoint."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "arxiv.org · abs/2203.05482"
+    url: "https://arxiv.org/abs/2203.05482"
+---
+
+## 13.1 Definition
+
+Model soups combine the weights of multiple independently fine-tuned models, typically originating from the same pretrained checkpoint.
+
+The models may differ in:
+
+- Learning rate.
+- Random seed.
+- Weight decay.
+- Data augmentation.
+- Number of epochs.
+- Fine-tuning configuration.
+
+The original model soups research demonstrated that compatible fine-tuned checkpoints can be averaged to improve accuracy without increasing inference cost. <Citation id="source1" />
+
+## 13.2 Mathematical formulation
+
+Suppose $K$ models have parameters
+
+$$
+\theta_1,\theta_2,\ldots,\theta_K
+$$
+
+A weighted model soup is
+
+$$
+\boxed{
+\theta_{\text{soup}}=
+\sum_{k=1}^{K}\alpha_k\theta_k
+}
+$$
+
+subject to
+
+$$
+\alpha_k\geq0
+$$
+
+$$
+\sum_{k=1}^{K}\alpha_k=1
+$$
+
+## 13.3 Uniform soup
+
+Assign equal weights:
+
+$$
+\alpha_k=\frac1K
+$$
+
+Therefore,
+
+$$
+\boxed{
+\theta_{\text{uniform}}=
+\frac1K\sum_{k=1}^{K}\theta_k
+}
+$$
+
+### Example
+
+$$
+\theta_1=(1,2)
+$$
+
+$$
+\theta_2=(2,4)
+$$
+
+$$
+\theta_3=(3,3)
+$$
+
+Then
+
+$$
+\boxed{
+\theta_{\text{soup}}=(2,3)
+}
+$$
+
+## 13.4 Greedy soup
+
+Uniform averaging may include poorly compatible models.
+
+Greedy soup incrementally selects models based on validation performance.
+
+### Algorithm
+
+1. Sort fine-tuned models by validation accuracy.
+2. Initialize the soup with the best model.
+3. Temporarily average the current soup with the next candidate.
+4. Evaluate the candidate soup.
+5. Keep the candidate if validation performance improves.
+6. Repeat for all models.
+
+If the current soup contains $k$ models,
+
+$$
+\boxed{
+\theta_{\text{candidate}}=
+\frac{k\theta_{\text{soup}}+\theta_j}{k+1}
+}
+$$
+
+### Illustrative numerical example
+
+| Candidate | Individual accuracy | Candidate soup accuracy | Decision |
+|---|---:|---:|---|
+| Model A | 92.0% | 92.0% | Initialize |
+| Model B | 91.8% | 92.6% | Accept |
+| Model C | 91.4% | 92.3% | Reject |
+| Model D | 91.1% | 93.0% | Accept |
+
+Final soup:
+
+$$
+\boxed{
+\theta_{\text{soup}}=
+\frac{\theta_A+\theta_B+\theta_D}{3}
+}
+$$
+
+The final test set must remain independent of the soup selection procedure.
+
+## 13.5 Learned soup
+
+Learn the averaging coefficients using validation data.
+
+$$
+\boxed{
+\min_{\alpha\in\Delta_K}
+\mathcal L_{\text{val}}
+\left(
+\sum_{k=1}^{K}\alpha_k\theta_k
+\right)
+}
+$$
+
+One way to parameterize the coefficients is
+
+$$
+\alpha_k=
+\frac{e^{a_k}}{\sum_j e^{a_j}}
+$$
+
+This automatically ensures nonnegative weights summing to one.
+
+## 13.6 Why model soups work
+
+Consider two fine-tuned models.
+
+$$
+\theta_\alpha=
+(1-\alpha)\theta_1+\alpha\theta_2
+$$
+
+where
+
+$$
+\alpha\in[0,1]
+$$
+
+If the loss remains low along the interpolation path, parameter averaging may produce a useful solution.
+
+Define the interpolation barrier:
+
+$$
+\boxed{
+B=
+\max_{\alpha\in[0,1]}
+\mathcal L(\theta_\alpha)
+-
+\max\{\mathcal L(\theta_1),\mathcal L(\theta_2)\}
+}
+$$
+
+A small barrier suggests compatible solutions.
+
+Models starting from unrelated random initializations can have different neuron permutations and incompatible internal representations, making direct averaging unreliable.
+
+## 13.7 Model soups vs ensembles
+
+### Prediction ensemble
+
+$$
+\boxed{
+f_{\text{ensemble}}(x)
+=
+\sum_k\alpha_k f_{\theta_k}(x)
+}
+$$
+
+### Model soup
+
+$$
+\boxed{
+f_{\text{soup}}(x)
+=
+f_{\sum_k\alpha_k\theta_k}(x)
+}
+$$
+
+For nonlinear neural networks,
+
+$$
+\boxed{
+f_{\sum_k\alpha_k\theta_k}(x)
+\neq
+\sum_k\alpha_k f_{\theta_k}(x)
+\quad\text{in general}
+}
+$$
+
+For linear models,
+
+$$
+f_w(x)=w^Tx
+$$
+
+we have
+
+$$
+\left(\sum_k\alpha_kw_k\right)^Tx
+=
+\sum_k\alpha_k(w_k^Tx)
+$$
+
+Thus, parameter averaging and prediction averaging are equivalent for linear predictions.
+
+## 13.8 SWA vs model soups vs ensembles
+
+| Property | SWA | Model soups | Ensemble |
+|---|---|---|---|
+| Source | One training trajectory | Multiple fine-tuning runs | Multiple trained models |
+| Averages | Weights | Weights | Predictions |
+| Shared initialization | Same trajectory | Usually required for reliable averaging | Optional |
+| Architecture compatibility | Required | Required | Flexible |
+| Deployed models | 1 | 1 | $K$ |
+| Inference cost | Approximately $1\times$ | Approximately $1\times$ | Approximately $K\times$ |
+| Training cost | Relatively low | Multiple fine-tuning runs | Multiple training runs |
+| Main risk | Incompatible checkpoints | Parameter misalignment | Computational overhead |

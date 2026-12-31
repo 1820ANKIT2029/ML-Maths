@@ -1,0 +1,102 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.max-norm-regularization
+title: "Max-Norm Regularization"
+description: "Max-norm regularization imposes an upper bound on the norm of a weight vector."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+Max-norm regularization imposes an upper bound on the norm of a weight vector.
+
+It is technically a constraint-based regularization method.
+
+## 7.1 Mathematical formulation
+
+$$
+\boxed{
+\min_{\mathbf w}\mathcal L(\mathbf w)
+\quad
+\text{subject to }
+\|\mathbf w\|_2\leq c
+}
+$$
+
+In neural networks, this constraint is commonly applied separately to each neuron's incoming weight vector.
+
+## 7.2 Projected gradient descent
+
+First perform the normal gradient update.
+
+$$
+\tilde{\mathbf w}
+=
+\mathbf w_t-\eta\nabla\mathcal L(\mathbf w_t)
+$$
+
+Then project onto the feasible region.
+
+$$
+\boxed{
+\mathbf w_{t+1}
+=
+\begin{cases}
+\tilde{\mathbf w}
+&
+\|\tilde{\mathbf w}\|_2\leq c\\[4pt]
+\displaystyle
+c\frac{\tilde{\mathbf w}}
+{\|\tilde{\mathbf w}\|_2}
+&
+\|\tilde{\mathbf w}\|_2>c
+\end{cases}
+}
+$$
+
+## 7.3 Numerical example
+
+Suppose
+
+$$
+\tilde{\mathbf w}=[3,4]
+$$
+
+and
+
+$$
+c=2
+$$
+
+Calculate the norm.
+
+$$
+\|\tilde{\mathbf w}\|_2=5
+$$
+
+Since $5>2$,
+
+$$
+\mathbf w_{t+1}
+=
+\frac25[3,4]
+$$
+
+$$
+\boxed{\mathbf w_{t+1}=[1.2,1.6]}
+$$
+
+The direction remains unchanged while the magnitude becomes 2.
+
+### Max-Norm vs L2
+
+| Property | L2 | Max-Norm |
+|---|---|---|
+| Mechanism | Soft penalty | Hard constraint |
+| Small weights | Shrunk | Unchanged by projection |
+| Large weights | Proportionally shrunk | Projected to boundary |
+| Hyperparameter | $\lambda$ | $c$ |
+| Optimization | Gradient update | Projected gradient update |
+
+**Note:** Neural network max-norm regularization usually bounds an L2 norm. The infinity norm $\Vert \mathbf w\Vert _\infty=\max_j\vert w_j\vert$ defines a different constraint.

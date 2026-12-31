@@ -1,0 +1,247 @@
+---
+id: ml-pipeline-concepts.regularization.bayesian-implicit-regularization.bayesian-regularization-map-estimation-with-priors
+title: "Bayesian Regularization (MAP estimation with priors)"
+description: "Ordinary maximum likelihood estimation finds parameters that maximize the likelihood."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 12.1 Frequentist vs Bayesian perspective
+
+Ordinary maximum likelihood estimation finds parameters that maximize the likelihood.
+
+$$
+\boxed{
+\theta_{MLE}
+=
+\arg\max_\theta P(\mathcal D|\theta)
+}
+$$
+
+Bayesian learning introduces a prior distribution over parameters.
+
+$$
+P(\theta)
+$$
+
+Using Bayes' theorem,
+
+$$
+\boxed{
+P(\theta|\mathcal D)
+=
+\frac{P(\mathcal D|\theta)P(\theta)}
+{P(\mathcal D)}
+}
+$$
+
+Where
+
+| Term | Meaning |
+|---|---|
+| $P(\theta)$ | Prior |
+| $P(\mathcal D\vert \theta)$ | Likelihood |
+| $P(\theta\vert \mathcal D)$ | Posterior |
+| $P(\mathcal D)$ | Evidence |
+
+## 12.2 Maximum A Posteriori estimation
+
+$$
+\theta_{MAP}
+=
+\arg\max_\theta P(\theta|\mathcal D)
+$$
+
+Taking logarithms,
+
+$$
+\theta_{MAP}
+=
+\arg\max_\theta
+\left[
+\log P(\mathcal D|\theta)+\log P(\theta)
+\right]
+$$
+
+Equivalently,
+
+$$
+\boxed{
+\theta_{MAP}
+=
+\arg\min_\theta
+\left[
+-\log P(\mathcal D|\theta)
+-\log P(\theta)
+\right]
+}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\text{Regularization penalty}
+=
+-\log P(\theta)+C
+}
+$$
+
+This gives a probabilistic interpretation to many explicit regularization methods.
+
+## 12.3 Gaussian prior → Ridge regression
+
+Assume
+
+$$
+y=Xw+\epsilon
+$$
+
+$$
+\epsilon\sim\mathcal N(0,\sigma^2I)
+$$
+
+Likelihood,
+
+$$
+P(y|X,w)
+\propto
+\exp\left(
+-\frac{\|y-Xw\|_2^2}{2\sigma^2}
+\right)
+$$
+
+Choose a Gaussian prior.
+
+$$
+w\sim\mathcal N(0,\tau^2I)
+$$
+
+Therefore,
+
+$$
+P(w)
+\propto
+\exp\left(
+-\frac{\|w\|_2^2}{2\tau^2}
+\right)
+$$
+
+The MAP objective becomes
+
+$$
+\min_w
+\frac1{2\sigma^2}\|y-Xw\|_2^2
++
+\frac1{2\tau^2}\|w\|_2^2
+$$
+
+Multiplying by $\sigma^2$,
+
+$$
+\boxed{
+\min_w
+\frac12\|y-Xw\|_2^2
++
+\frac{\sigma^2}{2\tau^2}\|w\|_2^2
+}
+$$
+
+Hence,
+
+$$
+\boxed{\lambda=\frac{\sigma^2}{\tau^2}}
+$$
+
+This relationship assumes the summed squared-error convention.
+
+### Interpretation
+
+- Larger observation noise implies stronger relative regularization.
+- Smaller prior variance implies stronger shrinkage.
+- Larger prior variance allows larger coefficients.
+
+## 12.4 Laplace prior → Lasso
+
+Suppose
+
+$$
+P(w_j)=\frac1{2b}e^{-|w_j|/b}
+$$
+
+For independent coefficients,
+
+$$
+P(w)\propto
+\exp\left(-\frac{\|w\|_1}{b}\right)
+$$
+
+Then,
+
+$$
+-\log P(w)=\frac1b\|w\|_1+C
+$$
+
+Therefore,
+
+$$
+\boxed{
+\min_w
+\frac12\|y-Xw\|_2^2
++
+\frac{\sigma^2}{b}\|w\|_1
+}
+$$
+
+This is Lasso regression.
+
+## 12.5 Prior and penalty relationships
+
+| Prior distribution | Induced penalty |
+|---|---|
+| Gaussian | L2 |
+| Laplace | L1 |
+| Correlated Gaussian | Structured quadratic penalty |
+| Gaussian with nonzero mean | Shrinkage toward prior mean |
+| Student's t | Logarithmic heavy-tailed penalty |
+| Multivariate group Laplace | Group Lasso-type penalty |
+| Spike-and-slab | Explicit variable inclusion modeling |
+
+## 12.6 Full Bayesian inference
+
+MAP returns one parameter estimate.
+
+Full Bayesian prediction integrates over posterior uncertainty.
+
+$$
+\boxed{
+P(y_*|x_*,\mathcal D)
+=
+\int
+P(y_*|x_*,\theta)
+P(\theta|\mathcal D)
+\,d\theta
+}
+$$
+
+Using Monte Carlo approximation,
+
+$$
+\boxed{
+P(y_*|x_*,\mathcal D)
+\approx
+\frac1M\sum_{m=1}^{M}
+P(y_*|x_*,\theta^{(m)})
+}
+$$
+
+Where
+
+$$
+\theta^{(m)}\sim P(\theta|\mathcal D)
+$$
+
+This connects Bayesian inference with ensemble averaging.

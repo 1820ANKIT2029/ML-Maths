@@ -1,0 +1,50 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.model-complexity-adjustment
+title: "Model Complexity Adjustment"
+description: "Model complexity controls the set of functions a learning algorithm can represent."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+Model complexity controls the set of functions a learning algorithm can represent.
+
+Consider nested hypothesis spaces.
+
+$$
+\mathcal H_1\subseteq
+\mathcal H_2\subseteq
+\cdots\subseteq\mathcal H_k
+$$
+
+The minimum achievable training loss satisfies
+
+$$
+\boxed{
+\min_{f\in\mathcal H_{k+1}}R_{\text{train}}(f)
+\leq
+\min_{f\in\mathcal H_k}R_{\text{train}}(f)
+}
+$$
+
+Greater capacity allows at least as good an optimal training fit.
+
+Generalization error may increase or decrease.
+
+## Adjustment strategies
+
+| Algorithm | Reduce high bias | Reduce high variance |
+|---|---|---|
+| Linear regression | Add interaction features | Remove irrelevant features |
+| Polynomial regression | Increase degree | Decrease degree |
+| KNN | Decrease $K$ | Increase $K$ |
+| Decision tree | Increase depth | Prune tree |
+| Random forest | Increase tree capacity | Increase trees or limit depth |
+| SVM | Increase $C$ where appropriate | Decrease $C$ |
+| Ridge | Decrease $\lambda$ | Increase $\lambda$ |
+| Neural network | Improve capacity or optimization | Regularization or augmentation |
+| Gradient boosting | Increase rounds or depth | Reduce depth or stop earlier |
+
+These are starting points for experiments. Validate each adjustment empirically.

@@ -1,0 +1,130 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-underfitting.both-train-and-validation-errors-high
+title: "Both Train and Validation Errors High"
+description: "Even with infinite training data, the linear model cannot represent the quadratic relationship."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Mathematical condition
+
+$$
+\boxed{
+E_{\text{train}}\approx E_{\text{val}}
+\gg E_{\text{reference}}
+}
+$$
+
+Here, $E_{\text{reference}}$ represents a credible achievable error, such as a strong baseline or an estimate of irreducible error.
+
+### Example
+
+| Model | Training error | Validation error |
+|---|---:|---:|
+| A | 35% | 37% |
+| B | 10% | 12% |
+| C | 1% | 28% |
+
+Given Model B's achievable performance,
+
+- Model A — likely underfitting.
+- Model B — good fit.
+- Model C — likely overfitting.
+
+### Mathematical example
+
+Suppose the true relationship is
+
+$$
+y=x^2
+$$
+
+but we fit
+
+$$
+\hat y=wx+b
+$$
+
+where
+
+$$
+X\sim U(-1,1)
+$$
+
+Population MSE
+
+$$
+R(w,b)=
+\mathbb E[(X^2-wX-b)^2]
+$$
+
+Expanding,
+
+$$
+R(w,b)=
+\mathbb E[X^4]
++w^2\mathbb E[X^2]
++b^2
+-2w\mathbb E[X^3]
+-2b\mathbb E[X^2]
++2wb\mathbb E[X]
+$$
+
+Using
+
+$$
+\mathbb E[X]=\mathbb E[X^3]=0
+$$
+
+$$
+\mathbb E[X^2]=\frac13,\qquad
+\mathbb E[X^4]=\frac15
+$$
+
+we get
+
+$$
+R(w,b)=
+\frac15+\frac{w^2}{3}+b^2-\frac{2b}{3}
+$$
+
+Differentiate,
+
+$$
+\frac{\partial R}{\partial w}
+=\frac{2w}{3}=0
+$$
+
+$$
+\frac{\partial R}{\partial b}
+=2b-\frac23=0
+$$
+
+Therefore,
+
+$$
+w^*=0,\qquad b^*=\frac13
+$$
+
+The best linear model is
+
+$$
+\boxed{\hat y=\frac13}
+$$
+
+Minimum achievable linear-model error
+
+$$
+R_{\min}=\frac15-\frac19
+$$
+
+$$
+\boxed{R_{\min}=\frac4{45}\approx0.0889}
+$$
+
+Even with infinite training data, the linear model cannot represent the quadratic relationship.
+
+This is **approximation error**.

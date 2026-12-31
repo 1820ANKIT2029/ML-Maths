@@ -1,0 +1,97 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.variance-definition-sensitivity-to-training-data
+title: "Variance Definition (Sensitivity to Training Data)"
+description: "Variance measures how much predictions change when the training dataset changes."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## Definition
+
+Variance measures how much predictions change when the training dataset changes.
+
+$$
+\boxed{
+\operatorname{Var}_D(\hat f_D(x))
+=
+\mathbb E_D
+\left[
+(\hat f_D(x)-\bar f(x))^2
+\right]
+}
+$$
+
+Using the variance identity,
+
+$$
+\boxed{
+\operatorname{Var}_D(\hat f_D(x))
+=
+\mathbb E_D[\hat f_D(x)^2]
+-
+\mathbb E_D[\hat f_D(x)]^2
+}
+$$
+
+### Intuition
+
+If we replace the training dataset with another sample from the same distribution, how much does the prediction change?
+
+### Numerical example
+
+Suppose
+
+$$
+f(x)=10
+$$
+
+Predictions are
+
+$$
+[2,6,10,14,18]
+$$
+
+Average prediction
+
+$$
+\bar f(x)=10
+$$
+
+Bias
+
+$$
+\operatorname{Bias}=10-10=0
+$$
+
+Variance
+
+$$
+\begin{aligned}
+\operatorname{Var}
+&=\frac{1}{5}\sum_{i=1}^{5}(\hat f_i(x)-10)^2\\
+&=\frac{64+16+0+16+64}{5}\\
+&=\boxed{32}
+\end{aligned}
+$$
+
+The model has zero empirical bias but high empirical variance.
+
+### Causes of high variance
+
+- Small training datasets.
+- Excessive flexibility relative to available data.
+- Weak regularization.
+- Sensitivity to noisy observations.
+- Unstable learning algorithms.
+
+### How to reduce variance
+
+- Collect more independent training data.
+- Apply regularization.
+- Use bagging and ensemble methods.
+- Reduce unnecessary model flexibility.
+- Apply suitable data augmentation.
+- Use early stopping where appropriate.

@@ -1,0 +1,762 @@
+---
+id: ml-pipeline-concepts.regularization.data-based
+title: "DATA-BASED"
+description: "Data-based regularization improves generalization by modifying training examples, feature distributions, target labels, or the order in which examples are presented to the model."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+Data-based regularization improves generalization by modifying training examples, feature distributions, target labels, or the order in which examples are presented to the model.
+
+The main objective is to prevent the model from memorizing training data and encourage it to learn meaningful, robust representations.
+
+### Classification
+
+| Category | Techniques | Main objective |
+|---|---|---|
+| Input transformation | Flipping, Cropping, Color Jitter | Learn invariance |
+| Input masking | Cutout, Random Erasing | Improve occlusion robustness |
+| Sample mixing | Mixup, CutMix | Learn smoother decision boundaries |
+| Augmentation composition | AugMix | Improve corruption robustness |
+| Automated augmentation | RandAugment, AutoAugment | Optimize augmentation strategies |
+| Noise-based | Feature Noise Injection | Reduce sensitivity to perturbations |
+| Target-based | Label Smoothing | Reduce excessive confidence |
+| Training-order-based | Curriculum Learning | Improve learning progression |
+| Distribution-based | Synthetic Data Generation | Increase coverage of the data distribution |
+
+## 0. Mathematical Foundation
+
+### 0.1 Empirical Risk Minimization — ERM
+
+Given a training dataset
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+Ordinary supervised learning minimizes
+
+$$
+\boxed{
+R_{\text{ERM}}(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)
+}
+$$
+
+The empirical data distribution is
+
+$$
+\hat P(x,y)
+=
+\frac1n\sum_{i=1}^{n}
+\delta_{(x_i,y_i)}(x,y)
+$$
+
+Where $\delta$ represents a Dirac point mass.
+
+The model observes only a finite collection of training examples.
+
+### 0.2 Data augmentation objective
+
+Let $T$ be a random transformation sampled from a distribution $\mathcal T$.
+
+$$
+T\sim\mathcal T
+$$
+
+For label-preserving transformations,
+
+$$
+\tilde x_i=T(x_i)
+$$
+
+$$
+\tilde y_i=y_i
+$$
+
+The regularized objective becomes
+
+$$
+\boxed{
+R_{\text{aug}}(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+\mathbb E_{T\sim\mathcal T}
+\left[
+\ell(f_\theta(T(x_i)),y_i)
+\right]
+}
+$$
+
+This encourages the model to perform consistently under meaningful transformations.
+
+### 0.3 Vicinal Risk Minimization — VRM
+
+A more general mathematical framework is Vicinal Risk Minimization.
+
+Replace each empirical point with a neighborhood distribution.
+
+$$
+P_v(\tilde x,\tilde y)
+=
+\frac1n\sum_{i=1}^{n}
+\nu(\tilde x,\tilde y\mid x_i,y_i)
+$$
+
+Where $\nu$ defines a distribution around training examples.
+
+The objective becomes
+
+$$
+\boxed{
+R_{\text{VRM}}(\theta)
+=
+\mathbb E_{(\tilde x,\tilde y)\sim P_v}
+[\ell(f_\theta(\tilde x),\tilde y)]
+}
+$$
+
+Mixup is a prominent example of this approach.
+
+## 12. Unified Mathematical Comparison
+
+All these techniques can be interpreted through modifications to the learning objective.
+
+| Technique | Modified input | Modified target |
+|---|---|---|
+| Flipping | $T_{\text{flip}}(x)$ | $y$ |
+| Cropping | $T_{\text{crop}}(x)$ | $y$, when valid |
+| Color Jitter | $T_{\text{color}}(x)$ | $y$ |
+| Cutout | $M\odot x$ | $y$ |
+| Random Erasing | $M\odot x+(1-M)\odot V$ | $y$ |
+| Mixup | $\lambda x_i+(1-\lambda)x_j$ | $\lambda y_i+(1-\lambda)y_j$ |
+| CutMix | $M\odot x_i+(1-M)\odot x_j$ | Area-weighted labels |
+| AugMix | Mixture of transformation chains | $y$ |
+| RandAugment | Random transformation composition | $y$ |
+| AutoAugment | Learned transformation composition | $y$ |
+| Feature Noise | $x+\epsilon$ | $y$ |
+| Label Smoothing | $x$ | $(1-\epsilon)y+\epsilon u$ |
+| Curriculum Learning | Original or augmented input | Original, with dynamic sample weights |
+| Synthetic Generation | $\tilde x\sim P_{\text{syn}}$ | Generated or conditional label |
+
+## 13. Relationships Between Regularization Techniques
+
+### 13.1 Mixup vs Label Smoothing
+
+Mixup target,
+
+$$
+\tilde y=\lambda y_i+(1-\lambda)y_j
+$$
+
+Label Smoothing target,
+
+$$
+\tilde y=(1-\epsilon)y_i+\epsilon u
+$$
+
+Both produce soft labels.
+
+| Property | Mixup | Label Smoothing |
+|---|---|---|
+| Input modification | Yes | No |
+| Target distribution | Another sample's label | Usually uniform |
+| Mixing strength | Random | Usually fixed |
+| Main effect | Interpolation consistency | Confidence control |
+
+#### Combining both
+
+$$
+\boxed{
+\tilde y=
+(1-\epsilon)
+[\lambda y_i+(1-\lambda)y_j]
++\epsilon u
+}
+$$
+
+For
+
+$$
+y_i=[1,0,0]
+$$
+
+$$
+y_j=[0,1,0]
+$$
+
+$$
+\lambda=0.7,\qquad\epsilon=0.1
+$$
+
+Mixup produces
+
+$$
+y_{\text{mix}}=[0.7,0.3,0]
+$$
+
+After label smoothing,
+
+$$
+\boxed{
+\tilde y=[0.6633,0.3033,0.0333]
+}
+$$
+
+Combining strong Mixup with strong Label Smoothing may cause excessive regularization.
+
+### 13.2 Feature Noise vs Dropout vs Ridge
+
+For linear regression with squared-error loss,
+
+| Technique | Induced expected penalty |
+|---|---|
+| Ridge | $\lambda\sum_jw_j^2$ |
+| Gaussian input noise | $\sigma^2\sum_jw_j^2$ |
+| Independent inverted input dropout | $\frac pq\sum_jw_j^2\mathbb E[x_j^2]$ |
+| Correlated input noise | $w^T\Sigma w$ |
+
+This demonstrates how different implementation strategies can produce mathematically related regularization effects.
+
+### 13.3 Cutout vs Dropout vs Spatial Dropout
+
+| Method | Where applied | What is removed |
+|---|---|---|
+| Cutout | Input image | Spatial rectangle |
+| Random Erasing | Input image | Random rectangular region |
+| Dropout | Input or hidden activations | Individual activations |
+| Spatial Dropout | Feature tensor | Entire feature channels |
+| DropBlock | Feature tensor | Contiguous feature region |
+| DropConnect | Weight matrix | Individual connections |
+| Stochastic Depth | Residual network | Entire residual branches |
+
+## 14. How to Choose a Data-Based Regularization Method
+
+<Diagram file="pipeline-choosing-a-data-based-regularizer" label="Choosing a data-based regularizer" />
+
+[Open full-size diagram](/figures/pipeline-choosing-a-data-based-regularizer.svg)
+
+## 15. Practice with Mathematics
+
+### Problem 1 — Mixup
+
+Given
+
+$$
+x_1=[1,3,5]
+$$
+
+$$
+x_2=[5,7,9]
+$$
+
+$$
+y_1=[1,0],\qquad y_2=[0,1]
+$$
+
+$$
+\lambda=0.25
+$$
+
+Find the augmented input and target.
+
+#### Solution
+
+$$
+\tilde x=0.25[1,3,5]+0.75[5,7,9]
+$$
+
+$$
+\boxed{\tilde x=[4,6,8]}
+$$
+
+$$
+\boxed{\tilde y=[0.25,0.75]}
+$$
+
+### Problem 2 — CutMix
+
+An image has dimensions
+
+$$
+224\times224
+$$
+
+A patch of dimensions
+
+$$
+112\times56
+$$
+
+is replaced by another image.
+
+Calculate the target distribution.
+
+#### Solution
+
+$$
+A_{\text{total}}=224^2=50176
+$$
+
+$$
+A_{\text{patch}}=112\times56=6272
+$$
+
+$$
+\lambda=1-\frac{6272}{50176}
+$$
+
+$$
+\lambda=0.875
+$$
+
+For two different classes,
+
+$$
+\boxed{\tilde y=[0.875,0.125]}
+$$
+
+### Problem 3 — Label Smoothing
+
+Given
+
+$$
+K=10,\qquad\epsilon=0.2
+$$
+
+Calculate the correct-class and incorrect-class probabilities using uniform-distribution smoothing.
+
+#### Solution
+
+Correct class,
+
+$$
+1-0.2+\frac{0.2}{10}=0.82
+$$
+
+Incorrect class,
+
+$$
+\frac{0.2}{10}=0.02
+$$
+
+Therefore,
+
+$$
+\boxed{p_{\text{correct}}=0.82}
+$$
+
+$$
+\boxed{p_{\text{incorrect}}=0.02}
+$$
+
+Verification,
+
+$$
+0.82+9(0.02)=1
+$$
+
+### Problem 4 — Feature Noise Injection
+
+Given
+
+$$
+w=[2,-3,4]
+$$
+
+$$
+\sigma=0.2
+$$
+
+Calculate the additional expected squared-error penalty induced by isotropic feature noise in linear regression.
+
+#### Solution
+
+$$
+R=\sigma^2\|w\|_2^2
+$$
+
+$$
+R=0.04(4+9+16)
+$$
+
+$$
+\boxed{R=1.16}
+$$
+
+### Problem 5 — Beta Distribution in Mixup
+
+Given
+
+$$
+\lambda\sim\operatorname{Beta}(0.5,0.5)
+$$
+
+Calculate its mean and variance.
+
+#### Solution
+
+$$
+\mathbb E[\lambda]=0.5
+$$
+
+$$
+\operatorname{Var}(\lambda)
+=
+\frac1{4(2\alpha+1)}
+$$
+
+$$
+=\frac1{4(2)}
+$$
+
+$$
+\boxed{\operatorname{Var}(\lambda)=0.125}
+$$
+
+### Problem 6 — AugMix
+
+Given
+
+$$
+x=[2,4]
+$$
+
+Three augmented inputs,
+
+$$
+x_1=[3,5]
+$$
+
+$$
+x_2=[1,3]
+$$
+
+$$
+x_3=[4,6]
+$$
+
+Mixing weights,
+
+$$
+w=[0.4,0.4,0.2]
+$$
+
+$$
+m=0.5
+$$
+
+Calculate the final augmented example.
+
+#### Solution
+
+$$
+x_{\text{mix}}
+=
+0.4[3,5]+0.4[1,3]+0.2[4,6]
+$$
+
+$$
+x_{\text{mix}}=[2.4,4.4]
+$$
+
+Therefore,
+
+$$
+\tilde x=0.5[2,4]+0.5[2.4,4.4]
+$$
+
+$$
+\boxed{\tilde x=[2.2,4.2]}
+$$
+
+## 16. Mini Project — Data Regularization and Generalization Laboratory
+
+### Objective
+
+Experimentally investigate how different data-based regularization methods affect accuracy, calibration, robustness and generalization.
+
+### Dataset
+
+Use CIFAR-10 for image classification and a separate numerical dataset for feature noise and synthetic generation experiments.
+
+### Experiment 1 — Baseline comparison
+
+Train the same CNN using the following configurations.
+
+| Experiment | Regularization |
+|---|---|
+| E0 | No augmentation |
+| E1 | Random Crop + Horizontal Flip |
+| E2 | E1 + Color Jitter |
+| E3 | E1 + Cutout |
+| E4 | E1 + Random Erasing |
+| E5 | E1 + Mixup |
+| E6 | E1 + CutMix |
+| E7 | E1 + RandAugment |
+| E8 | AugMix with consistency loss |
+| E9 | E1 + Label Smoothing |
+| E10 | E1 + Mixup + Label Smoothing |
+| E11 | Curriculum-based augmentation strength |
+
+Keep the model, optimizer, training budget and evaluation splits consistent.
+
+### Experiment 2 — Mixup strength
+
+Compare
+
+$$
+\alpha\in\{0.1,0.2,0.4,1,2,5\}
+$$
+
+Measure the relationship between mixing strength and validation performance.
+
+### Experiment 3 — Feature Noise vs Ridge
+
+Generate a linear regression dataset.
+
+$$
+X\sim\mathcal N(0,I)
+$$
+
+$$
+y=Xw^*+\eta
+$$
+
+Train using
+
+$$
+\tilde X=X+E
+$$
+
+Where
+
+$$
+E_{ij}\sim\mathcal N(0,\sigma^2)
+$$
+
+Compare against Ridge regression with the corresponding penalty under the same loss scaling.
+
+$$
+\boxed{\lambda=\sigma^2}
+$$
+
+Verify that the average noisy objective approaches the analytically derived Ridge objective as the number of independent noise samples increases.
+
+### Experiment 4 — Synthetic data ratio
+
+Compare synthetic mixture weights
+
+$$
+\rho\in\{0,0.1,0.25,0.5,0.75,1\}
+$$
+
+Evaluate performance using a fixed real validation set and reserve a separate real test set for final evaluation.
+
+### Evaluation metrics
+
+#### 1. Generalization gap
+
+$$
+\boxed{
+G=\mathcal L_{val}-\mathcal L_{train}
+}
+$$
+
+Evaluate on clean inputs using the same loss definition.
+
+#### 2. Negative log-likelihood
+
+$$
+\boxed{
+NLL=-\frac1n\sum_i\log p_\theta(y_i|x_i)
+}
+$$
+
+#### 3. Expected Calibration Error
+
+$$
+\boxed{
+ECE=
+\sum_{m=1}^{M}
+\frac{|B_m|}{n}
+|\operatorname{acc}(B_m)-\operatorname{conf}(B_m)|
+}
+$$
+
+#### 4. Brier Score
+
+$$
+\boxed{
+BS=
+\frac1n\sum_{i=1}^{n}
+\sum_{k=1}^{K}(p_{ik}-y_{ik})^2
+}
+$$
+
+#### 5. Corruption accuracy
+
+For a collection of corruption types $\mathcal C$,
+
+$$
+\boxed{
+Acc_{\text{corrupt}}
+=
+\frac1{|\mathcal C|}
+\sum_{c\in\mathcal C}
+Acc_c
+}
+$$
+
+### Expected deliverables
+
+- Implementations of augmentation techniques.
+- Mathematical derivations.
+- Augmented sample visualizations.
+- Training and validation curves.
+- Calibration reliability diagrams.
+- Clean vs corrupted accuracy comparisons.
+- Hyperparameter sensitivity analysis.
+- Multiple-seed ablation study.
+- Mathematical verification of noise-induced regularization.
+
+## 17. Final Revision Cheat Sheet
+
+| Technique | Mathematical idea | What the model learns |
+|---|---|---|
+| Flipping | $T_{\text{flip}}(x)$ | Reflection invariance |
+| Cropping | Spatial subset | Position and scale robustness |
+| Color Jitter | Photometric transformation | Color and lighting robustness |
+| Cutout | $M\odot x$ | Partial visibility robustness |
+| Random Erasing | $M\odot x+(1-M)V$ | Occlusion robustness |
+| Mixup | Convex interpolation | Smoother decision boundaries |
+| CutMix | Spatial composition | Distributed local features |
+| AugMix | Dirichlet mixture + JSD | Corruption consistency |
+| RandAugment | Random operation composition | Diverse invariances |
+| AutoAugment | Bilevel policy optimization | Task-specific augmentation |
+| Feature Noise | $x+\epsilon$ | Local perturbation robustness |
+| Label Smoothing | $(1-\epsilon)y+\epsilon u$ | Confidence control |
+| Curriculum Learning | $w_i(t)\ell_i$ | Progressive learning |
+| Synthetic Generation | $x\sim P_{\text{syn}}$ | Greater distribution coverage |
+
+## 18. Core Mathematical Insights
+
+#### 1. Invariance learning
+
+$$
+\boxed{
+f_\theta(Tx)\approx f_\theta(x)
+}
+$$
+
+Used by Flipping, Cropping and Color Jitter.
+
+#### 2. Interpolation learning
+
+$$
+\boxed{
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx
+\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+Used by Mixup.
+
+#### 3. Consistency regularization
+
+$$
+\boxed{
+D(f_\theta(x),f_\theta(Tx))\approx0
+}
+$$
+
+Used by AugMix and many semi-supervised learning methods.
+
+#### 4. Sensitivity regularization
+
+$$
+\boxed{
+\mathbb E_\epsilon
+[\ell(f_\theta(x+\epsilon),y)]
+}
+$$
+
+Used by Feature Noise Injection.
+
+#### 5. Target regularization
+
+$$
+\boxed{
+\tilde y=(1-\epsilon)y+\epsilon u
+}
+$$
+
+Used by Label Smoothing.
+
+#### 6. Dynamic sample weighting
+
+$$
+\boxed{
+J_t(\theta)=
+\frac{\sum_iw_i(t)\ell_i(\theta)}
+{\sum_iw_i(t)}
+}
+$$
+
+Used by Curriculum Learning.
+
+#### 7. Distribution regularization
+
+$$
+\boxed{
+P_{\text{train}}
+=
+(1-\rho)P_{\text{real}}+\rho P_{\text{syn}}
+}
+$$
+
+Used by Synthetic Data Generation.
+
+### Unified view of all three regularization categories
+
+| Regularization category | Mathematical modification |
+|---|---|
+| Penalty-based | Modify the objective function |
+| Architecture-based | Modify the model computation or parameter representation |
+| Data-based | Modify the training distribution, targets or sampling strategy |
+
+All three can be combined into one general learning objective.
+
+$$
+\boxed{
+\begin{aligned}
+\theta^*=\arg\min_\theta
+\Bigg[
+&\mathbb E_{\substack{
+(x,y)\sim P_t\\
+(\tilde x,\tilde y)\sim Q(\cdot|x,y)\\
+\xi\sim P_\xi
+}}
+\left[
+\ell(f_\theta(\tilde x;\xi),\tilde y)
+\right]\\
+&+\lambda\Omega(\theta)
+\Bigg]
+\end{aligned}
+}
+$$
+
+Where
+
+- $P_t$ controls the training distribution and curriculum.
+- $Q$ controls input and target augmentation.
+- $\xi$ controls stochastic architectural modifications.
+- $\Omega(\theta)$ controls parameter complexity.
+
+**The central design principle is to identify what should remain invariant, what should change predictably, and which variations the model should tolerate. Encode those assumptions into the training distribution, model architecture and objective function.**

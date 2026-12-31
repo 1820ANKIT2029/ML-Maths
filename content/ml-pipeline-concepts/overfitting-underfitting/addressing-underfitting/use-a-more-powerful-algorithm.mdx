@@ -1,0 +1,157 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-underfitting.use-a-more-powerful-algorithm
+title: "Use a More Powerful Algorithm"
+description: "Different algorithms impose different assumptions about the structure of the data."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Different algorithms impose different assumptions about the structure of the data.
+
+An algorithm underfits when its inductive bias is unsuitable for the underlying relationship or its effective capacity is insufficient.
+
+## Mathematical formulation
+
+Suppose two algorithms produce functions from spaces
+
+$$
+\mathcal H_A,\qquad \mathcal H_B
+$$
+
+If
+
+$$
+\mathcal H_A\subseteq\mathcal H_B
+$$
+
+then
+
+$$
+\inf_{f\in\mathcal H_B}R(f)
+\leq
+\inf_{f\in\mathcal H_A}R(f)
+$$
+
+A richer hypothesis space can reduce approximation error.
+
+Different algorithm families do not necessarily have nested hypothesis spaces, so their actual performance must be compared empirically.
+
+## 6.1 Linear Regression → Kernel Regression
+
+Linear regression
+
+$$
+f(x)=w^Tx+b
+$$
+
+Kernel Ridge Regression
+
+$$
+\boxed{
+f(x)=\sum_{i=1}^{n}\alpha_iK(x_i,x)
+}
+$$
+
+For an RBF kernel,
+
+$$
+K(x_i,x_j)=
+\exp(-\gamma\|x_i-x_j\|^2)
+$$
+
+The model can learn nonlinear relationships through kernel similarity.
+
+Using the conventional unnormalized Ridge objective,
+
+$$
+\boxed{
+\alpha=(K+\lambda I)^{-1}y
+}
+$$
+
+## 6.2 Logistic Regression → Neural Network
+
+Logistic regression
+
+$$
+P(Y=1\mid x)=\sigma(w^Tx+b)
+$$
+
+The decision boundary at probability $0.5$ is
+
+$$
+w^Tx+b=0
+$$
+
+This is a hyperplane.
+
+A multilayer neural network computes
+
+$$
+P(Y=1\mid x)=
+\sigma(W_2\phi(W_1x+b_1)+b_2)
+$$
+
+The nonlinear hidden representation allows nonlinear decision boundaries.
+
+### Example — Circular classification
+
+Suppose
+
+$$
+y=
+\begin{cases}
+1&x_1^2+x_2^2\leq1\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+A linear classifier on the original inputs cannot represent the circular boundary.
+
+Possible solutions include
+
+- Polynomial feature transformation.
+- Kernel SVM.
+- Multilayer perceptron.
+- Decision tree ensembles approximating the boundary.
+
+## 6.3 Decision Tree → Gradient Boosting
+
+A single tree predicts
+
+$$
+f(x)=\sum_{j=1}^{L}c_j\mathbf1(x\in R_j)
+$$
+
+Gradient boosting builds an additive model.
+
+$$
+\boxed{
+F_M(x)=F_0(x)+
+\sum_{m=1}^{M}\eta h_m(x)
+}
+$$
+
+Each additional learner attempts to correct remaining errors.
+
+## 6.4 Algorithm Selection Guide
+
+| Underfitting model | Possible replacement | Additional capability |
+|---|---|---|
+| Linear regression | Polynomial regression | Nonlinear relationships |
+| Linear regression | Kernel Ridge | Flexible nonlinear approximation |
+| Logistic regression | Kernel SVM | Nonlinear decision boundaries |
+| Logistic regression | MLP | Learned nonlinear features |
+| Decision stump | Deeper decision tree | Higher-order interactions |
+| Shallow tree | Gradient boosting | Sequential error correction |
+| Linear time-series model | LSTM, TCN | Nonlinear temporal relationships |
+| Fully connected image model | CNN | Spatial feature extraction |
+| Fixed-window sequence model | Transformer | Long-range contextual relationships |
+| Independent node classifier | GNN | Graph neighborhood information |
+
+A suitable inductive bias can improve performance even without increasing parameter count.

@@ -1,0 +1,43 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.roc-curve-overlay
+title: "ROC Curve Overlay"
+description: "The Receiver Operating Characteristic curve compares classifiers over different classification thresholds."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+The Receiver Operating Characteristic curve compares classifiers over different classification thresholds.
+
+$$
+TPR=\frac{TP}{TP+FN}
+$$
+
+$$
+FPR=\frac{FP}{FP+TN}
+$$
+
+$$
+AUC=\int_0^1 TPR(FPR)\,dFPR
+$$
+
+<Experiment data={{lines:true,title:"ROC curves",description:"Illustrative values from the supplied notes.",x:"False positive rate",y:"True positive rate",series:[{label:"Model A · AUC 0.896",points:[[0,0],[0.02,0.45],[0.08,0.7],[0.2,0.87],[0.5,0.96],[1,1]]},{label:"Model B · AUC 0.816",points:[[0,0],[0.05,0.3],[0.15,0.58],[0.3,0.77],[0.6,0.93],[1,1]]},{label:"Model C · AUC 0.682",points:[[0,0],[0.1,0.22],[0.25,0.44],[0.5,0.74],[0.8,0.92],[1,1]]}]}} />
+
+The chart labels reproduce the supplied AUC estimates. Integrating the plotted points with the trapezoidal rule gives different areas.
+
+| Model | Supplied AUC | Area under the plotted segments |
+|---|---:|---:|
+| A | 0.896 | 0.89770 |
+| B | 0.816 | 0.79375 |
+| C | 0.682 | 0.64900 |
+
+A probabilistic interpretation of AUC, with half credit for ties, is
+
+$$
+AUC=P(s(X^+)>s(X^-))
++\frac12P(s(X^+)=s(X^-))
+$$
+
+For highly imbalanced classification problems, also consider precision-recall curves and performance at relevant operating thresholds.

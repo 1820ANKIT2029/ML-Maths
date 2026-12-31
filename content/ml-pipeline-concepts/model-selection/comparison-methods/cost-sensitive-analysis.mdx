@@ -1,0 +1,49 @@
+---
+id: ml-pipeline-concepts.model-selection.comparison-methods.cost-sensitive-analysis
+title: "Cost-sensitive Analysis"
+description: "Different prediction errors may incur different real-world costs."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Different prediction errors may incur different real-world costs.
+
+Define a cost matrix:
+
+$$
+C=
+\begin{bmatrix}
+C_{TN}&C_{FP}\\
+C_{FN}&C_{TP}
+\end{bmatrix}
+$$
+
+The total cost is
+
+$$
+C_{\text{total}}=
+C_{TN}TN+C_{FP}FP+
+C_{FN}FN+C_{TP}TP
+$$
+
+The optimal model minimizes the expected cost:
+
+$$
+M^*=\arg\min_M\mathbb E[C(Y,\hat Y_M)]
+$$
+
+<Lab kind="costs" />
+
+For calibrated probabilities and zero cost for correct classifications, predict positive when
+
+$$
+\boxed{
+P(Y=1\mid X)>
+\frac{C_{FP}}{C_{FP}+C_{FN}}
+}
+$$
+
+**Applications:** Fraud detection, intrusion detection, medical screening and predictive maintenance.

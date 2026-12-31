@@ -1,0 +1,132 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.self-supervised-pre-training
+title: "Self-supervised Pre-training"
+description: "Self-supervised learning generates supervision directly from the structure of unlabeled data."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 9.1 Definition
+
+Self-supervised learning generates supervision directly from the structure of unlabeled data.
+
+Instead of requiring manually annotated labels, it creates a prediction problem from the observations themselves.
+
+## 9.2 General mathematical formulation
+
+Given unlabeled data
+
+$$
+D=\{x_1,x_2,\ldots,x_n\}
+$$
+
+Define a transformation $T$ and target construction function $g$.
+
+$$
+\tilde x=T(x)
+$$
+
+$$
+\tilde y=g(x)
+$$
+
+Optimize
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{x,T}
+[\ell(f_\theta(T(x)),g(x))]
+}
+$$
+
+## 9.3 Masked Language Modeling (MLM)
+
+Randomly mask a subset of token positions $M$.
+
+$$
+\boxed{
+\mathcal L_{\text{MLM}}=
+-\sum_{i\in M}
+\log P_\theta(x_i\mid x_{\text{masked}})
+}
+$$
+
+Example:
+
+> Machine learning is a subset of [MASK] intelligence.
+
+Target:
+
+$$
+\text{artificial}
+$$
+
+Used in BERT-style models.
+
+## 9.4 Causal Language Modeling (CLM)
+
+Using the probability chain rule,
+
+$$
+P(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}
+P(x_t\mid x_{<t})
+$$
+
+The negative log-likelihood is
+
+$$
+\boxed{
+\mathcal L_{\text{CLM}}=
+-\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+}
+$$
+
+Used in autoregressive language models.
+
+## 9.5 Masked Autoencoders (MAE)
+
+Divide an image into patches and hide a subset $M$.
+
+The encoder processes visible patches, and the decoder reconstructs the missing patches.
+
+$$
+\boxed{
+\mathcal L_{\text{MAE}}
+=
+\frac1{|M|}
+\sum_{i\in M}
+\|x_i-\hat x_i\|_2^2
+}
+$$
+
+## 9.6 Self-supervised methods by domain
+
+| Domain | Pretext task |
+|---|---|
+| NLP | Masked token prediction |
+| Language modeling | Next-token prediction |
+| Images | Masked patch reconstruction |
+| Audio | Masked acoustic representation prediction |
+| Video | Temporal consistency and masked video modeling |
+| Graphs | Masked node features and edge prediction |
+| Time series | Masked reconstruction and future prediction |
+| Multimodal | Image-text alignment |
+
+## 9.7 Self-supervised vs contrastive learning
+
+| Property | Self-supervised learning | Contrastive learning |
+|---|---|---|
+| Defines | Source of supervision | Learning objective |
+| Requires manual labels | No | Optional |
+| Negative samples | Optional | Common in classical contrastive methods |
+| Reconstruction | Possible | Usually absent |
+| Examples | BERT, MAE, SimCLR | SimCLR, MoCo, SupCon |
+
+Contrastive learning can be supervised or self-supervised. Self-supervised learning can use contrastive, reconstructive or predictive objectives.

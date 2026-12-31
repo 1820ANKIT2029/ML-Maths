@@ -1,0 +1,68 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.hyperband
+title: "Hyperband"
+description: "Hyperband addresses the uncertainty about how many configurations to evaluate and how much initial resource to allocate to each."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "jmlr.org · papers/volume18/16-558/16-558.pdf"
+    url: "https://jmlr.org/papers/volume18/16-558/16-558.pdf#page=7"
+---
+
+Hyperband addresses the uncertainty about how many configurations to evaluate and how much initial resource to allocate to each.
+
+It runs multiple Successive Halving brackets with different initial population sizes and resource allocations. <Citation id="source1" />
+
+### Mathematical formulation
+
+Let:
+
+- $R$: maximum resource per configuration.
+- $\eta$: elimination factor.
+
+Define
+
+$$
+s_{\max}=\lfloor\log_\eta R\rfloor
+$$
+
+$$
+B=(s_{\max}+1)R
+$$
+
+For bracket $s=s_{\max},\ldots,0$:
+
+$$
+n=\left\lceil
+\frac BR\frac{\eta^s}{s+1}
+\right\rceil
+$$
+
+$$
+r=R\eta^{-s}
+$$
+
+Within each bracket, at round $i$:
+
+$$
+n_i=\lfloor n\eta^{-i}\rfloor
+$$
+
+$$
+r_i=r\eta^i
+$$
+
+### Example: $R=81,\eta=3$
+
+$$
+s_{\max}=4,\qquad B=405
+$$
+
+<Diagram file="pipeline-hyperband-brackets" label="Hyperband brackets" />
+
+**Difference from Successive Halving:** Successive Halving uses one resource-allocation schedule. Hyperband explores several schedules.
+
+**Best suited for:** Expensive models with useful intermediate performance measurements.

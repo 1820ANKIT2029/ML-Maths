@@ -1,0 +1,77 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.simulated-annealing
+title: "Simulated Annealing"
+description: "Simulated Annealing is a probabilistic optimization algorithm inspired by the controlled cooling of physical systems."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Simulated Annealing is a probabilistic optimization algorithm inspired by the controlled cooling of physical systems.
+
+Its defining feature is the ability to accept temporarily worse configurations to escape local minima.
+
+### A. Generate a neighboring configuration
+
+$$
+\lambda'=\lambda_t+\epsilon
+$$
+
+where, for continuous variables,
+
+$$
+\epsilon\sim\mathcal N(0,\Sigma)
+$$
+
+### B. Compute objective difference
+
+$$
+\Delta=f(\lambda')-f(\lambda_t)
+$$
+
+### C. Acceptance probability
+
+For symmetric proposals, use the Metropolis acceptance rule:
+
+$$
+\boxed{
+P_{\text{accept}}
+=\min\left(1,e^{-\Delta/T_t}\right)
+}
+$$
+
+- If $\Delta\leq0$, always accept.
+- If $\Delta>0$, accept with decreasing probability as temperature falls.
+
+### D. Cooling schedule
+
+Geometric cooling:
+
+$$
+T_{t+1}=\alpha T_t,\qquad 0<\alpha<1
+$$
+
+Hence:
+
+$$
+T_t=T_0\alpha^t
+$$
+
+At a fixed temperature, under appropriate irreducibility and proposal assumptions, the corresponding equilibrium distribution is
+
+$$
+\pi_T(\lambda)\propto
+e^{-f(\lambda)/T}
+$$
+
+<Lab kind="annealing" />
+
+High temperature encourages exploration; low temperature increasingly favors exploitation.
+
+**Advantages:** Escapes local minima, simple implementation and low memory consumption.
+
+**Limitations:** Sequential exploration, sensitivity to cooling schedule and potentially slow convergence. Practical cooling schedules do not guarantee a global optimum.
+
+**Best suited for:** Discrete or continuous optimization with a meaningful neighborhood structure.

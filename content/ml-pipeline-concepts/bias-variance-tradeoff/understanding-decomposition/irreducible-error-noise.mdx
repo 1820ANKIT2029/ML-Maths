@@ -1,0 +1,82 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.irreducible-error-noise
+title: "Irreducible Error (Noise)"
+description: "Irreducible error represents uncertainty remaining in the target when the available input features are known."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+Irreducible error represents uncertainty remaining in the target when the available input features are known.
+
+$$
+Y=f(X)+\epsilon
+$$
+
+Even if we know the exact function,
+
+$$
+\hat f(x)=f(x)
+$$
+
+the prediction error is
+
+$$
+Y-\hat f(x)=\epsilon
+$$
+
+Therefore,
+
+$$
+\begin{aligned}
+\mathbb E[(Y-f(x))^2\mid X=x]
+&=\mathbb E[\epsilon^2\mid X=x]\\
+&=\sigma^2(x)
+\end{aligned}
+$$
+
+$$
+\boxed{
+\text{Irreducible Error}=\operatorname{Var}(Y\mid X=x)
+}
+$$
+
+### Example
+
+Suppose we predict house prices using
+
+- Area.
+- Location.
+- Number of rooms.
+- Building age.
+
+Other factors may influence the actual selling price.
+
+- Negotiation.
+- Buyer preferences.
+- Unexpected market events.
+- Measurement errors.
+
+Even a perfect model based on the available features cannot predict all these effects.
+
+### Minimum achievable MSE
+
+$$
+\boxed{
+\min_g\mathbb E[(Y-g(X))^2]
+=
+\mathbb E_X[\operatorname{Var}(Y\mid X)]
+}
+$$
+
+The optimal predictor under squared loss is
+
+$$
+\boxed{g^*(x)=\mathbb E[Y\mid X=x]}
+$$
+
+This is called the **Bayes-optimal regression predictor**.
+
+Noise is irreducible relative to the available information. Additional informative features can sometimes reduce it.

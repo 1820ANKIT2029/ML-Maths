@@ -1,0 +1,86 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.ludwig-uber
+title: "Ludwig (Uber)"
+description: "Originally developed at Uber, Ludwig is a declarative machine learning framework that allows model architectures and training configurations to be specified through configuration files."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "ludwig.ai · 0.16/user_guide/automl"
+    url: "https://ludwig.ai/0.16/user_guide/automl/"
+  - id: source2
+    label: "ludwig.ai · "
+    url: "https://ludwig.ai/?trk=public_profile_project-button"
+---
+
+Originally developed at Uber, Ludwig is a declarative machine learning framework that allows model architectures and training configurations to be specified through configuration files.
+
+Its documented AutoML functionality infers feature types, proposes model architectures and performs budget-limited hyperparameter search using Ray Tune. <Citation id="source1" /> <Citation id="source2" />
+
+### Encoder–Combiner–Decoder architecture
+
+For heterogeneous input features:
+
+$$
+x=(x_1,x_2,\ldots,x_m)
+$$
+
+Each input feature is processed by a specialized encoder:
+
+$$
+h_j=E_j(x_j;\theta_j)
+$$
+
+The encoded representations are combined:
+
+$$
+z=C(h_1,h_2,\ldots,h_m;\phi)
+$$
+
+Individual decoders produce one or more outputs:
+
+$$
+\hat y_k=D_k(z;\psi_k)
+$$
+
+<Diagram file="pipeline-multimodal-encoding" label="Multimodal encoding" />
+
+### Multi-task learning objective
+
+$$
+\mathcal L_{\text{total}}
+=\sum_{k=1}^{q}\alpha_k
+\mathcal L_k(y_k,\hat y_k)
+$$
+
+where $\alpha_k$ determines the importance of each task.
+
+### Declarative configuration
+
+Illustrative architecture configuration:
+
+```yaml
+input_features:
+  - name: description
+    type: text
+
+  - name: price
+    type: number
+
+  - name: category
+    type: category
+
+output_features:
+  - name: target
+    type: binary
+```
+
+Ludwig constructs the corresponding data-processing and predictive architecture from this description.
+
+**Advantages:** Configurable multimodal architectures, multiple outputs and fewer handwritten training loops.
+
+**Limitations:** Resource-intensive deep learning trials; its automated search functionality is more limited than the capabilities of the full declarative framework.
+
+**Best suited for:** Custom neural models with heterogeneous inputs and multi-task architectures.

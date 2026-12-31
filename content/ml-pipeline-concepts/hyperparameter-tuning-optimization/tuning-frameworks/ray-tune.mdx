@@ -1,0 +1,49 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks.ray-tune
+title: "Ray Tune"
+description: "Ray Tune provides distributed experiment execution, trial scheduling, checkpointing and integration with external search algorithms."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "docs.ray.io · en/latest/tune/index.html"
+    url: "https://docs.ray.io/en/latest/tune/index.html"
+---
+
+Ray Tune provides distributed experiment execution, trial scheduling, checkpointing and integration with external search algorithms. <Citation id="source1" />
+
+### Distributed optimization
+
+Given $M$ workers, the scheduler assigns candidate configurations:
+
+$$
+\{\lambda_1,\ldots,\lambda_M\}
+\rightarrow
+\{W_1,\ldots,W_M\}
+$$
+
+Each worker reports intermediate performance:
+
+$$
+S_i(r)=S(\lambda_i,r)
+$$
+
+The scheduler can decide whether to continue, pause, terminate or replace trials, depending on the chosen scheduling algorithm.
+
+<Diagram file="pipeline-ray-tune-controller" label="Ray Tune controller" />
+
+### Resource allocation constraint
+
+$$
+\sum_{i\in\text{active}}\operatorname{CPU}_i
+\leq C_{\text{available}}
+$$
+
+$$
+\sum_{i\in\text{active}}\operatorname{GPU}_i
+\leq G_{\text{available}}
+$$
+
+**Best suited for:** Parallel multi-GPU experiments, large-scale deep learning optimization and distributed ASHA/PBT.

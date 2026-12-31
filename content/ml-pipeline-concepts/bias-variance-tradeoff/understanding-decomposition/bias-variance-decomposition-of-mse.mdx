@@ -1,0 +1,191 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.understanding-decomposition.bias-variance-decomposition-of-mse
+title: "Bias-Variance Decomposition of MSE"
+description: "Decompose expected squared prediction error into squared bias, variance and irreducible noise."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## Complete mathematical derivation
+
+For a fixed test input $x$, expected prediction error is
+
+$$
+\operatorname{Err}(x)
+=
+\mathbb E_{D,\epsilon}
+[(Y-\hat f_D(x))^2\mid X=x]
+$$
+
+Assume the test observation is independent of the training dataset.
+
+### Step 1 — Substitute the true function
+
+$$
+=\mathbb E[(f(x)+\epsilon-\hat f_D(x))^2]
+$$
+
+Expanding,
+
+$$
+\begin{aligned}
+=&\mathbb E[(f(x)-\hat f_D(x))^2]\\
+&+2\mathbb E[\epsilon(f(x)-\hat f_D(x))]\\
+&+\mathbb E[\epsilon^2]
+\end{aligned}
+$$
+
+Since the fresh noise has zero conditional mean, the cross term vanishes.
+
+$$
+=\mathbb E_D[(f(x)-\hat f_D(x))^2]+\sigma^2(x)
+$$
+
+### Step 2 — Add and subtract the average prediction
+
+Let
+
+$$
+\bar f(x)=\mathbb E_D[\hat f_D(x)]
+$$
+
+Then
+
+$$
+\begin{aligned}
+\operatorname{Err}(x)
+=&\mathbb E_D\big[
+(f(x)-\bar f(x)\\
+&+\bar f(x)-\hat f_D(x))^2
+\big]+\sigma^2(x)
+\end{aligned}
+$$
+
+### Step 3 — Expand the square
+
+Using
+
+$$
+(a+b)^2=a^2+b^2+2ab
+$$
+
+we obtain
+
+$$
+\begin{aligned}
+\operatorname{Err}(x)
+=&(f(x)-\bar f(x))^2\\
+&+\mathbb E_D[(\bar f(x)-\hat f_D(x))^2]\\
+&+2(f(x)-\bar f(x))
+\mathbb E_D[\bar f(x)-\hat f_D(x)]\\
+&+\sigma^2(x)
+\end{aligned}
+$$
+
+### Step 4 — Eliminate the cross term
+
+$$
+\begin{aligned}
+\mathbb E_D[\bar f(x)-\hat f_D(x)]
+&=\bar f(x)-\mathbb E_D[\hat f_D(x)]\\
+&=0
+\end{aligned}
+$$
+
+### Final result
+
+$$
+\boxed{
+\begin{aligned}
+\operatorname{Err}(x)
+=&\underbrace{(\bar f(x)-f(x))^2}_{\text{Bias}^2}\\
+&+\underbrace{\mathbb E_D[(\hat f_D(x)-\bar f(x))^2]}_{\text{Variance}}\\
+&+\underbrace{\sigma^2(x)}_{\text{Noise}}
+\end{aligned}
+}
+$$
+
+Averaging across all test inputs,
+
+$$
+\boxed{
+\operatorname{MSE}
+=
+\mathbb E_X[
+\operatorname{Bias}^2(X)
++\operatorname{Variance}(X)
++\sigma^2(X)]
+}
+$$
+
+**Important:** This exact additive decomposition applies to squared-error loss. Classification error and cross-entropy require different formulations.
+
+## 8. Complete Numerical Example
+
+Suppose
+
+$$
+f(x)=12
+$$
+
+Five models trained on different datasets predict
+
+$$
+[8,9,10,11,12]
+$$
+
+Noise variance is
+
+$$
+\sigma^2=4
+$$
+
+### Average prediction
+
+$$
+\bar f(x)=\frac{8+9+10+11+12}{5}=10
+$$
+
+### Squared bias
+
+$$
+(10-12)^2=4
+$$
+
+### Variance
+
+$$
+\begin{aligned}
+\operatorname{Var}
+&=\frac{4+1+0+1+4}{5}\\
+&=2
+\end{aligned}
+$$
+
+### Expected MSE estimate
+
+$$
+\boxed{\operatorname{MSE}=4+2+4=10}
+$$
+
+| Component | Error | Contribution |
+|---|---:|---:|
+| Bias² | 4 | 40% |
+| Variance | 2 | 20% |
+| Noise | 4 | 40% |
+| Total | 10 | 100% |
+
+Reducible error is
+
+$$
+4+2=6
+$$
+
+Irreducible error is
+
+$$
+4
+$$

@@ -1,0 +1,154 @@
+---
+id: ml-pipeline-concepts.regularization.training-based.knowledge-distillation
+title: "Knowledge Distillation"
+description: "Knowledge Distillation transfers knowledge from a larger teacher model to a smaller student model."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1503.02531"
+    url: "https://arxiv.org/abs/1503.02531"
+---
+
+## 6.1 Intuition
+
+Knowledge Distillation transfers knowledge from a larger teacher model to a smaller student model.
+
+<Diagram file="pipeline-teacher-and-student-networks-in-knowledge-distillation" label="Teacher and student networks in knowledge distillation" />
+
+[Open full-size diagram](/figures/pipeline-teacher-and-student-networks-in-knowledge-distillation.svg)
+
+The teacher can communicate class similarities that one-hot targets do not contain. <Citation id="source1" />
+
+## 6.2 Temperature-scaled Softmax
+
+Ordinary Softmax,
+
+$$
+p_i=\frac{e^{z_i}}{\sum_je^{z_j}}
+$$
+
+Temperature-scaled Softmax,
+
+$$
+\boxed{
+p_i^{(T)}
+=
+\frac{e^{z_i/T}}
+{\sum_je^{z_j/T}}
+}
+$$
+
+| Temperature | Behavior |
+|---|---|
+| $T\rightarrow0^+$ | Concentrates on maximum logits |
+| $T<1$ | Sharper predictions |
+| $T=1$ | Standard Softmax |
+| $T>1$ | Softer predictions |
+| $T\rightarrow\infty$ | Uniform distribution |
+
+## 6.3 Numerical example
+
+Teacher logits,
+
+$$
+z=[4,2,0]
+$$
+
+| Temperature | Class 1 | Class 2 | Class 3 |
+|---:|---:|---:|---:|
+| $T=1$ | 0.867 | 0.117 | 0.016 |
+| $T=2$ | 0.665 | 0.245 | 0.090 |
+| $T=4$ | 0.506 | 0.307 | 0.186 |
+
+Higher temperatures reveal more information about relative similarities among lower-probability classes.
+
+This information is sometimes called **dark knowledge**.
+
+## 6.4 Distillation objective
+
+Let
+
+$$
+p_T^{(T)}=\operatorname{softmax}(z_T/T)
+$$
+
+$$
+p_S^{(T)}=\operatorname{softmax}(z_S/T)
+$$
+
+The hard-label loss is
+
+$$
+\mathcal L_{hard}=CE(y,p_S^{(1)})
+$$
+
+The soft-label loss is
+
+$$
+\mathcal L_{soft}
+=
+D_{KL}(p_T^{(T)}\|p_S^{(T)})
+$$
+
+Combined objective,
+
+$$
+\boxed{
+\mathcal L_{KD}
+=
+(1-\alpha)\mathcal L_{hard}
++
+\alpha T^2\mathcal L_{soft}
+}
+$$
+
+Where
+
+$$
+0\leq\alpha\leq1
+$$
+
+## 6.5 Why multiply by $T^2$?
+
+The derivative of the distillation loss with respect to student logits is
+
+$$
+\frac{\partial\mathcal L_{soft}}
+{\partial z_{S,k}}
+=
+\frac{p_{S,k}^{(T)}-p_{T,k}^{(T)}}T
+$$
+
+At high temperatures,
+
+$$
+p_{S,k}^{(T)}-p_{T,k}^{(T)}
+=
+O(1/T)
+$$
+
+Therefore,
+
+$$
+\frac{\partial\mathcal L_{soft}}
+{\partial z_{S,k}}
+=
+O(1/T^2)
+$$
+
+Multiplying by $T^2$ approximately compensates for this gradient reduction.
+
+## 6.6 Types of Knowledge Distillation
+
+| Method | Matching objective |
+|---|---|
+| Response-based | Output logits or probabilities |
+| Feature-based | Intermediate representations |
+| Attention-based | Attention maps |
+| Relation-based | Relationships between examples |
+| Self-distillation | Earlier or deeper model representations |
+| Online distillation | Simultaneously trained models |
+| Ensemble distillation | Predictions from multiple teachers |

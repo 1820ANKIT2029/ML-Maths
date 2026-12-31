@@ -1,0 +1,129 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.no-free-lunch-theorem
+title: "No Free Lunch Theorem"
+description: "The No Free Lunch theorem establishes that no learning algorithm is universally superior across all possible prediction problems under an appropriate uniform averaging over target functions."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "pdf.sibeliusp.com · 1209/cs485.pdf"
+    url: "https://pdf.sibeliusp.com/1209/cs485.pdf#page=18"
+---
+
+## 7.1 Definition
+
+The No Free Lunch theorem establishes that no learning algorithm is universally superior across all possible prediction problems under an appropriate uniform averaging over target functions.
+
+Every successful learning algorithm must exploit some assumptions about the problem.
+
+## 7.2 Mathematical intuition
+
+Consider a finite input space
+
+$$
+\mathcal X=\{x_1,\ldots,x_m\}
+$$
+
+and binary output space
+
+$$
+\mathcal Y=\{0,1\}
+$$
+
+The number of possible target functions is
+
+$$
+|\mathcal Y|^{|\mathcal X|}
+=2^m
+$$
+
+Suppose the training dataset reveals labels for $n$ distinct inputs.
+
+The number of target functions consistent with these observations is
+
+$$
+2^{m-n}
+$$
+
+Under a uniform distribution over all target functions, for any unseen point $x$,
+
+$$
+P(Y=0\mid S,x)=\frac12
+$$
+
+$$
+P(Y=1\mid S,x)=\frac12
+$$
+
+Therefore, every prediction algorithm has expected classification error
+
+$$
+\boxed{
+\mathbb E[\ell(h(x),Y)\mid S,x]=\frac12
+}
+$$
+
+on that unseen point. <Citation id="source1" />
+
+## 7.3 Example
+
+Suppose the observed data is
+
+| $x$ | $y$ |
+|---:|---:|
+| 1 | 2 |
+| 2 | 4 |
+| 3 | 6 |
+
+What is the output for $x=4$?
+
+One possible function is
+
+$$
+f(x)=2x
+$$
+
+which gives
+
+$$
+f(4)=8
+$$
+
+Another possible function is
+
+$$
+g(x)=2x+(x-1)(x-2)(x-3)
+$$
+
+It fits every training observation but produces
+
+$$
+g(4)=8+6=14
+$$
+
+Both functions have zero training error.
+
+Choosing the first function requires a preference for simpler relationships.
+
+This preference is called **inductive bias**.
+
+## 7.4 Inductive biases of common algorithms
+
+| Algorithm | Inductive bias |
+|---|---|
+| Linear regression | Linear relationships |
+| KNN | Nearby observations have similar outputs |
+| Decision tree | Recursive feature-based partitions |
+| Naive Bayes | Conditional feature independence |
+| SVM | Large-margin separation |
+| CNN | Locality and translation equivariance |
+| RNN | Sequential dependency |
+| GNN | Relational structure and shared neighborhood rules |
+| Ridge regression | Small weight norms |
+| Lasso | Sparse coefficients |
+
+### Practical implication
+
+The No Free Lunch theorem does not imply that all algorithms perform equally well on real-world datasets. Real-world problems contain structure, and algorithms differ in how effectively they exploit it.

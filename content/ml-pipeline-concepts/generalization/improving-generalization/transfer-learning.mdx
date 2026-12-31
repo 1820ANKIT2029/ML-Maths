@@ -1,0 +1,136 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.transfer-learning
+title: "Transfer Learning"
+description: "Transfer learning uses knowledge acquired from a source problem to improve learning on a target problem."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 4.1 Definition
+
+Transfer learning uses knowledge acquired from a source problem to improve learning on a target problem.
+
+Let
+
+$$
+\mathcal D_S=(\mathcal X_S,P_S(X))
+$$
+
+$$
+\mathcal D_T=(\mathcal X_T,P_T(X))
+$$
+
+represent source and target domains.
+
+Let the corresponding tasks be
+
+$$
+\mathcal T_S=(\mathcal Y_S,f_S)
+$$
+
+$$
+\mathcal T_T=(\mathcal Y_T,f_T)
+$$
+
+Transfer learning attempts to improve $f_T$ using knowledge from $\mathcal D_S$ and $\mathcal T_S$.
+
+## 4.2 Mathematical formulation
+
+First, train a source model:
+
+$$
+\theta_S^*=
+\arg\min_\theta
+\mathcal L_S(\theta)
+$$
+
+Initialize the target model using source parameters:
+
+$$
+\theta_T^{(0)}=\theta_S^*
+$$
+
+Then optimize
+
+$$
+\boxed{
+\theta_T^*=
+\arg\min_\theta
+\left[
+\mathcal L_T(\theta)
++\lambda\|\theta-\theta_S^*\|_2^2
+\right]
+}
+$$
+
+The additional penalty is an optional source-centered regularization technique called L2-SP.
+
+## 4.3 Feature extraction
+
+Decompose the model into an encoder and prediction head:
+
+$$
+f(x)=g_\phi(h_\theta(x))
+$$
+
+Freeze the pretrained encoder and optimize the target head:
+
+$$
+\boxed{
+\min_\phi
+\frac1n\sum_i
+\ell(g_\phi(h_{\theta_S^*}(x_i)),y_i)
+}
+$$
+
+## 4.4 Fine-tuning
+
+Allow the encoder parameters to change:
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\frac1n\sum_i
+\ell(g_\phi(h_\theta(x_i)),y_i)
+}
+$$
+
+with initialization
+
+$$
+\theta^{(0)}=\theta_S^*
+$$
+
+## 4.5 Types of transfer learning
+
+| Type | Source and target relationship |
+|---|---|
+| Inductive transfer learning | Different tasks with target supervision |
+| Transductive transfer learning | Related task with different domains and typically unlabeled target data |
+| Unsupervised transfer learning | Transfer between unsupervised learning problems |
+| Feature-based transfer | Reuse learned representations |
+| Parameter-based transfer | Reuse learned parameters |
+| Instance-based transfer | Reweight or reuse source examples |
+| Relational transfer | Transfer relationships or structural knowledge |
+
+## 4.6 Negative transfer
+
+Transfer learning can reduce performance when the source knowledge conflicts with the target problem.
+
+Define
+
+$$
+\Delta=
+R_T(\hat h_{\text{scratch}})
+-
+R_T(\hat h_{\text{transfer}})
+$$
+
+| Condition | Interpretation |
+|---|---|
+| $\Delta>0$ | Positive transfer |
+| $\Delta=0$ | No improvement |
+| $\Delta<0$ | Negative transfer |

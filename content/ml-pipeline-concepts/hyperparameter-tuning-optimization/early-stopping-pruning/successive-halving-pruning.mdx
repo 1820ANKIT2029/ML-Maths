@@ -1,0 +1,66 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.early-stopping-pruning.successive-halving-pruning
+title: "Successive Halving Pruning"
+description: "Successive Halving allocates progressively larger resources to progressively fewer trials."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Successive Halving allocates progressively larger resources to progressively fewer trials.
+
+For $N$ initial configurations, elimination factor $\eta$ and initial resource $r_0$:
+
+$$
+n_i=\lfloor N\eta^{-i}\rfloor
+$$
+
+$$
+r_i=r_0\eta^i
+$$
+
+The surviving set is
+
+$$
+\mathcal P_{i+1}=
+\operatorname{Top}_{\lfloor n_i/\eta\rfloor}
+\left(
+\mathcal P_i,
+-\mathcal L_{\text{val}}(\lambda,r_i)
+\right)
+$$
+
+<Diagram file="pipeline-successive-halving-rungs" label="Successive halving rungs" />
+
+### Mathematical resource savings
+
+Ignoring integer rounding and assuming fresh evaluations at every rung:
+
+$$
+C_{\text{SH}}=
+\sum_{i=0}^{s}n_ir_i
+$$
+
+Since
+
+$$
+n_ir_i\approx Nr_0
+$$
+
+we obtain
+
+$$
+\boxed{
+C_{\text{SH}}\approx(s+1)Nr_0
+}
+$$
+
+In contrast, full training consumes
+
+$$
+C_{\text{full}}=NR
+$$
+
+where $R=r_0\eta^s$.

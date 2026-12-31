@@ -1,0 +1,157 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.pre-training-fine-tuning
+title: "Pre-training + Fine-tuning"
+description: "Pre-training learns general representations from a large dataset."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 7.1 Definition
+
+Pre-training learns general representations from a large dataset.
+
+Fine-tuning specializes those representations for a downstream task.
+
+<Diagram file="pipeline-pre-training-and-fine-tuning" label="Pre-training and fine-tuning" />
+
+[Open full-size diagram](/figures/pipeline-pre-training-and-fine-tuning.svg)
+
+## 7.2 Stage 1 — Pre-training
+
+$$
+\boxed{
+\theta_{\text{pre}}=
+\arg\min_\theta
+\mathbb E_{D_{\text{pre}}}
+[\mathcal L_{\text{pre}}(\theta)]
+}
+$$
+
+## 7.3 Stage 2 — Fine-tuning
+
+Initialize
+
+$$
+\theta_0=\theta_{\text{pre}}
+$$
+
+Update
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-
+\eta_t\nabla_\theta
+\mathcal L_{\text{target}}(\theta_t)
+}
+$$
+
+## 7.4 Fine-tuning strategies
+
+| Strategy | Trainable parameters |
+|---|---|
+| Linear probing | Linear prediction head |
+| Feature extraction | Newly added prediction layers |
+| Partial fine-tuning | Selected pretrained layers |
+| Full fine-tuning | All parameters |
+| Gradual unfreezing | Progressively more layers |
+| Adapter tuning | Small inserted modules |
+| LoRA | Low-rank weight updates |
+| Prompt tuning | Learnable input embeddings |
+| Prefix tuning | Learnable attention prefixes |
+
+## 7.5 LoRA — Low-Rank Adaptation
+
+Consider a pretrained weight matrix
+
+$$
+W_0\in\mathbb R^{d\times k}
+$$
+
+Full fine-tuning learns
+
+$$
+W=W_0+\Delta W
+$$
+
+LoRA parameterizes the update as
+
+$$
+\boxed{
+W=W_0+\frac{\alpha}{r}BA
+}
+$$
+
+where
+
+$$
+B\in\mathbb R^{d\times r}
+$$
+
+$$
+A\in\mathbb R^{r\times k}
+$$
+
+and
+
+$$
+r\ll\min(d,k)
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+d=k=4096,\qquad r=8
+$$
+
+Full matrix parameters:
+
+$$
+4096^2=16,777,216
+$$
+
+LoRA trainable parameters:
+
+$$
+8(4096+4096)=65,536
+$$
+
+Reduction factor:
+
+$$
+\boxed{256\times}
+$$
+
+This calculation applies to the individual weight matrix.
+
+## 7.6 Catastrophic forgetting
+
+Fine-tuning may destroy useful pretrained knowledge.
+
+Possible mitigation:
+
+- Smaller learning rates.
+- Gradual unfreezing.
+- Source-centered regularization.
+- Parameter-efficient fine-tuning.
+- Replay of relevant source examples.
+- Elastic Weight Consolidation (EWC).
+
+EWC uses
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_T+
+\frac{\lambda}{2}
+\sum_i F_i(\theta_i-\theta_i^*)^2
+}
+$$
+
+where $F_i$ estimates parameter importance through the diagonal Fisher information.

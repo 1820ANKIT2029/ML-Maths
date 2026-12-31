@@ -1,0 +1,71 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.google-automl-vertex-ai
+title: "Google AutoML / Vertex AI"
+description: "Google Cloud AutoML provides managed infrastructure for automated training, evaluation and model serving. Its documented tabular workflows include feature engineering, architecture search, ensembling and optional model distillation."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "docs.cloud.google.com · gemini-enterprise-agent-platform/machine-learning/tabular-data/tabular-workflows/overview"
+    url: "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/tabular-data/tabular-workflows/overview"
+  - id: source2
+    label: "docs.cloud.google.com · gemini-enterprise-agent-platform/machine-learning/tabular-data/classification-regression/overview"
+    url: "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/tabular-data/classification-regression/overview"
+---
+
+Google Cloud AutoML provides managed infrastructure for automated training, evaluation and model serving. Its documented tabular workflows include feature engineering, architecture search, ensembling and optional model distillation. <Citation id="source1" /> <Citation id="source2" />
+
+### Neural architecture search formulation
+
+For a search space of architectures $\mathcal A$, the problem can be expressed as bilevel optimization.
+
+**Inner optimization:**
+
+$$
+w^*(a)=\arg\min_w
+\mathcal L_{\text{train}}(w,a)
+$$
+
+**Outer optimization:**
+
+$$
+a^*=\arg\min_{a\in\mathcal A}
+\mathcal L_{\text{val}}(w^*(a),a)
+$$
+
+### Budget-constrained model search
+
+$$
+\min_{a,\lambda}
+\mathcal L_{\text{val}}(a,\lambda)
+$$
+
+$$
+\text{subject to}\quad
+C_{\text{compute}}(a,\lambda)\leq B
+$$
+
+Optional distillation can reduce ensemble size and inference latency:
+
+$$
+\mathcal L_{\text{distill}}
+=(1-\alpha)\mathcal L(y,p_s)
++\alpha T^2D_{\mathrm{KL}}
+(p_t^{(T)}\|p_s^{(T)})
+$$
+
+where $p_t$ and $p_s$ are the teacher and student distributions.
+
+These equations describe general architecture search and distillation principles, not a claim that every proprietary Google AutoML task uses the same internal optimizer.
+
+<Diagram file="pipeline-managed-tabular-training-with-vertex-ai" label="Managed tabular training with Vertex AI" />
+
+[Open full-size diagram](/figures/pipeline-managed-tabular-training-with-vertex-ai.svg)
+
+**Advantages:** Managed infrastructure, scalable training and integration with cloud deployment.
+
+**Limitations:** Cloud computation costs, vendor dependency and limited visibility into some internal search procedures.
+
+**Best suited for:** Managed production ML systems on Google Cloud.

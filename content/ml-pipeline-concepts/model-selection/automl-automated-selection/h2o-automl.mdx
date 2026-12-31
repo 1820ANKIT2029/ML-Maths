@@ -1,0 +1,73 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection.h2o-automl
+title: "H2O AutoML"
+description: "Advantages: Distributed computation, strong tabular ensembles and straightforward model comparison."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "docs.h2o.ai · h2o/latest-stable/h2o-docs/automl.html"
+    url: "https://docs.h2o.ai/h2o/latest-stable/h2o-docs/automl.html"
+---
+
+H2O AutoML automatically trains and tunes multiple models, generates a performance leaderboard and constructs stacked ensembles. <Citation id="source1" />
+
+### Candidate model families
+
+- Generalized Linear Models (GLM).
+- Gradient Boosting Machines (GBM).
+- Distributed Random Forest (DRF).
+- Extremely Randomized Trees.
+- XGBoost, where supported.
+- Deep learning models.
+
+### Stacked ensemble
+
+Let the predictions from $m$ base models be
+
+$$
+z_i=
+\begin{bmatrix}
+h_1^{OOF}(x_i)\\
+h_2^{OOF}(x_i)\\
+\vdots\\
+h_m^{OOF}(x_i)
+\end{bmatrix}
+$$
+
+Train a meta-model $g$:
+
+$$
+g^*=\arg\min_g
+\sum_{i=1}^n\mathcal L(y_i,g(z_i))
+$$
+
+Final prediction:
+
+$$
+\boxed{
+\hat y=g^*(h_1(x),\ldots,h_m(x))
+}
+$$
+
+<Diagram file="pipeline-stacked-ensemble" label="Stacked ensemble" />
+
+### Leaderboard
+
+An illustrative AutoML leaderboard:
+
+| Model | AUC | Log loss |
+|---|---:|---:|
+| Stacked ensemble | 0.956 | 0.218 |
+| XGBoost | 0.947 | 0.239 |
+| GBM | 0.939 | 0.251 |
+| Random Forest | 0.921 | 0.287 |
+| GLM | 0.894 | 0.319 |
+
+**Advantages:** Distributed computation, strong tabular ensembles and straightforward model comparison.
+
+**Limitations:** Ensemble complexity, resource consumption and potentially higher prediction latency.
+
+**Best suited for:** Enterprise tabular classification and regression workloads.

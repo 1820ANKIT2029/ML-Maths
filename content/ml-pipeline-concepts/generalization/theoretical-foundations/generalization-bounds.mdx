@@ -1,0 +1,202 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.generalization-bounds
+title: "Generalization Bounds"
+description: "Generalization bounds provide probabilistic upper bounds on population risk using empirical risk and measures of hypothesis complexity."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "people.csail.mit.edu · madry/6.883-Spring18/files/lecture_3.pdf"
+    url: "https://people.csail.mit.edu/madry/6.883-Spring18/files/lecture_3.pdf#page=4"
+---
+
+## 4.1 Definition
+
+Generalization bounds provide probabilistic upper bounds on population risk using empirical risk and measures of hypothesis complexity.
+
+The general structure is
+
+$$
+\boxed{
+R(h)\leq
+\hat R_S(h)+
+\text{Complexity penalty}
+}
+$$
+
+with probability at least $1-\delta$.
+
+## 4.2 Hoeffding's inequality
+
+Assume independent observations and bounded loss:
+
+$$
+0\leq\ell(h(x),y)\leq1
+$$
+
+For a fixed hypothesis chosen independently of the training sample,
+
+$$
+P\left(
+|R(h)-\hat R_S(h)|\geq\epsilon
+\right)
+\leq2e^{-2n\epsilon^2}
+$$
+
+Setting
+
+$$
+2e^{-2n\epsilon^2}=\delta
+$$
+
+gives
+
+$$
+\boxed{
+|R(h)-\hat R_S(h)|
+\leq
+\sqrt{\frac{\ln(2/\delta)}{2n}}
+}
+$$
+
+### Problem
+
+A machine learning algorithm selects its hypothesis using the training dataset.
+
+Consequently, a fixed-hypothesis concentration inequality cannot be applied directly to an arbitrary trained model evaluated on that same dataset.
+
+We need a guarantee that holds simultaneously across the candidate hypotheses.
+
+## 4.3 Finite hypothesis generalization bound
+
+Applying the union bound,
+
+$$
+P\left(
+\sup_{h\in\mathcal H}
+|R(h)-\hat R_S(h)|>\epsilon
+\right)
+\leq
+2|\mathcal H|e^{-2n\epsilon^2}
+$$
+
+Therefore, with probability at least $1-\delta$, simultaneously for all $h\in\mathcal H$,
+
+$$
+\boxed{
+R(h)\leq
+\hat R_S(h)+
+\sqrt{
+\frac{\ln(2|\mathcal H|/\delta)}
+{2n}
+}
+}
+$$
+
+### Numerical example
+
+Given
+
+$$
+n=10000,\quad |\mathcal H|=1000
+$$
+
+$$
+\delta=0.05,\quad \hat R_S(h)=0.04
+$$
+
+Then
+
+$$
+R(h)\leq
+0.04+
+\sqrt{\frac{\ln40000}{20000}}
+$$
+
+$$
+R(h)\leq0.04+0.02302
+$$
+
+$$
+\boxed{R(h)\leq0.06302}
+$$
+
+The population error is bounded above by approximately 6.30% with 95% confidence under the assumptions.
+
+## 4.4 VC generalization bound
+
+For binary classification, a standard form is
+
+$$
+\boxed{
+R(h)\leq\hat R_S(h)+
+O\left(
+\sqrt{
+\frac{
+d_{VC}\ln(en/d_{VC})+\ln(1/\delta)
+}{n}
+}
+\right)
+}
+$$
+
+for $1\leq d_{VC}\leq n$.
+
+## 4.5 Rademacher generalization bound
+
+Define the loss function class
+
+$$
+\mathcal G=
+\{(x,y)\mapsto\ell(h(x),y):h\in\mathcal H\}
+$$
+
+For loss bounded in $[0,1]$, a standard empirical Rademacher bound is
+
+$$
+\boxed{
+R(h)\leq
+\hat R_S(h)
++2\hat{\mathfrak R}_S(\mathcal G)
++3\sqrt{\frac{\ln(2/\delta)}{2n}}
+}
+$$
+
+simultaneously for all hypotheses with probability at least $1-\delta$. <Citation id="source1" />
+
+## 4.6 Uniform convergence
+
+A hypothesis class satisfies uniform convergence when
+
+$$
+\boxed{
+\sup_{h\in\mathcal H}
+|R(h)-\hat R_S(h)|
+\xrightarrow{P}0
+}
+$$
+
+as
+
+$$
+n\rightarrow\infty
+$$
+
+Uniform convergence explains why minimizing training error can lead to approximately minimizing population error.
+
+## 4.7 Comparison of bounds
+
+| Bound | Complexity measure | Major application |
+|---|---|---|
+| Hoeffding | Sample size | Independently fixed model |
+| Finite-class bound | $\ln\vert \mathcal H\vert$ | Finite candidate models |
+| VC bound | VC dimension | Binary classifiers |
+| Rademacher bound | Random-sign correlation | Data-dependent capacity |
+| PAC-Bayes bound | KL divergence | Distributions over predictors |
+| Stability bound | Sensitivity to sample changes | Learning algorithms |
+| Margin bound | Classification margin | SVM and neural networks |
+| Compression bound | Description length | Compressible predictors |
+
+**Limitations:** Generalization bounds can be loose or vacuous. An error upper bound greater than 1 provides no useful information for 0–1 classification.

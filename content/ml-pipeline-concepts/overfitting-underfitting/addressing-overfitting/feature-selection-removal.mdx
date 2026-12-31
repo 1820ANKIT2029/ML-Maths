@@ -1,0 +1,118 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.feature-selection-removal
+title: "Feature Selection / Removal"
+description: "Irrelevant features increase opportunities for learning accidental correlations."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Irrelevant features increase opportunities for learning accidental correlations.
+
+### Mathematical formulation
+
+Suppose
+
+$$
+X\in\mathbb R^{n\times p}
+$$
+
+Select a subset
+
+$$
+S\subseteq\{1,2,\ldots,p\}
+$$
+
+such that
+
+$$
+|S|=k<p
+$$
+
+The feature selection objective can be expressed as
+
+$$
+\boxed{
+S^*=
+\arg\min_S
+\left[
+\hat R_{\text{CV}}(S)+\lambda|S|
+\right]
+}
+$$
+
+### Why can irrelevant features cause overfitting?
+
+Consider OLS under a full-rank fixed design.
+
+$$
+\hat y=Hy
+$$
+
+where
+
+$$
+H=X(X^TX)^{-1}X^T
+$$
+
+The covariance of fitted values is
+
+$$
+\operatorname{Cov}(\hat y\mid X)=\sigma^2H
+$$
+
+Average prediction variance at training inputs
+
+$$
+\frac1n\operatorname{tr}(\sigma^2H)
+=
+\frac{\sigma^2}{n}\operatorname{tr}(H)
+$$
+
+Since
+
+$$
+\operatorname{tr}(H)=p
+$$
+
+$$
+\boxed{
+\text{Average variance}=\frac{p\sigma^2}{n}
+}
+$$
+
+Increasing the number of independent fitted parameters increases this variance.
+
+### Numerical example
+
+Suppose
+
+$$
+n=1000,\qquad \sigma^2=4
+$$
+
+| Parameters | Average fitted-value variance |
+|---:|---:|
+| 500 | 2.00 |
+| 100 | 0.40 |
+| 50 | 0.20 |
+| 10 | 0.04 |
+
+This benefit must be balanced against the bias introduced by removing useful features.
+
+### Feature selection methods
+
+| Category | Techniques |
+|---|---|
+| Filter | Correlation, mutual information, chi-square, ANOVA |
+| Wrapper | Forward selection, backward elimination, RFE |
+| Embedded | Lasso, Elastic Net, tree-based selection |
+| Dimensionality reduction | PCA, autoencoders |
+
+PCA and autoencoders construct new representations, whereas feature selection retains a subset of original features.
+
+**Important:** Fit feature selection separately inside every cross-validation training fold to prevent leakage.

@@ -1,0 +1,140 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.group-lasso
+title: "Group Lasso"
+description: "We want to select or eliminate entire groups simultaneously."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 4.1 Motivation
+
+Suppose features are naturally divided into groups.
+
+| Group | Features |
+|---|---|
+| $G_1$ | Age, experience |
+| $G_2$ | Education dummy variables |
+| $G_3$ | Location dummy variables |
+| $G_4$ | Historical transaction features |
+
+We want to select or eliminate entire groups simultaneously.
+
+## 4.2 Mathematical formulation
+
+Let
+
+$$
+\mathbf w=(\mathbf w_1,\dots,\mathbf w_G)
+$$
+
+where $\mathbf w_g$ represents the coefficients of group $g$.
+
+$$
+\boxed{
+J(\mathbf w)
+=
+\mathcal L(\mathbf w)
++
+\lambda\sum_{g=1}^{G}
+\sqrt{p_g}\|\mathbf w_g\|_2
+}
+$$
+
+Where
+
+$$
+p_g=|G_g|
+$$
+
+and
+
+$$
+\|\mathbf w_g\|_2
+=
+\sqrt{\sum_{j\in G_g}w_j^2}
+$$
+
+The $\sqrt{p_g}$ factor is a common adjustment for group size.
+
+### Intuition
+
+- L2 norm within each group.
+- L1-style summation across groups.
+- Entire groups can become zero.
+
+## 4.3 Group soft thresholding
+
+For a separable quadratic loss with nonoverlapping groups,
+
+$$
+\boxed{
+\hat{\mathbf w}_g
+=
+\left(
+1-\frac{\lambda\sqrt{p_g}}
+{\|\mathbf z_g\|_2}
+\right)_+\mathbf z_g
+}
+$$
+
+where
+
+$$
+(a)_+=\max(a,0)
+$$
+
+A zero input group remains zero.
+
+## 4.4 Numerical example
+
+Consider the unweighted version with threshold $2$.
+
+$$
+\mathbf z_1=[3,4]
+$$
+
+$$
+\mathbf z_2=[0.3,0.4]
+$$
+
+For group 1,
+
+$$
+\|\mathbf z_1\|_2=5
+$$
+
+$$
+\hat{\mathbf w}_1
+=
+\left(1-\frac25\right)[3,4]
+$$
+
+$$
+=[1.8,2.4]
+$$
+
+For group 2,
+
+$$
+\|\mathbf z_2\|_2=0.5
+$$
+
+$$
+\hat{\mathbf w}_2=[0,0]
+$$
+
+Final result,
+
+$$
+\boxed{\hat{\mathbf w}=[1.8,2.4,0,0]}
+$$
+
+### Applications
+
+- Categorical feature selection.
+- Multi-task learning.
+- Sensor selection.
+- Neural network channel pruning.

@@ -1,0 +1,248 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.mixup
+title: "Mixup"
+description: "Mixup creates virtual training examples through convex combinations of two training examples and their labels."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1710.09412"
+    url: "https://arxiv.org/abs/1710.09412"
+---
+
+## 3.1 Intuition
+
+Mixup creates virtual training examples through convex combinations of two training examples and their labels.
+
+It encourages approximately linear model behavior between training examples. <Citation id="source1" />
+
+Suppose
+
+- Image A represents a cat.
+- Image B represents a dog.
+
+A mixed image might contain 70% of the cat image and 30% of the dog image.
+
+Its target becomes
+
+$$
+[0.7,0.3]
+$$
+
+## 3.2 Mathematical formulation
+
+Select two examples
+
+$$
+(x_i,y_i),\qquad(x_j,y_j)
+$$
+
+Sample
+
+$$
+\boxed{
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+}
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde x=\lambda x_i+(1-\lambda)x_j
+}
+$$
+
+$$
+\boxed{
+\tilde y=\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+The training objective is
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{i,j,\lambda}
+\left[
+\ell(f_\theta(\tilde x),\tilde y)
+\right]
+}
+$$
+
+## 3.3 Why use the Beta distribution?
+
+The Beta distribution produces values between 0 and 1.
+
+$$
+f(\lambda)
+=
+\frac{\lambda^{\alpha-1}(1-\lambda)^{\alpha-1}}
+{B(\alpha,\alpha)}
+$$
+
+For symmetric Beta distributions,
+
+$$
+\boxed{\mathbb E[\lambda]=\frac12}
+$$
+
+$$
+\boxed{
+\operatorname{Var}(\lambda)
+=
+\frac1{4(2\alpha+1)}
+}
+$$
+
+| $\alpha$ | Distribution behavior | Mixing strength |
+|---:|---|---|
+| $0.1$ | Concentrated near 0 and 1 | Mostly weak |
+| $0.2$ | Strong preference for endpoints | Weak |
+| $0.5$ | U-shaped | Moderate |
+| $1$ | Uniform | Variable |
+| $2$ | Concentrated toward 0.5 | Stronger |
+| $10$ | Highly concentrated near 0.5 | Nearly equal mixing |
+
+As
+
+$$
+\alpha\rightarrow0^+
+$$
+
+Mixup approaches ordinary empirical sampling.
+
+As
+
+$$
+\alpha\rightarrow\infty
+$$
+
+$$
+\lambda\rightarrow0.5
+$$
+
+## 3.4 Numerical example
+
+Consider two feature vectors.
+
+$$
+x_1=[2,4,6]
+$$
+
+$$
+x_2=[8,10,12]
+$$
+
+Corresponding one-hot labels,
+
+$$
+y_1=[1,0,0]
+$$
+
+$$
+y_2=[0,1,0]
+$$
+
+Suppose
+
+$$
+\lambda=0.7
+$$
+
+### Mixed input
+
+$$
+\tilde x=
+0.7[2,4,6]+0.3[8,10,12]
+$$
+
+$$
+\boxed{\tilde x=[3.8,5.8,7.8]}
+$$
+
+### Mixed label
+
+$$
+\tilde y=
+0.7[1,0,0]+0.3[0,1,0]
+$$
+
+$$
+\boxed{\tilde y=[0.7,0.3,0]}
+$$
+
+## 3.5 Cross-entropy loss with Mixup
+
+Suppose the predicted probabilities are
+
+$$
+\hat y=[0.6,0.3,0.1]
+$$
+
+Cross-entropy is
+
+$$
+\mathcal L=-\sum_{k=1}^{K}\tilde y_k\log\hat y_k
+$$
+
+Therefore,
+
+$$
+\mathcal L=
+-0.7\log(0.6)-0.3\log(0.3)
+$$
+
+$$
+\boxed{\mathcal L\approx0.7188}
+$$
+
+Because cross-entropy is linear in its target,
+
+$$
+\boxed{
+CE(\hat y,\tilde y)
+=
+\lambda CE(\hat y,y_i)
++
+(1-\lambda)CE(\hat y,y_j)
+}
+$$
+
+## 3.6 Why does Mixup improve generalization?
+
+Mixup encourages
+
+$$
+\boxed{
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx
+\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+When the model fits the original training targets well, this approximately encourages
+
+$$
+f_\theta(\lambda x_i+(1-\lambda)x_j)
+\approx
+\lambda f_\theta(x_i)+(1-\lambda)f_\theta(x_j)
+$$
+
+This discourages unnecessarily irregular decision surfaces between training examples.
+
+### Advantages
+
+- Reduces memorization.
+- Encourages smoother predictions.
+- Can improve calibration.
+- Can improve robustness to label noise.
+
+### Limitations
+
+- Mixed examples may lie outside the natural data distribution.
+- Strong mixing can cause underfitting.
+- Linear interpolation may be inappropriate for some feature types.

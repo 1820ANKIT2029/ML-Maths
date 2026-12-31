@@ -1,0 +1,206 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.contrastive-learning-representation-quality
+title: "Contrastive Learning (representation quality)"
+description: "Contrastive learning learns an embedding space by encouraging related observations to have similar representations and unrelated observations to have dissimilar representations."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+  - id: source1
+    label: "proceedings.mlr.press · v119/chen20j.html"
+    url: "https://proceedings.mlr.press/v119/chen20j.html"
+---
+
+## 8.1 Definition
+
+Contrastive learning learns an embedding space by encouraging related observations to have similar representations and unrelated observations to have dissimilar representations.
+
+Let
+
+$$
+z=f_\theta(x)
+$$
+
+A desirable representation satisfies
+
+$$
+\operatorname{sim}(z_i,z_i^+)
+>
+\operatorname{sim}(z_i,z_j^-)
+$$
+
+## 8.2 Positive and negative pairs
+
+| Pair | Example |
+|---|---|
+| Anchor | Original car image |
+| Positive | Augmented version of the same car image |
+| Negative | An unrelated image |
+| Hard negative | A visually similar but distinct example |
+
+## 8.3 Cosine similarity
+
+$$
+\boxed{
+\operatorname{sim}(u,v)=
+\frac{u^Tv}{\|u\|_2\|v\|_2}
+}
+$$
+
+The range is
+
+$$
+-1\leq\operatorname{sim}(u,v)\leq1
+$$
+
+## 8.4 Contrastive loss
+
+For a pair with distance
+
+$$
+D=\|z_i-z_j\|_2
+$$
+
+and similarity label $y\in\{0,1\}$, where $y=1$ indicates a positive pair,
+
+$$
+\boxed{
+\mathcal L=
+yD^2+
+(1-y)\max(0,m-D)^2
+}
+$$
+
+where $m$ is a margin.
+
+## 8.5 Triplet loss
+
+Given anchor $a$, positive $p$, and negative $n$,
+
+$$
+\boxed{
+\mathcal L_{\text{triplet}}=
+\max\left(
+0,
+\|z_a-z_p\|_2^2
+-\|z_a-z_n\|_2^2+m
+\right)
+}
+$$
+
+The desired condition is
+
+$$
+\|z_a-z_p\|_2^2+m
+\leq
+\|z_a-z_n\|_2^2
+$$
+
+## 8.6 InfoNCE loss
+
+Given an anchor $i$, positive $j$, and candidate set containing the positive and negatives,
+
+$$
+\boxed{
+\mathcal L_i=
+-\log
+\frac{
+\exp(\operatorname{sim}(z_i,z_j)/\tau)
+}{
+\sum_{k\neq i}
+\exp(\operatorname{sim}(z_i,z_k)/\tau)
+}
+}
+$$
+
+Where $\tau>0$ is the temperature parameter.
+
+### Numerical example
+
+Suppose
+
+$$
+s_{\text{positive}}=0.9
+$$
+
+$$
+s_{\text{negative1}}=0.2
+$$
+
+$$
+s_{\text{negative2}}=0.1
+$$
+
+$$
+\tau=0.5
+$$
+
+Then
+
+$$
+\mathcal L=
+-\ln
+\frac{e^{1.8}}
+{e^{1.8}+e^{0.4}+e^{0.2}}
+$$
+
+$$
+=-\ln\frac{6.0496}{8.7628}
+$$
+
+$$
+\boxed{\mathcal L\approx0.371}
+$$
+
+## 8.7 Effect of temperature
+
+Let
+
+$$
+p_k=
+\frac{e^{s_k/\tau}}{\sum_j e^{s_j/\tau}}
+$$
+
+Then
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial s_k}
+=
+\frac{p_k-\mathbf1[k=j]}{\tau}
+}
+$$
+
+A lower temperature sharpens the softmax distribution and increases emphasis on highly similar competing examples.
+
+## 8.8 SimCLR architecture
+
+<Diagram file="pipeline-two-augmented-views-in-simclr" label="Two augmented views in SimCLR" />
+
+[Open full-size diagram](/figures/pipeline-two-augmented-views-in-simclr.svg)
+
+SimCLR uses augmented views, a shared encoder, a nonlinear projection head and a temperature-scaled contrastive objective. <Citation id="source1" />
+
+## 8.9 Related algorithms
+
+| Algorithm | Main idea |
+|---|---|
+| SimCLR | In-batch negative pairs |
+| MoCo | Momentum encoder and negative queue |
+| SupCon | Supervised contrastive learning |
+| CLIP | Image-text contrastive learning |
+| CPC | Contrastive prediction of future representations |
+| BYOL | Bootstrap representations without explicit negatives |
+| SimSiam | Stop-gradient and predictor network |
+| Barlow Twins | Cross-correlation redundancy reduction |
+| VICReg | Variance, invariance and covariance regularization |
+
+The last four are related non-contrastive representation learning approaches.
+
+### Limitations
+
+- False negatives may separate semantically related examples.
+- Incorrect augmentations can remove important features.
+- Large negative sets may require significant computation.
+- Representations may encode undesirable shortcuts.

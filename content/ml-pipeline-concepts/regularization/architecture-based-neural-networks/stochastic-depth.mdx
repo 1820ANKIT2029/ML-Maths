@@ -1,0 +1,145 @@
+---
+id: ml-pipeline-concepts.regularization.architecture-based-neural-networks.stochastic-depth
+title: "Stochastic Depth"
+description: "Very deep residual networks may contain hundreds of computational blocks."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1603.09382"
+    url: "https://arxiv.org/abs/1603.09382"
+---
+
+## 3.1 Motivation
+
+Very deep residual networks may contain hundreds of computational blocks.
+
+Stochastic Depth randomly bypasses complete residual branches during training.
+
+## 3.2 Standard residual block
+
+$$
+\mathbf h_l=
+\mathbf h_{l-1}
++
+F_l(\mathbf h_{l-1})
+$$
+
+Where $F_l$ represents the residual transformation.
+
+## 3.3 Mathematical formulation
+
+Sample a survival variable
+
+$$
+b_l\sim\operatorname{Bernoulli}(q_l)
+$$
+
+Using inverted scaling,
+
+$$
+\boxed{
+\mathbf h_l=
+\mathbf h_{l-1}
++
+\frac{b_l}{q_l}
+F_l(\mathbf h_{l-1})
+}
+$$
+
+If $b_l=0$,
+
+$$
+\mathbf h_l=\mathbf h_{l-1}
+$$
+
+If $b_l=1$,
+
+$$
+\mathbf h_l=
+\mathbf h_{l-1}
++\frac1{q_l}F_l(\mathbf h_{l-1})
+$$
+
+During inference, the complete residual branch is used.
+
+<Diagram file="pipeline-stochastic-depth-and-the-identity-shortcut" label="Stochastic depth and the identity shortcut" />
+
+[Open full-size diagram](/figures/pipeline-stochastic-depth-and-the-identity-shortcut.svg)
+
+The original stochastic-depth formulation uses unscaled surviving branches during training and survival-probability scaling during inference. Inverted scaling is a common modern convention. <Citation id="source1" />
+
+## 3.4 Survival probability schedule
+
+A common linear schedule is
+
+$$
+\boxed{
+q_l=1-\frac{l}{L}(1-q_L)
+}
+$$
+
+Where
+
+- $L$ is the total number of residual blocks.
+- $q_L$ is the final block survival probability.
+
+Deeper blocks receive higher drop probabilities.
+
+### Numerical example
+
+Suppose
+
+$$
+L=100,\qquad q_L=0.5
+$$
+
+| Layer | Survival probability | Drop probability |
+|---:|---:|---:|
+| 10 | 0.95 | 0.05 |
+| 20 | 0.90 | 0.10 |
+| 50 | 0.75 | 0.25 |
+| 80 | 0.60 | 0.40 |
+| 100 | 0.50 | 0.50 |
+
+## 3.5 Expected network depth
+
+$$
+D=\sum_{l=1}^{L}b_l
+$$
+
+$$
+\mathbb E[D]=\sum_{l=1}^{L}q_l
+$$
+
+Substituting the linear schedule,
+
+$$
+\boxed{
+\mathbb E[D]
+=
+L-\frac{(1-q_L)(L+1)}2
+}
+$$
+
+For $L=100$ and $q_L=0.5$,
+
+$$
+\boxed{\mathbb E[D]=74.75}
+$$
+
+Approximately 75 residual branches remain active on average.
+
+Actual computational savings depend on whether the implementation skips computation or masks an already-computed branch.
+
+### Applications
+
+- ResNet.
+- EfficientNet.
+- Vision Transformer.
+- Swin Transformer.
+- ConvNeXt.
+
+Also commonly called **DropPath** in modern architectures.

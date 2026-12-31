@@ -1,0 +1,95 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.cross-validation-for-optimal-complexity
+title: "Cross-Validation for Optimal Complexity"
+description: "Cross-validation estimates generalization performance using multiple training and validation splits."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+Cross-validation estimates generalization performance using multiple training and validation splits.
+
+## 14.1 K-Fold Cross-Validation
+
+Partition the dataset into $K$ folds.
+
+$$
+D=D_1\cup D_2\cup\cdots\cup D_K
+$$
+
+For each complexity $C$, train on $K-1$ folds and evaluate on the remaining fold.
+
+$$
+R_k(C)
+=
+\frac1{|D_k|}
+\sum_{i\in D_k}
+L(y_i,\hat f_C^{(-k)}(x_i))
+$$
+
+Average validation error:
+
+$$
+\boxed{
+CV(C)=\frac1K\sum_{k=1}^{K}R_k(C)
+}
+$$
+
+Optimal complexity:
+
+$$
+\boxed{
+C^*=\arg\min_C CV(C)
+}
+$$
+
+## 14.2 Numerical example
+
+| Tree depth | Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 | Mean |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 20 | 22 | 21 | 19 | 18 | 20 |
+| 4 | 11 | 13 | 12 | 10 | 14 | 12 |
+| 6 | 8 | 10 | 9 | 7 | 11 | 9 |
+| 8 | 12 | 10 | 15 | 13 | 15 | 13 |
+| 10 | 20 | 18 | 25 | 22 | 15 | 20 |
+
+$$
+\boxed{\text{Optimal depth}=6}
+$$
+
+## 14.3 One Standard Error Rule
+
+The one standard error rule favors a simpler model whose performance is close to the minimum cross-validation error.
+
+Let
+
+$$
+C_{\min}=\arg\min_C CV(C)
+$$
+
+Estimate standard error using the common heuristic
+
+$$
+SE(C)=\frac{s(C)}{\sqrt K}
+$$
+
+Select the simplest model satisfying
+
+$$
+\boxed{
+CV(C)\leq CV(C_{\min})+SE(C_{\min})
+}
+$$
+
+Because cross-validation folds share training observations, this standard error is approximate.
+
+### Best practices
+
+- Fit preprocessing inside each fold.
+- Perform feature selection inside each fold.
+- Use grouped CV for dependent groups.
+- Use chronological splits for time-series forecasting.
+- Use nested CV when estimating the performance of a tuning procedure.
+- Preserve an untouched test set for final evaluation when available.

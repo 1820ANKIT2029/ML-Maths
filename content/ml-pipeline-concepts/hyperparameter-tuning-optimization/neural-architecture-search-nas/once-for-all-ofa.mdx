@@ -1,0 +1,76 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.neural-architecture-search-nas.once-for-all-ofa
+title: "Once-for-All (OFA)"
+description: "OFA decouples network training from architecture search by training one elastic supernetwork that can provide specialized subnetworks for different hardware and resource constraints."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "research.ibm.com · publications/once-for-all-train-one-network-and-specialize-it-for-efficient-deployment"
+    url: "https://research.ibm.com/publications/once-for-all-train-one-network-and-specialize-it-for-efficient-deployment"
+---
+
+OFA decouples network training from architecture search by training one elastic supernetwork that can provide specialized subnetworks for different hardware and resource constraints. <Citation id="source1" />
+
+### Elastic architecture space
+
+$$
+a=(d,w,k,r)
+$$
+
+where:
+
+- $d$: network depth.
+- $w$: channel width.
+- $k$: kernel size.
+- $r$: input resolution.
+
+Train shared weights across the architecture space:
+
+$$
+\boxed{
+W^*=\arg\min_W
+\mathbb E_{a\sim p(a)}
+[\mathcal L_{\text{train}}(W|_a,a)]
+}
+$$
+
+### Progressive shrinking
+
+The largest network is trained first. Training then gradually introduces smaller configurations across depth, width and kernel dimensions.
+
+Smaller subnetworks can learn using knowledge distillation from the largest network.
+
+$$
+\mathcal L_{\text{sub}}=
+(1-\alpha)\mathcal L(y,p_{\text{sub}})
++\alpha T^2
+D_{\mathrm{KL}}
+(p_{\text{teacher}}^{(T)}
+\|p_{\text{sub}}^{(T)})
+$$
+
+### Hardware specialization
+
+For device $d$ and latency budget $B_d$:
+
+$$
+a_d^*=
+\arg\max_{a\in\mathcal A}
+\operatorname{Accuracy}(a,W^*|_a)
+$$
+
+$$
+\text{subject to}\quad
+\operatorname{Latency}(a,d)\leq B_d
+$$
+
+<Diagram file="pipeline-device-specific-subnetworks" label="Device-specific subnetworks" />
+
+**Advantages:** Amortizes training cost across deployment targets.
+
+**Limitations:** Supernetwork training is complex, and inherited-weight accuracy may not perfectly represent independently trained accuracy.
+
+**Applications:** Edge AI, mobile inference and hardware-aware deployment.

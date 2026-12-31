@@ -1,0 +1,70 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.tuning-frameworks
+title: "TUNING FRAMEWORKS"
+description: "A tuning framework implements reusable components of the hyperparameter optimization process rather than introducing an entirely new mathematical learning algorithm."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+A tuning framework implements reusable components of the hyperparameter optimization process rather than introducing an entirely new mathematical learning algorithm.
+
+### 2.1 Unified Tuning Framework Architecture
+
+Define a trial as:
+
+$$
+\tau_i=(\lambda_i,S_i,C_i,\text{state}_i)
+$$
+
+where:
+
+- $\lambda_i$: trial hyperparameters.
+- $S_i$: validation performance.
+- $C_i$: resource consumption.
+- $\text{state}_i$: completed, running, failed or pruned.
+
+The optimization history is
+
+$$
+\mathcal H_t=\{\tau_1,\ldots,\tau_t\}
+$$
+
+The sampler proposes:
+
+$$
+\lambda_{t+1}
+=\operatorname{Sampler}(\mathcal H_t)
+$$
+
+The scheduler decides:
+
+$$
+d_t=\operatorname{Scheduler}
+(\mathcal H_t,\tau_{\text{running}})
+$$
+
+<Diagram file="pipeline-tuning-framework-architecture" label="Tuning framework architecture" />
+
+The distinction between the sampler, scheduler, executor and tracking system is essential when selecting or designing a tuning framework.
+
+### 2.12 Framework Comparison
+
+| Framework | Main responsibility | Distinguishing feature |
+|---|---|---|
+| Optuna | Search and pruning | Dynamic search space |
+| Hyperopt | Black-box optimization | Hierarchical TPE |
+| Ray Tune | Distributed execution | ASHA, PBT, worker scheduling |
+| W&B Sweeps | Search and tracking | Visual experiment analysis |
+| MLflow + Optuna | Optimization and MLOps | Persistent trial/model records |
+| Keras Tuner | Neural network tuning | Keras integration |
+| Scikit-Optimize | Sequential optimization | Scikit-learn-compatible search |
+| SMAC3 | Algorithm configuration | Conditional spaces and racing |
+| NNI | AutoML and NAS | Broad research functionality; archived |
+| Ax | Bayesian experimentation | Constraints and multiple objectives |
+
+**Practical recommendation for your ML reference library:** Learn Optuna first, implement the mathematics of its algorithms independently, then study Ray Tune for distributed optimization and MLflow for reproducible experiment management.
+
+The code snippets above illustrate framework interfaces; they are not complete, executed training programs.

@@ -1,0 +1,122 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.batch-normalization
+title: "Batch Normalization"
+description: "Normalize intermediate activations using mini-batch statistics, then learn an appropriate scale and shift."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Normalize intermediate activations using mini-batch statistics, then learn an appropriate scale and shift.
+
+Mini-batch randomness can also introduce a regularization effect.
+
+## Mathematical formulation
+
+Given a mini-batch for one feature,
+
+$$
+B=\{x_1,x_2,\ldots,x_m\}
+$$
+
+### Step 1 — Batch mean
+
+$$
+\mu_B=\frac1m\sum_{i=1}^{m}x_i
+$$
+
+### Step 2 — Batch variance
+
+$$
+\sigma_B^2=
+\frac1m\sum_{i=1}^{m}(x_i-\mu_B)^2
+$$
+
+### Step 3 — Normalization
+
+$$
+\hat x_i=
+\frac{x_i-\mu_B}
+{\sqrt{\sigma_B^2+\epsilon}}
+$$
+
+### Step 4 — Learnable affine transformation
+
+$$
+\boxed{
+y_i=\gamma\hat x_i+\beta
+}
+$$
+
+where
+
+- $\gamma$ — learnable scale
+- $\beta$ — learnable shift
+- $\epsilon$ — numerical stability constant
+
+### Numerical example
+
+$$
+B=[2,4,6,8]
+$$
+
+Mean
+
+$$
+\mu_B=5
+$$
+
+Variance
+
+$$
+\sigma_B^2=
+\frac{9+1+1+9}{4}=5
+$$
+
+Ignoring the small $\epsilon$,
+
+$$
+\hat x=
+[-1.342,-0.447,0.447,1.342]
+$$
+
+Let
+
+$$
+\gamma=2,\qquad\beta=1
+$$
+
+Then
+
+$$
+\boxed{
+y=[-1.683,0.106,1.894,3.683]
+}
+$$
+
+### Why can BatchNorm reduce overfitting?
+
+The same observation may produce different normalized activations depending on the other observations in its mini-batch.
+
+$$
+\hat x_i^{(B_1)}
+\neq
+\hat x_i^{(B_2)}
+$$
+
+This stochasticity can discourage memorization.
+
+### Training vs inference
+
+| Training | Inference |
+|---|---|
+| Mini-batch mean | Running mean |
+| Mini-batch variance | Running variance |
+| Batch-dependent output | Fixed-statistic output |
+| Stochastic regularization effect | Deterministic normalization |
+
+Batch normalization primarily supports optimization and training stability. Its regularization effect is architecture- and batch-size-dependent.

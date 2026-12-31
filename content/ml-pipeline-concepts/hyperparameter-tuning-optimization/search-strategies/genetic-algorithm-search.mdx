@@ -1,0 +1,86 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.search-strategies.genetic-algorithm-search
+title: "Genetic Algorithm Search"
+description: "A Genetic Algorithm (GA) evolves a population of hyperparameter configurations through selection, crossover and mutation."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+A Genetic Algorithm (GA) evolves a population of hyperparameter configurations through selection, crossover and mutation.
+
+### A. Chromosome representation
+
+$$
+\lambda_i=
+[\alpha_i,d_i,b_i,\beta_i,\ldots]
+$$
+
+Each gene represents a hyperparameter.
+
+### B. Fitness function
+
+For validation-loss minimization, a possible fitness function is
+
+$$
+F(\lambda)=\frac1{f(\lambda)+\epsilon}
+$$
+
+assuming $f(\lambda)\geq0$.
+
+Fitness-proportionate selection assigns probability
+
+$$
+P(\lambda_i)=
+\frac{F(\lambda_i)}
+{\sum_jF(\lambda_j)}
+$$
+
+Tournament and rank-based selection are also common.
+
+### C. Crossover
+
+For two parents and binary mask $m$:
+
+$$
+\lambda_{\text{child}}
+=m\odot\lambda_A+
+(1-m)\odot\lambda_B
+$$
+
+The expression represents coordinate selection for numeric encodings and can be generalized to categorical genes.
+
+### D. Mutation
+
+For a continuous gene:
+
+$$
+\lambda_j'\leftarrow\lambda_j+
+\epsilon_j,
+\qquad
+\epsilon_j\sim\mathcal N(0,\sigma_j^2)
+$$
+
+<Diagram file="pipeline-crossover-and-mutation" label="Crossover and mutation" />
+
+### Evolutionary loop
+
+$$
+\mathcal P_{t+1}=
+\operatorname{Survive}
+\left(
+\mathcal P_t\cup
+\operatorname{Mutate}
+(\operatorname{Crossover}(\mathcal P_t))
+\right)
+$$
+
+Elitism preserves the best-performing individuals across generations.
+
+**Advantages:** Flexible optimization over mixed and structured search spaces.
+
+**Limitations:** Many objective evaluations and sensitivity to population size, mutation rate and selection pressure.
+
+**Best suited for:** Pipeline optimization, feature selection and architecture search.

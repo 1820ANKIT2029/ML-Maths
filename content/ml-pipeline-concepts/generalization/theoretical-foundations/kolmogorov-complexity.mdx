@@ -1,0 +1,136 @@
+---
+id: ml-pipeline-concepts.generalization.theoretical-foundations.kolmogorov-complexity
+title: "Kolmogorov Complexity"
+description: "Kolmogorov complexity measures the length of the shortest computer program that generates a given finite string and halts."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 9.1 Definition
+
+Kolmogorov complexity measures the length of the shortest computer program that generates a given finite string and halts.
+
+For a fixed universal computing machine $U$,
+
+$$
+\boxed{
+K_U(x)=
+\min_{p:U(p)=x}|p|
+}
+$$
+
+Where:
+
+- $x$ — Finite string.
+- $p$ — Computer program.
+- $\vert p\vert$ — Program length in bits.
+- $U$ — Universal computing machine.
+
+## 9.2 Example
+
+Consider two strings of equal length.
+
+### String A
+
+```text
+01010101010101010101010101010101
+```
+
+A compact generating program is
+
+## Implementation
+
+### Python
+
+```python
+print("01" * 16)
+```
+
+### String B
+
+```text
+10110010111001010001110101100110
+```
+
+The second string has no immediately obvious repeating pattern.
+
+For sufficiently long strings, repetitive sequences admit short descriptions, while most uniformly random sequences are incompressible up to a small additive allowance. Appearance alone cannot establish the exact complexity of a particular string.
+
+## 9.3 Important properties
+
+### Property 1 — Upper bound
+
+For plain Kolmogorov complexity,
+
+$$
+K(x)\leq |x|+O(1)
+$$
+
+A program can directly contain the string and print it.
+
+### Property 2 — Invariance theorem
+
+For two universal description systems $U_1,U_2$,
+
+$$
+\boxed{
+|K_{U_1}(x)-K_{U_2}(x)|\leq c
+}
+$$
+
+where $c$ is independent of $x$.
+
+### Property 3 — Uncomputability
+
+There is no general algorithm that computes exact Kolmogorov complexity for every possible string.
+
+### Property 4 — Incompressibility
+
+Among all $n$-bit strings, fewer than a fraction
+
+$$
+2^{-c}
+$$
+
+have complexity strictly below $n-c$.
+
+This follows from counting the number of programs shorter than $n-c$ bits.
+
+## 9.4 Conditional Kolmogorov complexity
+
+$$
+\boxed{
+K(x\mid y)=
+\min_{p:U(p,y)=x}|p|
+}
+$$
+
+It measures how much additional information is necessary to generate $x$ when $y$ is already available.
+
+## 9.5 Relationship with machine learning
+
+Suppose
+
+$$
+D=\text{structured signal}+\text{noise}
+$$
+
+A model may discover a compact representation of the structured signal.
+
+Memorizing arbitrary noise typically requires additional information.
+
+This motivates a preference for hypotheses that capture regularities using short descriptions.
+
+## 9.6 MDL vs Kolmogorov complexity
+
+| Property | MDL | Kolmogorov complexity |
+|---|---|---|
+| Foundation | Statistical coding | Algorithmic information theory |
+| Objective | Short model and data description | Shortest generating program |
+| Description system | Chosen coding scheme | Universal computing machine |
+| Computability | Practical formulations available | Uncomputable in general |
+| Application | Model selection | Theoretical simplicity |
+| Complexity | Relative to model and code | Universal up to additive constants |

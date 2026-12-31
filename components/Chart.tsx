@@ -3,8 +3,9 @@ import type { Chart as Dataset } from "@/lib/site";
 export function Chart({ data }: { data: Dataset }) {
   const [index, choose] = useState(0);
   const { points, label } = data.series[index];
+  const bounds = data.lines ? data.series.flatMap((s) => s.points) : points;
   function scale(axis: 0 | 1) {
-    const values = points.map((p) => p[axis]),
+    const values = bounds.map((p) => p[axis]),
       low = Math.min(...values),
       high = Math.max(...values);
     return (v: number) => (v - low) / (high - low || 1);
@@ -39,10 +40,51 @@ export function Chart({ data }: { data: Dataset }) {
         fill="currentColor"
       >
         <path d="M50 10V230H490" stroke="currentColor" fill="none" />
-        <text x="260" y="260">
+        <text x="270" y="264" textAnchor="middle">
           {data.x}
         </text>
-        <text transform="translate(25,145) rotate(-90)">{data.y}</text>
+        <text transform="translate(14,120) rotate(-90)" textAnchor="middle">
+          {data.y}
+        </text>
+        {data.lines && (
+          <>
+            {[0, 1].map((axis) => {
+              const values = bounds.map((p) => p[axis]);
+              const min = Math.min(...values),
+                max = Math.max(...values);
+              return [0, 0.5, 1].map((t) => (
+                <text
+                  key={axis + "-" + t}
+                  x={axis ? 46 : 62 + 416 * t}
+                  y={axis ? 221 - 195 * t : 244}
+                  textAnchor={axis ? "end" : "middle"}
+                  fontSize="11"
+                >
+                  {+(min + t * (max - min)).toFixed(3)}
+                </text>
+              ));
+            })}
+            {data.series.map((s, i) => (
+              <polyline
+                key={s.label}
+                fill="none"
+                points={s.points
+                  .map(([x, y]) =>
+                    [62 + sx(x) * 416, 217 - sy(y) * 195].join(","),
+                  )
+                  .join(" ")}
+                stroke={i === index ? "var(--accent)" : "currentColor"}
+                strokeWidth={i === index ? 3 : 2}
+                strokeDasharray={
+                  i === index ? undefined : i % 2 ? "6 4" : "2 3"
+                }
+                opacity={i === index ? 1 : 0.55}
+              >
+                <title>{s.label}</title>
+              </polyline>
+            ))}
+          </>
+        )}
         {points.map(([x, y], i) => (
           <circle
             key={i}

@@ -1,0 +1,316 @@
+---
+id: ml-pipeline-concepts.model-selection.automl-automated-selection
+title: "AUTOML & AUTOMATED SELECTION"
+description: "Automated Machine Learning (AutoML) automates the process of constructing, optimizing, evaluating and selecting machine learning models under specified resource constraints."
+status: draft
+references:
+  - id: notes
+    label: "Model Selection — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+---
+
+Automated Machine Learning (AutoML) automates the process of constructing, optimizing, evaluating and selecting machine learning models under specified resource constraints.
+
+Traditional ML requires manually selecting algorithms, preprocessing techniques, features and hyperparameters. AutoML treats these decisions as a **joint optimization problem**.
+
+### 1. Mathematical Foundation
+
+#### Combined Algorithm Selection and Hyperparameter Optimization (CASH)
+
+Let the candidate learning algorithms be
+
+$$
+\mathcal A=\{A_1,A_2,\ldots,A_m\}
+$$
+
+Each algorithm $A_i$ has its own hyperparameter space $\Lambda_i$.
+
+The CASH problem is
+
+$$
+\boxed{
+(A^*,\lambda^*)=
+\arg\min_{\substack{A_i\in\mathcal A\\
+\lambda\in\Lambda_i}}
+\frac1K\sum_{k=1}^K
+\mathcal L(A_i^\lambda,D_{\text{train}}^{(k)},
+D_{\text{val}}^{(k)})
+}
+$$
+
+AutoML extends this problem to include the entire pipeline:
+
+$$
+P_\theta=M_\lambda\circ F_\psi\circ T_\phi
+$$
+
+where:
+
+- $T_\phi$: data preprocessing.
+- $F_\psi$: feature engineering and selection.
+- $M_\lambda$: machine learning algorithm.
+- $\theta=(\phi,\psi,\lambda)$: complete pipeline configuration.
+
+Under a computational budget $B$:
+
+$$
+\theta^*=\arg\min_{\theta\in\Theta}
+\widehat R_{\text{CV}}(P_\theta)
+$$
+
+$$
+\text{subject to}\quad C(\theta)\leq B
+$$
+
+#### AutoML architecture
+
+<Diagram file="pipeline-pipeline-search-space" label="Pipeline search space" />
+
+## 2. AutoML Frameworks
+
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.auto-sklearn">Auto-sklearn</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.tpot-tree-based-pipeline-optimization-tool">TPOT (Tree-based Pipeline Optimization Tool)</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.h2o-automl">H2O AutoML</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.autogluon">AutoGluon</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.google-automl-vertex-ai">Google AutoML / Vertex AI</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.azure-automl">Azure AutoML</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.ludwig-uber">Ludwig (Uber)</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.flaml-fast-lightweight-automl">FLAML (Fast & Lightweight AutoML)</Topic>
+- <Topic id="ml-pipeline-concepts.model-selection.automl-automated-selection.smac-sequential-model-based-algorithm-configuration">SMAC (Sequential Model-based Algorithm Configuration)</Topic>
+
+## 3. Core AutoML Optimization Algorithms
+
+These are reusable mathematical concepts underlying the various frameworks.
+
+### 3.1 Successive Halving
+
+Allocate a small initial budget to many configurations, discard low-performing configurations and progressively increase the budget for survivors.
+
+For elimination factor $\eta$:
+
+$$
+n_i=\left\lfloor\frac{n_0}{\eta^i}\right\rfloor,
+\qquad r_i=r_0\eta^i
+$$
+
+<Diagram file="pipeline-successive-halving" label="Successive halving" />
+
+### 3.2 Hyperband
+
+Hyperband runs multiple Successive Halving brackets with different initial resource allocations.
+
+Given maximum resource $R$ and elimination factor $\eta$:
+
+$$
+s_{\max}=\lfloor\log_\eta R\rfloor
+$$
+
+$$
+B=(s_{\max}+1)R
+$$
+
+For each bracket $s$:
+
+$$
+n=\left\lceil
+\frac{B}{R}\frac{\eta^s}{s+1}
+\right\rceil
+$$
+
+$$
+r=R\eta^{-s}
+$$
+
+This balances:
+
+- Evaluating many configurations with small budgets.
+- Evaluating fewer configurations with large budgets.
+
+### 3.3 Ensemble Optimization
+
+Instead of selecting one model, optimize the combination:
+
+$$
+\min_{\mathbf w}
+\mathcal L\left(
+\mathbf y,\sum_{j=1}^m w_j\hat{\mathbf y}_j
+\right)
+$$
+
+subject to
+
+$$
+w_j\geq0,\qquad \sum_{j=1}^m w_j=1
+$$
+
+This is especially useful when candidate models make different, complementary prediction errors.
+
+## 4. Comprehensive Framework Comparison
+
+| Framework | Primary technique | Main focus |
+|---|---|---|
+| Auto-sklearn | Bayesian optimization, meta-learning | Classical ML selection |
+| TPOT | Genetic programming | Pipeline structure discovery |
+| H2O AutoML | Model search, stacked ensembles | Enterprise tabular ML |
+| AutoGluon | Bagging, multilayer stacking | Predictive performance |
+| Google AutoML | Managed architecture and model search | Cloud-based ML |
+| Azure AutoML | Managed pipeline search | Enterprise cloud ML |
+| Ludwig | Declarative architectures, hyperparameter search | Multimodal and neural models |
+| FLAML | Cost-aware search | Computational efficiency |
+| SMAC | Sequential model-based optimization | Custom algorithm configuration |
+
+#### Framework selection guide
+
+| Requirement | Suitable framework |
+|---|---|
+| Automated scikit-learn workflow | Auto-sklearn |
+| Discover preprocessing pipeline structures | TPOT |
+| Distributed tabular model training | H2O AutoML |
+| Strong tabular ensembles | AutoGluon |
+| Google Cloud integration | Google AutoML |
+| Microsoft Azure integration | Azure AutoML |
+| Declarative neural architectures | Ludwig |
+| Limited computational budget | FLAML |
+| Develop a custom AutoML engine | SMAC |
+
+There is no universally best AutoML framework. Performance depends on the dataset, metric, evaluation protocol, search space and available resources.
+
+## 5. Practice with Mathematics
+
+### Exercise 1: Budget allocation
+
+You have 81 candidate configurations and use Successive Halving with
+
+$$
+\eta=3,\qquad r_0=1
+$$
+
+Calculate:
+
+1. Number of configurations at each round.
+2. Resource allocated per configuration.
+3. Total computational resource consumption.
+4. Savings compared with full-budget evaluation of every configuration.
+
+<Solution>
+
+| Round | Configurations | Resource each | Total |
+|---|---:|---:|---:|
+| 1 | 81 | 1 | 81 |
+| 2 | 27 | 3 | 81 |
+| 3 | 9 | 9 | 81 |
+| 4 | 3 | 27 | 81 |
+| 5 | 1 | 81 | 81 |
+
+$$
+C_{\text{SH}}=405
+$$
+
+$$
+C_{\text{full}}=81\times81=6561
+$$
+
+$$
+\text{Savings}=1-\frac{405}{6561}
+\approx93.83\%
+$$
+
+This assumes independent evaluations at each round, without reusing training computation.
+
+</Solution>
+
+### Exercise 2: Optimal ensemble weights
+
+Two unbiased regression models have prediction error variances
+
+$$
+\sigma_1^2=4,\qquad \sigma_2^2=9
+$$
+
+with zero error covariance.
+
+Construct the ensemble:
+
+$$
+\hat y=w\hat y_1+(1-w)\hat y_2
+$$
+
+Find the weight that minimizes prediction variance.
+
+<Lab kind="ensembleWeight" />
+
+<Solution>
+
+$$
+V(w)=4w^2+9(1-w)^2
+$$
+
+$$
+\frac{dV}{dw}=8w-18(1-w)=0
+$$
+
+$$
+\boxed{w^*=\frac9{13}\approx0.6923}
+$$
+
+$$
+V(w^*)=\frac{36}{13}\approx2.7692
+$$
+
+The optimal ensemble has lower variance than either individual model.
+
+</Solution>
+
+## 6. Implementation Project — Build Your Own Mini AutoML Engine
+
+For your mathematical ML reference library, this is a valuable project for understanding how AutoML works internally rather than simply calling an existing library.
+
+#### Search space
+
+$$
+\Theta=
+\Theta_{\text{imputation}}
+\times\Theta_{\text{scaling}}
+\times\Theta_{\text{features}}
+\times\Theta_{\text{model}}
+$$
+
+#### Implementation modules
+
+| Module | Concepts |
+|---|---|
+| Search space | Conditional hyperparameters |
+| Pipeline builder | Functional composition |
+| Evaluator | Cross-validation, OOF predictions |
+| Optimizer | Random search, Bayesian optimization |
+| Resource scheduler | Successive Halving, Hyperband |
+| Ensemble builder | Greedy selection, stacking |
+| Model selector | Pareto optimization |
+| Leaderboard | Performance and computational cost |
+
+#### Development stages
+
+1. Implement random search over scikit-learn pipelines.
+2. Add cross-validated scoring and resource tracking.
+3. Implement random forest surrogate-based Bayesian optimization.
+4. Introduce Successive Halving.
+5. Construct ensembles using OOF predictions.
+6. Add multi-objective selection for accuracy, latency and model size.
+7. Benchmark against Auto-sklearn, FLAML and AutoGluon under identical computational budgets.
+
+**Important evaluation rule:** Use nested CV or a completely untouched test dataset. AutoML can overfit validation data just as manual model selection can.
+
+### 7. Key Mathematical Concepts to Master
+
+- Combined Algorithm Selection and Hyperparameter Optimization (CASH).
+- Bayesian optimization and acquisition functions.
+- Surrogate modeling.
+- Genetic programming.
+- Pareto optimality.
+- Meta-learning.
+- Multi-fidelity optimization.
+- Successive Halving and Hyperband.
+- Weighted ensembles and stacking.
+- Constrained optimization.
+
+**Core takeaway:** AutoML is fundamentally an optimization problem over learning algorithms, pipeline structures and resource allocations. It automates the search process, but it does not eliminate the need for sound statistical reasoning, appropriate validation or domain knowledge.

@@ -1,0 +1,86 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.early-stopping
+title: "Early Stopping"
+description: "Stop training when further optimization begins to worsen validation performance."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Stop training when further optimization begins to worsen validation performance.
+
+### Mathematical formulation
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta\nabla_\theta L_{\text{train}}(\theta_t)
+$$
+
+Choose
+
+$$
+\boxed{
+t^*=\arg\min_t L_{\text{val}}(\theta_t)
+}
+$$
+
+Restore
+
+$$
+\boxed{\theta^*=\theta_{t^*}}
+$$
+
+### Numerical example
+
+| Epoch | Training loss | Validation loss |
+|---:|---:|---:|
+| 1 | 0.95 | 1.00 |
+| 2 | 0.70 | 0.75 |
+| 3 | 0.50 | 0.55 |
+| 4 | 0.35 | 0.40 |
+| **5** | **0.25** | **0.32** |
+| 6 | 0.18 | 0.35 |
+| 7 | 0.10 | 0.38 |
+| 8 | 0.05 | 0.45 |
+
+With patience $=3$, stop after epoch 8 and restore epoch 5.
+
+### Mathematical relationship with L2 regularization
+
+Consider least squares.
+
+$$
+L(w)=\frac12\|Xw-y\|^2
+$$
+
+Gradient descent initialized at zero gives
+
+$$
+w_t=
+\eta\sum_{k=0}^{t-1}
+(I-\eta X^TX)^kX^Ty
+$$
+
+For an eigenvalue $s_j>0$ of $X^TX$, the corresponding spectral factor is
+
+$$
+\boxed{
+g_t(s_j)=
+\frac{1-(1-\eta s_j)^t}{s_j}
+}
+$$
+
+Ridge regression with penalty coefficient $\lambda_r$ has spectral factor
+
+$$
+g_{\lambda_r}(s_j)=\frac1{s_j+\lambda_r}
+$$
+
+Both can suppress poorly supported directions when the learning rate and stopping time are appropriate.
+
+Early stopping therefore acts as **implicit regularization**.

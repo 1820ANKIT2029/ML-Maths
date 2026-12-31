@@ -1,0 +1,301 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.label-smoothing
+title: "Label Smoothing"
+description: "Label Smoothing replaces one-hot labels with slightly softened probability distributions."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+  - id: source1
+    label: "arxiv.org · abs/1906.02629"
+    url: "https://arxiv.org/abs/1906.02629"
+---
+
+## 9.1 Motivation
+
+Ordinary classification uses one-hot labels.
+
+For a three-class problem,
+
+$$
+y=[1,0,0]
+$$
+
+Cross-entropy encourages
+
+$$
+\hat y_1\rightarrow1
+$$
+
+This can produce excessively confident predictions.
+
+Label Smoothing replaces one-hot labels with slightly softened probability distributions.
+
+## 9.2 Mathematical formulation
+
+Let
+
+- $K$ be the number of classes.
+- $\epsilon$ be the smoothing coefficient.
+- $u$ be the uniform distribution.
+
+$$
+u=\left[\frac1K,\dots,\frac1K\right]
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde y=(1-\epsilon)y+\epsilon u
+}
+$$
+
+For each class,
+
+$$
+\boxed{
+\tilde y_k=
+\begin{cases}
+1-\epsilon+\frac{\epsilon}{K}&k=c\\[5pt]
+\frac{\epsilon}{K}&k\neq c
+\end{cases}
+}
+$$
+
+Where $c$ is the correct class.
+
+## 9.3 Numerical example
+
+Suppose
+
+$$
+K=5,\qquad\epsilon=0.1
+$$
+
+Original target,
+
+$$
+y=[1,0,0,0,0]
+$$
+
+Uniform distribution,
+
+$$
+u=[0.2,0.2,0.2,0.2,0.2]
+$$
+
+Smoothed label,
+
+$$
+\tilde y=0.9y+0.1u
+$$
+
+$$
+\boxed{
+\tilde y=[0.92,0.02,0.02,0.02,0.02]
+}
+$$
+
+### Alternative convention
+
+Some implementations distribute the smoothing mass only among incorrect classes.
+
+$$
+\tilde y_k=
+\begin{cases}
+1-\epsilon&k=c\\
+\frac{\epsilon}{K-1}&k\neq c
+\end{cases}
+$$
+
+For the same example,
+
+$$
+\tilde y=[0.9,0.025,0.025,0.025,0.025]
+$$
+
+Always check the smoothing convention when comparing results.
+
+## 9.4 Cross-entropy derivation
+
+Original cross-entropy,
+
+$$
+CE(y,p)=-\sum_ky_k\log p_k
+$$
+
+Using smoothed labels,
+
+$$
+CE(\tilde y,p)
+=
+-\sum_k
+\left[
+(1-\epsilon)y_k+\frac{\epsilon}{K}
+\right]\log p_k
+$$
+
+Therefore,
+
+$$
+\boxed{
+CE(\tilde y,p)
+=
+(1-\epsilon)CE(y,p)
++
+\epsilon CE(u,p)
+}
+$$
+
+Since
+
+$$
+CE(u,p)=H(u)+D_{KL}(u\|p)
+$$
+
+and
+
+$$
+H(u)=\log K
+$$
+
+we obtain
+
+$$
+\boxed{
+\begin{aligned}
+CE(\tilde y,p)
+={}&(1-\epsilon)CE(y,p)\\
+&+\epsilon D_{KL}(u\|p)
++\epsilon\log K
+\end{aligned}
+}
+$$
+
+The last term is constant with respect to model parameters.
+
+Label Smoothing introduces a regularization term encouraging predictions to retain some probability mass across classes.
+
+## 9.5 Gradient derivation
+
+Let logits be
+
+$$
+z=[z_1,\dots,z_K]
+$$
+
+Softmax probabilities are
+
+$$
+p_k=\frac{e^{z_k}}{\sum_je^{z_j}}
+$$
+
+For cross-entropy,
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial z_k}
+=p_k-\tilde y_k
+}
+$$
+
+### Numerical example
+
+Predictions,
+
+$$
+p=[0.99,0.005,0.005]
+$$
+
+Original target,
+
+$$
+y=[1,0,0]
+$$
+
+Gradient,
+
+$$
+p-y=[-0.01,0.005,0.005]
+$$
+
+For $K=3,\epsilon=0.1$,
+
+$$
+\tilde y=[0.9333,0.0333,0.0333]
+$$
+
+The new gradient becomes
+
+$$
+\boxed{
+p-\tilde y
+=
+[0.0567,-0.0283,-0.0283]
+}
+$$
+
+Gradient descent now decreases the excessive confidence in the correct class.
+
+## 9.6 Why does Label Smoothing prevent infinite logit separation?
+
+For ordinary one-hot labels, the cross-entropy infimum requires
+
+$$
+p_c\rightarrow1
+$$
+
+which requires increasingly large logit differences.
+
+For smoothed labels, the unconstrained optimal output distribution is
+
+$$
+p^*=\tilde y
+$$
+
+Using the softmax ratio,
+
+$$
+\frac{p_c}{p_j}=e^{z_c-z_j}
+$$
+
+Therefore,
+
+$$
+\boxed{
+z_c-z_j
+=
+\log
+\left(
+\frac{1-\epsilon+\epsilon/K}
+{\epsilon/K}
+\right)
+}
+$$
+
+For $K=10,\epsilon=0.1$,
+
+$$
+z_c-z_j=\log\frac{0.91}{0.01}
+$$
+
+$$
+\boxed{z_c-z_j=\log91\approx4.511}
+$$
+
+A finite logit gap can achieve the optimal smoothed target.
+
+### Advantages
+
+- Reduces excessive confidence.
+- Can improve generalization.
+- Can improve calibration.
+- Discourages extreme logit separation.
+
+### Limitations
+
+- Excessive smoothing can cause underfitting.
+- May suppress useful similarities between classes.
+- Can reduce knowledge-distillation effectiveness in some settings. <Citation id="source1" />

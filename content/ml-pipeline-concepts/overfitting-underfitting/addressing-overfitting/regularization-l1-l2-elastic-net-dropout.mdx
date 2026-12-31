@@ -1,0 +1,456 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.regularization-l1-l2-elastic-net-dropout
+title: "Regularization (L1, L2, Elastic Net, Dropout)"
+description: "Regularization introduces constraints or penalties that discourage undesirable model behavior."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+Regularization introduces constraints or penalties that discourage undesirable model behavior.
+
+## General mathematical formulation
+
+$$
+\boxed{
+J(w)=
+\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,f_w(x_i))
++\lambda\Omega(w)
+}
+$$
+
+where
+
+- $\mathcal L$ — original loss function
+- $\Omega(w)$ — regularization penalty
+- $\lambda\geq0$ — regularization strength
+
+Increasing $\lambda$ generally imposes stronger restrictions.
+
+## 5.1 L1 Regularization — Lasso
+
+### Mathematical formulation
+
+$$
+\Omega(w)=\|w\|_1
+=\sum_{j=1}^{p}|w_j|
+$$
+
+$$
+\boxed{
+J(w)=
+\frac1{2n}\|y-Xw\|_2^2
++\lambda\sum_{j=1}^{p}|w_j|
+}
+$$
+
+### Subgradient
+
+$$
+\partial |w_j|=
+\begin{cases}
+1&w_j>0\\
+-1&w_j<0\\
+[-1,1]&w_j=0
+\end{cases}
+$$
+
+For nonzero coefficients,
+
+$$
+\frac{\partial J}{\partial w_j}
+=
+\frac1nX_j^T(Xw-y)
++\lambda\operatorname{sign}(w_j)
+$$
+
+### Why does L1 produce sparsity?
+
+For orthonormal standardized design satisfying
+
+$$
+\frac{X^TX}{n}=I
+$$
+
+the solution becomes soft thresholding.
+
+$$
+\boxed{
+\hat w_j=
+\operatorname{sign}(z_j)
+\max(|z_j|-\lambda,0)
+}
+$$
+
+where
+
+$$
+z_j=\frac{X_j^Ty}{n}
+$$
+
+### Numerical example
+
+$$
+z=[5,-3,0.4,-0.2,1.5]
+$$
+
+$$
+\lambda=0.5
+$$
+
+After soft thresholding,
+
+$$
+\boxed{
+\hat w=[4.5,-2.5,0,0,1]
+}
+$$
+
+Two features are eliminated automatically.
+
+### Advantages
+
+- Produces sparse models.
+- Performs embedded feature selection.
+- Useful for high-dimensional datasets.
+
+### Limitations
+
+- Can be unstable among highly correlated features.
+- Introduces estimation bias.
+- Requires attention to feature scaling.
+
+## 5.2 L2 Regularization — Ridge
+
+### Mathematical formulation
+
+$$
+\Omega(w)=\frac12\|w\|_2^2
+$$
+
+$$
+\boxed{
+J(w)=
+\frac1{2n}\|y-Xw\|_2^2+
+\frac{\lambda}{2}\|w\|_2^2
+}
+$$
+
+### Derivation
+
+$$
+\nabla_wJ=
+\frac1nX^T(Xw-y)+\lambda w
+$$
+
+Set gradient equal to zero.
+
+$$
+X^TXw-X^Ty+n\lambda w=0
+$$
+
+$$
+(X^TX+n\lambda I)w=X^Ty
+$$
+
+Therefore,
+
+$$
+\boxed{
+\hat w_{\text{ridge}}
+=(X^TX+n\lambda I)^{-1}X^Ty
+}
+$$
+
+### Gradient descent update
+
+$$
+w_{t+1}
+=w_t-\eta(\nabla L(w_t)+\lambda w_t)
+$$
+
+$$
+\boxed{
+w_{t+1}
+=(1-\eta\lambda)w_t-\eta\nabla L(w_t)
+}
+$$
+
+### Why does L2 reduce variance?
+
+Consider eigenvalue decomposition.
+
+$$
+X^TX=Q\Lambda Q^T
+$$
+
+OLS inversion uses
+
+$$
+\frac1{\lambda_j}
+$$
+
+where $\lambda_j$ is an eigenvalue of $X^TX$.
+
+Ridge inversion uses
+
+$$
+\frac1{\lambda_j+n\lambda}
+$$
+
+Small eigenvalues become less problematic.
+
+The corresponding estimator variance along an eigenvector becomes
+
+$$
+\boxed{
+\operatorname{Var}(\hat w_j^{\text{ridge}})
+=
+\frac{\sigma^2\lambda_j}
+{(\lambda_j+n\lambda)^2}
+}
+$$
+
+compared with OLS variance
+
+$$
+\frac{\sigma^2}{\lambda_j}
+$$
+
+for positive $\lambda_j$.
+
+### Advantages
+
+- Stabilizes coefficient estimates.
+- Handles multicollinearity.
+- Reduces parameter magnitude.
+- Usually retains all features.
+
+## 5.3 Elastic Net Regularization
+
+Combines the sparsity of L1 with the shrinkage of L2.
+
+$$
+\boxed{
+J(w)=
+\frac1{2n}\|y-Xw\|_2^2
++\lambda\left[
+\alpha\|w\|_1+
+\frac{1-\alpha}{2}\|w\|_2^2
+\right]
+}
+$$
+
+where
+
+$$
+0\leq\alpha\leq1
+$$
+
+| $\alpha$ | Regularization |
+|---:|---|
+| 0 | Ridge |
+| 0.25 | L2 dominant |
+| 0.5 | Balanced penalty coefficients |
+| 0.75 | L1 dominant |
+| 1 | Lasso |
+
+For orthonormal standardized design,
+
+$$
+\boxed{
+\hat w_j=
+\frac{
+\operatorname{sign}(z_j)
+(|z_j|-\lambda\alpha)_+
+}{
+1+\lambda(1-\alpha)
+}
+}
+$$
+
+where
+
+$$
+(a)_+=\max(a,0)
+$$
+
+### When to use
+
+- Large number of features.
+- Highly correlated predictors.
+- Sparse underlying relationships.
+- Feature selection with coefficient stability.
+
+## 5.4 Geometric interpretation
+
+Regularization can also be expressed as constrained optimization.
+
+### L1 constraint
+
+$$
+\min_w L(w)
+\quad\text{subject to}\quad
+|w_1|+|w_2|\leq t
+$$
+
+The feasible region is diamond-shaped. Corners encourage solutions on coordinate axes.
+
+### L2 constraint
+
+$$
+\min_w L(w)
+\quad\text{subject to}\quad
+w_1^2+w_2^2\leq t
+$$
+
+The feasible region is circular. Solutions generally shrink smoothly toward zero.
+
+### Bayesian interpretation
+
+$$
+p(w\mid D)\propto p(D\mid w)p(w)
+$$
+
+Maximum a posteriori estimation gives
+
+$$
+\hat w_{\text{MAP}}
+=
+\arg\min_w
+[-\log p(D\mid w)-\log p(w)]
+$$
+
+| Regularization | Prior distribution |
+|---|---|
+| L1 | Laplace prior |
+| L2 | Gaussian prior |
+| Elastic Net | Prior proportional to combined exponential penalties |
+
+## 5.5 Dropout
+
+### Intuition
+
+Randomly deactivate hidden activations during training.
+
+This discourages excessive dependence on particular neurons.
+
+### Mathematical formulation
+
+Consider a hidden layer.
+
+$$
+h=\phi(Wx+b)
+$$
+
+Let dropout probability be $p$ and retention probability be
+
+$$
+q=1-p
+$$
+
+Generate a random mask.
+
+$$
+m_i\sim\operatorname{Bernoulli}(q)
+$$
+
+Using inverted dropout,
+
+$$
+\boxed{
+\tilde h=\frac{m\odot h}{q}
+}
+$$
+
+where $\odot$ is element-wise multiplication.
+
+### Expected activation
+
+$$
+\mathbb E[\tilde h_i\mid h_i]
+=
+\frac{h_i}{q}\mathbb E[m_i]
+$$
+
+$$
+=\frac{h_i}{q}q=h_i
+$$
+
+$$
+\boxed{\mathbb E[\tilde h_i\mid h_i]=h_i}
+$$
+
+### Activation variance
+
+$$
+\operatorname{Var}(\tilde h_i\mid h_i)
+=
+\frac{h_i^2}{q^2}q(1-q)
+$$
+
+$$
+\boxed{
+\operatorname{Var}(\tilde h_i\mid h_i)
+=\frac{p}{1-p}h_i^2
+}
+$$
+
+### Numerical example
+
+$$
+h=[2,4,6,8]
+$$
+
+$$
+p=0.5,\qquad q=0.5
+$$
+
+Random mask
+
+$$
+m=[1,0,1,0]
+$$
+
+Output
+
+$$
+\tilde h=
+\frac{[2,0,6,0]}{0.5}
+$$
+
+$$
+\boxed{\tilde h=[4,0,12,0]}
+$$
+
+### During inference
+
+With inverted dropout,
+
+$$
+\tilde h=h
+$$
+
+Dropout is disabled for ordinary deterministic inference.
+
+### Dropout as a regularizer
+
+For a linear predictor with independent input dropout and squared loss,
+
+$$
+\mathbb E_m
+\left[
+\left(y-w^T\frac{m\odot x}{q}\right)^2
+\right]
+$$
+
+$$
+=
+(y-w^Tx)^2+
+\frac{p}{1-p}\sum_jw_j^2x_j^2
+$$
+
+Thus dropout induces a data-dependent quadratic regularization penalty in this setting.

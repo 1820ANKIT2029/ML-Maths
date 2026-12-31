@@ -1,0 +1,103 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.data-augmentation
+title: "Data Augmentation"
+description: "Generate additional training examples by applying transformations that preserve the relevant information and labels."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Generate additional training examples by applying transformations that preserve the relevant information and labels.
+
+Instead of memorizing individual observations, the model learns desirable invariances.
+
+## Mathematical formulation
+
+Let
+
+$$
+D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+and let $T$ be a randomly sampled transformation.
+
+For label-preserving augmentation,
+
+$$
+(x_i,y_i)\rightarrow(T(x_i),y_i)
+$$
+
+Original empirical risk
+
+$$
+R(w)=\frac1n\sum_{i=1}^{n}
+\mathcal L(f_w(x_i),y_i)
+$$
+
+Augmented empirical risk
+
+$$
+\boxed{
+R_{\text{aug}}(w)=
+\frac1n\sum_{i=1}^{n}
+\mathbb E_{T\sim P_T}
+[
+\mathcal L(f_w(T(x_i)),y_i)
+]
+}
+$$
+
+The desired invariance is
+
+$$
+f_w(T(x))\approx f_w(x)
+$$
+
+### Example — Image rotation
+
+A two-dimensional rotation matrix is
+
+$$
+R_\theta=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}
+$$
+
+A pixel coordinate transforms as
+
+$$
+\begin{bmatrix}
+x'\\y'
+\end{bmatrix}
+=
+R_\theta
+\begin{bmatrix}
+x\\y
+\end{bmatrix}
+$$
+
+The model learns robustness to permissible rotations.
+
+### Types of augmentation
+
+| Data type | Techniques |
+|---|---|
+| Image | Rotation, flipping, cropping, scaling |
+| Text | Context-preserving substitutions, paraphrasing |
+| Audio | Time shifting, background noise, pitch adjustment |
+| Time series | Jittering, scaling, window slicing |
+| Tabular | Domain-valid perturbations, synthetic sampling |
+
+### Important limitation
+
+A transformation must preserve the target or appropriately transform it.
+
+For example, rotating handwritten digit 6 by $180^\circ$ may turn it into 9.
+
+For object detection, bounding boxes must also be transformed.

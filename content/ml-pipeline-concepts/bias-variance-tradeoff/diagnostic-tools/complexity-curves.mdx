@@ -1,0 +1,88 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.complexity-curves
+title: "Complexity Curves"
+description: "A complexity curve is a special type of validation curve in which the horizontal axis represents model capacity or flexibility."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+A complexity curve is a special type of validation curve in which the horizontal axis represents model capacity or flexibility.
+
+## 3.1 Mathematical formulation
+
+Let $C$ represent model complexity.
+
+$$
+\boxed{
+R(C)=B^2(C)+V(C)+\sigma^2
+}
+$$
+
+In the classical regime,
+
+$$
+\frac{dB^2(C)}{dC}<0
+$$
+
+$$
+\frac{dV(C)}{dC}>0
+$$
+
+For a differentiable interior optimum,
+
+$$
+\frac{dR(C)}{dC}=0
+$$
+
+Therefore,
+
+$$
+\boxed{
+-\frac{dB^2(C)}{dC}
+=
+\frac{dV(C)}{dC}
+}
+$$
+
+The marginal reduction in squared bias equals the marginal increase in variance.
+
+## 3.2 Example — Polynomial Regression
+
+| Degree | Training error | Validation error | Bias² | Variance |
+|---:|---:|---:|---:|---:|
+| 1 | 45 | 50 | 44 | 1 |
+| 2 | 20 | 25 | 17 | 3 |
+| 3 | 8 | 13 | 4 | 4 |
+| **4** | **4** | **12** | **2** | **5** |
+| 5 | 2 | 18 | 1 | 12 |
+| 10 | 0.1 | 40 | 0.5 | 34.5 |
+| 20 | 0 | 100 | 0 | 95 |
+
+Assume noise variance is 5 and validation errors represent expected values.
+
+### Complexity parameters
+
+| Algorithm | Complexity parameter |
+|---|---|
+| Polynomial regression | Polynomial degree |
+| Decision tree | Maximum depth |
+| KNN | Inverse of $K$ |
+| Ridge regression | Inverse regularization strength |
+| SVM | $C$, kernel parameters |
+| Neural network | Width, depth, effective capacity |
+| Gradient boosting | Number and depth of trees |
+
+Modern overparameterized models may exhibit double descent, producing more than one local minimum.
+
+## 3.3 Learning vs Validation vs Complexity Curves
+
+| Property | Learning curve | Validation curve | Complexity curve |
+|---|---|---|---|
+| X-axis | Training size | Hyperparameter | Model complexity |
+| Y-axis | Error | Error | Error |
+| Main purpose | Data sufficiency | Hyperparameter tuning | Capacity selection |
+| Fixed quantity | Model configuration | Dataset and other settings | Dataset size |
+| Main question | Do we need more data? | Which parameter is best? | Is the model too simple or complex? |

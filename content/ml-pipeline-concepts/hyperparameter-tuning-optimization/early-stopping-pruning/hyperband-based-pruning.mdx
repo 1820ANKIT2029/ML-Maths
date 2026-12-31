@@ -1,0 +1,50 @@
+---
+id: ml-pipeline-concepts.hyperparameter-tuning-optimization.early-stopping-pruning.hyperband-based-pruning
+title: "Hyperband-based Pruning"
+description: "Hyperband searches across multiple resource-allocation schedules to balance the number of configurations explored against the training budget assigned to each configuration."
+status: draft
+references:
+  - id: notes
+    label: "Hyperparameter Tuning/Optimization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cc-1e0c-83e8-b16a-e9c4ea8731c2
+  - id: source1
+    label: "optuna.readthedocs.io · en/v3.6.2/reference/generated/optuna.pruners.HyperbandPruner.html"
+    url: "https://optuna.readthedocs.io/en/v3.6.2/reference/generated/optuna.pruners.HyperbandPruner.html"
+---
+
+Hyperband searches across multiple resource-allocation schedules to balance the number of configurations explored against the training budget assigned to each configuration.
+
+Let:
+
+$$
+s_{\max}=
+\left\lfloor
+\log_\eta\frac{R_{\max}}{R_{\min}}
+\right\rfloor
+$$
+
+Each bracket uses a different starting fidelity.
+
+At pruning rung $i$:
+
+$$
+r_i=r_0\eta^i
+$$
+
+The top fraction
+
+$$
+\frac1\eta
+$$
+
+of configurations is promoted to the next resource level.
+
+Hyperband-based pruning can be combined with a separate hyperparameter sampler such as Random Search or TPE. <Citation id="source1" />
+
+### Intuition
+
+Some tasks reveal poor hyperparameters after only a few epochs. Others require substantial training before a meaningful comparison is possible.
+
+Hyperband explores multiple initial training budgets to address this uncertainty.
+
+**Limitation:** It can still terminate strong configurations whose benefits appear late in training.

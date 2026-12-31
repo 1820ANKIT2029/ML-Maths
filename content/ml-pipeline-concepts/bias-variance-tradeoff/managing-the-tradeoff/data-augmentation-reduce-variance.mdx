@@ -1,0 +1,164 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.managing-the-tradeoff.data-augmentation-reduce-variance
+title: "Data Augmentation (reduce variance)"
+description: "Primary objective — Improve generalization by introducing valid variations of training observations."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+**Primary objective — Improve generalization by introducing valid variations of training observations.**
+
+Given a transformation $T$,
+
+$$
+x'=T(x)
+$$
+
+For a label-preserving transformation,
+
+$$
+y'=y
+$$
+
+## 16.1 Mathematical formulation
+
+Original empirical risk:
+
+$$
+R(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+L(f_\theta(x_i),y_i)
+$$
+
+Augmented empirical risk:
+
+$$
+\boxed{
+R_{\text{aug}}(\theta)
+=
+\frac1n\sum_{i=1}^{n}
+\mathbb E_{T\sim P_T}
+[L(f_\theta(T(x_i)),y_i)]
+}
+$$
+
+This encourages invariance to selected transformations.
+
+$$
+f_\theta(T(x))\approx f_\theta(x)
+$$
+
+## 16.2 Data augmentation as regularization
+
+Consider a linear predictor
+
+$$
+f_w(x)=w^Tx
+$$
+
+Add random feature noise.
+
+$$
+x'=x+\epsilon
+$$
+
+Assume
+
+$$
+\epsilon\sim\mathcal N(0,\sigma_a^2I)
+$$
+
+Expected squared loss:
+
+$$
+\mathbb E_\epsilon[
+(y-w^T(x+\epsilon))^2
+]
+$$
+
+Expanding,
+
+$$
+\begin{aligned}
+=&(y-w^Tx)^2\\
+&-2(y-w^Tx)\mathbb E[w^T\epsilon]\\
+&+\mathbb E[(w^T\epsilon)^2]
+\end{aligned}
+$$
+
+Since
+
+$$
+\mathbb E[\epsilon]=0
+$$
+
+and
+
+$$
+\mathbb E[(w^T\epsilon)^2]
+=
+w^T(\sigma_a^2I)w
+$$
+
+we obtain
+
+$$
+\boxed{
+\mathbb E_\epsilon[
+(y-w^T(x+\epsilon))^2
+]
+=
+(y-w^Tx)^2+\sigma_a^2\|w\|_2^2
+}
+$$
+
+**Adding isotropic Gaussian input noise is exactly equivalent to L2 regularization in this linear squared-loss setting.**
+
+## 16.3 Augmentation techniques
+
+| Domain | Techniques |
+|---|---|
+| Computer vision | Flip, rotation, crop, color jitter |
+| NLP | Paraphrasing, contextual replacement |
+| Audio | Time shifting, noise injection |
+| Time series | Jittering, scaling, time warping |
+| Tabular data | Domain-valid perturbations, synthetic sampling |
+| Graph ML | Feature masking, edge dropping |
+
+Transformations must preserve the task's meaning or appropriately transform its labels.
+
+## 16.4 Mixup
+
+Given two observations,
+
+$$
+(x_i,y_i),\quad(x_j,y_j)
+$$
+
+Generate
+
+$$
+\boxed{
+\tilde x=\lambda x_i+(1-\lambda)x_j
+}
+$$
+
+$$
+\boxed{
+\tilde y=\lambda y_i+(1-\lambda)y_j
+}
+$$
+
+where
+
+$$
+\lambda\sim\operatorname{Beta}(\alpha,\alpha)
+$$
+
+Mixup encourages smoother predictions between training observations.
+
+Augmented observations are statistically dependent on their originals. Consequently, multiplying the dataset size using augmentation does not provide the same information as collecting an equivalent number of independent observations.

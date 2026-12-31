@@ -1,0 +1,85 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.detecting-overfitting.large-gap-between-train-and-validation-accuracy
+title: "Large Gap Between Train and Validation Accuracy"
+description: "The model performs extremely well on training examples but struggles with unseen examples."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+### Intuition
+
+The model performs extremely well on training examples but struggles with unseen examples.
+
+### Mathematical formulation
+
+Training accuracy
+
+$$
+A_{\text{train}}=
+\frac1n\sum_{i=1}^{n}
+\mathbf1(\hat y_i=y_i)
+$$
+
+Validation accuracy
+
+$$
+A_{\text{val}}=
+\frac1m\sum_{i=1}^{m}
+\mathbf1(\hat y_i^{(v)}=y_i^{(v)})
+$$
+
+Accuracy generalization gap
+
+$$
+\boxed{\Delta A=A_{\text{train}}-A_{\text{val}}}
+$$
+
+### Numerical example
+
+| Model | Train accuracy | Validation accuracy | Gap |
+|---|---:|---:|---:|
+| A | 99% | 72% | 27 pp |
+| B | 94% | 92% | 2 pp |
+| C | 65% | 63% | 2 pp |
+
+Assuming the task is learnable to high accuracy,
+
+- **Model A** — likely overfitting.
+- **Model B** — good generalization.
+- **Model C** — possible underfitting.
+
+Here, pp means percentage points.
+
+### Statistical significance
+
+For independent validation observations, the approximate standard error of accuracy is
+
+$$
+SE(\hat A)=\sqrt{\frac{\hat A(1-\hat A)}{m}}
+$$
+
+For validation accuracy $0.72$ and $m=1000$,
+
+$$
+SE=\sqrt{\frac{0.72(0.28)}{1000}}
+\approx0.0142
+$$
+
+Approximate 95% confidence interval
+
+$$
+0.72\pm1.96(0.0142)
+$$
+
+$$
+\boxed{[69.2\%,74.8\%]}
+$$
+
+This measures uncertainty in validation accuracy. It does not directly provide a significance test for the generalization gap.
+
+### Important observation
+
+There is no universal acceptable accuracy gap. It depends on dataset size, noise, task difficulty and deployment requirements.

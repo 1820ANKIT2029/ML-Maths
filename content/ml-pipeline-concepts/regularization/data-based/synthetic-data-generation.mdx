@@ -1,0 +1,457 @@
+---
+id: ml-pipeline-concepts.regularization.data-based.synthetic-data-generation
+title: "Synthetic Data Generation"
+description: "Synthetic Data Generation creates artificial training examples using statistical models, generative models, simulations or domain-specific rules."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+## 11.1 Intuition
+
+Synthetic Data Generation creates artificial training examples using statistical models, generative models, simulations or domain-specific rules.
+
+Suppose the real data distribution is
+
+$$
+P_{\text{real}}(x,y)
+$$
+
+A synthetic generator attempts to produce samples from
+
+$$
+P_{\text{syn}}(x,y)
+$$
+
+The objective is to improve coverage of important regions of the data distribution.
+
+## 11.2 Mathematical formulation
+
+Let
+
+$$
+\mathcal D_r=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+be the real dataset.
+
+Let
+
+$$
+\mathcal D_s=
+\{(\tilde x_j,\tilde y_j)\}_{j=1}^{m}
+$$
+
+be the synthetic dataset.
+
+The combined distribution is
+
+$$
+\boxed{
+P_{\text{train}}
+=
+(1-\rho)P_{\text{real}}
++\rho P_{\text{syn}}
+}
+$$
+
+Where
+
+$$
+0\leq\rho\leq1
+$$
+
+The objective becomes
+
+$$
+\boxed{
+\begin{aligned}
+J(\theta)
+={}&
+\frac{1-\rho}{n}
+\sum_{i=1}^{n}
+\ell(f_\theta(x_i),y_i)\\
+&+
+\frac{\rho}{m}
+\sum_{j=1}^{m}
+\ell(f_\theta(\tilde x_j),\tilde y_j)
+\end{aligned}
+}
+$$
+
+For equal weighting of individual examples,
+
+$$
+\rho=\frac m{n+m}
+$$
+
+## 11.3 Statistical synthetic data generation
+
+Suppose a two-dimensional dataset follows a multivariate Gaussian distribution.
+
+$$
+X\sim\mathcal N(\mu,\Sigma)
+$$
+
+Estimate the mean.
+
+$$
+\hat\mu=\frac1n\sum_{i=1}^{n}x_i
+$$
+
+Estimate covariance.
+
+$$
+\hat\Sigma=
+\frac1{n-1}
+\sum_{i=1}^{n}
+(x_i-\hat\mu)(x_i-\hat\mu)^T
+$$
+
+Generate a random vector.
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+Using a covariance factorization,
+
+$$
+LL^T=\hat\Sigma
+$$
+
+Synthetic features are
+
+$$
+\boxed{
+\tilde x=\hat\mu+Lz
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\mu=
+\begin{bmatrix}
+10\\20
+\end{bmatrix}
+$$
+
+$$
+\Sigma=
+\begin{bmatrix}
+4&0\\
+0&9
+\end{bmatrix}
+$$
+
+Then,
+
+$$
+L=
+\begin{bmatrix}
+2&0\\
+0&3
+\end{bmatrix}
+$$
+
+For
+
+$$
+z=
+\begin{bmatrix}
+0.5\\-1
+\end{bmatrix}
+$$
+
+$$
+\tilde x=
+\begin{bmatrix}
+10\\20
+\end{bmatrix}
++
+\begin{bmatrix}
+1\\-3
+\end{bmatrix}
+$$
+
+$$
+\boxed{
+\tilde x=
+\begin{bmatrix}
+11\\17
+\end{bmatrix}
+}
+$$
+
+For supervised classification, distributions can be estimated conditionally for each class.
+
+## 11.4 SMOTE — Synthetic Minority Over-sampling Technique
+
+SMOTE generates minority-class samples through interpolation between neighboring minority examples.
+
+Select a minority example $x_i$ and one of its minority-class nearest neighbors $x_j$.
+
+Sample
+
+$$
+\lambda\sim U(0,1)
+$$
+
+Then,
+
+$$
+\boxed{
+\tilde x=x_i+\lambda(x_j-x_i)
+}
+$$
+
+The class label remains the minority class.
+
+$$
+\tilde y=y_i=y_j
+$$
+
+### Numerical example
+
+$$
+x_i=[2,4]
+$$
+
+$$
+x_j=[6,8]
+$$
+
+$$
+\lambda=0.25
+$$
+
+$$
+\tilde x=[2,4]+0.25[4,4]
+$$
+
+$$
+\boxed{\tilde x=[3,5]}
+$$
+
+### SMOTE vs Mixup
+
+| Property | SMOTE | Mixup |
+|---|---|---|
+| Sample selection | Minority-class neighbors | Usually random pairs |
+| Main purpose | Class balancing | Generalization |
+| Labels | Same class | Mixed labels |
+| Interpolation | Feature space | Input or representation space |
+| Typical domain | Tabular data | Images and other suitable inputs |
+
+SMOTE must be fitted only inside training splits or cross-validation training folds to prevent data leakage.
+
+## 11.5 GAN-based synthetic data generation
+
+A Generative Adversarial Network contains a generator $G$ and discriminator $D$.
+
+$$
+z\sim P_z
+$$
+
+$$
+\tilde x=G_\phi(z)
+$$
+
+The original GAN objective is
+
+$$
+\boxed{
+\begin{aligned}
+\min_G\max_D V(D,G)
+={}&
+\mathbb E_{x\sim P_{data}}[\log D(x)]\\
+&+
+\mathbb E_{z\sim P_z}
+[\log(1-D(G(z)))]
+\end{aligned}
+}
+$$
+
+For class-conditional generation,
+
+$$
+\boxed{\tilde x=G_\phi(z,y)}
+$$
+
+This allows synthetic examples to be generated for specified classes.
+
+### Challenges
+
+- Mode collapse.
+- Limited diversity.
+- Unstable optimization.
+- Incorrect synthetic labels.
+- Memorization of training examples.
+
+## 11.6 VAE-based synthetic data generation
+
+A Variational Autoencoder learns a latent representation using
+
+$$
+q_\phi(z|x)
+$$
+
+and a decoder
+
+$$
+p_\theta(x|z)
+$$
+
+The ELBO objective is
+
+$$
+\boxed{
+\mathcal E=
+\mathbb E_{q_\phi(z|x)}
+[\log p_\theta(x|z)]
+-
+D_{KL}(q_\phi(z|x)\|p(z))
+}
+$$
+
+For synthetic generation,
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+$$
+\boxed{\tilde x\sim p_\theta(x|z)}
+$$
+
+A conditional VAE additionally incorporates the desired class or other conditioning variables.
+
+## 11.7 Diffusion-based synthetic data generation
+
+Diffusion models learn to reverse a gradual noise-corruption process.
+
+### Forward process
+
+$$
+\boxed{
+x_t=
+\sqrt{\bar\alpha_t}x_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+}
+$$
+
+Where
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+### Training objective
+
+$$
+\boxed{
+\mathcal L=
+\mathbb E_{x_0,t,\epsilon}
+\left[
+\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2
+\right]
+}
+$$
+
+### Generation
+
+Start from Gaussian noise.
+
+$$
+x_T\sim\mathcal N(0,I)
+$$
+
+Apply the learned reverse process.
+
+$$
+x_T\rightarrow x_{T-1}
+\rightarrow\cdots\rightarrow x_0
+$$
+
+The final $x_0$ is a generated sample.
+
+## 11.8 Simulation and domain randomization
+
+Suppose a simulator generates examples from parameters $\phi$.
+
+$$
+\phi\sim P(\phi)
+$$
+
+$$
+x=S(\phi)
+$$
+
+$$
+y=g(\phi)
+$$
+
+Then,
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{\phi\sim P(\phi)}
+[\ell(f_\theta(S(\phi)),g(\phi))]
+}
+$$
+
+For autonomous driving, randomly varying parameters might include
+
+- Lighting.
+- Weather.
+- Camera position.
+- Vehicle appearance.
+- Road texture.
+- Traffic density.
+
+This encourages the model to rely on features that remain useful across different simulated environments.
+
+## 11.9 Synthetic data generation comparison
+
+| Method | Mathematical principle | Suitable data |
+|---|---|---|
+| Statistical sampling | Estimated probability distribution | Numerical data |
+| SMOTE | Local linear interpolation | Imbalanced tabular data |
+| GAN | Adversarial distribution learning | Images and structured data |
+| VAE | Variational latent-variable modeling | Continuous representations |
+| Diffusion | Iterative denoising | Images and complex distributions |
+| Simulation | Domain-specific generative process | Robotics and physical systems |
+| Domain randomization | Randomized simulation parameters | Sim-to-real learning |
+
+## 11.10 When can synthetic data hurt?
+
+Suppose the synthetic distribution differs substantially from the real distribution.
+
+$$
+P_{\text{syn}}\neq P_{\text{real}}
+$$
+
+For a fixed model and bounded loss $0\leq\ell\leq L$,
+
+$$
+\boxed{
+|R_{\text{train}}-R_{\text{real}}|
+\leq
+\rho L
+D_{TV}(P_{\text{syn}},P_{\text{real}})
+}
+$$
+
+Where $D_{TV}$ is total variation distance.
+
+This follows from the mixture distribution and the bounded-loss property.
+
+Increasing synthetic data weight can introduce greater distribution mismatch when the generator is inaccurate.
+
+**Always evaluate final performance on untouched real-world test data.**

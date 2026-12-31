@@ -1,0 +1,189 @@
+---
+id: ml-pipeline-concepts.generalization.improving-generalization.domain-adaptation
+title: "Domain Adaptation"
+description: "Domain adaptation is a transfer learning setting where the model adapts to a target distribution that differs from the source distribution, generally for the same prediction task."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 5.1 Definition
+
+Domain adaptation is a transfer learning setting where the model adapts to a target distribution that differs from the source distribution, generally for the same prediction task.
+
+$$
+P_S(X,Y)\neq P_T(X,Y)
+$$
+
+Example:
+
+- Source — Labeled sunny road images.
+- Target — Unlabeled rainy road images.
+- Task — Pedestrian classification.
+
+## 5.2 Types of distribution shift
+
+| Shift | Mathematical condition |
+|---|---|
+| Covariate shift | $P_S(X)\neq P_T(X)$, same $P(Y\mid X)$ |
+| Label shift | $P_S(Y)\neq P_T(Y)$, same $P(X\mid Y)$ |
+| Concept shift | $P_S(Y\mid X)\neq P_T(Y\mid X)$ |
+| General distribution shift | $P_S(X,Y)\neq P_T(X,Y)$ |
+
+## 5.3 Importance weighting
+
+Assume covariate shift:
+
+$$
+P_S(Y\mid X)=P_T(Y\mid X)
+$$
+
+Target risk is
+
+$$
+R_T(h)=
+\int\ell(h(x),y)p_T(x,y)\,dx\,dy
+$$
+
+Using conditional probability,
+
+$$
+R_T(h)=
+\int\ell(h(x),y)p_S(y\mid x)p_T(x)\,dx\,dy
+$$
+
+Multiply and divide by $p_S(x)$:
+
+$$
+R_T(h)=
+\int
+\frac{p_T(x)}{p_S(x)}
+\ell(h(x),y)p_S(x,y)\,dx\,dy
+$$
+
+Therefore,
+
+$$
+\boxed{
+R_T(h)=
+\mathbb E_{P_S}
+\left[
+\frac{p_T(X)}{p_S(X)}
+\ell(h(X),Y)
+\right]
+}
+$$
+
+Define importance weight
+
+$$
+w(x)=\frac{p_T(x)}{p_S(x)}
+$$
+
+The empirical objective becomes
+
+$$
+\boxed{
+\min_\theta
+\frac1n\sum_{i=1}^{n}
+w(x_i)\ell(f_\theta(x_i),y_i)
+}
+$$
+
+This requires the source distribution to cover the target distribution's support.
+
+### Numerical example
+
+| Environment | Source probability | Target probability | Weight |
+|---|---:|---:|---:|
+| Sunny | 0.8 | 0.3 | 0.375 |
+| Rainy | 0.2 | 0.7 | 3.5 |
+
+Rainy training examples receive substantially higher importance.
+
+## 5.4 Maximum Mean Discrepancy (MMD)
+
+MMD measures the difference between two distributions through their mean embeddings in a reproducing kernel Hilbert space.
+
+$$
+\boxed{
+\operatorname{MMD}^2(P_S,P_T)
+=
+\left\|
+\mathbb E_S[\phi(X)]
+-
+\mathbb E_T[\phi(X)]
+\right\|_{\mathcal H}^2
+}
+$$
+
+An empirical estimator is
+
+$$
+\begin{aligned}
+\widehat{\operatorname{MMD}}^2
+={}&
+\frac1{n^2}\sum_{i,j}k(x_i^S,x_j^S)\\
+&+\frac1{m^2}\sum_{i,j}k(x_i^T,x_j^T)\\
+&-\frac2{nm}\sum_{i,j}k(x_i^S,x_j^T)
+\end{aligned}
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{classification}}
++\lambda\operatorname{MMD}^2
+}
+$$
+
+## 5.5 CORAL — Correlation Alignment
+
+Align source and target feature covariance matrices:
+
+$$
+\boxed{
+\mathcal L_{\text{CORAL}}
+=
+\frac1{4d^2}\|C_S-C_T\|_F^2
+}
+$$
+
+where $d$ is feature dimension.
+
+## 5.6 Domain-Adversarial Neural Network (DANN)
+
+DANN contains three components:
+
+- Feature extractor $F_\theta$
+- Label classifier $C_\phi$
+- Domain discriminator $D_\psi$
+
+The feature extractor learns features that support accurate classification while making domain identification difficult.
+
+$$
+\boxed{
+\min_{\theta,\phi}\max_\psi
+\left[
+\mathcal L_{\text{class}}(\theta,\phi)
+-\lambda\mathcal L_{\text{domain}}(\theta,\psi)
+\right]
+}
+$$
+
+A gradient reversal layer reverses the domain-loss gradient flowing into the feature extractor.
+
+### Domain adaptation vs domain generalization
+
+| Property | Domain adaptation | Domain generalization |
+|---|---|---|
+| Target data during training | Available | Unavailable |
+| Target labels | Optional | Unavailable |
+| Objective | Adapt to a particular target | Generalize to unseen domains |
+| Methods | MMD, CORAL, DANN | IRM, domain randomization, robust optimization |
+
+Feature alignment can fail when class-conditional relationships differ substantially across domains.

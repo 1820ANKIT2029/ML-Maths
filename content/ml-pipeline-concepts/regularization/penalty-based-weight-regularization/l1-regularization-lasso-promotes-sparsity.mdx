@@ -1,0 +1,174 @@
+---
+id: ml-pipeline-concepts.regularization.penalty-based-weight-regularization.l1-regularization-lasso-promotes-sparsity
+title: "L1 Regularization — Lasso (promotes sparsity)"
+description: "The penalty applies a constant-magnitude force toward zero."
+status: draft
+references:
+  - id: notes
+    label: "Regularization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8f3-3d30-83ee-be2e-92bc0ea5b569
+---
+
+**LASSO — Least Absolute Shrinkage and Selection Operator**
+
+## 1.1 Mathematical formulation
+
+L1 regularization penalizes the absolute magnitude of weights.
+
+$$
+\Omega(\mathbf w)=\|\mathbf w\|_1
+=\sum_{j=1}^{p}|w_j|
+$$
+
+Therefore,
+
+$$
+\boxed{
+J(\mathbf w)=
+\frac{1}{2n}\|\mathbf y-X\mathbf w\|_2^2
++
+\lambda\sum_{j=1}^{p}|w_j|
+}
+$$
+
+## 1.2 Derivative and subgradient
+
+$$
+\partial |w_j|=
+\begin{cases}
+1 & w_j>0\\
+[-1,1] & w_j=0\\
+-1 & w_j<0
+\end{cases}
+$$
+
+For nonzero weights,
+
+$$
+w_j^{(t+1)}
+=
+w_j^{(t)}
+-\eta\left[
+\frac{\partial\mathcal L}{\partial w_j}
++\lambda\operatorname{sign}(w_j)
+\right]
+$$
+
+The penalty applies a constant-magnitude force toward zero.
+
+## 1.3 Why does L1 produce sparsity?
+
+Consider a single parameter.
+
+$$
+J(w)=\frac12(w-z)^2+\lambda|w|
+$$
+
+For $w>0$,
+
+$$
+w-z+\lambda=0
+$$
+
+$$
+w=z-\lambda
+$$
+
+For $w<0$,
+
+$$
+w-z-\lambda=0
+$$
+
+$$
+w=z+\lambda
+$$
+
+At $w=0$, the optimality condition becomes
+
+$$
+0\in-z+\lambda[-1,1]
+$$
+
+Therefore,
+
+$$
+|z|\leq\lambda
+$$
+
+Combining all three cases gives the **soft-thresholding operator**.
+
+$$
+\boxed{
+S_\lambda(z)
+=
+\operatorname{sign}(z)
+\max(|z|-\lambda,0)
+}
+$$
+
+This explains mathematically why Lasso produces exact zeros.
+
+## 1.4 Numerical example
+
+Suppose
+
+$$
+\mathbf z=[5,-3,0.8,-0.4,0.1]
+$$
+
+and
+
+$$
+\lambda=1
+$$
+
+Applying soft thresholding,
+
+$$
+\boxed{
+\hat{\mathbf w}=[4,-2,0,0,0]
+}
+$$
+
+Three features have been eliminated.
+
+This is the exact solution for the separable quadratic problem, including linear regression with $X^TX/n=I$.
+
+## 1.5 Geometric interpretation
+
+The equivalent constrained formulation for an appropriate $t$ is
+
+$$
+\min_{\mathbf w}\mathcal L(\mathbf w)
+$$
+
+subject to
+
+$$
+\sum_{j=1}^{p}|w_j|\leq t
+$$
+
+In two dimensions,
+
+$$
+|w_1|+|w_2|\leq t
+$$
+
+This creates a diamond-shaped feasible region whose corners lie on the coordinate axes. An optimum at a corner produces zero coefficients.
+
+### Advantages
+
+- Automatic feature selection.
+- Improved interpretability.
+- Useful for high-dimensional sparse data.
+
+### Limitations
+
+- Can select features inconsistently among highly correlated predictors.
+- Shrinks large coefficients, introducing estimation bias.
+- Nondifferentiable at zero.
+
+### Applications
+
+Text classification, gene selection, sparse regression and feature selection.

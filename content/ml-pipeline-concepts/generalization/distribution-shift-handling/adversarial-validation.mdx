@@ -1,0 +1,280 @@
+---
+id: ml-pipeline-concepts.generalization.distribution-shift-handling.adversarial-validation
+title: "Adversarial Validation"
+description: "Adversarial validation trains a classifier to distinguish training observations from testing or deployment observations."
+status: draft
+references:
+  - id: notes
+    label: "Generalization — supplied notes"
+    url: https://chatgpt.com/share/6b35e8eb-2e18-83ec-86e0-0decb0490f28
+---
+
+## 8.1 Definition
+
+Adversarial validation trains a classifier to distinguish training observations from testing or deployment observations.
+
+It provides a practical method for identifying multivariate distribution shift.
+
+The term *adversarial* here refers to a classifier competing to distinguish datasets.
+
+## 8.2 Dataset construction
+
+Let
+
+$$
+X_S=\{x_1^S,\ldots,x_n^S\}
+$$
+
+$$
+X_T=\{x_1^T,\ldots,x_m^T\}
+$$
+
+Assign artificial domain labels:
+
+$$
+d_i=
+\begin{cases}
+0 & x_i\in X_S\\
+1 & x_i\in X_T
+\end{cases}
+$$
+
+Construct
+
+$$
+X_{\text{adv}}=
+\begin{bmatrix}
+X_S\\
+X_T
+\end{bmatrix}
+$$
+
+$$
+y_{\text{adv}}=
+\begin{bmatrix}
+0_n\\
+1_m
+\end{bmatrix}
+$$
+
+Train a domain classifier
+
+$$
+g_\theta(x)=P(D=1\mid X=x)
+$$
+
+using binary cross-entropy:
+
+$$
+\boxed{
+\mathcal L_{\text{adv}}=
+-\frac1N\sum_{i=1}^{N}
+[d_i\ln g_\theta(x_i)
++(1-d_i)\ln(1-g_\theta(x_i))]
+}
+$$
+
+## 8.3 Algorithm
+
+<Diagram file="pipeline-training-a-classifier-to-detect-dataset-shift" label="Training a classifier to detect dataset shift" />
+
+[Open full-size diagram](/figures/pipeline-training-a-classifier-to-detect-dataset-shift.svg)
+
+## 8.4 ROC-AUC interpretation
+
+| Domain classifier AUC | Possible interpretation |
+|---|---|
+| 0.50 | No detectable separation by this classifier |
+| 0.60 | Some detectable separation |
+| 0.70 | Noticeable separation |
+| 0.80 | Strong separation |
+| 0.90+ | Very strong separation |
+| 1.00 | Perfect separation on evaluated observations |
+
+These are illustrative interpretations. There are no universal AUC thresholds for acceptable distribution shift.
+
+A high AUC indicates distinguishability. It does not establish that predictive performance has deteriorated.
+
+## 8.5 Mathematical relationship with total variation distance
+
+Assume balanced source and target priors.
+
+The optimal domain classifier is
+
+$$
+\boxed{
+g^*(x)=
+\frac{p_T(x)}{p_S(x)+p_T(x)}
+}
+$$
+
+Its optimal classification accuracy is
+
+$$
+\boxed{
+A^*=
+\frac12\left(1+\operatorname{TV}(P_S,P_T)\right)
+}
+$$
+
+where
+
+$$
+\operatorname{TV}(P_S,P_T)
+=
+\frac12\int|p_S(x)-p_T(x)|\,dx
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{TV}(P_S,P_T)=2A^*-1
+}
+$$
+
+### Numerical example
+
+Suppose the optimal balanced classification accuracy is
+
+$$
+A^*=0.85
+$$
+
+Then
+
+$$
+\operatorname{TV}=2(0.85)-1
+$$
+
+$$
+\boxed{\operatorname{TV}=0.70}
+$$
+
+This relationship applies to Bayes-optimal balanced classification accuracy, not ROC-AUC.
+
+## Implementation
+
+### scikit-learn
+
+```python
+import numpy as np
+import pandas as pd
+
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_val_predict
+)
+from sklearn.metrics import roc_auc_score
+
+# Assumes numeric features with identical columns.
+X_adv = pd.concat(
+    [X_train, X_target],
+    ignore_index=True
+)
+
+y_adv = np.concatenate([
+    np.zeros(len(X_train)),
+    np.ones(len(X_target))
+])
+
+model = HistGradientBoostingClassifier(
+    max_iter=200,
+    learning_rate=0.05,
+    max_leaf_nodes=15,
+    random_state=42
+)
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+probabilities = cross_val_predict(
+    model,
+    X_adv,
+    y_adv,
+    cv=cv,
+    method="predict_proba"
+)[:, 1]
+
+auc = roc_auc_score(y_adv, probabilities)
+
+print("Adversarial validation AUC:", auc)
+```
+
+Use group-aware or time-aware validation when random folds would leak related observations across splits.
+
+**8.7 Compute importance weights**
+
+```python
+n_source = len(X_train)
+n_target = len(X_target)
+
+p = probabilities[:n_source]
+
+p = np.clip(p, 0.001, 0.999)
+
+weights = (p / (1 - p)) * (n_source / n_target)
+
+weights = np.clip(weights, 0, 10)
+
+weights = weights / weights.mean()
+
+effective_sample_size = (
+    weights.sum() ** 2
+    / np.sum(weights ** 2)
+)
+
+print("Effective sample size:", effective_sample_size)
+```
+
+Train a compatible prediction model using the corrected weights:
+
+**8.7 Compute importance weights**
+
+```python
+prediction_model.fit(
+    X_train,
+    y_train,
+    sample_weight=weights
+)
+```
+
+The clipping limits are illustrative choices. Use probability calibration, overlap diagnostics and labeled target evaluation where available before relying on the correction.
+
+## 8.8 Identifying shifted features
+
+Possible approaches:
+
+- Permutation feature importance.
+- SHAP values.
+- Feature-wise KS tests.
+- PSI.
+- Missing-value distribution comparison.
+- Correlation matrix comparison.
+
+### Example
+
+| Feature | Domain importance | Possible reason |
+|---|---:|---|
+| Transaction date | 0.38 | Temporal shift |
+| Device type | 0.25 | New device population |
+| Transaction amount | 0.17 | Spending behavior change |
+| Region | 0.12 | Geographic expansion |
+| Account age | 0.08 | New user population |
+
+Do not automatically remove highly shifted features. They may contain important predictive information.
+
+## 8.9 Adversarial validation vs DANN
+
+| Property | Adversarial validation | DANN |
+|---|---|---|
+| Main purpose | Detect distribution shift | Learn domain-invariant features |
+| Domain classifier | Distinguishes domains | Competes with feature extractor |
+| Desired domain accuracy | Measure achievable separation | Reduce separation while preserving task performance |
+| Changes prediction model | Optional | Yes |
+| Can estimate importance weights | Yes | Generally not its objective |
+| Requires target labels | No | No in unsupervised adaptation |

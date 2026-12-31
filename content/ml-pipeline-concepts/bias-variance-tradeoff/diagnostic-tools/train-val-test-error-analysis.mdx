@@ -1,0 +1,125 @@
+---
+id: ml-pipeline-concepts.bias-variance-tradeoff.diagnostic-tools.train-val-test-error-analysis
+title: "Train / Val / Test Error Analysis"
+description: "The appropriate split depends on dataset size, grouping and temporal structure."
+status: draft
+references:
+  - id: notes
+    label: "Bias-Variance Tradeoff — supplied notes"
+    url: https://chatgpt.com/share/6b35e8cb-f244-83ee-8854-743ef687879d
+---
+
+## 4.1 Dataset splitting
+
+$$
+D=D_{\text{train}}\cup D_{\text{val}}\cup D_{\text{test}}
+$$
+
+The subsets should be disjoint.
+
+| Dataset | Purpose |
+|---|---|
+| Training | Learn model parameters |
+| Validation | Select models and hyperparameters |
+| Test | Estimate final generalization performance |
+
+A common illustrative split is
+
+$$
+70\%:15\%:15\%
+$$
+
+The appropriate split depends on dataset size, grouping and temporal structure.
+
+## 4.2 Mathematical formulation
+
+Training error:
+
+$$
+E_{\text{train}}
+=
+\frac1{n_{\text{train}}}
+\sum_{i\in D_{\text{train}}}L(y_i,\hat y_i)
+$$
+
+Validation error:
+
+$$
+E_{\text{val}}
+=
+\frac1{n_{\text{val}}}
+\sum_{i\in D_{\text{val}}}L(y_i,\hat y_i)
+$$
+
+Test error:
+
+$$
+E_{\text{test}}
+=
+\frac1{n_{\text{test}}}
+\sum_{i\in D_{\text{test}}}L(y_i,\hat y_i)
+$$
+
+## 4.3 Diagnostic table
+
+Assume a benchmark classification error of 2%.
+
+| Train | Validation | Test | Possible diagnosis |
+|---:|---:|---:|---|
+| 25% | 27% | 28% | High bias |
+| 1% | 20% | 21% | High variance |
+| 18% | 35% | 36% | High bias and variance |
+| 2% | 3% | 3.2% | Good generalization |
+| 1% | 2% | 15% | Validation overfitting or distribution shift |
+| 10% | 5% | 6% | Training augmentation, dropout or easier validation data |
+| 0% | 0% | 0% | Check for leakage or an unusually easy task |
+
+## 4.4 Avoidable bias and generalization gap
+
+Let $E_{\text{ref}}$ represent a credible reference error.
+
+A practical approximation to avoidable bias is
+
+$$
+\boxed{
+E_{\text{train}}-E_{\text{ref}}
+}
+$$
+
+A practical indicator of variance is
+
+$$
+\boxed{
+E_{\text{val}}-E_{\text{train}}
+}
+$$
+
+### Example
+
+$$
+E_{\text{ref}}=2\%
+$$
+
+$$
+E_{\text{train}}=12\%
+$$
+
+$$
+E_{\text{val}}=25\%
+$$
+
+Avoidable training error:
+
+$$
+12-2=10\text{ percentage points}
+$$
+
+Generalization gap:
+
+$$
+25-12=13\text{ percentage points}
+$$
+
+Both model fit and generalization require improvement.
+
+These quantities are diagnostic proxies. They are not exact estimates of mathematical squared bias and variance.

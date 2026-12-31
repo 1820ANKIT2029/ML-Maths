@@ -1,0 +1,172 @@
+---
+id: ml-pipeline-concepts.overfitting-underfitting.addressing-overfitting.ensemble-methods-bagging
+title: "Ensemble Methods (Bagging)"
+description: "Train multiple models on different bootstrap samples and average their predictions."
+status: draft
+references:
+  - id: notes
+    label: "Overfitting & Underfitting — supplied notes"
+    url: https://chatgpt.com/share/6b35e8e2-f32c-83ec-b3b1-0cbc1e10e177
+---
+
+## Intuition
+
+Train multiple models on different bootstrap samples and average their predictions.
+
+Individual model errors can partially cancel.
+
+## Algorithm
+
+Given
+
+$$
+D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+Generate $B$ bootstrap datasets by sampling with replacement.
+
+$$
+D^{(1)},D^{(2)},\ldots,D^{(B)}
+$$
+
+Train
+
+$$
+f_b=\mathcal A(D^{(b)})
+$$
+
+### Regression
+
+$$
+\boxed{
+f_{\text{bag}}(x)=
+\frac1B\sum_{b=1}^{B}f_b(x)
+}
+$$
+
+### Classification
+
+$$
+\boxed{
+\hat y=
+\operatorname{mode}
+\{f_1(x),\ldots,f_B(x)\}
+}
+$$
+
+Alternatively, average predicted class probabilities.
+
+## Mathematical proof of variance reduction
+
+Assume each model prediction has variance
+
+$$
+\operatorname{Var}(f_b)=\sigma_f^2
+$$
+
+and pairwise correlation
+
+$$
+\operatorname{Corr}(f_i,f_j)=\rho
+$$
+
+Then,
+
+$$
+\operatorname{Var}
+\left(\frac1B\sum_{b=1}^{B}f_b\right)
+$$
+
+$$
+=
+\frac1{B^2}
+\left[
+B\sigma_f^2+B(B-1)\rho\sigma_f^2
+\right]
+$$
+
+Therefore,
+
+$$
+\boxed{
+\operatorname{Var}(f_{\text{bag}})
+=
+\sigma_f^2
+\left[
+\rho+\frac{1-\rho}{B}
+\right]
+}
+$$
+
+### Case 1 — Independent models
+
+$$
+\rho=0
+$$
+
+$$
+\operatorname{Var}(f_{\text{bag}})
+=
+\frac{\sigma_f^2}{B}
+$$
+
+### Case 2 — Perfectly correlated models
+
+$$
+\rho=1
+$$
+
+$$
+\operatorname{Var}(f_{\text{bag}})=\sigma_f^2
+$$
+
+No variance reduction occurs.
+
+### Numerical example
+
+Suppose
+
+$$
+B=100,\quad \sigma_f^2=25,\quad\rho=0.2
+$$
+
+$$
+\operatorname{Var}(f_{\text{bag}})
+=
+25\left(0.2+\frac{0.8}{100}\right)
+$$
+
+$$
+\boxed{\operatorname{Var}(f_{\text{bag}})=5.2}
+$$
+
+Variance reduction
+
+$$
+\frac{25-5.2}{25}\times100=79.2\%
+$$
+
+### Why Random Forest works
+
+Random Forest combines
+
+- Bootstrap sampling.
+- Decision tree aggregation.
+- Random feature subsets at splits.
+
+Random feature selection helps reduce correlation between trees.
+
+As
+
+$$
+B\rightarrow\infty
+$$
+
+$$
+\boxed{
+\operatorname{Var}(f_{\text{bag}})
+\rightarrow\rho\sigma_f^2
+}
+$$
+
+Consequently, diversity among estimators is essential.
