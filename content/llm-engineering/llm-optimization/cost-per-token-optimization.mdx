@@ -1,0 +1,445 @@
+---
+id: llm-engineering.llm-optimization.cost-per-token-optimization
+title: "Cost per Token Optimization"
+description: "Cost per token measures the financial resources consumed to process or generate language-model tokens."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Cost per token measures the financial resources consumed to process or generate language-model tokens.
+
+It connects model optimization with infrastructure economics.
+
+---
+
+## 14.1 Basic cost formula
+
+Let
+
+$$
+C_{\text{hour}}
+$$
+
+represent hourly infrastructure cost.
+
+Let
+
+$$
+R_{\text{output}}
+$$
+
+represent sustained generated tokens per second.
+
+Generated tokens per hour:
+
+$$
+D_{\text{hour}}=3600R_{\text{output}}
+$$
+
+Cost per generated token:
+
+$$
+\boxed{
+C_{\text{token}}
+=
+\frac{C_{\text{hour}}}
+{3600R_{\text{output}}}
+}
+$$
+
+Cost per million generated tokens:
+
+$$
+\boxed{
+C_{\text{million}}
+=
+\frac{10^6C_{\text{hour}}}
+{3600R_{\text{output}}}
+}
+$$
+
+---
+
+## 14.2 Numerical example
+
+Suppose a hypothetical GPU server costs
+
+$$
+C_{\text{hour}}=\$2
+$$
+
+and provides
+
+$$
+R_{\text{output}}=1000\text{ tokens/s}
+$$
+
+Tokens per hour:
+
+$$
+3600(1000)=3,600,000
+$$
+
+Cost per million tokens:
+
+$$
+C_{\text{million}}
+=
+\frac{2\times10^6}{3,600,000}
+$$
+
+$$
+\boxed{C_{\text{million}}\approx\$0.556}
+$$
+
+---
+
+## 14.3 Effect of utilization
+
+Suppose
+
+$$
+R_{\max}=1000\text{ tokens/s}
+$$
+
+and
+
+$$
+u=\text{Throughput utilization}
+$$
+
+Then
+
+$$
+R_{\text{actual}}=uR_{\max}
+$$
+
+$$
+\boxed{
+C_{\text{million}}
+=
+\frac{10^6C_{\text{hour}}}
+{3600uR_{\max}}
+}
+$$
+
+| Throughput utilization | Actual output TPS | Cost per million tokens |
+|---:|---:|---:|
+| 100% | 1,000 | &#36;0.556 |
+| 80% | 800 | &#36;0.694 |
+| 60% | 600 | &#36;0.926 |
+| 40% | 400 | &#36;1.389 |
+| 20% | 200 | &#36;2.778 |
+| 10% | 100 | &#36;5.556 |
+
+This defines utilization relative to measured token-serving capacity, which differs from GPU utilization reported by hardware monitoring tools.
+
+---
+
+## 14.4 Input and output token cost
+
+Prefill and decode have different resource requirements.
+
+Let
+
+$$
+c_p=\text{Cost per input token}
+$$
+
+$$
+c_g=\text{Cost per generated token}
+$$
+
+For prompt length $P$ and output length $G$,
+
+$$
+\boxed{
+C_{\text{request}}=Pc_p+Gc_g
+}
+$$
+
+Suppose hypothetical rates are
+
+$$
+c_p=\frac{\$0.50}{10^6}
+$$
+
+$$
+c_g=\frac{\$2.00}{10^6}
+$$
+
+For
+
+$$
+P=2000,\qquad G=500
+$$
+
+$$
+C_{\text{request}}
+=
+2000\frac{0.50}{10^6}
++
+500\frac{2}{10^6}
+$$
+
+$$
+\boxed{C_{\text{request}}=\$0.002}
+$$
+
+For one million identical requests,
+
+$$
+\boxed{C_{\text{total}}=\$2000}
+$$
+
+These are illustrative rates, not current provider pricing.
+
+---
+
+## 14.5 Prefix caching cost savings
+
+Let
+
+- $C$ represent shared prefix tokens.
+- $U$ represent unique prompt tokens.
+- $h$ represent prefix hit probability.
+- $c_p$ represent uncached input price.
+- $c_c$ represent cached input price.
+
+Expected input cost:
+
+$$
+\boxed{
+\mathbb E[C_{\text{input}}]
+=
+Uc_p+C[(1-h)c_p+hc_c]
+}
+$$
+
+Expected savings:
+
+$$
+\boxed{
+\mathbb E[\text{Savings}]
+=
+hC(c_p-c_c)
+}
+$$
+
+For self-hosted inference, translate the saved computation into measured capacity improvements before estimating financial savings.
+
+---
+
+## 14.6 Quantization cost optimization
+
+Consider hypothetical results from three compatible serving configurations.
+
+| Configuration | Hourly cost | Sustained output TPS | Quality score | Cost per 1M tokens |
+|---|---:|---:|---:|---:|
+| BF16 | &#36;3.00 | 800 | 92.0% | &#36;1.042 |
+| INT8 | &#36;2.00 | 1,100 | 91.7% | &#36;0.505 |
+| INT4 | &#36;1.50 | 1,300 | 89.5% | &#36;0.321 |
+
+Suppose the application requires
+
+$$
+Q\geq91\%
+$$
+
+Then BF16 and INT8 are feasible.
+
+The minimum-cost feasible configuration is INT8.
+
+The correct objective is
+
+$$
+\boxed{
+\min_{c\in\mathcal C}
+\operatorname{CostPerToken}(c)
+\quad
+\text{subject to }
+Q(c)\geq Q_{\min}
+}
+$$
+
+---
+
+## 14.7 Cost per successful task
+
+Token costs alone can conceal quality degradation.
+
+Suppose model A costs
+
+$$
+C_A=\$0.01
+$$
+
+per attempt with success probability
+
+$$
+p_A=0.95
+$$
+
+Model B costs
+
+$$
+C_B=\$0.006
+$$
+
+per attempt with success probability
+
+$$
+p_B=0.45
+$$
+
+Under independent repeated attempts with constant success probability,
+
+$$
+\mathbb E[N]=\frac1p
+$$
+
+Expected cost per successful task:
+
+$$
+\boxed{
+C_{\text{success}}=\frac{C_{\text{attempt}}}{p}
+}
+$$
+
+For model A,
+
+$$
+C_A^{\text{success}}
+=
+\frac{0.01}{0.95}
+\approx\$0.01053
+$$
+
+For model B,
+
+$$
+C_B^{\text{success}}
+=
+\frac{0.006}{0.45}
+\approx\$0.01333
+$$
+
+Although model B has lower cost per attempt, its expected cost per successful task is higher.
+
+Real retries can be correlated, so measure actual task-level cost from application traces.
+
+---
+
+## 14.8 Model routing optimization
+
+Suppose a smaller model handles simple requests and a larger model handles complex requests.
+
+Let
+
+$$
+p=\text{Fraction of requests routed to small model}
+$$
+
+$$
+C_s=\text{Small-model request cost}
+$$
+
+$$
+C_l=\text{Large-model request cost}
+$$
+
+Expected request cost:
+
+$$
+\boxed{
+\mathbb E[C]=pC_s+(1-p)C_l
+}
+$$
+
+For
+
+$$
+p=0.8
+$$
+
+$$
+C_s=\$0.001,\qquad C_l=\$0.01
+$$
+
+$$
+\mathbb E[C]
+=
+0.8(0.001)+0.2(0.01)
+$$
+
+$$
+\boxed{\mathbb E[C]=\$0.0028}
+$$
+
+Compared with routing every request to the large model,
+
+$$
+1-\frac{0.0028}{0.01}=0.72
+$$
+
+$$
+\boxed{72\%\text{ estimated savings}}
+$$
+
+This assumes direct routing without additional fallback calls and comparable required task quality.
+
+---
+
+## 14.9 Energy per token
+
+Let
+
+$$
+P=\text{Average system power in watts}
+$$
+
+$$
+R=\text{Generated tokens per second}
+$$
+
+Then
+
+$$
+\boxed{
+E_{\text{token}}=\frac{P}{R}
+}
+$$
+
+Since one watt equals one joule per second, the result is measured in joules per token.
+
+For
+
+$$
+P=400\text{ W}
+$$
+
+$$
+R=1000\text{ tokens/s}
+$$
+
+$$
+\boxed{E_{\text{token}}=0.4\text{ J/token}}
+$$
+
+Energy per million tokens:
+
+$$
+E_{\text{million}}=
+\frac{0.4(10^6)}{3.6\times10^6}
+$$
+
+$$
+\boxed{E_{\text{million}}\approx0.111\text{ kWh}}
+$$
+
+This calculation accounts only for the power included in the measured system boundary.

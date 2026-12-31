@@ -1,0 +1,145 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.preference-dataset-preparation
+title: "Preference Dataset Preparation"
+description: "A preference dataset records which response is preferred for a given input."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+A preference dataset records which response is preferred for a given input.
+
+$$
+\boxed{
+\mathcal D_{\text{pref}}
+=
+\{(x_i,y_{w,i},y_{l,i})\}_{i=1}^{N}
+}
+$$
+
+where
+
+- $x_i$ represents the prompt.
+- $y_w$ represents the winning response.
+- $y_l$ represents the losing response.
+
+---
+
+## 9.1 Example dataset
+
+```json
+{
+  "prompt": "My payment succeeded but my booking is pending. What should I do?",
+  "chosen": "Check the booking status and avoid paying again until the original payment is reconciled. If it remains pending, contact support with your transaction ID.",
+  "rejected": "Your booking has failed. Make another payment immediately."
+}
+```
+
+The chosen response is preferable because it avoids claiming an unverified booking failure and reduces the risk of duplicate payment.
+
+---
+
+## 9.2 Preference annotation dimensions
+
+| Dimension | Evaluation question |
+|---|---|
+| Correctness | Is the answer factually correct? |
+| Relevance | Does it address the request? |
+| Completeness | Does it contain the necessary information? |
+| Groundedness | Are its claims supported by available evidence? |
+| Clarity | Is it understandable? |
+| Conciseness | Does it avoid unnecessary detail? |
+| Instruction following | Does it satisfy the requested format? |
+| Safety | Does it avoid inappropriate actions? |
+| Uncertainty | Does it acknowledge missing information? |
+
+---
+
+## 9.3 Preference collection pipeline
+
+<Diagram file="llm-3-6" label="Preference collection pipeline" />
+
+[Open full-size diagram](/figures/llm-3-6.svg)
+
+## 9.4 Converting rankings into pairs
+
+Suppose an annotator ranks responses as
+
+$$
+A\succ B\succ C\succ D
+$$
+
+The resulting preference pairs are
+
+$$
+(A,B),(A,C),(A,D)
+$$
+
+$$
+(B,C),(B,D),(C,D)
+$$
+
+For $K$ ranked candidates,
+
+$$
+\boxed{
+N_{\text{pairs}}=\binom K2
+=\frac{K(K-1)}2
+}
+$$
+
+For six responses,
+
+$$
+N_{\text{pairs}}=15
+$$
+
+These pairs are correlated because they originate from the same ranking. Split datasets by prompt before expanding rankings into pairs.
+
+---
+
+## 9.5 Annotation agreement
+
+Cohen's Kappa measures agreement between two annotators beyond chance.
+
+$$
+\boxed{
+\kappa=
+\frac{p_o-p_e}{1-p_e}
+}
+$$
+
+where
+
+- $p_o$ is observed agreement.
+- $p_e$ is expected agreement by chance.
+
+For
+
+$$
+p_o=0.85,\qquad p_e=0.50
+$$
+
+$$
+\kappa=\frac{0.85-0.50}{0.50}
+$$
+
+$$
+\boxed{\kappa=0.70}
+$$
+
+## Common preference dataset problems
+
+- Position bias.
+- Verbosity bias.
+- Inconsistent annotation.
+- Duplicate prompts.
+- Ambiguous preference criteria.
+- Factual errors in chosen responses.
+- Artificially weak rejected responses.
+- Train-test contamination.
+- Forced preferences when responses are equally good.

@@ -1,0 +1,96 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.domain-specific-fine-tuning
+title: "Domain-specific Fine-tuning"
+description: "Domain-specific fine-tuning adapts a general-purpose model to the vocabulary, concepts, workflows and output requirements of a particular domain."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Domain-specific fine-tuning adapts a general-purpose model to the vocabulary, concepts, workflows and output requirements of a particular domain.
+
+Examples include
+
+- Software engineering.
+- Enterprise infrastructure.
+- Mathematics.
+- Customer support.
+- Scientific research.
+- Financial document processing.
+- Legal document classification.
+
+---
+
+## 4.1 Distribution shift
+
+A pretrained model learns from a general distribution
+
+$$
+P_{\text{general}}(x,y)
+$$
+
+A specialized application operates on
+
+$$
+P_{\text{domain}}(x,y)
+$$
+
+Generally,
+
+$$
+P_{\text{general}}\neq P_{\text{domain}}
+$$
+
+Domain adaptation minimizes
+
+$$
+\boxed{
+\mathcal L_{\text{domain}}
+=
+\mathbb E_{(x,y)\sim P_{\text{domain}}}
+[-\log P_\theta(y\mid x)]
+}
+$$
+
+---
+
+## 4.2 Example — Ticket booking system
+
+A domain-adapted assistant could learn concepts such as
+
+- Redis seat locking.
+- Booking expiration.
+- Payment reconciliation.
+- Kafka event processing.
+- Idempotency.
+- Refund workflows.
+- Booking lifecycle transitions.
+
+Example training record:
+
+```json
+{
+  "instruction": "Explain why a payment can succeed while a booking remains pending.",
+  "context": "The payment service publishes an event that the booking service processes asynchronously.",
+  "response": "Payment confirmation and booking confirmation are separate operations. The booking may remain pending until the booking service processes the payment event."
+}
+```
+
+## 4.3 Fine-tuning vs RAG
+
+| Requirement | Recommended approach |
+|---|---|
+| Learn consistent response style | Fine-tuning |
+| Produce a particular JSON schema | SFT plus schema validation |
+| Understand domain terminology | Continued pretraining or SFT |
+| Access current booking status | API or tool calling |
+| Access changing company policies | RAG |
+| Read private customer records | Authorized backend tools |
+| Improve response preferences | DPO or RLHF |
+| Combine domain behavior and current information | Fine-tuning + RAG + tools |
+
+**Important engineering principle:** Model parameters should not serve as the authoritative database for changing application state.

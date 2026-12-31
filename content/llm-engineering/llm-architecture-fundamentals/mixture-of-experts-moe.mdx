@@ -1,0 +1,179 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.mixture-of-experts-moe
+title: "Mixture of Experts (MoE)"
+description: "Follow a token through the router and selected experts, then compare total and active parameter counts."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Increasing the parameter count of a dense model generally increases computation per token.
+
+## Solution
+
+Maintain multiple expert networks and activate a subset for each token.
+
+An MoE layer commonly replaces a dense FFN.
+
+<Diagram file="llm-1-5" label="Mixture of Experts (MoE) — solution" />
+
+[Open full-size diagram](/figures/llm-1-5.svg)
+
+## 13.1 Router
+
+Given input $x\in\mathbb R^d$,
+
+$$
+r=W_rx
+$$
+
+where
+
+$$
+W_r\in\mathbb R^{E\times d}
+$$
+
+and $E$ is the number of experts.
+
+Router probabilities are
+
+$$
+p_i(x)=
+\frac{\exp(r_i)}
+{\sum_{j=1}^{E}\exp(r_j)}
+$$
+
+## 13.2 Top-k routing
+
+Select the highest-scoring experts.
+
+$$
+S(x)=\operatorname{TopK}(p(x),k)
+$$
+
+Using renormalized selected weights,
+
+$$
+g_i(x)=
+\frac{p_i(x)}
+{\sum_{j\in S(x)}p_j(x)}
+$$
+
+## 13.3 Expert aggregation
+
+$$
+\boxed{
+y=
+\sum_{i\in S(x)}
+g_i(x)E_i(x)
+}
+$$
+
+where each $E_i$ is an expert FFN.
+
+### Numerical example
+
+Suppose router probabilities are
+
+$$
+p=[0.50,0.30,0.15,0.05]
+$$
+
+For $k=2$,
+
+$$
+S=\{1,2\}
+$$
+
+Normalized weights are
+
+$$
+g_1=0.625,\qquad g_2=0.375
+$$
+
+Therefore,
+
+$$
+y=0.625E_1(x)+0.375E_2(x)
+$$
+
+---
+
+## 13.4 Total vs active parameters
+
+Let
+
+- $P_s$ denote shared parameters.
+- $P_e$ denote parameters per expert across MoE layers.
+- $E$ denote experts per layer.
+- $k$ denote selected experts per token.
+
+Ignoring router overhead,
+
+$$
+P_{\text{total}}=P_s+EP_e
+$$
+
+$$
+P_{\text{active}}=P_s+kP_e
+$$
+
+Example:
+
+$$
+P_s=2B,\quad P_e=1B,\quad E=8,\quad k=2
+$$
+
+$$
+P_{\text{total}}=10B
+$$
+
+$$
+P_{\text{active}}=4B
+$$
+
+The model has 10 billion parameters while approximately 4 billion participate in processing each token.
+
+---
+
+## 13.5 Load balancing
+
+A router may repeatedly select a small subset of experts, leading to expert collapse or underutilization.
+
+One common auxiliary loss for top-1 routing is
+
+$$
+\boxed{
+\mathcal L_{\text{balance}}
+=
+\alpha E\sum_{i=1}^{E}f_iP_i
+}
+$$
+
+where
+
+- $f_i$ is the fraction of tokens assigned to expert $i$.
+- $P_i$ is the average router probability for expert $i$.
+- $\alpha$ controls balancing strength.
+
+The training objective becomes
+
+$$
+\mathcal L=
+\mathcal L_{\text{LM}}
++
+\mathcal L_{\text{balance}}
+$$
+
+## Engineering challenges
+
+- Expert load imbalance.
+- Inter-GPU communication.
+- Expert capacity constraints.
+- Large total model memory.
+- Routing instability.
+- Distributed expert parallelism.

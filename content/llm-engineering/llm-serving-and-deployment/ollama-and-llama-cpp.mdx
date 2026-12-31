@@ -1,0 +1,210 @@
+---
+id: llm-engineering.llm-serving-and-deployment.ollama-and-llama-cpp
+title: "Ollama and llama.cpp"
+description: "Ollama provides a simplified environment for downloading, managing and running models locally."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 6.1 Ollama
+
+## Definition
+
+Ollama provides a simplified environment for downloading, managing and running models locally.
+
+It is particularly useful for local AI application development, experimentation and hardware-constrained environments.
+
+For your Windows 11 system with 16 GB RAM, it is a practical starting point.
+
+## Basic commands
+
+## Implementation
+
+### Shell
+
+```bash
+ollama pull qwen2.5:0.5b
+```
+
+```bash
+ollama run qwen2.5:0.5b
+```
+
+```bash
+ollama list
+```
+
+```bash
+ollama ps
+```
+
+```bash
+ollama stop qwen2.5:0.5b
+```
+
+If the Ollama service is not already running:
+
+```bash
+ollama serve
+```
+
+The small Qwen model is available through Ollama's model library. [qwen2.5:0.5b](https://ollama.com/library/qwen2.5%3A0.5b)
+
+## Native Ollama API
+
+Example using Python:
+
+## Implementation
+
+### Python
+
+```python
+import requests
+
+response = requests.post(
+    "http://localhost:11434/api/chat",
+    json={
+        "model": "qwen2.5:0.5b",
+        "messages": [
+            {
+                "role": "user",
+                "content": "Explain database indexing."
+            }
+        ],
+        "stream": False
+    },
+    timeout=120
+)
+
+response.raise_for_status()
+
+print(response.json()["message"]["content"])
+```
+
+## Ollama architecture
+
+<Diagram file="llm-5-8" label="Ollama and llama.cpp — Ollama architecture" />
+
+[Open full-size diagram](/figures/llm-5-8.svg)
+
+---
+
+## 6.2 llama.cpp
+
+## Definition
+
+llama.cpp is a C/C++ inference framework designed to execute supported language models efficiently across a wide range of hardware.
+
+Its capabilities include
+
+- Quantized inference.
+- CPU execution.
+- GPU acceleration.
+- CPU-GPU hybrid execution.
+- GGUF model loading.
+- Local HTTP serving.
+- OpenAI-compatible endpoints.
+
+It is especially useful when low-level control over memory allocation, CPU threads and GPU offloading is required. [GitHub - ggml-org/llama.cpp: LLM inference in C/C++](https://github.com/ggml-org/llama.cpp?pubDate=20261204&utm_source=chatgpt.com)
+
+---
+
+## 6.3 GGUF model format
+
+GGUF is a model storage format commonly used by llama.cpp.
+
+A GGUF file can contain
+
+- Quantized model tensors.
+- Architecture metadata.
+- Tokenizer information.
+- Model dimensions.
+- Quantization metadata.
+- Chat templates.
+
+Example filename:
+
+```text
+model-Q4_K_M.gguf
+```
+
+Common quantization variants include
+
+| Format | Approximate characterization |
+|---|---|
+| F32 | Full precision |
+| F16 | Half precision |
+| Q8_0 | Approximately 8-bit weights plus metadata |
+| Q6_K | Approximately 6-bit quantization |
+| Q5_K_M | Mixed quantization around 5 bits |
+| Q4_K_M | Mixed quantization around 4 bits |
+| Q3_K_M | More aggressive compression |
+| Q2_K | Very aggressive compression |
+
+Actual bits per parameter depend on tensor selection, block scales and metadata.
+
+---
+
+## 6.4 CPU-based llama.cpp serving
+
+Assuming a compatible GGUF model is available locally:
+
+## Implementation
+
+### Shell
+
+```bash
+llama-server \
+  -m ./models/model.gguf \
+  --host 127.0.0.1 \
+  --port 8080 \
+  -c 4096 \
+  -t 4 \
+  -ngl 0
+```
+
+### GPU offloading
+
+With a compatible GPU-enabled build:
+
+## Implementation
+
+### Shell
+
+```bash
+llama-server \
+  -m ./models/model.gguf \
+  --host 127.0.0.1 \
+  --port 8080 \
+  -c 4096 \
+  -ngl 20
+```
+
+| Parameter | Meaning |
+|---|---|
+| `-m` | Model file |
+| `-c` | Context capacity |
+| `-t` | CPU generation threads |
+| `-ngl` | GPU layer offload count |
+| `--port` | Server port |
+| `--host` | Listening address |
+
+The appropriate offload count depends on available GPU memory and model architecture.
+
+---
+
+## 6.5 Ollama vs llama.cpp
+
+| Property | Ollama | llama.cpp |
+|---|---|---|
+| Abstraction level | Higher | Lower |
+| Installation experience | Simplified | More configurable |
+| Model management | Built in | Explicit artifact management |
+| Quantized execution | Supported | Supported |
+| CPU inference | Yes | Yes |
+| GPU offloading | Runtime-managed options | Detailed configuration |
+| API integration | Straightforward | Straightforward |
+| Best learning objective | Application integration | Inference internals |

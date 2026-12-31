@@ -1,0 +1,416 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.perplexity-and-language-modeling-metrics
+title: "Perplexity and Language Modeling Metrics"
+description: "Lower negative log-likelihood indicates that the model assigns higher probability to the observed target sequence."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 1.1 Negative Log-Likelihood (NLL)
+
+Given a sequence
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+an autoregressive model assigns probability
+
+$$
+P_\theta(X)=
+\prod_{t=1}^{T}
+P_\theta(x_t\mid x_{<t})
+$$
+
+Taking the negative logarithm,
+
+$$
+\boxed{
+NLL(X)=
+-\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+}
+$$
+
+Lower negative log-likelihood indicates that the model assigns higher probability to the observed target sequence.
+
+---
+
+## 1.2 Cross-entropy
+
+For a sequence containing $T$ valid prediction targets,
+
+$$
+\boxed{
+H(P,Q_\theta)=
+-\frac1T
+\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+}
+$$
+
+Cross-entropy is the average negative log-likelihood per evaluated token.
+
+From information theory,
+
+$$
+H(P,Q_\theta)
+=
+H(P)+D_{\mathrm{KL}}(P\|Q_\theta)
+$$
+
+Since the data entropy $H(P)$ is independent of the model,
+
+$$
+\arg\min_\theta H(P,Q_\theta)
+=
+\arg\min_\theta D_{\mathrm{KL}}(P\|Q_\theta)
+$$
+
+---
+
+## 1.3 Perplexity (PPL)
+
+Perplexity is the exponentiated average negative log-likelihood.
+
+$$
+\boxed{
+PPL(X)=
+\exp\left(
+-\frac1T
+\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+\right)
+}
+$$
+
+Equivalently,
+
+$$
+PPL(X)=
+\left(
+\prod_{t=1}^{T}
+P_\theta(x_t\mid x_{<t})
+\right)^{-1/T}
+$$
+
+### Interpretation
+
+Perplexity represents the inverse geometric mean probability assigned to the correct tokens.
+
+A model with perplexity 10 has the same average log loss as a model uniformly choosing among ten equally probable alternatives at every position.
+
+---
+
+## 1.4 Numerical example
+
+Suppose the model evaluates the following sentence.
+
+```text
+Machine learning is powerful
+```
+
+Assume the target token probabilities are
+
+| Token | Probability | Negative log probability |
+|---|---:|---:|
+| Machine | 0.50 | 0.6931 |
+| learning | 0.80 | 0.2231 |
+| is | 0.90 | 0.1054 |
+| powerful | 0.60 | 0.5108 |
+
+Total NLL:
+
+$$
+NLL=1.5324
+$$
+
+Cross-entropy:
+
+$$
+H=\frac{1.5324}{4}
+$$
+
+$$
+H=0.3831
+$$
+
+Perplexity:
+
+$$
+PPL=e^{0.3831}
+$$
+
+$$
+\boxed{PPL\approx1.467}
+$$
+
+---
+
+## 1.5 Relationship between cross-entropy and perplexity
+
+| Cross-entropy in nats | Perplexity |
+|---:|---:|
+| 0 | 1.00 |
+| 0.5 | 1.65 |
+| 1 | 2.72 |
+| 2 | 7.39 |
+| 3 | 20.09 |
+| 4 | 54.60 |
+| 5 | 148.41 |
+
+Because perplexity is exponential, a small reduction in cross-entropy can produce a substantial relative reduction in perplexity.
+
+For two models,
+
+$$
+\frac{PPL_B}{PPL_A}
+=
+e^{H_B-H_A}
+$$
+
+Suppose
+
+$$
+H_A=3,\qquad H_B=2.8
+$$
+
+Then
+
+$$
+\frac{PPL_B}{PPL_A}=e^{-0.2}
+\approx0.8187
+$$
+
+$$
+\boxed{\text{Perplexity reduction}\approx18.13\%}
+$$
+
+---
+
+## 1.6 Perplexity across multiple documents
+
+Suppose a dataset contains documents with different lengths.
+
+The correct corpus-level perplexity is
+
+$$
+\boxed{
+PPL_{\mathcal D}
+=
+\exp\left(
+\frac{\sum_i NLL_i}
+{\sum_i T_i}
+\right)
+}
+$$
+
+Averaging individual document perplexities directly generally gives a different result.
+
+### Example
+
+| Document | Tokens | Average NLL |
+|---|---:|---:|
+| A | 100 | 1 |
+| B | 900 | 3 |
+
+Corpus cross-entropy:
+
+$$
+H=
+\frac{100(1)+900(3)}{1000}=2.8
+$$
+
+Therefore,
+
+$$
+\boxed{PPL_{\mathcal D}=e^{2.8}\approx16.44}
+$$
+
+---
+
+## 1.7 Fixed-context perplexity
+
+Suppose a model supports a maximum context of $K$ tokens.
+
+The evaluation corpus contains $T>K$ tokens.
+
+A sliding-window evaluation computes conditional probabilities using available historical context.
+
+$$
+\boxed{
+PPL_K=
+\exp\left[
+-\frac1T
+\sum_t
+\log P_\theta
+(x_t\mid x_{\max(1,t-K):t-1})
+\right]
+}
+$$
+
+Here $K$ denotes the available preceding-token context.
+
+Overlapping evaluation windows should avoid scoring the same target token multiple times. Sliding-window evaluation generally uses context more effectively than disjoint chunks. [Perplexity of fixed-length models](https://www.huggingface.co/transformers/v4.4.2/perplexity.html)
+
+---
+
+## 1.8 Bits per byte (BPB)
+
+Token-level perplexity depends on the tokenizer.
+
+For example,
+
+```text
+Tokenizer A: ["machine", " learning"]
+Tokenizer B: ["mach", "ine", " learn", "ing"]
+```
+
+The different token counts make direct perplexity comparison problematic.
+
+Bits per byte provides a common normalization.
+
+$$
+\boxed{
+BPB=
+-\frac{\sum_t\log_2P_\theta(x_t\mid x_{<t})}
+{N_{\text{bytes}}}
+}
+$$
+
+Using natural logarithms,
+
+$$
+BPB=
+\frac{NLL}{N_{\text{bytes}}\ln2}
+$$
+
+Similarly,
+
+$$
+\boxed{
+BPC=
+\frac{NLL}{N_{\text{characters}}\ln2}
+}
+$$
+
+where BPC represents bits per character.
+
+Use equivalent raw text, consistent normalization and comparable conditioning conventions.
+
+---
+
+## 1.9 Top-k token accuracy
+
+Let
+
+$$
+S_t^{(k)}
+=
+\operatorname{TopK}(P_\theta(\cdot\mid x_{<t}),k)
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{Acc@k}
+=
+\frac1T
+\sum_{t=1}^{T}
+\mathbb 1[x_t\in S_t^{(k)}]
+}
+$$
+
+For 1,000 evaluated tokens,
+
+| Metric | Correct predictions | Accuracy |
+|---|---:|---:|
+| Top-1 | 420 | 42% |
+| Top-5 | 710 | 71% |
+| Top-10 | 820 | 82% |
+
+---
+
+## 1.10 Probability calibration
+
+A model is calibrated if predicted confidence corresponds to observed correctness.
+
+For a calibrated confidence score $C$,
+
+$$
+\boxed{
+P(\text{correct}\mid C=p)=p
+}
+$$
+
+A model making predictions with 90% confidence should be correct approximately 90% of the time within that confidence group.
+
+### Expected Calibration Error (ECE)
+
+Partition predictions into confidence bins $B_1,\ldots,B_M$.
+
+$$
+\boxed{
+ECE=
+\sum_{m=1}^{M}
+\frac{|B_m|}{N}
+\left|
+\operatorname{acc}(B_m)
+-
+\operatorname{conf}(B_m)
+\right|
+}
+$$
+
+Example:
+
+| Confidence | Samples | Actual accuracy |
+|---:|---:|---:|
+| 0.60 | 100 | 0.55 |
+| 0.80 | 200 | 0.75 |
+| 0.95 | 200 | 0.80 |
+
+$$
+ECE=
+\frac{100}{500}(0.05)
++\frac{200}{500}(0.05)
++\frac{200}{500}(0.15)
+$$
+
+$$
+\boxed{ECE=0.09}
+$$
+
+### Brier score
+
+For binary outcomes,
+
+$$
+\boxed{
+BS=\frac1N\sum_{i=1}^{N}(p_i-y_i)^2
+}
+$$
+
+Lower Brier scores indicate better probabilistic predictions under this scoring rule.
+
+For open-ended generation, token probabilities alone are generally insufficient to estimate the probability that an entire answer is factually correct. Define the correctness event and validate the confidence estimator separately.
+
+---
+
+## 1.11 Limitations of perplexity
+
+Low perplexity does not guarantee
+
+- Factual correctness.
+- Mathematical reasoning.
+- Instruction following.
+- Reliable tool execution.
+- Correct citations.
+- Safe behavior.
+- Strong generalization to a new application.
+
+Perplexity is most useful for language-model training, compression comparisons and distribution-specific language modeling evaluation.

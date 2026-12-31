@@ -1,0 +1,110 @@
+---
+id: llm-engineering.llm-training-fundamentals.data-contamination-detection
+title: "Data Contamination Detection"
+description: "Data contamination occurs when evaluation examples, answers or closely related materials appear in training data and compromise the validity of evaluation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Data contamination occurs when evaluation examples, answers or closely related materials appear in training data and compromise the validity of evaluation.
+
+<Diagram file="llm-2-2" label="Data Contamination Detection — definition" />
+
+[Open full-size diagram](/figures/llm-2-2.svg)
+
+## Deduplication vs contamination
+
+| Property | Deduplication | Contamination detection |
+|---|---|---|
+| Comparison | Training vs training | Training vs evaluation |
+| Main objective | Dataset diversity | Evaluation integrity |
+| Main risk | Memorization | Inflated benchmark scores |
+
+---
+
+## 6.1 N-gram overlap
+
+For a document $d$, let $G_n(d)$ represent its set of $n$-grams.
+
+For evaluation example $e$ and training document $d$,
+
+$$
+\boxed{
+C(e,d)
+=
+\frac{|G_n(e)\cap G_n(d)|}
+{|G_n(e)|}
+}
+$$
+
+Example:
+
+- Evaluation example contains 100 unique 5-grams.
+- Training document contains 85 of those 5-grams.
+
+$$
+C(e,d)=\frac{85}{100}=0.85
+$$
+
+This indicates substantial lexical overlap.
+
+---
+
+## 6.2 Longest common substring
+
+Let $L(e,d)$ denote the longest common contiguous token sequence.
+
+$$
+S(e,d)=\frac{L(e,d)}{|e|}
+$$
+
+This is useful for detecting copied questions, solutions and document passages.
+
+---
+
+## 6.3 Semantic contamination
+
+Consider
+
+```text
+Evaluation: Find the derivative of x².
+
+Training:   What is the differentiation of x squared?
+```
+
+Exact matching may fail despite both examples expressing the same question.
+
+Embedding-based retrieval can identify candidates for review.
+
+Research has demonstrated that straightforward string matching can miss rephrased benchmark examples. [Rethinking Benchmark and Contamination for Language Models with Rephrased Samples](https://arxiv.org/abs/2311.04850)
+
+---
+
+## 6.4 Measuring contamination
+
+For an evaluation dataset $\mathcal E$,
+
+$$
+\boxed{
+\text{Contamination rate}
+=
+\frac{
+\text{Number of flagged evaluation examples}
+}{
+|\mathcal E|
+}
+}
+$$
+
+Report performance separately on
+
+- The full benchmark.
+- Flagged examples.
+- Remaining clean examples.
+
+A detected overlap is evidence for investigation. It does not by itself establish that the model memorized the answer.

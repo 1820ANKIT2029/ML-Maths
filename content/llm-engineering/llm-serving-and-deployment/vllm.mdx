@@ -1,0 +1,188 @@
+---
+id: llm-engineering.llm-serving-and-deployment.vllm
+title: "vLLM"
+description: "Explore vLLM inference, model serving, memory planning and monitoring."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+vLLM is an inference and serving engine designed for high-throughput language model execution.
+
+It integrates techniques such as
+
+- PagedAttention.
+- Continuous batching.
+- Prefix caching.
+- Chunked prefill.
+- Tensor parallelism.
+- Pipeline parallelism.
+- Quantized inference.
+- OpenAI-compatible APIs.
+- Speculative decoding for supported configurations.
+
+## 3.1 Conceptual architecture
+
+<Diagram file="llm-5-4" label="vLLM — Conceptual architecture" />
+
+[Open full-size diagram](/figures/llm-5-4.svg)
+
+## 3.2 Offline inference
+
+## Implementation
+
+### Shell
+
+```bash
+python -m pip install vllm
+```
+
+Use a supported environment and hardware-compatible installation.
+
+### Python
+
+```python
+from vllm import LLM, SamplingParams
+
+llm = LLM(
+    model="Qwen/Qwen2.5-0.5B-Instruct",
+    max_model_len=4096
+)
+
+sampling_params = SamplingParams(
+    temperature=0.0,
+    max_tokens=128
+)
+
+prompts = [
+    "Explain distributed locking.",
+    "Explain Kafka consumer groups.",
+    "Explain database replication."
+]
+
+outputs = llm.generate(
+    prompts,
+    sampling_params
+)
+
+for output in outputs:
+    print(output.outputs[0].text)
+```
+
+For instruction models, use chat-formatted prompts or the engine's chat interface when evaluating conversational quality.
+
+---
+
+## 3.3 Online model serving
+
+Example single-GPU serving command:
+
+## Implementation
+
+### Shell
+
+```bash
+vllm serve Qwen/Qwen2.5-0.5B-Instruct \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --max-model-len 4096 \
+  --max-num-seqs 16 \
+  --gpu-memory-utilization 0.85 \
+  --enable-prefix-caching
+```
+
+The parameters are illustrative starting values and require workload-specific tuning.
+
+### Important configuration parameters
+
+| Parameter | Purpose |
+|---|---|
+| `--model` or positional model identifier | Select model |
+| `--host` | Listening interface |
+| `--port` | HTTP port |
+| `--max-model-len` | Maximum supported sequence length |
+| `--max-num-seqs` | Maximum scheduled sequences |
+| `--max-num-batched-tokens` | Scheduling token budget |
+| `--gpu-memory-utilization` | GPU memory utilization target for the executor |
+| `--tensor-parallel-size` | Tensor parallel degree |
+| `--pipeline-parallel-size` | Pipeline parallel degree |
+| `--enable-prefix-caching` | Enable compatible prefix reuse |
+| `--dtype` | Model computation precision |
+| `--quantization` | Supported quantization method |
+| `--served-model-name` | Public model alias |
+
+The vLLM server provides OpenAI-compatible endpoints. Chat completions require a compatible chat template. [Online Serving](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/)
+
+---
+
+## 3.4 Mathematical memory planning
+
+Suppose
+
+$$
+M_{\text{GPU}}=24\text{ GiB}
+$$
+
+$$
+u=0.85
+$$
+
+The approximate engine memory budget is
+
+$$
+M_{\text{budget}}=uM_{\text{GPU}}
+$$
+
+$$
+M_{\text{budget}}=20.4\text{ GiB}
+$$
+
+Suppose model weights occupy 13 GiB and other profiled runtime requirements occupy 2 GiB.
+
+Remaining KV capacity:
+
+$$
+M_{\text{KV}}=20.4-13-2
+$$
+
+$$
+\boxed{M_{\text{KV}}=5.4\text{ GiB}}
+$$
+
+For a KV cache requiring 128 KiB per token,
+
+$$
+C_{\text{tokens}}=
+\frac{5.4\times2^{30}}{128\times2^{10}}
+$$
+
+$$
+\boxed{C_{\text{tokens}}\approx44236}
+$$
+
+Actual capacity is determined by runtime memory profiling, cache layout and block allocation.
+
+---
+
+## 3.5 vLLM monitoring
+
+Important metrics include
+
+- Running requests.
+- Waiting requests.
+- KV cache utilization.
+- Prompt token throughput.
+- Generated token throughput.
+- Time to first token.
+- Inter-token latency.
+- Request queue time.
+- Prefix cache hits.
+- Request preemptions.
+
+vLLM exposes production metrics for monitoring scheduler, cache and inference behavior. Metric names and availability should be checked against the pinned release. [Production Metrics](https://docs.vllm.ai/en/latest/usage/metrics/)
+
+**Recommended use:** Dedicated GPU inference services, high-concurrency chat applications and production-oriented open-weight LLM serving.

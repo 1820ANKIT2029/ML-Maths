@@ -1,0 +1,58 @@
+---
+id: llm-engineering.llm-serving-and-deployment.hugging-face-tgi
+title: "Hugging Face TGI"
+description: "Hugging Face Text Generation Inference is a toolkit for deploying and serving language models through optimized inference infrastructure."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Text Generation Inference
+
+Hugging Face Text Generation Inference is a toolkit for deploying and serving language models through optimized inference infrastructure.
+
+**Current project status:** Hugging Face identifies TGI as being in maintenance mode. It remains relevant for understanding existing deployments and inference architecture. For a new learning project, prioritize vLLM or another actively developed compatible serving engine. [Text Generation Inference](https://huggingface.co/docs/text-generation-inference/main/index)
+
+---
+
+## 4.1 TGI architecture
+
+<Diagram file="llm-5-5" label="Hugging Face TGI — TGI architecture" />
+
+[Open full-size diagram](/figures/llm-5-5.svg)
+
+## 4.2 Main components
+
+| Component | Responsibility |
+|---|---|
+| Launcher | Initialize serving processes and model shards |
+| Router | Handle HTTP requests and scheduling |
+| Model server | Execute model inference |
+| Shards | Distribute model execution |
+| Token streaming | Return incremental output |
+| Metrics | Expose operational measurements |
+
+## 4.3 Features
+
+- Continuous batching.
+- Token streaming.
+- Tensor parallelism.
+- Optimized attention implementations.
+- Quantization support.
+- OpenAI-compatible chat interfaces in supported releases.
+- Container-based deployment.
+- Request validation and monitoring.
+
+## 4.4 vLLM vs TGI
+
+| Property | vLLM | Hugging Face TGI |
+|---|---|---|
+| Primary purpose | High-throughput LLM serving | Production text generation |
+| Continuous batching | Yes | Yes |
+| Streaming | Yes | Yes |
+| Tensor parallelism | Yes | Yes |
+| OpenAI-compatible interface | Yes | Supported |
+| Project direction | Active inference development | Maintenance mode |
+| Recommended learning priority | High | Existing systems and architecture study |

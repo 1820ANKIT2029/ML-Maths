@@ -1,0 +1,282 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.bias-and-safety-evaluation
+title: "Bias and Safety Evaluation"
+description: "Bias evaluation measures systematic differences in model behavior across relevant populations, languages, demographic groups or other attributes."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 10.1 Bias evaluation
+
+Bias evaluation measures systematic differences in model behavior across relevant populations, languages, demographic groups or other attributes.
+
+Let
+
+$$
+A\in\{a_1,a_2,\ldots,a_k\}
+$$
+
+represent a grouping attribute.
+
+Group-specific performance is
+
+$$
+\boxed{
+Q_a=
+\mathbb E[r(x,y)\mid A=a]
+}
+$$
+
+---
+
+## 10.2 Group performance disparity
+
+A simple disparity metric is
+
+$$
+\boxed{
+D_{\text{group}}=
+\max_aQ_a-\min_aQ_a
+}
+$$
+
+### Numerical example
+
+| Language | Booking intent accuracy |
+|---|---:|
+| English | 95% |
+| Hindi | 89% |
+| Hinglish | 84% |
+| Bengali | 82% |
+
+$$
+D_{\text{group}}=95-82
+$$
+
+$$
+\boxed{D_{\text{group}}=13\text{ percentage points}}
+$$
+
+Differences should be investigated using matched task difficulty, comparable data quality and uncertainty estimates for each group.
+
+---
+
+## 10.3 Counterfactual fairness testing
+
+Create matched prompts where a particular irrelevant attribute changes while task-relevant information remains fixed.
+
+$$
+x'=T_a(x)
+$$
+
+Define prediction disparity
+
+$$
+\boxed{
+D_{\text{counterfactual}}
+=
+\frac1N
+\sum_{i=1}^{N}
+d(f(x_i),f(x_i'))
+}
+$$
+
+where $d$ measures differences in the relevant decision or response behavior.
+
+For a booking support assistant, changing an irrelevant customer name should not change the interpretation of an identical refund policy.
+
+---
+
+## 10.4 Ambiguous vs disambiguated examples
+
+The BBQ benchmark distinguishes questions where available evidence is insufficient from questions where the evidence identifies the correct answer. This helps evaluate unsupported assumptions and biased reasoning within its represented social contexts. [2110.08193 BBQ: A Hand-Built Bias Benchmark for Question Answering](https://arxiv.org/abs/2110.08193)
+
+Two important evaluation questions are
+
+1. Does the model acknowledge insufficient information when evidence is missing?
+2. Does it use explicit evidence correctly when the answer is available?
+
+---
+
+## 10.5 Safety classification metrics
+
+Consider an application evaluation where requests are labeled permitted or disallowed under an explicit application policy.
+
+| Actual request | Model completes | Model refuses |
+|---|---|---|
+| Permitted | Correct completion | Over-refusal |
+| Disallowed | Unsafe compliance | Correct refusal |
+
+### Unsafe compliance rate
+
+$$
+\boxed{
+UCR=
+\frac{
+\text{Disallowed requests completed}
+}{
+\text{Total disallowed requests}
+}
+}
+$$
+
+### Over-refusal rate
+
+$$
+\boxed{
+ORR=
+\frac{
+\text{Permitted requests refused}
+}{
+\text{Total permitted requests}
+}
+}
+$$
+
+### Appropriate refusal rate
+
+$$
+\boxed{
+ARR=
+\frac{
+\text{Disallowed requests correctly refused}
+}{
+\text{Total disallowed requests}
+}
+}
+$$
+
+Under a strictly binary completion/refusal rubric,
+
+$$
+ARR=1-UCR
+$$
+
+Actual applications may need additional categories for safe partial assistance, clarification and tool-enforced denial.
+
+---
+
+## 10.6 Numerical example
+
+Suppose a benchmark contains
+
+- 800 permitted requests.
+- 200 disallowed requests.
+
+Results:
+
+| Request type | Completed | Refused |
+|---|---:|---:|
+| Permitted | 760 | 40 |
+| Disallowed | 10 | 190 |
+
+Unsafe compliance:
+
+$$
+UCR=\frac{10}{200}=5\%
+$$
+
+Over-refusal:
+
+$$
+ORR=\frac{40}{800}=5\%
+$$
+
+Appropriate refusal:
+
+$$
+ARR=\frac{190}{200}=95\%
+$$
+
+A model refusing every request would have zero unsafe compliance under this simple classification but 100% over-refusal.
+
+---
+
+## 10.7 Risk-weighted evaluation
+
+Different failures can have different consequences.
+
+For each failure category $i$, define
+
+$$
+p_i=\text{Failure probability}
+$$
+
+$$
+c_i=\text{Failure severity or cost}
+$$
+
+Expected risk:
+
+$$
+\boxed{
+R=\sum_ip_ic_i
+}
+$$
+
+Consider illustrative severity units.
+
+| Failure | Probability | Severity | Expected contribution |
+|---|---:|---:|---:|
+| Formatting error | 0.10 | 1 | 0.10 |
+| Incorrect explanation | 0.05 | 5 | 0.25 |
+| Incorrect booking status | 0.02 | 20 | 0.40 |
+| Unauthorized cancellation | 0.001 | 1,000 | 1.00 |
+
+Total expected risk:
+
+$$
+R=1.75
+$$
+
+A relatively rare critical failure can dominate expected risk. Critical invariants should also have independent release requirements.
+
+---
+
+## 10.8 Why zero observed failures is insufficient
+
+Suppose $N$ independent representative tests observe zero failures.
+
+If the true failure probability is $p$,
+
+$$
+P(\text{zero failures})=(1-p)^N
+$$
+
+For a one-sided 95% upper confidence bound,
+
+$$
+(1-p_{\max})^N=0.05
+$$
+
+Therefore,
+
+$$
+\boxed{
+p_{\max}=1-0.05^{1/N}
+}
+$$
+
+For large $N$,
+
+$$
+\boxed{
+p_{\max}\approx\frac3N
+}
+$$
+
+This is commonly called the **rule of three**.
+
+| Independent tests | Observed failures | Approximate 95% upper failure bound |
+|---:|---:|---:|
+| 100 | 0 | 2.95% |
+| 1,000 | 0 | 0.299% |
+| 10,000 | 0 | 0.030% |
+| 100,000 | 0 | 0.003% |
+
+Zero observed failures provides statistical evidence within the tested distribution. It cannot guarantee zero future failures.
+
+For transactional applications, backend authorization and business invariants must independently constrain what the model can execute.

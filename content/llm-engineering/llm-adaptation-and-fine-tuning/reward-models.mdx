@@ -1,0 +1,218 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.reward-models
+title: "Reward Models"
+description: "A reward model estimates the quality of a response for a given prompt."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+A reward model estimates the quality of a response for a given prompt.
+
+$$
+\boxed{
+r_\phi:\mathcal X\times\mathcal Y\rightarrow\mathbb R
+}
+$$
+
+A common architecture uses a Transformer with a scalar prediction head.
+
+$$
+r_\phi(x,y)=w^Th_{\text{final}}+b
+$$
+
+where $h_{\text{final}}$ is a selected final hidden representation.
+
+---
+
+## 11.1 Bradley–Terry preference model
+
+Given two responses $y_A,y_B$, define their rewards.
+
+$$
+r_A=r_\phi(x,y_A)
+$$
+
+$$
+r_B=r_\phi(x,y_B)
+$$
+
+The probability that $A$ is preferred over $B$ is
+
+$$
+P(A\succ B\mid x)
+=
+\frac{e^{r_A}}
+{e^{r_A}+e^{r_B}}
+$$
+
+Dividing by $e^{r_A}$,
+
+$$
+\boxed{
+P(A\succ B\mid x)=
+\sigma(r_A-r_B)
+}
+$$
+
+where
+
+$$
+\sigma(z)=\frac1{1+e^{-z}}
+$$
+
+---
+
+## 11.2 Reward model loss
+
+Given preferred response $y_w$ and rejected response $y_l$,
+
+$$
+\boxed{
+\mathcal L_{\text{RM}}
+=
+-\mathbb E_{(x,y_w,y_l)}
+\left[
+\log\sigma
+\left(
+r_\phi(x,y_w)-r_\phi(x,y_l)
+\right)
+\right]
+}
+$$
+
+This is a pairwise ranking loss.
+
+---
+
+## 11.3 Numerical example
+
+Suppose
+
+$$
+r_w=3,\qquad r_l=1
+$$
+
+The reward difference is
+
+$$
+\Delta r=2
+$$
+
+The preference probability is
+
+$$
+P(y_w\succ y_l)=\sigma(2)
+$$
+
+$$
+\boxed{P\approx0.8808}
+$$
+
+The loss is
+
+$$
+\mathcal L=-\log(0.8808)
+$$
+
+$$
+\boxed{\mathcal L\approx0.1269}
+$$
+
+If the rewards are reversed,
+
+$$
+r_w=1,\qquad r_l=3
+$$
+
+$$
+\mathcal L=-\log\sigma(-2)
+$$
+
+$$
+\boxed{\mathcal L\approx2.1269}
+$$
+
+---
+
+## 11.4 Gradient derivation
+
+Let
+
+$$
+\Delta=r_w-r_l
+$$
+
+$$
+\mathcal L=-\log\sigma(\Delta)
+$$
+
+Then
+
+$$
+\frac{\partial\mathcal L}{\partial\Delta}
+=
+\sigma(\Delta)-1
+$$
+
+Hence,
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial r_w}
+=\sigma(\Delta)-1
+}
+$$
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial r_l}
+=1-\sigma(\Delta)
+}
+$$
+
+Gradient descent increases the preferred response's relative reward.
+
+---
+
+## 11.5 Reward identifiability
+
+Suppose
+
+$$
+r'(x,y)=r(x,y)+c(x)
+$$
+
+Then
+
+$$
+r'(x,y_w)-r'(x,y_l)
+=
+r(x,y_w)-r(x,y_l)
+$$
+
+Preference probabilities remain unchanged.
+
+Therefore, pairwise comparisons cannot identify an absolute reward offset for each prompt.
+
+This property becomes important in the derivation of DPO.
+
+---
+
+## 11.6 Reward hacking
+
+Reward hacking occurs when a policy discovers behavior that receives a high predicted reward without delivering the intended quality.
+
+Examples include
+
+- Excessively verbose responses.
+- Unnecessary agreement with the user.
+- Repeated phrases rewarded by the evaluator.
+- Confident but unsupported claims.
+- Optimizing formatting while neglecting correctness.
+
+Mitigation techniques include independent evaluation, diverse preference data, KL regularization and periodic human review.

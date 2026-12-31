@@ -1,0 +1,204 @@
+---
+id: llm-engineering.llm-inference-engineering.constrained-decoding
+title: "Constrained Decoding"
+description: "Constrained decoding restricts token generation to sequences that satisfy structural or grammatical constraints."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Constrained decoding restricts token generation to sequences that satisfy structural or grammatical constraints.
+
+Applications include
+
+- JSON generation.
+- Function calling.
+- SQL generation.
+- Regular expression matching.
+- Structured information extraction.
+- Domain-specific languages.
+- Enumerated classification labels.
+
+---
+
+## 11.1 Mathematical formulation
+
+Let the model produce logits
+
+$$
+z_t\in\mathbb R^V
+$$
+
+Let
+
+$$
+\mathcal A_t\subseteq\{1,\ldots,V\}
+$$
+
+represent valid next tokens.
+
+Define the constrained logits
+
+$$
+\tilde z_{t,i}=
+\begin{cases}
+z_{t,i} & i\in\mathcal A_t\\
+-\infty & i\notin\mathcal A_t
+\end{cases}
+$$
+
+The constrained distribution becomes
+
+$$
+\boxed{
+P_c(i\mid x_{<t})
+=
+\frac{
+\exp(z_{t,i})\mathbb 1[i\in\mathcal A_t]
+}{
+\sum_{j\in\mathcal A_t}\exp(z_{t,j})
+}
+}
+$$
+
+Invalid tokens receive zero probability.
+
+---
+
+## 11.2 Numerical example
+
+Suppose a booking API requires a status from
+
+```text
+CONFIRMED
+PENDING
+CANCELLED
+```
+
+For simplicity, assume each status is represented by one token.
+
+| Token | Original probability | Allowed |
+|---|---:|---|
+| CONFIRMED | 0.30 | Yes |
+| PENDING | 0.20 | Yes |
+| CANCELLED | 0.10 | Yes |
+| SUCCESSFUL | 0.25 | No |
+| UNKNOWN | 0.15 | No |
+
+Total valid probability:
+
+$$
+Z=0.30+0.20+0.10=0.60
+$$
+
+Normalized distribution:
+
+$$
+P_c(\text{CONFIRMED})=\frac{0.30}{0.60}=0.50
+$$
+
+$$
+P_c(\text{PENDING})=\frac{0.20}{0.60}=0.3333
+$$
+
+$$
+P_c(\text{CANCELLED})=\frac{0.10}{0.60}=0.1667
+$$
+
+---
+
+## 11.3 Finite-state machine approach
+
+A finite-state machine can track the current generation state.
+
+$$
+\mathcal M=(Q,\Sigma,\delta,q_0,F)
+$$
+
+where
+
+- $Q$ is the state set.
+- $\Sigma$ is the input alphabet.
+- $\delta$ is the transition function.
+- $q_0$ is the initial state.
+- $F$ is the accepting state set.
+
+For a current state $q_t$,
+
+$$
+\mathcal A_t=
+\{v:\delta^*(q_t,\operatorname{text}(v))
+\text{ is valid and extendable}\}
+$$
+
+The token may represent multiple characters, so transitions must account for the entire decoded token.
+
+Finite-state representations provide a mathematical foundation for efficient guided generation. [Efficient Guided Generation for Large Language Models](https://arxiv.org/abs/2307.09702)
+
+---
+
+## 11.4 Context-free grammar
+
+Consider a simplified grammar.
+
+```text
+response ::= "{" key ":" status "}"
+
+key ::= '"status"'
+
+status ::= '"CONFIRMED"'
+         | '"PENDING"'
+         | '"CANCELLED"'
+```
+
+A valid output is
+
+```json
+{
+  "status": "PENDING"
+}
+```
+
+General recursive structures such as arbitrarily nested JSON objects require an appropriate grammar parser or stack-based mechanism.
+
+---
+
+## 11.5 JSON schema constraints
+
+Example booking response schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "bookingId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "CONFIRMED",
+        "PENDING",
+        "CANCELLED"
+      ]
+    }
+  },
+  "required": [
+    "bookingId",
+    "status"
+  ],
+  "additionalProperties": false
+}
+```
+
+### Limitations
+
+Constrained decoding can enforce supported structural requirements. It cannot establish that a generated booking ID exists or that the status agrees with the database.
+
+Business invariants require authorized backend validation.
+
+Additionally, locally masking and renormalizing tokens does not generally produce the same distribution as globally conditioning the original model on generating a valid complete sequence.

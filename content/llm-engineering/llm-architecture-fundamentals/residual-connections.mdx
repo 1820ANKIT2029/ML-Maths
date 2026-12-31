@@ -1,0 +1,81 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.residual-connections
+title: "Residual Connections"
+description: "Trace the residual stream and the gradient path through a Transformer block."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Deep neural networks can experience unstable gradients and optimization difficulties.
+
+## Solution
+
+Add the input of a sublayer directly to its output.
+
+$$
+\boxed{y=x+F(x)}
+$$
+
+## Mathematical intuition
+
+Taking the Jacobian,
+
+$$
+\frac{\partial y}{\partial x}
+=
+I+\frac{\partial F}{\partial x}
+$$
+
+During backpropagation,
+
+$$
+\nabla_x\mathcal L
+=
+\left(
+I+J_F^T
+\right)
+\nabla_y\mathcal L
+$$
+
+Therefore,
+
+$$
+\nabla_x\mathcal L
+=
+\nabla_y\mathcal L+
+J_F^T\nabla_y\mathcal L
+$$
+
+The first term provides a direct gradient path.
+
+### Residual stream
+
+For multiple residual sublayers,
+
+$$
+x_{l+1}=x_l+F_l(x_l)
+$$
+
+Expanding,
+
+$$
+\boxed{
+x_L=x_0+\sum_{l=0}^{L-1}F_l(x_l)
+}
+$$
+
+Each sublayer contributes an update to the accumulated representation.
+
+### Advantages
+
+- Improves gradient propagation.
+- Preserves previously computed information.
+- Supports deeper architectures.
+- Allows layers to learn incremental transformations.
+
+Residual connections improve optimization but do not guarantee stable gradients.

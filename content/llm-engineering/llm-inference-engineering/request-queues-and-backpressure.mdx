@@ -1,0 +1,366 @@
+---
+id: llm-engineering.llm-inference-engineering.request-queues-and-backpressure
+title: "Request Queues and Backpressure"
+description: "A request queue stores incoming inference requests until execution resources become available."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+A request queue stores incoming inference requests until execution resources become available.
+
+Backpressure controls the rate at which new work enters the system when downstream resources are saturated.
+
+<Diagram file="llm-4-12" label="Request Queues and Backpressure — definition" />
+
+[Open full-size diagram](/figures/llm-4-12.svg)
+
+---
+
+## 15.1 Queue evolution
+
+In a discrete-time system,
+
+$$
+Q_{t+1}
+=
+\max(0,Q_t+A_t-S_t)
+$$
+
+where
+
+- $Q_t$ is the current queue length.
+- $A_t$ is the number of admitted arrivals.
+- $S_t$ is available service capacity.
+
+For sustained overload,
+
+$$
+\lambda>\mu
+$$
+
+the expected backlog grows approximately as
+
+$$
+\boxed{
+Q(t)\approx Q(0)+(\lambda-\mu)t
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\lambda=120\text{ requests/s}
+$$
+
+$$
+\mu=100\text{ requests/s}
+$$
+
+Queue growth:
+
+$$
+120-100=20\text{ requests/s}
+$$
+
+After 60 seconds,
+
+$$
+\boxed{Q=1200\text{ additional requests}}
+$$
+
+An unbounded queue converts overload into increasing memory consumption and latency.
+
+---
+
+## 15.2 M/M/1 queue model
+
+For mathematical intuition, assume
+
+- Poisson request arrivals.
+- Exponentially distributed service times.
+- One server.
+- FCFS scheduling.
+- Infinite queue capacity.
+- $\lambda<\mu$.
+
+Utilization is
+
+$$
+\boxed{\rho=\frac{\lambda}{\mu}}
+$$
+
+The stationary probability of $n$ requests is
+
+$$
+P(N=n)=(1-\rho)\rho^n
+$$
+
+Average number of requests in the system:
+
+$$
+\boxed{
+L=\frac{\rho}{1-\rho}
+}
+$$
+
+Average time in the system:
+
+$$
+\boxed{
+W=\frac1{\mu-\lambda}
+}
+$$
+
+Average queue waiting time:
+
+$$
+\boxed{
+W_q=
+\frac{\lambda}{\mu(\mu-\lambda)}
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\mu=100\text{ requests/s}
+$$
+
+| Arrival rate | Utilization | Average system time |
+|---:|---:|---:|
+| 20 RPS | 20% | 12.5 ms |
+| 50 RPS | 50% | 20 ms |
+| 80 RPS | 80% | 50 ms |
+| 90 RPS | 90% | 100 ms |
+| 95 RPS | 95% | 200 ms |
+| 99 RPS | 99% | 1,000 ms |
+
+As utilization approaches one,
+
+$$
+\lim_{\lambda\rightarrow\mu^-}
+\frac1{\mu-\lambda}
+=\infty
+$$
+
+This explains the nonlinear latency growth near saturation.
+
+Real LLM serving has variable token workloads, batching and state-dependent service rates. M/M/1 provides intuition and should not be treated as an accurate GPU capacity predictor.
+
+---
+
+## 15.3 Service time variance
+
+The M/G/1 queue allows a general service-time distribution.
+
+The Pollaczek–Khinchine formula is
+
+$$
+\boxed{
+W_q=
+\frac{\lambda\mathbb E[S^2]}
+{2(1-\rho)}
+}
+$$
+
+where
+
+$$
+\rho=\lambda\mathbb E[S]
+$$
+
+Since
+
+$$
+\mathbb E[S^2]
+=
+\operatorname{Var}(S)+\mathbb E[S]^2
+$$
+
+higher service-time variance increases average queue waiting time under these assumptions.
+
+### Relevance to LLM serving
+
+Two workloads may have the same average request length but different latency characteristics.
+
+| Workload A | Workload B |
+|---:|---:|
+| 100 tokens | 10 tokens |
+| 100 tokens | 10 tokens |
+| 100 tokens | 10 tokens |
+| 100 tokens | 370 tokens |
+
+Both average 100 tokens.
+
+Workload B has much higher variance, motivating length-aware scheduling and separate workload classes.
+
+---
+
+## 15.4 Backpressure mechanisms
+
+### A. Bounded queues
+
+Set a maximum waiting queue size.
+
+$$
+Q\leq Q_{\max}
+$$
+
+When the queue is full, reject or defer additional requests.
+
+### B. Admission control
+
+Admit a request only if relevant resource and deadline constraints can be satisfied.
+
+$$
+\boxed{
+M_{\text{used}}+
+\hat M_{\text{request}}
+\leq M_{\text{budget}}
+}
+$$
+
+An additional estimated latency condition could be
+
+$$
+\hat T_{\text{queue}}
++
+\hat T_{\text{prefill}}
+\leq TTFT_{\max}
+$$
+
+### C. Token-based admission
+
+Request counts alone can be misleading.
+
+Estimate each request's resource requirement.
+
+$$
+C_i=P_i+\hat G_i
+$$
+
+A simple token capacity constraint is
+
+$$
+\boxed{
+\sum_i(P_i+\hat G_i)
+\leq C_{\text{token-budget}}
+}
+$$
+
+For strict memory guarantees, use a hard output reservation or implement a safe runtime growth and preemption mechanism. Estimated output lengths can be exceeded.
+
+---
+
+## 15.5 Token bucket rate limiting
+
+A token bucket has
+
+- Capacity $C$.
+- Refill rate $r$.
+- Current balance $b(t)$.
+
+After elapsed time $\Delta t$,
+
+$$
+\boxed{
+b(t+\Delta t)=
+\min(C,b(t)+r\Delta t)
+}
+$$
+
+A request with cost $c_i$ is admitted if
+
+$$
+b(t)\geq c_i
+$$
+
+After admission,
+
+$$
+b(t)\leftarrow b(t)-c_i
+$$
+
+### LLM-specific weighted request cost
+
+Prefill and decode can have different infrastructure costs.
+
+Define
+
+$$
+\boxed{
+c_i=w_pP_i+w_g\hat G_i
+}
+$$
+
+where $w_p,w_g$ are empirically calibrated cost weights.
+
+Example:
+
+$$
+w_p=1,\qquad w_g=4
+$$
+
+For
+
+$$
+P=1000,\qquad\hat G=500
+$$
+
+$$
+c=1000+4(500)
+$$
+
+$$
+\boxed{c=3000\text{ quota units}}
+$$
+
+These weights are illustrative and should be calibrated using actual serving measurements.
+
+---
+
+## 15.6 Load shedding
+
+When the system is overloaded, possible actions include
+
+- Reject requests exceeding tenant quotas.
+- Reject work that cannot meet its deadline.
+- Defer explicitly asynchronous requests.
+- Route compatible work to another healthy replica.
+- Reduce optional background workloads.
+- Apply an agreed output token limit.
+
+Common HTTP responses include
+
+| Status | Meaning |
+|---|---|
+| 429 | Request or quota limit exceeded |
+| 503 | Service temporarily unavailable |
+| 504 | Gateway timeout |
+
+When supported, provide retry guidance and use bounded exponential backoff with jitter to prevent retry storms.
+
+---
+
+## 15.7 Cancellation propagation
+
+Suppose a user stops a response after 50 tokens, but the maximum generation length is 1,000 tokens.
+
+Up to 950 additional tokens could be generated unnecessarily if cancellation is ignored and generation would otherwise reach the cap.
+
+An efficient serving system propagates cancellation through all components.
+
+<Diagram file="llm-4-13" label="Request Queues and Backpressure — Cancellation propagation" />
+
+[Open full-size diagram](/figures/llm-4-13.svg)
+
+Shared cache blocks should be released only when no active references require them.

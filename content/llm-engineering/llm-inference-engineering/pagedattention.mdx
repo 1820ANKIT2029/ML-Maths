@@ -1,0 +1,237 @@
+---
+id: llm-engineering.llm-inference-engineering.pagedattention
+title: "PagedAttention"
+description: "Traditional contiguous KV cache allocation is inefficient when request lengths vary and future output lengths are unknown."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Traditional contiguous KV cache allocation is inefficient when request lengths vary and future output lengths are unknown.
+
+Suppose every request reserves 4,096 token positions.
+
+| Request | Reserved tokens | Used tokens | Wasted tokens |
+|---|---:|---:|---:|
+| A | 4,096 | 500 | 3,596 |
+| B | 4,096 | 1,500 | 2,596 |
+| C | 4,096 | 3,000 | 1,096 |
+
+Total reserved:
+
+$$
+12288
+$$
+
+Total used:
+
+$$
+5000
+$$
+
+Utilization:
+
+$$
+\frac{5000}{12288}=40.69\%
+$$
+
+More than half of the reserved capacity is unused.
+
+---
+
+## 6.1 Operating system analogy
+
+PagedAttention applies ideas from virtual memory management to KV cache storage.
+
+| Operating system | LLM inference |
+|---|---|
+| Process | Request |
+| Virtual address space | Logical KV sequence |
+| Virtual page | Logical token block |
+| Physical frame | Physical KV block |
+| Page table | Block table |
+| Page sharing | Prefix sharing |
+| Copy-on-write | Shared cache block duplication |
+
+PagedAttention divides KV storage into fixed-size blocks that can be allocated non-contiguously. It was introduced as a central component of the vLLM serving system. [Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180)
+
+---
+
+## 6.2 Logical-to-physical block mapping
+
+Suppose each block holds four tokens.
+
+A sequence of ten tokens requires three logical blocks.
+
+<Diagram file="llm-4-3" label="Logical-to-physical block mapping" />
+
+[Open full-size diagram](/figures/llm-4-3.svg)
+
+| Logical block | Token positions | Physical block |
+|---|---|---:|
+| 0 | 0–3 | 7 |
+| 1 | 4–7 | 2 |
+| 2 | 8–9 | 11 |
+
+Physical blocks can be placed anywhere in the allocated KV memory pool.
+
+---
+
+## 6.3 Mathematical address translation
+
+Let $b$ be the number of tokens per block.
+
+For token position $t$,
+
+$$
+\boxed{
+\operatorname{LogicalBlock}(t)
+=
+\left\lfloor\frac{t}{b}\right\rfloor
+}
+$$
+
+Offset within the block:
+
+$$
+\boxed{
+\operatorname{Offset}(t)=t\bmod b
+}
+$$
+
+Physical block:
+
+$$
+\operatorname{PhysicalBlock}(t)
+=
+\operatorname{BlockTable}
+\left[
+\left\lfloor\frac{t}{b}\right\rfloor
+\right]
+$$
+
+For
+
+$$
+t=9,\qquad b=4
+$$
+
+$$
+\operatorname{LogicalBlock}=2
+$$
+
+$$
+\operatorname{Offset}=1
+$$
+
+The example block table maps logical block 2 to physical block 11.
+
+---
+
+## 6.4 Memory allocation
+
+For a request with $T$ tokens,
+
+$$
+\boxed{
+N_{\text{blocks}}=
+\left\lceil\frac{T}{b}\right\rceil
+}
+$$
+
+Allocated token capacity:
+
+$$
+C=b\left\lceil\frac{T}{b}\right\rceil
+$$
+
+Internal fragmentation:
+
+$$
+\boxed{
+W=
+b\left\lceil\frac{T}{b}\right\rceil-T
+}
+$$
+
+For an independently allocated sequence,
+
+$$
+0\leq W<b
+$$
+
+### Numerical example
+
+Let
+
+$$
+T=1000,\qquad b=16
+$$
+
+$$
+N_{\text{blocks}}=
+\left\lceil\frac{1000}{16}\right\rceil
+=63
+$$
+
+Allocated tokens:
+
+$$
+63(16)=1008
+$$
+
+Wasted capacity:
+
+$$
+1008-1000=8
+$$
+
+Utilization:
+
+$$
+\frac{1000}{1008}\times100
+$$
+
+$$
+\boxed{99.21\%}
+$$
+
+---
+
+## 6.5 Block size trade-off
+
+| Smaller blocks | Larger blocks |
+|---|---|
+| Less internal fragmentation | More internal fragmentation |
+| More block table entries | Fewer block table entries |
+| Finer cache sharing | Coarser cache sharing |
+| More allocation bookkeeping | Less allocation bookkeeping |
+
+---
+
+## 6.6 Copy-on-write
+
+Suppose two requests share the same prefix.
+
+<Diagram file="llm-4-4" label="PagedAttention — Copy-on-write" />
+
+[Open full-size diagram](/figures/llm-4-4.svg)
+
+Shared blocks maintain reference counts.
+
+When a request must modify a shared writable block, a private copy can be created before writing.
+
+This is especially useful for
+
+- Beam search.
+- Multiple response sampling.
+- Common system prompts.
+- Conversation branching.
+
+### Important distinction
+
+PagedAttention improves KV memory allocation and sharing. Dense attention still computes interactions with all permitted historical tokens.

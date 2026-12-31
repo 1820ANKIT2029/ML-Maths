@@ -1,0 +1,349 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.long-context-architectures
+title: "Long-context Architectures"
+description: "Compare sliding windows, sparse attention, FlashAttention, RoPE scaling and state space models."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Fundamental problem
+
+Dense attention creates a score matrix
+
+$$
+A\in\mathbb R^{T\times T}
+$$
+
+Its computational complexity is
+
+$$
+O(T^2d)
+$$
+
+A naive implementation materializes
+
+$$
+O(T^2)
+$$
+
+attention scores per head.
+
+### Growth of attention scores
+
+| Context length | Scores per head | FP16 score matrix |
+|---:|---:|---:|
+| 1,024 | 1.05 million | 2 MiB |
+| 4,096 | 16.78 million | 32 MiB |
+| 8,192 | 67.11 million | 128 MiB |
+| 32,768 | 1.07 billion | 2 GiB |
+| 131,072 | 17.18 billion | 32 GiB |
+
+These values represent a fully materialized score matrix for one head and one sequence.
+
+---
+
+## 14.1 Sliding Window Attention
+
+Each token attends to a limited number of recent tokens.
+
+$$
+M_{ij}=
+\begin{cases}
+0 & 0\leq i-j<w\\
+-\infty & \text{otherwise}
+\end{cases}
+$$
+
+where $w$ is the window size.
+
+$$
+\boxed{\text{Complexity}=O(Twd)}
+$$
+
+For fixed $w$, computation grows linearly with sequence length.
+
+### Limitation
+
+Direct access to distant tokens is restricted. Information can still propagate across layers.
+
+---
+
+## 14.2 Sparse Attention
+
+Only selected token pairs participate in attention.
+
+Possible patterns include
+
+- Local attention.
+- Global tokens.
+- Random attention.
+- Block-sparse attention.
+- Dilated attention.
+
+Let $\mathcal N(i)$ denote permitted key positions.
+
+$$
+z_i=
+\sum_{j\in\mathcal N(i)}
+\alpha_{ij}v_j
+$$
+
+If each token attends to $k$ positions,
+
+$$
+\boxed{O(Tkd)}
+$$
+
+Examples include Longformer and BigBird.
+
+---
+
+## 14.3 FlashAttention
+
+FlashAttention computes exact dense attention using memory-efficient tiling and online softmax.
+
+It avoids storing the complete attention matrix in GPU high-bandwidth memory.
+
+### Online softmax
+
+For previously processed scores, maintain
+
+$$
+m=\max_i s_i
+$$
+
+$$
+\ell=\sum_i e^{s_i-m}
+$$
+
+$$
+u=\sum_i e^{s_i-m}v_i
+$$
+
+For a new block $B$,
+
+$$
+m'=\max(m,\max_{j\in B}s_j)
+$$
+
+$$
+\ell'
+=
+e^{m-m'}\ell+
+\sum_{j\in B}e^{s_j-m'}
+$$
+
+$$
+u'
+=
+e^{m-m'}u+
+\sum_{j\in B}e^{s_j-m'}v_j
+$$
+
+The final attention output is
+
+$$
+\boxed{z=\frac{u}{\ell}}
+$$
+
+### Complexity
+
+| Property | Standard naive attention | FlashAttention |
+|---|---|---|
+| Arithmetic | $O(T^2d)$ | $O(T^2d)$ |
+| Attention intermediate memory | Quadratic | Linear in sequence length for fixed dimensions |
+| GPU memory traffic | Higher | Reduced |
+| Attention result | Exact | Exact up to numerical precision |
+
+FlashAttention addresses memory movement while preserving dense attention.
+
+---
+
+## 14.4 RoPE Scaling
+
+A model trained on context length $L$ may struggle when processing positions far beyond its training range.
+
+One extension technique is position interpolation.
+
+Let
+
+$$
+s=\frac{L_{\text{target}}}{L_{\text{train}}}
+$$
+
+Transform positions as
+
+$$
+p'=\frac{p}{s}
+$$
+
+The rotation becomes
+
+$$
+R\left(\frac{p\theta_i}{s}\right)
+$$
+
+### Example
+
+$$
+L_{\text{train}}=4096
+$$
+
+$$
+L_{\text{target}}=32768
+$$
+
+$$
+s=8
+$$
+
+Position 24000 is mapped to
+
+$$
+p'=\frac{24000}{8}=3000
+$$
+
+Other context extension techniques include
+
+- NTK-aware scaling.
+- Dynamic NTK scaling.
+- YaRN.
+- LongRoPE.
+
+Context extension may require additional training and evaluation to preserve model quality.
+
+---
+
+## 14.5 Linear Attention
+
+Standard attention involves a similarity kernel
+
+$$
+K(q,k)=e^{q^Tk}
+$$
+
+with scaling absorbed into the inputs.
+
+Approximate or replace the kernel using a feature map.
+
+$$
+K(q,k)\approx\phi(q)^T\phi(k)
+$$
+
+The resulting attention is
+
+$$
+z_i=
+\frac{
+\sum_j\phi(q_i)^T\phi(k_j)v_j^T
+}{
+\sum_j\phi(q_i)^T\phi(k_j)
+}
+$$
+
+By associativity,
+
+$$
+\boxed{
+z_i=
+\frac{
+\phi(q_i)^T
+\left(\sum_j\phi(k_j)v_j^T\right)
+}{
+\phi(q_i)^T
+\left(\sum_j\phi(k_j)\right)
+}
+}
+$$
+
+For causal generation, maintain recurrent states
+
+$$
+S_t=S_{t-1}+\phi(k_t)v_t^T
+$$
+
+$$
+Z_t=Z_{t-1}+\phi(k_t)
+$$
+
+Then
+
+$$
+z_t=
+\frac{\phi(q_t)^TS_t}
+{\phi(q_t)^TZ_t}
+$$
+
+For feature dimension $r$ and value dimension $d_v$, computation per head is
+
+$$
+O(Trd_v)
+$$
+
+This is linear in sequence length for fixed feature dimensions.
+
+---
+
+## 14.6 State Space Models (SSMs)
+
+SSMs represent sequence history using a recurrent hidden state.
+
+Continuous formulation:
+
+$$
+\frac{dh(t)}{dt}=Ah(t)+Bx(t)
+$$
+
+$$
+y(t)=Ch(t)+Dx(t)
+$$
+
+Discrete formulation:
+
+$$
+h_t=\bar Ah_{t-1}+\bar Bx_t
+$$
+
+$$
+y_t=Ch_t+Dx_t
+$$
+
+Selective SSMs such as Mamba make some state update parameters input-dependent.
+
+### Advantages
+
+- Linear sequence-length scaling for fixed model dimensions.
+- Bounded recurrent inference state.
+- Efficient processing of long sequences.
+
+### Limitation
+
+Compressing history into a fixed-size state can make precise retrieval of distant information challenging.
+
+---
+
+## 14.7 Hybrid architectures
+
+Hybrid architectures combine different sequence processing mechanisms.
+
+<Diagram file="llm-1-6" label="Long-context Architectures — Hybrid architectures" />
+
+[Open full-size diagram](/figures/llm-1-6.svg)
+
+They aim to combine efficient sequence processing with direct token retrieval.
+
+## Long-context comparison
+
+| Technique | Sequence computation | Main objective |
+|---|---|---|
+| Dense attention | $O(T^2d)$ | Global interactions |
+| Sliding window | $O(Twd)$ | Local interactions |
+| Sparse attention | $O(Tkd)$ | Selective interactions |
+| FlashAttention | $O(T^2d)$ | Memory efficiency |
+| RoPE scaling | Underlying attention unchanged | Position extension |
+| Linear attention | $O(Trd_v)$ per head | Linear scaling |
+| SSM | $O(T)$ for fixed dimensions | Recurrent sequence processing |
+| GQA/MQA | Dense attention remains quadratic | KV memory reduction |

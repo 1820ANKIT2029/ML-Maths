@@ -1,0 +1,241 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.benchmark-design-and-limitations
+title: "Benchmark Design and Limitations"
+description: "A benchmark is a standardized collection of tasks, inputs, evaluation protocols and scoring rules used to compare model capabilities."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+A benchmark is a standardized collection of tasks, inputs, evaluation protocols and scoring rules used to compare model capabilities.
+
+Mathematically, represent a benchmark as
+
+$$
+\boxed{
+\mathcal B=
+(\mathcal D,\mathcal P,\mathcal M,\mathcal A)
+}
+$$
+
+where
+
+- $\mathcal D$ is the evaluation dataset.
+- $\mathcal P$ is the prompting and execution protocol.
+- $\mathcal M$ is the metric collection.
+- $\mathcal A$ is the aggregation procedure.
+
+---
+
+## 3.1 Common LLM benchmarks
+
+| Benchmark | Main capability |
+|---|---|
+| MMLU | Multidisciplinary knowledge |
+| MMLU-Pro | More challenging knowledge and reasoning |
+| ARC | Science question answering |
+| HellaSwag | Commonsense continuation |
+| GSM8K | Arithmetic word problems |
+| MATH | Mathematical reasoning |
+| GPQA | Graduate-level scientific reasoning |
+| HumanEval | Function-level code generation |
+| MBPP | Programming problems |
+| SWE-bench | Repository-level software issue resolution |
+| IFEval | Verifiable instruction following |
+| BFCL | Function and tool calling |
+| τ-bench | Multi-turn agent task completion |
+| RULER | Long-context capabilities |
+| LongBench | Long-context understanding |
+| MT-Bench | Multi-turn conversational evaluation |
+| BBQ | Social bias evaluation |
+| TruthfulQA | Truthfulness on misconception-oriented questions |
+
+These benchmarks measure different capabilities. Their scores should not be treated as interchangeable measures of general intelligence.
+
+---
+
+## 3.2 Benchmark construction pipeline
+
+<Diagram file="llm-7-2" label="Benchmark construction pipeline" />
+
+[Open full-size diagram](/figures/llm-7-2.svg)
+
+---
+
+## 3.3 Representative sampling
+
+Suppose your ticket-booking assistant receives the following production traffic.
+
+| Category | Production distribution | Evaluation samples out of 1,000 |
+|---|---:|---:|
+| Booking status | 30% | 300 |
+| Payment issues | 25% | 250 |
+| Cancellation | 15% | 150 |
+| Refunds | 15% | 150 |
+| Seat selection | 10% | 100 |
+| Other requests | 5% | 50 |
+
+A proportionally sampled dataset estimates typical production behavior.
+
+Rare but important failure scenarios should additionally have dedicated evaluation suites.
+
+---
+
+## 3.4 Micro-average vs macro-average
+
+Suppose two task categories produce the following results.
+
+| Task | Examples | Accuracy |
+|---|---:|---:|
+| Booking status | 900 | 95% |
+| Refund processing | 100 | 50% |
+
+### Micro-average
+
+$$
+S_{\text{micro}}=
+\frac{\sum_kn_kS_k}{\sum_kn_k}
+$$
+
+$$
+=\frac{900(0.95)+100(0.50)}{1000}
+$$
+
+$$
+\boxed{S_{\text{micro}}=90.5\%}
+$$
+
+### Macro-average
+
+$$
+S_{\text{macro}}=
+\frac1K\sum_{k=1}^{K}S_k
+$$
+
+$$
+=\frac{0.95+0.50}{2}
+$$
+
+$$
+\boxed{S_{\text{macro}}=72.5\%}
+$$
+
+The micro-average represents performance across examples. The macro-average assigns equal importance to task categories.
+
+---
+
+## 3.5 Importance-weighted evaluation
+
+Suppose the benchmark distribution is $Q(x)$ and deployment distribution is $P(x)$.
+
+Target performance is
+
+$$
+\mathbb E_{x\sim P}[r(x)]
+$$
+
+Using importance sampling,
+
+$$
+\boxed{
+\mathbb E_{x\sim P}[r(x)]
+=
+\mathbb E_{x\sim Q}
+\left[
+\frac{P(x)}{Q(x)}r(x)
+\right]
+}
+$$
+
+provided $Q$ covers the support of $P$.
+
+A sample estimate is
+
+$$
+\hat Q=
+\frac1N
+\sum_{i=1}^{N}
+\frac{P(x_i)}{Q(x_i)}
+r(x_i)
+$$
+
+This permits oversampling rare cases while estimating production-weighted performance when the sampling weights are known.
+
+---
+
+## 3.6 Benchmark sample size
+
+Suppose correctness follows a Bernoulli distribution.
+
+$$
+X_i\sim\operatorname{Bernoulli}(p)
+$$
+
+Estimated accuracy:
+
+$$
+\hat p=\frac1N\sum_iX_i
+$$
+
+Variance:
+
+$$
+\operatorname{Var}(\hat p)=\frac{p(1-p)}{N}
+$$
+
+Approximate standard error:
+
+$$
+SE=\sqrt{\frac{\hat p(1-\hat p)}{N}}
+$$
+
+A normal-approximation 95% confidence interval is
+
+$$
+\hat p\pm1.96SE
+$$
+
+For planning an evaluation with absolute margin of error $e$,
+
+$$
+\boxed{
+N\approx\frac{z_{\alpha/2}^2p(1-p)}{e^2}
+}
+$$
+
+Using the conservative value
+
+$$
+p=0.5
+$$
+
+| Desired margin | Approximate independent examples at 95% confidence |
+|---|---:|
+| ±5 percentage points | 385 |
+| ±3 percentage points | 1,068 |
+| ±2 percentage points | 2,401 |
+| ±1 percentage point | 9,604 |
+
+These calculations assume independent sampling and estimate uncertainty for a single proportion. Paired model comparisons require a separate power analysis.
+
+---
+
+## 3.7 Benchmark limitations
+
+| Limitation | Problem |
+|---|---|
+| Contamination | Benchmark examples appear in training |
+| Saturation | Most capable models achieve similar high scores |
+| Distribution mismatch | Benchmark differs from production |
+| Prompt sensitivity | Minor wording changes alter results |
+| Metric gaming | Models exploit weaknesses in evaluators |
+| Judge bias | Evaluation favors particular formats or styles |
+| Narrow coverage | Important capabilities remain untested |
+| Static questions | Data becomes outdated |
+| Single-run evaluation | Stochastic failures remain hidden |
+| Aggregate scores | Weak performance on minority categories is concealed |
+| Repeated test-set usage | Development decisions overfit the benchmark |

@@ -1,0 +1,219 @@
+---
+id: llm-engineering.llm-inference-engineering.kv-cache-memory-management
+title: "KV Cache Memory Management"
+description: "The KV cache stores previously computed key and value representations for each attention layer."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+The KV cache stores previously computed key and value representations for each attention layer.
+
+During generation, previously processed causal tokens do not need their keys and values recomputed.
+
+---
+
+## 5.1 KV cache tensor dimensions
+
+For each layer,
+
+$$
+K,V\in
+\mathbb R^{B\times h_{kv}\times T\times d_h}
+$$
+
+For $L$ layers, the total number of cached elements is
+
+$$
+2LBTh_{kv}d_h
+$$
+
+Therefore,
+
+$$
+\boxed{
+M_{\text{KV}}
+=
+2LBTh_{kv}d_hs
+}
+$$
+
+The factor $2$ represents keys and values.
+
+---
+
+## 5.2 Memory per token
+
+Define
+
+$$
+\boxed{
+m_{\text{token}}
+=
+2Lh_{kv}d_hs
+}
+$$
+
+Suppose a Transformer has
+
+| Parameter | Value |
+|---|---:|
+| Layers | 32 |
+| Query heads | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| Cache precision | BF16 |
+| Bytes per element | 2 |
+
+Then
+
+$$
+m_{\text{token}}
+=
+2(32)(8)(128)(2)
+$$
+
+$$
+=131072\text{ bytes}
+$$
+
+$$
+\boxed{m_{\text{token}}=128\text{ KiB}}
+$$
+
+### Memory per request
+
+| Context length | KV cache memory |
+|---:|---:|
+| 512 | 64 MiB |
+| 1,024 | 128 MiB |
+| 2,048 | 256 MiB |
+| 4,096 | 512 MiB |
+| 8,192 | 1 GiB |
+| 16,384 | 2 GiB |
+| 32,768 | 4 GiB |
+| 131,072 | 16 GiB |
+
+---
+
+## 5.3 Variable-length batch memory
+
+For $B$ active sequences with different context lengths,
+
+$$
+\boxed{
+M_{\text{KV}}
+=
+2Lh_{kv}d_hs
+\sum_{i=1}^{B}T_i
+}
+$$
+
+For example,
+
+$$
+T=[1000,2000,3000,4000]
+$$
+
+Total tokens:
+
+$$
+10000
+$$
+
+Using 128 KiB per token,
+
+$$
+M_{\text{KV}}=10000(128\text{ KiB})
+$$
+
+$$
+\boxed{M_{\text{KV}}\approx1.221\text{ GiB}}
+$$
+
+This excludes fragmentation and shared-prefix savings.
+
+---
+
+## 5.4 Maximum concurrent requests
+
+Suppose a hypothetical GPU has
+
+| Component | Memory |
+|---|---:|
+| Total GPU memory | 24 GiB |
+| Model weights | 14 GiB |
+| Runtime and reserved memory | 2 GiB |
+| Available KV memory | 8 GiB |
+
+For 4,096-token requests,
+
+$$
+M_{\text{request}}=0.5\text{ GiB}
+$$
+
+Therefore,
+
+$$
+B_{\max}
+=
+\left\lfloor
+\frac{8}{0.5}
+\right\rfloor
+$$
+
+$$
+\boxed{B_{\max}=16}
+$$
+
+The available token capacity is
+
+$$
+C_{\text{tokens}}
+=
+\frac{8\text{ GiB}}{128\text{ KiB}}
+$$
+
+$$
+\boxed{C_{\text{tokens}}=65536}
+$$
+
+This is an ideal memory-based upper bound. Actual sustainable concurrency may be lower because of output growth, allocator overhead and latency constraints.
+
+---
+
+## 5.5 KV cache allocation strategies
+
+| Strategy | Mechanism | Trade-off |
+|---|---|---|
+| Static cache | Preallocate maximum length | Predictable memory, potential waste |
+| Dynamic cache | Grow cache with sequence | Allocation overhead |
+| Paged cache | Allocate fixed-size blocks | Block management |
+| Sliding-window cache | Retain recent tokens | Limited direct historical access |
+| Quantized cache | Use lower-precision storage | Potential accuracy impact |
+| Offloaded cache | Move cache to host memory | Transfer latency |
+| Shared cache | Reuse common prefixes | Cache identity management |
+
+---
+
+## 5.6 KV cache reduction using GQA
+
+Recall
+
+$$
+M_{\text{KV}}\propto h_{kv}
+$$
+
+For the same 32-layer model with 8,192-token contexts,
+
+| Attention type | KV heads | KV memory |
+|---|---:|---:|
+| MHA | 32 | 4 GiB |
+| GQA | 8 | 1 GiB |
+| MQA | 1 | 128 MiB |
+
+This illustrates why attention architecture directly affects inference infrastructure costs.

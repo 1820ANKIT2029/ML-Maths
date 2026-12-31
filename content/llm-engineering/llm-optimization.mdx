@@ -1,0 +1,933 @@
+---
+id: llm-engineering.llm-optimization
+title: "LLM Optimization"
+description: "LLM optimization is the process of reducing the computational, memory, latency and financial costs of large language models while preserving their predictive quality and capabilities."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM optimization is the process of reducing the computational, memory, latency and financial costs of large language models while preserving their predictive quality and capabilities.
+
+The previous modules covered architecture, training, fine-tuning, inference and deployment. This module focuses on improving the efficiency of each computational component.
+
+The fundamental mathematical problem is a **multi-objective constrained optimization problem**.
+
+$$
+\boxed{
+\min_{\theta',\mathcal C}
+\left[
+\lambda_1M+
+\lambda_2L+
+\lambda_3C+
+\lambda_4E
+\right]
+}
+$$
+
+Subject to
+
+$$
+Q(\theta')\geq Q(\theta)-\epsilon
+$$
+
+$$
+\operatorname{Throughput}(\theta',\mathcal C)
+\geq R_{\min}
+$$
+
+where
+
+- $\theta$ represents the original model.
+- $\theta'$ represents the optimized model.
+- $\mathcal C$ represents the execution configuration.
+- $M$ represents memory consumption.
+- $L$ represents latency.
+- $C$ represents monetary cost.
+- $E$ represents energy consumption.
+- $Q$ represents a higher-is-better quality metric.
+- $\epsilon$ represents acceptable quality degradation.
+
+The objective components should be appropriately normalized before combining them.
+
+---
+
+## LLM Optimization Landscape
+
+<Diagram file="llm-6-1" label="LLM Optimization Landscape" />
+
+[Open full-size diagram](/figures/llm-6-1.svg)
+
+### Mathematical notation
+
+| Symbol | Meaning |
+|---|---|
+| $N$ | Number of model parameters |
+| $W$ | Original weight matrix |
+| $\hat W$ | Quantized or approximated weight matrix |
+| $X$ | Input activation matrix |
+| $Y$ | Output activation matrix |
+| $b$ | Bit width |
+| $s$ | Quantization scale |
+| $z$ | Quantization zero point |
+| $Q(x)$ | Quantization operation |
+| $D(q)$ | Dequantization operation |
+| $B$ | Batch size |
+| $T$ | Sequence length |
+| $L$ | Transformer layers |
+| $d$ | Hidden dimension |
+| $BW$ | Memory bandwidth |
+
+## Topics
+
+<Topic id="llm-engineering.llm-optimization.post-training-quantization-ptq">1. Post-training Quantization (PTQ)</Topic>
+
+<Topic id="llm-engineering.llm-optimization.quantization-aware-training-qat">2. Quantization-aware Training (QAT)</Topic>
+
+<Topic id="llm-engineering.llm-optimization.gptq-and-awq">3. GPTQ and AWQ</Topic>
+
+<Topic id="llm-engineering.llm-optimization.gguf-and-llama-cpp-quantization">4. GGUF and llama.cpp Quantization</Topic>
+
+<Topic id="llm-engineering.llm-optimization.fp16-bf16-fp8-int8-and-int4">5. FP16, BF16, FP8, INT8 and INT4</Topic>
+
+<Topic id="llm-engineering.llm-optimization.weight-and-activation-quantization">6. Weight and Activation Quantization</Topic>
+
+<Topic id="llm-engineering.llm-optimization.kv-cache-quantization">7. KV Cache Quantization</Topic>
+
+<Topic id="llm-engineering.llm-optimization.pruning-and-sparsity">8. Pruning and Sparsity</Topic>
+
+<Topic id="llm-engineering.llm-optimization.knowledge-distillation">9. Knowledge Distillation</Topic>
+
+<Topic id="llm-engineering.llm-optimization.flashattention">10. FlashAttention</Topic>
+
+<Topic id="llm-engineering.llm-optimization.torch-compile-and-graph-optimization">11. torch.compile and Graph Optimization</Topic>
+
+<Topic id="llm-engineering.llm-optimization.gpu-memory-optimization">12. GPU Memory Optimization</Topic>
+
+<Topic id="llm-engineering.llm-optimization.latency-vs-throughput-trade-offs">13. Latency vs Throughput Trade-offs</Topic>
+
+<Topic id="llm-engineering.llm-optimization.cost-per-token-optimization">14. Cost per Token Optimization</Topic>
+
+## 15. Complete LLM Optimization Case Study
+
+Consider a hypothetical 8B model serving application.
+
+### Initial configuration
+
+| Parameter | Value |
+|---|---:|
+| Model parameters | 8B |
+| Weight precision | BF16 |
+| KV cache precision | BF16 |
+| GPU memory | 24 GiB |
+| Runtime reserve | 3 GiB |
+| Transformer layers | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| Reserved context | 4,096 tokens |
+| GPU cost | &#36;1.50/hour |
+
+### Step 1 — Baseline weight memory
+
+$$
+M_W=8\times10^9(2)
+$$
+
+$$
+\boxed{M_W\approx14.90\text{ GiB}}
+$$
+
+Available KV capacity:
+
+$$
+24-14.90-3=6.10\text{ GiB}
+$$
+
+KV cache per token:
+
+$$
+m_{\text{KV}}
+=
+2(32)(8)(128)(2)
+$$
+
+$$
+m_{\text{KV}}=128\text{ KiB}
+$$
+
+KV per request:
+
+$$
+4096(128\text{ KiB})=512\text{ MiB}
+$$
+
+Maximum memory-based concurrency:
+
+$$
+\boxed{
+B_{\max}=
+\left\lfloor\frac{6.10}{0.5}\right\rfloor
+=12
+}
+$$
+
+---
+
+### Step 2 — Apply INT4 weight quantization
+
+Idealized weight memory:
+
+$$
+M_W=\frac{8\times10^9(4)}8
+$$
+
+$$
+M_W\approx3.73\text{ GiB}
+$$
+
+Available cache memory:
+
+$$
+24-3.73-3=17.27\text{ GiB}
+$$
+
+Maximum memory-based concurrency:
+
+$$
+B_{\max}
+=
+\left\lfloor
+\frac{17.27}{0.5}
+\right\rfloor
+$$
+
+$$
+\boxed{B_{\max}=34}
+$$
+
+---
+
+### Step 3 — Apply FP8 KV quantization
+
+KV cache per token:
+
+$$
+m_{\text{KV}}=64\text{ KiB}
+$$
+
+KV per request:
+
+$$
+4096(64\text{ KiB})=256\text{ MiB}
+$$
+
+Maximum memory-based concurrency:
+
+$$
+B_{\max}
+=
+\left\lfloor
+\frac{17.27}{0.25}
+\right\rfloor
+$$
+
+$$
+\boxed{B_{\max}=69}
+$$
+
+---
+
+### Step 4 — Compare memory configurations
+
+| Configuration | Weight memory | KV per request | Theoretical concurrency |
+|---|---:|---:|---:|
+| BF16 weights + BF16 KV | 14.90 GiB | 512 MiB | 12 |
+| INT8 weights + BF16 KV | 7.45 GiB | 512 MiB | 27 |
+| INT4 weights + BF16 KV | 3.73 GiB | 512 MiB | 34 |
+| INT4 weights + FP8 KV | 3.73 GiB | 256 MiB | 69 |
+| INT4 weights + INT4 KV | 3.73 GiB | 128 MiB | 138 |
+
+These are theoretical memory limits using idealized bit packing and fixed runtime overhead. Quantization metadata, unsupported kernels, cache fragmentation, computational capacity and latency objectives can substantially reduce practical concurrency.
+
+---
+
+### Step 5 — Benchmark quality and cost
+
+Suppose the following illustrative results are measured.
+
+| Configuration | Quality | TTFT | TPOT | Output TPS | Cost per 1M tokens |
+|---|---:|---:|---:|---:|---:|
+| BF16 baseline | 92.0% | 350 ms | 40 ms | 300 | &#36;1.389 |
+| INT8 | 91.8% | 290 ms | 32 ms | 520 | &#36;0.801 |
+| INT4 | 90.7% | 260 ms | 28 ms | 700 | &#36;0.595 |
+| INT4 + FP8 KV | 90.5% | 250 ms | 27 ms | 850 | &#36;0.490 |
+| INT4 + INT4 KV | 87.2% | 270 ms | 35 ms | 880 | &#36;0.473 |
+
+Suppose the acceptance constraints are
+
+$$
+Q\geq90\%
+$$
+
+$$
+TTFT\leq300\text{ ms}
+$$
+
+$$
+TPOT\leq35\text{ ms}
+$$
+
+The INT4 weights and FP8 KV configuration minimizes the measured cost among the feasible candidates.
+
+Relative cost reduction against baseline:
+
+$$
+\frac{1.389-0.490}{1.389}\times100
+$$
+
+$$
+\boxed{\text{Cost reduction}\approx64.7\%}
+$$
+
+The benchmark numbers demonstrate the decision process and are not measured hardware results.
+
+---
+
+## 16. Implementation — Quantization from Scratch
+
+The following NumPy implementation compares symmetric quantization across different bit widths.
+
+## Implementation
+
+### NumPy
+
+```python
+import numpy as np
+
+
+def quantize_symmetric(x, bits=8):
+
+    if bits < 2 or bits > 8:
+        raise ValueError("bits must be between 2 and 8")
+
+    x = np.asarray(x, dtype=np.float32)
+
+    qmax = (1 << (bits - 1)) - 1
+
+    max_abs = np.max(np.abs(x))
+
+    scale = max_abs / qmax if max_abs > 0 else 1.0
+
+    q = np.clip(
+        np.rint(x / scale),
+        -qmax,
+        qmax
+    ).astype(np.int8)
+
+    return q, scale
+
+
+def dequantize(q, scale):
+
+    return q.astype(np.float32) * scale
+
+
+def calculate_metrics(original, reconstructed):
+
+    error = original - reconstructed
+
+    mse = np.mean(error ** 2)
+    mae = np.mean(np.abs(error))
+
+    signal_power = np.mean(original ** 2)
+
+    sqnr = (
+        np.inf
+        if mse == 0
+        else 10 * np.log10(signal_power / mse)
+    )
+
+    return {
+        "mse": mse,
+        "mae": mae,
+        "sqnr_db": sqnr
+    }
+
+
+rng = np.random.default_rng(42)
+
+weights = rng.normal(
+    loc=0,
+    scale=0.1,
+    size=(512, 512)
+).astype(np.float32)
+
+
+for bits in [8, 6, 5, 4, 3, 2]:
+
+    quantized, scale = quantize_symmetric(
+        weights,
+        bits
+    )
+
+    reconstructed = dequantize(
+        quantized,
+        scale
+    )
+
+    metrics = calculate_metrics(
+        weights,
+        reconstructed
+    )
+
+    print(f"\n{bits}-bit quantization")
+
+    print(f"MSE: {metrics['mse']:.8f}")
+
+    print(f"MAE: {metrics['mae']:.8f}")
+
+    print(f"SQNR: {metrics['sqnr_db']:.2f} dB")
+
+    print(f"Ideal compression: {32 / bits:.2f}x")
+```
+
+The implementation stores quantization codes in `int8` containers for simplicity. Sub-eight-bit compression ratios are theoretical until bit packing is implemented.
+
+---
+
+### 16.1 Important quantization evaluation metrics
+
+#### Mean squared error
+
+$$
+\boxed{
+MSE=\frac1N\sum_i(w_i-\hat w_i)^2
+}
+$$
+
+#### Mean absolute error
+
+$$
+\boxed{
+MAE=\frac1N\sum_i|w_i-\hat w_i|
+}
+$$
+
+#### Relative Frobenius error
+
+$$
+\boxed{
+E_{\text{relative}}=
+\frac{\|W-\hat W\|_F}{\|W\|_F}
+}
+$$
+
+#### Signal-to-quantization-noise ratio
+
+$$
+\boxed{
+SQNR=
+10\log_{10}
+\frac{\sum_iw_i^2}
+{\sum_i(w_i-\hat w_i)^2}
+}
+$$
+
+#### Output reconstruction error
+
+$$
+\boxed{
+E_{\text{output}}=
+\frac{\|WX-\hat WX\|_F}
+{\|WX\|_F}
+}
+$$
+
+#### Perplexity degradation
+
+$$
+\boxed{
+\Delta PPL=
+PPL_{\text{quantized}}-
+PPL_{\text{original}}
+}
+$$
+
+A model can have low weight reconstruction error while exhibiting substantial downstream quality degradation. Evaluate all relevant levels.
+
+---
+
+## 17. Revision Cheat Sheet
+
+| Concept | Core equation | Purpose |
+|---|---|---|
+| Weight memory | $Nb/8$ | Estimate storage |
+| Quantization | $q=\operatorname{round}(x/s)+z$, with clipping | Map values to low precision |
+| Dequantization | $\hat x=s(q-z)$ | Reconstruct values |
+| Uniform quantization MSE | $s^2/12$ approximately | Estimate rounding noise |
+| Compression ratio | $b_o/b_q$ | Measure ideal compression |
+| Effective bit width | $b+(b_s+b_z)/g$ | Include group metadata |
+| PTQ | $\min_{\hat W}\Vert W-\hat W\Vert ^2$ | Compress trained models |
+| QAT | $\min_W\mathcal L(D(Q(W)))$ | Adapt to quantization |
+| STE | $\partial\hat x/\partial x\approx1$ | Approximate rounding gradients |
+| GPTQ | $\min_{\hat W}\Vert WX-\hat WX\Vert _F^2$ | Output-aware quantization |
+| AWQ | $WX=(WS)(S^{-1}X)$ | Protect salient weights |
+| SmoothQuant | $XW=(XS^{-1})(SW)$ | Reduce activation outliers |
+| KV quantization | $LBTh_{kv}d_h(b_K+b_V)/8$ | Reduce context memory |
+| Pruning | $W'=M\odot W$ | Remove selected weights |
+| Sparsity | $1-\Vert W'\Vert _0/N$ | Measure removed parameters |
+| Wanda | $\lvert W_{ij}\rvert\Vert X_{:,j}\Vert _2$ | Activation-aware pruning |
+| Distillation | $\tau^2D_{KL}(p_T\Vert p_S)$ | Transfer teacher knowledge |
+| FlashAttention | $o=u/l$ | Memory-efficient exact attention |
+| Kernel fusion | Combine compatible operations | Reduce memory traffic |
+| Compilation break-even | $n>T_c/(T_e-T_o)$ | Evaluate compilation benefits |
+| Throughput | $B/T(B)$ | Aggregate processing speed |
+| Cost per million | $10^6C_h/(3600R)$ | Serving economics |
+| Energy per token | $P/R$ | Energy efficiency |
+
+---
+
+## 18. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Calculate the idealized INT4 weight storage for a 13B model.
+2. Calculate the compression ratio when converting FP32 to INT8.
+3. Calculate the symmetric INT8 scale for weights with maximum absolute magnitude 2.54.
+4. Calculate the uniform quantization noise variance for a step size of 0.1.
+5. Calculate effective bit width for INT4 weights with group size 64 and a 16-bit scale per group.
+6. Calculate sparsity when 3 million of 10 million weights remain nonzero.
+7. Calculate aggregate throughput for 32 active requests and a decode step time of 40 ms.
+8. Calculate the cost per million tokens for a server costing &#36;3/hour and producing 1,500 tokens/s.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| INT4 storage | 6.5 GB |
+| Compression ratio | $4\times$ |
+| INT8 scale | 0.02 |
+| Noise variance | 0.0008333 |
+| Effective bit width | 4.25 bits |
+| Sparsity | 70% |
+| Aggregate throughput | 800 TPS |
+| Cost per million tokens | &#36;0.556 |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive the affine quantization scale and zero point.
+2. Derive the uniform quantization noise variance.
+3. Prove the nearest-rounding error bound for unclipped values.
+4. Derive the GPTQ layer reconstruction objective.
+5. Derive the GPTQ inverse-Hessian compensation equation.
+6. Prove the equivalent scaling transformation used in AWQ.
+7. Derive the combined weight and activation quantization error.
+8. Derive the first-order perturbation of quantized attention.
+9. Derive the Wanda pruning importance criterion.
+10. Derive the Hessian-based pruning loss approximation.
+11. Derive the sparse storage break-even condition.
+12. Derive the gradient of temperature-scaled knowledge distillation.
+13. Prove the online softmax block combination equation.
+14. Derive the compilation break-even point.
+15. Derive the optimal continuous batch size for the quadratic execution-time model.
+16. Derive the expected cost per successful task.
+
+---
+
+### Level 3 — Engineering calculations
+
+Given a hypothetical Transformer with
+
+$$
+N=32\times10^9
+$$
+
+$$
+L=64,\qquad h_{kv}=8
+$$
+
+$$
+d_h=128,\qquad T=8192
+$$
+
+$$
+M_{\text{GPU}}=48\text{ GiB}
+$$
+
+$$
+M_{\text{runtime}}=4\text{ GiB}
+$$
+
+Assume
+
+- INT4 weight quantization.
+- Group size 128.
+- One FP16 scale per group.
+- No zero-point metadata.
+- FP8 KV cache.
+
+Calculate
+
+1. Effective bits per model parameter.
+2. Total model weight memory in GB.
+3. Total model weight memory in GiB.
+4. KV memory per token.
+5. KV memory per request.
+6. Maximum memory-based concurrency using FP8 KV.
+7. Maximum memory-based concurrency using BF16 KV.
+8. Out-of-pocket hourly GPU cost per million tokens at &#36;2.50/hour and 1,200 output tokens/s.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Effective weight precision | 4.125 bits |
+| Model weight storage | 16.5 GB |
+| Model weight storage | 15.37 GiB |
+| FP8 KV per token | 128 KiB |
+| FP8 KV per request | 1 GiB |
+| FP8 KV concurrency | 28 |
+| BF16 KV concurrency | 14 |
+| Cost per million tokens | &#36;0.579 |
+
+These results use simplified memory accounting without additional unquantized components or allocator overhead.
+
+---
+
+## 19. Implementation Projects
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | Uniform quantizer from scratch | Discretization |
+| 02 | Symmetric and asymmetric quantization | Affine transformations |
+| 03 | Per-channel and group-wise quantizer | Error minimization |
+| 04 | Calibration threshold optimizer | Statistical optimization |
+| 05 | QAT with fake quantization | Surrogate gradients |
+| 06 | GPTQ on a small linear layer | Hessian and constrained optimization |
+| 07 | AWQ scaling simulator | Diagonal transformations |
+| 08 | SmoothQuant implementation | Activation distribution |
+| 09 | GGUF precision benchmark | Numerical compression |
+| 10 | KV cache quantization simulator | Attention perturbation |
+| 11 | Magnitude pruning | Sparse approximation |
+| 12 | Wanda pruning | Activation-aware importance |
+| 13 | Structured FFN pruning | Matrix dimension reduction |
+| 14 | Teacher-student distillation | KL divergence |
+| 15 | FlashAttention from scratch | Online softmax |
+| 16 | Graph compilation benchmark | Compiler optimization |
+| 17 | GPU memory profiler | Memory hierarchy |
+| 18 | Latency-throughput optimizer | Multi-objective optimization |
+| 19 | Cost per token calculator | Resource economics |
+| 20 | Automatic optimization selector | Constrained search |
+
+---
+
+## 20. Capstone Project — LLM Optimization and Benchmarking Lab
+
+Extend your previous Mini LLM and inference serving projects into a systematic model optimization research framework.
+
+### Project objective
+
+Given a pretrained model, hardware configuration and application requirements, identify the most efficient deployment configuration that satisfies the quality and latency constraints.
+
+### Recommended repository structure
+
+```text
+llm-optimization-lab/
+├── configs/
+│   ├── baseline.yaml
+│   ├── quantization.yaml
+│   ├── pruning.yaml
+│   ├── distillation.yaml
+│   └── benchmarking.yaml
+├── quantization/
+│   ├── uniform.py
+│   ├── symmetric.py
+│   ├── asymmetric.py
+│   ├── groupwise.py
+│   ├── calibration.py
+│   ├── fake_quantization.py
+│   ├── gptq.py
+│   ├── awq.py
+│   └── smoothquant.py
+├── pruning/
+│   ├── magnitude.py
+│   ├── wanda.py
+│   ├── structured.py
+│   └── sparsity_analysis.py
+├── distillation/
+│   ├── teacher.py
+│   ├── student.py
+│   ├── losses.py
+│   └── trainer.py
+├── attention/
+│   ├── naive_attention.py
+│   ├── online_softmax.py
+│   ├── tiled_attention.py
+│   └── kv_quantization.py
+├── compiler/
+│   ├── eager.py
+│   ├── compiled.py
+│   └── graph_analysis.py
+├── serving/
+│   ├── llama_cpp/
+│   ├── vllm/
+│   └── transformers/
+├── benchmarks/
+│   ├── quality.py
+│   ├── latency.py
+│   ├── throughput.py
+│   ├── memory.py
+│   ├── energy.py
+│   └── cost.py
+├── optimization/
+│   ├── pareto_frontier.py
+│   ├── capacity_planner.py
+│   └── configuration_search.py
+├── notebooks/
+├── experiments/
+├── tests/
+└── README.md
+```
+
+### Phase-wise implementation
+
+| Phase | Deliverable | Success criterion |
+|---|---|---|
+| 1 | FP32 reference model | Establish correctness baseline |
+| 2 | PTQ implementation | Measure reconstruction error across bit widths |
+| 3 | Group-wise quantization | Evaluate scale-sharing trade-offs |
+| 4 | QAT implementation | Measure recovered model quality |
+| 5 | GPTQ and AWQ experiments | Compare output reconstruction error |
+| 6 | GGUF benchmark | Measure CPU inference performance |
+| 7 | Pruning framework | Evaluate sparsity vs quality |
+| 8 | Knowledge distillation | Train a smaller student |
+| 9 | Tiled attention implementation | Match naive attention numerically |
+| 10 | Graph compilation | Measure warm and cold performance |
+| 11 | KV quantization | Compare context capacity and quality |
+| 12 | Serving integration | Benchmark concurrent requests |
+| 13 | Pareto analysis | Identify nondominated configurations |
+| 14 | Automatic configuration selection | Select minimum-cost feasible deployment |
+
+---
+
+### Research experiments
+
+| Experiment | Research question |
+|---|---|
+| INT8 vs INT4 vs INT3 | How does bit width affect reconstruction error? |
+| Group sizes 32, 64, 128, 256 | How does group size affect accuracy and storage? |
+| Per-tensor vs per-channel | How does scale granularity affect outlier sensitivity? |
+| Min-Max vs MSE calibration | Which clipping strategy minimizes downstream error? |
+| PTQ vs QAT | How much accuracy can training recover? |
+| GPTQ vs AWQ | Which method preserves domain-specific capabilities? |
+| Q4_K_M vs Q5_K_M vs Q8_0 | Which model gives the best local CPU performance? |
+| BF16 vs FP8 KV | How does cache precision affect long-context retrieval? |
+| Magnitude vs Wanda | How does activation information affect pruning? |
+| Structured vs unstructured sparsity | Which produces actual hardware acceleration? |
+| Distillation temperatures | How does temperature influence knowledge transfer? |
+| Naive vs tiled attention | How much intermediate memory is eliminated? |
+| Eager vs compiled | When does compilation become profitable? |
+| Batch size vs TPOT | Where is the serving Pareto frontier? |
+| Small vs large model routing | What minimizes cost per successful request? |
+
+---
+
+## 21. Advanced Research Direction — Automatic Mixed-Precision Optimization
+
+This is particularly suitable for your competitive programming, mathematical optimization and ML research interests.
+
+### Problem
+
+Suppose a model contains $L$ layers.
+
+Each layer can use a precision from
+
+$$
+\mathcal B=\{2,3,4,6,8,16\}
+$$
+
+Different layers have different sensitivity to quantization.
+
+Let
+
+$$
+E_i(b)
+$$
+
+represent the estimated error from quantizing layer $i$ to precision $b$.
+
+Let
+
+$$
+M_i(b)
+$$
+
+represent its memory requirement.
+
+The optimization problem is
+
+$$
+\boxed{
+\min_{b_1,\ldots,b_L}
+\sum_{i=1}^{L}E_i(b_i)
+}
+$$
+
+Subject to
+
+$$
+\sum_{i=1}^{L}M_i(b_i)\leq M_{\max}
+$$
+
+$$
+b_i\in\mathcal B
+$$
+
+This is a **Multiple-Choice Knapsack Problem**.
+
+### Dynamic programming formulation
+
+Discretize memory into integer units.
+
+Define
+
+$$
+DP[i][m]
+$$
+
+as the minimum cumulative estimated error after assigning precision to the first $i$ layers using at most $m$ memory units.
+
+Transition:
+
+$$
+\boxed{
+DP[i][m]=
+\min_{\substack{
+b\in\mathcal B\\
+M_i(b)\leq m
+}}
+\left[
+DP[i-1][m-M_i(b)]+E_i(b)
+\right]
+}
+$$
+
+Base case:
+
+$$
+DP[0][m]=0
+$$
+
+Time complexity:
+
+$$
+\boxed{O(LM|\mathcal B|)}
+$$
+
+Space complexity with rolling arrays:
+
+$$
+\boxed{O(M)}
+$$
+
+#### Extension — Latency-constrained optimization
+
+Introduce another constraint.
+
+$$
+\sum_iT_i(b_i)\leq T_{\max}
+$$
+
+The optimization becomes
+
+$$
+\min_{\mathbf b}\mathcal E(\mathbf b)
+$$
+
+subject to memory, latency and hardware compatibility constraints.
+
+A Hessian-based layer sensitivity estimate could be
+
+$$
+E_i(b)=
+\frac12
+\Delta w_i(b)^TH_i\Delta w_i(b)
+$$
+
+The additive error model is an approximation because quantization errors interact across layers. A strong research project would compare its predicted optimum against actual end-to-end perplexity, task accuracy and measured latency.
+
+This creates an interesting intersection of
+
+- Linear algebra.
+- Numerical analysis.
+- Hessian approximation.
+- Dynamic programming.
+- Combinatorial optimization.
+- Computer architecture.
+- Machine learning systems.
+
+---
+
+## 22. Recommended Research Papers
+
+| Order | Paper | Mathematical contribution |
+|---:|---|---|
+| 1 | [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531) | Temperature-scaled knowledge transfer |
+| 2 | [FP8 Formats for Deep Learning](https://arxiv.org/abs/2209.05433) | Low-precision floating-point representation |
+| 3 | [GPTQ](https://arxiv.org/abs/2210.17323) | Second-order weight quantization |
+| 4 | [SmoothQuant](https://arxiv.org/abs/2211.10438) | Joint weight and activation quantization |
+| 5 | [AWQ](https://arxiv.org/abs/2306.00978) | Activation-aware weight scaling |
+| 6 | [Wanda](https://arxiv.org/abs/2306.11695) | Activation-aware pruning |
+| 7 | [KIVI](https://arxiv.org/abs/2402.02750) | Low-bit KV cache quantization |
+| 8 | [FlashAttention](https://arxiv.org/abs/2205.14135) | IO-aware exact attention |
+
+---
+
+## 23. Final Conceptual Mapping
+
+| Engineering problem | Mathematical foundation | Optimization technique |
+|---|---|---|
+| Excessive model storage | Discretization | Quantization |
+| Low-bit accuracy degradation | Surrogate optimization | QAT |
+| Sensitive weight errors | Second-order derivatives | GPTQ |
+| Important activation channels | Linear transformations | AWQ |
+| Activation outliers | Equivalent matrix rescaling | SmoothQuant |
+| Large context memory | Numerical approximation | KV quantization |
+| Redundant parameters | Sparse approximation | Pruning |
+| Expensive large models | Probability distribution matching | Knowledge distillation |
+| Attention memory traffic | Online normalization | FlashAttention |
+| Excessive kernel launches | Computational graph optimization | Kernel fusion |
+| GPU memory exhaustion | Resource allocation | Paging and memory reuse |
+| Conflicting latency and throughput | Multi-objective optimization | Pareto analysis |
+| Serving expense | Constrained optimization | Cost-aware deployment |
+| Layer-specific precision | Combinatorial optimization | Multiple-choice knapsack |
+
+### Recommended learning order
+
+For developing independent mathematical and model-building ability, study these five groups sequentially.
+
+**Stage 1 — Numerical representation**
+
+FP32, FP16, BF16, FP8, INT8, INT4, quantization error, calibration and clipping.
+
+**Stage 2 — Model compression**
+
+PTQ, QAT, GPTQ, AWQ, SmoothQuant, pruning and knowledge distillation.
+
+**Stage 3 — Computational optimization**
+
+FlashAttention, online softmax, kernel fusion, graph compilation and memory hierarchy.
+
+**Stage 4 — Inference optimization**
+
+GGUF, KV cache quantization, batching, latency, throughput and GPU memory management.
+
+**Stage 5 — Mathematical systems optimization**
+
+Pareto frontiers, constrained optimization, mixed-precision allocation, energy efficiency and cost per successful task.
+
+The ultimate objective is to develop the ability to take an arbitrary pretrained model and independently determine **which computations can be approximated, which parameters can be compressed, which operations can be eliminated, and which execution configuration minimizes cost while preserving the required model quality.**

@@ -1,0 +1,149 @@
+---
+id: llm-engineering.llm-inference-engineering.time-per-output-token-tpot
+title: "Time Per Output Token (TPOT)"
+description: "TPOT measures the average time required to produce subsequent output tokens after the first generated token."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+TPOT measures the average time required to produce subsequent output tokens after the first generated token.
+
+Let
+
+$$
+t_1,t_2,\ldots,t_G
+$$
+
+represent token arrival timestamps.
+
+Then
+
+$$
+\boxed{
+\operatorname{TPOT}
+=
+\frac{t_G-t_1}{G-1}
+}
+$$
+
+for $G>1$.
+
+---
+
+## 3.1 Inter-token latency (ITL)
+
+Inter-token latency measures the delay between two consecutive generated tokens.
+
+$$
+\boxed{
+ITL_i=t_i-t_{i-1}
+}
+$$
+
+Therefore,
+
+$$
+TPOT=
+\frac1{G-1}
+\sum_{i=2}^{G}ITL_i
+$$
+
+Latency benchmarking tools commonly distinguish first-token latency from subsequent token-generation latency. [Metrics](https://docs.nvidia.com/nim/benchmarking/llm/1.0.0/metrics)
+
+### Numerical example
+
+| Token | Arrival time | ITL |
+|---|---:|---:|
+| Your | 310 ms | — |
+| booking | 350 ms | 40 ms |
+| is | 385 ms | 35 ms |
+| currently | 430 ms | 45 ms |
+| pending | 470 ms | 40 ms |
+
+$$
+TPOT=\frac{470-310}{5-1}
+$$
+
+$$
+\boxed{TPOT=40\text{ ms/token}}
+$$
+
+---
+
+## 3.2 Token generation speed
+
+For a single request with relatively stable token timing,
+
+$$
+\boxed{
+\text{Generation speed}
+=
+\frac{1000}{TPOT_{\text{ms}}}
+}
+$$
+
+| TPOT | Generation speed |
+|---:|---:|
+| 10 ms | 100 tokens/s |
+| 20 ms | 50 tokens/s |
+| 40 ms | 25 tokens/s |
+| 50 ms | 20 tokens/s |
+| 100 ms | 10 tokens/s |
+
+---
+
+## 3.3 End-to-end latency
+
+$$
+\boxed{
+T_{\text{E2E}}
+=
+TTFT+(G-1)TPOT
+}
+$$
+
+For
+
+$$
+TTFT=310\text{ ms}
+$$
+
+$$
+TPOT=40\text{ ms}
+$$
+
+$$
+G=100
+$$
+
+$$
+T_{\text{E2E}}=310+99(40)
+$$
+
+$$
+\boxed{T_{\text{E2E}}=4270\text{ ms}}
+$$
+
+This identity assumes the final timestamp represents receipt of the last generated token. Additional response-finalization overhead may exist.
+
+---
+
+## 3.4 Tail latency
+
+Two inference systems may have the same average TPOT but different user experiences.
+
+| Metric | System A | System B |
+|---|---:|---:|
+| Mean TPOT | 30 ms | 30 ms |
+| P50 TPOT | 29 ms | 20 ms |
+| P95 TPOT | 35 ms | 85 ms |
+| P99 TPOT | 42 ms | 180 ms |
+
+System A provides more consistent generation.
+
+Production monitoring should include both per-request TPOT percentiles and individual inter-token latency percentiles.

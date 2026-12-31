@@ -1,0 +1,279 @@
+---
+id: llm-engineering.llm-security.training-data-leakage
+title: "Training Data Leakage"
+description: "Training data leakage occurs when a model reveals information associated with its training data that should remain private or inaccessible."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Training data leakage occurs when a model reveals information associated with its training data that should remain private or inaccessible.
+
+Potentially sensitive training information includes
+
+- Personal information.
+- Confidential conversations.
+- Internal source code.
+- Private business documents.
+- Authentication credentials.
+- Customer transaction records.
+- Proprietary datasets.
+
+---
+
+## 2.1 Memorization vs generalization
+
+A model trained on dataset $\mathcal D$ learns parameters
+
+$$
+\theta^*=
+\arg\min_\theta
+\frac1{|\mathcal D|}
+\sum_{x\in\mathcal D}
+-\log P_\theta(x)
+$$
+
+The desired behavior is learning reusable statistical relationships.
+
+Memorization occurs when individual training examples have a strong influence on particular generated sequences.
+
+### Example
+
+| Training content | Desired learning |
+|---|---|
+| Thousands of technical documents | General technical concepts |
+| Customer support conversations | Appropriate support behavior |
+| Mathematical solutions | Reusable reasoning patterns |
+| Booking transactions | General booking workflows |
+
+Private identifiers and unique transaction details should be excluded or transformed before training whenever possible.
+
+---
+
+## 2.2 Types of training privacy risks
+
+| Risk | Description |
+|---|---|
+| Verbatim memorization | Reproduction of exact training text |
+| Approximate memorization | Reproduction of substantially similar content |
+| Membership disclosure | Revealing whether a record appeared in training |
+| Attribute disclosure | Revealing sensitive associated attributes |
+| Fine-tuning leakage | Exposure of information from adaptation datasets |
+| Proprietary information leakage | Disclosure of confidential organizational knowledge |
+
+---
+
+## 2.3 Relationship with repeated training examples
+
+Suppose a unique document appears $k$ times in a training corpus containing $N$ examples.
+
+Its empirical sampling weight is
+
+$$
+\boxed{
+w=\frac{k}{N}
+}
+$$
+
+For a fixed dataset size, its contribution to an equally weighted training loss is
+
+$$
+\mathcal L_{\text{document}}
+=
+-\frac{k}{N}\log P_\theta(x)
+$$
+
+Repeated occurrences increase that example's contribution to optimization.
+
+Research on language-model dataset deduplication has found that deduplication can reduce memorized output and unnecessary repetition. [Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)
+
+Deduplication alone cannot guarantee privacy.
+
+---
+
+## 2.4 Generalization gap
+
+Let
+
+$$
+\mathcal L_{\text{train}}
+=
+\frac1{N_{\text{train}}}
+\sum_i\ell(f_\theta(x_i),y_i)
+$$
+
+and
+
+$$
+\mathcal L_{\text{test}}
+=
+\frac1{N_{\text{test}}}
+\sum_i\ell(f_\theta(x_i),y_i)
+$$
+
+Define
+
+$$
+\boxed{
+G=
+\mathcal L_{\text{test}}
+-
+\mathcal L_{\text{train}}
+}
+$$
+
+A large positive gap may indicate overfitting.
+
+A small average generalization gap does not establish that individual sensitive examples have been protected.
+
+---
+
+## 2.5 Differential privacy
+
+Differential privacy provides a mathematical framework for limiting how much an individual's data can influence the output of a randomized algorithm.
+
+Let $D$ and $D'$ be neighboring datasets under a specified adjacency definition.
+
+A randomized mechanism $\mathcal M$ satisfies $(\epsilon,\delta)$-differential privacy if, for every measurable output event $S$,
+
+$$
+\boxed{
+P(\mathcal M(D)\in S)
+\leq
+e^\epsilon P(\mathcal M(D')\in S)+\delta
+}
+$$
+
+where
+
+- $\epsilon$ controls the privacy-loss bound.
+- $\delta$ provides an additive relaxation.
+- The adjacency definition determines the protected unit.
+
+Smaller privacy parameters generally provide stronger mathematical privacy guarantees under otherwise comparable conditions.
+
+The practical interpretation depends on implementation, composition, sampling and the selected privacy unit. [Guidelines for Evaluating Differential Privacy Guarantees](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-226.pdf#page=85)
+
+---
+
+## 2.6 Differentially Private SGD (DP-SGD)
+
+DP-SGD combines per-example gradient clipping with calibrated random noise.
+
+### Step 1 — Per-example gradients
+
+$$
+g_i=\nabla_\theta\mathcal L(x_i;\theta)
+$$
+
+### Step 2 — Clip each gradient independently
+
+$$
+\boxed{
+\bar g_i=
+g_i\min\left(
+1,\frac{C}{\|g_i\|_2}
+\right)
+}
+$$
+
+where $C$ is the clipping norm.
+
+### Step 3 — Aggregate and add noise
+
+$$
+\boxed{
+\tilde g=
+\frac1B
+\left[
+\sum_{i=1}^{B}\bar g_i+
+\mathcal N(0,\sigma^2C^2I)
+\right]
+}
+$$
+
+### Step 4 — Update parameters
+
+$$
+\theta_{t+1}=
+\theta_t-\eta\tilde g
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+g_1=[3,4]
+$$
+
+$$
+g_2=[0.6,0.8]
+$$
+
+and
+
+$$
+C=2
+$$
+
+First gradient norm:
+
+$$
+\|g_1\|=5
+$$
+
+Clipped gradient:
+
+$$
+\bar g_1=[1.2,1.6]
+$$
+
+Second gradient norm:
+
+$$
+\|g_2\|=1
+$$
+
+Therefore,
+
+$$
+\bar g_2=[0.6,0.8]
+$$
+
+Average before noise:
+
+$$
+\bar g=
+\frac{[1.2,1.6]+[0.6,0.8]}2
+$$
+
+$$
+\boxed{\bar g=[0.9,1.2]}
+$$
+
+A formal privacy guarantee additionally requires appropriate sampling assumptions and privacy accounting across all training iterations. Ordinary batch gradient clipping does not provide differential privacy.
+
+---
+
+## 2.7 Training data protection pipeline
+
+<Diagram file="llm-8-3" label="Training data protection pipeline" />
+
+[Open full-size diagram](/figures/llm-8-3.svg)
+
+### Mitigation techniques
+
+- Data minimization.
+- Sensitive information removal.
+- Dataset deduplication.
+- Restricted dataset access.
+- Appropriate privacy-preserving training.
+- Controlled retention periods.
+- Protection of training logs and checkpoints.
+- Synthetic privacy regression tests.
+- Dataset provenance tracking.

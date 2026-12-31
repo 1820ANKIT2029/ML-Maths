@@ -1,0 +1,206 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.long-context-evaluation
+title: "Long-context Evaluation"
+description: "Compare sliding windows, sparse attention, FlashAttention, RoPE scaling and state space models."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Long-context evaluation determines whether a model can retrieve, integrate and reason over information distributed throughout long input sequences.
+
+A model accepting 128,000 input tokens may still perform poorly on tasks requiring evidence from particular positions or multiple distant passages.
+
+Research on the **Lost in the Middle** phenomenon and RULER highlights the distinction between supported context length and effective context utilization. [2307.03172 Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172)
+
+---
+
+## 7.1 Needle-in-a-Haystack evaluation
+
+Insert a specific fact into a long document containing unrelated material.
+
+Example hidden fact:
+
+```text
+The unique reservation reference is BK-739281.
+```
+
+Ask:
+
+```text
+What is the unique reservation reference?
+```
+
+Measure whether the model retrieves the inserted fact.
+
+Vary
+
+- Context length.
+- Evidence position.
+- Number of relevant facts.
+- Distractor similarity.
+- Question wording.
+- Evidence complexity.
+
+---
+
+## 7.2 Position-dependent accuracy
+
+Let
+
+$$
+T=\text{Context length}
+$$
+
+$$
+j=\text{Evidence starting position}
+$$
+
+Define relative evidence depth
+
+$$
+\boxed{
+d=\frac{j}{T}
+}
+$$
+
+For context length $T$ and depth $d$,
+
+$$
+A(T,d)=
+\frac1N\sum_{i=1}^{N}
+\mathbb 1[\hat y_i=y_i]
+$$
+
+### Illustrative evaluation matrix
+
+| Context length | Beginning | 25% | Middle | 75% | End |
+|---|---:|---:|---:|---:|---:|
+| 2K | 100% | 99% | 99% | 99% | 100% |
+| 8K | 99% | 97% | 95% | 97% | 99% |
+| 16K | 98% | 92% | 87% | 91% | 98% |
+| 32K | 95% | 82% | 71% | 83% | 96% |
+| 64K | 91% | 70% | 52% | 69% | 92% |
+| 128K | 85% | 55% | 35% | 53% | 87% |
+
+These are hypothetical results demonstrating a possible position-dependent degradation pattern.
+
+---
+
+## 7.3 Lost-in-the-middle score
+
+An illustrative diagnostic metric is
+
+$$
+\boxed{
+D_{\text{middle}}=
+\frac{A(T,0)+A(T,1)}2
+-A(T,0.5)
+}
+$$
+
+For the 64K example,
+
+$$
+D_{\text{middle}}
+=
+\frac{91+92}{2}-52
+$$
+
+$$
+\boxed{D_{\text{middle}}=39.5\text{ percentage points}}
+$$
+
+This is a useful custom diagnostic rather than a universal benchmark definition.
+
+---
+
+## 7.4 Effective context length
+
+Define a target accuracy threshold $\tau$.
+
+A conservative effective context length is
+
+$$
+\boxed{
+T_{\text{effective}}
+=
+\max
+\left\{
+T:
+\min_d A(T,d)\geq\tau
+\right\}
+}
+$$
+
+For the previous results and
+
+$$
+\tau=90\%
+$$
+
+the largest tested context length satisfying the threshold across all positions is
+
+$$
+\boxed{T_{\text{effective}}=8K}
+$$
+
+A production evaluation can additionally require every shorter tested context to satisfy the threshold and use confidence bounds.
+
+---
+
+## 7.5 Multi-needle retrieval
+
+Insert multiple facts.
+
+```text
+Booking ID: BK1024
+Payment ID: PAY785
+Seat number: A17
+Transaction status: SUCCESS
+Refund eligibility: FALSE
+```
+
+Evaluate whether the model retrieves all required values.
+
+For $m$ facts,
+
+$$
+\boxed{
+R_{\text{facts}}=
+\frac{\text{Correctly retrieved facts}}{m}
+}
+$$
+
+Strict success:
+
+$$
+\boxed{
+S_{\text{strict}}=
+\prod_{i=1}^{m}
+\mathbb 1[\hat f_i=f_i]
+}
+$$
+
+---
+
+## 7.6 Long-context task categories
+
+| Evaluation task | Capability measured |
+|---|---|
+| Single-needle retrieval | Locate one fact |
+| Multi-needle retrieval | Locate several facts |
+| Key-value retrieval | Associate keys with values |
+| Multi-hop reasoning | Combine distant evidence |
+| Variable tracking | Maintain symbolic relationships |
+| Long-document summarization | Identify important information |
+| Contradiction resolution | Handle conflicting passages |
+| Temporal reasoning | Determine the latest applicable information |
+| Distractor resistance | Ignore irrelevant similar evidence |
+| Long-conversation consistency | Maintain state across many turns |
+
+Exact retrieval is a starting point. Include reasoning tasks that require combining evidence from different positions.

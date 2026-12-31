@@ -1,0 +1,590 @@
+---
+id: llm-engineering.llm-training-fundamentals
+title: "LLM Training Fundamentals"
+description: "LLM training is the process of learning a probability distribution over sequences of tokens by optimizing billions of parameters using large-scale datasets."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM training is the process of learning a probability distribution over sequences of tokens by optimizing billions of parameters using large-scale datasets.
+
+While **LLM Architecture Fundamentals** describes how a model computes predictions, **LLM Training Fundamentals** describes how the model learns to make those predictions.
+
+The fundamental mathematical optimization problem is
+
+$$
+\boxed{
+\theta^*=
+\arg\min_{\theta}
+\mathbb E_{x\sim P_{\text{data}}}
+\left[-\log P_\theta(x)\right]
+}
+$$
+
+where
+
+- $\theta$ represents trainable model parameters.
+- $P_{\text{data}}$ represents the underlying data distribution.
+- $P_\theta$ represents the learned model distribution.
+- $\theta^*$ represents the optimal parameters under the objective.
+
+---
+
+## Complete LLM Training Pipeline
+
+<Diagram file="llm-2-1" label="Complete LLM Training Pipeline" />
+
+[Open full-size diagram](/figures/llm-2-1.svg)
+
+### Mathematical notation
+
+| Symbol | Meaning |
+|---|---|
+| $\mathcal D$ | Training dataset |
+| $N$ | Number of model parameters |
+| $D$ | Number of training tokens |
+| $V$ | Vocabulary size |
+| $T$ | Sequence length |
+| $B$ | Batch size |
+| $L$ | Number of Transformer layers |
+| $d$ | Hidden dimension |
+| $\theta$ | Trainable parameters |
+| $\eta$ | Learning rate |
+| $g$ | Gradient |
+| $W$ | Data-parallel world size |
+| $A$ | Gradient accumulation steps |
+
+## Topics
+
+<Topic id="llm-engineering.llm-training-fundamentals.causal-language-modeling">1. Causal Language Modeling</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.next-token-prediction">2. Next-token Prediction</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.pretraining-objectives">3. Pretraining Objectives</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.training-data-preparation">4. Training Data Preparation</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.data-deduplication-and-filtering">5. Data Deduplication and Filtering</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.data-contamination-detection">6. Data Contamination Detection</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.tokenizer-training">7. Tokenizer Training</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.distributed-training-fundamentals">8. Distributed Training Fundamentals</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.mixed-precision-training-fp16-bf16">9. Mixed-precision Training (FP16, BF16)</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.gradient-accumulation">10. Gradient Accumulation</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.gradient-checkpointing">11. Gradient Checkpointing</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.learning-rate-scheduling-and-warmup">12. Learning Rate Scheduling and Warmup</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.training-stability-and-gradient-clipping">13. Training Stability and Gradient Clipping</Topic>
+
+<Topic id="llm-engineering.llm-training-fundamentals.checkpointing-and-training-recovery">14. Checkpointing and Training Recovery</Topic>
+
+## 15. Complete LLM Training Cost Calculation
+
+Consider a hypothetical dense Transformer.
+
+| Hyperparameter | Value |
+|---|---:|
+| Parameters | 7B |
+| Training tokens | 140B |
+| Context length | 2,048 |
+| Data-parallel GPUs | 8 |
+| Microbatch size | 4 |
+| Gradient accumulation | 8 |
+| Precision | BF16 |
+| Optimizer | AdamW |
+
+Assume model states are appropriately sharded and all token positions are valid prediction targets.
+
+### Step 1 — Global batch size
+
+$$
+B=4\times8\times8
+$$
+
+$$
+\boxed{B=256}
+$$
+
+### Step 2 — Tokens per optimizer update
+
+$$
+D_{\text{step}}=256\times2048
+$$
+
+$$
+\boxed{D_{\text{step}}=524288}
+$$
+
+### Step 3 — Total optimizer updates
+
+$$
+S=
+\left\lceil
+\frac{140\times10^9}{524288}
+\right\rceil
+$$
+
+$$
+\boxed{S=267029}
+$$
+
+The final update may contain fewer tokens.
+
+### Step 4 — Approximate training computation
+
+A commonly used approximation for dense Transformer training is
+
+$$
+\boxed{
+C_{\text{train}}\approx6ND
+}
+$$
+
+This approximates forward and backward parameter-related computation. It omits some sequence-length-dependent attention costs and other overheads.
+
+$$
+C=6(7\times10^9)(140\times10^9)
+$$
+
+$$
+\boxed{
+C\approx5.88\times10^{21}\text{ FLOPs}
+}
+$$
+
+### Step 5 — Estimated training duration
+
+Suppose each GPU sustains an effective throughput of
+
+$$
+150\times10^{12}\text{ FLOPs/s}
+$$
+
+For eight GPUs,
+
+$$
+P_{\text{total}}
+=
+8(150\times10^{12})
+$$
+
+$$
+P_{\text{total}}=1.2\times10^{15}
+$$
+
+Then
+
+$$
+T=\frac{5.88\times10^{21}}{1.2\times10^{15}}
+$$
+
+$$
+T=4.9\times10^6\text{ seconds}
+$$
+
+$$
+\boxed{T\approx56.7\text{ days}}
+$$
+
+This is an illustrative estimate using assumed sustained throughput. Actual training time depends on hardware, communication, recomputation, evaluation and checkpoint overhead.
+
+---
+
+## 16. Complete Training Loop
+
+The following is a simplified single-GPU PyTorch training loop combining causal language modeling, BF16/FP16, gradient accumulation, gradient clipping, AdamW and learning rate scheduling.
+
+It assumes equal numbers of valid targets per microbatch, CUDA hardware and a model that returns logits directly.
+
+## Implementation
+
+### PyTorch
+
+```python
+import math
+
+import torch
+import torch.nn.functional as F
+
+device = "cuda"
+
+model = model.to(device)
+
+use_bf16 = torch.cuda.is_bf16_supported()
+
+amp_dtype = (
+    torch.bfloat16 if use_bf16 else torch.float16
+)
+
+scaler = torch.amp.GradScaler(
+    "cuda",
+    enabled=not use_bf16
+)
+
+optimizer = torch.optim.AdamW(
+    model.parameters(),
+    lr=3e-4,
+    betas=(0.9, 0.95),
+    weight_decay=0.1
+)
+
+max_steps = 10000
+warmup_steps = 500
+accumulation_steps = 8
+max_grad_norm = 1.0
+
+max_lr = 3e-4
+min_lr = 3e-5
+
+
+def get_lr(step):
+    if step <= warmup_steps:
+        return max_lr * step / warmup_steps
+
+    progress = (
+        (step - warmup_steps)
+        / (max_steps - warmup_steps)
+    )
+
+    return min_lr + 0.5 * (max_lr - min_lr) * (
+        1 + math.cos(math.pi * progress)
+    )
+
+
+model.train()
+step = 0
+
+while step < max_steps:
+
+    lr = get_lr(step + 1)
+
+    for group in optimizer.param_groups:
+        group["lr"] = lr
+
+    optimizer.zero_grad(set_to_none=True)
+
+    total_loss = 0.0
+
+    for _ in range(accumulation_steps):
+
+        # Each sequence contains T + 1 token IDs.
+        tokens = get_batch().to(device)
+
+        inputs = tokens[:, :-1]
+        targets = tokens[:, 1:]
+
+        with torch.autocast(
+            device_type="cuda",
+            dtype=amp_dtype
+        ):
+            logits = model(inputs)
+
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.size(-1)),
+                targets.reshape(-1)
+            )
+
+            loss = loss / accumulation_steps
+
+        scaler.scale(loss).backward()
+
+        total_loss += loss.detach().float().item()
+
+    scaler.unscale_(optimizer)
+
+    grad_norm = torch.nn.utils.clip_grad_norm_(
+        model.parameters(),
+        max_norm=max_grad_norm
+    )
+
+    if not torch.isfinite(grad_norm):
+
+        if scaler.is_enabled():
+            scaler.update()
+            continue
+
+        raise FloatingPointError(
+            "Non-finite gradient norm"
+        )
+
+    scaler.step(optimizer)
+    scaler.update()
+
+    step += 1
+
+    if step % 100 == 0:
+
+        perplexity = math.exp(total_loss)
+
+        print(
+            f"Step={step} "
+            f"Loss={total_loss:.4f} "
+            f"PPL={perplexity:.2f} "
+            f"LR={lr:.6f} "
+            f"GradNorm={grad_norm.item():.3f}"
+        )
+
+    if step % 1000 == 0:
+
+        checkpoint = {
+            "model": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scaler": scaler.state_dict(),
+            "step": step,
+            "cpu_rng": torch.get_rng_state(),
+            "cuda_rng": torch.cuda.get_rng_state_all()
+        }
+
+        torch.save(
+            checkpoint,
+            f"checkpoint_{step}.pt"
+        )
+```
+
+The model definition and `get_batch()` are supplied by the training project. A production implementation should additionally save the data cursor, configuration, tokenizer identity and any other random states, and write checkpoints atomically.
+
+---
+
+## 17. Revision Cheat Sheet
+
+| Concept | Core formula | Purpose |
+|---|---|---|
+| Causal LM | $\prod_tP(x_t\mid x_{<t})$ | Sequence probability |
+| Cross-entropy | $-\log p_y$ | Prediction loss |
+| Logit gradient | $p-y$ | Backpropagation |
+| Perplexity | $e^{\mathcal L}$ | Predictive performance |
+| Data mixture | $\sum_iw_iP_i(x)$ | Dataset composition |
+| Temperature sampling | $w_i\propto n_i^\alpha$ | Dataset balancing |
+| Jaccard similarity | $\frac{\vert A\cap B\vert }{\vert A\cup B\vert }$ | Near-duplicate detection |
+| MinHash | $P(h(A)=h(B))=J(A,B)$ | Efficient similarity estimation |
+| Data parallelism | $\frac1W\sum_i g_i$ | Distributed optimization |
+| Loss scaling | $\mathcal L'=S\mathcal L$ | Reduce numerical underflow |
+| Global batch | $bAW$ | Effective batch size |
+| Activation checkpointing | $O(\sqrt L)$ idealized | Activation memory reduction |
+| Warmup | $\eta_{\max}t/T_w$ | Early training stability |
+| Gradient clipping | $g\min(1,c/\Vert g\Vert )$ | Gradient magnitude control |
+| Training states | Approximately $16N$ bytes | Memory estimation |
+| Training FLOPs | Approximately $6ND$ | Compute estimation |
+| Checkpoint interval | $\sqrt{2CM}$ | Recovery overhead minimization |
+
+---
+
+## 18. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Derive the autoregressive factorization using the probability chain rule.
+2. Calculate cross-entropy for a correct token probability of $0.25$.
+3. Calculate perplexity for an average loss of $2.5$.
+4. Calculate Jaccard similarity for two sets with intersection size 50 and union size 80.
+5. Calculate the global batch size for 16 workers, four microbatch examples and eight accumulation steps.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| Cross-entropy | 1.3863 |
+| Perplexity | 12.1825 |
+| Jaccard similarity | 0.625 |
+| Global batch size | 512 |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Prove that minimizing cross-entropy minimizes forward KL divergence.
+2. Derive the gradient of softmax cross-entropy.
+3. Prove the unbiasedness of the MinHash estimator.
+4. Derive the LSH candidate probability.
+5. Prove the equivalence of gradient accumulation and full-batch gradients under equal weighting and identical computation.
+6. Derive the optimal checkpoint segment length under the simplified activation memory model.
+7. Derive the cosine learning rate scheduler's derivative.
+8. Derive the optimal training checkpoint interval.
+9. Show that gradient norm clipping corresponds to Euclidean projection onto an $L_2$ ball.
+
+---
+
+### Level 3 — Engineering calculations
+
+Given a model with
+
+$$
+N=13\times10^9
+$$
+
+$$
+D=260\times10^9
+$$
+
+$$
+T=4096
+$$
+
+$$
+W=32,\qquad b=2,\qquad A=16
+$$
+
+Calculate
+
+1. Effective global batch size.
+2. Tokens processed per optimizer update.
+3. Total optimizer updates.
+4. BF16 model weight memory.
+5. Conventional mixed-precision AdamW training state memory.
+6. Idealized per-GPU state memory under full sharding.
+7. Approximate training FLOPs.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Global batch size | 1,024 |
+| Tokens per update | 4,194,304 |
+| Optimizer updates | 61,989 |
+| BF16 weights | 26 GB |
+| Training states | 208 GB |
+| Fully sharded states per GPU | 6.5 GB |
+| Training computation | $2.028\times10^{22}$ FLOPs |
+
+All memory calculations exclude activations and temporary buffers.
+
+---
+
+## 19. Implementation Projects
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | Bigram language model | Conditional probability |
+| 02 | Neural next-token predictor | Cross-entropy and gradients |
+| 03 | Custom BPE tokenizer | Greedy optimization |
+| 04 | Training corpus preparation pipeline | Sampling distributions |
+| 05 | MinHash and LSH deduplication | Probability and similarity |
+| 06 | Benchmark contamination detector | Set theory and embeddings |
+| 07 | Sequence packing algorithm | Bin packing and utilization |
+| 08 | AdamW from scratch | Adaptive optimization |
+| 09 | Learning rate scheduler visualizer | Piecewise functions |
+| 10 | Mixed-precision training | Numerical analysis |
+| 11 | Gradient accumulation engine | Gradient linearity |
+| 12 | Activation checkpointing | Time-memory trade-off |
+| 13 | Distributed data-parallel trainer | Distributed aggregation |
+| 14 | Fault-tolerant training system | Recovery and reliability |
+
+---
+
+## 20. Capstone Project — Build an LLM Pretraining Engine
+
+Continue the Mini LLM project from the architecture module and develop its complete training infrastructure.
+
+### Suggested experimental configuration
+
+| Component | Configuration |
+|---|---|
+| Model | Decoder-only Transformer |
+| Parameters | Approximately 26.75M |
+| Tokenizer | Custom byte-level BPE |
+| Vocabulary | 8,192 |
+| Context length | 512 initially, then 1,024 |
+| Hidden dimension | 512 |
+| Transformer layers | 8 |
+| Query heads | 8 |
+| KV heads | 2 |
+| FFN dimension | 1,408 |
+| Positional encoding | RoPE |
+| Normalization | RMSNorm |
+| Activation | SwiGLU |
+| Training objective | Causal LM |
+| Optimizer | AdamW |
+| Peak learning rate | $3\times10^{-4}$ |
+| Weight decay | 0.1 |
+| Warmup | 5% of updates |
+| Scheduler | Cosine decay |
+| Gradient clipping | 1.0 |
+| Precision | BF16 where supported |
+| Initial training budget | 10M–50M tokens |
+| Extended experimental budget | 500M tokens |
+
+These are starting hyperparameters for experimentation. The initial token budget is intended for debugging and controlled comparisons.
+
+### Recommended repository structure
+
+```text
+mini-llm/
+├── configs/
+│   ├── model.yaml
+│   ├── data.yaml
+│   └── training.yaml
+├── tokenizer/
+│   ├── train_tokenizer.py
+│   └── evaluate_tokenizer.py
+├── data/
+│   ├── clean.py
+│   ├── deduplicate.py
+│   ├── contamination.py
+│   ├── tokenize.py
+│   ├── packing.py
+│   └── dataloader.py
+├── model/
+│   ├── attention.py
+│   ├── rope.py
+│   ├── normalization.py
+│   ├── feedforward.py
+│   └── transformer.py
+├── training/
+│   ├── trainer.py
+│   ├── optimizer.py
+│   ├── scheduler.py
+│   ├── distributed.py
+│   ├── checkpoint.py
+│   └── precision.py
+├── evaluation/
+│   ├── perplexity.py
+│   ├── generation.py
+│   └── benchmarks.py
+├── experiments/
+├── tests/
+├── notebooks/
+├── train.py
+├── resume.py
+└── README.md
+```
+
+### Experiments to perform
+
+| Experiment | Research question |
+|---|---|
+| Raw vs deduplicated data | How does repetition affect generalization? |
+| Different data mixtures | How does domain sampling influence performance? |
+| Vocabulary size comparison | How does tokenization affect training cost? |
+| FP32 vs FP16 vs BF16 | How does precision affect convergence? |
+| Different accumulation steps | Does effective batch equivalence hold numerically? |
+| With and without warmup | How does warmup influence early instability? |
+| Different gradient clipping thresholds | How does clipping affect optimization? |
+| Linear vs cosine decay | Which schedule gives better validation loss? |
+| Activation checkpointing | How much memory is saved per unit of additional computation? |
+| Interrupted vs uninterrupted training | Can the training state be recovered reproducibly? |
+| Single GPU vs distributed training | How efficiently does training scale? |
+
+### Essential correctness tests
+
+Before committing substantial computation to pretraining, verify that
+
+- The model can overfit a tiny batch.
+- Future tokens cannot influence earlier predictions.
+- Padding tokens contribute zero loss.
+- Target shifting is correct.
+- Accumulated gradients match a full-batch reference.
+- Checkpoint restoration preserves optimizer state.
+- Resumed training follows the expected loss trajectory.
+- Distributed gradients match a single-worker reference within numerical tolerance.
+- Training and evaluation datasets are adequately separated.
+
+**Final learning objective:** Become capable of independently designing the training objective, constructing the dataset, deriving the optimization equations, estimating memory and computation, implementing a distributed training loop, diagnosing instability and recovering interrupted training runs.

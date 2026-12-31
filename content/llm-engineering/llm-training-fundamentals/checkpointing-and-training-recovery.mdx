@@ -1,0 +1,225 @@
+---
+id: llm-engineering.llm-training-fundamentals.checkpointing-and-training-recovery
+title: "Checkpointing and Training Recovery"
+description: "Training checkpointing periodically saves the state required to resume optimization after interruption."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Training checkpointing periodically saves the state required to resume optimization after interruption.
+
+Possible interruptions include
+
+- GPU failure.
+- Machine shutdown.
+- Network failure.
+- Training instability.
+- Storage failure.
+- Job preemption.
+
+## 14.1 What should a checkpoint contain?
+
+| Component | Purpose |
+|---|---|
+| Model parameters | Restore learned weights |
+| Optimizer state | Restore momentum and variance estimates |
+| Scheduler state | Restore learning rate progression |
+| Global step | Restore update count |
+| Tokens processed | Restore training progress |
+| Gradient scaler | Restore mixed-precision state |
+| Random-number generator states | Restore stochastic operations |
+| Data sampler state | Restore sample ordering |
+| Dataset cursor | Resume from the appropriate data position |
+| Model configuration | Reconstruct architecture |
+| Tokenizer version | Preserve token-ID mappings |
+| Dataset version | Preserve training corpus identity |
+
+---
+
+## 14.2 Mathematical reason for optimizer checkpointing
+
+For AdamW,
+
+$$
+\theta_{t+1}
+=
+(1-\eta_t\lambda)\theta_t
+-
+\eta_t\frac{\hat m_t}
+{\sqrt{\hat v_t}+\epsilon}
+$$
+
+The next model state depends on
+
+$$
+\theta_t,\quad m_t,\quad v_t,\quad t,\quad\eta_t
+$$
+
+Saving only $\theta_t$ loses optimizer history.
+
+Resetting
+
+$$
+m_t=0,\qquad v_t=0
+$$
+
+changes subsequent optimization dynamics.
+
+A resumable training state can be represented as
+
+$$
+\boxed{
+S_t=
+(\theta_t,m_t,v_t,t,\eta_t,R_t,D_t,\ldots)
+}
+$$
+
+where $R_t$ represents random states and $D_t$ represents data state.
+
+---
+
+## 14.3 Checkpoint memory calculation
+
+Consider a conventional mixed-precision AdamW training configuration.
+
+| Component | Bytes per parameter |
+|---|---:|
+| FP16/BF16 model weights | 2 |
+| Low-precision gradients | 2 |
+| FP32 master weights | 4 |
+| Adam first moment | 4 |
+| Adam second moment | 4 |
+| Total | 16 |
+
+Estimated persistent model training state is
+
+$$
+\boxed{
+M_{\text{training states}}\approx16N
+}
+$$
+
+For a 7-billion-parameter model,
+
+$$
+M=16(7\times10^9)
+$$
+
+$$
+\boxed{M=112\text{ GB}}
+$$
+
+This excludes activations, temporary buffers and allocator overhead.
+
+A checkpoint saved at an optimizer boundary commonly excludes gradients. Depending on which weight copies are saved, actual checkpoint size can differ substantially.
+
+---
+
+## 14.4 Checkpointing strategies
+
+| Strategy | Description |
+|---|---|
+| Periodic | Save every $K$ updates |
+| Time-based | Save every $T$ minutes |
+| Best-model | Save the best validation result |
+| Rolling | Retain a limited number of recent checkpoints |
+| Distributed | Save parameter and optimizer shards |
+| Asynchronous | Overlap checkpoint writing with computation |
+
+Distributed checkpointing frameworks can save model states from multiple workers and support resharding when the training cluster configuration changes. [Distributed Checkpoint - torch.distributed.checkpoint](https://docs.pytorch.org/docs/main/distributed/checkpoint.html)
+
+---
+
+## 14.5 Optimal checkpoint frequency
+
+Suppose
+
+- $C$ is the time required to save a checkpoint.
+- $M$ is the mean time between failures.
+- $T$ is the checkpoint interval.
+
+Under a simplified failure model, expected overhead is
+
+$$
+f(T)=\frac{C}{T}+\frac{T}{2M}
+$$
+
+The first term represents checkpoint overhead, and the second represents expected lost computation.
+
+Differentiating,
+
+$$
+f'(T)=-\frac{C}{T^2}+\frac1{2M}
+$$
+
+Setting
+
+$$
+f'(T)=0
+$$
+
+gives
+
+$$
+\boxed{
+T^*=\sqrt{2CM}
+}
+$$
+
+### Example
+
+Suppose
+
+$$
+C=60\text{ seconds}
+$$
+
+$$
+M=86400\text{ seconds}
+$$
+
+Then
+
+$$
+T^*=\sqrt{2(60)(86400)}
+$$
+
+$$
+T^*\approx3220\text{ seconds}
+$$
+
+Approximately **54 minutes**.
+
+This approximation assumes relatively infrequent failures, synchronous checkpoint costs and negligible recovery overhead.
+
+---
+
+## 14.6 Training recovery procedure
+
+1. Locate the latest complete checkpoint.
+2. Verify checkpoint integrity and configuration compatibility.
+3. Initialize the distributed environment.
+4. Restore model parameters.
+5. Restore optimizer and scheduler states.
+6. Restore gradient scaler state.
+7. Restore random states and dataset position.
+8. Verify the global update count.
+9. Resume training.
+10. Compare resumed losses against expected behavior.
+
+Saving at optimizer-update boundaries simplifies recovery because partially accumulated gradients are unnecessary.
+
+## Gradient checkpointing vs training checkpointing
+
+| Property | Gradient checkpointing | Training checkpointing |
+|---|---|---|
+| Purpose | Reduce GPU memory | Recover interrupted training |
+| Stores | Selected activations | Persistent training state |
+| Location | Usually accelerator memory | Disk or object storage |
+| Lifetime | Forward/backward pass | Multiple training steps |
+| Cost | Recomputation | Storage and I/O |

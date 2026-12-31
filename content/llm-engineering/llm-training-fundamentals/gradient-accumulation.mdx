@@ -1,0 +1,184 @@
+---
+id: llm-engineering.llm-training-fundamentals.gradient-accumulation
+title: "Gradient Accumulation"
+description: "Split the batch into smaller microbatches and accumulate gradients before applying an optimizer update."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+A desired large batch may exceed GPU memory.
+
+## Solution
+
+Split the batch into smaller microbatches and accumulate gradients before applying an optimizer update.
+
+Suppose
+
+$$
+B=Ab
+$$
+
+where
+
+- $B$ is the effective batch size on one worker.
+- $b$ is the microbatch size.
+- $A$ is the accumulation count.
+
+For equal-sized microbatches,
+
+$$
+\mathcal L=
+\frac1A\sum_{i=1}^{A}\mathcal L_i
+$$
+
+Using linearity of differentiation,
+
+$$
+\nabla_\theta\mathcal L=
+\frac1A\sum_{i=1}^{A}
+\nabla_\theta\mathcal L_i
+$$
+
+Therefore,
+
+$$
+\boxed{
+g_{\text{accumulated}}
+=
+\frac1A\sum_{i=1}^{A}g_i
+}
+$$
+
+## Numerical example
+
+Suppose four microbatch gradients are
+
+$$
+g_1=[2,4]
+$$
+
+$$
+g_2=[4,6]
+$$
+
+$$
+g_3=[6,8]
+$$
+
+$$
+g_4=[8,10]
+$$
+
+Then
+
+$$
+g=\frac14[20,28]
+$$
+
+$$
+\boxed{g=[5,7]}
+$$
+
+The optimizer updates parameters once.
+
+---
+
+## 10.1 Effective global batch size
+
+$$
+\boxed{
+B_{\text{global}}
+=
+B_{\text{micro}}\times A\times W
+}
+$$
+
+Example:
+
+| Parameter | Value |
+|---|---:|
+| Microbatch size | 4 |
+| Accumulation steps | 8 |
+| Data-parallel workers | 8 |
+| Sequence length | 2,048 |
+
+$$
+B_{\text{global}}=4\times8\times8=256
+$$
+
+Token positions per update are
+
+$$
+\boxed{
+D_{\text{step}}=256\times2048=524288
+}
+$$
+
+---
+
+## 10.2 Variable-length sequences
+
+When microbatches contain unequal numbers of valid tokens, averaging their mean losses equally introduces incorrect weighting.
+
+Suppose
+
+| Microbatch | Valid tokens | Mean loss |
+|---|---:|---:|
+| A | 100 | 2 |
+| B | 900 | 4 |
+
+Incorrect average:
+
+$$
+\frac{2+4}{2}=3
+$$
+
+Correct token-weighted average:
+
+$$
+\frac{100(2)+900(4)}{1000}=3.8
+$$
+
+The general objective is
+
+$$
+\boxed{
+\mathcal L=
+\frac{\sum_i n_i\mathcal L_i}
+{\sum_i n_i}
+}
+$$
+
+This normalization must account for all participating data-parallel workers.
+
+---
+
+## 10.3 Implementation
+
+For equal numbers of valid targets per microbatch,
+
+## Implementation
+
+### Python
+
+```python
+optimizer.zero_grad(set_to_none=True)
+
+for _ in range(accumulation_steps):
+    inputs, targets = get_batch()
+
+    logits = model(inputs)
+    loss = cross_entropy(logits, targets)
+
+    loss = loss / accumulation_steps
+    loss.backward()
+
+optimizer.step()
+```
+
+For distributed training, intermediate gradient synchronization can be suppressed where the framework supports it. Mixed-precision scaling should remain consistent throughout an accumulation window. [Automatic Mixed Precision examples](https://docs.pytorch.org/docs/main/notes/amp_examples.html)

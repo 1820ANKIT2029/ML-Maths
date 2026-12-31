@@ -1,0 +1,240 @@
+---
+id: llm-engineering.llm-serving-and-deployment.multi-gpu-inference
+title: "Multi-GPU Inference"
+description: "Multi-GPU inference uses multiple accelerators to increase model capacity, aggregate throughput or execution performance."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Multi-GPU inference uses multiple accelerators to increase model capacity, aggregate throughput or execution performance.
+
+## 12.1 Parallelism strategies
+
+<Diagram file="llm-5-14" label="Multi-GPU Inference — Parallelism strategies" />
+
+[Open full-size diagram](/figures/llm-5-14.svg)
+
+| Strategy | Partitioned component |
+|---|---|
+| Data parallelism | Requests across model replicas |
+| Tensor parallelism | Individual weight matrices |
+| Pipeline parallelism | Transformer layers |
+| Expert parallelism | MoE experts |
+| Context parallelism | Sequence and attention workload |
+
+---
+
+## 12.2 Data parallel inference
+
+Every replica contains a complete model.
+
+<Diagram file="llm-5-15" label="Multi-GPU Inference — Data parallel inference" />
+
+[Open full-size diagram](/figures/llm-5-15.svg)
+
+If one GPU sustainably processes $R$ requests/s, ideal aggregate capacity is
+
+$$
+\boxed{
+R_{\text{total}}\approx pR
+}
+$$
+
+Data parallel inference does not require ordinary training-style gradient synchronization.
+
+Its main use is increasing aggregate request throughput.
+
+### Limitation
+
+Each replica must fit the model and its runtime memory requirements.
+
+---
+
+## 12.3 Expert parallelism
+
+For an MoE model,
+
+$$
+y_t=
+\sum_{i\in S_t}g_i(x_t)E_i(x_t)
+$$
+
+Different experts are placed on different GPUs.
+
+Tokens are routed to the devices containing the selected experts.
+
+Main challenges include
+
+- All-to-all communication.
+- Unequal expert utilization.
+- Routing overhead.
+- Expert memory distribution.
+- Straggling workers.
+
+---
+
+## 12.4 Context parallelism
+
+For long-context inference, attention workload and cached context can be distributed across multiple devices.
+
+Suppose the context length is
+
+$$
+T=131072
+$$
+
+and four devices hold equal context partitions.
+
+$$
+T_{\text{local}}=\frac{131072}{4}
+$$
+
+$$
+\boxed{T_{\text{local}}=32768}
+$$
+
+Each device can calculate partial attention statistics.
+
+For local score partitions $S_j$, define
+
+$$
+m_j=\max_{i\in S_j}s_i
+$$
+
+$$
+l_j=\sum_{i\in S_j}e^{s_i-m_j}
+$$
+
+$$
+u_j=\sum_{i\in S_j}e^{s_i-m_j}v_i
+$$
+
+Compute the global maximum
+
+$$
+m=\max_jm_j
+$$
+
+Then combine local results.
+
+$$
+\boxed{
+o=
+\frac{
+\sum_je^{m_j-m}u_j
+}{
+\sum_je^{m_j-m}l_j
+}
+}
+$$
+
+This is the distributed form of numerically stable online softmax.
+
+---
+
+## 12.5 Hybrid parallelism
+
+For independent data, tensor and pipeline parallel dimensions,
+
+$$
+\boxed{
+N_{\text{GPU}}=DP\times TP\times PP
+}
+$$
+
+Suppose there are 16 GPUs.
+
+$$
+DP=2,\qquad TP=4,\qquad PP=2
+$$
+
+$$
+2\times4\times2=16
+$$
+
+<Diagram file="llm-5-16" label="Multi-GPU Inference — Hybrid parallelism" />
+
+[Open full-size diagram](/figures/llm-5-16.svg)
+
+Each replica uses eight GPUs and independently processes application requests.
+
+---
+
+## 12.6 Multi-GPU performance model
+
+For $p$ devices,
+
+$$
+\boxed{
+T_p=
+\frac{T_{\text{parallel}}}{p}
++
+T_{\text{serial}}
++
+T_{\text{communication}}(p)
++
+T_{\text{synchronization}}(p)
+}
+$$
+
+Speedup:
+
+$$
+\boxed{
+S(p)=\frac{T_1}{T_p}
+}
+$$
+
+Parallel efficiency:
+
+$$
+\boxed{
+E(p)=\frac{S(p)}p
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+T_1=100\text{ ms}
+$$
+
+$$
+T_4=32\text{ ms}
+$$
+
+Then
+
+$$
+S(4)=\frac{100}{32}=3.125
+$$
+
+$$
+E(4)=\frac{3.125}{4}
+$$
+
+$$
+\boxed{E(4)=78.125\%}
+$$
+
+---
+
+## 12.7 Choosing a parallelism strategy
+
+| Situation | Recommended starting strategy |
+|---|---|
+| Model fits one GPU and traffic is low | Single GPU |
+| Model fits one GPU and traffic is high | Data parallel replicas |
+| Model exceeds one GPU's capacity | Tensor or pipeline parallelism |
+| Fast inter-GPU connections | Tensor parallelism |
+| Model spans multiple nodes | Hybrid TP and PP |
+| Very long contexts | Context parallelism where supported |
+| Large MoE architecture | Expert parallelism |
+| High availability required | Independent replicated serving groups |

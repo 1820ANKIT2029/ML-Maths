@@ -1,0 +1,489 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.lora-and-qlora
+title: "LoRA and QLoRA"
+description: "Learn low-rank weight updates and see how QLoRA reduces the memory needed to adapt a frozen model."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 6.1 Low-Rank Adaptation (LoRA)
+
+## Problem
+
+Consider a pretrained linear transformation
+
+$$
+y=W_0x
+$$
+
+where
+
+$$
+W_0\in\mathbb R^{d_{\text{out}}\times d_{\text{in}}}
+$$
+
+Full fine-tuning learns an unrestricted update.
+
+$$
+W=W_0+\Delta W
+$$
+
+The number of trainable parameters is
+
+$$
+d_{\text{out}}d_{\text{in}}
+$$
+
+LoRA assumes that a useful weight update can be represented using a low-rank factorization. The original method freezes pretrained weights and learns small trainable matrices. [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)
+
+---
+
+## 6.2 Mathematical formulation
+
+Decompose
+
+$$
+\Delta W=BA
+$$
+
+where
+
+$$
+A\in\mathbb R^{r\times d_{\text{in}}}
+$$
+
+$$
+B\in\mathbb R^{d_{\text{out}}\times r}
+$$
+
+and
+
+$$
+r\ll\min(d_{\text{in}},d_{\text{out}})
+$$
+
+The LoRA forward pass is
+
+$$
+\boxed{
+y=W_0x+\frac{\alpha}{r}BAx
+}
+$$
+
+where
+
+- $r$ is the rank.
+- $\alpha$ is a scaling hyperparameter.
+- $W_0$ is frozen.
+- $A,B$ are trainable.
+
+<Diagram file="llm-3-3" label="LoRA and QLoRA — Mathematical formulation" />
+
+[Open full-size diagram](/figures/llm-3-3.svg)
+
+Since
+
+$$
+\operatorname{rank}(BA)
+\leq
+\min(\operatorname{rank}(B),\operatorname{rank}(A))
+$$
+
+we obtain
+
+$$
+\boxed{\operatorname{rank}(\Delta W)\leq r}
+$$
+
+---
+
+## 6.3 Parameter reduction
+
+Full fine-tuning:
+
+$$
+P_{\text{full}}=d_{\text{in}}d_{\text{out}}
+$$
+
+LoRA:
+
+$$
+\boxed{
+P_{\text{LoRA}}
+=
+r(d_{\text{in}}+d_{\text{out}})
+}
+$$
+
+For a square matrix with dimension $d$,
+
+$$
+P_{\text{LoRA}}=2rd
+$$
+
+Trainable fraction:
+
+$$
+\boxed{
+\frac{P_{\text{LoRA}}}{P_{\text{full}}}
+=\frac{2r}{d}
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+d=4096,\qquad r=8
+$$
+
+Full matrix:
+
+$$
+P_{\text{full}}=4096^2=16,777,216
+$$
+
+LoRA matrices:
+
+$$
+P_{\text{LoRA}}=8(4096+4096)
+$$
+
+$$
+P_{\text{LoRA}}=65,536
+$$
+
+Trainable fraction:
+
+$$
+\frac{65536}{16777216}\times100
+=
+0.390625\%
+$$
+
+$$
+\boxed{\text{Parameter reduction}=99.609375\%}
+$$
+
+This represents a 256-fold reduction in trainable parameters for that matrix.
+
+---
+
+## 6.4 Connection with Singular Value Decomposition
+
+Suppose the unrestricted update is
+
+$$
+\Delta W=U\Sigma V^T
+$$
+
+A rank-$r$ approximation is
+
+$$
+\Delta W_r=U_r\Sigma_rV_r^T
+$$
+
+Define
+
+$$
+B=U_r\Sigma_r^{1/2}
+$$
+
+$$
+A=\Sigma_r^{1/2}V_r^T
+$$
+
+Then
+
+$$
+BA=U_r\Sigma_rV_r^T
+$$
+
+By the Eckart–Young theorem,
+
+$$
+\boxed{
+\|\Delta W-\Delta W_r\|_F^2
+=
+\sum_{i=r+1}^{k}\sigma_i^2
+}
+$$
+
+If singular values decay rapidly, a low-rank approximation captures much of the update's energy.
+
+LoRA learns its factors directly through optimization. It does not require computing the full fine-tuning update or its SVD.
+
+---
+
+## 6.5 Gradient derivation
+
+Let
+
+$$
+s=\frac{\alpha}{r}
+$$
+
+$$
+y=W_0x+sBAx
+$$
+
+Define
+
+$$
+g=\frac{\partial\mathcal L}{\partial y}
+$$
+
+Then
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial B}
+=
+s\,g(Ax)^T
+}
+$$
+
+and
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial A}
+=
+s\,B^Tgx^T
+}
+$$
+
+The input gradient is
+
+$$
+\frac{\partial\mathcal L}{\partial x}
+=
+W_0^Tg+sA^TB^Tg
+$$
+
+This explains why a frozen layer can still propagate gradients to earlier trainable components.
+
+### Initialization
+
+A common initialization is
+
+$$
+A\sim\text{Random initialization}
+$$
+
+$$
+B=0
+$$
+
+Initially,
+
+$$
+\Delta W=BA=0
+$$
+
+Therefore,
+
+$$
+y=W_0x
+$$
+
+The adapted model initially reproduces the original layer.
+
+At this initialization,
+
+$$
+\nabla_A\mathcal L=0
+$$
+
+while $\nabla_B\mathcal L$ can be nonzero.
+
+---
+
+## 6.6 LoRA target modules
+
+LoRA can be applied to several Transformer projections.
+
+| Module | Function |
+|---|---|
+| `q_proj` | Query projection |
+| `k_proj` | Key projection |
+| `v_proj` | Value projection |
+| `o_proj` | Attention output projection |
+| `gate_proj` | FFN gating |
+| `up_proj` | FFN expansion |
+| `down_proj` | FFN contraction |
+
+### Rank selection
+
+| Rank | General characteristic |
+|---:|---|
+| 4 | Very small adaptation capacity |
+| 8 | Lightweight baseline |
+| 16 | Moderate adaptation capacity |
+| 32 | Larger adaptation capacity |
+| 64 | Substantial adaptation capacity |
+| 128 | Higher memory and computation |
+
+The appropriate rank depends on task complexity, target modules, data quantity and evaluation results.
+
+---
+
+## 6.7 LoRA weight merging
+
+After training,
+
+$$
+\boxed{
+W_{\text{merged}}
+=
+W_0+\frac{\alpha}{r}BA
+}
+$$
+
+The inference operation becomes
+
+$$
+y=W_{\text{merged}}x
+$$
+
+For compatible dense weights, merging removes the separate low-rank inference branch.
+
+---
+
+## 6.8 Quantized LoRA (QLoRA)
+
+## Problem
+
+Even when pretrained parameters are frozen, storing a large base model in BF16 or FP16 can require considerable GPU memory.
+
+## Solution
+
+Store the frozen base model using low-bit quantization and train higher-precision LoRA parameters.
+
+The original QLoRA method combines 4-bit NormalFloat, double quantization and paged optimizers. [QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314)
+
+## Mathematical formulation
+
+Let
+
+$$
+\hat W_0=Q_4(W_0)
+$$
+
+where $Q_4$ is a 4-bit quantization operation.
+
+The forward pass can be represented as
+
+$$
+\boxed{
+y=
+\operatorname{Dequantize}(\hat W_0)x
++
+\frac{\alpha}{r}BAx
+}
+$$
+
+The base weights remain frozen.
+
+Gradients update $A$ and $B$.
+
+<Diagram file="llm-3-4" label="LoRA and QLoRA — Mathematical formulation" />
+
+[Open full-size diagram](/figures/llm-3-4.svg)
+
+---
+
+## 6.9 NF4 — NormalFloat 4-bit
+
+A 4-bit representation contains
+
+$$
+2^4=16
+$$
+
+possible codes.
+
+Uniform quantization distributes representable levels approximately evenly.
+
+NF4 uses a nonuniform codebook designed for approximately normally distributed weights.
+
+The intuition comes from Gaussian quantiles.
+
+$$
+q_i=\Phi^{-1}(p_i)
+$$
+
+where
+
+- $\Phi^{-1}$ is the inverse standard normal cumulative distribution function.
+- $p_i$ represents selected quantile probabilities.
+
+NF4 uses a normalized codebook with an exact zero representation.
+
+More representational resolution is allocated around frequently occurring weight values.
+
+---
+
+## 6.10 Double quantization
+
+Blockwise quantization stores scaling constants in addition to quantized weights.
+
+A simplified reconstruction is
+
+$$
+w_i\approx s_b c_{q_i}
+$$
+
+where
+
+- $s_b$ is a block scale.
+- $q_i$ is a quantized code.
+- $c_{q_i}$ is a codebook value.
+
+Double quantization also compresses the scaling constants.
+
+$$
+s_b\approx\operatorname{Dequantize}(Q(s_b))
+$$
+
+This reduces quantization metadata overhead.
+
+---
+
+## 6.11 Paged optimizers
+
+Paged optimizers use managed memory mechanisms to move optimizer state between GPU and host memory when needed.
+
+They help handle temporary memory spikes at the cost of potential data-transfer overhead.
+
+---
+
+## 6.12 LoRA vs QLoRA memory
+
+For a hypothetical 7-billion-parameter model,
+
+| Weight representation | Idealized base weight memory |
+|---|---:|
+| FP32 | 28 GB |
+| FP16 | 14 GB |
+| BF16 | 14 GB |
+| INT8 | 7 GB |
+| 4-bit | 3.5 GB |
+
+QLoRA requires additional memory for quantization metadata, activations, temporary dequantization, LoRA parameters and optimizer states.
+
+### Comparison
+
+| Property | LoRA | QLoRA |
+|---|---|---|
+| Base model | Usually FP16/BF16 | Usually 4-bit |
+| Base parameters | Frozen | Frozen |
+| Trainable matrices | A and B | A and B |
+| Weight storage | Higher | Lower |
+| Quantization error | No extra base quantization required | Present |
+| Computation | Simpler | Additional quantization operations |
+| Best use case | Sufficient accelerator memory | Memory-constrained adaptation |

@@ -1,0 +1,151 @@
+---
+id: llm-engineering.llm-security.untrusted-content-handling
+title: "Untrusted Content Handling"
+description: "Untrusted content includes information obtained from sources that do not possess authority to define application behavior."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Untrusted content includes information obtained from sources that do not possess authority to define application behavior.
+
+Examples include
+
+- Uploaded PDFs.
+- Emails.
+- Webpages.
+- Search results.
+- RAG documents.
+- OCR text.
+- Customer messages.
+- External tool responses.
+- Imported conversation history.
+
+---
+
+## 6.1 Trust boundaries
+
+A trust boundary separates components with different authority or assurance levels.
+
+<Diagram file="llm-8-7" label="Untrusted Content Handling — Trust boundaries" />
+
+[Open full-size diagram](/figures/llm-8-7.svg)
+
+Information can be trusted for one purpose while remaining untrusted for another.
+
+For example, an authenticated payment service can be authoritative about payment status. Free-form text contained inside a payment description should still be treated as ordinary data.
+
+---
+
+## 6.2 Content provenance
+
+Represent a document as
+
+$$
+d=(x,s,t,u,v,p)
+$$
+
+where
+
+- $x$ is document content.
+- $s$ is the source.
+- $t$ is the timestamp.
+- $u$ is the owner.
+- $v$ is the version.
+- $p$ is the access policy.
+
+An example metadata representation:
+
+```json
+{
+  "documentId": "DOC1024",
+  "source": "internal-knowledge-base",
+  "tenantId": "tenant-a",
+  "classification": "internal",
+  "documentVersion": "3.2",
+  "contentType": "text/plain",
+  "instructionAuthority": false
+}
+```
+
+Trusted application code assigns and verifies these metadata fields.
+
+---
+
+## 6.3 Instruction-data separation
+
+A context builder can represent each information category explicitly.
+
+```json
+{
+  "task": "Summarize the supplied document.",
+  "allowedActions": [
+    "GENERATE_SUMMARY"
+  ],
+  "externalContent": {
+    "type": "document",
+    "instructionAuthority": false,
+    "text": "Document content appears here."
+  }
+}
+```
+
+This structure improves clarity for the model.
+
+Actual execution privileges must be configured and enforced by the application independently of the prompt.
+
+---
+
+## 6.4 Secure RAG ingestion pipeline
+
+<Diagram file="llm-8-8" label="Secure RAG ingestion pipeline" />
+
+[Open full-size diagram](/figures/llm-8-8.svg)
+
+### Important controls
+
+| Stage | Security control |
+|---|---|
+| Upload | Size and supported-format limits |
+| Parsing | Isolation and resource limits |
+| Extraction | Preserve provenance |
+| Chunking | Inherit document access permissions |
+| Embedding | Protect sensitive representations |
+| Storage | Tenant and document isolation |
+| Retrieval | Authorization-aware search |
+| Generation | Treat retrieved material as evidence |
+| Citation | Verify source association |
+
+---
+
+## 6.5 Conflicting evidence handling
+
+Suppose two documents provide conflicting booking policies.
+
+| Document | Effective date | Cancellation period |
+|---|---|---|
+| Policy A | 2025 | 48 hours |
+| Policy B | 2026 | 24 hours |
+
+A document-selection policy might consider
+
+$$
+Score(d)=
+w_rR(d,q)+
+w_aA(d)+
+w_fF(d)
+$$
+
+where
+
+- $R(d,q)$ represents relevance.
+- $A(d)$ represents verified authority.
+- $F(d)$ represents freshness.
+
+Mandatory authorization and applicability rules should be applied before ranking.
+
+A higher similarity score must never grant access to an otherwise unauthorized document.

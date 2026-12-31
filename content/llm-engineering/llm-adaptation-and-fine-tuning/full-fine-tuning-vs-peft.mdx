@@ -1,0 +1,116 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.full-fine-tuning-vs-peft
+title: "Full Fine-tuning vs PEFT"
+description: "Explore how updating all model parameters affects optimization and training memory."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 8.1 Optimization interpretation
+
+### Full fine-tuning
+
+$$
+\boxed{
+\theta^*=
+\arg\min_{\theta\in\mathbb R^N}
+\mathcal L(\theta)
+}
+$$
+
+The optimization can explore all trainable parameter directions.
+
+### PEFT
+
+$$
+\boxed{
+\phi^*=
+\arg\min_{\phi\in\mathbb R^k}
+\mathcal L(f_{\theta_0,\phi})
+}
+$$
+
+where
+
+$$
+k\ll N
+$$
+
+### LoRA-specific constrained optimization
+
+$$
+\boxed{
+\min_{\Delta W}
+\mathcal L(W_0+\Delta W)
+\quad
+\text{subject to }
+\operatorname{rank}(\Delta W)\leq r
+}
+$$
+
+PEFT imposes an architectural constraint on the adaptation process.
+
+---
+
+## 8.2 Numerical memory comparison
+
+Suppose
+
+$$
+N=7\times10^9
+$$
+
+and
+
+$$
+k=10\times10^6
+$$
+
+Assume traditional mixed-precision training states require 16 bytes per trainable parameter.
+
+### Full fine-tuning
+
+$$
+M=16(7\times10^9)
+$$
+
+$$
+M=112\text{ GB}
+$$
+
+### LoRA
+
+$$
+M=2(7\times10^9)+16(10\times10^6)
+$$
+
+$$
+M=14.16\text{ GB}
+$$
+
+### QLoRA
+
+$$
+M=0.5(7\times10^9)+16(10\times10^6)
+$$
+
+$$
+M=3.66\text{ GB}
+$$
+
+These are simplified parameter-state estimates excluding activations, quantization metadata, temporary buffers and framework overhead.
+
+## Comparison
+
+| Property | Full fine-tuning | LoRA | QLoRA | Adapters |
+|---|---|---|---|---|
+| Trainable parameters | All | Small subset | Small subset | Added modules |
+| GPU memory | Very high | Lower | Lowest of these typical configurations | Lower |
+| Adaptation flexibility | Highest | Rank-constrained | Rank-constrained | Architecture-dependent |
+| Checkpoint size | Large | Small | Small | Small |
+| Multi-task deployment | Expensive | Convenient | Convenient | Convenient |
+| Forgetting risk | Can be substantial | Still possible | Still possible | Still possible |
+| Base model recoverability | Requires original checkpoint | Disable adapter | Disable adapter for quantized base | Disable adapter |

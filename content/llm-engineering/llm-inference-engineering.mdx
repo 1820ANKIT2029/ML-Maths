@@ -1,0 +1,685 @@
+---
+id: llm-engineering.llm-inference-engineering
+title: "LLM Inference Engineering"
+description: "LLM inference engineering focuses on efficiently executing trained language models to generate responses while optimizing latency, throughput, memory utilization, scalability and serving cost."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM inference engineering focuses on efficiently executing trained language models to generate responses while optimizing latency, throughput, memory utilization, scalability and serving cost.
+
+During training, the objective is to optimize model parameters. During inference, the parameters generally remain fixed, and the objective is to efficiently compute and sample from
+
+$$
+\boxed{
+P_\theta(y\mid x)
+=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid x,y_{<t})
+}
+$$
+
+From a systems engineering perspective, inference is a constrained resource optimization problem.
+
+$$
+\boxed{
+\max_{\mathcal S}\;\operatorname{Throughput}(\mathcal S)
+}
+$$
+
+Subject to
+
+$$
+\operatorname{TTFT}_{p99}\leq L_{\text{first}}
+$$
+
+$$
+\operatorname{TPOT}_{p99}\leq L_{\text{token}}
+$$
+
+$$
+M_{\text{GPU}}\leq M_{\text{available}}
+$$
+
+$$
+\operatorname{CostPerToken}\leq C_{\max}
+$$
+
+where $\mathcal S$ represents the serving configuration and scheduling policy.
+
+---
+
+## Complete LLM Inference Architecture
+
+<Diagram file="llm-4-1" label="Complete LLM Inference Architecture" />
+
+[Open full-size diagram](/figures/llm-4-1.svg)
+
+This is a conceptual architecture. Actual serving engines can tokenize before admission, combine prefill and decode execution, and overlap multiple stages.
+
+### Mathematical notation
+
+| Symbol | Meaning |
+|---|---|
+| $N$ | Number of model parameters |
+| $L$ | Number of Transformer layers |
+| $d$ | Model hidden dimension |
+| $d_h$ | Attention head dimension |
+| $h_{kv}$ | Number of key-value heads |
+| $B$ | Active batch size |
+| $P$ | Prompt length |
+| $G$ | Generated token count |
+| $T$ | Current context length |
+| $V$ | Vocabulary size |
+| $s$ | Bytes per stored element |
+| $F$ | Computational throughput in FLOPs/s |
+| $BW$ | Memory bandwidth in bytes/s |
+| $\lambda$ | Request arrival rate |
+| $\mu$ | Request service rate |
+
+## Topics
+
+<Topic id="llm-engineering.llm-inference-engineering.prefill-and-decode-phases">1. Prefill and Decode Phases</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.time-to-first-token-ttft">2. Time to First Token (TTFT)</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.time-per-output-token-tpot">3. Time Per Output Token (TPOT)</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.throughput-and-concurrent-requests">4. Throughput and Concurrent Requests</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.kv-cache-memory-management">5. KV Cache Memory Management</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.pagedattention">6. PagedAttention</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.continuous-batching">7. Continuous Batching</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.dynamic-batching">8. Dynamic Batching</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.prefix-caching">9. Prefix Caching</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.speculative-decoding">10. Speculative Decoding</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.constrained-decoding">11. Constrained Decoding</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.beam-search-and-sampling">12. Beam Search and Sampling</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.streaming-token-generation">13. Streaming Token Generation</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.inference-scheduling">14. Inference Scheduling</Topic>
+
+<Topic id="llm-engineering.llm-inference-engineering.request-queues-and-backpressure">15. Request Queues and Backpressure</Topic>
+
+## 16. Complete Inference Capacity Calculation
+
+Consider a hypothetical dense 7B model deployed on one GPU.
+
+### Configuration
+
+| Parameter | Value |
+|---|---:|
+| Model parameters | 7B |
+| GPU memory | 24 GiB |
+| Memory bandwidth | 900 GB/s |
+| Model precision | BF16 |
+| Transformer layers | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| Cache precision | BF16 |
+| Average prompt length | 1,024 |
+| Maximum generated tokens | 512 |
+| Runtime reserve | 3 GiB |
+| Block size | 16 tokens |
+
+---
+
+### Step 1 — Model weight memory
+
+$$
+M_{\text{weights}}=7\times10^9\times2
+$$
+
+$$
+=14\times10^9\text{ bytes}
+$$
+
+$$
+\boxed{M_{\text{weights}}\approx13.04\text{ GiB}}
+$$
+
+---
+
+### Step 2 — Available KV memory
+
+$$
+M_{\text{KV-budget}}=
+24-13.04-3
+$$
+
+$$
+\boxed{M_{\text{KV-budget}}\approx7.96\text{ GiB}}
+$$
+
+---
+
+### Step 3 — KV cache per token
+
+$$
+m_{\text{token}}=
+2(32)(8)(128)(2)
+$$
+
+$$
+\boxed{m_{\text{token}}=128\text{ KiB}}
+$$
+
+---
+
+### Step 4 — KV cache per block
+
+$$
+M_{\text{block}}=16(128\text{ KiB})
+$$
+
+$$
+\boxed{M_{\text{block}}=2\text{ MiB}}
+$$
+
+---
+
+### Step 5 — KV cache per request
+
+Assuming the request contains exactly 1,024 prompt tokens and reserving the full output allowance,
+
+$$
+T=1024+512=1536
+$$
+
+$$
+M_{\text{request}}=1536(128\text{ KiB})
+$$
+
+$$
+\boxed{M_{\text{request}}=192\text{ MiB}}
+$$
+
+Blocks per request:
+
+$$
+N_{\text{blocks}}=\frac{1536}{16}=96
+$$
+
+---
+
+### Step 6 — Maximum memory-based concurrency
+
+$$
+B_{\max}
+=
+\left\lfloor
+\frac{7.96\times1024}{192}
+\right\rfloor
+$$
+
+$$
+\boxed{B_{\max}=42}
+$$
+
+This assumes requests of the stated size and sufficient runtime reserve.
+
+---
+
+### Step 7 — Approximate single-request decode lower bound
+
+For a bandwidth-bound decode step that reads all dense model weights from device memory once,
+
+$$
+T_{\text{weight-read}}
+=
+\frac{14\times10^9}{900\times10^9}
+$$
+
+$$
+\boxed{T_{\text{weight-read}}\approx15.56\text{ ms}}
+$$
+
+The corresponding weight-bandwidth-only generation estimate is
+
+$$
+TPS\approx\frac{1000}{15.56}
+$$
+
+$$
+\boxed{TPS\approx64.3\text{ tokens/s}}
+$$
+
+Actual token generation also requires KV cache access, activation operations, sampling, synchronization and other overhead.
+
+---
+
+### Step 8 — Batched decode bandwidth model
+
+For a batch of $B$ requests, approximate the memory traffic as
+
+$$
+M_{\text{step}}
+\approx
+M_{\text{weights}}+
+B\,M_{\text{KV-read-per-request}}
+$$
+
+Ignoring additional overhead,
+
+$$
+\boxed{
+TPS_{\text{batch}}
+\lesssim
+\frac{B\cdot BW}
+{M_{\text{weights}}+
+B\,M_{\text{KV-read-per-request}}}
+}
+$$
+
+This simplified bandwidth model assumes a single effective weight read per batch and idealized KV traffic.
+
+Taking the limit,
+
+$$
+\lim_{B\rightarrow\infty}TPS_{\text{batch}}
+\lesssim
+\frac{BW}{M_{\text{KV-read-per-request}}}
+$$
+
+This demonstrates why adding requests eventually provides diminishing throughput improvements, even before considering computational saturation and memory capacity.
+
+---
+
+## 17. Production LLM Inference System Design
+
+For your existing Spring Boot and Next.js microservices architecture, an LLM inference application could be organized as follows.
+
+<Diagram file="llm-4-14" label="Production LLM Inference System Design" />
+
+[Open full-size diagram](/figures/llm-4-14.svg)
+
+### Component responsibilities
+
+| Component | Responsibility |
+|---|---|
+| Next.js | Streaming UI and cancellation |
+| Spring Cloud Gateway | Authentication, routing and rate limiting |
+| AI orchestration service | Prompt creation, tools and model selection |
+| Redis | Quota counters and appropriate session caching |
+| PostgreSQL | Persistent conversations and audit metadata |
+| Retrieval service | Retrieve relevant domain documents |
+| Inference router | Select an appropriate model replica |
+| GPU inference engine | Execute Transformer models |
+| KV manager | Allocate, share and reclaim KV blocks |
+| Streaming service | Deliver generated text incrementally |
+| Kafka | Background jobs, analytics and asynchronous workflows |
+| Prometheus | Collect operational metrics |
+| Grafana | Visualize latency, utilization and throughput |
+
+For interactive generation, maintain a direct streaming path between the application service and the inference backend. Kafka is useful for asynchronous workloads such as document summarization and offline evaluation.
+
+---
+
+## 18. Inference Observability and Monitoring
+
+### Essential production metrics
+
+| Category | Metric | Purpose |
+|---|---|---|
+| Latency | TTFT P50/P95/P99 | Initial responsiveness |
+| Latency | TPOT P50/P95/P99 | Generation consistency |
+| Latency | ITL P99 | Individual token stalls |
+| Latency | End-to-end latency | Complete response time |
+| Throughput | Output tokens/s | Generation capacity |
+| Throughput | Input tokens/s | Prefill capacity |
+| Throughput | Requests/s | Request processing capacity |
+| Goodput | SLO-compliant requests/s | Useful capacity |
+| Queue | Waiting requests | Backlog |
+| Queue | Queue waiting time | Scheduling delay |
+| GPU | Compute utilization | Execution efficiency |
+| GPU | Memory utilization | Capacity pressure |
+| KV cache | Block utilization | Cache pressure |
+| KV cache | Prefix hit rate | Reused computation |
+| KV cache | Eviction count | Cache churn |
+| Scheduler | Active batch size | Batching effectiveness |
+| Speculation | Acceptance rate | Draft-model effectiveness |
+| Reliability | OOM count | Memory stability |
+| Reliability | Cancellation rate | Abandoned generation |
+| Cost | Cost per million tokens | Economic efficiency |
+
+### Common performance problems
+
+| Symptom | Possible cause | Optimization |
+|---|---|---|
+| High TTFT | Long prompts or queue backlog | Prefix caching, admission control |
+| High TPOT | Memory bandwidth saturation | Quantization, batching optimization |
+| Periodic token stalls | Long prefills | Chunked prefill |
+| Frequent OOM | Excessive KV allocation | Paged cache and token budgets |
+| Low throughput | Small active batches | Continuous batching |
+| High P99 latency | Head-of-line blocking | Workload-aware scheduling |
+| Low prefix hit rate | Inconsistent prompt prefixes | Stable prompt templates |
+| Poor speculative speedup | Low draft acceptance | Improve draft or reduce draft length |
+| Queue growth | Arrival rate exceeds capacity | Backpressure and scaling |
+| High wasted computation | Missing cancellation | End-to-end abort propagation |
+
+---
+
+## 19. Revision Cheat Sheet
+
+| Concept | Core equation | Purpose |
+|---|---|---|
+| Prefill | $O(LPd^2+LP^2d)$ | Process prompt |
+| Decode | $O(Ld^2+LTd)$ | Generate subsequent token |
+| TTFT | $t_1-t_0$ | Initial latency |
+| TPOT | $\frac{t_G-t_1}{G-1}$ | Average subsequent token latency |
+| ITL | $t_i-t_{i-1}$ | Token-level delay |
+| End-to-end latency | $TTFT+(G-1)TPOT$ | Complete generation time |
+| Throughput | $\frac{\sum_iG_i}{T}$ | Output capacity |
+| Little's Law | $N=\lambda W$ | Concurrency estimation |
+| KV memory | $2LBTh_{kv}d_hs$ | Memory estimation |
+| PagedAttention | $\lceil T/b\rceil$ | Block allocation |
+| Continuous batching | $(A_t\setminus F_t)\cup N_t$ | Dynamic active sequences |
+| Prefix caching | $(R-1)C$ | Saved prefill token computations |
+| Speculative acceptance | $\min(1,p/q)$ | Correct draft sampling |
+| Expected acceptance | $1-D_{\text{TV}}(p,q)$ | Draft quality |
+| Constrained decoding | $\operatorname{softmax}(z+M)$ | Valid output structure |
+| Temperature | $\operatorname{softmax}(z/T)$ | Control diversity |
+| Beam search | $\sum_t\log p(y_t\mid y_{<t})$ | Sequence search |
+| M/M/1 latency | $\frac1{\mu-\lambda}$ | Queueing intuition |
+| Token bucket | $\min(C,b+r\Delta t)$ | Rate limiting |
+| Roofline bound | $\max(FLOPs/F,Bytes/BW)$ | Hardware bottleneck analysis |
+
+---
+
+## 20. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. A request starts at 0 ms and receives its first token at 450 ms. Calculate TTFT.
+2. A model generates 101 tokens with its first token at 200 ms and last token at 4,200 ms. Calculate TPOT.
+3. Calculate generation speed for TPOT of 25 ms.
+4. Calculate total latency for 200 tokens, TTFT of 500 ms and TPOT of 30 ms.
+5. Calculate average concurrency for 15 RPS and an average response time of four seconds.
+6. Calculate required blocks for 1,500 tokens with a block size of 16.
+7. Calculate system utilization for an arrival rate of 80 RPS and service rate of 100 RPS.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| TTFT | 450 ms |
+| TPOT | 40 ms |
+| Generation speed | 40 tokens/s |
+| Total latency | 6.47 seconds |
+| Average concurrency | 60 |
+| Required blocks | 94 |
+| Utilization | 80% |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive prefill and decode computational complexity.
+2. Derive the KV cache memory formula.
+3. Derive the relationship between GQA and KV memory reduction.
+4. Prove the internal fragmentation bound for paged KV allocation.
+5. Derive the attention interactions saved by prefix caching.
+6. Prove speculative decoding preserves the target distribution.
+7. Derive the relationship between acceptance probability and total variation distance.
+8. Derive expected speculative output length using a geometric series.
+9. Prove that increasing temperature increases or preserves entropy.
+10. Derive the constrained decoding normalization equation.
+11. Derive the stationary distribution of an M/M/1 queue.
+12. Derive the M/M/1 waiting-time equation using Little's Law.
+13. Derive the batched decode bandwidth approximation.
+
+---
+
+### Level 3 — Inference capacity planning
+
+Given a hypothetical model with
+
+$$
+L=40
+$$
+
+$$
+d=5120
+$$
+
+$$
+h_{kv}=8
+$$
+
+$$
+d_h=128
+$$
+
+$$
+s=2
+$$
+
+$$
+P=4096,\qquad G=1024
+$$
+
+$$
+M_{\text{KV-budget}}=40\text{ GiB}
+$$
+
+$$
+b=16
+$$
+
+Calculate
+
+1. KV memory per token.
+2. KV memory per block.
+3. Blocks per request at maximum reserved context.
+4. KV memory per request.
+5. Maximum memory-based concurrent requests.
+6. Total available KV token capacity.
+7. KV memory per request if converted to MQA.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| KV memory per token | 160 KiB |
+| KV memory per block | 2.5 MiB |
+| Blocks per request | 320 |
+| KV memory per request | 800 MiB |
+| Maximum concurrent requests | 51 |
+| Total KV token capacity | 262,144 |
+| MQA memory per request | 100 MiB |
+
+---
+
+## 21. Implementation Projects
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | Autoregressive inference from scratch | Conditional probability |
+| 02 | KV cache implementation | Time-memory trade-off |
+| 03 | TTFT and TPOT benchmark | Latency distributions |
+| 04 | GPU memory capacity calculator | Resource estimation |
+| 05 | Paged KV allocator | Virtual memory and fragmentation |
+| 06 | Continuous batching simulator | Online scheduling |
+| 07 | Dynamic batching simulator | Arrival processes |
+| 08 | Prefix cache using a radix tree | Trie data structures |
+| 09 | Speculative decoding | Rejection sampling |
+| 10 | JSON-constrained generation | Automata and formal languages |
+| 11 | Beam search implementation | Heuristic search |
+| 12 | Sampling strategy visualizer | Probability and entropy |
+| 13 | Streaming inference API | Asynchronous programming |
+| 14 | Deadline-aware scheduler | Constrained optimization |
+| 15 | Token-based admission controller | Queueing theory |
+| 16 | Inference load-testing framework | Statistical benchmarking |
+
+---
+
+## 22. Capstone Project — Build a Mini LLM Inference Engine
+
+Extend the Mini LLM developed in the previous architecture, training and fine-tuning modules into a complete inference serving system.
+
+### Project objective
+
+Develop an inference engine supporting
+
+- Autoregressive generation.
+- KV caching.
+- Paged KV memory allocation.
+- Continuous batching.
+- Prefix reuse.
+- Chunked prefill.
+- Sampling algorithms.
+- Structured generation.
+- Streaming HTTP responses.
+- Request cancellation.
+- Backpressure.
+- Performance monitoring.
+
+### Recommended repository structure
+
+```text
+mini-llm-inference/
+├── configs/
+│   ├── model.yaml
+│   ├── scheduler.yaml
+│   └── serving.yaml
+├── engine/
+│   ├── inference_engine.py
+│   ├── model_runner.py
+│   ├── prefill.py
+│   ├── decode.py
+│   └── request.py
+├── memory/
+│   ├── kv_cache.py
+│   ├── block_allocator.py
+│   ├── block_table.py
+│   ├── prefix_cache.py
+│   └── eviction.py
+├── scheduling/
+│   ├── scheduler.py
+│   ├── continuous_batching.py
+│   ├── dynamic_batching.py
+│   ├── chunked_prefill.py
+│   └── admission_control.py
+├── decoding/
+│   ├── greedy.py
+│   ├── beam_search.py
+│   ├── temperature.py
+│   ├── top_k.py
+│   ├── top_p.py
+│   ├── speculative.py
+│   └── constrained.py
+├── server/
+│   ├── api.py
+│   ├── streaming.py
+│   ├── cancellation.py
+│   └── rate_limiter.py
+├── benchmarks/
+│   ├── latency.py
+│   ├── throughput.py
+│   ├── memory.py
+│   ├── workload.py
+│   └── load_test.py
+├── observability/
+│   ├── metrics.py
+│   └── tracing.py
+├── tests/
+├── experiments/
+└── README.md
+```
+
+### Phase-wise implementation
+
+| Phase | Deliverable | Success criterion |
+|---|---|---|
+| 1 | Basic inference | Correct next-token generation |
+| 2 | KV cache | Cached logits match uncached reference |
+| 3 | Sampling engine | Correct probability distributions |
+| 4 | Static batching | Multiple independent sequences |
+| 5 | Paged KV allocator | Correct allocation and reclamation |
+| 6 | Continuous batching | New requests enter between iterations |
+| 7 | Prefix caching | Identical prefixes reuse computation |
+| 8 | Chunked prefill | Long prompts coexist with decoding |
+| 9 | Speculative decoding | Target sampling distribution preserved |
+| 10 | Streaming API | Incremental delivery and cancellation |
+| 11 | Backpressure | Bounded queue under overload |
+| 12 | Benchmarking | Reproducible latency and throughput reports |
+
+---
+
+### Research experiments
+
+| Experiment | Research question |
+|---|---|
+| Cached vs uncached generation | How much computation does KV caching eliminate? |
+| MHA vs GQA vs MQA | How does KV sharing affect capacity? |
+| Block sizes 4, 8, 16, 32, 64 | How does fragmentation affect memory utilization? |
+| Static vs continuous batching | How does output-length variance affect throughput? |
+| Different prefill chunk sizes | How does chunk size affect TTFT and TPOT? |
+| Prefix hit rates from 0% to 90% | How much prompt computation can be reused? |
+| Speculative draft lengths 1–8 | What draft length maximizes speedup? |
+| Temperature vs entropy | Does measured uncertainty match theory? |
+| FCFS vs SJF vs priority | Which policy minimizes tail latency? |
+| Increasing concurrency | Where does goodput reach saturation? |
+| Bounded vs unbounded queues | How does overload affect latency? |
+| Client cancellation | How much GPU work can be recovered? |
+
+---
+
+## 23. Recommended Research Papers
+
+| Order | Paper | Main contribution |
+|---:|---|---|
+| 1 | [Orca](https://www.usenix.org/conference/osdi22/presentation/yu) | Iteration-level scheduling |
+| 2 | [FlashAttention](https://arxiv.org/abs/2205.14135) | IO-aware attention computation |
+| 3 | [PagedAttention and vLLM](https://arxiv.org/abs/2309.06180) | KV cache memory management |
+| 4 | [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192) | Distribution-preserving speculative sampling |
+| 5 | [Efficient Guided Generation for LLMs](https://arxiv.org/abs/2307.09702) | Grammar-constrained generation |
+| 6 | [DistServe](https://arxiv.org/abs/2401.09670) | Disaggregated prefill and decode |
+| 7 | [Sarathi-Serve](https://arxiv.org/abs/2403.02310) | Chunked prefill and scheduling |
+| 8 | [SGLang](https://arxiv.org/abs/2312.07104) | Structured generation and prefix reuse |
+
+---
+
+## 24. Final Conceptual Mapping
+
+LLM inference engineering brings together machine learning, operating systems, computer architecture, probability, distributed systems and algorithms.
+
+| Inference engineering problem | Underlying CS or mathematical concept |
+|---|---|
+| Prefill performance | Matrix multiplication and GPU computing |
+| Decode performance | Memory bandwidth and arithmetic intensity |
+| KV cache | Memoization |
+| PagedAttention | Virtual memory and paging |
+| Prefix caching | Tries, radix trees and caching |
+| Continuous batching | Online scheduling |
+| Dynamic batching | Queueing theory |
+| Speculative decoding | Rejection sampling |
+| Constrained decoding | Automata and formal languages |
+| Beam search | Heuristic search |
+| Temperature sampling | Statistical mechanics and entropy |
+| Streaming | Asynchronous I/O |
+| Request scheduling | Operating system scheduling |
+| Admission control | Constrained optimization |
+| Backpressure | Queue stability and flow control |
+| Distributed inference | Parallel and distributed computing |
+| Capacity planning | Performance modeling |
+| Regression benchmarking | Statistics |
+
+**The central insight of LLM inference engineering is that every active request consumes three fundamental resources.**
+
+1. **Computation** — processing prompt and output tokens.
+2. **Memory capacity** — retaining model weights and KV representations.
+3. **Memory bandwidth** — transferring weights and cached representations during execution.
+
+The inference scheduler coordinates these resources across concurrent requests to maximize useful throughput while satisfying latency and reliability requirements.

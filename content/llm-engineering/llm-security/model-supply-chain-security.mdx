@@ -1,0 +1,187 @@
+---
+id: llm-engineering.llm-security.model-supply-chain-security
+title: "Model Supply-chain Security"
+description: "Model supply-chain security protects the dependencies, artifacts, services and processes involved in creating, adapting, distributing and deploying language models."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Model supply-chain security protects the dependencies, artifacts, services and processes involved in creating, adapting, distributing and deploying language models.
+
+The LLM supply chain includes substantially more than model weights.
+
+OWASP identifies supply-chain risks across models, training data, dependencies and deployment components. [LLM03:2025 Supply Chain](https://genai.owasp.org/llmrisk/llm032025-supply-chain/)
+
+---
+
+## 10.1 Complete LLM supply chain
+
+<Diagram file="llm-8-12" label="Complete LLM supply chain" />
+
+[Open full-size diagram](/figures/llm-8-12.svg)
+
+Every component can introduce integrity, privacy or availability risks.
+
+---
+
+## 10.2 Supply-chain risk categories
+
+| Component | Potential risk | Defensive control |
+|---|---|---|
+| Training data | Corrupted or unauthorized examples | Provenance and dataset validation |
+| Base model | Unreviewed model behavior | Trusted sources and evaluation |
+| Tokenizer | Unexpected behavior | Version pinning and testing |
+| Adapter | Unauthorized behavior changes | Adapter approval and isolation |
+| Python dependencies | Compromised package | Dependency review and lockfiles |
+| Model serialization | Unsafe object loading | Tensor-only formats where possible |
+| Conversion scripts | Unexpected artifact transformation | Controlled build environment |
+| Container image | Untrusted software | Verified image provenance |
+| Model registry | Unauthorized modification | Immutable versions and access control |
+| Deployment configuration | Excessive permissions | Least-privilege runtime identity |
+| Third-party APIs | Sensitive data exposure | Provider review and data minimization |
+
+---
+
+## 10.3 Training data poisoning
+
+Training data poisoning refers to unauthorized or harmful changes to the training distribution that negatively influence model behavior.
+
+Represent the intended distribution as
+
+$$
+P_{\text{clean}}(x,y)
+$$
+
+A general contamination model is
+
+$$
+\boxed{
+P_{\text{observed}}
+=
+(1-\epsilon)P_{\text{clean}}
++
+\epsilon P_{\text{contaminated}}
+}
+$$
+
+where $\epsilon$ represents the fraction of contaminated examples.
+
+The resulting expected loss is
+
+$$
+\mathcal L_{\text{observed}}
+=
+(1-\epsilon)\mathcal L_{\text{clean}}
++
+\epsilon\mathcal L_{\text{contaminated}}
+$$
+
+This formulation helps analyze sensitivity to untrusted data sources and motivates provenance controls.
+
+### Defensive measures
+
+- Maintain source-level dataset inventories.
+- Track dataset revisions.
+- Restrict data ingestion permissions.
+- Review unexpectedly changed data distributions.
+- Validate labels and collection pipelines.
+- Evaluate model behavior across independent datasets.
+- Retain approved training snapshots.
+- Quarantine unverified data contributions.
+
+---
+
+## 10.4 Model provenance
+
+Provenance records the origin and transformation history of an artifact.
+
+Represent a model's lineage as a directed acyclic graph.
+
+<Diagram file="llm-8-13" label="Model Supply-chain Security — Model provenance" />
+
+[Open full-size diagram](/figures/llm-8-13.svg)
+
+A deployment should be traceable back to
+
+$$
+\boxed{
+\mathcal P=
+(
+M_0,D,C,H,Q,A,E
+)
+}
+$$
+
+where
+
+- $M_0$ is the base model.
+- $D$ is the training dataset.
+- $C$ is training and conversion code.
+- $H$ is the build environment.
+- $Q$ is quantization configuration.
+- $A$ represents adapters.
+- $E$ is evaluation evidence.
+
+The SLSA framework describes provenance as verifiable information connecting a software artifact to its build process and inputs. These concepts are useful for model build pipelines as well. [SLSA](https://slsa.dev/spec/v1.2/provenance)
+
+---
+
+## 10.5 Software Bill of Materials (SBOM)
+
+An SBOM records software components used in a deployment.
+
+Example:
+
+```yaml
+application:
+  name: ticket-ai-service
+  release: 1.0.0
+
+components:
+  - name: pytorch
+    version: PINNED_VERSION
+
+  - name: transformers
+    version: PINNED_VERSION
+
+  - name: vllm
+    version: PINNED_VERSION
+
+  - name: safetensors
+    version: PINNED_VERSION
+
+runtime:
+  container_image: APPROVED_IMAGE_DIGEST
+  accelerator_runtime: PINNED_VERSION
+```
+
+## 10.6 AI Bill of Materials
+
+An AI artifact inventory can extend software dependency records with
+
+- Base model identity.
+- Model revision.
+- Training dataset identity.
+- Adapter identity.
+- Quantization method.
+- Model format.
+- Tokenizer version.
+- Chat template.
+- Evaluation dataset.
+- Evaluation results.
+- Model license.
+- Intended usage.
+- Known limitations.
+
+---
+
+## 10.7 Secure CI/CD pipeline
+
+<Diagram file="llm-8-14" label="Model Supply-chain Security — Secure CI/CD pipeline" />
+
+[Open full-size diagram](/figures/llm-8-14.svg)

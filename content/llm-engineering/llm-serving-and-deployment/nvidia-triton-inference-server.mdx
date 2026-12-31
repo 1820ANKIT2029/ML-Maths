@@ -1,0 +1,204 @@
+---
+id: llm-engineering.llm-serving-and-deployment.nvidia-triton-inference-server
+title: "NVIDIA Triton Inference Server"
+description: "NVIDIA Triton Inference Server is a general-purpose inference serving platform supporting multiple models, model frameworks, hardware configurations and serving backends."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+NVIDIA Triton Inference Server is a general-purpose inference serving platform supporting multiple models, model frameworks, hardware configurations and serving backends.
+
+It is useful when a system needs to serve several types of ML models through standardized inference infrastructure.
+
+---
+
+## 5.1 Architecture
+
+<Diagram file="llm-5-6" label="NVIDIA Triton Inference Server — architecture" />
+
+[Open full-size diagram](/figures/llm-5-6.svg)
+
+## 5.2 Triton vs TensorRT vs TensorRT-LLM
+
+| Technology | Responsibility |
+|---|---|
+| TensorRT | Optimize and execute supported neural network models |
+| TensorRT-LLM | Optimize and execute large language models |
+| Triton Inference Server | Serve models through backend integrations |
+| Triton programming language | Write GPU computational kernels |
+
+The NVIDIA Triton inference server and the Triton GPU programming language are separate technologies.
+
+---
+
+## 5.3 Model repository structure
+
+Illustrative Triton repository:
+
+```text
+model-repository/
+├── embedding_model/
+│   ├── 1/
+│   │   └── model.onnx
+│   └── config.pbtxt
+├── reranker/
+│   ├── 1/
+│   │   └── model.onnx
+│   └── config.pbtxt
+├── preprocessing/
+│   ├── 1/
+│   │   └── model.py
+│   └── config.pbtxt
+└── generation_model/
+    ├── 1/
+    └── config.pbtxt
+```
+
+Backend-specific artifacts and configuration are required for the generation model.
+
+---
+
+## 5.4 Model configuration example
+
+An illustrative ONNX embedding model configuration:
+
+```protobuf
+name: "embedding_model"
+
+platform: "onnxruntime_onnx"
+
+max_batch_size: 32
+
+input [
+  {
+    name: "input_ids"
+    data_type: TYPE_INT64
+    dims: [128]
+  },
+  {
+    name: "attention_mask"
+    data_type: TYPE_INT64
+    dims: [128]
+  }
+]
+
+output [
+  {
+    name: "embeddings"
+    data_type: TYPE_FP32
+    dims: [768]
+  }
+]
+
+dynamic_batching {
+  preferred_batch_size: [8, 16, 32]
+  max_queue_delay_microseconds: 1000
+}
+
+instance_group [
+  {
+    count: 1
+    kind: KIND_GPU
+  }
+]
+```
+
+The input names, output names and dimensions must match the exported model.
+
+---
+
+## 5.5 Dynamic batching mathematics
+
+Suppose a model processes a batch of size $B$ in time
+
+$$
+T(B)=a+bB
+$$
+
+where
+
+- $a$ is fixed dispatch overhead.
+- $b$ is incremental processing cost.
+
+Throughput becomes
+
+$$
+\boxed{
+R(B)=\frac{B}{a+bB}
+}
+$$
+
+Differentiating,
+
+$$
+R'(B)=\frac{a}{(a+bB)^2}
+$$
+
+For $a>0$,
+
+$$
+R'(B)>0
+$$
+
+As batch size increases,
+
+$$
+\lim_{B\rightarrow\infty}R(B)=\frac1b
+$$
+
+This simplified model demonstrates diminishing throughput improvements from batching.
+
+---
+
+## 5.6 Ensemble scheduling
+
+Triton ensembles can connect the inputs and outputs of multiple models into an inference pipeline. [Ensemble Models](https://docs.nvidia.com/deeplearning/triton-inference-server/archives/triton-inference-server-2540/user-guide/docs/user_guide/ensemble_models.html)
+
+For example,
+
+$$
+f(x)=f_3(f_2(f_1(x)))
+$$
+
+where
+
+$$
+f_1=\text{Tokenization}
+$$
+
+$$
+f_2=\text{Embedding model}
+$$
+
+$$
+f_3=\text{Normalization}
+$$
+
+<Diagram file="llm-5-7" label="NVIDIA Triton Inference Server — Ensemble scheduling" />
+
+[Open full-size diagram](/figures/llm-5-7.svg)
+
+---
+
+## 5.7 Triton with TensorRT-LLM
+
+Triton can serve TensorRT-LLM models through its dedicated backend, including support for in-flight batching. [TensorRT-LLM Backend](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/tensorrtllm_backend/README.html)
+
+This combination is useful for NVIDIA-oriented inference deployments with specialized model optimization requirements.
+
+### General-purpose Triton vs vLLM
+
+| Property | Triton | vLLM |
+|---|---|---|
+| Scope | Multiple ML model types | Primarily generative models |
+| Model execution | Backend-dependent | Integrated inference engine |
+| Dynamic batching | General-purpose support | LLM-oriented scheduling |
+| Autoregressive scheduling | Backend-dependent | Native |
+| Model ensembles | Supported | Usually handled externally |
+| Deployment complexity | Higher for complex LLM configurations | Often simpler for standard LLM serving |
+| Interfaces | HTTP, gRPC and supported integrations | OpenAI-compatible HTTP APIs |

@@ -1,0 +1,352 @@
+---
+id: llm-engineering.llm-serving-and-deployment.model-sharding-and-tensor-parallelism
+title: "Model Sharding and Tensor Parallelism"
+description: "Model sharding divides a model into smaller partitions."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 10.1 Model sharding
+
+Model sharding divides a model into smaller partitions.
+
+There are three important meanings.
+
+| Type | Description |
+|---|---|
+| Storage sharding | Split weight files into smaller artifacts |
+| Layer sharding | Place different layers on different devices |
+| Tensor sharding | Partition individual parameter tensors across devices |
+
+Storage sharding alone does not imply distributed inference.
+
+---
+
+## 10.2 Mathematical formulation
+
+Suppose
+
+$$
+W\in\mathbb R^{d_{\text{in}}\times d_{\text{out}}}
+$$
+
+and
+
+$$
+X\in\mathbb R^{T\times d_{\text{in}}}
+$$
+
+The linear transformation is
+
+$$
+Y=XW
+$$
+
+Tensor parallelism partitions this matrix multiplication across multiple devices.
+
+---
+
+## 10.3 Column-parallel linear layer
+
+Divide the output dimension of $W$.
+
+$$
+W=
+\begin{bmatrix}
+W_1&W_2&\cdots&W_p
+\end{bmatrix}
+$$
+
+where
+
+$$
+W_i\in
+\mathbb R^{d_{\text{in}}\times d_{\text{out}}/p}
+$$
+
+Then
+
+$$
+Y=
+X
+\begin{bmatrix}
+W_1&W_2&\cdots&W_p
+\end{bmatrix}
+$$
+
+$$
+\boxed{
+Y=
+\begin{bmatrix}
+XW_1&XW_2&\cdots&XW_p
+\end{bmatrix}
+}
+$$
+
+Each GPU computes an independent output partition.
+
+<Diagram file="llm-5-11" label="Column-parallel linear layer" />
+
+[Open full-size diagram](/figures/llm-5-11.svg)
+
+The output may remain partitioned if the next operation supports that layout.
+
+---
+
+## 10.4 Row-parallel linear layer
+
+Split along the input dimension.
+
+$$
+X=
+\begin{bmatrix}
+X_1&X_2&\cdots&X_p
+\end{bmatrix}
+$$
+
+$$
+W=
+\begin{bmatrix}
+W_1\\W_2\\\vdots\\W_p
+\end{bmatrix}
+$$
+
+Then
+
+$$
+Y=
+\begin{bmatrix}
+X_1&\cdots&X_p
+\end{bmatrix}
+\begin{bmatrix}
+W_1\\\vdots\\W_p
+\end{bmatrix}
+$$
+
+$$
+\boxed{
+Y=\sum_{i=1}^{p}X_iW_i
+}
+$$
+
+Each worker computes a partial result.
+
+$$
+Y_i=X_iW_i
+$$
+
+A collective reduction combines partial results.
+
+<Diagram file="llm-5-12" label="Row-parallel linear layer" />
+
+[Open full-size diagram](/figures/llm-5-12.svg)
+
+---
+
+## 10.5 Numerical example
+
+Suppose
+
+$$
+X=[1,2,3,4]
+$$
+
+$$
+W=
+\begin{bmatrix}
+1&2\\
+3&4\\
+5&6\\
+7&8
+\end{bmatrix}
+$$
+
+The full output is
+
+$$
+Y=XW=[50,60]
+$$
+
+Using two GPUs,
+
+$$
+X_1=[1,2]
+$$
+
+$$
+X_2=[3,4]
+$$
+
+GPU 1:
+
+$$
+Y_1=
+[1,2]
+\begin{bmatrix}
+1&2\\
+3&4
+\end{bmatrix}
+$$
+
+$$
+Y_1=[7,10]
+$$
+
+GPU 2:
+
+$$
+Y_2=
+[3,4]
+\begin{bmatrix}
+5&6\\
+7&8
+\end{bmatrix}
+$$
+
+$$
+Y_2=[43,50]
+$$
+
+After All-Reduce,
+
+$$
+Y=Y_1+Y_2
+$$
+
+$$
+\boxed{Y=[50,60]}
+$$
+
+The distributed computation produces the same mathematical result, subject to floating-point rounding.
+
+---
+
+## 10.6 Tensor parallelism in attention
+
+Suppose
+
+$$
+d=4096,\qquad h_q=32
+$$
+
+$$
+h_{kv}=8,\qquad p=4
+$$
+
+Each GPU can receive
+
+$$
+h_q^{GPU}=\frac{32}{4}=8
+$$
+
+$$
+h_{kv}^{GPU}=\frac84=2
+$$
+
+Local query projection dimension:
+
+$$
+8(128)=1024
+$$
+
+Local KV projection dimension:
+
+$$
+2(128)=256
+$$
+
+Each GPU computes attention for its local heads, followed by the required distributed output projection.
+
+Implementations may replicate KV heads when the parallel degree exceeds the available KV-head partitions.
+
+---
+
+## 10.7 Tensor parallelism in FFN
+
+Recall SwiGLU:
+
+$$
+Y=
+[\operatorname{SiLU}(XW_g)\odot XW_u]W_d
+$$
+
+Partition $W_g$ and $W_u$ column-wise.
+
+$$
+H_i=
+\operatorname{SiLU}(XW_{g,i})
+\odot XW_{u,i}
+$$
+
+Partition $W_d$ row-wise.
+
+$$
+Y_i=H_iW_{d,i}
+$$
+
+Then
+
+$$
+\boxed{
+Y=\sum_{i=1}^{p}Y_i
+}
+$$
+
+The nonlinear transformations can be performed locally before combining partial outputs.
+
+---
+
+## 10.8 Tensor parallel communication cost
+
+For a ring All-Reduce involving $p$ GPUs and a message of $S$ bytes, approximate communication time as
+
+$$
+\boxed{
+T_{\text{AR}}
+\approx
+2(p-1)\alpha+
+2\frac{p-1}{p}\frac{S}{BW}
+}
+$$
+
+where
+
+- $\alpha$ is per-stage communication latency.
+- $BW$ is effective link bandwidth.
+
+For
+
+$$
+p=4,\qquad S=8\text{ MiB}
+$$
+
+Bytes transferred per rank are approximately
+
+$$
+2\frac34(8)=12\text{ MiB}
+$$
+
+Tensor parallelism creates frequent synchronization, so GPU interconnect bandwidth and latency strongly influence performance.
+
+---
+
+## 10.9 vLLM tensor parallel serving
+
+For a compatible model and two GPUs:
+
+## Implementation
+
+### Shell
+
+```bash
+vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --tensor-parallel-size 2 \
+  --max-model-len 8192 \
+  --host 127.0.0.1 \
+  --port 8000
+```
+
+vLLM supports both distributed tensor-parallel and pipeline-parallel serving. [Parallelism and Scaling](https://docs.vllm.ai/en/latest/serving/parallelism_scaling/?h=multi+node&utm_source=chatgpt.com)

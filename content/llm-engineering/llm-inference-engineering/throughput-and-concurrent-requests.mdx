@@ -1,0 +1,206 @@
+---
+id: llm-engineering.llm-inference-engineering.throughput-and-concurrent-requests
+title: "Throughput and Concurrent Requests"
+description: "Throughput measures the amount of inference work completed per unit time."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 4.1 Throughput
+
+Throughput measures the amount of inference work completed per unit time.
+
+### Request throughput
+
+$$
+\boxed{
+RPS=
+\frac{\text{Completed requests}}
+{\text{Elapsed time}}
+}
+$$
+
+### Output token throughput
+
+$$
+\boxed{
+TPS_{\text{output}}
+=
+\frac{\sum_{i=1}^{N}G_i}{T_{\text{wall}}}
+}
+$$
+
+### Total token throughput
+
+$$
+\boxed{
+TPS_{\text{total}}
+=
+\frac{\sum_{i=1}^{N}(P_i+G_i)}
+{T_{\text{wall}}}
+}
+$$
+
+Prompt token throughput and generated token throughput should be reported separately because the two phases have different computational properties.
+
+---
+
+## 4.2 Numerical example
+
+Suppose a serving system completes 200 requests in 10 seconds.
+
+Each request contains
+
+$$
+P=500,\qquad G=100
+$$
+
+Request throughput:
+
+$$
+RPS=\frac{200}{10}=20
+$$
+
+Output throughput:
+
+$$
+TPS_{\text{output}}
+=
+\frac{200(100)}{10}
+$$
+
+$$
+\boxed{TPS_{\text{output}}=2000}
+$$
+
+Total logical token throughput:
+
+$$
+TPS_{\text{total}}
+=
+\frac{200(600)}{10}
+$$
+
+$$
+\boxed{TPS_{\text{total}}=12000}
+$$
+
+Logical prompt token counts can include prefix cache hits, so they do not necessarily represent executed model computation.
+
+---
+
+## 4.3 Concurrency
+
+Concurrency represents requests simultaneously present in the system.
+
+These requests may be
+
+- Waiting in a queue.
+- Undergoing prefill.
+- Actively decoding.
+- Waiting for streaming delivery.
+
+Active GPU batch size is only one component of outstanding concurrency.
+
+---
+
+## 4.4 Little's Law
+
+For a stable system in steady state,
+
+$$
+\boxed{
+\bar N=\lambda\bar W
+}
+$$
+
+where
+
+- $\bar N$ is the average number of requests in the system.
+- $\lambda$ is the effective arrival rate.
+- $\bar W$ is average time in the system.
+
+### Example
+
+Suppose
+
+$$
+\lambda=20\text{ requests/s}
+$$
+
+$$
+\bar W=4\text{ seconds}
+$$
+
+Then
+
+$$
+\boxed{\bar N=80\text{ requests}}
+$$
+
+On average, 80 requests are outstanding.
+
+---
+
+## 4.5 Latency-throughput trade-off
+
+Increasing concurrency can improve weight reuse and aggregate throughput until the system approaches saturation.
+
+Illustrative benchmark:
+
+| Active sequences | Decode step time | Aggregate output TPS | Per-request TPS |
+|---:|---:|---:|---:|
+| 1 | 10 ms | 100 | 100 |
+| 4 | 14 ms | 286 | 71.4 |
+| 8 | 20 ms | 400 | 50 |
+| 16 | 32 ms | 500 | 31.3 |
+| 32 | 58 ms | 552 | 17.2 |
+| 64 | 120 ms | 533 | 8.3 |
+
+These are hypothetical measurements.
+
+The best configuration depends on latency requirements and aggregate serving demand.
+
+---
+
+## 4.6 Goodput
+
+Goodput measures useful throughput that satisfies service-level objectives.
+
+Suppose a request is considered successful only if
+
+$$
+TTFT_i\leq\tau_f
+$$
+
+and
+
+$$
+TPOT_i\leq\tau_d
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{Goodput}
+=
+\frac{
+\sum_i
+\mathbb 1[
+TTFT_i\leq\tau_f
+\land TPOT_i\leq\tau_d
+\land \text{success}_i
+]
+}{
+T_{\text{wall}}
+}
+}
+$$
+
+A system producing 100 requests/s with only 60% meeting latency requirements has a goodput of 60 requests/s.
+
+**Goodput is often the most useful optimization metric for interactive LLM serving.**

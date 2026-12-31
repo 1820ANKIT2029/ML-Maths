@@ -1,0 +1,238 @@
+---
+id: llm-engineering.llm-training-fundamentals.next-token-prediction
+title: "Next-token Prediction"
+description: "Next-token prediction is the individual prediction task used in causal language modeling."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Next-token prediction is the individual prediction task used in causal language modeling.
+
+Given
+
+$$
+x_1,x_2,\ldots,x_t
+$$
+
+predict
+
+$$
+P_\theta(x_{t+1}\mid x_1,\ldots,x_t)
+$$
+
+## 2.1 Input and target shifting
+
+Consider
+
+```text
+<BOS> I love machine learning <EOS>
+```
+
+The training tensors are
+
+```text
+Input:  [BOS, I,    love,    machine,  learning]
+Target: [I,   love, machine, learning, EOS]
+```
+
+| Position | Available context | Target |
+|---|---|---|
+| 1 | BOS | I |
+| 2 | BOS I | love |
+| 3 | BOS I love | machine |
+| 4 | BOS I love machine | learning |
+| 5 | BOS I love machine learning | EOS |
+
+A causal attention mask allows all these predictions to be computed in a single forward pass.
+
+---
+
+## 2.2 From hidden states to probabilities
+
+The Transformer produces hidden states
+
+$$
+H\in\mathbb R^{B\times T\times d}
+$$
+
+The language model head generates logits.
+
+$$
+Z=HW_{\text{lm}}+b
+$$
+
+where
+
+$$
+W_{\text{lm}}\in\mathbb R^{d\times V}
+$$
+
+Therefore,
+
+$$
+Z\in\mathbb R^{B\times T\times V}
+$$
+
+Softmax converts logits into probabilities.
+
+$$
+\boxed{
+p_i=
+\frac{e^{z_i}}
+{\sum_{j=1}^{V}e^{z_j}}
+}
+$$
+
+---
+
+## 2.3 Cross-entropy loss
+
+For a one-hot target vector $y$,
+
+$$
+\mathcal L=-\sum_{i=1}^{V}y_i\log p_i
+$$
+
+If the correct token has index $k$,
+
+$$
+\boxed{\mathcal L=-\log p_k}
+$$
+
+### Numerical example
+
+Suppose the context is
+
+```text
+The capital of India is
+```
+
+The following are illustrative predicted probabilities.
+
+| Token | Probability |
+|---|---:|
+| Delhi | 0.60 |
+| Mumbai | 0.15 |
+| Kolkata | 0.10 |
+| Chennai | 0.10 |
+| Other | 0.05 |
+
+If the target token is `Delhi`,
+
+$$
+\mathcal L=-\log(0.60)
+$$
+
+$$
+\boxed{\mathcal L\approx0.5108}
+$$
+
+If the model assigned only $0.01$ probability to the correct token,
+
+$$
+\mathcal L=-\log(0.01)=4.6052
+$$
+
+Confident incorrect predictions receive a larger penalty.
+
+---
+
+## 2.4 Derivation of the loss gradient
+
+Starting with
+
+$$
+\mathcal L
+=
+-\log\frac{e^{z_k}}{\sum_j e^{z_j}}
+$$
+
+$$
+\mathcal L=-z_k+\log\sum_j e^{z_j}
+$$
+
+Differentiating with respect to $z_i$,
+
+$$
+\frac{\partial\mathcal L}{\partial z_i}
+=
+-\mathbb 1(i=k)+
+\frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\frac{\partial\mathcal L}{\partial z_i}
+=p_i-y_i
+}
+$$
+
+In vector form,
+
+$$
+\boxed{\nabla_z\mathcal L=p-y}
+$$
+
+For the previous example,
+
+$$
+p=[0.60,0.15,0.10,0.10,0.05]
+$$
+
+$$
+y=[1,0,0,0,0]
+$$
+
+$$
+\nabla_z\mathcal L=
+[-0.40,0.15,0.10,0.10,0.05]
+$$
+
+Gradient descent pushes the correct token's logit upward and the competing logits downward at this output.
+
+---
+
+## 2.5 Perplexity
+
+Perplexity measures the exponentiated average negative log-likelihood.
+
+Using natural logarithms,
+
+$$
+\boxed{
+\operatorname{PPL}
+=
+\exp(\mathcal L)
+}
+$$
+
+Equivalently,
+
+$$
+\operatorname{PPL}
+=
+\left(
+\prod_{t=1}^{T}
+\frac{1}{P_\theta(x_t\mid x_{<t})}
+\right)^{1/T}
+$$
+
+| Cross-entropy loss | Perplexity |
+|---:|---:|
+| 0 | 1.00 |
+| 0.5 | 1.65 |
+| 1.0 | 2.72 |
+| 2.0 | 7.39 |
+| 3.0 | 20.09 |
+| 4.0 | 54.60 |
+
+Lower perplexity indicates better predictive performance on the evaluated data.
+
+Perplexity comparisons require compatible tokenization and evaluation procedures.

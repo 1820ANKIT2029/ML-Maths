@@ -1,0 +1,168 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.supervised-fine-tuning-sft
+title: "Supervised Fine-tuning (SFT)"
+description: "Supervised Fine-tuning trains a pretrained model using input-output demonstrations."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Supervised Fine-tuning trains a pretrained model using input-output demonstrations.
+
+$$
+\mathcal D_{\text{SFT}}
+=
+\{(x_i,y_i)\}_{i=1}^{N}
+$$
+
+where $x_i$ is the prompt and $y_i$ is the desired response.
+
+## Example dataset
+
+Consider a ticket-booking assistant for your microservices project.
+
+| Input | Desired response |
+|---|---|
+| What is a seat lock? | A temporary reservation that prevents competing bookings. |
+| Why is my payment pending? | Your payment is awaiting confirmation from the payment provider. |
+| What happens when a lock expires? | The seat becomes available again unless the booking was confirmed. |
+
+These examples assume a corresponding application policy.
+
+---
+
+## 2.1 Mathematical objective
+
+For a response
+
+$$
+y=(y_1,y_2,\ldots,y_T)
+$$
+
+the conditional probability is
+
+$$
+P_\theta(y\mid x)
+=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid x,y_{<t})
+$$
+
+The SFT objective is
+
+$$
+\boxed{
+\mathcal L_{\text{SFT}}
+=
+-\mathbb E_{(x,y)\sim\mathcal D}
+\left[
+\sum_{t=1}^{T}
+\log P_\theta(y_t\mid x,y_{<t})
+\right]
+}
+$$
+
+Token-normalized variants are also commonly used.
+
+---
+
+## 2.2 Chat dataset representation
+
+```json
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a ticket-booking support assistant."
+    },
+    {
+      "role": "user",
+      "content": "What happens if my seat lock expires?"
+    },
+    {
+      "role": "assistant",
+      "content": "The seat becomes available again unless your booking was already confirmed."
+    }
+  ]
+}
+```
+
+The tokenizer's chat template converts this conversation into a sequence of tokens.
+
+---
+
+## 2.3 Response-only loss masking
+
+In response-only SFT, the model receives the complete conversation, but only assistant response tokens contribute directly to the loss.
+
+| Token segment | Attention | Loss contribution |
+|---|---|---|
+| System instructions | Yes | No |
+| User message | Yes | No |
+| Assistant response | Yes | Yes |
+| Padding | Masked | No |
+
+Define a binary loss mask
+
+$$
+m_t=
+\begin{cases}
+1 & \text{assistant target token}\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Then
+
+$$
+\boxed{
+\mathcal L_{\text{SFT}}
+=
+-\frac{
+\sum_tm_t\log P_\theta(z_t\mid z_{<t})
+}{
+\sum_tm_t
+}
+}
+$$
+
+Although prompt tokens receive no direct prediction loss, they still influence gradients through the contextual representations.
+
+---
+
+## 2.4 Numerical example
+
+Suppose the desired response consists of three tokens.
+
+| Target token | Predicted probability |
+|---|---:|
+| Payment | 0.8 |
+| is | 0.9 |
+| pending | 0.6 |
+
+Sequence probability:
+
+$$
+P(y\mid x)=0.8(0.9)(0.6)=0.432
+$$
+
+Average negative log-likelihood:
+
+$$
+\mathcal L=
+-\frac{\log(0.8)+\log(0.9)+\log(0.6)}{3}
+$$
+
+$$
+\boxed{\mathcal L\approx0.2798}
+$$
+
+### Core intuition
+
+SFT increases the conditional probability of demonstrated responses.
+
+It does not directly compare a preferred response against alternative responses.

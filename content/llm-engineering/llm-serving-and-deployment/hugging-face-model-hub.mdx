@@ -1,0 +1,189 @@
+---
+id: llm-engineering.llm-serving-and-deployment.hugging-face-model-hub
+title: "Hugging Face Model Hub"
+description: "Hugging Face Hub is a platform for storing, versioning, distributing and sharing machine learning models, datasets and related artifacts."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Hugging Face Hub is a platform for storing, versioning, distributing and sharing machine learning models, datasets and related artifacts.
+
+From a system design perspective, it functions as a model artifact registry.
+
+<Diagram file="llm-5-3" label="Hugging Face Model Hub — definition" />
+
+[Open full-size diagram](/figures/llm-5-3.svg)
+
+---
+
+## 2.1 Model repository structure
+
+A typical Transformer repository contains files such as
+
+```text
+model-repository/
+├── config.json
+├── generation_config.json
+├── tokenizer.json
+├── tokenizer_config.json
+├── special_tokens_map.json
+├── model-00001-of-00003.safetensors
+├── model-00002-of-00003.safetensors
+├── model-00003-of-00003.safetensors
+├── model.safetensors.index.json
+├── README.md
+└── LICENSE
+```
+
+The exact files depend on the model.
+
+| File | Purpose |
+|---|---|
+| `config.json` | Architecture and dimensions |
+| `generation_config.json` | Default generation parameters |
+| `tokenizer.json` | Tokenization rules |
+| `tokenizer_config.json` | Tokenizer configuration and potentially chat template |
+| `.safetensors` | Serialized model tensors |
+| `model.safetensors.index.json` | Tensor-to-file mapping |
+| `README.md` | Model card |
+| `LICENSE` | Usage and redistribution conditions |
+
+---
+
+## 2.2 Model downloading
+
+## Implementation
+
+### Python
+
+```python
+from huggingface_hub import snapshot_download
+
+model_path = snapshot_download(
+    repo_id="Qwen/Qwen2.5-0.5B-Instruct",
+    local_dir="./models/qwen-small"
+)
+
+print(model_path)
+```
+
+Load the downloaded model locally.
+
+```python
+model = AutoModelForCausalLM.from_pretrained(
+    "./models/qwen-small",
+    local_files_only=True
+)
+```
+
+---
+
+## 2.3 Model versioning
+
+In production, use an immutable model revision.
+
+## Implementation
+
+### Python
+
+```python
+from huggingface_hub import HfApi, snapshot_download
+
+repo_id = "Qwen/Qwen2.5-0.5B-Instruct"
+
+revision = HfApi().model_info(repo_id).sha
+
+path = snapshot_download(
+    repo_id=repo_id,
+    revision=revision
+)
+
+print("Revision:", revision)
+print("Model path:", path)
+```
+
+Persist the resolved revision in the release configuration and reuse it for subsequent deployments.
+
+The Hub supports downloading specific repository revisions, including full commit identifiers. [Download files from the Hub](https://huggingface.co/docs/huggingface_hub/main/guides/download)
+
+## 2.4 Reproducible model deployment
+
+A deployment should identify more than model weights.
+
+$$
+\boxed{
+\mathcal V=
+(
+W,\mathcal T,C,G,Q,R,A
+)
+}
+$$
+
+where
+
+- $W$ represents the weight revision.
+- $\mathcal T$ represents the tokenizer version.
+- $C$ represents model configuration.
+- $G$ represents generation configuration.
+- $Q$ represents quantization configuration.
+- $R$ represents runtime version.
+- $A$ represents adapter versions.
+
+Changing any of these can affect model outputs or performance.
+
+---
+
+## 2.5 Model download time
+
+Let
+
+$$
+S=\text{Model artifact size}
+$$
+
+$$
+B=\text{Effective download bandwidth}
+$$
+
+Then
+
+$$
+\boxed{
+T_{\text{download}}\geq\frac{S}{B}
+}
+$$
+
+Suppose a model requires 14 GB and the network connection provides 1 Gbit/s.
+
+$$
+1\text{ Gbit/s}=0.125\text{ GB/s}
+$$
+
+$$
+T_{\text{download}}=
+\frac{14}{0.125}
+$$
+
+$$
+\boxed{T_{\text{download}}\geq112\text{ seconds}}
+$$
+
+This explains the importance of persistent artifact caches and pre-downloaded models during autoscaling.
+
+---
+
+## 2.6 Model artifact management practices
+
+- Pin model and tokenizer revisions.
+- Review model licensing.
+- Prefer tensor-only serialization formats where supported.
+- Review custom model code before allowing execution.
+- Verify artifact integrity through trusted provenance.
+- Maintain a local artifact cache.
+- Record model metadata and evaluation results.
+- Retain previous validated revisions for rollback.

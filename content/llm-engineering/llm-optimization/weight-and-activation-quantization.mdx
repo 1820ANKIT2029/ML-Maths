@@ -1,0 +1,244 @@
+---
+id: llm-engineering.llm-optimization.weight-and-activation-quantization
+title: "Weight and Activation Quantization"
+description: "Quantization can be applied independently to model weights and dynamically generated activation tensors."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Quantization can be applied independently to model weights and dynamically generated activation tensors.
+
+A common notation is
+
+$$
+\boxed{W_bA_a}
+$$
+
+where
+
+- $b$ is weight precision in bits.
+- $a$ is activation precision in bits.
+
+## 6.1 Common configurations
+
+| Configuration | Weight precision | Activation precision |
+|---|---:|---:|
+| W16A16 | 16-bit | 16-bit |
+| W8A16 | 8-bit | 16-bit |
+| W4A16 | 4-bit | 16-bit |
+| W8A8 | 8-bit | 8-bit |
+| W4A8 | 4-bit | 8-bit |
+| W4A4 | 4-bit | 4-bit |
+
+These labels describe bit widths. Integer versus floating-point representation and accumulation precision must be specified separately.
+
+---
+
+## 6.2 Weight-only quantization
+
+Approximate
+
+$$
+W\approx D(Q(W))
+$$
+
+while activations remain at higher precision.
+
+$$
+\boxed{
+Y\approx XD(Q(W))
+}
+$$
+
+### Advantages
+
+- Reduced model storage.
+- Lower weight memory bandwidth.
+- Usually easier calibration.
+- Particularly useful for low-batch decoding.
+
+### Limitation
+
+Higher-precision activation computation and dequantization can limit acceleration.
+
+---
+
+## 6.3 Activation quantization
+
+Quantize intermediate representations.
+
+$$
+\hat X=D(Q(X))
+$$
+
+Then
+
+$$
+Y\approx\hat XW
+$$
+
+Unlike model weights, activations depend on input data and can change significantly across tokens.
+
+Two main approaches are used.
+
+### Static activation quantization
+
+Use scales obtained from calibration data.
+
+$$
+s=\operatorname{Calibration}(\mathcal D)
+$$
+
+### Dynamic activation quantization
+
+Calculate scales during execution.
+
+$$
+s_t=
+\frac{\max_i|X_{ti}|}{q_{\max}}
+$$
+
+Dynamic scaling adapts to observed inputs but adds runtime work.
+
+---
+
+## 6.4 Combined quantization error
+
+Let
+
+$$
+\hat X=X+E_X
+$$
+
+$$
+\hat W=W+E_W
+$$
+
+Then
+
+$$
+\hat Y=(X+E_X)(W+E_W)
+$$
+
+Expanding,
+
+$$
+\hat Y=XW+XE_W+E_XW+E_XE_W
+$$
+
+Therefore,
+
+$$
+\boxed{
+\hat Y-Y=
+XE_W+E_XW+E_XE_W
+}
+$$
+
+A compatible matrix norm gives
+
+$$
+\boxed{
+\|\hat Y-Y\|
+\leq
+\|X\|\|E_W\|
++
+\|E_X\|\|W\|
++
+\|E_X\|\|E_W\|
+}
+$$
+
+This explains why quantizing both activations and weights introduces additional error sources.
+
+---
+
+## 6.5 Activation outlier problem
+
+Suppose
+
+$$
+X=[0.1,0.2,0.3,0.4,100]
+$$
+
+For symmetric INT8 quantization,
+
+$$
+s=\frac{100}{127}\approx0.7874
+$$
+
+Then
+
+$$
+Q(X)=[0,0,0,1,127]
+$$
+
+Most small activations lose their distinctions.
+
+The extreme value determines the scale for the entire tensor.
+
+---
+
+## 6.6 SmoothQuant
+
+SmoothQuant redistributes quantization difficulty between activations and weights through equivalent channel scaling. It was introduced to facilitate efficient W8A8 quantization of LLMs. [SmoothQuant: Accurate and Efficient Post-Training Quantization for Large Language Models](https://arxiv.org/abs/2211.10438)
+
+For
+
+$$
+Y=XW
+$$
+
+introduce a diagonal scaling matrix
+
+$$
+S=\operatorname{diag}(s_1,\ldots,s_d)
+$$
+
+Then
+
+$$
+\boxed{
+Y=(XS^{-1})(SW)
+}
+$$
+
+A typical channel scale is
+
+$$
+\boxed{
+s_j=
+\frac{
+\left(\max_t|X_{tj}|\right)^\alpha
+}{
+\left(\max_k|W_{jk}|\right)^{1-\alpha}
+}
+}
+$$
+
+with numerical safeguards for zero-valued channels.
+
+The parameter $\alpha$ controls how much quantization difficulty is transferred toward the weights.
+
+### Intuition
+
+Large activation channels are reduced in magnitude while corresponding weight channels are increased.
+
+The original floating-point transformation remains unchanged before quantization.
+
+---
+
+## 6.7 AWQ vs SmoothQuant
+
+| Property | AWQ | SmoothQuant |
+|---|---|---|
+| Primary challenge | Weight quantization error | Activation outliers |
+| Typical configuration | W4A16 | W8A8 |
+| Scaling strategy | Protect salient weight channels | Smooth activation ranges |
+| Calibration | Activation-aware | Activation and weight statistics |
+| Main benefit | Low-bit weight compression | Efficient joint quantization |

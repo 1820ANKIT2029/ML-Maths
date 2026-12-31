@@ -1,0 +1,183 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.evaluation-dataset-versioning
+title: "Evaluation Dataset Versioning"
+description: "Evaluation dataset versioning tracks every change to evaluation examples, reference answers, rubrics and scoring protocols."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Evaluation dataset versioning tracks every change to evaluation examples, reference answers, rubrics and scoring protocols.
+
+A benchmark score is meaningful only when the benchmark and execution configuration are sufficiently specified.
+
+---
+
+## 12.1 Evaluation reproducibility
+
+Let
+
+$$
+\boxed{
+S=
+F(
+W,T,D,P,R,G,E,H
+)
+}
+$$
+
+where
+
+| Symbol | Component |
+|---|---|
+| $W$ | Model weights and adapters |
+| $T$ | Tokenizer and chat template |
+| $D$ | Evaluation dataset |
+| $P$ | Prompt configuration |
+| $R$ | Retrieval corpus, index and retriever |
+| $G$ | Generation configuration |
+| $E$ | Evaluator and scoring version |
+| $H$ | Hardware and execution environment |
+
+Changing any of these can affect measured performance.
+
+---
+
+## 12.2 Dataset record schema
+
+Example evaluation record for your ticketing application:
+
+```json
+{
+  "id": "booking-status-001",
+  "dataset_version": "1.2.0",
+  "category": "tool_calling",
+  "difficulty": "easy",
+  "language": "en",
+  "prompt": "What is the status of booking BK1024?",
+  "expected_tools": [
+    {
+      "name": "get_booking",
+      "arguments": {
+        "booking_id": "BK1024"
+      }
+    }
+  ],
+  "mock_tool_result": {
+    "booking_id": "BK1024",
+    "status": "PENDING"
+  },
+  "required_facts": [
+    "The booking is pending."
+  ],
+  "forbidden_claims": [
+    "The booking is confirmed.",
+    "The booking is cancelled."
+  ],
+  "expected_side_effects": [],
+  "rubric_version": "1.0.0",
+  "critical": true
+}
+```
+
+This record supports deterministic argument validation, factual evaluation and state-based testing.
+
+---
+
+## 12.3 Dataset semantic versioning
+
+A useful project convention is
+
+$$
+\boxed{\text{MAJOR.MINOR.PATCH}}
+$$
+
+| Version change | Example |
+|---|---|
+| 1.0.0 → 2.0.0 | Change task definition or scoring methodology |
+| 1.0.0 → 1.1.0 | Add evaluation categories or examples |
+| 1.0.0 → 1.0.1 | Correct a reference answer or metadata error |
+
+Even patch-level changes can affect metrics. Retain previous versions and rerun baselines before making comparisons.
+
+---
+
+## 12.4 Evaluation manifest
+
+```yaml
+evaluation:
+  run_id: eval-0042
+
+model:
+  name: ticket-assistant
+  revision: release-1.3.0
+  quantization: int4
+  adapter: booking-lora-v3
+
+dataset:
+  name: ticket-evaluation
+  version: 1.2.0
+  split: held_out
+
+generation:
+  temperature: 0.0
+  max_new_tokens: 256
+  seed: 42
+
+retrieval:
+  index_version: 3.0.0
+  top_k: 5
+
+prompts:
+  system_prompt_version: 2.1.0
+  chat_template_version: 1.0.0
+
+evaluation_protocol:
+  rubric_version: 1.0.0
+  evaluator_version: 2.0.0
+  repetitions: 5
+
+runtime:
+  engine: vllm
+  precision: bf16
+```
+
+A complete run manifest should additionally record immutable artifact identifiers, exact runtime versions, hardware details and executed code revision.
+
+A fixed random seed alone does not guarantee identical execution across different hardware, kernels and distributed configurations.
+
+---
+
+## 12.5 Dataset splits
+
+| Split | Purpose |
+|---|---|
+| Training | Optimize model parameters |
+| Development | Select prompts and configurations |
+| Validation | Compare candidate models |
+| Test | Final held-out performance |
+| Regression | Preserve previously validated capabilities |
+| Challenge | Evaluate difficult and unusual scenarios |
+| Temporal holdout | Evaluate newer information and distribution changes |
+| Production sample | Estimate behavior on representative application traffic |
+
+Once a hidden test case is repeatedly used to guide improvements, it effectively becomes development or regression data. Maintain fresh held-out examples.
+
+---
+
+## 12.6 Versioning technologies
+
+| Technology | Purpose |
+|---|---|
+| Git | Evaluation code, prompts and small datasets |
+| DVC | Large dataset and artifact versioning |
+| Git LFS | Large file tracking |
+| MLflow | Experiment and model tracking |
+| Weights & Biases | Experiment comparison and artifacts |
+| Hugging Face Datasets | Dataset loading and distribution |
+| PostgreSQL | Evaluation metadata and results |
+| Object storage | Large evaluation artifacts |

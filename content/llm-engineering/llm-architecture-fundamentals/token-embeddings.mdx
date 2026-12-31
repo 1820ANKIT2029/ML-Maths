@@ -1,0 +1,85 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.token-embeddings
+title: "Token Embeddings"
+description: "Token IDs are discrete identifiers. Their numerical differences have no inherent semantic meaning."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Token IDs are discrete identifiers. Their numerical differences have no inherent semantic meaning.
+
+## Solution
+
+Map every token to a trainable continuous vector.
+
+$$
+E\in\mathbb R^{V\times d}
+$$
+
+For token ID $x_t$,
+
+$$
+e_t=E[x_t]
+$$
+
+For an entire sequence,
+
+$$
+X=
+\begin{bmatrix}
+e_1\\
+e_2\\
+\vdots\\
+e_T
+\end{bmatrix}
+\in\mathbb R^{T\times d}
+$$
+
+### One-hot representation
+
+Let $o_t\in\mathbb R^V$ be a one-hot vector.
+
+$$
+e_t=o_t^TE
+$$
+
+An embedding lookup performs this operation efficiently without explicitly constructing the one-hot vector.
+
+### Semantic similarity
+
+$$
+\operatorname{cosine}(u,v)
+=
+\frac{u^Tv}{\|u\|_2\|v\|_2}
+$$
+
+Embeddings can learn syntactic and semantic relationships during training.
+
+### Parameter count
+
+$$
+\boxed{N_{\text{embedding}}=Vd}
+$$
+
+For $V=128000$ and $d=4096$,
+
+$$
+N=524,288,000
+$$
+
+Approximately **524 million parameters**.
+
+### Weight tying
+
+The input embedding matrix can also serve as the output projection.
+
+$$
+\text{Logits}=HE^T
+$$
+
+This reduces the total parameter count.

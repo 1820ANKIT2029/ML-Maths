@@ -1,0 +1,308 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.model-regression-testing
+title: "Model Regression Testing"
+description: "Regression testing determines whether a model or application update degrades previously working behavior."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Regression testing determines whether a model or application update degrades previously working behavior.
+
+Regression sources include
+
+- Model revision changes.
+- Fine-tuning.
+- Weight quantization.
+- KV cache quantization.
+- Prompt modifications.
+- Tokenizer changes.
+- Retrieval index updates.
+- Tool schema changes.
+- Inference engine upgrades.
+- Sampling parameter changes.
+
+---
+
+## 8.1 Paired evaluation
+
+Evaluate the baseline and candidate on the same examples.
+
+For evaluation sample $i$,
+
+$$
+s_i^{(A)}=\text{Baseline score}
+$$
+
+$$
+s_i^{(B)}=\text{Candidate score}
+$$
+
+Define the paired difference
+
+$$
+d_i=s_i^{(B)}-s_i^{(A)}
+$$
+
+Mean improvement:
+
+$$
+\boxed{
+\bar d=
+\frac1N\sum_{i=1}^{N}d_i
+}
+$$
+
+---
+
+## 8.2 Regression transition matrix
+
+Consider 500 evaluation examples.
+
+| Baseline | Candidate correct | Candidate incorrect | Total |
+|---|---:|---:|---:|
+| Correct | 430 | 10 | 440 |
+| Incorrect | 30 | 30 | 60 |
+| Total | 460 | 40 | 500 |
+
+Baseline accuracy:
+
+$$
+A_A=\frac{440}{500}=88\%
+$$
+
+Candidate accuracy:
+
+$$
+A_B=\frac{460}{500}=92\%
+$$
+
+Net improvement:
+
+$$
+\boxed{\Delta A=4\text{ percentage points}}
+$$
+
+However, the candidate also introduced ten regressions.
+
+### Regression rate among previously correct examples
+
+$$
+\boxed{
+R_{\text{regression}}=
+\frac{10}{440}=2.27\%
+}
+$$
+
+### Recovery rate among previously incorrect examples
+
+$$
+\boxed{
+R_{\text{recovery}}=
+\frac{30}{60}=50\%
+}
+$$
+
+Aggregate accuracy alone conceals these transitions.
+
+---
+
+## 8.3 McNemar's test
+
+McNemar's test compares paired binary predictions.
+
+Let
+
+- $b$ be the number of baseline-correct and candidate-incorrect examples.
+- $c$ be the number of baseline-incorrect and candidate-correct examples.
+
+Null hypothesis:
+
+$$
+H_0:P(A\text{ only correct})=P(B\text{ only correct})
+$$
+
+Continuity-corrected statistic:
+
+$$
+\boxed{
+\chi^2=
+\frac{(|b-c|-1)^2}{b+c}
+}
+$$
+
+For the previous example,
+
+$$
+b=10,\qquad c=30
+$$
+
+$$
+\chi^2=
+\frac{(20-1)^2}{40}
+$$
+
+$$
+\boxed{\chi^2=9.025}
+$$
+
+Under the asymptotic chi-square reference distribution with one degree of freedom, this corresponds to approximately
+
+$$
+p\approx0.0027
+$$
+
+For small discordant sample counts, use the exact binomial version.
+
+A statistically significant improvement can still introduce unacceptable regressions on critical workflows.
+
+---
+
+## 8.4 Paired bootstrap confidence intervals
+
+For general metrics, construct a paired bootstrap distribution.
+
+1. Collect $N$ paired evaluation results.
+2. Sample $N$ example indices with replacement.
+3. Compute baseline and candidate performance on the same sampled indices.
+4. Calculate the difference.
+5. Repeat $B$ times.
+6. Extract confidence interval quantiles.
+
+$$
+\Delta^{(b)}
+=
+M_B^{(b)}-M_A^{(b)}
+$$
+
+A percentile bootstrap 95% interval is
+
+$$
+\boxed{
+CI_{95\%}
+=
+[Q_{0.025}(\Delta),Q_{0.975}(\Delta)]
+}
+$$
+
+### Implementation
+
+## Implementation
+
+### NumPy
+
+```python
+import numpy as np
+
+
+def paired_bootstrap(
+    baseline,
+    candidate,
+    repetitions=10000,
+    seed=42
+):
+    baseline = np.asarray(baseline, dtype=float)
+    candidate = np.asarray(candidate, dtype=float)
+
+    if baseline.shape != candidate.shape:
+        raise ValueError("Unequal input shapes")
+
+    if baseline.ndim != 1 or len(baseline) == 0:
+        raise ValueError("Expected nonempty 1D inputs")
+
+    rng = np.random.default_rng(seed)
+
+    differences = candidate - baseline
+    n = len(differences)
+
+    samples = np.empty(repetitions)
+
+    for i in range(repetitions):
+
+        indices = rng.integers(
+            0,
+            n,
+            size=n
+        )
+
+        samples[i] = differences[indices].mean()
+
+    lower, upper = np.quantile(
+        samples,
+        [0.025, 0.975]
+    )
+
+    return {
+        "mean_difference": differences.mean(),
+        "ci_lower": lower,
+        "ci_upper": upper
+    }
+```
+
+For correlated prompts originating from the same document, conversation or question template, resample at the corresponding group level.
+
+---
+
+## 8.5 Regression release gates
+
+Illustrative application requirements:
+
+| Metric | Release criterion |
+|---|---|
+| Domain accuracy | At least 90% |
+| Schema compliance | At least 99% |
+| Tool execution success | At least 98% |
+| Groundedness | At least 95% |
+| General capability loss | At most 2 percentage points |
+| TTFT P95 | At most 1 second |
+| TPOT P95 | At most 60 ms |
+| Critical unauthorized actions | Zero observed |
+| Cost per successful task | Within approved budget |
+
+These thresholds are examples and should be calibrated to the specific application's risk and requirements.
+
+---
+
+## 8.6 Non-inferiority testing
+
+Suppose a new quantized model reduces inference cost but may slightly degrade quality.
+
+Let
+
+$$
+\Delta=Q_{\text{new}}-Q_{\text{baseline}}
+$$
+
+Define an acceptable degradation margin
+
+$$
+\delta=0.02
+$$
+
+Test
+
+$$
+H_0:\Delta\leq-\delta
+$$
+
+against
+
+$$
+H_1:\Delta>-\delta
+$$
+
+If the chosen one-sided lower confidence bound satisfies
+
+$$
+\boxed{
+LCB(\Delta)>-\delta
+}
+$$
+
+the candidate demonstrates non-inferiority under the specified protocol.
+
+This is particularly useful for evaluating compressed models, smaller models and cheaper inference backends.

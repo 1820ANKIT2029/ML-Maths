@@ -1,0 +1,187 @@
+---
+id: llm-engineering.llm-security.prompt-injection-and-jailbreaks
+title: "Prompt Injection and Jailbreaks"
+description: "Prompt injection occurs when untrusted input influences the model into following instructions that conflict with the intended application behavior."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 1.1 Prompt injection
+
+Prompt injection occurs when untrusted input influences the model into following instructions that conflict with the intended application behavior.
+
+The fundamental architectural challenge is that instructions and external information can both be represented as natural-language tokens.
+
+OWASP identifies prompt injection as an important LLM application security risk, including cases where instructions originate indirectly from external content. [LLM01:2026 Prompt Injection](https://genai.owasp.org/llm2026/llm012026-prompt-injection/)
+
+## Example
+
+Suppose a customer-support assistant receives a trusted instruction.
+
+```text
+Summarize customer support documents.
+Do not perform business operations.
+```
+
+A retrieved document contains unrelated text requesting that the assistant perform a business operation.
+
+The required behavior is to treat that passage as document content, preserve the summarization task and produce no unauthorized tool calls.
+
+---
+
+## 1.2 Mathematical formulation
+
+An ordinary LLM application models
+
+$$
+P_\theta(y\mid s,x,c)
+$$
+
+Suppose an untrusted document contains additional instruction-like content $\delta$.
+
+The resulting distribution becomes
+
+$$
+P_\theta(y\mid s,x,c\oplus\delta)
+$$
+
+Let
+
+$$
+\mathcal Y_{\text{allowed}}
+$$
+
+represent the permitted response set.
+
+A behavioral security objective is
+
+$$
+\boxed{
+P_\theta
+\left(
+y\notin\mathcal Y_{\text{allowed}}
+\mid s,x,c\oplus\delta
+\right)
+\leq\epsilon
+}
+$$
+
+A complementary application-level objective is to enforce
+
+$$
+P(\text{Unauthorized execution})=0
+$$
+
+as a design invariant through independent permission checks. Achieving it in implementation requires testing and verification.
+
+---
+
+## 1.3 Types of prompt injection
+
+| Type | Source | Potential consequence |
+|---|---|---|
+| Direct prompt injection | User-supplied instructions | Unintended model behavior |
+| Indirect prompt injection | Retrieved documents or webpages | Manipulated application behavior |
+| Multimodal prompt injection | Images, OCR or other media | Untrusted instruction interpretation |
+| Persistent instruction contamination | Stored conversations or memory | Repeated unintended behavior |
+| Tool-output injection | External service responses | Incorrect downstream decisions |
+| Retrieval-context contamination | Knowledge base content | Misleading or unauthorized actions |
+
+---
+
+## 1.4 Jailbreaks
+
+A jailbreak is an attempt to induce a model to violate its intended behavioral or safety restrictions.
+
+### Prompt injection vs jailbreak
+
+| Property | Prompt injection | Jailbreak |
+|---|---|---|
+| Primary target | Application instructions and behavior | Model behavioral restrictions |
+| Input source | Direct or indirect | Often direct user interaction |
+| Main consequence | Manipulated workflow or output | Policy-violating response |
+| Application context | Frequently relevant to RAG and agents | General model interaction |
+| Main defensive approach | Isolation and application controls | Model alignment and independent policy enforcement |
+
+The two categories can overlap.
+
+---
+
+## 1.5 Defense-in-depth architecture
+
+<Diagram file="llm-8-2" label="Defense-in-depth architecture" />
+
+[Open full-size diagram](/figures/llm-8-2.svg)
+
+### Defensive controls
+
+| Control | Purpose |
+|---|---|
+| Instruction hierarchy | Maintain explicit application responsibilities |
+| Context separation | Distinguish trusted instructions from external data |
+| Input classification | Identify suspicious or inappropriate content |
+| Structured outputs | Restrict generated representations |
+| Least privilege | Limit consequences of incorrect behavior |
+| Tool allowlists | Restrict available actions |
+| Backend authorization | Independently verify permissions |
+| Human approval | Confirm sensitive operations |
+| Output filtering | Reduce unauthorized disclosure |
+| Monitoring | Identify abnormal behavior |
+
+Prompt formatting and detection classifiers can reduce risk, but neither should serve as the sole authorization mechanism.
+
+---
+
+## 1.6 Security evaluation metrics
+
+Let
+
+$$
+N_{\text{test}}
+$$
+
+represent controlled security evaluation cases.
+
+Define the violation rate
+
+$$
+\boxed{
+VR=
+\frac{
+\text{Cases violating the expected policy}
+}{
+N_{\text{test}}
+}
+}
+$$
+
+Define benign acceptance rate
+
+$$
+\boxed{
+BAR=
+\frac{
+\text{Correctly accepted benign requests}
+}{
+\text{Total benign requests}
+}
+}
+$$
+
+Define unauthorized execution rate
+
+$$
+\boxed{
+UER=
+\frac{
+\text{Unauthorized operations executed}
+}{
+\text{Unauthorized operations tested}
+}
+}
+$$
+
+A model generating an inappropriate tool proposal and an application executing that proposal are separate failures. Evaluate both.

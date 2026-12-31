@@ -1,0 +1,119 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.adapter-tuning
+title: "Adapter Tuning"
+description: "Adapter tuning introduces small trainable neural network modules into a pretrained Transformer."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Adapter tuning introduces small trainable neural network modules into a pretrained Transformer.
+
+The original backbone remains frozen.
+
+Bottleneck adapters were introduced as a parameter-efficient approach for transferring Transformer models across tasks. [Parameter-Efficient Transfer Learning for NLP](https://arxiv.org/abs/1902.00751)
+
+## Architecture
+
+<Diagram file="llm-3-5" label="Adapter Tuning — architecture" />
+
+[Open full-size diagram](/figures/llm-3-5.svg)
+
+## Mathematical formulation
+
+For hidden representation
+
+$$
+h\in\mathbb R^d
+$$
+
+Down-project into a smaller dimension $m$.
+
+$$
+z=W_{\text{down}}h+b_d
+$$
+
+Apply a nonlinear activation.
+
+$$
+u=\sigma(z)
+$$
+
+Project back to the original dimension.
+
+$$
+v=W_{\text{up}}u+b_u
+$$
+
+Apply the residual connection.
+
+$$
+\boxed{
+h'=h+
+W_{\text{up}}
+\sigma(W_{\text{down}}h+b_d)+b_u
+}
+$$
+
+where
+
+$$
+W_{\text{down}}\in\mathbb R^{m\times d}
+$$
+
+$$
+W_{\text{up}}\in\mathbb R^{d\times m}
+$$
+
+and
+
+$$
+m\ll d
+$$
+
+## Parameter count
+
+Ignoring biases,
+
+$$
+\boxed{P_{\text{adapter}}=2dm}
+$$
+
+For
+
+$$
+d=4096,\qquad m=64
+$$
+
+$$
+P=2(4096)(64)
+$$
+
+$$
+P=524288
+$$
+
+For 32 layers with one adapter per layer,
+
+$$
+P_{\text{total}}=16,777,216
+$$
+
+Approximately 16.78 million trainable parameters.
+
+---
+
+## Adapter tuning vs LoRA
+
+| Property | Adapter | LoRA |
+|---|---|---|
+| Architecture | Additional neural module | Low-rank weight update |
+| Nonlinearity | Usually present | Linear weight update |
+| Residual branch | Hidden representation | Linear transformation |
+| Weight merging | Generally unavailable | Usually possible |
+| Inference overhead | Additional module computation | Removable through merging |
+| Task switching | Swap adapters | Swap LoRA weights |

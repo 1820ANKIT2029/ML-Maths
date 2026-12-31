@@ -1,0 +1,234 @@
+---
+id: llm-engineering.llm-training-fundamentals.training-data-preparation
+title: "Training Data Preparation"
+description: "Training data preparation converts heterogeneous raw data into suitable token sequences for model optimization."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Training data preparation converts heterogeneous raw data into suitable token sequences for model optimization.
+
+## 4.1 Data sources
+
+| Source | Knowledge learned |
+|---|---|
+| Web documents | General language and knowledge |
+| Books | Long-form reasoning and narrative |
+| Research papers | Scientific knowledge |
+| Mathematical documents | Mathematical reasoning |
+| Source code | Programming and structured logic |
+| Technical documentation | Technical concepts |
+| Multilingual corpora | Cross-lingual representations |
+| Synthetic data | Targeted skills and coverage |
+
+Data collection should account for permissions, licensing, privacy and provenance.
+
+---
+
+## 4.2 Data mixture
+
+Suppose there are $K$ datasets
+
+$$
+\mathcal D_1,\mathcal D_2,\ldots,\mathcal D_K
+$$
+
+The training distribution is a mixture.
+
+$$
+\boxed{
+P_{\text{train}}(x)
+=
+\sum_{i=1}^{K}w_iP_i(x)
+}
+$$
+
+where
+
+$$
+w_i\geq0,\qquad\sum_iw_i=1
+$$
+
+The expected training objective becomes
+
+$$
+\mathcal L=
+\sum_{i=1}^{K}
+w_i\mathbb E_{x\sim P_i}
+[\mathcal L_\theta(x)]
+$$
+
+### Example data mixture
+
+For a hypothetical 100-billion-token corpus,
+
+| Dataset | Sampling weight | Training tokens |
+|---|---:|---:|
+| General web | 45% | 45B |
+| Books | 15% | 15B |
+| Source code | 20% | 20B |
+| Scientific papers | 10% | 10B |
+| Mathematics | 5% | 5B |
+| Multilingual | 5% | 5B |
+
+These are illustrative weights, not an established optimal mixture.
+
+---
+
+## 4.3 Temperature-based sampling
+
+Sampling proportionally to dataset size may underrepresent smaller datasets.
+
+A common sampling rule is
+
+$$
+\boxed{
+w_i=
+\frac{n_i^\alpha}
+{\sum_jn_j^\alpha}
+}
+$$
+
+where $n_i$ is dataset size.
+
+| $\alpha$ | Behavior |
+|---:|---|
+| 0 | Uniform sampling across datasets |
+| 0.5 | Moderately favors larger datasets |
+| 1 | Proportional sampling |
+| $>1$ | Strongly favors larger datasets |
+
+Example:
+
+$$
+n_1=900,\qquad n_2=100
+$$
+
+For $\alpha=1$,
+
+$$
+w=[0.9,0.1]
+$$
+
+For $\alpha=0.5$,
+
+$$
+w=
+\left[
+\frac{30}{40},\frac{10}{40}
+\right]
+$$
+
+$$
+w=[0.75,0.25]
+$$
+
+This increases the representation of the smaller dataset.
+
+---
+
+## 4.4 Data preprocessing
+
+Typical preprocessing operations include
+
+1. Extract main document content.
+2. Remove HTML boilerplate.
+3. Normalize Unicode where appropriate.
+4. Detect language.
+5. Remove malformed documents.
+6. Identify sensitive personal information.
+7. Apply quality filters.
+8. Deduplicate documents.
+9. Construct independent evaluation splits.
+10. Tokenize and pack sequences.
+
+Preserve meaningful formatting in source code, mathematical expressions and structured documents.
+
+---
+
+## 4.5 Sequence packing
+
+Suppose the maximum sequence length is
+
+$$
+T=1024
+$$
+
+and three documents contain 200, 300 and 400 tokens.
+
+### Without packing
+
+Each document occupies a separate sequence.
+
+$$
+\text{Capacity}=3(1024)=3072
+$$
+
+$$
+\text{Useful tokens}=900
+$$
+
+$$
+\text{Utilization}
+=
+\frac{900}{3072}=29.3\%
+$$
+
+### With packing
+
+```text
+[Document A][EOS][Document B][EOS][Document C][EOS][PAD]
+```
+
+Ignoring separator overhead,
+
+$$
+\text{Utilization}
+=
+\frac{900}{1024}=87.9\%
+$$
+
+### Packing efficiency
+
+$$
+\boxed{
+\text{Efficiency}
+=
+\frac{\text{Useful tokens}}
+{\text{Allocated token positions}}
+}
+$$
+
+Document boundaries can be handled using EOS tokens or block-diagonal causal masks. An EOS token alone still permits attention across documents.
+
+---
+
+## 4.6 Loss masking
+
+Padding and certain boundary tokens should contribute no loss.
+
+Let
+
+$$
+m_t\in\{0,1\}
+$$
+
+Then
+
+$$
+\boxed{
+\mathcal L=
+-\frac{
+\sum_tm_t\log P_\theta(x_t\mid x_{<t})
+}{
+\sum_tm_t
+}
+}
+$$
+
+This averages loss over valid targets.

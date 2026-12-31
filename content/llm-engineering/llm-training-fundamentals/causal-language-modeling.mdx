@@ -1,0 +1,148 @@
+---
+id: llm-engineering.llm-training-fundamentals.causal-language-modeling
+title: "Causal Language Modeling"
+description: "Causal Language Modeling is an autoregressive learning objective in which a model predicts a token using only preceding tokens."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Causal Language Modeling is an autoregressive learning objective in which a model predicts a token using only preceding tokens.
+
+Given a sequence
+
+$$
+X=(x_1,x_2,\ldots,x_T)
+$$
+
+the probability chain rule gives
+
+$$
+P(X)=P(x_1)P(x_2\mid x_1)\cdots
+P(x_T\mid x_1,\ldots,x_{T-1})
+$$
+
+Therefore,
+
+$$
+\boxed{
+P_\theta(X)=
+\prod_{t=1}^{T}
+P_\theta(x_t\mid x_{<t})
+}
+$$
+
+## Example
+
+Consider the sentence
+
+```text
+Machine learning is powerful
+```
+
+Assuming each word is a token,
+
+$$
+\begin{aligned}
+P(X)={}&P(\text{Machine})\\
+&\times P(\text{learning}\mid\text{Machine})\\
+&\times P(\text{is}\mid\text{Machine learning})\\
+&\times P(\text{powerful}\mid\text{Machine learning is})
+\end{aligned}
+$$
+
+The training process attempts to maximize these conditional probabilities.
+
+---
+
+## 1.1 Maximum Likelihood Estimation
+
+Given a dataset
+
+$$
+\mathcal D=\{X^{(1)},X^{(2)},\ldots,X^{(m)}\}
+$$
+
+assuming independent training sequences,
+
+$$
+\theta^*=
+\arg\max_\theta
+\prod_{i=1}^{m}P_\theta(X^{(i)})
+$$
+
+Taking logarithms,
+
+$$
+\theta^*=
+\arg\max_\theta
+\sum_{i=1}^{m}\log P_\theta(X^{(i)})
+$$
+
+Applying autoregressive factorization,
+
+$$
+\theta^*=
+\arg\max_\theta
+\sum_{i=1}^{m}
+\sum_{t=1}^{T_i}
+\log P_\theta(x_t^{(i)}\mid x_{<t}^{(i)})
+$$
+
+Converting maximization to minimization,
+
+$$
+\boxed{
+\mathcal L_{\text{CLM}}
+=
+-\frac{1}{D}
+\sum_{i=1}^{m}
+\sum_{t=1}^{T_i}
+\log P_\theta(x_t^{(i)}\mid x_{<t}^{(i)})
+}
+$$
+
+Here $D$ counts valid prediction targets.
+
+This is the standard token-level negative log-likelihood objective.
+
+---
+
+## 1.2 Connection with Information Theory
+
+Let
+
+- $P$ be the true data distribution.
+- $Q_\theta$ be the model distribution.
+
+Cross-entropy is
+
+$$
+H(P,Q_\theta)
+=
+-\sum_x P(x)\log Q_\theta(x)
+$$
+
+Using the KL divergence identity,
+
+$$
+H(P,Q_\theta)
+=
+H(P)+D_{\mathrm{KL}}(P\|Q_\theta)
+$$
+
+Since $H(P)$ is independent of model parameters,
+
+$$
+\boxed{
+\arg\min_\theta H(P,Q_\theta)
+=
+\arg\min_\theta D_{\mathrm{KL}}(P\|Q_\theta)
+}
+$$
+
+**Intuition:** Language modeling learns a probability distribution that approximates the underlying distribution of language.

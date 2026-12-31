@@ -1,0 +1,316 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.catastrophic-forgetting
+title: "Catastrophic Forgetting"
+description: "Catastrophic forgetting occurs when adaptation to new tasks significantly degrades previously acquired capabilities."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Catastrophic forgetting occurs when adaptation to new tasks significantly degrades previously acquired capabilities.
+
+Suppose a model has learned task $A$.
+
+$$
+\theta_A^*=
+\arg\min_\theta\mathcal L_A(\theta)
+$$
+
+It is then trained on task $B$.
+
+$$
+\theta_B^*=
+\arg\min_{\theta\leftarrow\theta_A^*}
+\mathcal L_B(\theta)
+$$
+
+Forgetting occurs when
+
+$$
+\boxed{
+\mathcal L_A(\theta_B^*)
+>
+\mathcal L_A(\theta_A^*)
+}
+$$
+
+A small degradation may be acceptable depending on the application. Severe degradation is the primary concern.
+
+---
+
+## 15.1 Mathematical explanation using gradient interference
+
+Let
+
+$$
+g_A=\nabla_\theta\mathcal L_A
+$$
+
+$$
+g_B=\nabla_\theta\mathcal L_B
+$$
+
+Update parameters using task $B$.
+
+$$
+\theta'=\theta-\eta g_B
+$$
+
+Using the first-order Taylor approximation,
+
+$$
+\mathcal L_A(\theta')
+\approx
+\mathcal L_A(\theta)
+-\eta g_A^Tg_B
+$$
+
+Therefore,
+
+$$
+\boxed{
+\Delta\mathcal L_A
+\approx-\eta g_A^Tg_B
+}
+$$
+
+| Gradient relationship | Interpretation |
+|---|---|
+| $g_A^Tg_B>0$ | Locally compatible gradients |
+| $g_A^Tg_B=0$ | No first-order interaction |
+| $g_A^Tg_B<0$ | Gradient interference |
+
+### Numerical example
+
+$$
+g_A=[1,2]
+$$
+
+$$
+g_B=[-2,-3]
+$$
+
+$$
+g_A^Tg_B=-2-6=-8
+$$
+
+For
+
+$$
+\eta=0.01
+$$
+
+$$
+\Delta\mathcal L_A\approx0.08
+$$
+
+Task $A$'s loss increases under this local approximation.
+
+### Second-order interpretation
+
+Near an optimum for task $A$,
+
+$$
+\nabla\mathcal L_A(\theta_A^*)\approx0
+$$
+
+The second-order term becomes important.
+
+$$
+\boxed{
+\mathcal L_A(\theta_A^*+\Delta\theta)
+\approx
+\mathcal L_A(\theta_A^*)
++
+\frac12\Delta\theta^TH_A\Delta\theta
+}
+$$
+
+where $H_A$ is the Hessian.
+
+Moving along directions of high curvature can produce substantial forgetting.
+
+---
+
+## 15.2 Experience replay
+
+Retain a representative subset of previous training examples.
+
+$$
+\mathcal D_{\text{replay}}\subseteq\mathcal D_A
+$$
+
+Train with
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_B+
+\lambda\mathcal L_{\text{replay}}
+}
+$$
+
+### Advantages
+
+- Preserves previous task coverage.
+- Directly evaluates old behavior during training.
+
+### Limitations
+
+- Additional data storage.
+- Additional computation.
+- Dependence on replay sample quality.
+
+---
+
+## 15.3 L2 regularization toward pretrained parameters
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_B(\theta)
++
+\frac{\lambda}{2}
+\|\theta-\theta_0\|_2^2
+}
+$$
+
+The gradient becomes
+
+$$
+\nabla_\theta\mathcal L=
+\nabla_\theta\mathcal L_B+
+\lambda(\theta-\theta_0)
+$$
+
+This discourages excessive displacement from the pretrained model.
+
+---
+
+## 15.4 Elastic Weight Consolidation (EWC)
+
+Different model parameters may have different importance for previously learned tasks.
+
+EWC penalizes changes according to parameter importance.
+
+$$
+\boxed{
+\mathcal L_{\text{EWC}}
+=
+\mathcal L_B(\theta)
++
+\frac{\lambda}{2}
+\sum_iF_i(\theta_i-\theta_{A,i}^*)^2
+}
+$$
+
+where $F_i$ is a diagonal Fisher information estimate.
+
+$$
+F_i=
+\mathbb E
+\left[
+\left(
+\frac{\partial}{\partial\theta_i}
+\log P_\theta(y\mid x)
+\right)^2
+\right]
+$$
+
+Parameters with higher Fisher information receive stronger protection.
+
+---
+
+## 15.5 Knowledge distillation
+
+Preserve the output distribution of a frozen teacher model.
+
+$$
+p_0=P_{\theta_0}(\cdot\mid x)
+$$
+
+$$
+p_\theta=P_\theta(\cdot\mid x)
+$$
+
+Add the distillation objective
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{target}}
++
+\lambda
+\mathbb E_x
+[D_{\mathrm{KL}}(p_0\|p_\theta)]
+}
+$$
+
+The distillation prompts should represent capabilities that must be preserved.
+
+---
+
+## 15.6 Mitigation strategies
+
+| Technique | Mechanism |
+|---|---|
+| Experience replay | Reintroduce old examples |
+| L2 regularization | Restrict parameter displacement |
+| EWC | Protect important parameters |
+| Knowledge distillation | Preserve output distributions |
+| LoRA | Restrict update capacity |
+| Separate adapters | Isolate domain-specific changes |
+| Lower learning rate | Reduce individual update magnitude |
+| Early stopping | Stop before excessive specialization |
+| Multi-task training | Maintain broader task coverage |
+
+## 15.7 Forgetting metric
+
+Let $a_{i,j}$ represent performance on task $j$ after training through task $i$.
+
+For higher-is-better metrics,
+
+$$
+\boxed{
+F_j=
+\max_{i\in\{j,\ldots,T-1\}}a_{i,j}
+-a_{T,j}
+}
+$$
+
+Average forgetting is
+
+$$
+F=
+\frac1{T-1}
+\sum_{j=1}^{T-1}F_j
+$$
+
+Example:
+
+| Capability | Before adaptation | After adaptation |
+|---|---:|---:|
+| General reasoning | 82% | 76% |
+| Mathematics | 78% | 71% |
+| Programming | 85% | 82% |
+| Domain knowledge | 48% | 91% |
+
+Domain improvement:
+
+$$
+91-48=43\text{ percentage points}
+$$
+
+Average degradation across the three existing capabilities:
+
+$$
+\frac{6+7+3}{3}=5.33
+$$
+
+$$
+\boxed{5.33\text{ percentage points}}
+$$

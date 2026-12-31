@@ -1,0 +1,318 @@
+---
+id: llm-engineering.llm-security.unsafe-tool-execution
+title: "Unsafe Tool Execution"
+description: "Unsafe tool execution occurs when an LLM-generated action causes an unauthorized, unintended or incorrectly parameterized operation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Unsafe tool execution occurs when an LLM-generated action causes an unauthorized, unintended or incorrectly parameterized operation.
+
+This is especially important in agentic AI applications because generated text can become a real-world state transition.
+
+OWASP describes excessive agency as a risk arising from excessive functionality, permissions or autonomy granted to AI systems. [LLM06:2025 Excessive Agency](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/)
+
+---
+
+## 5.1 Mathematical representation of an AI agent
+
+Let
+
+$$
+s_t=\text{Current application state}
+$$
+
+$$
+a_t=\text{Proposed action}
+$$
+
+$$
+\pi_\theta(a_t\mid s_t)
+$$
+
+represent the model's action distribution.
+
+The application state transition is
+
+$$
+s_{t+1}=F(s_t,a_t)
+$$
+
+Introduce a deterministic policy function
+
+$$
+\mathcal P(u,a_t,s_t)
+$$
+
+Then
+
+$$
+\boxed{
+s_{t+1}=
+\begin{cases}
+F(s_t,a_t)&\mathcal P(u,a_t,s_t)=1\\
+s_t&\mathcal P(u,a_t,s_t)=0
+\end{cases}
+}
+$$
+
+The policy engine decides whether the proposed state transition is permitted.
+
+---
+
+## 5.2 Tool risk classification
+
+Consider your ticket-booking application.
+
+| Tool | Risk level | Required control |
+|---|---|---|
+| `search_events` | Low | Input validation and quota |
+| `get_event_details` | Low | Published-event access |
+| `get_booking` | Medium | Authentication and ownership |
+| `get_payment_status` | Medium | Authorized transaction access |
+| `lock_seats` | Medium | Availability and concurrency checks |
+| `cancel_booking` | High | Ownership, eligibility and confirmation |
+| `initiate_refund` | High | Verified transaction and application approval |
+| `change_account_permissions` | Critical | Dedicated privileged administration workflow |
+
+Risk classifications are illustrative and should follow the application's actual business requirements.
+
+---
+
+## 5.3 Tool execution pipeline
+
+<Diagram file="llm-8-6" label="Unsafe Tool Execution — Tool execution pipeline" />
+
+[Open full-size diagram](/figures/llm-8-6.svg)
+
+Unknown tools, missing authorization and failed mandatory checks should prevent execution.
+
+For sensitive actions, approval should be bound to the specific operation and parameters, then verified and consumed atomically to prevent unintended reuse. [AI Agent Security](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html?trk=article-ssr-frontend-pulse_x-social-details_comments-action_comment-text&utm_source=chatgpt.com)
+
+---
+
+## 5.4 Role-Based Access Control (RBAC)
+
+Let
+
+$$
+U=\text{Users}
+$$
+
+$$
+R=\text{Roles}
+$$
+
+$$
+P=\text{Permissions}
+$$
+
+User-role assignments:
+
+$$
+UA\subseteq U\times R
+$$
+
+Role-permission assignments:
+
+$$
+PA\subseteq R\times P
+$$
+
+Authorization predicate:
+
+$$
+\boxed{
+Allow(u,p)=
+\exists r\in R:
+(u,r)\in UA
+\land(r,p)\in PA
+}
+$$
+
+Example:
+
+| Role | View own booking | Cancel own booking | Process refund |
+|---|---|---|---|
+| Customer | Yes | Conditional | No |
+| Support | Authorized scope | Conditional | No |
+| Finance | Authorized scope | No | Conditional |
+| Administrator | Policy-defined | Policy-defined | Policy-defined |
+
+RBAC must be combined with resource-level authorization.
+
+---
+
+## 5.5 Attribute-Based Access Control (ABAC)
+
+ABAC evaluates attributes associated with users, resources, actions and environment.
+
+$$
+\boxed{
+Allow(u,r,a,e)=
+f(A_u,A_r,A_a,A_e)
+}
+$$
+
+For booking cancellation,
+
+$$
+\begin{aligned}
+Allow={}&
+Authenticated(u)\\
+&\land Owner(u,b)\\
+&\land Permitted(u,\text{cancel})\\
+&\land Cancellable(b)\\
+&\land ValidApproval(u,b,a)
+\end{aligned}
+$$
+
+Every predicate must be evaluated using authoritative application information.
+
+---
+
+## 5.6 Spring Boot implementation
+
+For your Keycloak and Spring Boot architecture, the model can propose a strictly typed command.
+
+## Implementation
+
+### Java
+
+```java
+public record CancelBookingCommand(
+
+    @NotBlank
+    @Pattern(regexp = "BK[0-9]{1,12}")
+    String bookingId
+
+) {}
+```
+
+The authenticated user identity must originate from the authenticated security context.
+
+### Spring Boot
+
+```java
+@Service
+@RequiredArgsConstructor
+public class BookingToolService {
+
+    private final BookingRepository bookingRepository;
+
+    private final ApprovalService approvalService;
+
+    private final BookingPolicy bookingPolicy;
+
+    private final OutboxRepository outboxRepository;
+
+    @Transactional
+    @PreAuthorize("hasAuthority('SCOPE_booking.cancel')")
+    public void cancelBooking(
+        CancelBookingCommand command,
+        Authentication authentication,
+        UUID approvalId
+    ) {
+
+        String userId = authentication.getName();
+
+        Booking booking = bookingRepository
+            .findOwnedBookingForUpdate(
+                command.bookingId(),
+                userId
+            )
+            .orElseThrow(
+                () -> new AccessDeniedException(
+                    "Booking unavailable"
+                )
+            );
+
+        bookingPolicy.requireCancellationAllowed(
+            booking
+        );
+
+        approvalService.consumeValidApproval(
+            approvalId,
+            userId,
+            booking.getId(),
+            "CANCEL_BOOKING"
+        );
+
+        booking.cancel();
+
+        outboxRepository.save(
+            BookingEvent.cancelled(booking)
+        );
+    }
+}
+```
+
+This illustrative service assumes method security is enabled, input validation is applied, the repository locks the authorized record, and approval consumption participates in the same transaction. Production implementations should also enforce request idempotency and relevant tenant boundaries.
+
+The model should not supply authenticated identity, permission scopes or trusted approval decisions.
+
+---
+
+## 5.7 Idempotency
+
+Suppose an operation is represented by
+
+$$
+F(s,a)
+$$
+
+An idempotent operation satisfies
+
+$$
+\boxed{
+F(F(s,a),a)=F(s,a)
+}
+$$
+
+This property is critical because AI agents, distributed systems and HTTP clients can retry requests.
+
+For a refund workflow, the application should enforce an invariant such as
+
+$$
+\boxed{
+\sum_{i\in\text{successful refunds}}Amount_i
+\leq
+Amount_{\text{paid}}
+}
+$$
+
+Possible controls include
+
+- Unique operation identifiers.
+- Database uniqueness constraints.
+- Transactional state transitions.
+- Payment-provider idempotency support.
+- Transactional outbox.
+- Consumer-side event deduplication.
+
+---
+
+## 5.8 Time-of-check to time-of-use (TOCTOU)
+
+A condition verified at time $t_1$ may change before execution at time $t_2$.
+
+$$
+Valid(s_{t_1},a)=1
+$$
+
+does not necessarily imply
+
+$$
+Valid(s_{t_2},a)=1
+$$
+
+For example, a seat available when the model responds may have been booked before the user confirms.
+
+Use authoritative checks immediately before execution and appropriate concurrency mechanisms.
+
+This connects LLM tool security directly with database isolation, distributed concurrency control and your Redis seat-locking design.

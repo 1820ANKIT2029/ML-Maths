@@ -1,0 +1,229 @@
+---
+id: llm-engineering.llm-training-fundamentals.learning-rate-scheduling-and-warmup
+title: "Learning Rate Scheduling and Warmup"
+description: "A learning rate scheduler dynamically changes the optimizer's learning rate during training."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+A learning rate scheduler dynamically changes the optimizer's learning rate during training.
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta_tg_t
+$$
+
+The learning rate controls the magnitude of parameter updates.
+
+---
+
+## 12.1 AdamW optimizer
+
+AdamW is a common optimizer for Transformer training.
+
+### First moment
+
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
+$$
+
+### Second moment
+
+$$
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
+$$
+
+### Bias correction
+
+$$
+\hat m_t=\frac{m_t}{1-\beta_1^t}
+$$
+
+$$
+\hat v_t=\frac{v_t}{1-\beta_2^t}
+$$
+
+### Parameter update
+
+$$
+\boxed{
+\theta_t=
+(1-\eta_t\lambda)\theta_{t-1}
+-
+\eta_t
+\frac{\hat m_t}
+{\sqrt{\hat v_t}+\epsilon}
+}
+$$
+
+where $\lambda$ controls decoupled weight decay.
+
+---
+
+## 12.2 Why warmup is required
+
+At the beginning of training,
+
+- Parameters are randomly initialized.
+- Gradient statistics are still developing.
+- Optimizer moment estimates have limited history.
+- Large updates can destabilize representations.
+
+Warmup gradually increases the learning rate.
+
+### Linear warmup
+
+$$
+\boxed{
+\eta_t=
+\eta_{\max}\frac{t}{T_w}
+}
+\qquad 0\leq t\leq T_w
+$$
+
+where $T_w$ is the number of warmup steps.
+
+For
+
+$$
+\eta_{\max}=0.001,\qquad T_w=1000
+$$
+
+| Step | Learning rate |
+|---:|---:|
+| 0 | 0 |
+| 100 | 0.0001 |
+| 250 | 0.00025 |
+| 500 | 0.0005 |
+| 1000 | 0.001 |
+
+---
+
+## 12.3 Linear decay
+
+After warmup,
+
+$$
+\eta_t=
+\eta_{\min}
++
+(\eta_{\max}-\eta_{\min})
+\frac{T-t}{T-T_w}
+$$
+
+The learning rate decreases linearly toward its minimum.
+
+---
+
+## 12.4 Cosine decay
+
+$$
+\boxed{
+\eta_t=
+\eta_{\min}
++
+\frac{\eta_{\max}-\eta_{\min}}{2}
+\left[
+1+\cos\left(
+\pi\frac{t-T_w}{T-T_w}
+\right)
+\right]
+}
+$$
+
+for $T_w\leq t\leq T$.
+
+The decay begins gradually, accelerates in the middle and slows near the end.
+
+### Combined warmup and cosine schedule
+
+$$
+\eta_t=
+\begin{cases}
+\eta_{\max}\frac{t}{T_w}
+& t<T_w\\[6pt]
+\eta_{\min}+
+\frac{\eta_{\max}-\eta_{\min}}{2}
+\left[
+1+\cos\left(
+\pi\frac{t-T_w}{T-T_w}
+\right)
+\right]
+& t\geq T_w
+\end{cases}
+$$
+
+For a schedule with peak learning rate $3\times10^{-4}$, minimum $3\times10^{-5}$, 1,000 warmup steps and 10,000 total steps,
+
+| Update | Learning rate |
+|---:|---:|
+| 0 | $0$ |
+| 500 | $1.50\times10^{-4}$ |
+| 1,000 | $3.00\times10^{-4}$ |
+| 3,250 | $2.60\times10^{-4}$ |
+| 5,500 | $1.65\times10^{-4}$ |
+| 7,750 | $6.95\times10^{-5}$ |
+| 10,000 | $3.00\times10^{-5}$ |
+
+---
+
+## 12.5 Inverse square root scheduling
+
+$$
+\boxed{
+\eta_t=
+\eta_{\max}
+\min\left(
+\frac{t}{T_w},
+\sqrt{\frac{T_w}{t}}
+\right)
+}
+$$
+
+for $t>0$.
+
+This combines linear warmup with inverse square root decay.
+
+---
+
+## 12.6 Warmup-Stable-Decay (WSD)
+
+Training is divided into three phases.
+
+1. Warmup.
+2. Stable learning rate.
+3. Decay.
+
+For a linear decay variant,
+
+$$
+\eta_t=
+\begin{cases}
+\eta_{\max}\frac{t}{T_w}
+& t<T_w\\
+\eta_{\max}
+& T_w\leq t<T_s\\
+\eta_{\min}
++(\eta_{\max}-\eta_{\min})
+\frac{T-t}{T-T_s}
+& T_s\leq t\leq T
+\end{cases}
+$$
+
+## Comparison
+
+| Scheduler | Characteristics |
+|---|---|
+| Constant | Simple baseline |
+| Linear decay | Predictable reduction |
+| Cosine decay | Smooth transitions |
+| Inverse square root | Gradual long-term decay |
+| WSD | Extended stable training phase |
+
+The scheduler should usually advance with successful optimizer updates or an explicitly defined token-based schedule.

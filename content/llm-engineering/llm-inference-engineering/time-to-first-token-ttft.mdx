@@ -1,0 +1,104 @@
+---
+id: llm-engineering.llm-inference-engineering.time-to-first-token-ttft
+title: "Time to First Token (TTFT)"
+description: "TTFT measures the elapsed time between submitting a request and receiving its first generated token."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+TTFT measures the elapsed time between submitting a request and receiving its first generated token.
+
+Let
+
+$$
+t_0=\text{request submission time}
+$$
+
+$$
+t_1=\text{first token arrival time}
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{TTFT}=t_1-t_0
+}
+$$
+
+TTFT is particularly important for interactive chat applications.
+
+---
+
+## 2.1 TTFT decomposition
+
+An approximate client-side latency decomposition is
+
+$$
+\boxed{
+T_{\text{TTFT}}
+=
+T_{\text{network-in}}
++
+T_{\text{queue}}
++
+T_{\text{tokenize}}
++
+T_{\text{prefill}}
++
+T_{\text{sample}}
++
+T_{\text{network-out}}
+}
+$$
+
+Some components can overlap or occur in a different order.
+
+### Numerical example
+
+| Component | Latency |
+|---|---:|
+| Incoming network | 20 ms |
+| Queue waiting | 80 ms |
+| Tokenization | 10 ms |
+| Prefill | 180 ms |
+| Sampling | 5 ms |
+| Outgoing network | 15 ms |
+| **Total** | **310 ms** |
+
+$$
+\boxed{\operatorname{TTFT}=310\text{ ms}}
+$$
+
+---
+
+## 2.2 Factors affecting TTFT
+
+- Prompt length.
+- Queue depth.
+- Model size.
+- GPU computational capacity.
+- Prefix cache hit rate.
+- Tokenization overhead.
+- Batch scheduling.
+- Cold model loading.
+- Network latency.
+
+## 2.3 Optimization techniques
+
+| Technique | Effect |
+|---|---|
+| Prefix caching | Avoid repeated prompt computation |
+| FlashAttention | Reduce attention memory traffic |
+| Chunked prefill | Improve scheduling flexibility |
+| Prompt compression | Reduce input token count |
+| Warm model replicas | Avoid initialization delays |
+| Admission control | Limit queue growth |
+| Prefill disaggregation | Isolate prompt processing resources |
+
+Chunking can improve fairness and decode responsiveness while increasing an individual long prompt's completion time.

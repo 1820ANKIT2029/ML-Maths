@@ -1,0 +1,157 @@
+---
+id: llm-engineering.llm-training-fundamentals.tokenizer-training
+title: "Tokenizer Training"
+description: "Tokenizer training determines how raw text is represented before neural model training begins."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Tokenizer training determines how raw text is represented before neural model training begins.
+
+## 7.1 Tokenizer design parameters
+
+| Parameter | Purpose |
+|---|---|
+| Vocabulary size | Number of available tokens |
+| Normalization | Controls textual equivalence |
+| Pre-tokenization | Initial text segmentation |
+| Minimum frequency | Prevents excessively rare merges |
+| Special tokens | Represents boundaries and control information |
+| Byte fallback | Handles unseen characters |
+| Training corpus | Determines vocabulary coverage |
+
+---
+
+## 7.2 BPE training
+
+Consider a corpus
+
+```text
+low      × 5
+lower    × 2
+newest   × 6
+widest   × 3
+```
+
+Initial symbol sequences are
+
+```text
+l o w
+l o w e r
+n e w e s t
+w i d e s t
+```
+
+Calculate weighted pair frequencies.
+
+| Pair | Frequency |
+|---|---:|
+| l o | 7 |
+| o w | 7 |
+| e s | 9 |
+| s t | 9 |
+| n e | 6 |
+| e w | 6 |
+
+Choose a maximum-frequency pair, breaking ties deterministically.
+
+$$
+(e,s)\rightarrow es
+$$
+
+Updated corpus
+
+```text
+l o w
+l o w e r
+n e w es t
+w i d es t
+```
+
+Repeat until the desired vocabulary size is obtained. This is the fundamental BPE vocabulary-learning procedure. [Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/chapter6/5?fw=pt.&utm_source=chatgpt.com)
+
+---
+
+## 7.3 Tokenizer evaluation metrics
+
+### Fertility
+
+Average number of tokens per word.
+
+$$
+\boxed{
+F=
+\frac{\text{Number of tokens}}
+{\text{Number of words}}
+}
+$$
+
+### Compression efficiency
+
+$$
+\boxed{
+C=
+\frac{\text{Number of input bytes}}
+{\text{Number of tokens}}
+}
+$$
+
+### Unknown token rate
+
+$$
+U=
+\frac{\text{Unknown tokens}}
+{\text{Total tokens}}
+$$
+
+### Vocabulary utilization
+
+$$
+U_V=
+\frac{\text{Distinct observed token IDs}}
+{V}
+$$
+
+Evaluate these metrics across languages, mathematical text, source code and general prose.
+
+---
+
+## 7.4 Vocabulary size trade-off
+
+Increasing vocabulary size increases embedding parameters.
+
+$$
+P_{\text{embedding}}=Vd
+$$
+
+For $d=4096$,
+
+| Vocabulary size | Embedding parameters |
+|---:|---:|
+| 16,384 | 67.1M |
+| 32,768 | 134.2M |
+| 65,536 | 268.4M |
+| 131,072 | 536.9M |
+
+A larger vocabulary can reduce sequence length but increases embedding memory and output softmax computation.
+
+### Mathematical engineering objective
+
+An illustrative tokenizer design objective is
+
+$$
+\min_V
+\left[
+\lambda_1Vd+
+\lambda_2\mathbb E[T(V)]d^2+
+\lambda_3\mathbb E[T(V)^2]d+
+\lambda_4\mathbb E[T(V)]dV
+\right]
+$$
+
+subject to acceptable language coverage and reconstruction quality.
+
+This expresses the trade-off among vocabulary memory, Transformer computation, attention and output projection costs.

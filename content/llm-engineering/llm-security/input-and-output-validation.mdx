@@ -1,0 +1,250 @@
+---
+id: llm-engineering.llm-security.input-and-output-validation
+title: "Input and Output Validation"
+description: "Input validation ensures that incoming data satisfies application constraints."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Input validation ensures that incoming data satisfies application constraints.
+
+Output validation ensures that model-generated information satisfies structural, semantic, authorization and business requirements before being consumed.
+
+OWASP classifies improper output handling as a security risk because generated output can be passed into downstream application components without sufficient validation. [OWASP LLM05: 2025 Improper Output Handling](https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/)
+
+---
+
+## 8.1 Validation layers
+
+<Diagram file="llm-8-10" label="Input and Output Validation — Validation layers" />
+
+[Open full-size diagram](/figures/llm-8-10.svg)
+
+---
+
+## 8.2 Input validation
+
+Typical controls include
+
+| Input | Validation |
+|---|---|
+| Text prompt | Character and token limits |
+| Uploaded document | File type, size and parsing limits |
+| Model identifier | Approved model allowlist |
+| Temperature | Supported numeric range |
+| Output token limit | Application quota |
+| Tool parameters | Strict typed schema |
+| Document identifiers | Ownership and tenant checks |
+| Conversation history | Session ownership |
+| URL | Application-defined destination policy |
+
+Token limits are particularly important because prompt and output lengths directly influence compute and memory consumption.
+
+---
+
+## 8.3 Formal validation
+
+Let
+
+$$
+\mathcal X
+$$
+
+be the complete input space.
+
+Define constraints
+
+$$
+c_i:\mathcal X\rightarrow\{0,1\}
+$$
+
+Then valid inputs are
+
+$$
+\boxed{
+\mathcal X_{\text{valid}}
+=
+\{x:\bigwedge_{i=1}^{n}c_i(x)=1\}
+}
+$$
+
+An input is accepted only when all mandatory constraints hold.
+
+$$
+V(x)=\prod_{i=1}^{n}c_i(x)
+$$
+
+---
+
+## 8.4 Structured output validation using Pydantic
+
+Suppose a model must return a booking summary.
+
+## Implementation
+
+### Python
+
+```python
+from typing import Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field
+)
+
+
+class BookingSummary(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True
+    )
+
+    booking_id: str = Field(
+        pattern=r"^BK[0-9]{1,12}$"
+    )
+
+    status: Literal[
+        "CONFIRMED",
+        "PENDING",
+        "CANCELLED"
+    ]
+
+    seat_count: int = Field(
+        ge=1,
+        le=10
+    )
+
+    currency: Literal[
+        "INR",
+        "USD"
+    ]
+```
+
+Validation:
+
+```python
+from pydantic import ValidationError
+
+
+def validate_response(
+    raw_output: str
+) -> BookingSummary:
+
+    try:
+
+        return BookingSummary.model_validate_json(
+            raw_output
+        )
+
+    except ValidationError:
+
+        raise ValueError(
+            "Invalid model response"
+        ) from None
+```
+
+This example uses Pydantic v2 and illustrative application-specific constraints.
+
+---
+
+## 8.5 Structural vs semantic validation
+
+Consider
+
+```json
+{
+  "booking_id": "BK1024",
+  "status": "CONFIRMED",
+  "seat_count": 2,
+  "currency": "INR"
+}
+```
+
+The JSON can satisfy every schema requirement while the authoritative database records the booking as pending.
+
+Therefore,
+
+$$
+\boxed{
+Valid_{\text{structural}}(y)
+\not\Rightarrow
+Valid_{\text{semantic}}(y)
+}
+$$
+
+A complete validation function is
+
+$$
+\boxed{
+V(y,u,e)=
+V_{\text{schema}}(y)
+\land
+V_{\text{semantics}}(y,e)
+\land
+V_{\text{authorization}}(y,u)
+\land
+V_{\text{policy}}(y,e)
+}
+$$
+
+For factual fields retrieved from authoritative APIs, prefer constructing the displayed values directly from the verified records where possible.
+
+---
+
+## 8.6 Context-specific output handling
+
+| Output destination | Recommended control |
+|---|---|
+| HTML page | Context-appropriate encoding and sanitization |
+| Markdown renderer | Restrict unsafe HTML and external resources |
+| SQL database | Parameterized queries and approved query operations |
+| Shell execution | Avoid arbitrary generated commands |
+| External API | Typed request validation and destination restrictions |
+| File storage | Controlled paths and file names |
+| Business workflow | Explicit authorization and invariant checks |
+| Email | Recipient and content validation before sending |
+
+The same generated text can have different security consequences depending on where the application sends it.
+
+---
+
+## 8.7 Constrained decoding vs output validation
+
+Recall constrained decoding from the inference engineering module.
+
+$$
+\tilde z_i=
+\begin{cases}
+z_i&i\in\mathcal A_t\\
+-\infty&i\notin\mathcal A_t
+\end{cases}
+$$
+
+Then
+
+$$
+P_c(i)=
+\frac{e^{\tilde z_i}}
+{\sum_je^{\tilde z_j}}
+$$
+
+Constrained decoding can reduce structurally invalid outputs.
+
+| Requirement | Constrained decoding | Backend validation |
+|---|---|---|
+| Valid JSON | Supported by suitable grammars | Yes |
+| Required fields | Supported by suitable schemas | Yes |
+| Valid enumeration | Yes | Yes |
+| Correct booking owner | No | Yes |
+| Accurate payment status | No | Yes |
+| Valid cancellation eligibility | No | Yes |
+| Authorization | No | Yes |
+
+These mechanisms should be combined.

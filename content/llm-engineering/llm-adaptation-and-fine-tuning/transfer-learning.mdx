@@ -1,0 +1,135 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.transfer-learning
+title: "Transfer Learning"
+description: "Transfer learning reuses knowledge learned from a source domain or task to improve learning on a target domain or task."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Transfer learning reuses knowledge learned from a source domain or task to improve learning on a target domain or task.
+
+Let the source domain be
+
+$$
+\mathcal D_s=\{\mathcal X_s,P_s(X)\}
+$$
+
+and the target domain be
+
+$$
+\mathcal D_t=\{\mathcal X_t,P_t(X)\}
+$$
+
+The corresponding tasks are
+
+$$
+\mathcal T_s=\{\mathcal Y_s,f_s\}
+$$
+
+$$
+\mathcal T_t=\{\mathcal Y_t,f_t\}
+$$
+
+Transfer learning attempts to improve $f_t$ using knowledge acquired from $\mathcal D_s$ and $\mathcal T_s$.
+
+---
+
+## 1.1 Mathematical formulation
+
+During pretraining,
+
+$$
+\theta_0=
+\arg\min_\theta
+\mathbb E_{X\sim P_s}
+[\mathcal L_s(X;\theta)]
+$$
+
+During fine-tuning,
+
+$$
+\boxed{
+\theta^*=
+\arg\min_{\theta\leftarrow\theta_0}
+\mathbb E_{(x,y)\sim P_t}
+[\mathcal L_t(x,y;\theta)]
+}
+$$
+
+The notation $\theta\leftarrow\theta_0$ indicates initialization from pretrained parameters.
+
+The adapted parameters satisfy
+
+$$
+\theta^*=\theta_0+\Delta\theta
+$$
+
+---
+
+## 1.2 Bayesian interpretation
+
+Pretrained knowledge can be interpreted as a prior over model parameters.
+
+$$
+P(\theta\mid\mathcal D_t)
+\propto
+P(\mathcal D_t\mid\theta)P(\theta)
+$$
+
+Assume a Gaussian prior centered at pretrained parameters.
+
+$$
+P(\theta)=
+\mathcal N(\theta_0,\sigma^2I)
+$$
+
+Maximum a posteriori estimation gives
+
+$$
+\boxed{
+\theta^*=
+\arg\min_\theta
+\left[
+-\log P(\mathcal D_t\mid\theta)
++
+\frac{1}{2\sigma^2}
+\|\theta-\theta_0\|_2^2
+\right]
+}
+$$
+
+This provides a mathematical interpretation of regularizing a fine-tuned model toward its pretrained parameters.
+
+---
+
+## 1.3 Types of transfer learning
+
+| Type | Description | LLM example |
+|---|---|---|
+| Feature extraction | Freeze pretrained representations | Embedding-based classifier |
+| Full fine-tuning | Update all model parameters | Specialized language model |
+| Partial fine-tuning | Update selected layers | Last-layer adaptation |
+| Parameter-efficient tuning | Update a small parameter subset | LoRA |
+| Domain adaptation | Learn a new data distribution | Technical documentation |
+| Multi-task transfer | Learn several related tasks | Instruction tuning |
+| Zero-shot transfer | Apply existing knowledge directly | Unseen classification task |
+
+### Positive and negative transfer
+
+Let $R_t$ denote target risk.
+
+$$
+\Delta R=
+R_t(\theta_{\text{scratch}})
+-
+R_t(\theta_{\text{transfer}})
+$$
+
+- $\Delta R>0$ indicates positive transfer.
+- $\Delta R<0$ indicates negative transfer.
+- $\Delta R=0$ indicates no measured improvement.

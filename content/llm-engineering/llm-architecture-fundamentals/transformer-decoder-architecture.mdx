@@ -1,0 +1,79 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.transformer-decoder-architecture
+title: "Transformer Decoder Architecture"
+description: "Modern autoregressive LLMs commonly use a decoder-only Transformer."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Modern autoregressive LLMs commonly use a decoder-only Transformer.
+
+## Single Transformer block
+
+For layer $l$, let the input be $H^{(l)}$.
+
+### Attention sublayer
+
+$$
+U^{(l)}
+=
+H^{(l)}
++
+\operatorname{Attention}
+\left(
+\operatorname{Norm}(H^{(l)})
+\right)
+$$
+
+### Feed-forward sublayer
+
+$$
+H^{(l+1)}
+=
+U^{(l)}
++
+\operatorname{FFN}
+\left(
+\operatorname{Norm}(U^{(l)})
+\right)
+$$
+
+### Final output
+
+After $L$ layers,
+
+$$
+H_f=\operatorname{Norm}(H^{(L)})
+$$
+
+$$
+Z=H_fW_{\text{lm}}
+$$
+
+where
+
+$$
+W_{\text{lm}}\in\mathbb R^{d\times V}
+$$
+
+The next-token distribution is
+
+$$
+\boxed{
+P(x_{t+1}=k\mid x_{\leq t})
+=
+\frac{e^{Z_{t,k}}}
+{\sum_{j=1}^{V}e^{Z_{t,j}}}
+}
+$$
+
+## Architecture families
+
+| Architecture | Attention | Primary applications |
+|---|---|---|
+| Encoder-only | Bidirectional | Classification, embeddings |
+| Decoder-only | Causal | Text and code generation |
+| Encoder-decoder | Bidirectional, causal and cross-attention | Translation, sequence transformation |

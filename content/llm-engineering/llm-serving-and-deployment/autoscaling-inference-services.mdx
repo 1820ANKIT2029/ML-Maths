@@ -1,0 +1,438 @@
+---
+id: llm-engineering.llm-serving-and-deployment.autoscaling-inference-services
+title: "Autoscaling Inference Services"
+description: "Autoscaling dynamically adjusts serving capacity according to workload, resource utilization and service-level requirements."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Autoscaling dynamically adjusts serving capacity according to workload, resource utilization and service-level requirements.
+
+<Diagram file="llm-5-17" label="Autoscaling Inference Services — definition" />
+
+[Open full-size diagram](/figures/llm-5-17.svg)
+
+---
+
+## 13.1 Horizontal scaling
+
+Increase or decrease replica count.
+
+$$
+R\rightarrow R+\Delta R
+$$
+
+Example:
+
+- Two inference replicas during low traffic.
+- Eight replicas during peak traffic.
+- Three replicas after traffic declines.
+
+## 13.2 Vertical scaling
+
+Increase resources assigned to a replica.
+
+Examples include
+
+- Larger GPU memory.
+- More GPUs per replica.
+- More CPU cores.
+- Increased RAM.
+- Larger KV cache capacity.
+
+Vertical scaling of a distributed model may require restarting and repartitioning the serving group.
+
+---
+
+## 13.3 Replica calculation using request throughput
+
+Let
+
+$$
+\lambda=\text{Incoming requests/s}
+$$
+
+$$
+\mu=\text{Measured sustainable requests/s per replica}
+$$
+
+$$
+u=\text{Target utilization}
+$$
+
+Then
+
+$$
+\boxed{
+R=
+\left\lceil
+\frac{\lambda}{u\mu}
+\right\rceil
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\lambda=120
+$$
+
+$$
+\mu=30
+$$
+
+$$
+u=0.75
+$$
+
+$$
+R=
+\left\lceil
+\frac{120}{30(0.75)}
+\right\rceil
+$$
+
+$$
+\boxed{R=6}
+$$
+
+This assumes replicas have similar capacity and the actual workload resembles the benchmark workload.
+
+---
+
+## 13.4 Token-based autoscaling
+
+Request counts can be misleading for language models.
+
+Consider
+
+| Request | Prompt tokens | Output tokens |
+|---|---:|---:|
+| A | 100 | 50 |
+| B | 10,000 | 2,000 |
+
+Both count as one request, but their execution requirements differ substantially.
+
+Define input and output token demand.
+
+$$
+D_p=\lambda\mathbb E[P]
+$$
+
+$$
+D_g=\lambda\mathbb E[G]
+$$
+
+Suppose one replica supports standalone prefill capacity $C_p$ and decode capacity $C_g$.
+
+A simplified shared-resource utilization model is
+
+$$
+\boxed{
+R=
+\left\lceil
+\frac{
+D_p/C_p+D_g/C_g
+}{u}
+\right\rceil
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\lambda=10\text{ requests/s}
+$$
+
+$$
+\mathbb E[P]=1000
+$$
+
+$$
+\mathbb E[G]=200
+$$
+
+Then
+
+$$
+D_p=10000\text{ prompt tokens/s}
+$$
+
+$$
+D_g=2000\text{ output tokens/s}
+$$
+
+Assume
+
+$$
+C_p=20000
+$$
+
+$$
+C_g=1000
+$$
+
+$$
+u=0.8
+$$
+
+Therefore,
+
+$$
+R=
+\left\lceil
+\frac{10000/20000+2000/1000}{0.8}
+\right\rceil
+$$
+
+$$
+R=\lceil3.125\rceil
+$$
+
+$$
+\boxed{R=4}
+$$
+
+This assumes additive service demand. Continuous batching can overlap and interfere with prefill and decode, so production capacity should be calibrated using mixed-workload benchmarks.
+
+---
+
+## 13.5 Queue-based autoscaling
+
+Let
+
+- $Q$ be queued requests.
+- $\lambda$ be forecast request arrival rate.
+- $T_d$ be the desired backlog clearance time.
+- $\mu$ be per-replica sustainable throughput.
+
+Required processing rate:
+
+$$
+R_{\text{required}}=
+\lambda+\frac{Q}{T_d}
+$$
+
+Desired replica count:
+
+$$
+\boxed{
+n=
+\left\lceil
+\frac{\lambda+Q/T_d}{u\mu}
+\right\rceil
+}
+$$
+
+### Example
+
+$$
+Q=500,\qquad T_d=20\text{ s}
+$$
+
+$$
+\lambda=50,\qquad\mu=20,\qquad u=0.75
+$$
+
+$$
+n=
+\left\lceil
+\frac{50+500/20}{15}
+\right\rceil
+$$
+
+$$
+\boxed{n=5}
+$$
+
+This calculation assumes the replicas are already ready. Actual scale-out decisions must account for model startup time.
+
+---
+
+## 13.6 Kubernetes Horizontal Pod Autoscaler
+
+A simplified HPA scaling equation is
+
+$$
+\boxed{
+R_{\text{desired}}=
+\left\lceil
+R_{\text{current}}
+\frac{M_{\text{current}}}
+{M_{\text{target}}}
+\right\rceil
+}
+$$
+
+Suppose
+
+$$
+R_{\text{current}}=4
+$$
+
+$$
+M_{\text{current}}=15
+$$
+
+$$
+M_{\text{target}}=5
+$$
+
+where the metric represents average waiting requests per replica.
+
+$$
+R_{\text{desired}}
+=
+\left\lceil4\frac{15}{5}\right\rceil
+$$
+
+$$
+\boxed{R_{\text{desired}}=12}
+$$
+
+HPA supports custom and external metrics through the appropriate Kubernetes metrics APIs. With multiple metrics, it generally selects the largest recommended replica count, subject to controller behavior and configured limits. [Horizontal Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/?af1115ab_page=13%3Faf1115ab_page%3D14&utm_source=chatgpt.com)
+
+---
+
+## 13.7 Kubernetes HPA configuration
+
+Illustrative example using a custom per-pod waiting-request metric:
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: llm-inference-hpa
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: llm-inference
+
+  minReplicas: 2
+  maxReplicas: 12
+
+  metrics:
+    - type: Pods
+      pods:
+        metric:
+          name: llm_waiting_requests
+        target:
+          type: AverageValue
+          averageValue: "5"
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 60
+
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60
+```
+
+This example requires a custom metrics adapter exposing `llm_waiting_requests`. Prometheus scraping alone does not make the metric available to HPA.
+
+For a single centralized request queue, an external queue metric may be more appropriate.
+
+---
+
+## 13.8 Autoscaling metrics
+
+| Metric | Usefulness | Limitation |
+|---|---|---|
+| CPU utilization | Tokenization and preprocessing | Weak indicator of GPU saturation |
+| GPU utilization | Compute activity | Memory-bound inference may be misunderstood |
+| GPU memory usage | Memory pressure | Models reserve memory even when idle |
+| KV cache utilization | Active context pressure | Prefix cache affects interpretation |
+| Waiting requests | Direct backlog signal | Ignores request length |
+| Waiting token demand | Better workload estimate | Requires instrumentation |
+| TTFT P95 | User-visible latency | Reactive and potentially noisy |
+| TPOT P95 | Generation responsiveness | Depends on context and batch size |
+| SLO goodput | Effective serving capacity | Requires reliable evaluation windows |
+
+### Recommended principle
+
+Use a combination of queue demand, measured sustainable token throughput, KV cache pressure and latency objectives.
+
+---
+
+## 13.9 Cold-start-aware autoscaling
+
+Let
+
+$$
+T_{\text{startup}}=
+T_{\text{provision}}
++
+T_{\text{image}}
++
+T_{\text{download}}
++
+T_{\text{load}}
++
+T_{\text{warmup}}
+$$
+
+Suppose
+
+$$
+T_{\text{startup}}=120\text{ s}
+$$
+
+Incoming demand:
+
+$$
+\lambda=100\text{ requests/s}
+$$
+
+Current service capacity:
+
+$$
+\mu_{\text{current}}=70\text{ requests/s}
+$$
+
+Additional backlog during startup:
+
+$$
+\Delta Q=
+(\lambda-\mu_{\text{current}})
+T_{\text{startup}}
+$$
+
+$$
+\Delta Q=(100-70)(120)
+$$
+
+$$
+\boxed{\Delta Q=3600\text{ requests}}
+$$
+
+This motivates
+
+- Minimum warm replicas.
+- Predictive scaling.
+- GPU node pre-provisioning.
+- Persistent model caches.
+- Bounded queues.
+- Early admission control.
+- Conservative scale-down.
+
+Autoscaling cannot instantly resolve a sudden traffic spike when model initialization takes minutes.

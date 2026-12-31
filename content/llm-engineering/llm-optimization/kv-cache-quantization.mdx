@@ -1,0 +1,220 @@
+---
+id: llm-engineering.llm-optimization.kv-cache-quantization
+title: "KV Cache Quantization"
+description: "Weight quantization reduces static model memory, but the KV cache grows with context length and concurrency."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Weight quantization reduces static model memory, but the KV cache grows with context length and concurrency.
+
+Recall
+
+$$
+\boxed{
+M_{\text{KV}}=
+2LBTh_{kv}d_hs
+}
+$$
+
+For variable key and value bit widths,
+
+$$
+\boxed{
+M_{\text{KV}}=
+LBTh_{kv}d_h
+\frac{b_K+b_V}{8}
+}
+$$
+
+before metadata and retained high-precision cache regions.
+
+---
+
+## 7.1 Numerical example
+
+Consider
+
+| Parameter | Value |
+|---|---:|
+| Layers | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| Context length | 8,192 |
+| Concurrent requests | 16 |
+
+For BF16,
+
+$$
+M_{\text{KV}}=
+2(32)(16)(8192)(8)(128)(2)
+$$
+
+$$
+\boxed{M_{\text{KV}}=16\text{ GiB}}
+$$
+
+### Precision comparison
+
+| KV precision | Memory per request | Total for 16 requests |
+|---|---:|---:|
+| FP32 | 2 GiB | 32 GiB |
+| BF16 | 1 GiB | 16 GiB |
+| FP8 | 512 MiB | 8 GiB |
+| INT8 | 512 MiB | 8 GiB |
+| INT4 | 256 MiB | 4 GiB |
+| INT2 | 128 MiB | 2 GiB |
+
+These are ideal payload sizes. Backend support and numerical quality vary considerably.
+
+---
+
+## 7.2 Quantization effect on attention
+
+Original attention:
+
+$$
+A=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_h}}
+\right)V
+$$
+
+Quantized keys and values:
+
+$$
+\hat K=K+E_K
+$$
+
+$$
+\hat V=V+E_V
+$$
+
+Quantized attention:
+
+$$
+\hat A=
+\operatorname{softmax}
+\left(
+\frac{Q(K+E_K)^T}{\sqrt{d_h}}
+\right)(V+E_V)
+$$
+
+The attention logit perturbation is
+
+$$
+\boxed{
+\Delta S=
+\frac{QE_K^T}{\sqrt{d_h}}
+}
+$$
+
+Key quantization modifies attention probability distributions.
+
+Value quantization modifies the information aggregated using those probabilities.
+
+---
+
+## 7.3 First-order attention error
+
+Define
+
+$$
+p=\operatorname{softmax}(s)
+$$
+
+The softmax Jacobian is
+
+$$
+J=\operatorname{diag}(p)-pp^T
+$$
+
+For a small logit perturbation,
+
+$$
+\Delta p\approx J\Delta s
+$$
+
+For attention output
+
+$$
+o=V^Tp
+$$
+
+the first-order perturbation is
+
+$$
+\boxed{
+\Delta o\approx
+V^TJ\Delta s+E_V^Tp
+}
+$$
+
+This separates key-induced attention errors from value reconstruction errors.
+
+---
+
+## 7.4 KIVI
+
+KIVI investigates asymmetric low-bit KV cache quantization.
+
+Its main design uses
+
+- Per-channel quantization for keys.
+- Per-token quantization for values.
+- A high-precision residual region for recent tokens.
+
+This design follows differences in the observed outlier structures of key and value tensors. [KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache](https://arxiv.org/abs/2402.02750)
+
+### Mixed-cache memory formula
+
+Suppose
+
+- $T$ is total context length.
+- $R$ is the recent high-precision region.
+- $b_q$ is older-cache precision.
+- $b_f$ is recent-cache precision.
+
+For equal key and value bit widths within each region,
+
+$$
+\boxed{
+M=
+\frac{2LBh_{kv}d_h}{8}
+\left[
+(T-R)b_q+Rb_f
+\right]
+}
+$$
+
+---
+
+## 7.5 FP8 KV cache in vLLM
+
+For a supported hardware and model configuration, an illustrative command is
+
+## Implementation
+
+### Shell
+
+```bash
+vllm serve Qwen/Qwen2.5-7B-Instruct \
+  --kv-cache-dtype fp8 \
+  --max-model-len 8192
+```
+
+FP8 KV cache support can increase token capacity. Quantization scales and acceleration behavior depend on the runtime and attention backend, so validate quality and latency independently. [Quantized KV Cache](https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/)
+
+### When KV quantization is most useful
+
+- Long-document analysis.
+- Long-context RAG.
+- High-concurrency chat systems.
+- Multi-turn conversations.
+- Memory-constrained inference servers.

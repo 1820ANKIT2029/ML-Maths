@@ -1,0 +1,126 @@
+---
+id: llm-engineering.llm-inference-engineering.dynamic-batching
+title: "Dynamic Batching"
+description: "Dynamic batching temporarily collects incoming requests and executes them together according to batch-size and waiting-time constraints."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Dynamic batching temporarily collects incoming requests and executes them together according to batch-size and waiting-time constraints.
+
+It is useful when the request arrival pattern is unpredictable.
+
+## Example
+
+Suppose
+
+$$
+B_{\max}=4
+$$
+
+$$
+T_{\max}=10\text{ ms}
+$$
+
+| Request | Arrival time |
+|---|---:|
+| A | 0 ms |
+| B | 2 ms |
+| C | 5 ms |
+| D | 8 ms |
+| E | 15 ms |
+
+At 8 ms, the first four requests form a complete batch.
+
+Waiting times are
+
+$$
+W_A=8
+$$
+
+$$
+W_B=6
+$$
+
+$$
+W_C=3
+$$
+
+$$
+W_D=0
+$$
+
+Average waiting time:
+
+$$
+\boxed{
+\bar W=\frac{8+6+3+0}{4}=4.25\text{ ms}
+}
+$$
+
+If no additional requests arrive after E, it can be dispatched when its maximum batching delay expires.
+
+Dynamic batching systems can combine requests until a preferred batch size or maximum queue delay is reached. [Batchers](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html)
+
+---
+
+## 8.1 Mathematical formulation
+
+A simplified batch dispatch rule is
+
+$$
+\boxed{
+T_{\text{dispatch}}
+=
+\min(
+T_{\text{batch-full}},
+T_{\text{oldest}}+\Delta_{\max}
+)
+}
+$$
+
+where $\Delta_{\max}$ is the permitted batching delay.
+
+For Poisson arrivals with rate $\lambda$, the expected time to collect $B-1$ additional requests after the first arrival is
+
+$$
+\boxed{
+\mathbb E[T_{\text{fill}}]
+=
+\frac{B-1}{\lambda}
+}
+$$
+
+For
+
+$$
+B=8,\qquad\lambda=1000\text{ requests/s}
+$$
+
+$$
+\mathbb E[T_{\text{fill}}]
+=
+7\text{ ms}
+$$
+
+This assumes no timeout or intervening capacity constraints.
+
+---
+
+## 8.2 Static vs Dynamic vs Continuous batching
+
+| Property | Static batching | Dynamic batching | Continuous batching |
+|---|---|---|---|
+| Batch creation | Predetermined | Arrival-based | Iteration-based |
+| Batch membership | Fixed | Usually fixed after dispatch | Changes during generation |
+| New request admission | Next batch | Next dispatch | Between iterations |
+| Variable output lengths | Inefficient | Can remain inefficient | Efficient |
+| Typical application | Offline jobs | Embeddings, classification | Autoregressive generation |
+| Scheduling complexity | Low | Moderate | High |
+
+Dynamic batching and continuous batching are compatible. A serving engine can dynamically batch incoming prompts and continuously schedule active decode requests.

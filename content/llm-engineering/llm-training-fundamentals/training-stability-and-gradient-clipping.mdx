@@ -1,0 +1,210 @@
+---
+id: llm-engineering.llm-training-fundamentals.training-stability-and-gradient-clipping
+title: "Training Stability and Gradient Clipping"
+description: "Examine exploding and vanishing gradients and work through gradient norm clipping."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 13.1 Exploding gradients
+
+Consider a deep network
+
+$$
+h_L=f_L(f_{L-1}(\cdots f_1(x)))
+$$
+
+Backpropagation involves products of Jacobian matrices.
+
+$$
+\frac{\partial\mathcal L}{\partial h_0}
+=
+\frac{\partial\mathcal L}{\partial h_L}
+\prod_{l=L}^{1}J_l
+$$
+
+A corresponding norm bound is
+
+$$
+\left\|
+\frac{\partial\mathcal L}{\partial h_0}
+\right\|
+\leq
+\left\|
+\frac{\partial\mathcal L}{\partial h_L}
+\right\|
+\prod_{l=1}^{L}\|J_l\|
+$$
+
+If repeated transformations amplify gradients, their magnitude may grow rapidly.
+
+For an illustrative amplification factor of $1.5$,
+
+$$
+1.5^{50}\approx6.38\times10^8
+$$
+
+---
+
+## 13.2 Vanishing gradients
+
+Repeated contraction can make gradients extremely small.
+
+$$
+0.5^{50}
+\approx8.88\times10^{-16}
+$$
+
+Potential mitigation techniques include
+
+- Residual connections.
+- Suitable initialization.
+- Normalization.
+- Controlled activation scales.
+- Appropriate learning rates.
+
+---
+
+## 13.3 Gradient norm clipping
+
+Let the full gradient vector be
+
+$$
+g=\nabla_\theta\mathcal L
+$$
+
+Compute its Euclidean norm.
+
+$$
+\|g\|_2=
+\sqrt{\sum_{i=1}^{N}g_i^2}
+$$
+
+For maximum norm $c$,
+
+$$
+\boxed{
+g_{\text{clipped}}
+=
+g\min\left(
+1,\frac{c}{\|g\|_2+\epsilon}
+\right)
+}
+$$
+
+This limits the gradient magnitude while preserving its direction.
+
+### Numerical example
+
+$$
+g=[3,4]
+$$
+
+$$
+\|g\|_2=5
+$$
+
+Let
+
+$$
+c=2
+$$
+
+Then
+
+$$
+g_{\text{clipped}}
+=
+[3,4]\frac25
+$$
+
+$$
+\boxed{
+g_{\text{clipped}}=[1.2,1.6]
+}
+$$
+
+The new norm is
+
+$$
+\sqrt{1.2^2+1.6^2}=2
+$$
+
+---
+
+## 13.4 Gradient value clipping
+
+Individually restrict gradient components.
+
+$$
+\boxed{
+g_i'=\max(-c,\min(g_i,c))
+}
+$$
+
+For
+
+$$
+g=[-10,2,7],\qquad c=3
+$$
+
+$$
+g'=[-3,2,3]
+$$
+
+Value clipping can change gradient direction.
+
+---
+
+## 13.5 Correct training operation order
+
+<Diagram file="llm-2-8" label="Correct training operation order" />
+
+[Open full-size diagram](/figures/llm-2-8.svg)
+
+When using FP16 loss scaling, gradients must be unscaled before clipping. [Automatic Mixed Precision examples](https://docs.pytorch.org/docs/main/notes/amp_examples.html)
+
+For sharded models, gradient norm calculation must account for the global gradient across shards.
+
+---
+
+## 13.6 Training instability diagnostics
+
+| Symptom | Possible cause | Investigation |
+|---|---|---|
+| NaN loss | Numerical overflow or invalid operation | Inspect logits, gradients and input data |
+| Sudden loss spike | Outlier batch or excessive learning rate | Inspect batch and gradient norm |
+| Exploding gradient norm | Unstable optimization | Check initialization, LR and clipping |
+| Training loss remains flat | Learning rate or target errors | Verify shifted targets and gradients |
+| Validation loss increases | Overfitting or distribution mismatch | Inspect validation data and training duration |
+| Frequent skipped FP16 updates | Overflow | Inspect scaling and consider BF16 |
+| GPU out of memory | Activations or optimizer states | Reduce microbatch size or shard states |
+| Low throughput | Communication or data loading | Profile GPU utilization and synchronization |
+
+### Important monitoring metrics
+
+- Training loss.
+- Validation loss.
+- Perplexity.
+- Global gradient norm.
+- Learning rate.
+- Parameter norm.
+- Update-to-weight ratio.
+- Tokens per second.
+- GPU memory consumption.
+- Skipped optimizer steps.
+
+The relative update magnitude can be monitored using
+
+$$
+\boxed{
+R_t=
+\frac{\|\theta_{t+1}-\theta_t\|_2}
+{\|\theta_t\|_2+\epsilon}
+}
+$$
+
+A sudden change may indicate optimization instability.

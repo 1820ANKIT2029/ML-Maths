@@ -1,0 +1,131 @@
+---
+id: llm-engineering.llm-training-fundamentals.mixed-precision-training-fp16-bf16
+title: "Mixed-precision Training (FP16, BF16)"
+description: "Compare FP16 and BF16 training and follow loss scaling through a gradient update."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+FP32 training requires substantial memory and computational resources.
+
+Mixed-precision training uses lower-precision formats for suitable operations while retaining higher precision where numerical stability requires it.
+
+## 9.1 Floating-point formats
+
+| Format | Sign bits | Exponent bits | Fraction bits | Storage |
+|---|---:|---:|---:|---:|
+| FP32 | 1 | 8 | 23 | 4 bytes |
+| FP16 | 1 | 5 | 10 | 2 bytes |
+| BF16 | 1 | 8 | 7 | 2 bytes |
+
+For normalized floating-point values,
+
+$$
+x=(-1)^s(1+f)2^{e-b}
+$$
+
+where $b$ is the exponent bias.
+
+## Numerical characteristics
+
+| Property | FP32 | FP16 | BF16 |
+|---|---:|---:|---:|
+| Maximum finite value | $3.40\times10^{38}$ | $65504$ | $3.39\times10^{38}$ |
+| Minimum positive normal | $1.18\times10^{-38}$ | $6.10\times10^{-5}$ | $1.18\times10^{-38}$ |
+| Relative precision | High | Medium | Lower |
+| Exponent range | Large | Limited | Large |
+
+---
+
+## 9.2 FP16 training
+
+FP16 reduces memory consumption but introduces two important numerical problems.
+
+### Underflow
+
+Very small gradients may become zero.
+
+$$
+g=10^{-9}
+$$
+
+This value is too small to represent in FP16.
+
+### Overflow
+
+$$
+x=10^6
+$$
+
+This exceeds the maximum representable FP16 value.
+
+---
+
+## 9.3 Loss scaling
+
+Multiply the loss by a positive scaling factor $S$.
+
+$$
+\mathcal L'=S\mathcal L
+$$
+
+Then
+
+$$
+\nabla_\theta\mathcal L'
+=
+S\nabla_\theta\mathcal L
+$$
+
+After backpropagation, unscale gradients.
+
+$$
+\boxed{
+g=\frac{g'}{S}
+}
+$$
+
+### Example
+
+$$
+g=10^{-9},\qquad S=65536
+$$
+
+$$
+g'=6.5536\times10^{-5}
+$$
+
+The scaled gradient is within the FP16 normal range.
+
+### Dynamic loss scaling
+
+- Increase the scale after sufficiently many stable updates.
+- Detect non-finite gradients.
+- Skip unsafe optimizer updates.
+- Reduce the scale when overflow occurs.
+
+---
+
+## 9.4 BF16 training
+
+BF16 has the same exponent width as FP32, providing a much wider dynamic range than FP16.
+
+This reduces the need for loss scaling in many training configurations. Matrix multiplication can use BF16 inputs with FP32 accumulation. [Improve your model's performance with bfloat16  |  Cloud TPU  |  Google Cloud Documentation](https://docs.cloud.google.com/tpu/docs/bfloat16)
+
+## Typical mixed-precision strategy
+
+| Component | Typical precision |
+|---|---|
+| Matrix multiplication inputs | BF16 / FP16 |
+| Activations | BF16 / FP16 |
+| Sensitive reductions | FP32 |
+| Softmax computation | Often FP32 internally |
+| Optimizer moments | FP32 |
+| Master parameters | FP32 in conventional implementations |
+
+Actual storage and computation depend on the training framework and hardware.

@@ -1,0 +1,680 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning
+title: "LLM Adaptation and Fine-tuning"
+description: "LLM adaptation is the process of modifying a pretrained language model to specialize in particular tasks, domains, instructions or human preferences."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM adaptation is the process of modifying a pretrained language model to specialize in particular tasks, domains, instructions or human preferences.
+
+Pretraining develops general language capabilities. Fine-tuning modifies these capabilities toward a target distribution or desired behavior.
+
+The fundamental optimization problem is
+
+$$
+\boxed{
+\theta^*=
+\arg\min_{\theta}
+\left[
+\mathcal L_{\text{target}}(\theta)
++
+\lambda\mathcal R(\theta,\theta_0)
+\right]
+}
+$$
+
+where
+
+- $\theta_0$ represents pretrained parameters.
+- $\theta$ represents adapted parameters.
+- $\mathcal L_{\text{target}}$ represents the target task loss.
+- $\mathcal R$ represents an optional regularization term.
+- $\lambda$ controls the strength of regularization.
+
+The central challenge is acquiring new capabilities while preserving useful existing knowledge.
+
+---
+
+## Complete LLM Adaptation Pipeline
+
+<Diagram file="llm-3-1" label="Complete LLM Adaptation Pipeline" />
+
+[Open full-size diagram](/figures/llm-3-1.svg)
+
+Full fine-tuning, LoRA, QLoRA and adapters are parameter-update strategies that can be used at different stages of this pipeline.
+
+### Mathematical notation
+
+| Symbol | Meaning |
+|---|---|
+| $\theta_0$ | Pretrained parameters |
+| $\theta$ | Current model parameters |
+| $\Delta\theta$ | Parameter update |
+| $x$ | Input or prompt |
+| $y$ | Generated or reference response |
+| $y_w$ | Preferred response |
+| $y_l$ | Rejected response |
+| $\pi_\theta$ | Trainable language model policy |
+| $\pi_{\text{ref}}$ | Reference policy |
+| $r_\phi$ | Reward model |
+| $r$ | LoRA rank |
+| $\beta$ | KL regularization coefficient |
+| $\mathcal D$ | Training dataset |
+
+## Topics
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.transfer-learning">1. Transfer Learning</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.supervised-fine-tuning-sft">2. Supervised Fine-tuning (SFT)</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.instruction-tuning">3. Instruction Tuning</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.domain-specific-fine-tuning">4. Domain-specific Fine-tuning</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.parameter-efficient-fine-tuning-peft">5. Parameter-efficient Fine-tuning (PEFT)</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.lora-and-qlora">6. LoRA and QLoRA</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.adapter-tuning">7. Adapter Tuning</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.full-fine-tuning-vs-peft">8. Full Fine-tuning vs PEFT</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.preference-dataset-preparation">9. Preference Dataset Preparation</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.rlhf-fundamentals">10. RLHF Fundamentals</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.reward-models">11. Reward Models</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.ppo-for-rlhf">12. PPO for RLHF</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.direct-preference-optimization-dpo">13. Direct Preference Optimization (DPO)</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.continued-pretraining">14. Continued Pretraining</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.catastrophic-forgetting">15. Catastrophic Forgetting</Topic>
+
+<Topic id="llm-engineering.llm-adaptation-and-fine-tuning.fine-tuning-evaluation-and-regression-testing">16. Fine-tuning Evaluation and Regression Testing</Topic>
+
+## 17. Complete LoRA Parameter Calculation
+
+Consider a hypothetical decoder-only Transformer.
+
+| Hyperparameter | Value |
+|---|---:|
+| Hidden dimension | 4,096 |
+| Transformer layers | 32 |
+| Query heads | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| FFN dimension | 11,008 |
+| LoRA rank | 16 |
+
+The model uses GQA and SwiGLU.
+
+### Step 1 — Query projection
+
+$$
+W_Q\in\mathbb R^{4096\times4096}
+$$
+
+$$
+P_Q=16(4096+4096)
+$$
+
+$$
+P_Q=131072
+$$
+
+### Step 2 — Key projection
+
+The KV projection dimension is
+
+$$
+8\times128=1024
+$$
+
+$$
+P_K=16(4096+1024)
+$$
+
+$$
+P_K=81920
+$$
+
+### Step 3 — Value projection
+
+$$
+P_V=81920
+$$
+
+### Step 4 — Output projection
+
+$$
+P_O=131072
+$$
+
+### Step 5 — Attention LoRA parameters
+
+$$
+P_{\text{attention}}
+=
+131072+81920+81920+131072
+$$
+
+$$
+\boxed{P_{\text{attention}}=425984}
+$$
+
+### Step 6 — FFN LoRA parameters
+
+For each FFN projection,
+
+$$
+P_{\text{single}}=
+16(4096+11008)
+$$
+
+$$
+P_{\text{single}}=241664
+$$
+
+Three projections give
+
+$$
+P_{\text{FFN}}=3(241664)
+$$
+
+$$
+\boxed{P_{\text{FFN}}=724992}
+$$
+
+### Step 7 — Total trainable parameters
+
+$$
+P_{\text{layer}}=425984+724992
+$$
+
+$$
+P_{\text{layer}}=1150976
+$$
+
+For 32 layers,
+
+$$
+P_{\text{total}}=32(1150976)
+$$
+
+$$
+\boxed{
+P_{\text{total}}=36,831,232
+}
+$$
+
+Approximately **36.83 million trainable parameters**.
+
+### LoRA target module comparison
+
+| Target modules | Trainable parameters |
+|---|---:|
+| Query only | 4.19M |
+| Query + Value | 6.82M |
+| All attention projections | 13.63M |
+| All FFN projections | 23.20M |
+| All seven projections | 36.83M |
+
+For BF16 adapter weights,
+
+$$
+M=36,831,232\times2
+$$
+
+$$
+\boxed{M\approx73.66\text{ MB}}
+$$
+
+This is the adapter weight storage alone.
+
+---
+
+## 18. Implementation — LoRA from Scratch
+
+The following PyTorch implementation demonstrates the mathematical formulation directly.
+
+## Implementation
+
+### PyTorch
+
+```python
+import math
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class LoRALinear(nn.Module):
+
+    def __init__(
+        self,
+        base_layer,
+        rank=8,
+        alpha=16,
+        dropout=0.0
+    ):
+        super().__init__()
+
+        self.base = base_layer
+        self.rank = rank
+        self.scaling = alpha / rank
+
+        # Freeze pretrained parameters.
+        self.base.requires_grad_(False)
+
+        d_in = base_layer.in_features
+        d_out = base_layer.out_features
+
+        factory = {
+            "device": base_layer.weight.device,
+            "dtype": base_layer.weight.dtype
+        }
+
+        self.A = nn.Parameter(
+            torch.empty(rank, d_in, **factory)
+        )
+
+        self.B = nn.Parameter(
+            torch.zeros(d_out, rank, **factory)
+        )
+
+        self.dropout = nn.Dropout(dropout)
+
+        nn.init.kaiming_uniform_(
+            self.A,
+            a=math.sqrt(5)
+        )
+
+    def forward(self, x):
+
+        original = self.base(x)
+
+        low_rank = F.linear(
+            self.dropout(x),
+            self.A
+        )
+
+        update = F.linear(
+            low_rank,
+            self.B
+        )
+
+        return original + self.scaling * update
+```
+
+#### Usage
+
+## Implementation
+
+### PyTorch
+
+```python
+base = nn.Linear(4096, 4096)
+
+layer = LoRALinear(
+    base_layer=base,
+    rank=8,
+    alpha=16
+)
+
+x = torch.randn(2, 10, 4096)
+
+output = layer(x)
+
+trainable = sum(
+    p.numel()
+    for p in layer.parameters()
+    if p.requires_grad
+)
+
+print(output.shape)
+print(trainable)
+```
+
+Expected output:
+
+```text
+torch.Size([2, 10, 4096])
+65536
+```
+
+#### Correctness tests
+
+## Implementation
+
+### PyTorch
+
+```python
+# Initial LoRA output equals base output.
+assert torch.allclose(
+    layer(x),
+    base(x)
+)
+
+loss = layer(x).square().mean()
+loss.backward()
+
+# Frozen parameters receive no gradients.
+assert base.weight.grad is None
+
+# LoRA B receives a gradient.
+assert layer.B.grad is not None
+```
+
+This implementation is intended for studying dense LoRA layers. Quantized backbones require compatible quantized linear operations.
+
+---
+
+## 19. Revision Cheat Sheet
+
+| Concept | Core mathematics | Purpose |
+|---|---|---|
+| Transfer learning | $\theta=\theta_0+\Delta\theta$ | Reuse knowledge |
+| SFT | $-\log P_\theta(y\mid x)$ | Learn demonstrations |
+| Instruction tuning | $\sum_kw_k\mathcal L_k$ | Follow diverse instructions |
+| Domain adaptation | $\mathbb E_{P_t}[\mathcal L]$ | Adapt distribution |
+| PEFT | $\min_{\phi\in\mathbb R^k}\mathcal L$ | Reduce trainable parameters |
+| LoRA | $W_0+\frac{\alpha}{r}BA$ | Low-rank adaptation |
+| QLoRA | $\operatorname{Dequant}(Q_4(W_0))+sBA$ | Reduce weight memory |
+| Adapter | $h+W_u\sigma(W_dh)$ | Modular specialization |
+| Preference data | $(x,y_w,y_l)$ | Represent relative quality |
+| Reward model | $-\log\sigma(r_w-r_l)$ | Learn preferences |
+| RLHF | $\mathbb E[r]-\beta D_{\mathrm{KL}}$ | Optimize behavior |
+| Advantage | $Q(s,a)-V(s)$ | Relative action quality |
+| PPO | $\min(\rho A,\operatorname{clip}(\rho)A)$ | Stabilize policy updates |
+| DPO | $-\log\sigma(\beta\Delta_\theta)$ | Direct preference learning |
+| Continued pretraining | $-\sum_t\log P(x_t\mid x_{<t})$ | Domain knowledge adaptation |
+| Forgetting | $-\eta g_A^Tg_B$ | Analyze gradient interference |
+| EWC | $\sum_iF_i(\theta_i-\theta_i^*)^2$ | Preserve important parameters |
+| Regression testing | $M_{\text{new}}-M_{\text{base}}$ | Detect degradation |
+
+---
+
+## 20. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Calculate the SFT loss for target token probabilities $0.8,0.6,0.9$.
+2. Calculate LoRA parameters for a $2048\times2048$ matrix with rank 16.
+3. Calculate the idealized 4-bit weight storage for a 13B model.
+4. Calculate the preference probability when $r_w=4,r_l=2$.
+5. Calculate the number of preference pairs from eight ranked responses.
+6. Calculate the DPO loss when the trainable and reference policies are identical.
+7. Calculate the gradient interference for $g_A=[1,3]$, $g_B=[-2,1]$.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| SFT loss | 0.2798 |
+| LoRA parameters | 65,536 |
+| 4-bit weight storage | 6.5 GB |
+| Preference probability | 0.8808 |
+| Preference pairs | 28 |
+| Initial DPO loss | 0.6931 |
+| Gradient dot product | 1 |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive SFT from maximum likelihood estimation.
+2. Derive transfer learning regularization from a Gaussian prior.
+3. Prove that $\operatorname{rank}(BA)\leq r$.
+4. Derive LoRA gradients with respect to $A$ and $B$.
+5. Derive the low-rank approximation error using SVD.
+6. Derive the Bradley–Terry preference loss.
+7. Derive the REINFORCE policy gradient.
+8. Derive the generalized advantage estimator.
+9. Derive the optimal policy under KL-regularized reward maximization.
+10. Derive DPO from the optimal RLHF policy.
+11. Prove the cancellation of the DPO partition function.
+12. Derive the first-order gradient interference relationship.
+13. Derive the EWC penalty using a diagonal quadratic approximation.
+
+---
+
+### Level 3 — Engineering calculations
+
+Given
+
+$$
+L=40,\quad d=5120
+$$
+
+$$
+h_q=40,\quad h_{kv}=8,\quad d_h=128
+$$
+
+$$
+d_{ff}=13824,\quad r=16
+$$
+
+Calculate
+
+1. LoRA parameters for query and value projections across all layers.
+2. LoRA parameters for all attention projections.
+3. LoRA parameters for all three SwiGLU projections.
+4. Total LoRA parameters for all seven projections.
+5. Adapter checkpoint size using BF16.
+6. Conventional mixed-precision trainable state memory using 16 bytes per parameter.
+7. Total LoRA parameters if the rank is doubled.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Query + Value | 10,485,760 |
+| All attention projections | 20,971,520 |
+| All FFN projections | 36,372,480 |
+| Total LoRA parameters | 57,344,000 |
+| BF16 adapter weights | 114.688 MB |
+| Trainable state memory | 917.504 MB |
+| Rank 32 parameters | 114,688,000 |
+
+---
+
+## 21. Implementation Projects
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | Transfer learning classifier | Representation learning |
+| 02 | Response-only SFT trainer | Masked cross-entropy |
+| 03 | Multi-task instruction dataset | Weighted distributions |
+| 04 | LoRA from scratch | Low-rank factorization |
+| 05 | LoRA rank analysis | SVD and approximation theory |
+| 06 | Quantization simulator | Numerical methods |
+| 07 | QLoRA fine-tuning | Quantized optimization |
+| 08 | Bottleneck adapters | Dimensionality reduction |
+| 09 | Preference annotation pipeline | Ranking and agreement |
+| 10 | Reward model from scratch | Bradley–Terry model |
+| 11 | REINFORCE trainer | Policy gradients |
+| 12 | PPO on a small language model | Importance sampling |
+| 13 | DPO trainer | KL divergence and preference learning |
+| 14 | Domain-adaptive pretraining | Distribution adaptation |
+| 15 | Catastrophic forgetting simulator | Gradient geometry |
+| 16 | Fine-tuning evaluation framework | Statistical testing |
+
+---
+
+## 22. Capstone Project — Domain-Specific LLM Adaptation Platform
+
+For your ML reference library, extend the previous Mini LLM training project into a complete adaptation and alignment framework.
+
+I recommend using your **Event Ticketing System** as the application domain because it already contains business rules, distributed workflows, transactional states and technical documentation.
+
+### Phase 1 — Prepare datasets
+
+Prepare separate datasets for each learning objective.
+
+| Dataset | Illustrative initial size | Purpose |
+|---|---:|---|
+| Raw domain corpus | 1M tokens | Continued pretraining |
+| Instruction demonstrations | 2,000 | SFT |
+| Multi-turn conversations | 500 | Conversation handling |
+| Preference pairs | 1,000 | Reward modeling and DPO |
+| Domain evaluation prompts | 300 | Domain accuracy |
+| General evaluation prompts | 300 | Forgetting detection |
+| Regression test cases | 100 | Behavior preservation |
+
+These sizes are experimental starting points for learning the pipeline.
+
+---
+
+### Phase 2 — Train multiple model variants
+
+| Model | Adaptation strategy |
+|---|---|
+| M0 | Original pretrained model |
+| M1 | Full SFT |
+| M2 | LoRA SFT |
+| M3 | QLoRA SFT |
+| M4 | Continued pretraining + LoRA SFT |
+| M5 | LoRA SFT + DPO |
+| M6 | LoRA SFT + reward model + PPO |
+| M7 | LoRA SFT + DPO + replay |
+
+For constrained hardware, begin with a small pretrained model and prioritize M0, M2 and M5.
+
+---
+
+### Phase 3 — Research experiments
+
+| Experiment | Research question |
+|---|---|
+| LoRA rank 4, 8, 16, 32, 64 | How does rank influence adaptation capacity? |
+| Attention-only vs all-linear LoRA | Which projections contribute most to adaptation? |
+| LoRA vs QLoRA | How does quantization influence quality and memory? |
+| SFT vs DPO | Does preference training improve behavior? |
+| DPO beta variation | How does reference regularization affect performance? |
+| Continued pretraining vs SFT | Which stage improves terminology and workflow understanding? |
+| Replay ratio variation | How effectively can forgetting be controlled? |
+| Dataset quality vs quantity | Which provides a better improvement per training token? |
+| Chosen-response length analysis | Does preference optimization develop verbosity bias? |
+| Full fine-tuning vs PEFT | How much adaptation capacity is actually needed? |
+
+---
+
+### Phase 4 — Recommended repository structure
+
+```text
+llm-adaptation-lab/
+├── configs/
+│   ├── full-finetuning.yaml
+│   ├── lora.yaml
+│   ├── qlora.yaml
+│   ├── reward-model.yaml
+│   ├── ppo.yaml
+│   └── dpo.yaml
+├── data/
+│   ├── prepare_domain.py
+│   ├── prepare_sft.py
+│   ├── prepare_preferences.py
+│   ├── deduplicate.py
+│   └── validate.py
+├── models/
+│   ├── backbone.py
+│   ├── lora.py
+│   ├── adapters.py
+│   ├── reward_model.py
+│   └── value_model.py
+├── objectives/
+│   ├── sft_loss.py
+│   ├── reward_loss.py
+│   ├── policy_gradient.py
+│   ├── ppo_loss.py
+│   ├── dpo_loss.py
+│   └── ewc_loss.py
+├── trainers/
+│   ├── continued_pretraining.py
+│   ├── sft_trainer.py
+│   ├── reward_trainer.py
+│   ├── ppo_trainer.py
+│   └── dpo_trainer.py
+├── evaluation/
+│   ├── domain_accuracy.py
+│   ├── preference_accuracy.py
+│   ├── forgetting.py
+│   ├── regression.py
+│   └── statistical_tests.py
+├── experiments/
+├── notebooks/
+├── tests/
+├── train.py
+├── evaluate.py
+└── README.md
+```
+
+### Phase 5 — Mathematical correctness tests
+
+- Verify that initial LoRA outputs equal pretrained outputs.
+- Verify that frozen parameters remain unchanged.
+- Compare analytical LoRA gradients with automatic differentiation.
+- Verify that merged and unmerged LoRA outputs agree within floating-point tolerance.
+- Verify that prompt tokens are excluded from response-only SFT loss.
+- Verify that equal reward scores produce a preference probability of $0.5$.
+- Verify that identical DPO policies produce a loss of $\log2$.
+- Verify that increasing the chosen preference margin decreases DPO loss.
+- Verify that the PPO objective clips the appropriate improvement incentives.
+- Measure forgetting before and after each adaptation stage.
+
+---
+
+## 23. Recommended Research Papers
+
+Read these in the following mathematical learning order.
+
+| Order | Paper | Core concept |
+|---:|---|---|
+| 1 | [Parameter-Efficient Transfer Learning for NLP](https://arxiv.org/abs/1902.00751) | Bottleneck adapters |
+| 2 | [Don't Stop Pretraining](https://arxiv.org/abs/2004.10964) | DAPT and TAPT |
+| 3 | [LoRA](https://arxiv.org/abs/2106.09685) | Low-rank adaptation |
+| 4 | [QLoRA](https://arxiv.org/abs/2305.14314) | Quantized fine-tuning |
+| 5 | [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347) | Clipped policy optimization |
+| 6 | [InstructGPT](https://arxiv.org/abs/2203.02155) | Human feedback training |
+| 7 | [Direct Preference Optimization](https://arxiv.org/abs/2305.18290) | Direct preference learning |
+
+---
+
+## 24. Final Conceptual Mapping
+
+| Engineering problem | Mathematical concept | Technique |
+|---|---|---|
+| Reuse existing knowledge | Prior distributions | Transfer learning |
+| Learn desired answers | Maximum likelihood estimation | SFT |
+| Learn multiple tasks | Multi-objective optimization | Instruction tuning |
+| Adapt to specialized text | Distribution shift | Continued pretraining |
+| Reduce trainable parameters | Low-rank approximation | LoRA |
+| Reduce model storage | Quantization theory | QLoRA |
+| Introduce modular specialization | Bottleneck transformations | Adapters |
+| Learn relative response quality | Pairwise logistic regression | Reward modeling |
+| Optimize generated behavior | Reinforcement learning | RLHF |
+| Stabilize policy updates | Clipped surrogate optimization | PPO |
+| Learn directly from preferences | KL-regularized optimization | DPO |
+| Preserve previous capabilities | Gradient geometry and regularization | EWC and replay |
+| Verify actual improvement | Statistical inference | Regression testing |
+
+**The central mathematical insight of this module** is that most LLM adaptation techniques can be understood through three independent decisions.
+
+1. **What information should the model learn?**  
+   Raw domain text, demonstrations, preferences or scalar rewards.
+
+2. **Which parameters should be updated?**  
+   All parameters, selected layers, low-rank matrices or additional modules.
+
+3. **What optimization objective should guide learning?**  
+   Cross-entropy, pairwise ranking, expected reward, KL divergence or regularized combinations.
+
+Understanding these three decisions independently allows you to design new adaptation methods and systematically evaluate their trade-offs.

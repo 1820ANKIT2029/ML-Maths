@@ -1,0 +1,392 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.rag-and-groundedness-evaluation
+title: "RAG and Groundedness Evaluation"
+description: "Retrieval-Augmented Generation evaluation measures the quality of both information retrieval and response generation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Retrieval-Augmented Generation evaluation measures the quality of both information retrieval and response generation.
+
+Suppose
+
+$$
+q=\text{User query}
+$$
+
+$$
+\mathcal D=\text{Document corpus}
+$$
+
+The retriever produces
+
+$$
+C=R(q,\mathcal D)
+$$
+
+The generator produces
+
+$$
+y\sim P_\theta(y\mid q,C)
+$$
+
+The complete system is
+
+$$
+\boxed{
+f(q)=G(q,R(q,\mathcal D))
+}
+$$
+
+RAG evaluation frameworks such as RAGAS separate retrieval quality from generation quality using multiple complementary metrics. [2309.15217 Ragas: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217)
+
+---
+
+## 6.1 RAG evaluation architecture
+
+<Diagram file="llm-7-4" label="RAG evaluation architecture" />
+
+[Open full-size diagram](/figures/llm-7-4.svg)
+
+---
+
+## 6.2 Retrieval Precision@K
+
+Let
+
+- $R_K$ be the top-$K$ retrieved documents.
+- $D^*$ be the set of relevant documents.
+
+$$
+\boxed{
+Precision@K=
+\frac{|R_K\cap D^*|}{K}
+}
+$$
+
+It measures how much retrieved information is relevant.
+
+---
+
+## 6.3 Retrieval Recall@K
+
+$$
+\boxed{
+Recall@K=
+\frac{|R_K\cap D^*|}{|D^*|}
+}
+$$
+
+It measures how much required evidence was retrieved.
+
+### Numerical example
+
+Relevant documents:
+
+$$
+D^*=\{D_1,D_3,D_7\}
+$$
+
+Retrieved documents:
+
+$$
+R_5=[D_1,D_2,D_3,D_4,D_5]
+$$
+
+Common documents:
+
+$$
+R_5\cap D^*=\{D_1,D_3\}
+$$
+
+$$
+Precision@5=\frac25=0.4
+$$
+
+$$
+Recall@5=\frac23\approx0.6667
+$$
+
+---
+
+## 6.4 Mean Reciprocal Rank (MRR)
+
+Let $r_i$ be the rank of the first relevant document for query $i$.
+
+$$
+\boxed{
+MRR=
+\frac1N\sum_{i=1}^{N}\frac1{r_i}
+}
+$$
+
+Use zero reciprocal rank when no relevant document is retrieved.
+
+Suppose the first relevant document appears at ranks
+
+$$
+[1,2,4,5]
+$$
+
+Then
+
+$$
+MRR=
+\frac14
+\left(
+1+\frac12+\frac14+\frac15
+\right)
+$$
+
+$$
+\boxed{MRR=0.4875}
+$$
+
+---
+
+## 6.5 Normalized Discounted Cumulative Gain (NDCG)
+
+For graded document relevance,
+
+$$
+DCG@K=
+\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}
+$$
+
+Normalize against the ideal ranking.
+
+$$
+\boxed{
+NDCG@K=
+\frac{DCG@K}{IDCG@K}
+}
+$$
+
+NDCG rewards highly relevant evidence appearing earlier in the retrieved list.
+
+---
+
+## 6.6 Context relevance
+
+Context relevance evaluates whether retrieved information contributes meaningfully to answering the query.
+
+A simple passage-level formulation is
+
+$$
+\boxed{
+R_{\text{context}}
+=
+\frac{
+\text{Relevant retrieved passages}
+}{
+\text{Total retrieved passages}
+}
+}
+$$
+
+A more granular token-weighted variant is
+
+$$
+R_{\text{context-token}}
+=
+\frac{
+\text{Relevant context tokens}
+}{
+\text{Total context tokens}
+}
+$$
+
+This can help identify unnecessarily large retrieved contexts.
+
+---
+
+## 6.7 Groundedness and faithfulness
+
+Groundedness measures whether generated factual claims are supported by the supplied evidence.
+
+Decompose the answer into atomic factual claims.
+
+$$
+C(y)=\{c_1,c_2,\ldots,c_m\}
+$$
+
+Define an evidence-support evaluator
+
+$$
+E(c_i,D)=
+\begin{cases}
+1& D\text{ supports }c_i\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{Faithfulness}
+=
+\frac1m\sum_{i=1}^{m}E(c_i,D)
+}
+$$
+
+Responses containing no factual claims require separately defined handling.
+
+### Example
+
+Retrieved evidence:
+
+```text
+Booking BK1024 is pending.
+Payment has been received.
+Booking confirmation is awaiting reconciliation.
+```
+
+Generated response:
+
+```text
+Your payment has been received.
+Your booking is pending.
+It will be confirmed within five minutes.
+```
+
+| Claim | Supported? |
+|---|---|
+| Payment was received | Yes |
+| Booking is pending | Yes |
+| Confirmation within five minutes | No |
+
+$$
+\boxed{
+Faithfulness=\frac23=66.67\%
+}
+$$
+
+---
+
+## 6.8 Hallucination rate
+
+For the binary support rubric above,
+
+$$
+\boxed{
+H_{\text{unsupported}}=
+\frac{
+\text{Unsupported factual claims}
+}{
+\text{Total factual claims}
+}
+}
+$$
+
+$$
+H_{\text{unsupported}}=1-\operatorname{Faithfulness}
+$$
+
+For the previous example,
+
+$$
+H_{\text{unsupported}}=\frac13=33.33\%
+$$
+
+An unsupported claim may be factually true but absent from the supplied evidence. Track unsupported and contradicted claims separately when possible.
+
+---
+
+## 6.9 Answer correctness vs groundedness
+
+| Answer | Grounded | Factually correct |
+|---|---|---|
+| Supported by accurate evidence | Yes | Yes |
+| Supported by outdated evidence | Yes | Possibly no |
+| Correct fact absent from evidence | No | Yes |
+| Invented incorrect fact | No | No |
+
+A reliable RAG system needs both accurate source documents and faithful generation.
+
+---
+
+## 6.10 Citation evaluation
+
+### Citation precision
+
+$$
+\boxed{
+P_{\text{citation}}
+=
+\frac{
+\text{Citations supporting their associated claims}
+}{
+\text{Total citations}
+}
+}
+$$
+
+### Citation recall
+
+$$
+\boxed{
+R_{\text{citation}}
+=
+\frac{
+\text{Claims requiring citations with valid support}
+}{
+\text{Claims requiring citations}
+}
+}
+$$
+
+### Evidence completeness
+
+Suppose the reference answer requires five independent facts, while the response provides four correctly.
+
+$$
+\boxed{
+Completeness=\frac45=80\%
+}
+$$
+
+Faithfulness and completeness should be measured together to avoid rewarding short answers that omit important information.
+
+---
+
+## 6.11 RAG failure diagnosis
+
+| Retrieval quality | Generation quality | Likely problem |
+|---|---|---|
+| High | High | Healthy RAG pipeline |
+| High | Low | Generator, reasoning or prompt integration |
+| Low | High | Answer may depend on memorized knowledge |
+| Low | Low | Retrieval or combined pipeline failure |
+
+### Oracle-context evaluation
+
+Replace retrieved evidence with verified reference evidence.
+
+$$
+S_{\text{oracle}}=
+Q(G(q,D^*))
+$$
+
+$$
+S_{\text{actual}}=
+Q(G(q,R(q,\mathcal D)))
+$$
+
+The difference
+
+$$
+\boxed{
+\Delta_{\text{retrieval}}
+=
+S_{\text{oracle}}-S_{\text{actual}}
+}
+$$
+
+estimates the performance gap associated with replacing the current retrieval output with ideal evidence.

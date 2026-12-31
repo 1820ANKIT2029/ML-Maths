@@ -1,0 +1,151 @@
+---
+id: llm-engineering.llm-training-fundamentals.gradient-checkpointing
+title: "Gradient Checkpointing"
+description: "Trade additional computation for lower activation memory by recomputing intermediate results during backpropagation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Also known as **activation checkpointing**.
+
+## Problem
+
+During backpropagation, intermediate activations are needed to calculate gradients.
+
+For a network
+
+$$
+h_l=f_l(h_{l-1};\theta_l)
+$$
+
+the backward computation involves
+
+$$
+\frac{\partial\mathcal L}{\partial\theta_l}
+=
+\frac{\partial\mathcal L}{\partial h_l}
+\frac{\partial h_l}{\partial\theta_l}
+$$
+
+The second term often requires intermediate forward activations.
+
+Storing every activation can consume substantial memory.
+
+---
+
+## 11.1 Standard training
+
+<Diagram file="llm-2-6" label="Gradient Checkpointing — Standard training" />
+
+[Open full-size diagram](/figures/llm-2-6.svg)
+
+## 11.2 Activation checkpointing
+
+Store selected intermediate activations and recompute others during backpropagation.
+
+<Diagram file="llm-2-7" label="Gradient Checkpointing — Activation checkpointing" />
+
+[Open full-size diagram](/figures/llm-2-7.svg)
+
+## 11.3 Mathematical memory analysis
+
+Suppose there are $L$ layers, and each layer requires $M$ activation memory.
+
+Without checkpointing,
+
+$$
+M_{\text{standard}}\approx LM
+$$
+
+Divide the network into segments containing $k$ layers.
+
+An idealized memory estimate is
+
+$$
+M_{\text{checkpoint}}
+\approx
+\left(\frac{L}{k}+k\right)M
+$$
+
+Minimize
+
+$$
+f(k)=\frac{L}{k}+k
+$$
+
+Differentiating,
+
+$$
+f'(k)=-\frac{L}{k^2}+1
+$$
+
+Setting $f'(k)=0$,
+
+$$
+k^2=L
+$$
+
+$$
+\boxed{k=\sqrt L}
+$$
+
+Thus,
+
+$$
+\boxed{
+M_{\text{checkpoint}}
+\approx2\sqrt L M
+}
+$$
+
+Under these simplifying assumptions, activation storage changes from $O(L)$ to $O(\sqrt L)$.
+
+### Example
+
+For $L=64$,
+
+$$
+M_{\text{standard}}=64M
+$$
+
+$$
+M_{\text{checkpoint}}\approx16M
+$$
+
+The idealized activation memory reduction is 75%.
+
+Actual savings depend on checkpoint placement, activation shapes and implementation.
+
+---
+
+## 11.4 PyTorch implementation
+
+## Implementation
+
+### PyTorch
+
+```python
+from torch.utils.checkpoint import checkpoint
+
+for block in self.blocks:
+    x = checkpoint(
+        block,
+        x,
+        use_reentrant=False
+    )
+```
+
+Recomputation must reproduce the necessary forward operations. Random-number state matters when layers contain operations such as dropout. [torch.utils.checkpoint](https://docs.pytorch.org/docs/main/utils/checkpoint.html)
+
+## Gradient accumulation vs gradient checkpointing
+
+| Property | Gradient accumulation | Gradient checkpointing |
+|---|---|---|
+| Main purpose | Increase effective batch size | Reduce activation memory |
+| Mechanism | Accumulate gradients | Recompute activations |
+| Optimizer updates | Less frequent per microbatch | Unchanged |
+| Additional forward computation | Generally no | Yes |
+| Can be combined | Yes | Yes |

@@ -1,0 +1,305 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.ppo-for-rlhf
+title: "PPO for RLHF"
+description: "Trace the roles of the policy, reference model, reward model and critic in PPO for RLHF."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Proximal Policy Optimization
+
+PPO is a policy-gradient reinforcement learning algorithm designed to support multiple optimization updates while limiting incentives for excessive policy changes. [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347)
+
+A common RLHF implementation involves four model roles.
+
+| Model | Purpose | Trainable |
+|---|---|---|
+| Actor | Generates responses | Yes |
+| Reference model | Measures policy drift | No |
+| Reward model | Scores responses | No during policy optimization |
+| Critic | Estimates expected return | Yes |
+
+These four roles can share components in some implementations.
+
+---
+
+## 12.1 Value function
+
+The value function estimates expected future return.
+
+$$
+V^\pi(s_t)=
+\mathbb E_\pi
+\left[
+\sum_{k=0}^{T-t}
+\gamma^kr_{t+k}
+\mid s_t
+\right]
+$$
+
+The action-value function is
+
+$$
+Q^\pi(s_t,a_t)=
+\mathbb E_\pi
+[G_t\mid s_t,a_t]
+$$
+
+## Advantage function
+
+$$
+\boxed{
+A^\pi(s_t,a_t)
+=
+Q^\pi(s_t,a_t)-V^\pi(s_t)
+}
+$$
+
+The advantage measures how much better an action is than expected at that state.
+
+- $A_t>0$ favors increasing the action probability.
+- $A_t<0$ favors decreasing the action probability.
+- $A_t=0$ provides no first-order policy improvement signal.
+
+---
+
+## 12.2 Temporal difference error
+
+$$
+\boxed{
+\delta_t=
+r_t+\gamma V(s_{t+1})-V(s_t)
+}
+$$
+
+For terminal states, the continuation value is zero.
+
+---
+
+## 12.3 Generalized Advantage Estimation (GAE)
+
+$$
+\boxed{
+\hat A_t=
+\sum_{l=0}^{T-t}
+(\gamma\lambda)^l\delta_{t+l}
+}
+$$
+
+A recursive implementation uses
+
+$$
+\hat A_t=
+\delta_t+\gamma\lambda\hat A_{t+1}
+$$
+
+where
+
+- $\gamma$ is the discount factor.
+- $\lambda$ controls the bias-variance trade-off.
+
+### Numerical example
+
+Suppose
+
+$$
+\delta_t=1,\quad\delta_{t+1}=2,
+\quad\delta_{t+2}=3
+$$
+
+and
+
+$$
+\gamma=1,\quad\lambda=0.9
+$$
+
+Then
+
+$$
+\hat A_t=
+1+0.9(2)+0.9^2(3)
+$$
+
+$$
+\boxed{\hat A_t=5.23}
+$$
+
+---
+
+## 12.4 Importance sampling ratio
+
+PPO collects data using an old policy
+
+$$
+\pi_{\theta_{\text{old}}}
+$$
+
+and optimizes a new policy
+
+$$
+\pi_\theta
+$$
+
+The probability ratio is
+
+$$
+\boxed{
+\rho_t(\theta)=
+\frac{\pi_\theta(a_t\mid s_t)}
+{\pi_{\theta_{\text{old}}}(a_t\mid s_t)}
+}
+$$
+
+A numerically convenient implementation is
+
+$$
+\rho_t=
+\exp\left(
+\log\pi_\theta(a_t\mid s_t)
+-
+\log\pi_{\theta_{\text{old}}}(a_t\mid s_t)
+\right)
+$$
+
+---
+
+## 12.5 PPO clipped objective
+
+The PPO clipped surrogate objective is
+
+$$
+\boxed{
+L^{\text{CLIP}}(\theta)
+=
+\mathbb E_t
+\left[
+\min
+\left(
+\rho_t\hat A_t,
+\operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)
+\hat A_t
+\right)
+\right]
+}
+$$
+
+This is maximized during training. [https://arxiv.org/pdf/1707.06347](https://arxiv.org/pdf/1707.06347)
+
+### Numerical example
+
+Suppose
+
+$$
+\pi_{\text{old}}(a\mid s)=0.20
+$$
+
+$$
+\pi_\theta(a\mid s)=0.30
+$$
+
+$$
+\hat A=2,\qquad\epsilon=0.2
+$$
+
+Then
+
+$$
+\rho=\frac{0.30}{0.20}=1.5
+$$
+
+Unclipped objective:
+
+$$
+1.5(2)=3
+$$
+
+Clipped objective:
+
+$$
+1.2(2)=2.4
+$$
+
+Therefore,
+
+$$
+\boxed{L^{\text{CLIP}}=\min(3,2.4)=2.4}
+$$
+
+PPO removes the additional surrogate incentive to increase this positive-advantage action probability beyond the clipping range.
+
+Clipping does not guarantee that every probability ratio remains within the range.
+
+---
+
+## 12.6 Critic loss
+
+The critic estimates returns using regression.
+
+$$
+\boxed{
+\mathcal L_V=
+\mathbb E_t[(V_\psi(s_t)-\hat G_t)^2]
+}
+$$
+
+A typical return estimate is
+
+$$
+\hat G_t=\hat A_t+V_{\text{old}}(s_t)
+$$
+
+---
+
+## 12.7 Entropy regularization
+
+Policy entropy is
+
+$$
+H(\pi_\theta(\cdot\mid s))
+=
+-\sum_a\pi_\theta(a\mid s)
+\log\pi_\theta(a\mid s)
+$$
+
+An optional entropy bonus encourages diversity.
+
+A combined minimization objective is
+
+$$
+\boxed{
+\mathcal L_{\text{PPO}}
+=
+-L^{\text{CLIP}}
++c_v\mathcal L_V
+-c_eH(\pi_\theta)
+}
+$$
+
+In RLHF, reference-policy KL penalties can be incorporated into rollout rewards before advantage estimation.
+
+---
+
+## 12.8 PPO-based RLHF workflow
+
+1. Sample prompts.
+2. Generate responses using the rollout policy.
+3. Evaluate responses using the reward model.
+4. Compute token-level reference-policy penalties.
+5. Estimate values and advantages.
+6. Store old action log probabilities.
+7. Optimize the clipped policy objective.
+8. Update the critic.
+9. Collect new responses.
+10. Repeat until convergence or stopping criteria.
+
+### Important distinction
+
+| Quantity | Comparison | Purpose |
+|---|---|---|
+| PPO probability ratio | Current policy vs rollout policy | Control local optimization |
+| RLHF KL penalty | Trainable policy vs reference policy | Control long-term policy drift |
+
+The rollout policy changes during training. The reference policy usually remains frozen.

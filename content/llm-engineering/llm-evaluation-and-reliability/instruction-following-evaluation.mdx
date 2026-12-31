@@ -1,0 +1,212 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.instruction-following-evaluation
+title: "Instruction-following Evaluation"
+description: "Instruction-following evaluation measures whether a model obeys explicit constraints in a prompt."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Instruction-following evaluation measures whether a model obeys explicit constraints in a prompt.
+
+Examples include
+
+- Answer in exactly three sentences.
+- Return valid JSON.
+- Use fewer than 100 words.
+- Include all required fields.
+- Answer in Hindi.
+- Avoid specified words.
+- Return a numbered list.
+- Ask for missing information before proceeding.
+
+IFEval formalizes this area using instructions that can be checked programmatically. [Instruction-Following Evaluation for Large Language Models](https://arxiv.org/abs/2311.07911)
+
+---
+
+## 4.1 Mathematical formulation
+
+Suppose a prompt $x_i$ contains $K_i$ constraints.
+
+$$
+C_i=\{c_{i1},c_{i2},\ldots,c_{iK_i}\}
+$$
+
+Define
+
+$$
+c_{ij}(y_i)=
+\begin{cases}
+1&\text{constraint satisfied}\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+### Instruction-level accuracy
+
+$$
+\boxed{
+A_{\text{instruction}}
+=
+\frac{\sum_i\sum_jc_{ij}(y_i)}
+{\sum_iK_i}
+}
+$$
+
+### Strict prompt-level accuracy
+
+$$
+\boxed{
+A_{\text{prompt}}
+=
+\frac1N
+\sum_{i=1}^{N}
+\prod_{j=1}^{K_i}c_{ij}(y_i)
+}
+$$
+
+A prompt receives full credit only when every required constraint is satisfied.
+
+---
+
+## 4.2 Numerical example
+
+| Prompt | Constraint 1 | Constraint 2 | Constraint 3 |
+|---|---|---|---|
+| A | ✓ | ✓ | ✓ |
+| B | ✓ | ✓ | ✗ |
+| C | ✓ | ✗ | ✓ |
+| D | ✓ | ✓ | ✓ |
+
+Instruction-level accuracy:
+
+$$
+A_{\text{instruction}}=\frac{10}{12}
+$$
+
+$$
+\boxed{83.33\%}
+$$
+
+Strict prompt-level accuracy:
+
+$$
+A_{\text{prompt}}=\frac24
+$$
+
+$$
+\boxed{50\%}
+$$
+
+A model can satisfy most individual instructions while frequently failing complete requests.
+
+---
+
+## 4.3 Constraint composition problem
+
+Suppose every individual constraint is independently satisfied with probability $p$.
+
+For $K$ constraints,
+
+$$
+\boxed{
+P(\text{all satisfied})=p^K
+}
+$$
+
+If
+
+$$
+p=0.95
+$$
+
+| Constraints | Probability all succeed |
+|---:|---:|
+| 1 | 95.00% |
+| 2 | 90.25% |
+| 5 | 77.38% |
+| 10 | 59.87% |
+| 20 | 35.85% |
+
+Real constraints may be correlated. The calculation demonstrates why complex prompts require end-to-end validation.
+
+---
+
+## 4.4 Deterministic instruction evaluator
+
+Consider the instruction
+
+```text
+Return a JSON object containing exactly two fields:
+bookingId and status.
+
+The status must be CONFIRMED, PENDING or CANCELLED.
+```
+
+Python evaluator:
+
+## Implementation
+
+### Python
+
+```python
+import json
+
+
+def evaluate_booking_response(text):
+
+    result = {
+        "valid_json": False,
+        "correct_fields": False,
+        "valid_status": False,
+        "valid_booking_id": False
+    }
+
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return result
+
+    result["valid_json"] = True
+
+    if not isinstance(data, dict):
+        return result
+
+    result["correct_fields"] = (
+        set(data.keys()) == {"bookingId", "status"}
+    )
+
+    result["valid_status"] = (
+        isinstance(data.get("status"), str)
+        and data["status"] in {
+            "CONFIRMED",
+            "PENDING",
+            "CANCELLED"
+        }
+    )
+
+    result["valid_booking_id"] = (
+        isinstance(data.get("bookingId"), str)
+        and bool(data["bookingId"].strip())
+    )
+
+    return result
+```
+
+Strict compliance:
+
+```python
+checks = evaluate_booking_response(response)
+
+strict_pass = all(checks.values())
+
+partial_score = (
+    sum(checks.values()) / len(checks)
+)
+```
+
+This verifies the output contract. A separate evaluation must compare the booking ID and status against authoritative application data.

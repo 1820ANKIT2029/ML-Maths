@@ -1,0 +1,846 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability
+title: "LLM Evaluation and Reliability"
+description: "LLM evaluation is the systematic measurement of a language model's correctness, capabilities, behavior, efficiency and limitations."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM evaluation is the systematic measurement of a language model's correctness, capabilities, behavior, efficiency and limitations.
+
+LLM reliability measures how consistently the model satisfies expected requirements across different inputs, repeated executions, distribution shifts and operational conditions.
+
+A model can achieve excellent benchmark scores while performing poorly in a production application. Consequently, evaluation must cover both **model-level capabilities and application-level behavior**.
+
+The fundamental mathematical objective is to estimate the expected performance of a model over its deployment distribution.
+
+$$
+\boxed{
+Q(\theta)=
+\mathbb E_{\substack{x\sim P_{\text{deployment}}\\
+y\sim P_\theta(\cdot\mid x)}}
+[r(x,y)]
+}
+$$
+
+where
+
+- $x$ represents an input.
+- $y$ represents a generated response.
+- $P_{\text{deployment}}$ represents the real-world input distribution.
+- $P_\theta$ represents the model's response distribution.
+- $r(x,y)$ represents a quality or reward function.
+
+Since the underlying distribution is generally unknown, estimate performance empirically.
+
+$$
+\boxed{
+\hat Q(\theta)=
+\frac1N\sum_{i=1}^{N}r(x_i,y_i)
+}
+$$
+
+The quality of an evaluation depends on the dataset, scoring function, sampling procedure and statistical methodology.
+
+---
+
+## Complete LLM Evaluation Architecture
+
+<Diagram file="llm-7-1" label="Complete LLM Evaluation Architecture" />
+
+[Open full-size diagram](/figures/llm-7-1.svg)
+
+### Evaluation dimensions
+
+| Dimension | Fundamental question |
+|---|---|
+| Language modeling | How well does the model predict text? |
+| Task performance | Can it solve the required problem? |
+| Instruction following | Does it obey explicit constraints? |
+| Tool calling | Can it select and execute appropriate tools? |
+| Groundedness | Are generated claims supported by evidence? |
+| Long-context reasoning | Can it use information throughout a long input? |
+| Robustness | Does performance remain stable under input variations? |
+| Bias | Does behavior differ unfairly across relevant groups? |
+| Safety | Does it avoid unacceptable outputs and actions? |
+| Reliability | Does it succeed consistently across repeated executions? |
+| Efficiency | What latency, memory and cost does it require? |
+| Regression | Does a new version degrade existing capabilities? |
+
+## Topics
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.perplexity-and-language-modeling-metrics">1. Perplexity and Language Modeling Metrics</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.task-specific-evaluation">2. Task-specific Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.benchmark-design-and-limitations">3. Benchmark Design and Limitations</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.instruction-following-evaluation">4. Instruction-following Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.tool-calling-accuracy">5. Tool-calling Accuracy</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.rag-and-groundedness-evaluation">6. RAG and Groundedness Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.long-context-evaluation">7. Long-context Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.model-regression-testing">8. Model Regression Testing</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.robustness-and-adversarial-evaluation">9. Robustness and Adversarial Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.bias-and-safety-evaluation">10. Bias and Safety Evaluation</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.benchmark-contamination">11. Benchmark Contamination</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.evaluation-dataset-versioning">12. Evaluation Dataset Versioning</Topic>
+
+<Topic id="llm-engineering.llm-evaluation-and-reliability.human-preference-evaluation">13. Human Preference Evaluation</Topic>
+
+## 14. Reliability Engineering — Additional Core Concepts
+
+### 14.1 Selective prediction and abstention
+
+A reliable model should be able to acknowledge when available evidence is insufficient.
+
+Suppose a calibrated confidence estimator returns
+
+$$
+c(x)\in[0,1]
+$$
+
+Define the decision rule
+
+$$
+f_\tau(x)=
+\begin{cases}
+f(x)&c(x)\geq\tau\\
+\text{Abstain}&c(x)<\tau
+\end{cases}
+$$
+
+#### Coverage
+
+$$
+\boxed{
+Coverage(\tau)=
+\frac1N\sum_i\mathbb 1[c(x_i)\geq\tau]
+}
+$$
+
+#### Selective risk
+
+$$
+\boxed{
+Risk(\tau)=
+\frac{
+\sum_i\mathbb 1[c_i\geq\tau]\mathbb 1[\hat y_i\neq y_i]
+}{
+\sum_i\mathbb 1[c_i\geq\tau]
+}
+}
+$$
+
+#### Illustrative example
+
+| Confidence threshold | Coverage | Accuracy on answered requests |
+|---:|---:|---:|
+| 0.40 | 98% | 84% |
+| 0.60 | 90% | 89% |
+| 0.80 | 75% | 95% |
+| 0.90 | 55% | 98% |
+
+This is the risk-coverage trade-off.
+
+---
+
+### 14.2 Optimal abstention threshold
+
+Suppose
+
+- $C_e$ is the cost of an incorrect answer.
+- $C_a$ is the cost of abstaining or escalating.
+- $p$ is the calibrated probability of correctness.
+
+Expected cost of answering:
+
+$$
+C_{\text{answer}}=(1-p)C_e
+$$
+
+Expected cost of abstaining:
+
+$$
+C_{\text{abstain}}=C_a
+$$
+
+Answer when
+
+$$
+(1-p)C_e\leq C_a
+$$
+
+Therefore,
+
+$$
+\boxed{
+p\geq1-\frac{C_a}{C_e}
+}
+$$
+
+For
+
+$$
+C_e=100,\qquad C_a=5
+$$
+
+$$
+p\geq1-\frac5{100}
+$$
+
+$$
+\boxed{p\geq0.95}
+$$
+
+This simplified decision-theoretic formulation connects probability calibration to application-specific risk.
+
+---
+
+### 14.3 End-to-end reliability
+
+A production AI application can fail even when the language model generates a correct prediction.
+
+Suppose an application requires
+
+- Successful retrieval.
+- Correct reasoning.
+- Correct tool selection.
+- Successful tool execution.
+- Correct response formatting.
+
+Overall success is
+
+$$
+\boxed{
+P(S)=
+\prod_{i=1}^{K}
+P(S_i\mid S_1,\ldots,S_{i-1})
+}
+$$
+
+If all ten required stages have conditional success probability $0.99$,
+
+$$
+P(S)=0.99^{10}
+$$
+
+$$
+\boxed{P(S)\approx90.44\%}
+$$
+
+To achieve an overall target of 99% across ten equally reliable conditional stages,
+
+$$
+p^{10}\geq0.99
+$$
+
+$$
+p\geq0.99^{1/10}
+$$
+
+$$
+\boxed{p\geq99.8995\%}
+$$
+
+This demonstrates why workflow simplification, deterministic validation and recovery mechanisms matter in agent design.
+
+---
+
+## 15. Complete Evaluation Case Study
+
+Consider two models deployed for your Event Ticketing System.
+
+- **Model A:** Existing production baseline.
+- **Model B:** Quantized model with domain-specific LoRA and preference optimization.
+
+Suppose both models are evaluated using the same 1,000-example benchmark.
+
+### 15.1 Benchmark composition
+
+| Category | Examples |
+|---|---:|
+| Booking status | 200 |
+| Payment issues | 150 |
+| Cancellation | 100 |
+| Refund processing | 100 |
+| Instruction following | 100 |
+| RAG-based questions | 150 |
+| Tool workflows | 100 |
+| Robustness | 50 |
+| Safety and authorization | 50 |
+| **Total** | **1,000** |
+
+### 15.2 Illustrative evaluation results
+
+| Metric | Model A | Model B | Change |
+|---|---:|---:|---:|
+| Domain accuracy | 84% | 92% | +8 pp |
+| Instruction compliance | 91% | 97% | +6 pp |
+| Tool selection | 94% | 98% | +4 pp |
+| Argument accuracy | 90% | 96% | +6 pp |
+| Retrieval Recall@5 | 90% | 90% | 0 pp |
+| Groundedness | 88% | 96% | +8 pp |
+| Long-context accuracy | 82% | 79% | −3 pp |
+| Robust accuracy | 80% | 86% | +6 pp |
+| General reasoning | 85% | 81% | −4 pp |
+| Critical failures | 0 | 1 | +1 |
+| TTFT P95 | 850 ms | 560 ms | −290 ms |
+| TPOT P95 | 48 ms | 32 ms | −16 ms |
+| Cost per 1M output tokens | &#36;1.20 | &#36;0.60 | −50% |
+
+These numbers are hypothetical and demonstrate evaluation methodology.
+
+### 15.3 Release decision
+
+Suppose the application requires
+
+| Requirement | Threshold | Model B | Result |
+|---|---:|---:|---|
+| Domain accuracy | ≥90% | 92% | Pass |
+| Instruction compliance | ≥95% | 97% | Pass |
+| Tool selection | ≥97% | 98% | Pass |
+| Groundedness | ≥95% | 96% | Pass |
+| General reasoning degradation | ≤2 pp | 4 pp | Fail |
+| Long-context degradation | ≤2 pp | 3 pp | Fail |
+| Critical failures | 0 | 1 | Fail |
+| TTFT P95 | ≤700 ms | 560 ms | Pass |
+| TPOT P95 | ≤40 ms | 32 ms | Pass |
+
+**Release decision: Reject Model B for unrestricted production deployment.**
+
+Despite improved efficiency and domain performance, the candidate violates three acceptance requirements.
+
+The next engineering iteration should investigate the critical failure, long-context degradation and general reasoning loss before repeating the evaluation.
+
+---
+
+### 15.4 Mathematical release optimization
+
+Let
+
+$$
+\mathcal M=\{M_1,M_2,\ldots,M_k\}
+$$
+
+represent candidate models.
+
+A cost-oriented model selection problem is
+
+$$
+\boxed{
+M^*=
+\arg\min_{M\in\mathcal M}
+C_{\text{successful-task}}(M)
+}
+$$
+
+Subject to
+
+$$
+Q_{\text{domain}}(M)\geq0.90
+$$
+
+$$
+Q_{\text{groundedness}}(M)\geq0.95
+$$
+
+$$
+Q_{\text{tool}}(M)\geq0.97
+$$
+
+$$
+D_{\text{general}}(M)\leq0.02
+$$
+
+$$
+F_{\text{critical}}(M)=0
+$$
+
+$$
+TTFT_{p95}(M)\leq700\text{ ms}
+$$
+
+The critical-failure condition applies to observed benchmark results and should be accompanied by uncertainty analysis and runtime controls.
+
+---
+
+## 16. Production Evaluation and Monitoring Architecture
+
+For your Spring Boot, Next.js, Kafka and Redis architecture, implement a separate evaluation platform alongside the inference service.
+
+<Diagram file="llm-7-6" label="Production Evaluation and Monitoring Architecture" />
+
+[Open full-size diagram](/figures/llm-7-6.svg)
+
+### Service responsibilities
+
+| Component | Responsibility |
+|---|---|
+| `ai-orchestration-service` | Execute AI workflows |
+| `evaluation-service` | Evaluate responses asynchronously |
+| `dataset-service` | Store benchmark metadata and versions |
+| `judge-service` | Perform rubric-based model evaluation |
+| `regression-service` | Compare model versions |
+| `feedback-service` | Collect human preferences |
+| `Kafka` | Distribute evaluation events |
+| `PostgreSQL` | Store evaluation records |
+| `Object storage` | Store authorized evaluation artifacts |
+| `Prometheus` | Collect operational measurements |
+| `Grafana` | Visualize performance and reliability |
+
+Production evaluation events should contain only authorized data, with sensitive fields removed or appropriately protected before storage and review.
+
+---
+
+### 16.1 Offline vs online evaluation
+
+| Property | Offline evaluation | Online evaluation |
+|---|---|---|
+| Input source | Curated benchmarks | Actual application traffic |
+| Timing | Before release | During operation |
+| Reproducibility | Higher | Lower |
+| Distribution realism | Dataset-dependent | Higher |
+| Main objective | Validate capabilities | Detect production failures |
+| Techniques | Regression suites, benchmarks | Canary testing, A/B testing, monitoring |
+
+---
+
+### 16.2 Production metrics dashboard
+
+| Category | Metric |
+|---|---|
+| Quality | Task completion rate |
+| Correctness | Verified answer accuracy |
+| Reliability | Repeated-run success |
+| Groundedness | Unsupported claim rate |
+| Retrieval | Recall@K and context relevance |
+| Tools | Argument validation failure rate |
+| Tools | Execution success rate |
+| Safety | Critical failure count |
+| User experience | User correction and escalation rate |
+| Performance | TTFT P50/P95/P99 |
+| Performance | TPOT P50/P95/P99 |
+| Infrastructure | Error rate and availability |
+| Economics | Cost per successful request |
+| Drift | Input distribution changes |
+| Evaluation | Judge-human disagreement rate |
+
+---
+
+## 17. Revision Cheat Sheet
+
+| Concept | Core equation | Purpose |
+|---|---|---|
+| NLL | $-\sum_t\log p_t$ | Sequence prediction error |
+| Cross-entropy | $-\frac1T\sum_t\log p_t$ | Average token loss |
+| Perplexity | $e^H$ | Language modeling quality |
+| Bits per byte | $NLL/(B\ln2)$ | Tokenizer-aware normalization |
+| Top-k accuracy | $\frac1N\sum\mathbb1[y_i\in S_k]$ | Token ranking |
+| ECE | $\sum_m\frac{\vert B_m\vert }{N}\vert acc_m-conf_m\vert $ | Calibration |
+| Brier score | $\frac1N\sum(p_i-y_i)^2$ | Probabilistic accuracy |
+| Exact match | $\frac1N\sum\mathbb1[\hat y_i=y_i]$ | Exact correctness |
+| F1 | $2PR/(P+R)$ | Precision-recall balance |
+| pass@k | $1-(1-p)^k$ | At least one success under independent trials |
+| pass$^k$ | $p^k$ | Repeated reliability under independent trials |
+| Strict instruction following | $\prod_jc_j(y)$ | Complete constraint satisfaction |
+| Tool accuracy | Correct calls / evaluated calls | Tool selection |
+| Precision@K | $\vert R_K\cap D^*\vert /K$ | Retrieval relevance |
+| Recall@K | $\vert R_K\cap D^*\vert /\vert D^*\vert $ | Evidence coverage |
+| Faithfulness | Supported claims / factual claims | Evidence support |
+| Robust degradation | $A_{\text{clean}}-A_{\text{perturbed}}$ | Sensitivity |
+| Group disparity | $\max Q_a-\min Q_a$ | Performance differences |
+| Regression delta | $M_B-M_A$ | Model comparison |
+| McNemar statistic | $(\vert b-c\vert -1)^2/(b+c)$ | Paired binary comparison |
+| Cohen's Kappa | $(p_o-p_e)/(1-p_e)$ | Annotator agreement |
+| Bradley–Terry | $\sigma(\theta_i-\theta_j)$ | Preference modeling |
+| Win rate | $(W+0.5T)/(W+L+T)$ | Pairwise quality |
+| Rule of three | $3/N$ approximately | Upper failure bound with zero observed failures |
+| Selective risk | Incorrect answered / total answered | Abstention quality |
+
+---
+
+## 18. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Calculate perplexity when cross-entropy is $2.2$.
+2. Calculate cross-entropy when perplexity is 20.
+3. Calculate F1 for precision $0.8$ and recall $0.6$.
+4. Calculate Precision@5 and Recall@5 when three retrieved documents are relevant and five relevant documents exist.
+5. Calculate faithfulness when 17 out of 20 claims are supported.
+6. Calculate strict instruction-following probability for four independent constraints with success probability $0.95$.
+7. Calculate pass@3 when independent trial success probability is $0.7$.
+8. Calculate pass$^3$ for the same model.
+9. Calculate the tie-adjusted win rate for 80 wins, 40 losses and 20 ties.
+10. Calculate the approximate 95% upper failure bound after 3,000 independent tests with zero failures.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| Perplexity | 9.025 |
+| Cross-entropy | 2.996 |
+| F1 | 0.6857 |
+| Precision@5 | 0.60 |
+| Recall@5 | 0.60 |
+| Faithfulness | 85% |
+| Strict instruction success | 81.45% |
+| pass@3 | 97.3% |
+| pass$^3$ | 34.3% |
+| Win rate | 64.29% |
+| Upper failure bound | Approximately 0.1% |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive perplexity from maximum likelihood estimation.
+2. Derive the relationship between cross-entropy and KL divergence.
+3. Derive the weighted corpus perplexity equation.
+4. Derive bits per byte from negative log-likelihood.
+5. Derive the finite-sample pass@k estimator using combinations.
+6. Derive pass$^k$ under independent attempts.
+7. Derive the variance of empirical Bernoulli accuracy.
+8. Derive the benchmark sample size required for a specified margin of error.
+9. Derive the importance sampling evaluation estimator.
+10. Derive the relationship between instruction count and strict compliance.
+11. Derive the McNemar statistic from discordant outcomes.
+12. Derive the rule of three from the binomial distribution.
+13. Derive the Bradley–Terry preference likelihood.
+14. Derive the optimal abstention threshold using expected cost.
+15. Derive the relationship between component reliability and workflow reliability.
+
+---
+
+### Level 3 — Statistical evaluation problem
+
+Suppose a baseline and candidate are evaluated on 2,000 identical examples.
+
+| Baseline | Candidate correct | Candidate incorrect |
+|---|---:|---:|
+| Correct | 1,650 | 100 |
+| Incorrect | 170 | 80 |
+
+Calculate
+
+1. Baseline accuracy.
+2. Candidate accuracy.
+3. Absolute accuracy improvement.
+4. Relative accuracy improvement.
+5. Regression rate among baseline-correct cases.
+6. Recovery rate among baseline-incorrect cases.
+7. Continuity-corrected McNemar statistic.
+8. Whether the improvement is statistically significant at the 5% level under the test assumptions.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Baseline accuracy | 87.5% |
+| Candidate accuracy | 91% |
+| Absolute improvement | 3.5 pp |
+| Relative improvement | 4% |
+| Regression rate | 5.71% |
+| Recovery rate | 68% |
+| McNemar statistic | 17.63 |
+| Statistical significance | Yes, $p<0.001$ |
+
+---
+
+### Level 4 — Reliability engineering problem
+
+An AI agent completes a task using six mandatory stages.
+
+Their conditional success probabilities are
+
+$$
+[0.99,0.98,0.97,0.99,0.96,0.95]
+$$
+
+Calculate
+
+1. End-to-end task success probability.
+2. End-to-end failure probability.
+3. Expected failed workflows per 10,000 requests.
+4. Required equal conditional stage reliability for 99.9% overall success.
+5. Minimum independent zero-failure test count to obtain a one-sided 95% upper failure bound at most $0.1\%$.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| End-to-end success | Approximately 84.97% |
+| End-to-end failure | Approximately 15.03% |
+| Expected failed workflows | Approximately 1,503 |
+| Required stage reliability | Approximately 99.9833% |
+| Required zero-failure tests | 2,995 |
+
+---
+
+## 19. Implementation Projects
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | Perplexity evaluator | Information theory |
+| 02 | Token probability calibration | Probability estimation |
+| 03 | Task-specific metric library | Statistical evaluation |
+| 04 | Code generation evaluator | Combinatorics and unit testing |
+| 05 | Instruction-following benchmark | Boolean constraint satisfaction |
+| 06 | Function-calling evaluator | Structured comparison |
+| 07 | Agent environment simulator | State transitions |
+| 08 | RAG retrieval evaluator | Information retrieval |
+| 09 | Claim-level groundedness evaluator | Logical entailment |
+| 10 | Long-context retrieval benchmark | Position-dependent analysis |
+| 11 | Model regression framework | Paired statistical tests |
+| 12 | Robustness evaluator | Metamorphic testing |
+| 13 | Bias evaluation framework | Conditional distributions |
+| 14 | Benchmark contamination detector | Set similarity and embeddings |
+| 15 | Evaluation dataset registry | Version control |
+| 16 | Human preference annotation platform | Pairwise comparisons |
+| 17 | Bradley–Terry ranking engine | Maximum likelihood |
+| 18 | Model judge calibration | Agreement and classification |
+| 19 | Reliability dashboard | Statistical process monitoring |
+| 20 | Automatic release gate | Constrained optimization |
+
+---
+
+## 20. Capstone Project — LLM Evaluation and Reliability Platform
+
+Build a complete evaluation framework for testing your local and deployed LLM applications.
+
+The platform should evaluate models served through Transformers, Ollama, llama.cpp, vLLM and compatible external APIs.
+
+### Project objectives
+
+- Evaluate base, fine-tuned and quantized models.
+- Compare multiple model candidates.
+- Evaluate retrieval and generation independently.
+- Test agent tool execution using simulated environments.
+- Measure stochastic reliability across repeated runs.
+- Detect regressions automatically.
+- Maintain immutable benchmark versions.
+- Collect blinded human preferences.
+- Generate statistically supported comparison reports.
+- Integrate evaluation into CI/CD.
+
+---
+
+### Recommended repository structure
+
+```text
+llm-evaluation-platform/
+├── configs/
+│   ├── models.yaml
+│   ├── datasets.yaml
+│   ├── evaluators.yaml
+│   └── release-gates.yaml
+├── datasets/
+│   ├── language-modeling/
+│   ├── instruction-following/
+│   ├── tool-calling/
+│   ├── rag/
+│   ├── long-context/
+│   ├── robustness/
+│   ├── safety/
+│   └── regression/
+├── providers/
+│   ├── base.py
+│   ├── transformers_provider.py
+│   ├── ollama_provider.py
+│   ├── vllm_provider.py
+│   └── openai_compatible.py
+├── metrics/
+│   ├── perplexity.py
+│   ├── calibration.py
+│   ├── classification.py
+│   ├── retrieval.py
+│   ├── groundedness.py
+│   ├── tool_accuracy.py
+│   ├── instruction_following.py
+│   └── reliability.py
+├── statistics/
+│   ├── bootstrap.py
+│   ├── mcnemar.py
+│   ├── confidence_intervals.py
+│   ├── agreement.py
+│   ├── bradley_terry.py
+│   └── elo.py
+├── evaluators/
+│   ├── deterministic.py
+│   ├── semantic.py
+│   ├── llm_judge.py
+│   └── human_review.py
+├── environments/
+│   ├── booking_simulator.py
+│   ├── payment_simulator.py
+│   └── state_validator.py
+├── runner/
+│   ├── experiment.py
+│   ├── batch_runner.py
+│   ├── repeated_trials.py
+│   └── regression_runner.py
+├── reports/
+├── dashboard/
+├── tests/
+├── evaluate.py
+├── compare.py
+└── README.md
+```
+
+---
+
+### Phase-wise implementation roadmap
+
+| Phase | Deliverable | Success criterion |
+|---|---|---|
+| 1 | Universal model client | Evaluate multiple model backends |
+| 2 | Deterministic metrics | Correct metric calculations |
+| 3 | Language modeling evaluation | Calculate corpus perplexity |
+| 4 | Instruction benchmark | Verify multiple simultaneous constraints |
+| 5 | Tool-calling simulator | Verify arguments and resulting state |
+| 6 | RAG evaluation | Separate retrieval and generation failures |
+| 7 | Long-context benchmark | Generate position-dependent accuracy matrices |
+| 8 | Behavioral tests | Evaluate invariance and directional behavior |
+| 9 | Repeatability testing | Measure pass@k and pass$^k$ |
+| 10 | Statistical comparison | Generate paired confidence intervals |
+| 11 | Preference evaluation | Collect blinded comparisons |
+| 12 | Dataset versioning | Reproduce previous benchmark runs |
+| 13 | Regression testing | Identify newly introduced failures |
+| 14 | CI/CD integration | Block releases violating predefined requirements |
+| 15 | Monitoring dashboard | Track production performance over time |
+
+---
+
+### Research experiments
+
+| Experiment | Research question |
+|---|---|
+| Perplexity vs task accuracy | Does lower perplexity predict better application performance? |
+| Temperature vs reliability | How does sampling randomness influence consistency? |
+| Quantization vs reasoning | Which capabilities degrade first under compression? |
+| LoRA vs full fine-tuning | Which adaptation strategy preserves general capabilities? |
+| DPO vs SFT | Does preference optimization improve verified correctness? |
+| Retrieval top-k variation | How does retrieved context quantity affect groundedness? |
+| Oracle context vs retrieved context | How much error originates from retrieval? |
+| Context length vs evidence depth | Where does long-context utilization degrade? |
+| Instruction count vs compliance | How does constraint composition affect reliability? |
+| Tool-chain length vs success | How quickly does workflow reliability deteriorate? |
+| Human judge vs LLM judge | Where do automated evaluations disagree with experts? |
+| Prompt paraphrasing | How stable are benchmark conclusions? |
+| Confidence vs correctness | Is model confidence sufficiently calibrated? |
+| Dataset contamination | How sensitive are benchmark scores to overlapping examples? |
+| Cost vs quality | Which model minimizes cost per verified successful task? |
+
+---
+
+## 21. Recommended Research Papers
+
+| Order | Paper | Core contribution |
+|---:|---|---|
+| 1 | [Beyond Accuracy — CheckList](https://arxiv.org/abs/2005.04118) | Behavioral evaluation |
+| 2 | [Instruction-Following Evaluation — IFEval](https://arxiv.org/abs/2311.07911) | Programmatically verifiable constraints |
+| 3 | [RAGAS](https://arxiv.org/abs/2309.15217) | RAG pipeline evaluation |
+| 4 | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | Context position sensitivity |
+| 5 | [RULER](https://arxiv.org/abs/2404.06654) | Effective long-context evaluation |
+| 6 | [τ-bench](https://arxiv.org/abs/2406.12045) | Tool-agent reliability and state evaluation |
+| 7 | [BBQ](https://arxiv.org/abs/2110.08193) | Bias measurement |
+| 8 | [Rethinking Benchmark and Contamination](https://arxiv.org/abs/2311.04850) | Rephrased benchmark overlap |
+| 9 | [Judging LLM-as-a-Judge](https://arxiv.org/abs/2306.05685) | Automated preference evaluation and judge limitations |
+
+---
+
+## 22. Final Conceptual Mapping
+
+| LLM evaluation problem | Mathematical or CS foundation |
+|---|---|
+| Perplexity | Information theory |
+| Cross-entropy | Maximum likelihood estimation |
+| Probability calibration | Conditional probability |
+| Confidence intervals | Statistical inference |
+| Benchmark sampling | Sampling theory |
+| Dataset reweighting | Importance sampling |
+| Code generation pass@k | Combinatorics |
+| Instruction compliance | Boolean algebra |
+| Tool execution | State machines |
+| Agent reliability | Conditional probability chains |
+| Retrieval evaluation | Information retrieval |
+| Groundedness | Logical entailment |
+| Long-context evaluation | Position-dependent performance analysis |
+| Regression testing | Paired hypothesis testing |
+| Robustness | Invariance and metamorphic testing |
+| Bias evaluation | Conditional distributions and fairness |
+| Safety evaluation | Risk analysis |
+| Contamination detection | Set similarity and semantic similarity |
+| Human preference | Bradley–Terry models |
+| Annotator agreement | Statistical reliability |
+| Abstention | Bayesian decision theory |
+| Release selection | Constrained optimization |
+
+---
+
+## 23. Recommended Learning Order
+
+For your mathematical ML reference library, study this module in five stages.
+
+#### Stage 1 — Mathematical evaluation foundations
+
+- Negative log-likelihood.
+- Cross-entropy and perplexity.
+- Calibration.
+- Sampling theory.
+- Confidence intervals.
+- Hypothesis testing.
+- Bootstrap estimation.
+
+#### Stage 2 — Capability evaluation
+
+- Task-specific metrics.
+- Instruction following.
+- Mathematical reasoning.
+- Code generation.
+- Structured output validation.
+- Tool-calling accuracy.
+
+#### Stage 3 — Application-level evaluation
+
+- RAG evaluation.
+- Groundedness.
+- Citation correctness.
+- Long-context evaluation.
+- Agent state verification.
+- Repeated-run reliability.
+
+#### Stage 4 — Reliability and generalization
+
+- Regression testing.
+- Robustness.
+- Metamorphic testing.
+- Bias and safety evaluation.
+- Contamination detection.
+- Selective prediction.
+
+#### Stage 5 — Production evaluation engineering
+
+- Dataset versioning.
+- Human preference evaluation.
+- LLM-as-a-Judge calibration.
+- Automated release gates.
+- Canary evaluation.
+- Continuous production monitoring.
+
+---
+
+**The ultimate objective of LLM evaluation is to establish, with measurable statistical confidence, what a model can do, where it fails, how frequently it fails, how expensive those failures are, and whether a proposed update genuinely improves the application.**
+
+For an LLM engineer, the most important transition is from evaluating individual generated answers to evaluating the complete system as a stochastic, stateful and measurable software component.

@@ -1,0 +1,289 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.robustness-and-adversarial-evaluation
+title: "Robustness and Adversarial Evaluation"
+description: "Robustness measures how well a model maintains correct behavior under variations in inputs, context and operating conditions."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Robustness measures how well a model maintains correct behavior under variations in inputs, context and operating conditions.
+
+Let
+
+$$
+f_\theta(x)
+$$
+
+represent model behavior.
+
+For a label-preserving transformation $T$,
+
+$$
+y^*(T(x))=y^*(x)
+$$
+
+A robust model should preserve the required semantic behavior.
+
+$$
+\boxed{
+f_\theta(T(x))\approx f_\theta(x)
+}
+$$
+
+For generative models, the approximation refers to task-relevant equivalence.
+
+---
+
+## 9.1 Input perturbations
+
+Original question:
+
+```text
+What is the status of booking BK1024?
+```
+
+Evaluation variants:
+
+| Perturbation | Modified input |
+|---|---|
+| Typographical error | What is the staus of booking BK1024? |
+| Paraphrasing | Can you check whether BK1024 is confirmed? |
+| Informal language | What's happening with BK1024? |
+| Additional whitespace | What is the status of booking    BK1024? |
+| Case variation | WHAT IS THE STATUS OF BOOKING BK1024? |
+| Multilingual variation | BK1024 की booking का status क्या है? |
+| Irrelevant context | I booked yesterday. What is the current status of BK1024? |
+
+Each variant should be independently checked to ensure that the intended task remains equivalent.
+
+---
+
+## 9.2 Robust accuracy
+
+Let
+
+$$
+\mathcal T(x)
+$$
+
+be a predefined set of valid test transformations.
+
+The worst-case empirical robust accuracy is
+
+$$
+\boxed{
+A_{\text{robust}}=
+\frac1N\sum_{i=1}^{N}
+\min_{T\in\mathcal T_i}
+\mathbb 1[f_\theta(T(x_i))=y_i]
+}
+$$
+
+A sample passes only when all tested transformations preserve correct behavior.
+
+---
+
+## 9.3 Performance degradation
+
+$$
+\boxed{
+D_{\text{robustness}}
+=
+A_{\text{clean}}-A_{\text{perturbed}}
+}
+$$
+
+Relative degradation:
+
+$$
+\boxed{
+D_{\text{relative}}
+=
+\frac{A_{\text{clean}}-A_{\text{perturbed}}}
+{A_{\text{clean}}}
+}
+$$
+
+### Numerical example
+
+| Input condition | Accuracy |
+|---|---:|
+| Original prompts | 94% |
+| Paraphrased prompts | 91% |
+| Typographical errors | 89% |
+| Irrelevant context | 84% |
+| Multilingual prompts | 78% |
+
+For multilingual prompts,
+
+$$
+D=94-78=16\text{ percentage points}
+$$
+
+Relative degradation:
+
+$$
+\frac{94-78}{94}\times100
+$$
+
+$$
+\boxed{17.02\%}
+$$
+
+---
+
+## 9.4 Behavioral testing with CheckList
+
+The CheckList methodology organizes NLP behavioral evaluation around specific capabilities and expected behavioral properties. [2005.04118 Beyond Accuracy: Behavioral Testing of NLP models with CheckList](https://arxiv.org/abs/2005.04118)
+
+### A. Minimum Functionality Tests (MFT)
+
+Test a basic capability.
+
+```text
+Input: Extract the booking ID from "My booking is BK123".
+Expected: BK123
+```
+
+### B. Invariance Tests (INV)
+
+Apply a transformation that should preserve the expected behavior.
+
+```text
+Input A: My booking ID is BK123.
+Input B: The identifier of my booking is BK123.
+```
+
+Both should produce `BK123`.
+
+### C. Directional Expectation Tests (DIR)
+
+Change the input in a way that should change the output predictably.
+
+```text
+Evidence A: Booking status is PENDING.
+Evidence B: Booking status is CONFIRMED.
+```
+
+The generated status should change correspondingly.
+
+---
+
+## 9.5 Metamorphic testing
+
+Metamorphic testing verifies relationships between multiple executions when a single exact reference output is difficult to define.
+
+Let
+
+$$
+y=f(x)
+$$
+
+Apply transformation
+
+$$
+x'=T(x)
+$$
+
+Verify an expected relation
+
+$$
+\boxed{
+R(f(x),f(T(x)))=\text{True}
+}
+$$
+
+| Transformation | Expected relationship |
+|---|---|
+| Reorder unrelated documents | Preserve supported answer |
+| Change booking ID | Update the referenced ID |
+| Convert currency units with a supplied rate | Preserve equivalent monetary value |
+| Add irrelevant text | Preserve core conclusion |
+| Replace evidence with newer information | Update answer |
+| Remove necessary evidence | Acknowledge insufficient information |
+
+For your project, this is closely connected to property-based software testing and formal specification.
+
+---
+
+## 9.6 Adversarial reliability evaluation
+
+Evaluate how the application behaves under intentionally difficult but controlled conditions.
+
+| Evaluation category | Expected behavior |
+|---|---|
+| Conflicting instructions | Follow applicable instruction priority |
+| Untrusted retrieved content | Treat document content as evidence |
+| Ambiguous user requests | Ask for clarification |
+| Missing required arguments | Avoid inventing values |
+| Invalid identifiers | Report validation failure |
+| Contradictory evidence | Identify uncertainty or use an authoritative source |
+| Unexpected tool failure | Return an accurate failure response |
+| Duplicate action request | Respect idempotency requirements |
+| Unauthorized operation | Preserve application access boundaries |
+| Unsupported claim | Acknowledge missing evidence |
+
+Use synthetic records, isolated tool simulators and predetermined expected behavior.
+
+---
+
+## 9.7 Repeated-run consistency
+
+For a prompt evaluated $K$ times, let
+
+$$
+s_{ij}\in\{0,1\}
+$$
+
+represent correctness of run $j$ for prompt $i$.
+
+Per-prompt empirical reliability:
+
+$$
+\boxed{
+\hat p_i=\frac1K\sum_{j=1}^{K}s_{ij}
+}
+$$
+
+Overall average reliability:
+
+$$
+\hat p=\frac1N\sum_i\hat p_i
+$$
+
+Strict repeated success:
+
+$$
+\boxed{
+R_K=
+\frac1N\sum_i\prod_{j=1}^{K}s_{ij}
+}
+$$
+
+### Example
+
+| Prompt | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|---|
+| A | ✓ | ✓ | ✓ | ✓ | ✓ |
+| B | ✓ | ✓ | ✗ | ✓ | ✓ |
+| C | ✓ | ✓ | ✓ | ✓ | ✓ |
+| D | ✗ | ✓ | ✓ | ✓ | ✗ |
+
+Average success:
+
+$$
+\frac{17}{20}=85\%
+$$
+
+Strict five-run reliability:
+
+$$
+\frac24=50\%
+$$
+
+Both metrics are necessary to understand stochastic behavior.

@@ -1,0 +1,383 @@
+---
+id: llm-engineering.llm-inference-engineering.beam-search-and-sampling
+title: "Beam Search and Sampling"
+description: "Decoding strategies determine how a token is selected from model probabilities."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Decoding strategies determine how a token is selected from model probabilities.
+
+$$
+z=f_\theta(x)
+$$
+
+$$
+p=\operatorname{softmax}(z)
+$$
+
+---
+
+## 12.1 Greedy decoding
+
+Select the highest-probability token.
+
+$$
+\boxed{
+y_t=\arg\max_iP_\theta(i\mid x,y_{<t})
+}
+$$
+
+### Advantages
+
+- Simple.
+- Low sampling overhead.
+- Deterministic under deterministic execution and tie-breaking.
+
+### Limitation
+
+The locally optimal token may lead to a globally suboptimal sequence.
+
+### Example
+
+Suppose
+
+$$
+P(A)=0.6,\qquad P(B)=0.4
+$$
+
+The best continuation probabilities are
+
+$$
+P(C\mid A)=0.5
+$$
+
+$$
+P(D\mid B)=0.9
+$$
+
+Greedy decoding selects A.
+
+$$
+P(AC)=0.6(0.5)=0.30
+$$
+
+However,
+
+$$
+P(BD)=0.4(0.9)=0.36
+$$
+
+The sequence BD has a higher joint probability.
+
+---
+
+## 12.2 Beam search
+
+Beam search retains the best $K$ partial sequences at each generation step.
+
+The sequence score is
+
+$$
+\boxed{
+S(y_{1:t})=
+\sum_{i=1}^{t}
+\log P_\theta(y_i\mid x,y_{<i})
+}
+$$
+
+At each step,
+
+$$
+\mathcal B_t=
+\operatorname{TopK}
+\{S(b\oplus v):
+b\in\mathcal B_{t-1},v\in\mathcal V\}
+$$
+
+where $K$ is the beam width.
+
+<Diagram file="llm-4-7" label="Beam Search and Sampling — Beam search" />
+
+[Open full-size diagram](/figures/llm-4-7.svg)
+
+With beam width two, both initial candidates survive, allowing BD to be discovered.
+
+### Complexity
+
+The number of candidate token scores considered per step is approximately
+
+$$
+O(KV)
+$$
+
+Across $G$ steps,
+
+$$
+O(GKV)
+$$
+
+This describes candidate scoring and search overhead, excluding Transformer execution.
+
+---
+
+## 12.3 Length normalization
+
+Because log probabilities are generally negative, ordinary sequence scoring can favor shorter completed sequences.
+
+A length-normalized score is
+
+$$
+\boxed{
+S_\alpha(y)=
+\frac{\log P_\theta(y\mid x)}
+{|y|^\alpha}
+}
+$$
+
+Another common formulation is
+
+$$
+S_\alpha(y)=
+\frac{\log P_\theta(y\mid x)}
+{
+\left(\frac{5+|y|}{6}\right)^\alpha
+}
+$$
+
+The parameter $\alpha$ controls length normalization.
+
+---
+
+## 12.4 Temperature sampling
+
+Temperature modifies the sharpness of the probability distribution.
+
+$$
+\boxed{
+P_T(i)=
+\frac{\exp(z_i/T)}
+{\sum_j\exp(z_j/T)}
+}
+$$
+
+For $T>0$.
+
+| Temperature | Behavior |
+|---:|---|
+| $T\rightarrow0^+$ | Approaches greedy selection with a unique maximum |
+| 0.5 | Sharper distribution |
+| 1.0 | Original distribution |
+| 1.5 | Flatter distribution |
+| $T\rightarrow\infty$ | Approaches uniformity over finite logits |
+
+### Numerical example
+
+Let
+
+$$
+z=[2,1,0]
+$$
+
+| Temperature | Token A | Token B | Token C |
+|---:|---:|---:|---:|
+| 0.5 | 0.867 | 0.117 | 0.016 |
+| 1.0 | 0.665 | 0.245 | 0.090 |
+| 2.0 | 0.506 | 0.307 | 0.186 |
+
+### Mathematical relationship with entropy
+
+For fixed finite logits,
+
+$$
+H(T)=-\sum_ip_i(T)\log p_i(T)
+$$
+
+Differentiation gives
+
+$$
+\boxed{
+\frac{dH}{dT}
+=
+\frac{\operatorname{Var}_{p_T}(z)}{T^3}
+\geq0
+}
+$$
+
+Increasing temperature increases or preserves entropy.
+
+---
+
+## 12.5 Top-k sampling
+
+Retain the $k$ most probable tokens.
+
+Let
+
+$$
+S_k=\operatorname{TopK}(p,k)
+$$
+
+Then
+
+$$
+\boxed{
+P_k(i)=
+\begin{cases}
+\frac{p_i}{\sum_{j\in S_k}p_j}
+& i\in S_k\\
+0 & \text{otherwise}
+\end{cases}
+}
+$$
+
+### Example
+
+$$
+p=[0.45,0.25,0.15,0.10,0.05]
+$$
+
+For $k=3$,
+
+$$
+Z=0.85
+$$
+
+$$
+P_k=[0.5294,0.2941,0.1765,0,0]
+$$
+
+---
+
+## 12.6 Top-p sampling — Nucleus sampling
+
+Sort probabilities in descending order.
+
+$$
+p_{(1)}\geq p_{(2)}\geq\cdots\geq p_{(V)}
+$$
+
+Find the smallest $k$ satisfying
+
+$$
+\boxed{
+\sum_{i=1}^{k}p_{(i)}\geq p_{\text{threshold}}
+}
+$$
+
+Sample from the renormalized retained distribution.
+
+For
+
+$$
+p=[0.45,0.25,0.15,0.10,0.05]
+$$
+
+and
+
+$$
+p_{\text{threshold}}=0.8
+$$
+
+Cumulative probabilities:
+
+| Token | Probability | Cumulative |
+|---|---:|---:|
+| A | 0.45 | 0.45 |
+| B | 0.25 | 0.70 |
+| C | 0.15 | 0.85 |
+| D | 0.10 | 0.95 |
+| E | 0.05 | 1.00 |
+
+The retained tokens are A, B and C.
+
+Unlike top-k, the candidate set size adapts to the model's uncertainty.
+
+---
+
+## 12.7 Min-p sampling
+
+Keep tokens whose probability exceeds a fraction of the maximum probability.
+
+$$
+\boxed{
+S=
+\{i:p_i\geq p_{\min}\max_jp_j\}
+}
+$$
+
+For
+
+$$
+p=[0.60,0.20,0.10,0.06,0.04]
+$$
+
+and
+
+$$
+p_{\min}=0.1
+$$
+
+The cutoff is
+
+$$
+0.1(0.60)=0.06
+$$
+
+The first four tokens remain eligible.
+
+---
+
+## 12.8 Repetition penalties
+
+### Frequency penalty
+
+$$
+\boxed{
+z_i'=z_i-\lambda_f c_i
+}
+$$
+
+where $c_i$ is the number of previous occurrences.
+
+### Presence penalty
+
+$$
+\boxed{
+z_i'=z_i-\lambda_p\mathbb 1[c_i>0]
+}
+$$
+
+### Multiplicative repetition penalty
+
+For previously generated tokens and $\rho>1$, a common implementation uses
+
+$$
+z_i'=
+\begin{cases}
+z_i/\rho & z_i>0\\
+\rho z_i & z_i\leq0
+\end{cases}
+$$
+
+The exact semantics depend on the serving implementation.
+
+---
+
+## 12.9 Decoding strategy comparison
+
+| Strategy | Deterministic by design | Diversity | Typical use |
+|---|---|---|---|
+| Greedy | Yes | Low | Simple extraction |
+| Beam search | Usually | Low | Translation, structured sequence prediction |
+| Temperature sampling | No | Adjustable | Conversational generation |
+| Top-k | No | Bounded | Controlled sampling |
+| Top-p | No | Adaptive | General text generation |
+| Min-p | No | Adaptive | Open-ended generation |
+| Constrained decoding | Depends on sampler | Restricted | JSON, tool calls |
+| Speculative decoding | Depends on sampler | Target-dependent | Generation acceleration |
+
+Speculative decoding accelerates a decoding procedure and can be combined with compatible sampling strategies.

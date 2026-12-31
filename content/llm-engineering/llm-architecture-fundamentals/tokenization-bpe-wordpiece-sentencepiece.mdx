@@ -1,0 +1,149 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.tokenization-bpe-wordpiece-sentencepiece
+title: "Tokenization (BPE, WordPiece, SentencePiece)"
+description: "Tokenization converts raw text into discrete numerical units that a language model can process."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Tokenization converts raw text into discrete numerical units that a language model can process.
+
+$$
+\mathcal T:\text{Text}\rightarrow \{0,\ldots,V-1\}^{T}
+$$
+
+Example of a possible tokenization:
+
+```text
+Input:  Machine learning is powerful
+
+Tokens: ["Machine", " learning", " is", " powerful"]
+
+IDs:    [1842, 6509, 374, 8147]
+```
+
+The token IDs are illustrative and depend on the tokenizer.
+
+## 1.1 Byte Pair Encoding (BPE)
+
+BPE iteratively merges frequently occurring adjacent symbols.
+
+### Algorithm
+
+1. Initialize a vocabulary of basic symbols.
+2. Calculate adjacent pair frequencies.
+3. Merge the most frequent pair.
+4. Update the vocabulary and corpus.
+5. Repeat until the desired vocabulary size is reached.
+
+### Mathematical formulation
+
+For adjacent symbols $a,b$,
+
+$$
+(a^*,b^*)=
+\arg\max_{(a,b)}
+\operatorname{Count}(a,b)
+$$
+
+Merge them into a new symbol.
+
+$$
+V_{k+1}=V_k\cup\{a^*b^*\}
+$$
+
+### Example
+
+```text
+Initial: l o w
+         l o w e r
+         l o w e s t
+
+Merge 1: lo w
+         lo w e r
+         lo w e s t
+
+Merge 2: low
+         low e r
+         low e s t
+```
+
+**Intuition:** Frequent character sequences become reusable vocabulary units.
+
+---
+
+## 1.2 WordPiece
+
+WordPiece builds a subword vocabulary using a likelihood-oriented criterion.
+
+A commonly taught approximation to its merge score is
+
+$$
+\operatorname{Score}(a,b)
+=
+\frac{\operatorname{freq}(ab)}
+{\operatorname{freq}(a)\operatorname{freq}(b)}
+$$
+
+It favors pairs whose joint occurrence is high relative to their individual frequencies.
+
+Example:
+
+```text
+unhappiness → ["un", "##happi", "##ness"]
+```
+
+The `##` indicates continuation of a word in the conventional BERT tokenizer.
+
+---
+
+## 1.3 SentencePiece
+
+SentencePiece is a tokenizer framework that supports algorithms such as BPE and Unigram.
+
+It can learn directly from raw text without requiring language-specific word segmentation.
+
+```text
+Machine learning → ["▁Machine", "▁learning"]
+```
+
+The symbol `▁` represents whitespace.
+
+### Unigram language model
+
+For a possible segmentation $s=(s_1,\ldots,s_m)$,
+
+$$
+P(s)=\prod_{i=1}^{m}P(s_i)
+$$
+
+The most probable segmentation is
+
+$$
+s^*=
+\arg\max_{s\in S(x)}
+\sum_{i=1}^{m}\log P(s_i)
+$$
+
+where $S(x)$ contains valid segmentations of the input.
+
+## Comparison
+
+| Property | BPE | WordPiece | SentencePiece Unigram |
+|---|---|---|---|
+| Principle | Pair frequency | Likelihood-oriented merging | Probabilistic segmentation |
+| Vocabulary construction | Bottom-up | Bottom-up | Typically pruning |
+| Segmentation | Merge rules | Longest matching subword | Maximum probability |
+| Typical use | GPT-style tokenizers | BERT | T5, ALBERT |
+
+### Engineering trade-offs
+
+- Larger vocabulary increases embedding parameters.
+- Smaller vocabulary can increase sequence length.
+- Longer sequences increase attention computation.
+- Tokenization efficiency varies across languages and domains.

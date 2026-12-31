@@ -1,0 +1,97 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.instruction-tuning
+title: "Instruction Tuning"
+description: "Instruction tuning is supervised fine-tuning across a collection of naturally expressed tasks and instructions."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Instruction tuning is supervised fine-tuning across a collection of naturally expressed tasks and instructions.
+
+Its objective is to develop general instruction-following ability.
+
+## Examples
+
+| Instruction | Expected behavior |
+|---|---|
+| Summarize this document | Summarization |
+| Translate English into Hindi | Translation |
+| Extract all booking IDs | Information extraction |
+| Return the result as JSON | Structured generation |
+| Explain this Java exception | Technical explanation |
+| Classify the support request | Classification |
+
+---
+
+## 3.1 Mathematical formulation
+
+Suppose there are $K$ instruction datasets.
+
+$$
+\mathcal D_1,\mathcal D_2,\ldots,\mathcal D_K
+$$
+
+The multi-task objective is
+
+$$
+\boxed{
+\mathcal L_{\text{instruction}}
+=
+\sum_{k=1}^{K}w_k
+\mathbb E_{(I,x,y)\sim\mathcal D_k}
+[-\log P_\theta(y\mid I,x)]
+}
+$$
+
+where
+
+- $I$ represents an instruction.
+- $x$ represents task-specific input.
+- $y$ represents the expected output.
+- $w_k$ represents task sampling weights.
+
+---
+
+## 3.2 Instruction dataset diversity
+
+Instruction tuning should vary several dimensions.
+
+| Dimension | Examples |
+|---|---|
+| Task type | Summarization, classification, reasoning |
+| Instruction wording | Explain, describe, elaborate |
+| Output format | JSON, Markdown, plain text |
+| Complexity | Single-step, multi-step |
+| Context length | Short prompts, long documents |
+| Conversation depth | Single-turn, multi-turn |
+| Ambiguity | Clear and underspecified requests |
+| Language | English, Hindi, multilingual |
+
+### Generalization objective
+
+Let $\mathcal T_{\text{train}}$ and $\mathcal T_{\text{test}}$ be distinct task sets.
+
+A useful instruction-tuned model should achieve low risk on unseen tasks.
+
+$$
+R_{\text{unseen}}=
+\mathbb E_{\tau\sim\mathcal T_{\text{test}}}
+\mathbb E_{(x,y)\sim\tau}
+[\mathcal L_\theta(x,y)]
+$$
+
+### SFT vs instruction tuning
+
+| Property | SFT | Instruction tuning |
+|---|---|---|
+| Scope | General supervised adaptation | Instruction-following adaptation |
+| Dataset | Input-output pairs | Instructions and demonstrations |
+| Task diversity | Can be narrow | Often broad |
+| Objective | Conditional likelihood | Conditional likelihood across instructions |
+
+Instruction tuning is a specialized form of SFT.

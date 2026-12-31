@@ -1,0 +1,313 @@
+---
+id: llm-engineering.llm-optimization.torch-compile-and-graph-optimization
+title: "torch.compile and Graph Optimization"
+description: "Follow graph capture and operator fusion from eager execution to a compiled model."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+`torch.compile` captures suitable PyTorch operations into computational graphs and optimizes their execution using compiler techniques.
+
+This topic connects directly with compiler design and your previous interest in compiler verification.
+
+---
+
+## 11.1 Eager execution
+
+Consider
+
+## Implementation
+
+### PyTorch
+
+```python
+def computation(x, y):
+    a = x * y
+    b = a + 2
+    c = torch.relu(b)
+    return c
+```
+
+Mathematically,
+
+$$
+f(x,y)=\max(0,xy+2)
+$$
+
+In a simple eager GPU execution, the operations may be dispatched separately.
+
+<Diagram file="llm-6-6" label="torch.compile and Graph Optimization — Eager execution" />
+
+[Open full-size diagram](/figures/llm-6-6.svg)
+
+Each kernel launch and intermediate tensor can introduce overhead.
+
+---
+
+## 11.2 Graph compilation pipeline
+
+<Diagram file="llm-6-7" label="Graph compilation pipeline" />
+
+[Open full-size diagram](/figures/llm-6-7.svg)
+
+| Component | Responsibility |
+|---|---|
+| TorchDynamo | Capture compatible Python execution |
+| FX | Represent tensor computation graphs |
+| AOTAutograd | Capture and transform forward/backward computation where applicable |
+| TorchInductor | Optimize graphs and generate execution code |
+| Triton GPU kernels | Execute supported fused GPU operations |
+
+---
+
+## 11.3 Kernel fusion
+
+Consider
+
+$$
+a_i=x_iy_i
+$$
+
+$$
+b_i=a_i+2
+$$
+
+$$
+c_i=\max(0,b_i)
+$$
+
+A fused computation is
+
+$$
+\boxed{
+c_i=\max(0,x_iy_i+2)
+}
+$$
+
+### Memory traffic analysis
+
+Assume tensors contain $N$ elements, each occupying $s$ bytes.
+
+Without fusion:
+
+| Operation | Reads | Writes |
+|---|---:|---:|
+| Multiply | $2Ns$ | $Ns$ |
+| Addition | $Ns$ | $Ns$ |
+| ReLU | $Ns$ | $Ns$ |
+
+Total:
+
+$$
+M_{\text{unfused}}=7Ns
+$$
+
+With fusion:
+
+$$
+M_{\text{fused}}=3Ns
+$$
+
+Reduction:
+
+$$
+1-\frac37
+$$
+
+$$
+\boxed{57.14\%}
+$$
+
+This simplified traffic model assumes intermediates would otherwise be materialized and ignores hardware cache reuse.
+
+---
+
+## 11.4 Other graph optimization techniques
+
+| Optimization | Purpose |
+|---|---|
+| Operator fusion | Combine compatible operators |
+| Constant folding | Precompute constant expressions |
+| Dead code elimination | Remove unnecessary computation |
+| Common subexpression elimination | Avoid redundant expressions |
+| Layout optimization | Improve memory access |
+| Memory reuse | Reuse buffers with non-overlapping lifetimes |
+| Vectorization | Execute multiple elements simultaneously |
+| Loop tiling | Improve data locality |
+| Autotuning | Select efficient kernel configurations |
+| Graph capture | Reduce repeated dispatch overhead |
+
+These are general compiler optimization techniques. Their application depends on the graph and compiler backend.
+
+---
+
+## 11.5 Basic implementation
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch
+import torch.nn as nn
+
+
+class SimpleFFN(nn.Module):
+
+    def __init__(self, dim=512):
+        super().__init__()
+
+        self.up = nn.Linear(dim, 2048)
+        self.down = nn.Linear(2048, dim)
+        self.activation = nn.SiLU()
+
+    def forward(self, x):
+        return self.down(
+            self.activation(self.up(x))
+        )
+
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+model = SimpleFFN().to(device).eval()
+
+compiled_model = torch.compile(model)
+
+x = torch.randn(
+    4, 128, 512,
+    device=device
+)
+
+with torch.inference_mode():
+
+    original = model(x)
+    optimized = compiled_model(x)
+
+torch.testing.assert_close(
+    original,
+    optimized,
+    rtol=1e-4,
+    atol=1e-5
+)
+```
+
+The first execution may involve compilation overhead. Benchmark repeated calls after warm-up.
+
+---
+
+## 11.6 Graph breaks
+
+A graph break occurs when the compiler cannot include a part of program execution in the current captured graph.
+
+Potential causes include
+
+- Unsupported Python operations.
+- Tensor-value-dependent Python control flow.
+- External library calls.
+- Certain side effects.
+- Dynamic behavior that cannot be represented in the captured graph.
+
+PyTorch can resume graph capture after unsupported regions, but excessive graph breaks reduce opportunities for optimization. [Working with Graph Breaks](https://docs.pytorch.org/docs/main/user_guide/torch_compiler/compile/programming_model.graph_breaks_index.html)
+
+---
+
+## 11.7 Compilation break-even analysis
+
+Suppose
+
+$$
+T_c=\text{Compilation time}
+$$
+
+$$
+T_e=\text{Eager execution time}
+$$
+
+$$
+T_o=\text{Optimized execution time}
+$$
+
+For $n$ executions,
+
+$$
+T_{\text{eager-total}}=nT_e
+$$
+
+$$
+T_{\text{compiled-total}}=T_c+nT_o
+$$
+
+Compilation is beneficial when
+
+$$
+T_c+nT_o<nT_e
+$$
+
+Therefore,
+
+$$
+\boxed{
+n>\frac{T_c}{T_e-T_o}
+}
+$$
+
+provided $T_e>T_o$.
+
+### Numerical example
+
+$$
+T_c=20\text{ seconds}
+$$
+
+$$
+T_e=50\text{ ms}
+$$
+
+$$
+T_o=30\text{ ms}
+$$
+
+$$
+n>\frac{20000}{50-30}
+$$
+
+$$
+\boxed{n>1000}
+$$
+
+At 1,000 executions, both approaches have equal total execution time under these assumptions.
+
+---
+
+## 11.8 Dynamic shapes and bucketing
+
+LLM requests contain varying input lengths.
+
+Example:
+
+$$
+T=[105,120,257,490,900]
+$$
+
+Choose sequence buckets:
+
+$$
+B=\{128,256,512,1024\}
+$$
+
+Map each sequence to its smallest compatible bucket.
+
+| Actual tokens | Bucket | Padding |
+|---:|---:|---:|
+| 105 | 128 | 23 |
+| 120 | 128 | 8 |
+| 257 | 512 | 255 |
+| 490 | 512 | 22 |
+| 900 | 1,024 | 124 |
+
+Bucketing can reduce shape variation and repeated compilation, at the expense of additional padding and potentially wasted computation.

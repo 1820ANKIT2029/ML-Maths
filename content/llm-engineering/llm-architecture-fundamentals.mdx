@@ -1,0 +1,345 @@
+---
+id: llm-engineering.llm-architecture-fundamentals
+title: "LLM Architecture Fundamentals"
+description: "A Large Language Model (LLM) is a parameterized probabilistic model that learns the distribution of token sequences."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+A Large Language Model (LLM) is a parameterized probabilistic model that learns the distribution of token sequences.
+
+For a sequence of tokens $x_1,x_2,\ldots,x_T$, an autoregressive LLM models
+
+$$
+\boxed{
+P_\theta(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}
+P_\theta(x_t\mid x_1,\ldots,x_{t-1})
+}
+$$
+
+The training objective is to minimize negative log-likelihood.
+
+$$
+\mathcal L(\theta)
+=
+-\frac{1}{T}\sum_{t=1}^{T}
+\log P_\theta(x_t\mid x_{<t})
+$$
+
+Each architectural component contributes to computing this conditional probability efficiently and accurately.
+
+---
+
+## Architecture Overview
+
+<Diagram file="llm-1-1" label="LLM Architecture Fundamentals — Architecture Overview" />
+
+[Open full-size diagram](/figures/llm-1-1.svg)
+
+This represents a typical modern decoder-only Transformer using pre-normalization and RoPE.
+
+### Mathematical notation
+
+| Symbol | Meaning |
+|---|---|
+| $B$ | Batch size |
+| $T$ | Sequence length |
+| $V$ | Vocabulary size |
+| $d$ | Model embedding dimension |
+| $d_h$ | Attention head dimension |
+| $h$ | Number of query heads |
+| $h_{kv}$ | Number of key-value heads |
+| $d_{ff}$ | Feed-forward hidden dimension |
+| $L$ | Number of Transformer layers |
+| $\theta$ | Trainable parameters |
+
+## Topics
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.tokenization-bpe-wordpiece-sentencepiece">1. Tokenization (BPE, WordPiece, SentencePiece)</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.token-embeddings">2. Token Embeddings</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.positional-encoding-rope-alibi">3. Positional Encoding (RoPE, ALiBi)</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.self-attention-and-multi-head-attention">4. Self-Attention and Multi-Head Attention</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.causal-attention-masks">5. Causal Attention Masks</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.transformer-decoder-architecture">6. Transformer Decoder Architecture</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.rmsnorm-and-layer-normalization">7. RMSNorm and Layer Normalization</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.feed-forward-networks">8. Feed-Forward Networks</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.residual-connections">9. Residual Connections</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.kv-cache">10. KV Cache</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.grouped-query-attention-gqa">11. Grouped-Query Attention (GQA)</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.multi-query-attention-mqa">12. Multi-Query Attention (MQA)</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.mixture-of-experts-moe">13. Mixture of Experts (MoE)</Topic>
+
+<Topic id="llm-engineering.llm-architecture-fundamentals.long-context-architectures">14. Long-context Architectures</Topic>
+
+## 15. Complete LLM Parameter Calculation
+
+Consider a hypothetical decoder-only Transformer.
+
+| Hyperparameter | Value |
+|---|---:|
+| Vocabulary size | 32,000 |
+| Model dimension | 4,096 |
+| Layers | 32 |
+| Query heads | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| FFN dimension | 11,008 |
+| Activation | SwiGLU |
+| Normalization | RMSNorm |
+| Weight tying | Enabled |
+
+### Step 1 — Embedding parameters
+
+$$
+P_{\text{emb}}=32000\times4096
+$$
+
+$$
+P_{\text{emb}}=131,072,000
+$$
+
+### Step 2 — Attention parameters per layer
+
+$$
+P_{\text{attn}}
+=
+2d^2+2dh_{kv}d_h
+$$
+
+$$
+=2(4096)^2+2(4096)(8)(128)
+$$
+
+$$
+=41,943,040
+$$
+
+### Step 3 — FFN parameters per layer
+
+$$
+P_{\text{FFN}}=3dd_{ff}
+$$
+
+$$
+=3(4096)(11008)
+$$
+
+$$
+=135,266,304
+$$
+
+### Step 4 — Normalization parameters per layer
+
+$$
+P_{\text{norm}}=2d=8192
+$$
+
+### Step 5 — Total parameters
+
+Assuming bias-free projections and one final RMSNorm,
+
+$$
+P_{\text{total}}
+=
+Vd+
+L(2d^2+2dh_{kv}d_h+3dd_{ff}+2d)+d
+$$
+
+$$
+\boxed{
+P_{\text{total}}=5,801,037,824
+}
+$$
+
+Approximately **5.80 billion parameters**.
+
+### Approximate model weight memory
+
+| Precision | Bytes per parameter | Weight memory |
+|---|---:|---:|
+| FP32 | 4 | 23.20 GB |
+| FP16 | 2 | 11.60 GB |
+| BF16 | 2 | 11.60 GB |
+| INT8 | 1 | 5.80 GB |
+| INT4 | 0.5 | 2.90 GB |
+
+These are idealized weight storage requirements. Actual inference and training require additional memory for activations, KV cache, quantization metadata, optimizer states and temporary buffers as applicable.
+
+---
+
+## 16. Architecture Revision Cheat Sheet
+
+| Component | Core equation | Problem solved |
+|---|---|---|
+| Tokenization | $\mathcal T(x)$ | Text representation |
+| Embedding | $E[x_t]$ | Continuous representation |
+| RoPE | $R(m\theta)q_m$ | Relative position |
+| ALiBi | $S_{ij}-m(i-j)$ | Distance bias |
+| Self-attention | $\operatorname{softmax}(QK^T/\sqrt{d_h})V$ | Contextualization |
+| MHA | $\operatorname{Concat}(H_i)W_O$ | Multiple representation subspaces |
+| Causal mask | $M_{ij}=-\infty,\ j>i$ | Future information leakage |
+| LayerNorm | $(x-\mu)/\sqrt{\sigma^2+\epsilon}$ | Activation stability |
+| RMSNorm | $x/\operatorname{RMS}(x)$ | Scale stability |
+| FFN | $W_2\phi(W_1x)$ | Nonlinear transformation |
+| SwiGLU | $W_d(\operatorname{SiLU}(W_gx)\odot W_ux)$ | Feature gating |
+| Residual | $x+F(x)$ | Gradient propagation |
+| KV cache | $[K_{t-1};k_t]$ | Repeated computation |
+| GQA | $1<h_{kv}<h_q$ | KV memory efficiency |
+| MQA | $h_{kv}=1$ | Maximum KV sharing |
+| MoE | $\sum_{i\in S}g_iE_i(x)$ | Conditional computation |
+| Sliding window | $0\leq i-j<w$ | Long-context efficiency |
+
+---
+
+## 17. Practice with Mathematics
+
+### Level 1 — Foundation
+
+1. Implement BPE manually for a small corpus.
+2. Calculate embedding parameters for $V=50000,d=768$.
+3. Compute cosine similarity between two embeddings.
+4. Calculate LayerNorm and RMSNorm for $x=[1,2,3,4]$.
+5. Construct a causal mask for six tokens.
+
+### Level 2 — Derivations
+
+1. Prove the relative positional property of RoPE.
+2. Derive the $\sqrt{d_h}$ attention scaling factor.
+3. Derive the Jacobian of softmax.
+
+$$
+J_{\text{softmax}}=
+\operatorname{diag}(p)-pp^T
+$$
+
+4. Derive the gradient of cross-entropy with respect to logits.
+
+$$
+\frac{\partial\mathcal L}{\partial z_i}=p_i-y_i
+$$
+
+5. Derive the gradient propagation equation for residual connections.
+6. Derive the parameter count of SwiGLU and GQA.
+
+### Level 3 — Engineering calculations
+
+Given
+
+$$
+L=40,\quad d=5120,\quad h_q=40
+$$
+
+$$
+h_{kv}=8,\quad T=32768,\quad B=4
+$$
+
+Calculate
+
+1. Head dimension.
+2. FP16 KV cache memory.
+3. MHA equivalent KV cache memory.
+4. Percentage memory savings from GQA.
+5. Attention projection parameter count per layer.
+6. KV cache growth per generated token.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Head dimension | 128 |
+| GQA KV cache | 20 GiB |
+| MHA KV cache | 100 GiB |
+| Memory savings | 80% |
+| GQA parameters per layer | 62,914,560 |
+| KV growth per decoding step across batch | 640 KiB |
+
+---
+
+## 18. Implementation Projects
+
+For your mathematical ML reference library, I recommend implementing these components sequentially from scratch.
+
+| Project | Implementation | Mathematical focus |
+|---|---|---|
+| 01 | BPE tokenizer | Frequency optimization |
+| 02 | Token embedding layer | Matrix indexing and geometry |
+| 03 | Positional encoding visualizer | Trigonometry and rotations |
+| 04 | Self-attention with NumPy | Matrix multiplication and softmax |
+| 05 | Multi-head attention | Tensor transformations |
+| 06 | Causal language model | Conditional probability |
+| 07 | RMSNorm and LayerNorm | Statistical normalization |
+| 08 | SwiGLU FFN | Nonlinear transformations |
+| 09 | Mini decoder-only Transformer | End-to-end differentiation |
+| 10 | KV cache inference engine | Time-memory trade-offs |
+| 11 | GQA and MQA implementation | Parameter sharing |
+| 12 | Sparse MoE model | Conditional computation |
+| 13 | Sliding window attention | Sparse matrix operations |
+| 14 | Memory-efficient attention | Online softmax |
+
+### Capstone Project — Build Your Own Mini LLM
+
+#### Suggested architecture
+
+| Component | Configuration |
+|---|---|
+| Tokenizer | Custom BPE |
+| Vocabulary | 8,192 |
+| Embedding dimension | 512 |
+| Transformer layers | 8 |
+| Query heads | 8 |
+| KV heads | 2 |
+| Head dimension | 64 |
+| Context length | 1,024 |
+| Positional encoding | RoPE |
+| Normalization | RMSNorm |
+| FFN | SwiGLU |
+| FFN hidden dimension | 1,408 |
+| Attention | Causal GQA |
+| Weight tying | Enabled |
+| Optimizer | AdamW |
+| Loss | Cross-entropy |
+| Inference | KV cache |
+
+This configuration contains approximately **26.75 million parameters**.
+
+#### Experiments to perform
+
+- MHA vs GQA vs MQA.
+- LayerNorm vs RMSNorm.
+- GELU vs SwiGLU.
+- RoPE vs ALiBi.
+- Cached vs uncached generation.
+- Dense vs sliding window attention.
+- Dense FFN vs MoE.
+- Different vocabulary sizes.
+
+#### Evaluation metrics
+
+- Training loss.
+- Validation loss.
+- Perplexity.
+- Tokens per second.
+- Time to first token.
+- Inter-token latency.
+- Peak memory consumption.
+- KV cache memory.
+- Long-context retrieval accuracy.
+
+The goal is to develop the ability to **derive an architecture mathematically, implement it from first principles, calculate its resource requirements, and experimentally justify every architectural decision.**

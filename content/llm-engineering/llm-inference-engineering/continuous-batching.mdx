@@ -1,0 +1,174 @@
+---
+id: llm-engineering.llm-inference-engineering.continuous-batching
+title: "Continuous Batching"
+description: "See how a scheduler replaces completed requests while the remaining sequences continue decoding."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Different requests generate different numbers of tokens.
+
+Suppose three requests require
+
+| Request | Output tokens |
+|---|---:|
+| A | 2 |
+| B | 5 |
+| C | 3 |
+
+With static batching, new requests may have to wait until the longest sequence finishes.
+
+| Decode step | Slot 1 | Slot 2 | Slot 3 |
+|---:|---|---|---|
+| 1 | A | B | C |
+| 2 | A | B | C |
+| 3 | Idle | B | C |
+| 4 | Idle | B | Idle |
+| 5 | Idle | B | Idle |
+
+Total useful token operations:
+
+$$
+2+5+3=10
+$$
+
+Available slots:
+
+$$
+5\times3=15
+$$
+
+Utilization:
+
+$$
+\boxed{U=\frac{10}{15}=66.67\%}
+$$
+
+---
+
+## 7.1 Continuous batching solution
+
+Continuous batching changes the active batch between generation iterations.
+
+Completed requests leave immediately, and waiting requests can enter available slots.
+
+Iteration-level scheduling was a foundational contribution of the Orca serving architecture. [Orca: A Distributed Serving System for &#123;Transformer-Based&#125; Generative Models](https://www.usenix.org/conference/osdi22/presentation/yu)
+
+| Decode step | Slot 1 | Slot 2 | Slot 3 |
+|---:|---|---|---|
+| 1 | A | B | C |
+| 2 | A | B | C |
+| 3 | D | B | C |
+| 4 | D | B | E |
+| 5 | D | B | E |
+
+Assuming new requests are ready for decoding, all 15 slots are useful.
+
+$$
+\boxed{U=100\%}
+$$
+
+This idealized example excludes prefill and scheduling overhead.
+
+---
+
+## 7.2 Mathematical formulation
+
+Let
+
+$$
+\mathcal A_t
+$$
+
+represent the active requests at step $t$.
+
+Let
+
+$$
+\mathcal F_t
+$$
+
+represent completed requests.
+
+Let
+
+$$
+\mathcal N_t
+$$
+
+represent newly admitted requests.
+
+Then
+
+$$
+\boxed{
+\mathcal A_{t+1}
+=
+(\mathcal A_t\setminus\mathcal F_t)
+\cup\mathcal N_t
+}
+$$
+
+Subject to
+
+$$
+|\mathcal A_{t+1}|\leq B_{\max}
+$$
+
+and
+
+$$
+\sum_{i\in\mathcal A_{t+1}}
+M_{\text{KV},i}
+\leq M_{\text{KV-budget}}
+$$
+
+---
+
+## 7.3 Continuous batching algorithm
+
+## Implementation
+
+### Python
+
+```python
+while server_running:
+
+    remove_finished_requests()
+
+    release_finished_kv_blocks()
+
+    admit_waiting_requests()
+
+    batch = scheduler.select_requests()
+
+    outputs = model.execute(batch)
+
+    update_kv_cache(outputs)
+
+    sample_next_tokens(outputs)
+
+    stream_generated_tokens()
+```
+
+Actual implementations also coordinate prefill, token budgets, distributed workers and cache allocation.
+
+### Advantages
+
+- Higher aggregate throughput.
+- Better utilization under variable output lengths.
+- Lower waiting time when capacity becomes available.
+- Efficient handling of heterogeneous requests.
+
+### Challenges
+
+- Dynamic memory allocation.
+- Variable sequence lengths.
+- Scheduling fairness.
+- Prefill and decode interference.
+- Tail latency management.

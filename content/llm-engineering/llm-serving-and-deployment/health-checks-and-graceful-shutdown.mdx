@@ -1,0 +1,340 @@
+---
+id: llm-engineering.llm-serving-and-deployment.health-checks-and-graceful-shutdown
+title: "Health Checks and Graceful Shutdown"
+description: "Health checks determine whether an inference service has started successfully, is functioning correctly and can accept traffic."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 15.1 Health checks
+
+Health checks determine whether an inference service has started successfully, is functioning correctly and can accept traffic.
+
+Three distinct checks are particularly important in Kubernetes.
+
+| Probe | Question | Failure behavior |
+|---|---|---|
+| Startup | Has initialization completed? | Restart after configured failure threshold |
+| Liveness | Is the process functioning? | Restart after configured failure threshold |
+| Readiness | Can this replica accept traffic? | Remove from ready service endpoints |
+
+Kubernetes uses startup probes to protect slow initialization and readiness probes to control traffic eligibility. [Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/?trk=public_post_comment-text&utm_source=chatgpt.com)
+
+---
+
+## 15.2 Startup probe
+
+A large model may require several minutes to load.
+
+An illustrative startup predicate is
+
+$$
+\boxed{
+S=
+I_{\text{runtime}}
+\land
+I_{\text{weights}}
+\land
+I_{\text{engine}}
+}
+$$
+
+If initialization has not completed, the startup endpoint returns an unsuccessful status.
+
+Example:
+
+```text
+GET /startup
+```
+
+```json
+{
+  "status": "loading",
+  "weights_loaded": true,
+  "engine_initialized": false
+}
+```
+
+---
+
+## 15.3 Liveness probe
+
+Liveness checks whether the service is functioning sufficiently to remain running.
+
+$$
+\boxed{
+L=
+I_{\text{process-alive}}
+\land
+I_{\text{engine-responsive}}
+}
+$$
+
+Example:
+
+```text
+GET /live
+```
+
+```json
+{
+  "status": "alive"
+}
+```
+
+Useful checks include
+
+- Event loop responsiveness.
+- Engine heartbeat.
+- Worker process status.
+- Internal progress monitoring.
+
+Avoid using expensive text generation as a frequent liveness probe. An overloaded but functioning model should not be repeatedly restarted.
+
+---
+
+## 15.4 Readiness probe
+
+Readiness determines whether a replica should accept new requests.
+
+$$
+\boxed{
+R=
+I_{\text{loaded}}
+\land
+I_{\text{warmed}}
+\land
+I_{\text{healthy}}
+\land
+\neg I_{\text{draining}}
+}
+$$
+
+Example:
+
+```text
+GET /ready
+```
+
+```json
+{
+  "status": "ready",
+  "model_loaded": true,
+  "warmup_completed": true,
+  "draining": false
+}
+```
+
+Temporary queue pressure is usually better handled through admission control and load-aware routing. Aggressive readiness changes during ordinary overload can cause traffic to oscillate between replicas.
+
+---
+
+## 15.5 Kubernetes deployment configuration
+
+The following illustrates a model-serving container with a custom lifecycle-aware wrapper.
+
+The wrapper is expected to implement `/startup`, `/live`, `/ready` and SIGTERM handling. These paths are application-defined. A standalone inference server can expose different endpoints.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: llm-inference
+
+spec:
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: llm-inference
+
+  template:
+    metadata:
+      labels:
+        app: llm-inference
+
+    spec:
+      terminationGracePeriodSeconds: 120
+
+      containers:
+        - name: inference
+
+          image: example.com/llm-serving:1.0.0
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "4"
+              memory: "16Gi"
+              nvidia.com/gpu: 1
+
+            limits:
+              cpu: "8"
+              memory: "24Gi"
+              nvidia.com/gpu: 1
+
+          startupProbe:
+            httpGet:
+              path: /startup
+              port: 8000
+            periodSeconds: 10
+            failureThreshold: 60
+            timeoutSeconds: 3
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 2
+            timeoutSeconds: 2
+
+          livenessProbe:
+            httpGet:
+              path: /live
+              port: 8000
+            periodSeconds: 15
+            failureThreshold: 3
+            timeoutSeconds: 3
+```
+
+The image name is a placeholder. GPU scheduling requires compatible nodes, drivers, container runtime support and an installed GPU device plugin.
+
+### Startup allowance
+
+$$
+T_{\text{startup-budget}}
+\approx
+60(10)
+$$
+
+$$
+\boxed{T_{\text{startup-budget}}\approx600\text{ seconds}}
+$$
+
+A rolling update with `maxSurge: 1` also requires sufficient spare GPU capacity to start the replacement replica.
+
+---
+
+## 15.6 Graceful shutdown
+
+Graceful shutdown stops new work while allowing existing requests to finish within a bounded period.
+
+<Diagram file="llm-5-19" label="Health Checks and Graceful Shutdown — Graceful shutdown" />
+
+[Open full-size diagram](/figures/llm-5-19.svg)
+
+### Shutdown sequence
+
+1. Receive a termination signal.
+2. Mark the replica as draining.
+3. Fail readiness checks.
+4. Reject new inference admissions.
+5. Allow routing changes to propagate.
+6. Finish active generations where possible.
+7. Cancel overdue requests.
+8. Release KV cache references safely.
+9. Flush operational metrics.
+10. Terminate GPU workers and exit.
+
+Kubernetes provides a configurable termination grace period. Lifecycle hooks and process shutdown consume that same termination budget before forced termination can occur. [Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/)
+
+---
+
+## 15.7 Graceful shutdown timing
+
+Let
+
+$$
+T_g=\text{Termination grace period}
+$$
+
+$$
+T_r=\text{Routing propagation time}
+$$
+
+$$
+T_d=\text{Active request drain time}
+$$
+
+$$
+T_c=\text{Cleanup time}
+$$
+
+A conservative sequential planning condition is
+
+$$
+\boxed{
+T_g\geq T_r+T_d+T_c+T_{\text{margin}}
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+T_r=10\text{ seconds}
+$$
+
+$$
+T_d=75\text{ seconds}
+$$
+
+$$
+T_c=10\text{ seconds}
+$$
+
+$$
+T_{\text{margin}}=15\text{ seconds}
+$$
+
+Then
+
+$$
+T_g\geq110\text{ seconds}
+$$
+
+A configured grace period of 120 seconds provides an additional 10 seconds under these assumptions.
+
+---
+
+## 15.8 Active request drain estimation
+
+Suppose the longest remaining response has
+
+$$
+G_{\text{remaining}}=1000
+$$
+
+and expected TPOT is
+
+$$
+TPOT=40\text{ ms}
+$$
+
+Then
+
+$$
+T_{\text{remaining}}
+\approx
+1000(40)
+$$
+
+$$
+\boxed{T_{\text{remaining}}\approx40\text{ seconds}}
+$$
+
+A practical drain deadline should account for tail latency and interrupted streams.

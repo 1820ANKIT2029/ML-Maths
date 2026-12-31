@@ -1,0 +1,473 @@
+---
+id: llm-engineering.llm-optimization.post-training-quantization-ptq
+title: "Post-training Quantization (PTQ)"
+description: "Post-training quantization converts an already-trained model into a lower-precision representation without performing conventional end-to-end retraining."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Post-training quantization converts an already-trained model into a lower-precision representation without performing conventional end-to-end retraining.
+
+$$
+\boxed{
+W_{\mathrm{FP}}
+\longrightarrow
+W_{\mathrm{INT8}}
+\quad\text{or}\quad
+W_{\mathrm{INT4}}
+}
+$$
+
+The objective is to minimize approximation error while reducing memory and computational requirements.
+
+---
+
+## 1.1 Why quantization is necessary
+
+A model with $N$ parameters represented using $b$ bits requires an idealized weight storage of
+
+$$
+\boxed{
+M_{\text{weights}}=\frac{Nb}{8}
+}
+$$
+
+For a 7-billion-parameter model,
+
+| Precision | Bits per parameter | Ideal weight storage |
+|---|---:|---:|
+| FP32 | 32 | 28 GB |
+| FP16 | 16 | 14 GB |
+| BF16 | 16 | 14 GB |
+| FP8 | 8 | 7 GB |
+| INT8 | 8 | 7 GB |
+| INT4 | 4 | 3.5 GB |
+
+Compression ratio:
+
+$$
+\boxed{
+CR=\frac{b_{\text{original}}}{b_{\text{quantized}}}
+}
+$$
+
+For FP16 to INT4,
+
+$$
+CR=\frac{16}{4}=4
+$$
+
+This provides an idealized four-fold weight compression before quantization metadata and unquantized tensors.
+
+---
+
+## 1.2 Uniform affine quantization
+
+Consider a floating-point value
+
+$$
+x\in[x_{\min},x_{\max}]
+$$
+
+We want to map it into an integer range
+
+$$
+q\in[q_{\min},q_{\max}]
+$$
+
+For unsigned $b$-bit quantization,
+
+$$
+q_{\min}=0
+$$
+
+$$
+q_{\max}=2^b-1
+$$
+
+### Step 1 — Calculate scale
+
+$$
+\boxed{
+s=
+\frac{x_{\max}-x_{\min}}
+{q_{\max}-q_{\min}}
+}
+$$
+
+### Step 2 — Calculate zero point
+
+$$
+\boxed{
+z=
+\operatorname{clip}
+\left(
+\operatorname{round}
+\left(q_{\min}-\frac{x_{\min}}s\right),
+q_{\min},q_{\max}
+\right)
+}
+$$
+
+### Step 3 — Quantize
+
+$$
+\boxed{
+Q(x)=
+\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac{x}{s}\right)+z,
+q_{\min},q_{\max}
+\right)
+}
+$$
+
+### Step 4 — Dequantize
+
+$$
+\boxed{
+\hat x=D(q)=s(q-z)
+}
+$$
+
+The quantization error is
+
+$$
+e=x-\hat x
+$$
+
+---
+
+## 1.3 Numerical example — 2-bit quantization
+
+Suppose
+
+$$
+x=[0,0.3,0.7,1.0]
+$$
+
+For two bits,
+
+$$
+q_{\min}=0,\qquad q_{\max}=3
+$$
+
+Scale:
+
+$$
+s=\frac{1-0}{3-0}=\frac13
+$$
+
+Zero point:
+
+$$
+z=0
+$$
+
+| Original value | Quantized integer | Reconstructed value | Absolute error |
+|---:|---:|---:|---:|
+| 0.0 | 0 | 0.0000 | 0 |
+| 0.3 | 1 | 0.3333 | 0.0333 |
+| 0.7 | 2 | 0.6667 | 0.0333 |
+| 1.0 | 3 | 1.0000 | 0 |
+
+Mean squared quantization error:
+
+$$
+MSE=
+\frac1n\sum_{i=1}^{n}(x_i-\hat x_i)^2
+$$
+
+$$
+\boxed{MSE\approx0.000556}
+$$
+
+---
+
+## 1.4 Symmetric quantization
+
+Symmetric quantization uses a zero point of zero.
+
+$$
+z=0
+$$
+
+For a signed symmetric $b$-bit representation, a common choice is
+
+$$
+q_{\max}=2^{b-1}-1
+$$
+
+$$
+q_{\min}=-q_{\max}
+$$
+
+Scale:
+
+$$
+\boxed{
+s=\frac{\max_i|x_i|}{2^{b-1}-1}
+}
+$$
+
+Quantization:
+
+$$
+q_i=
+\operatorname{clip}
+\left(
+\operatorname{round}\left(\frac{x_i}{s}\right),
+-q_{\max},q_{\max}
+\right)
+$$
+
+Dequantization:
+
+$$
+\hat x_i=sq_i
+$$
+
+### Example — INT4
+
+Suppose
+
+$$
+W=[-1.4,-0.6,0.2,0.8,1.4]
+$$
+
+Using the symmetric integer range
+
+$$
+[-7,7]
+$$
+
+$$
+s=\frac{1.4}{7}=0.2
+$$
+
+Then
+
+$$
+Q(W)=[-7,-3,1,4,7]
+$$
+
+Reconstruction:
+
+$$
+\hat W=0.2Q(W)
+$$
+
+$$
+\hat W=[-1.4,-0.6,0.2,0.8,1.4]
+$$
+
+This particular example has zero mathematical quantization error because every value lies on the quantization grid.
+
+---
+
+## 1.5 Symmetric vs asymmetric quantization
+
+| Property | Symmetric | Asymmetric |
+|---|---|---|
+| Zero point | Usually zero | Learned or calculated integer |
+| Representable range | Centered around zero | Adapted to data range |
+| Computation | Simpler | Additional zero-point handling |
+| Suitable distribution | Approximately zero-centered | Skewed or nonnegative |
+| Common application | Model weights | Activations and weights |
+
+---
+
+## 1.6 Quantization error analysis
+
+For nearest-value uniform quantization without clipping,
+
+$$
+\boxed{
+|x-\hat x|\leq\frac{s}{2}
+}
+$$
+
+Under a high-resolution approximation, assume quantization noise follows
+
+$$
+e\sim U\left(-\frac{s}{2},\frac{s}{2}\right)
+$$
+
+Then
+
+$$
+\mathbb E[e]=0
+$$
+
+and
+
+$$
+\operatorname{Var}(e)
+=
+\frac{(s/2-(-s/2))^2}{12}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\mathbb E[e^2]\approx\frac{s^2}{12}
+}
+$$
+
+For a fixed dynamic range,
+
+$$
+s\propto2^{-b}
+$$
+
+Hence,
+
+$$
+\boxed{
+MSE\propto2^{-2b}
+}
+$$
+
+Each additional bit approximately reduces idealized uniform quantization noise power by a factor of four.
+
+This approximation becomes less reliable for low-bit quantization, clipping and highly nonuniform distributions.
+
+---
+
+## 1.7 Quantization granularity
+
+### Per-tensor quantization
+
+A single scale is used for the entire tensor.
+
+$$
+\hat W=sQ(W)
+$$
+
+### Per-channel quantization
+
+Each output channel has an independent scale.
+
+$$
+\hat W_{ij}=s_iQ(W_{ij})
+$$
+
+### Group-wise quantization
+
+Groups of $g$ consecutive elements share a scale.
+
+$$
+\boxed{
+\hat W_{ij}=
+s_{i,\lfloor j/g\rfloor}
+Q(W_{ij})
+}
+$$
+
+### Per-token quantization
+
+Each token activation vector receives its own quantization parameters.
+
+$$
+\hat X_{ti}=s_tQ(X_{ti})
+$$
+
+| Granularity | Metadata | Approximation flexibility |
+|---|---|---|
+| Per-tensor | Lowest | Lowest |
+| Per-channel | Low | Higher |
+| Group-wise | Configurable | Higher for smaller groups |
+| Per-token | Runtime-dependent | Adaptive to token values |
+
+---
+
+## 1.8 Quantization metadata overhead
+
+Suppose
+
+- Quantized weights require $b$ bits.
+- Every group contains $g$ weights.
+- Each group stores a $b_s$-bit scale.
+- Each group stores a $b_z$-bit zero point.
+
+Effective bits per weight:
+
+$$
+\boxed{
+b_{\text{effective}}=
+b+\frac{b_s+b_z}{g}
+}
+$$
+
+### Example
+
+For symmetric INT4 quantization,
+
+$$
+b=4,\qquad g=128,\qquad b_s=16,\qquad b_z=0
+$$
+
+$$
+b_{\text{effective}}
+=
+4+\frac{16}{128}
+$$
+
+$$
+\boxed{b_{\text{effective}}=4.125}
+$$
+
+For a 7B model,
+
+$$
+M=
+\frac{7\times10^9(4.125)}8
+$$
+
+$$
+\boxed{M\approx3.609\text{ GB}}
+$$
+
+This excludes alignment, headers and tensors retained at higher precision.
+
+---
+
+## 1.9 PTQ calibration
+
+Calibration estimates representative value ranges and activation distributions.
+
+<Diagram file="llm-6-2" label="Post-training Quantization (PTQ) — PTQ calibration" />
+
+[Open full-size diagram](/figures/llm-6-2.svg)
+
+Common calibration methods include
+
+| Method | Principle |
+|---|---|
+| Min-Max | Preserve observed range |
+| Percentile | Remove extreme distribution tails |
+| MSE calibration | Minimize reconstruction error |
+| KL divergence | Preserve distribution characteristics |
+| Activation-aware calibration | Use representative layer inputs |
+| Hessian-aware calibration | Estimate sensitivity to quantization |
+
+For clipping threshold $c$,
+
+$$
+\boxed{
+c^*=
+\arg\min_c
+\mathbb E_x
+\left[
+(x-D(Q_c(x)))^2
+\right]
+}
+$$
+
+Calibration balances clipping error against rounding error.

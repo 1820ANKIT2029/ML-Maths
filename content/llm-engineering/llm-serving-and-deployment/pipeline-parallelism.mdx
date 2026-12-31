@@ -1,0 +1,253 @@
+---
+id: llm-engineering.llm-serving-and-deployment.pipeline-parallelism
+title: "Pipeline Parallelism"
+description: "Pipeline parallelism divides a neural network into sequential groups of layers, assigning each group to a different device."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Pipeline parallelism divides a neural network into sequential groups of layers, assigning each group to a different device.
+
+Suppose a model contains 32 Transformer layers and four GPUs.
+
+<Diagram file="llm-5-13" label="Pipeline Parallelism — definition" />
+
+[Open full-size diagram](/figures/llm-5-13.svg)
+
+## 11.1 Mathematical formulation
+
+Let
+
+$$
+f(x)=f_L\circ f_{L-1}\circ\cdots\circ f_1(x)
+$$
+
+Divide the model into $p$ stages.
+
+$$
+f(x)=F_p(F_{p-1}(\cdots F_1(x)))
+$$
+
+Stage $i$ computes
+
+$$
+\boxed{
+h_i=F_i(h_{i-1})
+}
+$$
+
+and transfers its output to the next stage.
+
+---
+
+## 11.2 Microbatch pipelining
+
+Suppose there are four stages and four independent microbatches.
+
+| Time slot | GPU 1 | GPU 2 | GPU 3 | GPU 4 |
+|---:|---|---|---|---|
+| 1 | A | — | — | — |
+| 2 | B | A | — | — |
+| 3 | C | B | A | — |
+| 4 | D | C | B | A |
+| 5 | — | D | C | B |
+| 6 | — | — | D | C |
+| 7 | — | — | — | D |
+
+Multiple microbatches allow different GPUs to work concurrently.
+
+---
+
+## 11.3 Pipeline utilization
+
+Assume
+
+- $p$ balanced stages.
+- $m$ microbatches.
+- Each stage takes time $\tau$.
+- Communication overhead is negligible.
+
+The total execution time is
+
+$$
+\boxed{
+T_{\text{pipeline}}=(m+p-1)\tau
+}
+$$
+
+Useful computation:
+
+$$
+mp\tau
+$$
+
+Total available device time:
+
+$$
+p(m+p-1)\tau
+$$
+
+Utilization:
+
+$$
+\boxed{
+U=\frac{m}{m+p-1}
+}
+$$
+
+Pipeline bubble fraction:
+
+$$
+\boxed{
+B_{\text{bubble}}
+=
+\frac{p-1}{m+p-1}
+}
+$$
+
+### Numerical example
+
+For
+
+$$
+p=4,\qquad m=16
+$$
+
+$$
+U=\frac{16}{19}
+$$
+
+$$
+\boxed{U=84.21\%}
+$$
+
+| Microbatches | Stages | Idealized utilization |
+|---:|---:|---:|
+| 1 | 4 | 25.00% |
+| 4 | 4 | 57.14% |
+| 8 | 4 | 72.73% |
+| 16 | 4 | 84.21% |
+| 32 | 4 | 91.43% |
+| 64 | 4 | 95.52% |
+
+---
+
+## 11.4 Unequal pipeline stages
+
+Suppose stage execution times are
+
+$$
+t_1,t_2,\ldots,t_p
+$$
+
+For independent microbatches under idealized execution,
+
+$$
+\boxed{
+T=
+\sum_{i=1}^{p}t_i+
+(m-1)\max_i(t_i)
+}
+$$
+
+The slowest stage controls steady-state throughput.
+
+### Example
+
+$$
+t=[10,12,25,8]\text{ ms}
+$$
+
+First microbatch latency:
+
+$$
+10+12+25+8=55\text{ ms}
+$$
+
+Steady-state throughput:
+
+$$
+R\approx\frac{1000}{25}
+$$
+
+$$
+\boxed{R\approx40\text{ microbatches/s}}
+$$
+
+The third stage is the bottleneck.
+
+---
+
+## 11.5 Pipeline stage partitioning as a DP problem
+
+This connects directly with competitive programming.
+
+Suppose layer $i$ has estimated execution cost $c_i$.
+
+Partition $L$ ordered layers across $p$ devices to minimize the maximum stage workload.
+
+Define prefix sums
+
+$$
+S_i=\sum_{j=1}^{i}c_j
+$$
+
+Define
+
+$$
+DP[i][k]
+$$
+
+as the minimum possible maximum stage cost when partitioning the first $i$ layers into $k$ nonempty stages.
+
+The recurrence is
+
+$$
+\boxed{
+DP[i][k]
+=
+\min_{k-1\leq j<i}
+\max
+\left(
+DP[j][k-1],
+S_i-S_j
+\right)
+}
+$$
+
+Base case:
+
+$$
+DP[i][1]=S_i
+$$
+
+Time complexity:
+
+$$
+O(pL^2)
+$$
+
+Space complexity:
+
+$$
+O(pL)
+$$
+
+The optimization can be extended with stage memory constraints and communication estimates.
+
+For nonnegative layer costs and homogeneous devices, a binary search with greedy feasibility checking is another efficient approach.
+
+---
+
+## 11.6 Pipeline parallel limitations during decoding
+
+One generated token must pass through every pipeline stage before its successor is known.
+
+Consequently, pipeline parallelism does not remove the autoregressive dependency within an individual request.
+
+High utilization generally requires multiple independent sequences or microbatches.

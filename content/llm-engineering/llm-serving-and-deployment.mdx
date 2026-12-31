@@ -1,0 +1,873 @@
+---
+id: llm-engineering.llm-serving-and-deployment
+title: "LLM Serving and Deployment"
+description: "LLM serving is the process of exposing trained language models as reliable, scalable and efficient inference services that applications can access through APIs."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM serving is the process of exposing trained language models as reliable, scalable and efficient inference services that applications can access through APIs.
+
+LLM deployment involves model distribution, hardware allocation, inference engines, distributed execution, autoscaling, monitoring and lifecycle management.
+
+The previous module, **LLM Inference Engineering**, explained how inference engines optimize generation. This module explains how to build and operate production systems around those engines.
+
+The fundamental optimization problem is
+
+$$
+\boxed{
+\min_{\mathcal C}
+\operatorname{Cost}(\mathcal C)
+}
+$$
+
+Subject to
+
+$$
+\operatorname{Throughput}(\mathcal C)\geq R_{\min}
+$$
+
+$$
+\operatorname{TTFT}_{p99}\leq T_{\max}
+$$
+
+$$
+\operatorname{TPOT}_{p99}\leq D_{\max}
+$$
+
+$$
+\operatorname{Availability}\geq A_{\min}
+$$
+
+$$
+M_{\text{required}}\leq M_{\text{available}}
+$$
+
+where $\mathcal C$ represents the complete deployment configuration.
+
+---
+
+## Complete LLM Serving Architecture
+
+<Diagram file="llm-5-1" label="Complete LLM Serving Architecture" />
+
+[Open full-size diagram](/figures/llm-5-1.svg)
+
+### Technology layers
+
+| Layer | Responsibility | Technologies |
+|---|---|---|
+| Model registry | Store and distribute model artifacts | Hugging Face Hub, MLflow |
+| Model implementation | Define and execute model architectures | Transformers, PyTorch |
+| Inference engine | Optimize model execution | vLLM, llama.cpp, TensorRT-LLM |
+| Inference server | Expose inference endpoints | vLLM server, Triton, TGI |
+| API protocol | Standardize request and response formats | OpenAI-compatible APIs, HTTP, gRPC |
+| Containerization | Package runtime dependencies | Docker |
+| Orchestration | Manage replicas and hardware | Kubernetes |
+| Monitoring | Track serving performance | Prometheus, Grafana |
+| Autoscaling | Adjust serving capacity | Kubernetes HPA, KEDA |
+| Application backend | Implement business logic | Spring Boot, FastAPI |
+
+Several technologies operate across multiple layers.
+
+## Topics
+
+<Topic id="llm-engineering.llm-serving-and-deployment.hugging-face-transformers">1. Hugging Face Transformers</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.hugging-face-model-hub">2. Hugging Face Model Hub</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.vllm">3. vLLM</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.hugging-face-tgi">4. Hugging Face TGI</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.nvidia-triton-inference-server">5. NVIDIA Triton Inference Server</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.ollama-and-llama-cpp">6. Ollama and llama.cpp</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.openai-compatible-serving-apis">7. OpenAI-compatible Serving APIs</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.gpu-based-model-serving">8. GPU-based Model Serving</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.cpu-based-model-serving">9. CPU-based Model Serving</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.model-sharding-and-tensor-parallelism">10. Model Sharding and Tensor Parallelism</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.pipeline-parallelism">11. Pipeline Parallelism</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.multi-gpu-inference">12. Multi-GPU Inference</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.autoscaling-inference-services">13. Autoscaling Inference Services</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.model-loading-and-warm-up">14. Model Loading and Warm-up</Topic>
+
+<Topic id="llm-engineering.llm-serving-and-deployment.health-checks-and-graceful-shutdown">15. Health Checks and Graceful Shutdown</Topic>
+
+## 16. Model Deployment Strategies
+
+### 16.1 Rolling deployment
+
+Gradually replace old replicas with new replicas.
+
+<Diagram file="llm-5-20" label="LLM Serving and Deployment — Rolling deployment" />
+
+[Open full-size diagram](/figures/llm-5-20.svg)
+
+#### Advantages
+
+- Incremental rollout.
+- Limited additional infrastructure.
+- Supports availability during deployment.
+
+#### Challenges
+
+- Spare GPU capacity.
+- Slow model startup.
+- Mixed model versions during rollout.
+- Long-running streaming requests.
+
+---
+
+### 16.2 Blue-green deployment
+
+Maintain two complete serving environments.
+
+<Diagram file="llm-5-21" label="LLM Serving and Deployment — Blue-green deployment" />
+
+[Open full-size diagram](/figures/llm-5-21.svg)
+
+#### Advantages
+
+- Rapid traffic switching.
+- Straightforward rollback.
+- Independent validation.
+
+#### Limitation
+
+May require approximately twice the steady-state model serving capacity while both environments are fully provisioned.
+
+---
+
+### 16.3 Canary deployment
+
+Gradually send a percentage of requests to the candidate model.
+
+$$
+P(\text{candidate})=\alpha
+$$
+
+$$
+P(\text{baseline})=1-\alpha
+$$
+
+Example rollout:
+
+| Phase | Existing model | Candidate model |
+|---|---:|---:|
+| 1 | 99% | 1% |
+| 2 | 95% | 5% |
+| 3 | 75% | 25% |
+| 4 | 50% | 50% |
+| 5 | 0% | 100% |
+
+Evaluate each phase using
+
+- Response correctness.
+- Structured output validity.
+- TTFT and TPOT.
+- Failure rate.
+- GPU memory consumption.
+- Cost per token.
+- User feedback.
+
+For conversational applications, use consistent routing within a conversation when model-version consistency matters.
+
+---
+
+### 16.4 Shadow deployment
+
+Duplicate authorized evaluation traffic to a candidate system while returning only the baseline response.
+
+This allows comparison of candidate behavior without changing the user-visible output.
+
+It requires additional compute capacity and appropriate controls over the data sent to the candidate system.
+
+---
+
+## 17. Complete Production Capacity Planning
+
+Consider a hypothetical enterprise LLM application.
+
+### Requirements
+
+| Parameter | Value |
+|---|---:|
+| Model size | 8B |
+| Precision | BF16 |
+| GPU memory | 48 GiB |
+| Runtime reserve | 5 GiB |
+| Transformer layers | 32 |
+| KV heads | 8 |
+| Head dimension | 128 |
+| Average prompt length | 1,500 |
+| Average output length | 300 |
+| Maximum reserved context | 4,096 |
+| Peak request rate | 30 RPS |
+| Measured prefill capacity | 30,000 tokens/s per replica |
+| Measured decode capacity | 2,000 tokens/s per replica |
+| Target utilization | 75% |
+| GPUs per replica | 1 |
+
+All throughput and hardware assumptions are illustrative.
+
+---
+
+### Step 1 — Model weight memory
+
+$$
+M_{\text{weights}}=8\times10^9(2)
+$$
+
+$$
+=16\times10^9\text{ bytes}
+$$
+
+$$
+\boxed{M_{\text{weights}}\approx14.90\text{ GiB}}
+$$
+
+---
+
+### Step 2 — Available KV memory
+
+$$
+M_{\text{KV}}
+=
+48-14.90-5
+$$
+
+$$
+\boxed{M_{\text{KV}}\approx28.10\text{ GiB}}
+$$
+
+---
+
+### Step 3 — Memory per token
+
+$$
+m_{\text{token}}
+=
+2(32)(8)(128)(2)
+$$
+
+$$
+\boxed{m_{\text{token}}=128\text{ KiB}}
+$$
+
+---
+
+### Step 4 — Maximum memory-based concurrency
+
+For a reserved context of 4,096 tokens,
+
+$$
+M_{\text{request}}
+=
+4096(128\text{ KiB})
+$$
+
+$$
+M_{\text{request}}=0.5\text{ GiB}
+$$
+
+Therefore,
+
+$$
+B_{\max}
+=
+\left\lfloor
+\frac{28.10}{0.5}
+\right\rfloor
+$$
+
+$$
+\boxed{B_{\max}=56}
+$$
+
+---
+
+### Step 5 — Prompt token demand
+
+$$
+D_p=30(1500)
+$$
+
+$$
+\boxed{D_p=45000\text{ tokens/s}}
+$$
+
+---
+
+### Step 6 — Output token demand
+
+$$
+D_g=30(300)
+$$
+
+$$
+\boxed{D_g=9000\text{ tokens/s}}
+$$
+
+---
+
+### Step 7 — Compute-based replica estimate
+
+Using the simplified additive demand model,
+
+$$
+R=
+\left\lceil
+\frac{
+45000/30000+
+9000/2000
+}{0.75}
+\right\rceil
+$$
+
+$$
+R=
+\left\lceil
+\frac{1.5+4.5}{0.75}
+\right\rceil
+$$
+
+$$
+\boxed{R=8}
+$$
+
+---
+
+### Step 8 — Concurrency estimate
+
+Suppose the desired average response time is six seconds.
+
+Using Little's Law,
+
+$$
+C=30(6)
+$$
+
+$$
+\boxed{C=180\text{ outstanding requests}}
+$$
+
+Under the conservative assumption that every outstanding request occupies its full reserved KV cache,
+
+$$
+R_{\text{memory}}
+=
+\left\lceil
+\frac{180}{56}
+\right\rceil
+$$
+
+$$
+\boxed{R_{\text{memory}}=4}
+$$
+
+---
+
+### Step 9 — Final replica count
+
+$$
+R_{\text{required}}
+=
+\max(R_{\text{compute}},R_{\text{memory}})
+$$
+
+$$
+R_{\text{required}}=\max(8,4)
+$$
+
+$$
+\boxed{R_{\text{required}}=8}
+$$
+
+For N+1 capacity planning,
+
+$$
+R_{\text{provisioned}}=8+1
+$$
+
+$$
+\boxed{R_{\text{provisioned}}=9}
+$$
+
+This is an initial capacity estimate. Mixed-workload load testing is required to verify latency and sustainable throughput.
+
+---
+
+### Step 10 — Infrastructure cost calculation
+
+Suppose each GPU replica costs an illustrative
+
+$$
+c=\$1.50/\text{hour}
+$$
+
+Then
+
+$$
+C_{\text{hourly}}=9(1.50)
+$$
+
+$$
+\boxed{C_{\text{hourly}}=\$13.50}
+$$
+
+Daily cost:
+
+$$
+C_{\text{daily}}=13.50(24)
+$$
+
+$$
+\boxed{C_{\text{daily}}=\$324}
+$$
+
+For 30 days,
+
+$$
+\boxed{C_{\text{monthly}}=\$9720}
+$$
+
+Assuming sustained peak output demand,
+
+$$
+D_{\text{hourly}}=9000(3600)
+$$
+
+$$
+D_{\text{hourly}}=32.4\text{ million output tokens}
+$$
+
+GPU cost per million generated tokens:
+
+$$
+\boxed{
+C_{\text{million}}
+=
+\frac{13.50}{32.4}
+\approx\$0.417
+}
+$$
+
+This excludes CPU infrastructure, storage, networking, orchestration, monitoring and operational support. Lower actual utilization increases the effective cost per token.
+
+---
+
+## 18. Serving Framework Comparison
+
+| Feature | Transformers | vLLM | TGI | NVIDIA Triton | Ollama | llama.cpp |
+|---|---|---|---|---|---|---|
+| Primary purpose | Model development | LLM serving | LLM serving | General inference serving | Local model management | Efficient inference |
+| Python model access | Excellent | Good | Limited | Backend-dependent | API-oriented | Bindings |
+| CPU support | Yes | Platform-dependent | Backend-dependent | Yes | Yes | Yes |
+| GPU support | Yes | Yes | Yes | Yes | Yes | Yes |
+| Continuous batching | Requires suitable serving implementation | Native | Native | Backend-dependent | Runtime-managed | Supported |
+| Tensor parallelism | Supported for compatible configurations | Yes | Yes | Backend-dependent | Runtime-dependent | Supported multi-device modes |
+| OpenAI-compatible serving | Through compatible serving interfaces | Yes | Yes | Integration-dependent | Yes | Yes |
+| Quantized models | Yes | Yes | Yes | Backend-dependent | Yes | Yes |
+| Multi-model infrastructure | Application-managed | Usually deployment-managed | Usually deployment-managed | Native platform capability | Built in | Configuration-dependent |
+| Learning complexity | Low–medium | Medium | Medium | High | Low | Medium |
+| Recommended role | Research baseline | GPU serving | Legacy deployments | Enterprise inference platform | Local development | CPU and low-level experiments |
+
+---
+
+## 19. Recommended Architecture for Your Projects
+
+For your Spring Boot, Next.js, Kafka and Redis background, I recommend building a dedicated LLM serving platform as an extension of your existing microservices knowledge.
+
+<Diagram file="llm-5-22" label="Recommended Architecture for Your Projects" />
+
+[Open full-size diagram](/figures/llm-5-22.svg)
+
+### Recommended microservices
+
+| Service | Responsibility | Technology |
+|---|---|---|
+| `gateway-service` | Authentication, routing, quotas | Spring Cloud Gateway |
+| `ai-orchestration-service` | Prompt construction and workflow management | Spring Boot WebFlux |
+| `model-router-service` | Model selection, routing and fallback | Spring Boot |
+| `conversation-service` | Conversation history | PostgreSQL |
+| `retrieval-service` | Retrieval and reranking | Python or Spring Boot |
+| `inference-service` | Language model execution | vLLM or Ollama |
+| `embedding-service` | Embedding generation | Transformers or Triton |
+| `evaluation-service` | Regression and quality testing | Python |
+| `usage-service` | Token accounting and analytics | Kafka and PostgreSQL |
+| `monitoring` | Performance observability | Prometheus and Grafana |
+
+### Local development vs production
+
+| Component | Local development | Production-oriented lab |
+|---|---|---|
+| Model | 0.5B–3B quantized | Hardware-compatible larger model |
+| Serving engine | Ollama or llama.cpp | vLLM |
+| Backend | Spring Boot | Spring Boot |
+| Frontend | Next.js | Next.js |
+| Authentication | Keycloak | Keycloak |
+| Cache | Redis | Redis |
+| Containerization | Docker Compose | Kubernetes |
+| Monitoring | Prometheus and Grafana | Prometheus and Grafana |
+| Scaling | Manual | Metric-based autoscaling |
+| API | OpenAI-compatible | OpenAI-compatible |
+
+By maintaining a common application-level contract, you can change inference backends without rewriting the business services.
+
+---
+
+## 20. Revision Cheat Sheet
+
+| Concept | Core formula or mechanism | Purpose |
+|---|---|---|
+| Transformers | $P_\theta(y\mid x)$ | Direct model execution |
+| Model Hub | Versioned artifacts | Model distribution |
+| vLLM | Continuous batching and paged KV cache | High-throughput serving |
+| TGI | Router and model shards | Existing text-generation infrastructure |
+| Triton | Multi-backend serving | General model deployment |
+| Ollama | Managed local runtime | Local application development |
+| llama.cpp | Quantized tensor execution | Hardware-efficient inference |
+| Weight memory | $Nb/8$ | Capacity estimation |
+| KV memory | $2LBTh_{kv}d_hs$ | Context memory estimation |
+| Roofline model | $\max(FLOPs/F,Bytes/BW)$ | Identify hardware bottleneck |
+| Column parallelism | $Y=[XW_1,\ldots,XW_p]$ | Distributed projection |
+| Row parallelism | $Y=\sum_iX_iW_i$ | Distributed reduction |
+| Pipeline utilization | $m/(m+p-1)$ | Pipeline efficiency |
+| Hybrid parallelism | $DP\times TP\times PP$ | Device allocation |
+| Speedup | $T_1/T_p$ | Parallel execution benefit |
+| Parallel efficiency | $S(p)/p$ | Resource utilization |
+| Replica estimation | $\lceil\lambda/(u\mu)\rceil$ | Capacity planning |
+| HPA | $\lceil R_cM_c/M_t\rceil$ | Dynamic scaling |
+| Loading time | $S/BW$ | Cold-start estimation |
+| Graceful termination | $T_g\geq T_r+T_d+T_c+\text{margin}$ | Safe shutdown |
+
+---
+
+## 21. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Calculate BF16 model weight storage for a 13B model.
+2. Calculate idealized 4-bit storage for a 32B model.
+3. Calculate the download time for a 40 GB model using 2 Gbit/s bandwidth.
+4. Calculate the tensor-parallel local query-head count for 64 heads across eight GPUs.
+5. Calculate pipeline utilization for eight stages and 32 microbatches.
+6. Calculate required replicas for 240 RPS, 40 RPS per replica and 75% target utilization.
+7. Calculate parallel efficiency when eight GPUs achieve a speedup of 5.6.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| BF16 13B weights | 26 GB |
+| 4-bit 32B weights | 16 GB |
+| Ideal download time | 160 seconds |
+| Local query heads | 8 |
+| Pipeline utilization | 82.05% |
+| Required replicas | 8 |
+| Parallel efficiency | 70% |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive the model memory formula for arbitrary precision.
+2. Derive the roofline model using computation and memory lower bounds.
+3. Derive the arithmetic intensity of batched dense model execution.
+4. Derive column-parallel matrix multiplication.
+5. Derive row-parallel matrix multiplication.
+6. Derive the SwiGLU tensor-parallel execution strategy.
+7. Derive ring All-Reduce communication volume.
+8. Derive pipeline utilization and bubble fraction.
+9. Derive the optimal contiguous pipeline stage partitioning recurrence.
+10. Derive the distributed online softmax combination equation.
+11. Derive replica requirements using a target utilization constraint.
+12. Derive a queue-clearance-aware autoscaling equation.
+13. Derive cold-start backlog growth.
+14. Derive the effective infrastructure cost per million output tokens.
+
+---
+
+### Level 3 — Distributed capacity planning
+
+Given
+
+$$
+N=70\times10^9
+$$
+
+$$
+L=80,\qquad h_{kv}=8
+$$
+
+$$
+d_h=128,\qquad s=2
+$$
+
+$$
+T=8192
+$$
+
+$$
+TP=4,\qquad PP=2,\qquad DP=2
+$$
+
+Assume
+
+- BF16 weights.
+- 24 GiB GPU memory per device.
+- Evenly partitioned weights and KV heads.
+- Evenly distributed Transformer layers.
+- 3 GiB runtime reserve per GPU.
+- No replicated weight or KV overhead.
+
+Calculate
+
+1. Total model weight storage.
+2. Number of GPUs per replica.
+3. Total GPU count.
+4. Weight storage per GPU.
+5. KV memory per token across a replica.
+6. KV memory per request across a replica.
+7. KV memory per request per GPU.
+8. Maximum memory-based concurrency per replica.
+9. Maximum memory-based concurrency across both replicas.
+
+#### Answers
+
+| Quantity | Result |
+|---|---:|
+| Total BF16 weights | 140 GB |
+| GPUs per replica | 8 |
+| Total GPUs | 16 |
+| Weight storage per GPU | 17.5 GB ≈ 16.30 GiB |
+| KV memory per token | 320 KiB |
+| KV memory per request | 2.5 GiB |
+| KV memory per request per GPU | 320 MiB |
+| Maximum concurrent requests per replica | 15 |
+| Maximum concurrent requests across deployment | 30 |
+
+These answers follow the idealized even-partition assumptions.
+
+---
+
+## 22. Implementation Projects
+
+| Project | Implementation | Mathematical or CS focus |
+|---|---|---|
+| 01 | Transformers inference script | Tensor operations |
+| 02 | Versioned model downloader | Artifact management |
+| 03 | Local Ollama chatbot | REST APIs |
+| 04 | llama.cpp CPU inference benchmark | Memory bandwidth |
+| 05 | OpenAI-compatible client abstraction | Adapter pattern |
+| 06 | Spring Boot streaming AI service | Reactive programming |
+| 07 | vLLM serving deployment | Continuous batching |
+| 08 | Triton embedding server | Model scheduling |
+| 09 | GPU memory calculator | Resource estimation |
+| 10 | Tensor parallelism simulator | Distributed matrix multiplication |
+| 11 | Pipeline partitioning optimizer | Dynamic programming |
+| 12 | Multi-replica inference router | Load balancing |
+| 13 | Token-based autoscaler | Queueing theory |
+| 14 | Model loading benchmark | I/O performance |
+| 15 | Health and readiness controller | Distributed lifecycle management |
+| 16 | Graceful shutdown testing | Fault tolerance |
+| 17 | Canary model deployment | Statistical comparison |
+| 18 | Inference cost dashboard | Resource economics |
+
+---
+
+## 23. Capstone Project — Production LLM Serving Platform
+
+Build a model-serving platform that integrates backend engineering, machine learning infrastructure and distributed systems.
+
+### Recommended repository structure
+
+```text
+llm-serving-platform/
+├── frontend/
+│   └── nextjs-app/
+├── services/
+│   ├── gateway-service/
+│   ├── ai-orchestration-service/
+│   ├── model-router-service/
+│   ├── conversation-service/
+│   ├── retrieval-service/
+│   └── usage-service/
+├── inference/
+│   ├── transformers/
+│   ├── ollama/
+│   ├── llama-cpp/
+│   ├── vllm/
+│   └── triton/
+├── model-registry/
+│   ├── manifests/
+│   ├── download.py
+│   └── validate.py
+├── scheduling/
+│   ├── capacity_planner.py
+│   ├── tensor_parallel.py
+│   ├── pipeline_partition.py
+│   └── autoscaling_simulator.py
+├── infrastructure/
+│   ├── docker/
+│   ├── kubernetes/
+│   ├── helm/
+│   ├── prometheus/
+│   └── grafana/
+├── benchmarks/
+│   ├── latency.py
+│   ├── throughput.py
+│   ├── concurrency.py
+│   ├── cold_start.py
+│   ├── memory.py
+│   └── cost_analysis.py
+├── tests/
+│   ├── integration/
+│   ├── load/
+│   ├── regression/
+│   └── failure-recovery/
+├── docs/
+│   ├── architecture.md
+│   ├── capacity-planning.md
+│   ├── deployment.md
+│   └── experiments.md
+└── README.md
+```
+
+### Phase-wise roadmap
+
+| Phase | Deliverable | Success criterion |
+|---|---|---|
+| 1 | Transformers baseline | Correct local generation |
+| 2 | Ollama deployment | Working local inference API |
+| 3 | Spring Boot integration | Backend invokes the local model |
+| 4 | Next.js streaming | Incremental responses and cancellation |
+| 5 | Provider abstraction | Switch compatible model backends |
+| 6 | llama.cpp benchmark | Compare quantization and thread configurations |
+| 7 | vLLM deployment | Concurrent GPU inference |
+| 8 | Model registry | Reproducible model revision loading |
+| 9 | Multi-replica routing | Distribute requests across replicas |
+| 10 | Observability | Monitor TTFT, TPOT, throughput and memory |
+| 11 | Kubernetes deployment | Manage inference replica lifecycle |
+| 12 | Autoscaling | Scale based on measured demand |
+| 13 | Graceful shutdown | Drain active generation requests |
+| 14 | Canary rollout | Evaluate a candidate model safely |
+| 15 | Failure recovery | Recover from replica termination |
+
+### Research experiments
+
+| Experiment | Research question |
+|---|---|
+| Transformers vs vLLM | How does continuous batching improve goodput? |
+| Ollama vs llama.cpp | How does runtime configuration affect CPU performance? |
+| Q4 vs Q5 vs Q8 | How does quantization affect latency and quality? |
+| CPU thread scaling | Where does memory bandwidth become saturated? |
+| Different context lengths | How does KV memory determine concurrency? |
+| TP 1 vs TP 2 vs TP 4 | When does communication outweigh computational savings? |
+| Pipeline partitioning | Can DP-based partitioning improve stage balance? |
+| Cold vs warm model | How much latency comes from initialization? |
+| Request-based vs token-based scaling | Which scaling metric predicts demand more accurately? |
+| Queue-based scaling | How quickly can the service recover from overload? |
+| Replica termination | Are active streaming requests preserved or cleanly cancelled? |
+| Canary deployment | Does the candidate model improve quality without violating latency objectives? |
+
+For fair comparisons, hold the model revision, tokenizer, quantization, prompt distribution, generation limits and hardware constant wherever applicable.
+
+---
+
+## 24. Final Conceptual Mapping
+
+LLM serving and deployment is a combination of several core computer science disciplines.
+
+| LLM serving problem | Underlying CS concept |
+|---|---|
+| Model Hub | Artifact registry and version control |
+| Transformers | Computational graphs |
+| vLLM | Operating systems and scheduling |
+| Triton | General-purpose inference infrastructure |
+| llama.cpp | Computer architecture and SIMD |
+| Quantized deployment | Numerical methods |
+| OpenAI-compatible APIs | Interface abstraction |
+| Model sharding | Partitioning |
+| Tensor parallelism | Distributed linear algebra |
+| Pipeline parallelism | Instruction pipelining |
+| Stage assignment | Dynamic programming |
+| Multi-GPU inference | Parallel and distributed computing |
+| Replica routing | Load balancing |
+| Autoscaling | Feedback control and queueing theory |
+| Model loading | Storage and I/O systems |
+| Warm-up | Lazy initialization and runtime optimization |
+| Health checks | Failure detection |
+| Graceful shutdown | Distributed resource lifecycle |
+| Canary deployment | Statistical hypothesis testing |
+| Production reliability | Fault tolerance |
+
+### Recommended learning order
+
+For your combination of mathematical ML, competitive programming, distributed systems and backend engineering, follow this sequence.
+
+$$
+\boxed{
+\text{Transformers}
+\rightarrow
+\text{Ollama}
+\rightarrow
+\text{llama.cpp}
+\rightarrow
+\text{vLLM}
+}
+$$
+
+Then study
+
+$$
+\boxed{
+\text{Tensor Parallelism}
+\rightarrow
+\text{Pipeline Parallelism}
+\rightarrow
+\text{Multi-GPU Serving}
+}
+$$
+
+Finally, integrate
+
+$$
+\boxed{
+\text{Kubernetes}
+\rightarrow
+\text{Autoscaling}
+\rightarrow
+\text{Observability}
+\rightarrow
+\text{Fault Tolerance}
+}
+$$
+
+The ultimate objective is to independently answer four engineering questions for any language model.
+
+1. **Can the model fit on the available hardware?**  
+   Calculate weight, activation, KV cache and runtime memory.
+
+2. **How efficiently can the model generate tokens?**  
+   Analyze computation, memory bandwidth, batching and communication overhead.
+
+3. **How many users can the deployment serve?**  
+   Estimate demand, sustainable throughput, concurrency and replica requirements.
+
+4. **How can the service remain reliable under changing traffic and failures?**  
+   Design scheduling, admission control, autoscaling, readiness, deployment and recovery mechanisms.
+
+These four questions form the foundation of production LLM infrastructure engineering.

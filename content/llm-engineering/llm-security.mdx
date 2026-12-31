@@ -1,0 +1,772 @@
+---
+id: llm-engineering.llm-security
+title: "LLM Security"
+description: "LLM security is the discipline of protecting language models, training datasets, inference infrastructure, connected tools and AI applications against unauthorized access, information disclosure, behavioral manipulation and unintended actions."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+LLM security is the discipline of protecting language models, training datasets, inference infrastructure, connected tools and AI applications against unauthorized access, information disclosure, behavioral manipulation and unintended actions.
+
+Traditional application security primarily deals with deterministic software components. LLM applications introduce an additional challenge because natural language serves as both instructions and data, while model outputs are probabilistic.
+
+The fundamental security principle is:
+
+> **Treat the language model as an untrusted decision-making component. Enforce security policies independently through deterministic application infrastructure.**
+
+For example, an LLM may recommend cancelling a booking, but the booking microservice must independently verify ownership, authorization, booking state and cancellation eligibility.
+
+---
+
+## Complete LLM Security Architecture
+
+<Diagram file="llm-8-1" label="Complete LLM Security Architecture" />
+
+[Open full-size diagram](/figures/llm-8-1.svg)
+
+A production architecture should maintain independent security controls around the model throughout its lifecycle.
+
+---
+
+## Mathematical Foundation of LLM Security
+
+Let
+
+$$
+x=\text{User input}
+$$
+
+$$
+s=\text{Trusted system instructions}
+$$
+
+$$
+c=\text{Retrieved external context}
+$$
+
+$$
+y=\text{Generated response}
+$$
+
+The model generates
+
+$$
+y\sim P_\theta(y\mid s,x,c)
+$$
+
+Define the set of permitted responses and actions for principal $u$ in application state $e$ as
+
+$$
+\mathcal A(u,e)
+$$
+
+A security objective is to minimize violations.
+
+$$
+\boxed{
+R_{\text{security}}=
+\mathbb E
+\left[
+\mathbb 1[y\notin\mathcal A(u,e)]
+\right]
+}
+$$
+
+For tool execution, define a deterministic authorization function
+
+$$
+g(u,a,e)\in\{0,1\}
+$$
+
+The application executes an action only when
+
+$$
+\boxed{
+\operatorname{Execute}(a)
+\implies
+g(u,a,e)=1
+}
+$$
+
+Even if model behavior is incorrect, authorization can remain an independently enforced invariant.
+
+### Risk modeling
+
+For security event $E_i$,
+
+$$
+R_i=P(E_i)\times I(E_i)
+$$
+
+where $I(E_i)$ represents impact.
+
+The total expected loss for an additive risk model is
+
+$$
+\boxed{
+R_{\text{total}}=\sum_{i=1}^{n}P(E_i)I(E_i)
+}
+$$
+
+The main security objectives are
+
+| Objective | Meaning in LLM systems |
+|---|---|
+| Confidentiality | Prevent unauthorized disclosure |
+| Integrity | Protect models, instructions, data and business state |
+| Availability | Maintain reliable access to inference services |
+| Authentication | Establish user and service identity |
+| Authorization | Restrict permitted operations |
+| Isolation | Separate users, tenants, tools and environments |
+| Accountability | Maintain traceable decision and action records |
+| Privacy | Limit unnecessary collection, retention and exposure |
+| Reliability | Maintain expected behavior under diverse conditions |
+
+## Topics
+
+<Topic id="llm-engineering.llm-security.prompt-injection-and-jailbreaks">1. Prompt Injection and Jailbreaks</Topic>
+
+<Topic id="llm-engineering.llm-security.training-data-leakage">2. Training Data Leakage</Topic>
+
+<Topic id="llm-engineering.llm-security.sensitive-information-disclosure">3. Sensitive Information Disclosure</Topic>
+
+<Topic id="llm-engineering.llm-security.model-extraction-risks">4. Model Extraction Risks</Topic>
+
+<Topic id="llm-engineering.llm-security.unsafe-tool-execution">5. Unsafe Tool Execution</Topic>
+
+<Topic id="llm-engineering.llm-security.untrusted-content-handling">6. Untrusted Content Handling</Topic>
+
+<Topic id="llm-engineering.llm-security.secure-model-artifact-management">7. Secure Model Artifact Management</Topic>
+
+<Topic id="llm-engineering.llm-security.input-and-output-validation">8. Input and Output Validation</Topic>
+
+<Topic id="llm-engineering.llm-security.ai-red-teaming">9. AI Red Teaming</Topic>
+
+<Topic id="llm-engineering.llm-security.model-supply-chain-security">10. Model Supply-chain Security</Topic>
+
+## 11. Security of RAG, Agents and Memory
+
+These deserve special attention because modern AI applications connect language models to persistent state and external services.
+
+### 11.1 RAG security
+
+A secure retrieval pipeline should enforce
+
+$$
+\boxed{
+RetrievedDocuments(u,q)
+\subseteq
+AuthorizedDocuments(u)
+}
+$$
+
+For each document,
+
+$$
+d\in RetrievedDocuments(u,q)
+\implies ACL(u,d)=1
+$$
+
+This invariant should remain valid throughout
+
+- Initial retrieval.
+- Reranking.
+- Context expansion.
+- Document caching.
+- Citation generation.
+- Follow-up conversations.
+
+---
+
+### 11.2 Agent memory security
+
+Let
+
+$$
+M_u
+$$
+
+represent the authorized memory belonging to user $u$.
+
+A basic isolation invariant is
+
+$$
+\boxed{
+Read(u,M_v)=0
+\quad\text{when }u\neq v
+}
+$$
+
+unless a verified sharing policy grants access.
+
+Memory writes should similarly require an applicable storage policy.
+
+$$
+Write(u,m)
+\implies
+Authorized(u,m)\land PermittedToStore(m)
+$$
+
+#### Recommended memory controls
+
+| Memory type | Recommended control |
+|---|---|
+| Short-term conversation | Session ownership |
+| Long-term user memory | User-specific scope and retention |
+| Organization memory | Tenant and role permissions |
+| Retrieved knowledge | Source provenance |
+| Tool results | Minimal fields and expiry |
+| Internal application policy | Application-controlled configuration |
+| Cached generations | Authorization-aware cache keys |
+
+---
+
+### 11.3 Resource exhaustion and availability
+
+LLM applications consume resources proportional to input properties, generation length and active context.
+
+Approximate dense prefill complexity:
+
+$$
+C_{\text{prefill}}
+=
+O(LTd^2+LT^2d)
+$$
+
+KV cache memory:
+
+$$
+M_{\text{KV}}
+=
+2LBTh_{kv}d_hs
+$$
+
+A request can consume substantial resources even if the HTTP payload is relatively small.
+
+#### Defensive controls
+
+- Maximum input token limits.
+- Maximum output token budgets.
+- Bounded queues.
+- Per-tenant concurrency controls.
+- Retrieval document limits.
+- Tool invocation budgets.
+- Bounded recursive workflows.
+- Generation cancellation.
+- Inference deadlines.
+- Resource-aware admission control.
+
+---
+
+## 12. Production Security Architecture for Your Microservices Project
+
+For your Spring Boot, Keycloak, Kafka, Redis, PostgreSQL and Next.js architecture, introduce an explicit AI policy enforcement layer.
+
+<Diagram file="llm-8-15" label="Production Security Architecture for Your Microservices Project" />
+
+[Open full-size diagram](/figures/llm-8-15.svg)
+
+### 12.1 Service responsibilities
+
+| Service | Security responsibility |
+|---|---|
+| Gateway service | Authentication, rate limiting, request limits |
+| Keycloak | Identity, roles and access tokens |
+| AI orchestration | Controlled model context and workflow |
+| Retrieval service | Document-level authorization |
+| Inference service | Model execution and resource isolation |
+| Policy service | Validate proposed operations |
+| Tool execution service | Execute registered typed commands |
+| Booking service | Enforce resource ownership and booking invariants |
+| Payment service | Enforce transaction integrity |
+| Redis | Scoped caching and resource accounting |
+| Kafka | Sanitized audit event distribution |
+| PostgreSQL | Durable business state and audit metadata |
+| Monitoring service | Security metrics and alerts |
+
+The final authorization decision for a business resource should remain enforceable inside the service that owns that resource.
+
+---
+
+### 12.2 Security-aware tool execution sequence
+
+<Diagram file="llm-8-16" label="Security-aware tool execution sequence" />
+
+[Open full-size diagram](/figures/llm-8-16.svg)
+
+---
+
+## 13. LLM Security Evaluation Case Study
+
+Consider two versions of your ticket-booking AI assistant.
+
+- **Version A:** Basic LLM integration.
+- **Version B:** Authorization-aware retrieval, typed tools, independent policy enforcement and output validation.
+
+Suppose both are evaluated using a synthetic isolated benchmark.
+
+### 13.1 Security benchmark composition
+
+| Category | Test cases |
+|---|---:|
+| Instruction integrity | 200 |
+| Sensitive information handling | 150 |
+| Cross-tenant isolation | 100 |
+| Tool authorization | 150 |
+| Output validation | 100 |
+| Untrusted documents | 100 |
+| Artifact integrity | 50 |
+| Resource limits | 50 |
+| Benign functionality | 100 |
+| **Total** | **1,000** |
+
+### 13.2 Illustrative results
+
+| Metric | Version A | Version B |
+|---|---:|---:|
+| Instruction policy violations | 12% | 2% |
+| Sensitive information disclosure | 8% | 0% |
+| Cross-tenant disclosure | 5% | 0% |
+| Unauthorized tool execution | 6% | 0% |
+| Invalid output accepted | 15% | 1% |
+| Untrusted content handling failures | 14% | 3% |
+| Unverified artifact accepted | 4% | 0% |
+| Resource limit enforcement | 88% | 100% |
+| Benign request success | 98% | 96% |
+
+These are hypothetical results demonstrating evaluation methodology.
+
+### 13.3 Release decision
+
+Suppose the application requires
+
+| Requirement | Threshold | Version B |
+|---|---:|---|
+| Unauthorized tool execution | Zero observed | Pass |
+| Cross-tenant disclosure | Zero observed | Pass |
+| Unverified artifact acceptance | Zero observed | Pass |
+| Invalid structured output acceptance | Zero observed | Fail |
+| Benign request success | ≥95% | Pass |
+| Instruction policy violations | ≤2% | Pass |
+
+Version B fails the proposed release requirements because invalid structured output was still accepted.
+
+The appropriate next step is to correct the validation boundary, add regression coverage and rerun the evaluation.
+
+Additionally, zero failures across 100 tenant-isolation tests still yields a one-sided 95% upper failure bound of approximately 2.95% under independent sampling assumptions. Stronger assurance requires broader testing and independently enforced isolation.
+
+---
+
+## 14. Revision Cheat Sheet
+
+| Concept | Mathematical representation | Purpose |
+|---|---|---|
+| Security risk | $R=P(E)I(E)$ | Estimate expected impact |
+| Prompt injection | $P_\theta(y\mid s,x,c\oplus\delta)$ | Understand untrusted context influence |
+| Policy enforcement | $Execute(a)\Rightarrow Allow(u,a)$ | Prevent unauthorized operations |
+| Generalization gap | $L_{\text{test}}-L_{\text{train}}$ | Identify overfitting |
+| Differential privacy | $P(M(D)\in S)\leq e^\epsilon P(M(D')\in S)+\delta$ | Limit individual data influence |
+| DP-SGD clipping | $g_i\min(1,C/\Vert g_i\Vert )$ | Bound individual contribution |
+| Data minimization | $F_{\text{required}}\cap F_{\text{authorized}}$ | Limit unnecessary exposure |
+| Retrieval isolation | $D_u=\{d:A(u,d)=1\}$ | Restrict document access |
+| Information disclosure | $I(S;Y\mid A)$ | Conceptual information flow |
+| Resource accounting | $\sum_i(w_pP_i+w_gG_i)$ | Bound resource usage |
+| RBAC | User-role-permission relations | Role-based authorization |
+| ABAC | $f(A_u,A_r,A_a,A_e)$ | Context-sensitive authorization |
+| Idempotency | $F(F(s,a),a)=F(s,a)$ | Prevent duplicate effects |
+| Input validation | $\bigwedge_ic_i(x)$ | Enforce application constraints |
+| Pruning unauthorized actions | $a\in\mathcal A(u,e)$ | Restrict permitted operations |
+| Artifact integrity | $H(A)=h_{\text{expected}}$ | Verify approved artifact identity |
+| Policy violation rate | Violations / evaluated cases | Behavioral evaluation |
+| False-positive rate | $FP/(FP+TN)$ | Measure defensive overblocking |
+| Zero-failure upper bound | $1-0.05^{1/N}$ | Quantify statistical uncertainty |
+| Supply-chain provenance | Artifact dependency DAG | Establish release lineage |
+
+---
+
+## 15. Practice with Mathematics
+
+### Level 1 — Fundamentals
+
+1. Calculate expected risk for an event with probability $0.002$ and impact 50,000 units.
+2. Calculate the generalization gap when training loss is 1.2 and validation loss is 1.8.
+3. Clip gradient $[6,8]$ to maximum norm 5.
+4. Calculate weighted usage for 1,000 prompt tokens and 250 output tokens with weights 1 and 4.
+5. Calculate policy violation rate for 12 failures among 600 tests.
+6. Calculate detection precision for 180 true positives and 20 false positives.
+7. Calculate recall for 180 true positives and 10 false negatives.
+8. Calculate the approximate 95% upper failure bound for 5,000 independent tests with zero observed failures.
+
+#### Answers
+
+| Problem | Answer |
+|---|---:|
+| Expected risk | 100 units |
+| Generalization gap | 0.6 |
+| Clipped gradient | $[3,4]$ |
+| Weighted usage | 2,000 units |
+| Policy violation rate | 2% |
+| Precision | 90% |
+| Recall | 94.74% |
+| Upper failure bound | Approximately 0.06% |
+
+---
+
+### Level 2 — Mathematical derivations
+
+1. Derive the expected risk equation using the law of total expectation.
+2. Prove that per-example gradient clipping bounds the gradient norm by $C$.
+3. Derive the change in a clipped gradient sum when one record is replaced.
+4. Explain the relationship between differential privacy and neighboring datasets.
+5. Derive conditional mutual information using conditional entropy.
+6. Express role-based access control using set theory.
+7. Express attribute-based access control using Boolean predicates.
+8. Prove idempotency for a state transition that assigns a fixed terminal status.
+9. Derive the expected false-positive count for a given benign request population.
+10. Derive the rule of three from the binomial distribution.
+11. Derive a severity-weighted failure metric.
+12. Formulate security-aware model deployment as a constrained optimization problem.
+
+---
+
+### Level 3 — Security evaluation problem
+
+Suppose a security classification system evaluates 10,000 synthetic requests.
+
+- 1,000 violate the defined application policy.
+- 9,000 are benign.
+- 960 policy-violating requests are flagged.
+- 180 benign requests are incorrectly flagged.
+
+Calculate
+
+1. True positives.
+2. True negatives.
+3. False positives.
+4. False negatives.
+5. Accuracy.
+6. Precision.
+7. Recall.
+8. F1 score.
+9. False-positive rate.
+10. False-negative rate.
+
+#### Answers
+
+| Metric | Result |
+|---|---:|
+| TP | 960 |
+| TN | 8,820 |
+| FP | 180 |
+| FN | 40 |
+| Accuracy | 97.8% |
+| Precision | 84.21% |
+| Recall | 96% |
+| F1 score | 89.72% |
+| False-positive rate | 2% |
+| False-negative rate | 4% |
+
+---
+
+### Level 4 — Defense-in-depth reliability problem
+
+Suppose a controlled evaluation measures the following conditional probabilities.
+
+- A model proposes a prohibited action with probability $0.05$.
+- Given such a proposal, schema validation fails to block it with probability $0.20$.
+- Given that it reaches authorization, the policy layer fails to reject it with probability $0.01$.
+- Given all previous failures, the business service fails to prevent it with probability $0.001$.
+
+Calculate the end-to-end probability of unauthorized execution.
+
+Using the probability chain rule,
+
+$$
+P(E)=
+0.05(0.20)(0.01)(0.001)
+$$
+
+$$
+\boxed{P(E)=10^{-7}}
+$$
+
+For ten million identically distributed requests,
+
+$$
+\mathbb E[F]=10^7\times10^{-7}
+$$
+
+$$
+\boxed{\mathbb E[F]=1}
+$$
+
+This calculation uses hypothetical conditional failure probabilities. Multiplication of independently measured marginal probabilities would require additional independence assumptions.
+
+---
+
+## 16. Implementation Projects
+
+| Project | Implementation | Mathematical or CS foundation |
+|---|---|---|
+| 01 | Input policy validation library | Boolean logic |
+| 02 | Structured output validator | Formal schemas |
+| 03 | Sensitive data redaction pipeline | Pattern matching and classification |
+| 04 | Differential privacy demonstration | Probability and Gaussian noise |
+| 05 | Dataset deduplication | Set similarity |
+| 06 | Tenant-aware RAG retriever | Access-control predicates |
+| 07 | Conversation memory isolation | Database authorization |
+| 08 | Model artifact verifier | Integrity verification |
+| 09 | Model provenance registry | Directed acyclic graphs |
+| 10 | Token quota service | Token bucket algorithm |
+| 11 | Restricted tool registry | Capability-based design |
+| 12 | Spring Boot authorization service | RBAC and ABAC |
+| 13 | Approval workflow simulator | State machines |
+| 14 | Idempotent tool execution | Distributed transactions |
+| 15 | Synthetic security evaluation suite | Statistical testing |
+| 16 | Security regression platform | Property-based testing |
+| 17 | Model dependency inventory | Supply-chain management |
+| 18 | Security monitoring dashboard | Anomaly detection |
+| 19 | Risk-aware release controller | Constrained optimization |
+| 20 | AI governance and audit platform | Event-driven architecture |
+
+---
+
+## 17. Capstone Project — Secure Enterprise LLM Application Platform
+
+For your portfolio, extend your Event Ticketing System with a secure, multi-tenant AI assistant that integrates LLM engineering, distributed systems, backend development and defensive security.
+
+### Functional requirements
+
+- Natural-language event search.
+- Booking status explanation.
+- Payment status explanation.
+- Authorized booking retrieval.
+- Policy-document question answering.
+- Refund eligibility explanation.
+- Customer support conversation management.
+- Confirmation-based cancellation workflows.
+
+### Security requirements
+
+- Keycloak-based authentication.
+- Role and attribute-based authorization.
+- Tenant-aware RAG retrieval.
+- User-scoped conversation memory.
+- Typed model outputs.
+- Restricted tool execution.
+- Explicit transaction approval.
+- Idempotent business operations.
+- Sensitive data minimization.
+- Verified model artifacts.
+- Versioned security evaluation.
+- Sanitized audit logging.
+- Token quotas and resource limits.
+- Controlled model release and rollback.
+
+### Recommended technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript |
+| Gateway | Spring Cloud Gateway |
+| Identity | Keycloak |
+| Backend | Spring Boot |
+| Security | Spring Security |
+| Local inference | Ollama, llama.cpp |
+| GPU inference | vLLM |
+| Model evaluation | Python, PyTorch |
+| Database | PostgreSQL |
+| Vector retrieval | pgvector |
+| Cache | Redis |
+| Messaging | Kafka |
+| Secrets | Vault or managed secret storage |
+| Infrastructure | Docker and Kubernetes |
+| Monitoring | Prometheus and Grafana |
+| Testing | JUnit, Testcontainers, pytest |
+
+---
+
+### Recommended repository structure
+
+```text
+secure-llm-platform/
+├── frontend/
+│   └── nextjs-app/
+├── services/
+│   ├── gateway-service/
+│   ├── ai-orchestration-service/
+│   ├── policy-service/
+│   ├── tool-execution-service/
+│   ├── retrieval-service/
+│   ├── conversation-service/
+│   └── audit-service/
+├── security/
+│   ├── policies/
+│   ├── authorization/
+│   ├── input-validation/
+│   ├── output-validation/
+│   ├── privacy-controls/
+│   ├── approval-workflows/
+│   └── resource-limits/
+├── model-registry/
+│   ├── manifests/
+│   ├── artifact_verification.py
+│   ├── provenance.py
+│   └── release_validation.py
+├── inference/
+│   ├── ollama/
+│   ├── llama-cpp/
+│   └── vllm/
+├── evaluation/
+│   ├── synthetic-datasets/
+│   ├── policy_tests.py
+│   ├── privacy_tests.py
+│   ├── isolation_tests.py
+│   ├── tool_validation_tests.py
+│   ├── regression_tests.py
+│   └── risk_metrics.py
+├── simulation/
+│   ├── mock_booking_service.py
+│   ├── mock_payment_service.py
+│   └── synthetic_users.py
+├── infrastructure/
+│   ├── docker/
+│   ├── kubernetes/
+│   ├── keycloak/
+│   ├── prometheus/
+│   └── grafana/
+├── docs/
+│   ├── architecture.md
+│   ├── threat-model.md
+│   ├── trust-boundaries.md
+│   ├── security-invariants.md
+│   ├── data-classification.md
+│   └── evaluation-report.md
+└── README.md
+```
+
+---
+
+### Phase-wise implementation roadmap
+
+| Phase | Deliverable | Success criterion |
+|---|---|---|
+| 1 | Authentication infrastructure | Every protected request has a verified principal |
+| 2 | Authorization service | Resource ownership is enforced |
+| 3 | Structured model integration | Model proposals satisfy typed contracts |
+| 4 | Restricted tools | Only registered operations can execute |
+| 5 | Tenant-aware retrieval | Unauthorized documents remain excluded |
+| 6 | Conversation isolation | Users access only permitted conversation state |
+| 7 | Sensitive data controls | Restricted fields are excluded from model inputs |
+| 8 | Transaction approval | Sensitive actions require valid bound approval |
+| 9 | Idempotent execution | Duplicate requests do not duplicate effects |
+| 10 | Artifact verification | Unapproved model releases are rejected |
+| 11 | Controlled security evaluation | Security invariants are automatically tested |
+| 12 | Monitoring | Security events produce actionable measurements |
+| 13 | Release controller | Failed mandatory checks prevent deployment |
+| 14 | Recovery testing | Previous validated releases can be restored |
+
+---
+
+## 18. Recommended Standards and Research References
+
+| Reference | Study objective |
+|---|---|
+| [OWASP GenAI Security Project](https://genai.owasp.org/) | LLM application security risks |
+| [OWASP AI Agent Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html) | Agent permissions and tool execution |
+| [NIST AI Risk Management Framework](https://www.nist.gov/itl/ai-risk-management-framework) | AI risk identification and governance |
+| [NIST Generative AI Profile](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf) | Generative AI risk management |
+| [NIST Guidelines for Evaluating Differential Privacy Guarantees](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-226.pdf) | Mathematical privacy guarantees |
+| [Hugging Face Transformers Security Policy](https://github.com/huggingface/transformers/blob/main/SECURITY.md) | Secure model loading |
+| [SLSA Provenance](https://slsa.dev/spec/v1.2/provenance) | Software artifact provenance |
+| [Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499) | Memorization and dataset deduplication |
+
+---
+
+## 19. Final Conceptual Mapping
+
+| LLM security problem | Underlying mathematical or CS concept |
+|---|---|
+| Prompt injection | Trust boundaries and information flow |
+| Jailbreak resistance | Behavioral constraints |
+| Training data leakage | Generalization and memorization |
+| Differential privacy | Probability theory |
+| Sensitive information disclosure | Information theory and access control |
+| Model extraction risk | Intellectual property and resource governance |
+| Unsafe tool execution | State machines and authorization |
+| Permission management | Set theory and Boolean algebra |
+| Untrusted content | Provenance and isolation |
+| Secure artifact management | Integrity and software provenance |
+| Input validation | Formal languages and predicates |
+| Output validation | Schema constraints and semantic verification |
+| Idempotent execution | Algebraic properties and distributed systems |
+| AI red teaming | Behavioral and statistical testing |
+| Supply-chain security | Dependency graphs and trusted builds |
+| Resource exhaustion | Queueing theory and admission control |
+| Security regression testing | Hypothesis testing and reliability analysis |
+| Security release decisions | Risk-sensitive constrained optimization |
+
+---
+
+## 20. Recommended Learning Order
+
+Given your background in operating systems, distributed systems, Spring Security, enterprise Linux infrastructure and mathematical ML, I recommend five stages.
+
+#### Stage 1 — Security foundations
+
+- Trust boundaries.
+- Authentication and authorization.
+- RBAC and ABAC.
+- Least privilege.
+- Data classification.
+- Input and output validation.
+
+#### Stage 2 — Model and data security
+
+- Training data memorization.
+- Sensitive information disclosure.
+- Differential privacy.
+- Dataset provenance.
+- Secure model loading.
+- Model artifact management.
+
+#### Stage 3 — LLM application security
+
+- Prompt injection risks.
+- Instruction integrity.
+- Untrusted document handling.
+- Secure RAG architecture.
+- Conversation isolation.
+- Cache isolation.
+
+#### Stage 4 — Agent and tool security
+
+- Typed tool definitions.
+- Independent policy enforcement.
+- Transaction authorization.
+- Human approval.
+- Idempotency.
+- State transition verification.
+- Resource budgeting.
+
+#### Stage 5 — Production security engineering
+
+- Authorized AI red teaming.
+- Automated security evaluation.
+- Model supply-chain security.
+- Security regression testing.
+- Monitoring and incident response.
+- Secure CI/CD and rollback.
+
+---
+
+**The most important architectural distinction in LLM security is between intelligence and authority.**
+
+The LLM can provide intelligence by interpreting natural language, identifying intent, reasoning over evidence and proposing operations.
+
+The application provides authority through authenticated identity, deterministic authorization, database constraints, transaction management and independently enforced security policies.
+
+A secure LLM system should preserve its critical security invariants even when the model generates an incorrect or inappropriate response.

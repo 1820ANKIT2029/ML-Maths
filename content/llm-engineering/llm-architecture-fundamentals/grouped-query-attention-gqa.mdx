@@ -1,0 +1,94 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.grouped-query-attention-gqa
+title: "Grouped-Query Attention (GQA)"
+description: "See how sharing key and value heads across groups of queries reduces KV cache memory."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Multi-head attention stores separate keys and values for every attention head.
+
+This makes long-context inference expensive.
+
+## Solution
+
+Divide query heads into groups. Each group shares one key head and one value head.
+
+Let
+
+$$
+h_q=32,\qquad h_{kv}=8
+$$
+
+Then the number of query heads per group is
+
+$$
+g=\frac{h_q}{h_{kv}}=4
+$$
+
+<Diagram file="llm-1-4" label="Grouped-Query Attention (GQA) — solution" />
+
+[Open full-size diagram](/figures/llm-1-4.svg)
+
+## Mathematical formulation
+
+Using zero-based head indexing,
+
+$$
+j(i)=\left\lfloor\frac{i}{g}\right\rfloor
+$$
+
+$$
+\boxed{
+\operatorname{head}_i=
+\operatorname{Attention}
+(Q_i,K_{j(i)},V_{j(i)})
+}
+$$
+
+## Parameter count
+
+Assuming $d=h_qd_h$,
+
+$$
+N_Q=d^2
+$$
+
+$$
+N_K=N_V=dh_{kv}d_h
+$$
+
+$$
+N_O=d^2
+$$
+
+Therefore,
+
+$$
+\boxed{
+N_{\text{GQA}}
+=
+2d^2+2dh_{kv}d_h
+}
+$$
+
+## KV cache reduction
+
+$$
+\frac{M_{\text{GQA}}}{M_{\text{MHA}}}
+=
+\frac{h_{kv}}{h_q}
+$$
+
+For 32 query heads and 8 KV heads,
+
+$$
+\frac{8}{32}=\frac14
+$$
+
+This provides a **75% reduction in KV cache memory**.

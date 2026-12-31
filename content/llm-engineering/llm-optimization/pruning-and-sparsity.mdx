@@ -1,0 +1,366 @@
+---
+id: llm-engineering.llm-optimization.pruning-and-sparsity
+title: "Pruning and Sparsity"
+description: "Pruning removes selected parameters or structural components from a neural network to reduce model complexity."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Pruning removes selected parameters or structural components from a neural network to reduce model complexity.
+
+Let
+
+$$
+W\in\mathbb R^{m\times n}
+$$
+
+Define a binary mask
+
+$$
+M\in\{0,1\}^{m\times n}
+$$
+
+The pruned matrix is
+
+$$
+\boxed{
+W'=M\odot W
+}
+$$
+
+---
+
+## 8.1 Sparsity ratio
+
+$$
+\boxed{
+S=
+1-\frac{\|W'\|_0}{mn}
+}
+$$
+
+where $\|W'\|_0$ counts nonzero elements.
+
+Example:
+
+$$
+W'=
+\begin{bmatrix}
+1&0&0&2\\
+0&3&0&4
+\end{bmatrix}
+$$
+
+Total weights:
+
+$$
+8
+$$
+
+Nonzero weights:
+
+$$
+4
+$$
+
+$$
+S=1-\frac48
+$$
+
+$$
+\boxed{S=50\%}
+$$
+
+---
+
+## 8.2 Unstructured pruning
+
+Remove individual weights across arbitrary locations.
+
+Original matrix:
+
+$$
+W=
+\begin{bmatrix}
+0.9&0.01&0.06&0.7\\
+0.02&0.8&0.03&0.6
+\end{bmatrix}
+$$
+
+For threshold
+
+$$
+\tau=0.1
+$$
+
+Define
+
+$$
+M_{ij}=\mathbb 1[|W_{ij}|\geq\tau]
+$$
+
+Pruned result:
+
+$$
+W'=
+\begin{bmatrix}
+0.9&0&0&0.7\\
+0&0.8&0&0.6
+\end{bmatrix}
+$$
+
+### Advantages
+
+- Fine-grained parameter removal.
+- Can achieve substantial numerical sparsity.
+
+### Limitations
+
+- Irregular memory access.
+- Sparse index overhead.
+- Specialized kernels required for speedups.
+
+Storing zeros in an ordinary dense tensor does not reduce its allocated storage.
+
+---
+
+## 8.3 Structured pruning
+
+Remove complete structural components.
+
+Examples include
+
+- Attention heads.
+- FFN neurons.
+- Hidden channels.
+- Transformer layers.
+- MoE experts.
+
+Suppose an FFN has
+
+$$
+d=4096,\qquad d_{ff}=11008
+$$
+
+For SwiGLU,
+
+$$
+P=3dd_{ff}
+$$
+
+Original parameters:
+
+$$
+P=135,266,304
+$$
+
+Prune 25% of intermediate dimensions.
+
+$$
+d_{ff}'=8256
+$$
+
+New parameter count:
+
+$$
+P'=3(4096)(8256)
+$$
+
+$$
+\boxed{P'=101,449,728}
+$$
+
+The FFN parameter count decreases by 25%, provided the corresponding matrices are physically resized.
+
+---
+
+## 8.4 Magnitude-based pruning
+
+A simple importance score is
+
+$$
+\boxed{
+I_{ij}=|W_{ij}|
+}
+$$
+
+Remove weights with the smallest importance scores.
+
+This minimizes the direct weight reconstruction error for a fixed number of retained entries under an unweighted squared-error objective.
+
+However, it ignores activation magnitudes.
+
+---
+
+## 8.5 Wanda pruning
+
+Wanda incorporates both weight magnitude and activation norm into its pruning criterion. [A Simple and Effective Pruning Approach for Large Language Models](https://arxiv.org/abs/2306.11695)
+
+For
+
+$$
+Y=XW^T
+$$
+
+define
+
+$$
+\boxed{
+I_{ij}=
+|W_{ij}|\|X_{:,j}\|_2
+}
+$$
+
+### Derivation
+
+Removing weight $W_{ij}$ changes output channel $i$ by
+
+$$
+\Delta Y_{:,i}=-W_{ij}X_{:,j}
+$$
+
+The corresponding norm is
+
+$$
+\|\Delta Y_{:,i}\|_2
+=
+|W_{ij}|\|X_{:,j}\|_2
+$$
+
+This directly motivates the importance criterion.
+
+### Numerical example
+
+| Weight | Magnitude | Activation norm | Wanda score |
+|---|---:|---:|---:|
+| $w_1$ | 0.10 | 100 | 10 |
+| $w_2$ | 0.50 | 2 | 1 |
+| $w_3$ | 0.20 | 30 | 6 |
+
+Magnitude pruning would remove $w_1$ first.
+
+Wanda would remove $w_2$ first because it has the smallest estimated output contribution.
+
+---
+
+## 8.6 Hessian-based pruning
+
+Near a local optimum,
+
+$$
+\mathcal L(W+\delta)
+\approx
+\mathcal L(W)+
+\frac12\delta^TH\delta
+$$
+
+Removing weight $w_i$ requires
+
+$$
+\delta_i=-w_i
+$$
+
+Under a diagonal Hessian approximation,
+
+$$
+\boxed{
+I_i\approx\frac12H_{ii}w_i^2
+}
+$$
+
+When compensating other weights using an invertible positive-definite Hessian approximation, the minimum predicted loss increase becomes
+
+$$
+\boxed{
+I_i=
+\frac{w_i^2}
+{2[H^{-1}]_{ii}}
+}
+$$
+
+Notice the mathematical relationship between Hessian-based pruning and GPTQ.
+
+- Pruning constrains a weight to zero.
+- Quantization constrains a weight to a representable quantization level.
+
+Both are constrained parameter perturbation problems.
+
+---
+
+## 8.7 N:M structured sparsity
+
+In 2:4 semi-structured sparsity, two values are retained within each supported group of four positions.
+
+Example:
+
+$$
+[0.8,0.1,0.6,0.2]
+$$
+
+After 2:4 pruning,
+
+$$
+[0.8,0,0.6,0]
+$$
+
+Sparsity:
+
+$$
+S=1-\frac24=50\%
+$$
+
+Supported GPU hardware and sparse matrix kernels can exploit such patterns for acceleration. End-to-end speedup depends on kernel support and other runtime overheads. [Accelerating Neural Network Training with Semi-Structured (2:4) Sparsity](https://pytorch.org/blog/accelerating-neural-network-training/)
+
+---
+
+## 8.8 Sparse storage break-even point
+
+Let
+
+- $N$ represent total weights.
+- $S$ represent sparsity.
+- $b_w$ represent bits per weight.
+- $b_i$ represent bits per stored index.
+
+Dense storage:
+
+$$
+M_d=Nb_w
+$$
+
+Simplified sparse storage:
+
+$$
+M_s=N(1-S)(b_w+b_i)
+$$
+
+Sparse storage is beneficial when
+
+$$
+(1-S)(b_w+b_i)<b_w
+$$
+
+Therefore,
+
+$$
+\boxed{
+S>\frac{b_i}{b_w+b_i}
+}
+$$
+
+For FP16 weights and 16-bit indices,
+
+$$
+S>\frac{16}{16+16}
+$$
+
+$$
+\boxed{S>50\%}
+$$
+
+This simplified calculation excludes row pointers, alignment and specialized compressed patterns.

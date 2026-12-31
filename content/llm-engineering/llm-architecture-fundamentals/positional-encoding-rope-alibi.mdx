@@ -1,0 +1,158 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.positional-encoding-rope-alibi
+title: "Positional Encoding (RoPE, ALiBi)"
+description: "Unmasked self-attention without positional information is permutation equivariant."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Unmasked self-attention without positional information is permutation equivariant.
+
+A model needs information about token order to distinguish sentences such as
+
+```text
+Dog bites man
+Man bites dog
+```
+
+Positional mechanisms provide information about absolute or relative token positions.
+
+## 3.1 Sinusoidal positional encoding
+
+The original Transformer uses
+
+$$
+PE(p,2i)=
+\sin\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+$$
+PE(p,2i+1)=
+\cos\left(\frac{p}{10000^{2i/d}}\right)
+$$
+
+The input becomes
+
+$$
+X_t=E[x_t]+PE(t)
+$$
+
+Different dimensions encode positions at different frequencies.
+
+---
+
+## 3.2 Rotary Position Embedding (RoPE)
+
+RoPE introduces positional information by rotating query and key vectors.
+
+For a two-dimensional vector,
+
+$$
+R(\theta)=
+\begin{bmatrix}
+\cos\theta&-\sin\theta\\
+\sin\theta&\cos\theta
+\end{bmatrix}
+$$
+
+At position $m$,
+
+$$
+q'_m=R(m\theta)q_m
+$$
+
+At position $n$,
+
+$$
+k'_n=R(n\theta)k_n
+$$
+
+### Mathematical derivation
+
+The attention score becomes
+
+$$
+(q'_m)^Tk'_n
+=
+q_m^TR(m\theta)^TR(n\theta)k_n
+$$
+
+Using rotation properties,
+
+$$
+R(a)^TR(b)=R(b-a)
+$$
+
+Therefore,
+
+$$
+\boxed{
+(q'_m)^Tk'_n
+=
+q_m^TR((n-m)\theta)k_n
+}
+$$
+
+The positional contribution depends on the relative distance between tokens.
+
+For multiple dimensions, pairs of coordinates are rotated using different frequencies.
+
+$$
+\theta_i=b^{-2i/d_h}
+$$
+
+where $b$ is the RoPE base.
+
+### Advantages
+
+- Encodes relative position naturally.
+- Requires no learned position embedding table.
+- Preserves vector norms.
+- Supports context extension techniques.
+
+---
+
+## 3.3 ALiBi
+
+**Attention with Linear Biases** introduces a distance-dependent penalty directly into attention scores.
+
+For causal attention,
+
+$$
+\boxed{
+S_{ij}^{(a)}
+=
+\frac{q_i^Tk_j}{\sqrt{d_h}}
+-
+m_a(i-j)
+}
+\qquad j\leq i
+$$
+
+where $m_a>0$ is a head-specific slope.
+
+For $m_a=0.5$,
+
+| Relative distance | Attention bias |
+|---:|---:|
+| 0 | 0 |
+| 1 | -0.5 |
+| 2 | -1.0 |
+| 4 | -2.0 |
+| 8 | -4.0 |
+
+Different heads can learn to use information across different distance scales.
+
+## Comparison
+
+| Property | Sinusoidal | RoPE | ALiBi |
+|---|---|---|---|
+| Mechanism | Vector addition | Vector rotation | Score bias |
+| Applied to | Embeddings | Queries and keys | Attention scores |
+| Position representation | Absolute | Relative interaction | Relative distance |
+| Trainable parameters | None | Usually none | Usually none |

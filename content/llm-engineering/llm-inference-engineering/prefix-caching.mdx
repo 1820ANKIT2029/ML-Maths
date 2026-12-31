@@ -1,0 +1,214 @@
+---
+id: llm-engineering.llm-inference-engineering.prefix-caching
+title: "Prefix Caching"
+description: "Prefix caching stores KV cache blocks corresponding to repeated initial token sequences and reuses them across compatible requests."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Prefix caching stores KV cache blocks corresponding to repeated initial token sequences and reuses them across compatible requests.
+
+## Example
+
+Suppose every request contains a common system prompt.
+
+```text
+You are an enterprise ticket-booking assistant.
+Follow the provided booking and refund policies.
+Use only verified booking information.
+```
+
+Different users submit questions.
+
+```text
+Request A: Why is my payment pending?
+
+Request B: Can I cancel my booking?
+
+Request C: How long is a seat reserved?
+```
+
+The shared system prompt can be processed once and its KV cache reused.
+
+<Diagram file="llm-4-5" label="Prefix Caching — example" />
+
+[Open full-size diagram](/figures/llm-4-5.svg)
+
+---
+
+## 9.1 Why prefix caching works
+
+In a causal Transformer,
+
+$$
+h_t=f_\theta(x_1,\ldots,x_t)
+$$
+
+Future tokens do not change the hidden representation of earlier positions.
+
+Therefore, two requests with identical compatible initial tokens have reusable prefix representations under the same model configuration and positional semantics.
+
+---
+
+## 9.2 Computational savings
+
+Suppose
+
+$$
+P=C+U
+$$
+
+where
+
+- $C$ is common prefix length.
+- $U$ is unique suffix length.
+
+For $R$ requests without prefix caching,
+
+$$
+D_{\text{uncached}}=R(C+U)
+$$
+
+With an initially empty prefix cache and subsequent complete hits,
+
+$$
+D_{\text{cached}}=C+RU
+$$
+
+Saved prefill token computations:
+
+$$
+\boxed{
+D_{\text{saved}}=(R-1)C
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+C=2000,\qquad U=100,\qquad R=100
+$$
+
+Without caching:
+
+$$
+100(2100)=210000
+$$
+
+With caching:
+
+$$
+2000+100(100)=12000
+$$
+
+Reduction:
+
+$$
+1-\frac{12000}{210000}
+$$
+
+$$
+\boxed{94.29\%}
+$$
+
+This is the reduction in newly processed prompt tokens. It does not imply an identical reduction in end-to-end latency because the suffix must still attend to cached prefix tokens.
+
+---
+
+## 9.3 Attention complexity with cached prefixes
+
+Without caching, dense causal attention includes approximately
+
+$$
+\frac{(C+U)(C+U+1)}{2}
+$$
+
+token interactions.
+
+With a cached prefix, the new suffix requires
+
+$$
+CU+\frac{U(U+1)}2
+$$
+
+interactions.
+
+Saved interactions:
+
+$$
+\boxed{
+\frac{C(C+1)}2
+}
+$$
+
+for each complete prefix reuse.
+
+---
+
+## 9.4 Prefix cache identification
+
+Paged prefix caches can identify blocks using information such as
+
+$$
+K_i=
+H(K_{i-1},\text{TokenBlock}_i,\text{Metadata})
+$$
+
+Relevant metadata may include
+
+- Model revision.
+- Adapter identity.
+- Token IDs.
+- Parent block identity.
+- Multimodal input identity.
+- Cache isolation namespace.
+
+vLLM's automatic prefix caching design uses block-based identifiers and supports cache isolation through additional key information. [Automatic Prefix Caching](https://docs.vllm.ai/en/latest/design/prefix_caching/?h=cache_salt&utm_source=chatgpt.com)
+
+## 9.5 Cache performance metrics
+
+### Request hit rate
+
+$$
+\boxed{
+H_{\text{request}}
+=
+\frac{\text{Requests with cache hits}}
+{\text{Total requests}}
+}
+$$
+
+### Token-weighted hit rate
+
+$$
+\boxed{
+H_{\text{token}}
+=
+\frac{\text{Reused prompt tokens}}
+{\text{Total prompt tokens}}
+}
+$$
+
+Token-weighted hit rate is particularly useful when prompt lengths differ substantially.
+
+---
+
+## 9.6 Prefix caching vs semantic caching
+
+| Property | Prefix caching | Semantic caching |
+|---|---|---|
+| Cached data | Attention keys and values | Previous responses |
+| Matching | Exact compatible token prefixes | Semantic similarity |
+| Reuses model computation | Yes | Can avoid the entire model call |
+| Generates a fresh continuation | Yes | Often returns cached response |
+| Main risk | Incorrect cache compatibility | Incorrect semantic equivalence |
+| Suitable use | Shared system prompts | Repeated stable questions |
+
+For multi-tenant applications, isolate cache entries according to data-access boundaries.

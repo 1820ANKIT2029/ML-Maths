@@ -1,0 +1,109 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.feed-forward-networks
+title: "Feed-Forward Networks"
+description: "An FFN applies a nonlinear transformation independently to each token using shared parameters."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+An FFN applies a nonlinear transformation independently to each token using shared parameters.
+
+Attention mixes information across tokens. FFNs transform information across feature dimensions.
+
+## 8.1 Standard FFN
+
+$$
+\boxed{
+\operatorname{FFN}(x)
+=
+W_2\phi(W_1x+b_1)+b_2
+}
+$$
+
+Using column-vector notation,
+
+$$
+W_1\in\mathbb R^{d_{ff}\times d}
+$$
+
+$$
+W_2\in\mathbb R^{d\times d_{ff}}
+$$
+
+Typically, in a conventional Transformer,
+
+$$
+d_{ff}=4d
+$$
+
+### Parameter count
+
+$$
+N_{\text{FFN}}=2dd_{ff}
+$$
+
+For $d_{ff}=4d$,
+
+$$
+\boxed{N_{\text{FFN}}=8d^2}
+$$
+
+---
+
+## 8.2 Activation functions
+
+| Activation | Formula |
+|---|---|
+| ReLU | $\max(0,x)$ |
+| GELU | $x\Phi(x)$ |
+| SiLU / Swish | $x\sigma(x)$ |
+| Sigmoid | $\frac{1}{1+e^{-x}}$ |
+
+---
+
+## 8.3 SwiGLU
+
+A gated feed-forward network uses one projection to control another.
+
+$$
+g=\operatorname{SiLU}(W_gx)
+$$
+
+$$
+u=W_ux
+$$
+
+$$
+\boxed{
+\operatorname{SwiGLU\text{-}FFN}(x)
+=
+W_d(g\odot u)
+}
+$$
+
+<Diagram file="llm-1-3" label="Feed-Forward Networks — SwiGLU" />
+
+[Open full-size diagram](/figures/llm-1-3.svg)
+
+### Parameter count
+
+$$
+\boxed{N_{\text{SwiGLU}}=3dd_{ff}}
+$$
+
+To approximately match the parameter count of a standard $4d$ FFN,
+
+$$
+3dd_{ff}=8d^2
+$$
+
+$$
+d_{ff}=\frac{8d}{3}
+$$
+
+Implementations often round this dimension for hardware efficiency.

@@ -1,0 +1,289 @@
+---
+id: llm-engineering.llm-inference-engineering.speculative-decoding
+title: "Speculative Decoding"
+description: "Follow a draft model and a verifier through token proposal, acceptance and correction."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Autoregressive generation is sequential.
+
+Generating 100 output tokens ordinarily requires approximately 100 model prediction stages, including the initial prefill prediction.
+
+## Solution
+
+Use a smaller, faster draft model to propose several tokens and a larger target model to verify them in parallel.
+
+The original speculative decoding algorithm preserves the target sampling distribution through probabilistic acceptance and correction. [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192)
+
+<Diagram file="llm-4-6" label="Speculative Decoding — solution" />
+
+[Open full-size diagram](/figures/llm-4-6.svg)
+
+---
+
+## 10.1 Mathematical formulation
+
+Let
+
+$$
+p(x)
+$$
+
+represent the target model distribution.
+
+Let
+
+$$
+q(x)
+$$
+
+represent the draft model distribution.
+
+The draft model generates
+
+$$
+x\sim q
+$$
+
+Accept the proposed token with probability
+
+$$
+\boxed{
+a(x)=\min\left(1,\frac{p(x)}{q(x)}\right)
+}
+$$
+
+for sampled tokens with $q(x)>0$.
+
+If rejected, sample a replacement from
+
+$$
+\boxed{
+p_{\text{correction}}(x)
+=
+\frac{\max(p(x)-q(x),0)}
+{\sum_z\max(p(z)-q(z),0)}
+}
+$$
+
+---
+
+## 10.2 Numerical example
+
+Consider a vocabulary containing three tokens.
+
+| Token | Target $p$ | Draft $q$ | Acceptance probability |
+|---|---:|---:|---:|
+| A | 0.50 | 0.40 | 1.00 |
+| B | 0.30 | 0.40 | 0.75 |
+| C | 0.20 | 0.20 | 1.00 |
+
+For token B,
+
+$$
+a(B)=\min\left(1,\frac{0.30}{0.40}\right)
+$$
+
+$$
+a(B)=0.75
+$$
+
+Total acceptance probability:
+
+$$
+\alpha=
+0.40(1)+0.40(0.75)+0.20(1)
+$$
+
+$$
+\boxed{\alpha=0.90}
+$$
+
+Correction mass:
+
+$$
+(p-q)_+=[0.10,0,0]
+$$
+
+If a rejection occurs, the replacement token is A.
+
+The final output probabilities are
+
+$$
+P(A)=0.40+0.10=0.50
+$$
+
+$$
+P(B)=0.40(0.75)=0.30
+$$
+
+$$
+P(C)=0.20
+$$
+
+The target distribution is recovered exactly under the sampling assumptions.
+
+---
+
+## 10.3 Proof of distribution preservation
+
+The probability of accepting token $x$ directly is
+
+$$
+q(x)\min\left(1,\frac{p(x)}{q(x)}\right)
+$$
+
+$$
+=\min(p(x),q(x))
+$$
+
+The total rejection probability is
+
+$$
+Z=1-\sum_x\min(p(x),q(x))
+$$
+
+The correction mechanism contributes
+
+$$
+Z\frac{(p(x)-q(x))_+}{Z}
+$$
+
+Therefore,
+
+$$
+P_{\text{output}}(x)
+=
+\min(p(x),q(x))
++
+(p(x)-q(x))_+
+$$
+
+$$
+\boxed{
+P_{\text{output}}(x)=p(x)
+}
+$$
+
+This is the central mathematical property of exact speculative sampling.
+
+---
+
+## 10.4 Relationship with total variation distance
+
+Expected acceptance probability:
+
+$$
+\alpha=
+\sum_x\min(p(x),q(x))
+$$
+
+Using
+
+$$
+\min(a,b)=\frac{a+b-|a-b|}{2}
+$$
+
+we obtain
+
+$$
+\alpha=
+1-\frac12\sum_x|p(x)-q(x)|
+$$
+
+Therefore,
+
+$$
+\boxed{
+\alpha=1-D_{\text{TV}}(p,q)
+}
+$$
+
+A draft model whose distribution closely approximates the target model achieves higher acceptance probability.
+
+---
+
+## 10.5 Expected speedup
+
+Suppose the draft model proposes $K$ tokens per iteration.
+
+Assume a constant independent acceptance probability $\alpha$.
+
+The expected number of output tokens per verification iteration, including the correction or bonus token, is
+
+$$
+\mathbb E[N]
+=
+1+\alpha+\alpha^2+\cdots+\alpha^K
+$$
+
+$$
+\boxed{
+\mathbb E[N]=
+\frac{1-\alpha^{K+1}}{1-\alpha}
+}
+$$
+
+For
+
+$$
+K=4,\qquad\alpha=0.8
+$$
+
+$$
+\mathbb E[N]
+=
+1+0.8+0.64+0.512+0.4096
+$$
+
+$$
+\boxed{\mathbb E[N]=3.3616}
+$$
+
+Let
+
+- $T_d$ be draft token generation time.
+- $T_v(K)$ be target verification time.
+- $T_t$ be ordinary target decode time.
+
+Approximate speedup:
+
+$$
+\boxed{
+S=
+\frac{\mathbb E[N]T_t}
+{KT_d+T_v(K)}
+}
+$$
+
+For
+
+$$
+T_t=20\text{ ms}
+$$
+
+$$
+T_d=2\text{ ms}
+$$
+
+$$
+T_v(4)=24\text{ ms}
+$$
+
+$$
+S=
+\frac{3.3616(20)}
+{4(2)+24}
+$$
+
+$$
+\boxed{S\approx2.10\times}
+$$
+
+Actual performance depends on draft quality, verification costs, cache management and existing batch utilization.

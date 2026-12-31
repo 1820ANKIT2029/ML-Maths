@@ -1,0 +1,351 @@
+---
+id: llm-engineering.llm-inference-engineering.inference-scheduling
+title: "Inference Scheduling"
+description: "Inference scheduling determines which requests execute, when they execute, how many tokens are processed and how GPU resources are allocated."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Inference scheduling determines which requests execute, when they execute, how many tokens are processed and how GPU resources are allocated.
+
+At each iteration, the scheduler chooses a subset of available requests.
+
+$$
+\mathcal S_t\subseteq\mathcal R_t
+$$
+
+A simplified optimization objective is
+
+$$
+\boxed{
+\max_{\mathcal S_t}
+\sum_{i\in\mathcal S_t}U_i
+}
+$$
+
+Subject to
+
+$$
+\sum_{i\in\mathcal S_t}c_i
+\leq C_{\text{token-budget}}
+$$
+
+$$
+\sum_{i\in\mathcal S_t}m_i
+\leq M_{\text{available}}
+$$
+
+$$
+|\mathcal S_t|\leq B_{\max}
+$$
+
+where
+
+- $U_i$ represents request utility.
+- $c_i$ represents scheduled token work.
+- $m_i$ represents additional memory required.
+
+This resembles constrained scheduling and knapsack optimization, with additional online arrival and sequential dependency constraints.
+
+---
+
+## 14.1 First-Come, First-Served (FCFS)
+
+Process requests according to arrival order.
+
+$$
+\operatorname{Priority}(i)=-a_i
+$$
+
+where $a_i$ is the arrival timestamp, assuming higher scores run first.
+
+### Advantages
+
+- Simple implementation.
+- Predictable ordering.
+- Limited starvation under stable load.
+
+### Limitation
+
+A long prompt can delay many short requests.
+
+This is called **head-of-line blocking**.
+
+---
+
+## 14.2 Shortest Job First (SJF)
+
+Prioritize requests with the smallest estimated workload.
+
+$$
+\boxed{
+i^*=\arg\min_i\hat S_i
+}
+$$
+
+### Example
+
+Suppose three requests arrive simultaneously.
+
+| Request | Estimated execution time |
+|---|---:|
+| A | 10 seconds |
+| B | 2 seconds |
+| C | 1 second |
+
+### FCFS
+
+Order:
+
+$$
+A\rightarrow B\rightarrow C
+$$
+
+Average completion time:
+
+$$
+\frac{10+12+13}{3}
+$$
+
+$$
+=11.67\text{ seconds}
+$$
+
+### SJF
+
+Order:
+
+$$
+C\rightarrow B\rightarrow A
+$$
+
+Average completion time:
+
+$$
+\frac{1+3+13}{3}
+$$
+
+$$
+\boxed{5.67\text{ seconds}}
+$$
+
+This example assumes a single nonpreemptive server. LLM output lengths are usually unknown, making accurate job-size estimation difficult.
+
+---
+
+## 14.3 Shortest Remaining Processing Time (SRPT)
+
+A preemptive version of shortest-job scheduling.
+
+$$
+i^*=
+\arg\min_i\hat R_i(t)
+$$
+
+where $\hat R_i(t)$ estimates remaining work.
+
+Potential benefits include improved mean completion time.
+
+Potential limitations include inaccurate output prediction, preemption overhead and starvation of large requests.
+
+---
+
+## 14.4 Priority scheduling
+
+Assign each request a priority score.
+
+$$
+\boxed{
+S_i=
+w_pp_i+
+w_a(t-a_i)
+-w_c\hat C_i
+}
+$$
+
+where
+
+- $p_i$ represents application priority.
+- $t-a_i$ represents waiting time.
+- $\hat C_i$ represents estimated remaining cost.
+
+The waiting-time term implements aging, which can reduce starvation.
+
+---
+
+## 14.5 Earliest Deadline First (EDF)
+
+Select the request with the nearest deadline.
+
+$$
+\boxed{
+i^*=\arg\min_iD_i
+}
+$$
+
+A latency-aware variant uses remaining slack.
+
+$$
+\operatorname{Slack}_i=
+D_i-t-\hat S_i
+$$
+
+Requests with small slack are at greatest immediate risk of missing their deadlines.
+
+---
+
+## 14.6 Prefill-first scheduling
+
+Prioritize newly arriving prompts.
+
+### Advantages
+
+- Can improve TTFT for new requests.
+- Quickly builds caches for waiting requests.
+
+### Limitations
+
+- Long prefills can interrupt ongoing decoding.
+- Existing streams may experience token stalls.
+
+---
+
+## 14.7 Decode-first scheduling
+
+Prioritize active generation requests.
+
+### Advantages
+
+- Can improve inter-token consistency.
+- Helps interactive streams remain responsive.
+- Allows completed requests to release cache memory.
+
+### Limitations
+
+- Incoming prompts may wait longer.
+- Sustained decode workloads can starve prefill work without fairness controls.
+
+---
+
+## 14.8 Chunked prefill
+
+Split a long prompt into smaller chunks that can be interleaved with decode requests.
+
+Suppose
+
+$$
+P=8192
+$$
+
+and
+
+$$
+C=512
+$$
+
+Number of chunks:
+
+$$
+\boxed{
+N_{\text{chunks}}
+=
+\left\lceil\frac{8192}{512}\right\rceil
+=16
+}
+$$
+
+<Diagram file="llm-4-10" label="Inference Scheduling — Chunked prefill" />
+
+[Open full-size diagram](/figures/llm-4-10.svg)
+
+Chunked prefill enables long prompts to share scheduling iterations with decode requests and provides opportunities to balance their different resource requirements. [Performance and Tuning](https://docs.vllm.ai/en/v0.4.2/models/performance.html)
+
+### Token-budget scheduling example
+
+Suppose the iteration budget is
+
+$$
+C_{\max}=2048
+$$
+
+There are 128 active ordinary decode sequences.
+
+Each needs one token position.
+
+Remaining prefill budget:
+
+$$
+C_{\text{prefill}}=2048-128
+$$
+
+$$
+\boxed{C_{\text{prefill}}=1920}
+$$
+
+The scheduler can allocate this capacity to waiting prompt chunks, subject to memory and other execution constraints.
+
+---
+
+## 14.9 Disaggregated prefill and decode
+
+Separate hardware pools can execute prefill and decode workloads.
+
+<Diagram file="llm-4-11" label="Disaggregated prefill and decode" />
+
+[Open full-size diagram](/figures/llm-4-11.svg)
+
+### Motivation
+
+- Prefill often benefits from high computational throughput.
+- Decode frequently benefits from high memory bandwidth.
+- Separate pools can scale independently.
+- Long prefill operations can be isolated from active decoding.
+
+### KV transfer overhead
+
+Suppose a request has
+
+$$
+M_{\text{KV}}=1\text{ GiB}
+$$
+
+and effective transfer bandwidth is
+
+$$
+BW=25\text{ GiB/s}
+$$
+
+Then
+
+$$
+T_{\text{transfer}}
+=
+\frac{1}{25}
+$$
+
+$$
+\boxed{T_{\text{transfer}}=40\text{ ms}}
+$$
+
+Disaggregation is beneficial when improved scheduling and resource utilization justify the additional transfer and coordination costs.
+
+---
+
+## 14.10 Scheduling comparison
+
+| Strategy | Main objective | Main risk |
+|---|---|---|
+| FCFS | Arrival-order fairness | Head-of-line blocking |
+| SJF | Mean completion time | Long-request starvation |
+| SRPT | Remaining completion time | Preemption overhead |
+| Priority | Business importance | Low-priority starvation |
+| EDF | Deadline satisfaction | Estimation and overload |
+| Prefill-first | New-request TTFT | Decode stalls |
+| Decode-first | Existing-request TPOT | Prefill starvation |
+| Chunked prefill | Mixed workload balance | Scheduling overhead |
+| Disaggregated serving | Independent resource scaling | KV transfer cost |

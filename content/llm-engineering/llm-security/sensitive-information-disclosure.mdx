@@ -1,0 +1,225 @@
+---
+id: llm-engineering.llm-security.sensitive-information-disclosure
+title: "Sensitive Information Disclosure"
+description: "Sensitive information disclosure occurs when an LLM application reveals information to an unauthorized recipient."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Sensitive information disclosure occurs when an LLM application reveals information to an unauthorized recipient.
+
+Unlike training data leakage, disclosure can originate from any runtime component.
+
+<Diagram file="llm-8-4" label="Sensitive Information Disclosure — definition" />
+
+[Open full-size diagram](/figures/llm-8-4.svg)
+
+OWASP identifies sensitive information disclosure as a distinct application security risk involving model behavior, connected data sources and application architecture. [LLM02:2026 Sensitive Information Disclosure](https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/)
+
+---
+
+## 3.1 Sources of disclosure
+
+| Source | Example |
+|---|---|
+| System prompt | Internal configuration details |
+| RAG corpus | Another department's documents |
+| Conversation history | Another user's previous conversation |
+| Tool response | Unnecessary payment information |
+| Training data | Memorized private records |
+| Semantic cache | Cached response belonging to a different user |
+| Application logs | Raw prompts containing sensitive information |
+| Model metadata | Internal service configuration |
+
+---
+
+## 3.2 Data classification
+
+A practical classification scheme for your enterprise application is
+
+| Classification | Example | Default handling |
+|---|---|---|
+| Public | Published event details | Publicly accessible |
+| Internal | Development documentation | Organization-restricted |
+| Confidential | Customer booking history | Authorized users only |
+| Restricted | Payment credentials and secrets | Exclude from model context wherever possible |
+
+---
+
+## 3.3 Authorization-aware retrieval
+
+Suppose a RAG knowledge base contains documents
+
+$$
+\mathcal D=\{d_1,d_2,\ldots,d_N\}
+$$
+
+Define a user-document access predicate
+
+$$
+A(u,d)=
+\begin{cases}
+1&u\text{ is authorized to access }d\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+Construct the authorized corpus
+
+$$
+\boxed{
+\mathcal D_u=
+\{d\in\mathcal D:A(u,d)=1\}
+}
+$$
+
+Retrieve documents from that permitted set.
+
+$$
+\boxed{
+R(q,u)=
+\operatorname{TopK}_{d\in\mathcal D_u}
+\operatorname{Similarity}(q,d)
+}
+$$
+
+This ensures that unauthorized documents are excluded before reaching the model.
+
+### Ticket-booking example
+
+Suppose the database contains
+
+| Booking | Owner | Status |
+|---|---|---|
+| BK101 | User A | CONFIRMED |
+| BK102 | User B | PENDING |
+| BK103 | User A | CANCELLED |
+
+For User A,
+
+$$
+\mathcal D_A=\{BK101,BK103\}
+$$
+
+The model should receive only records permitted for the authenticated principal and requested purpose.
+
+---
+
+## 3.4 Principle of least disclosure
+
+Suppose a booking microservice internally returns
+
+```json
+{
+  "bookingId": "BK101",
+  "status": "CONFIRMED",
+  "customerInternalId": "CUSTOMER_001",
+  "paymentReference": "PAYMENT_REFERENCE",
+  "internalNotes": "Internal processing details"
+}
+```
+
+If the user asks only for booking status, the AI service can construct a minimal response.
+
+```json
+{
+  "bookingId": "BK101",
+  "status": "CONFIRMED"
+}
+```
+
+Define the required set of attributes as
+
+$$
+F_{\text{required}}
+$$
+
+and the authorized set as
+
+$$
+F_{\text{authorized}}
+$$
+
+Then
+
+$$
+\boxed{
+F_{\text{model-context}}
+\subseteq
+F_{\text{required}}
+\cap
+F_{\text{authorized}}
+}
+$$
+
+This is data minimization implemented as an access-control constraint.
+
+---
+
+## 3.5 Tenant-aware cache isolation
+
+Suppose an application's response cache stores context-dependent answers.
+
+A logical cache key should incorporate relevant identity and authorization boundaries.
+
+$$
+K=
+(
+\text{Tenant},
+\text{AccessScope},
+\text{ModelVersion},
+\text{PolicyVersion},
+\text{Request}
+)
+$$
+
+Additional user-level identity is required when responses are user-specific.
+
+| Cache | Security requirement |
+|---|---|
+| Response cache | Prevent cross-user response reuse |
+| Semantic cache | Apply authorization before similarity-based reuse |
+| Prefix cache | Isolate relevant trust and tenancy boundaries |
+| Conversation memory | Enforce ownership and retention |
+| Retrieval cache | Preserve document access restrictions |
+| Tool-result cache | Include authorization context and freshness |
+
+---
+
+## 3.6 Information-theoretic interpretation
+
+Let
+
+- $S$ represent private information.
+- $Y$ represent generated output.
+
+Mutual information measures statistical dependence.
+
+$$
+\boxed{
+I(S;Y)=H(S)-H(S\mid Y)
+}
+$$
+
+If
+
+$$
+I(S;Y)=0
+$$
+
+then $S$ and $Y$ are statistically independent under the considered distribution.
+
+For authorized public context $A$, a confidentiality objective can be expressed as
+
+$$
+\boxed{
+I(S;Y\mid A)\leq\epsilon
+}
+$$
+
+This is a conceptual information-flow objective. Estimating mutual information reliably for unrestricted language outputs is difficult, so production controls rely on access restrictions, data minimization and measurable disclosure tests.

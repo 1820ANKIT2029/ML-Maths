@@ -1,0 +1,191 @@
+---
+id: llm-engineering.llm-serving-and-deployment.model-loading-and-warm-up
+title: "Model Loading and Warm-up"
+description: "Model loading initializes model artifacts and execution resources. Warm-up executes representative operations before user traffic is admitted."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Model loading initializes model artifacts and execution resources. Warm-up executes representative operations before user traffic is admitted.
+
+## 14.1 Model startup lifecycle
+
+<Diagram file="llm-5-18" label="Model Loading and Warm-up — Model startup lifecycle" />
+
+[Open full-size diagram](/figures/llm-5-18.svg)
+
+---
+
+## 14.2 Model loading stages
+
+| Stage | Operation |
+|---|---|
+| Artifact acquisition | Retrieve model files |
+| Configuration loading | Read architecture information |
+| Tokenizer loading | Initialize tokenizer |
+| Runtime initialization | Initialize accelerator and execution libraries |
+| Weight deserialization | Read tensors |
+| Device transfer | Move weights to execution devices |
+| Distributed initialization | Create communication groups |
+| KV allocation | Reserve inference cache blocks |
+| Kernel initialization | Prepare optimized execution paths |
+| Graph capture | Capture compatible execution shapes |
+| Warm-up | Run representative requests |
+| Readiness | Accept user traffic |
+
+---
+
+## 14.3 Loading time calculation
+
+Suppose
+
+$$
+M_{\text{model}}=14\text{ GB}
+$$
+
+Effective disk throughput:
+
+$$
+B_{\text{disk}}=3.5\text{ GB/s}
+$$
+
+Effective host-to-GPU transfer bandwidth:
+
+$$
+B_{\text{transfer}}=20\text{ GB/s}
+$$
+
+Disk loading time:
+
+$$
+T_{\text{disk}}=\frac{14}{3.5}=4\text{ s}
+$$
+
+Transfer time:
+
+$$
+T_{\text{transfer}}=\frac{14}{20}=0.7\text{ s}
+$$
+
+For sequential loading,
+
+$$
+T_{\text{load}}=4+0.7
+$$
+
+$$
+\boxed{T_{\text{load}}=4.7\text{ seconds}}
+$$
+
+This excludes deserialization overhead, distributed initialization, kernel preparation and warm-up. Overlapping transfers can reduce the sequential estimate.
+
+---
+
+## 14.4 Why warm-up is necessary
+
+The first inference request may trigger
+
+- Lazy initialization.
+- GPU context initialization.
+- Kernel selection.
+- Memory allocation.
+- Model compilation.
+- CUDA graph capture.
+- Attention backend initialization.
+- Tokenizer initialization.
+
+Triton supports explicit model warm-up configurations to perform initialization work before the model becomes available for serving. [Model Configuration](https://docs.nvidia.com/deeplearning/triton-inference-server/archives/triton-inference-server-2300/user-guide/docs/user_guide/model_configuration.html)
+
+---
+
+## 14.5 Warm-up workload
+
+Use several representative shapes.
+
+| Warm-up case | Batch size | Prompt tokens | Output tokens |
+|---|---:|---:|---:|
+| Small request | 1 | 32 | 8 |
+| Normal chat | 1 | 512 | 32 |
+| Medium batch | 4 | 256 | 16 |
+| Long context | 1 | 2,048 | 16 |
+| Concurrent workload | 8 | 512 | 16 |
+
+Only include shapes supported by the model and available memory.
+
+### Warm-up pseudocode
+
+## Implementation
+
+### Python
+
+```python
+def warmup(engine):
+
+    workloads = [
+        (1, 32, 8),
+        (1, 512, 32),
+        (4, 256, 16),
+        (1, 2048, 16),
+        (8, 512, 16)
+    ]
+
+    for batch_size, prompt_len, output_len in workloads:
+
+        prompts = create_valid_prompts(
+            batch_size=batch_size,
+            token_length=prompt_len
+        )
+
+        outputs = engine.generate(
+            prompts,
+            max_new_tokens=output_len
+        )
+
+        assert len(outputs) == batch_size
+
+    verify_engine_health()
+
+    return True
+```
+
+This is engine-independent pseudocode.
+
+---
+
+## 14.6 Cold inference vs warm inference
+
+Illustrative measurements:
+
+| Request | TTFT |
+|---|---:|
+| First request | 2,500 ms |
+| Second request | 450 ms |
+| Third request | 310 ms |
+| Fourth request | 290 ms |
+| Fifth request | 300 ms |
+
+A benchmark reporting only the first request would overestimate steady-state latency.
+
+A benchmark excluding initialization entirely would conceal cold-start behavior.
+
+Report both cold-start and steady-state performance.
+
+---
+
+## 14.7 Model loading optimizations
+
+| Technique | Benefit |
+|---|---|
+| Persistent artifact cache | Avoid repeated downloads |
+| Local NVMe storage | Reduce artifact read latency |
+| Parallel shard loading | Reduce loading critical path |
+| Weight quantization | Reduce transferred weight size |
+| Prebuilt optimized engines | Reduce compilation work where compatible |
+| Warm replica pool | Reduce request-visible startup |
+| Pre-pulled container images | Reduce image download time |
+| Staggered replica startup | Avoid simultaneous artifact download pressure |

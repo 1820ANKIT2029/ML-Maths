@@ -1,0 +1,224 @@
+---
+id: llm-engineering.llm-optimization.fp16-bf16-fp8-int8-and-int4
+title: "FP16, BF16, FP8, INT8 and INT4"
+description: "Compare floating-point and integer formats for model weights and activations."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 5.1 Floating-point representation
+
+A normalized floating-point number can be represented as
+
+$$
+\boxed{
+x=(-1)^s(1+f)2^{e-b}
+}
+$$
+
+where
+
+- $s$ is the sign bit.
+- $f$ is the fractional significand.
+- $e$ is the stored exponent.
+- $b$ is the exponent bias.
+
+## 5.2 Numerical format comparison
+
+| Format | Sign | Exponent | Fraction | Storage |
+|---|---:|---:|---:|---:|
+| FP32 | 1 | 8 | 23 | 4 bytes |
+| FP16 | 1 | 5 | 10 | 2 bytes |
+| BF16 | 1 | 8 | 7 | 2 bytes |
+| FP8 E4M3 | 1 | 4 | 3 | 1 byte |
+| FP8 E5M2 | 1 | 5 | 2 | 1 byte |
+| INT8 | Integer representation | — | — | 1 byte |
+| INT4 | Integer representation | — | — | 0.5 byte |
+
+---
+
+## 5.3 Dynamic range
+
+| Format | Approximate maximum finite magnitude | Main advantage |
+|---|---:|---|
+| FP32 | $3.40\times10^{38}$ | High numerical precision |
+| FP16 | 65,504 | Higher significand precision than BF16 |
+| BF16 | $3.39\times10^{38}$ | Large exponent range |
+| FP8 E4M3FN | 448 | More significand precision than E5M2 |
+| FP8 E5M2 | 57,344 | Larger FP8 exponent range |
+| INT8 | 127 positive, signed | Efficient integer representation |
+| INT4 | 7 positive, signed | High compression |
+
+INT8 and INT4 represent real-valued tensors using associated scales and potentially zero points.
+
+---
+
+## 5.4 FP16 vs BF16
+
+FP16:
+
+$$
+1+5+10=16
+$$
+
+BF16:
+
+$$
+1+8+7=16
+$$
+
+FP16 provides more precision around a given exponent.
+
+BF16 provides greater dynamic range.
+
+For example,
+
+$$
+x=10^6
+$$
+
+FP16 cannot represent this as a finite number.
+
+BF16 can represent a nearby finite value.
+
+---
+
+## 5.5 FP8 quantization
+
+Two widely used FP8 layouts are E4M3 and E5M2. Their differing allocations of exponent and significand bits support different precision and range requirements. [FP8 Formats for Deep Learning](https://arxiv.org/abs/2209.05433)
+
+### E4M3
+
+$$
+1+4+3=8
+$$
+
+- Higher significand precision.
+- Smaller exponent range.
+- Useful for suitably scaled weights and activations.
+
+### E5M2
+
+$$
+1+5+2=8
+$$
+
+- Larger exponent range.
+- Lower significand precision.
+- Useful for values with greater dynamic-range requirements.
+
+### Scaled FP8 representation
+
+Let
+
+$$
+a_{\max}=\max_i|x_i|
+$$
+
+and let $F_{\max}$ represent the maximum finite value for the selected FP8 format.
+
+Define
+
+$$
+s=\frac{a_{\max}}{F_{\max}}
+$$
+
+Then
+
+$$
+q_i=\operatorname{cast}_{FP8}\left(\frac{x_i}{s}\right)
+$$
+
+Reconstruction:
+
+$$
+\boxed{\hat x_i=sq_i}
+$$
+
+Practical implementations may use delayed scaling, per-tensor scaling, block scaling or other strategies.
+
+---
+
+## 5.6 INT8 and INT4 matrix multiplication
+
+Suppose
+
+$$
+A\approx s_AQ_A
+$$
+
+$$
+W\approx s_WQ_W
+$$
+
+Then
+
+$$
+Y=AW
+$$
+
+$$
+\boxed{
+Y\approx s_As_W(Q_AQ_W)
+}
+$$
+
+For symmetric integer quantization, matrix multiplication can use integer operands with a wider accumulator, commonly INT32 for INT8 operations.
+
+### Numerical example
+
+$$
+A=[0.2,0.4]
+$$
+
+$$
+W=
+\begin{bmatrix}
+0.5\\
+0.3
+\end{bmatrix}
+$$
+
+Choose
+
+$$
+s_A=s_W=0.1
+$$
+
+Then
+
+$$
+Q_A=[2,4]
+$$
+
+$$
+Q_W=
+\begin{bmatrix}
+5\\3
+\end{bmatrix}
+$$
+
+Integer dot product:
+
+$$
+Q_AQ_W=2(5)+4(3)=22
+$$
+
+Reconstruct:
+
+$$
+Y=0.1(0.1)(22)
+$$
+
+$$
+\boxed{Y=0.22}
+$$
+
+The exact floating-point result is also
+
+$$
+0.2(0.5)+0.4(0.3)=0.22
+$$

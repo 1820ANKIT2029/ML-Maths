@@ -1,0 +1,252 @@
+---
+id: llm-engineering.llm-serving-and-deployment.gpu-based-model-serving
+title: "GPU-based Model Serving"
+description: "GPU-based serving executes neural network operations using massively parallel hardware optimized for matrix multiplication and tensor computation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+GPU-based serving executes neural network operations using massively parallel hardware optimized for matrix multiplication and tensor computation.
+
+## 8.1 GPU memory hierarchy
+
+<Diagram file="llm-5-10" label="GPU-based Model Serving — GPU memory hierarchy" />
+
+[Open full-size diagram](/figures/llm-5-10.svg)
+
+| Component | Role |
+|---|---|
+| GPU global memory | Weights, KV cache and tensors |
+| L2 cache | Reuse recently accessed data |
+| Shared memory | Cooperative block-level data reuse |
+| Registers | Thread-local intermediate values |
+| Tensor cores | Supported matrix multiplication operations |
+| Compute cores | General parallel computation |
+
+---
+
+## 8.2 GPU memory requirement
+
+Total inference memory is approximately
+
+$$
+\boxed{
+M_{\text{total}}=
+M_{\text{weights}}
++
+M_{\text{KV}}
++
+M_{\text{activations}}
++
+M_{\text{workspace}}
++
+M_{\text{runtime}}
+}
+$$
+
+### Model weight memory
+
+For $N$ parameters stored using $b$ bits,
+
+$$
+\boxed{
+M_{\text{weights}}=\frac{Nb}{8}
+}
+$$
+
+### Idealized weight storage
+
+| Parameters | FP32 | BF16/FP16 | INT8 | 4-bit |
+|---:|---:|---:|---:|---:|
+| 0.5B | 2 GB | 1 GB | 0.5 GB | 0.25 GB |
+| 1B | 4 GB | 2 GB | 1 GB | 0.5 GB |
+| 3B | 12 GB | 6 GB | 3 GB | 1.5 GB |
+| 7B | 28 GB | 14 GB | 7 GB | 3.5 GB |
+| 8B | 32 GB | 16 GB | 8 GB | 4 GB |
+| 13B | 52 GB | 26 GB | 13 GB | 6.5 GB |
+| 32B | 128 GB | 64 GB | 32 GB | 16 GB |
+| 70B | 280 GB | 140 GB | 70 GB | 35 GB |
+
+These values exclude quantization metadata, unquantized tensors, KV cache and runtime overhead. GB denotes decimal gigabytes.
+
+---
+
+## 8.3 GPU computation requirements
+
+For a dense Transformer, an approximate parameter-related inference cost per token is
+
+$$
+\boxed{
+C_{\text{token}}\approx2N
+}
+$$
+
+For a 7B model,
+
+$$
+C_{\text{token}}
+\approx2(7\times10^9)
+$$
+
+$$
+\boxed{C_{\text{token}}\approx14\text{ GFLOPs}}
+$$
+
+This approximation excludes sequence-length-dependent attention operations and assumes dense parameter execution.
+
+For a batch of $B$ decode tokens,
+
+$$
+C_{\text{step}}\approx2NB
+$$
+
+---
+
+## 8.4 Roofline performance model
+
+Let
+
+$$
+F_{\max}=\text{Peak computational throughput}
+$$
+
+$$
+BW=\text{Memory bandwidth}
+$$
+
+$$
+AI=\frac{\text{FLOPs}}{\text{Bytes transferred}}
+$$
+
+The attainable computational throughput is bounded by
+
+$$
+\boxed{
+F_{\text{attainable}}
+\leq
+\min(F_{\max},BW\cdot AI)
+}
+$$
+
+Execution time is bounded by
+
+$$
+\boxed{
+T\geq
+\max\left(
+\frac{\text{FLOPs}}{F_{\max}},
+\frac{\text{Memory traffic}}{BW}
+\right)
+}
+$$
+
+### Numerical example
+
+Suppose a hypothetical GPU provides
+
+$$
+F_{\max}=100\text{ TFLOPs/s}
+$$
+
+$$
+BW=1000\text{ GB/s}
+$$
+
+For a 7B BF16 model,
+
+$$
+M_{\text{weights}}=14\text{ GB}
+$$
+
+Compute-only time:
+
+$$
+T_{\text{compute}}
+=
+\frac{14\times10^9}{100\times10^{12}}
+$$
+
+$$
+T_{\text{compute}}=0.14\text{ ms}
+$$
+
+Weight-read time:
+
+$$
+T_{\text{memory}}=
+\frac{14}{1000}
+$$
+
+$$
+T_{\text{memory}}=14\text{ ms}
+$$
+
+Therefore,
+
+$$
+\boxed{T_{\text{step}}\gtrsim14\text{ ms}}
+$$
+
+Under this simplified single-request model, weight movement dominates.
+
+---
+
+## 8.5 Effect of batching on arithmetic intensity
+
+Assume each decode batch reads all dense BF16 weights once.
+
+Approximate FLOPs:
+
+$$
+2NB
+$$
+
+Weight traffic:
+
+$$
+2N
+$$
+
+Therefore,
+
+$$
+\boxed{
+AI\approx B
+}
+$$
+
+For the hypothetical GPU,
+
+$$
+AI_{\text{critical}}
+=
+\frac{100\times10^{12}}
+{1000\times10^9}
+=100
+$$
+
+The weight-only model suggests that increasing batch size moves execution toward the compute-bound region.
+
+KV traffic, activation traffic and imperfect kernel utilization modify this estimate in practice.
+
+---
+
+## 8.6 GPU optimization techniques
+
+| Technique | Resource optimized |
+|---|---|
+| BF16/FP16 | Memory and matrix throughput |
+| Weight quantization | Weight storage and bandwidth |
+| KV quantization | Cache memory |
+| FlashAttention | Attention memory traffic |
+| Continuous batching | Weight reuse |
+| PagedAttention | Cache allocation |
+| Kernel fusion | Intermediate memory traffic |
+| CUDA graphs | Kernel launch overhead |
+| Tensor parallelism | Model capacity and execution |
+| Speculative decoding | Sequential generation overhead |

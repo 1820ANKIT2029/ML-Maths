@@ -1,0 +1,176 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.self-attention-and-multi-head-attention
+title: "Self-Attention and Multi-Head Attention"
+description: "Self-attention allows each token to construct a contextual representation using information from other permitted tokens."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 4.1 Self-Attention
+
+Self-attention allows each token to construct a contextual representation using information from other permitted tokens.
+
+Consider
+
+```text
+The animal didn't cross the street because it was tired.
+```
+
+The representation of `it` can incorporate information from `animal`.
+
+### Step 1 — Construct queries, keys and values
+
+Given
+
+$$
+X\in\mathbb R^{T\times d}
+$$
+
+compute
+
+$$
+Q=XW_Q,\qquad K=XW_K,\qquad V_{\text{val}}=XW_V
+$$
+
+where
+
+$$
+W_Q,W_K,W_V\in\mathbb R^{d\times d_h}
+$$
+
+| Component | Intuition |
+|---|---|
+| Query | What information am I looking for? |
+| Key | What information can I match? |
+| Value | What information can I provide? |
+
+### Step 2 — Calculate similarity
+
+$$
+S=QK^T
+$$
+
+$$
+S\in\mathbb R^{T\times T}
+$$
+
+### Step 3 — Scale the scores
+
+$$
+S=\frac{QK^T}{\sqrt{d_h}}
+$$
+
+### Why divide by $\sqrt{d_h}$?
+
+Assume independent query and key components with zero mean and unit variance.
+
+$$
+q^Tk=\sum_{i=1}^{d_h}q_ik_i
+$$
+
+Then
+
+$$
+\operatorname{Var}(q^Tk)=d_h
+$$
+
+After scaling,
+
+$$
+\operatorname{Var}
+\left(
+\frac{q^Tk}{\sqrt{d_h}}
+\right)=1
+$$
+
+This helps prevent excessively large logits and softmax saturation.
+
+### Step 4 — Apply softmax
+
+$$
+A_{ij}
+=
+\frac{\exp(S_{ij})}
+{\sum_k\exp(S_{ik})}
+$$
+
+### Step 5 — Compute weighted values
+
+$$
+z_i=\sum_jA_{ij}v_j
+$$
+
+The complete equation is
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_h}}
+\right)V
+}
+$$
+
+Here $V$ denotes the value matrix.
+
+---
+
+## 4.2 Multi-Head Attention (MHA)
+
+Multiple attention heads learn different projections of the same input.
+
+$$
+\operatorname{head}_i=
+\operatorname{Attention}
+(XW_Q^i,XW_K^i,XW_V^i)
+$$
+
+$$
+\boxed{
+\operatorname{MHA}(X)
+=
+\operatorname{Concat}
+(\operatorname{head}_1,\ldots,\operatorname{head}_h)W_O
+}
+$$
+
+Typically,
+
+$$
+d_h=\frac{d}{h}
+$$
+
+<Diagram file="llm-1-2" label="Multi-Head Attention (MHA)" />
+
+[Open full-size diagram](/figures/llm-1-2.svg)
+
+### Parameter count
+
+Ignoring biases,
+
+$$
+N_{\text{MHA}}
+=
+d^2+d^2+d^2+d^2
+$$
+
+$$
+\boxed{N_{\text{MHA}}=4d^2}
+$$
+
+### Computational complexity
+
+| Operation | Complexity |
+|---|---|
+| QKV projections | $O(Td^2)$ |
+| Attention scores | $O(T^2d)$ |
+| Weighted aggregation | $O(T^2d)$ |
+| Output projection | $O(Td^2)$ |
+| Total | $O(Td^2+T^2d)$ |
+
+The quadratic dependence on sequence length is a major long-context bottleneck.

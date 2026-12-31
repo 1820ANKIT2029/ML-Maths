@@ -1,0 +1,235 @@
+---
+id: llm-engineering.llm-serving-and-deployment.hugging-face-transformers
+title: "Hugging Face Transformers"
+description: "Hugging Face Transformers is a machine learning library providing implementations of pretrained Transformer architectures, tokenizers, model loading utilities, generation algorithms and training interfaces."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Hugging Face Transformers is a machine learning library providing implementations of pretrained Transformer architectures, tokenizers, model loading utilities, generation algorithms and training interfaces.
+
+It provides direct programmatic access to model computation.
+
+## 1.1 Core architecture
+
+<Diagram file="llm-5-2" label="Hugging Face Transformers — Core architecture" />
+
+[Open full-size diagram](/figures/llm-5-2.svg)
+
+## 1.2 Important classes
+
+| Class | Purpose |
+|---|---|
+| `AutoTokenizer` | Load compatible tokenizer |
+| `AutoConfig` | Load architecture configuration |
+| `AutoModel` | Load base model |
+| `AutoModelForCausalLM` | Autoregressive text generation |
+| `AutoModelForSeq2SeqLM` | Encoder-decoder generation |
+| `AutoModelForSequenceClassification` | Classification |
+| `GenerationConfig` | Configure decoding behavior |
+| `pipeline` | High-level inference interface |
+| `Trainer` | Training abstraction |
+
+---
+
+## 1.3 Mathematical execution pipeline
+
+Given input text $x$,
+
+### Tokenization
+
+$$
+X=\mathcal T(x)
+$$
+
+$$
+X\in\mathbb N^{B\times T}
+$$
+
+### Embedding lookup
+
+$$
+H^{(0)}=E[X]
+$$
+
+$$
+H^{(0)}\in\mathbb R^{B\times T\times d}
+$$
+
+### Transformer execution
+
+$$
+H^{(l+1)}=f_l(H^{(l)};\theta_l)
+$$
+
+### Output projection
+
+$$
+Z=H^{(L)}W_{\text{lm}}
+$$
+
+$$
+Z\in\mathbb R^{B\times T\times V}
+$$
+
+### Probability distribution
+
+$$
+P(y_{t+1}\mid x,y_{\leq t})
+=
+\operatorname{softmax}(Z_t)
+$$
+
+### Generation
+
+$$
+y_{t+1}\sim P_\theta(\cdot\mid x,y_{\leq t})
+$$
+
+---
+
+## 1.4 Installation
+
+Install a PyTorch build compatible with your hardware, followed by the supporting packages.
+
+## Implementation
+
+### Shell
+
+```bash
+python -m pip install torch transformers accelerate safetensors
+```
+
+## 1.5 Basic inference implementation
+
+For a lightweight learning environment, use `Qwen/Qwen2.5-0.5B-Instruct`.
+
+## Implementation
+
+### Hugging Face Transformers
+
+```python
+import torch
+
+from transformers import (
+    AutoTokenizer,
+    AutoModelForCausalLM
+)
+
+model_id = "Qwen/Qwen2.5-0.5B-Instruct"
+
+tokenizer = AutoTokenizer.from_pretrained(
+    model_id
+)
+
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    dtype="auto",
+    device_map="auto"
+)
+
+model.eval()
+
+messages = [
+    {
+        "role": "system",
+        "content": "You are a technical assistant."
+    },
+    {
+        "role": "user",
+        "content": "Explain Redis seat locking."
+    }
+]
+
+text = tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True
+)
+
+inputs = tokenizer(
+    text,
+    return_tensors="pt",
+    add_special_tokens=False
+).to(model.device)
+
+with torch.inference_mode():
+
+    outputs = model.generate(
+        **inputs,
+        max_new_tokens=128,
+        do_sample=False,
+        use_cache=True
+    )
+
+generated = outputs[
+    :,
+    inputs["input_ids"].shape[1]:
+]
+
+response = tokenizer.batch_decode(
+    generated,
+    skip_special_tokens=True
+)
+
+print(response[0])
+```
+
+Transformers supports chat-formatted inputs and automatic model placement through `device_map="auto"`. [Chat basics](https://huggingface.co/docs/transformers/conversations)
+
+---
+
+## 1.6 Understanding `device_map="auto"`
+
+Suppose a model has $L$ layers with individual memory requirements
+
+$$
+m_1,m_2,\ldots,m_L
+$$
+
+Let $C_j$ represent the memory capacity of device $j$.
+
+An abstract device-placement problem is
+
+$$
+\sum_{i=1}^{L}x_{ij}m_i\leq C_j
+$$
+
+where
+
+$$
+x_{ij}=
+\begin{cases}
+1 & \text{layer }i\text{ is assigned to device }j\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Subject to
+
+$$
+\sum_jx_{ij}=1
+$$
+
+Automatic placement can distribute model components across GPUs, CPU memory and supported offloading mechanisms.
+
+Automatic layer placement does not inherently provide tensor-parallel execution or continuous batching.
+
+---
+
+## 1.7 Advantages and limitations
+
+| Advantages | Limitations |
+|---|---|
+| Direct access to model internals | Basic generation loops require additional serving infrastructure |
+| Extensive model support | Concurrent request scheduling requires explicit implementation |
+| Suitable for research | Application-level lifecycle management is required |
+| Custom generation algorithms | Naive per-request execution can underutilize GPUs |
+| Straightforward experimentation | Large models require careful memory management |
+
+**Recommended use:** Model research, fine-tuning, correctness testing, custom architectures and inference baselines.

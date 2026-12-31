@@ -1,0 +1,232 @@
+---
+id: llm-engineering.llm-optimization.latency-vs-throughput-trade-offs
+title: "Latency vs Throughput Trade-offs"
+description: "Explore how batching changes request latency and overall token throughput."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Latency measures how long an individual request takes.
+
+Throughput measures how much total work a system completes per unit time.
+
+Improving one can sometimes degrade the other.
+
+---
+
+## 13.1 Mathematical model
+
+Suppose a decode batch contains $B$ active requests.
+
+Let
+
+$$
+T(B)=\text{Time required for one decode iteration}
+$$
+
+For ordinary autoregressive decoding,
+
+$$
+\boxed{
+TPS_{\text{aggregate}}(B)=\frac{B}{T(B)}
+}
+$$
+
+Approximate per-request token generation speed:
+
+$$
+\boxed{
+TPS_{\text{request}}(B)=\frac1{T(B)}
+}
+$$
+
+Increasing $B$ can improve aggregate throughput while increasing each request's token latency.
+
+---
+
+## 13.2 Illustrative benchmark
+
+| Batch size | Decode step | Aggregate TPS | Per-request TPS |
+|---:|---:|---:|---:|
+| 1 | 10 ms | 100 | 100 |
+| 2 | 12 ms | 167 | 83.3 |
+| 4 | 15 ms | 267 | 66.7 |
+| 8 | 21 ms | 381 | 47.6 |
+| 16 | 32 ms | 500 | 31.3 |
+| 32 | 56 ms | 571 | 17.9 |
+| 64 | 115 ms | 557 | 8.7 |
+
+These are hypothetical measurements.
+
+Suppose the application requires
+
+$$
+TPOT\leq40\text{ ms}
+$$
+
+Among these configurations, the largest feasible batch is
+
+$$
+\boxed{B=16}
+$$
+
+It provides 500 aggregate tokens/s while satisfying the simplified latency requirement.
+
+---
+
+## 13.3 Analytical throughput model
+
+Let
+
+$$
+T(B)=a+bB+cB^2
+$$
+
+where
+
+- $a$ represents fixed overhead.
+- $bB$ represents approximately linear workload.
+- $cB^2$ models increasing contention in an illustrative fitted model.
+
+Then
+
+$$
+R(B)=\frac{B}{a+bB+cB^2}
+$$
+
+Differentiate:
+
+$$
+R'(B)=
+\frac{a-cB^2}
+{(a+bB+cB^2)^2}
+$$
+
+Set
+
+$$
+R'(B)=0
+$$
+
+Then
+
+$$
+a-cB^2=0
+$$
+
+$$
+\boxed{
+B^*=\sqrt{\frac ac}
+}
+$$
+
+This gives the unconstrained continuous optimum when $a,c>0$.
+
+### Numerical example
+
+$$
+a=8,\qquad b=0.5,\qquad c=0.02
+$$
+
+$$
+B^*=\sqrt{\frac8{0.02}}
+$$
+
+$$
+\boxed{B^*=20}
+$$
+
+A real serving system must also satisfy integer batch sizes, memory limits and latency constraints.
+
+---
+
+## 13.4 Pareto optimality
+
+Suppose a configuration is represented by
+
+$$
+C_i=(L_i,R_i,Q_i,M_i)
+$$
+
+where lower latency and memory are preferred, while higher throughput and quality are preferred.
+
+Configuration $A$ dominates $B$ if
+
+$$
+L_A\leq L_B
+$$
+
+$$
+R_A\geq R_B
+$$
+
+$$
+Q_A\geq Q_B
+$$
+
+$$
+M_A\leq M_B
+$$
+
+with at least one strict improvement.
+
+A configuration is Pareto optimal when no other feasible configuration dominates it.
+
+### Example
+
+| Configuration | Latency | Throughput | Quality |
+|---|---:|---:|---:|
+| A | 20 ms | 300 TPS | 90% |
+| B | 30 ms | 500 TPS | 90% |
+| C | 40 ms | 450 TPS | 90% |
+| D | 15 ms | 250 TPS | 90% |
+
+Configuration C is dominated by B.
+
+A, B and D represent different feasible trade-offs when memory usage is equal.
+
+---
+
+## 13.5 Goodput optimization
+
+For interactive services, maximize throughput satisfying quality and latency requirements.
+
+$$
+\boxed{
+G=
+\frac{
+\sum_i
+\mathbb 1[
+TTFT_i\leq\tau_f
+\land
+TPOT_i\leq\tau_d
+\land
+\text{success}_i
+]
+}{
+T_{\text{wall}}
+}
+}
+$$
+
+A system achieving 1,000 TPS while frequently violating latency objectives may provide less useful capacity than one achieving 800 TPS consistently.
+
+---
+
+## 13.6 Optimization techniques by objective
+
+| Objective | Recommended techniques |
+|---|---|
+| Reduce TTFT | Prefix caching, faster prefill, shorter prompts |
+| Reduce TPOT | Weight quantization, speculative decoding, efficient kernels |
+| Increase throughput | Continuous batching, better scheduling |
+| Increase concurrency | KV quantization, GQA, PagedAttention |
+| Reduce tail latency | Chunked prefill, admission control |
+| Reduce memory | Quantization, pruning, sharding |
+| Preserve quality | QAT, calibration, mixed precision |
+| Reduce model complexity | Distillation and structured pruning |

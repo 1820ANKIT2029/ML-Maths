@@ -1,0 +1,103 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.parameter-efficient-fine-tuning-peft
+title: "Parameter-efficient Fine-tuning (PEFT)"
+description: "PEFT adapts a pretrained model by training a small number of parameters while keeping most pretrained parameters frozen."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+PEFT adapts a pretrained model by training a small number of parameters while keeping most pretrained parameters frozen.
+
+Suppose
+
+$$
+\theta_0\in\mathbb R^N
+$$
+
+Instead of optimizing all $N$ parameters, introduce
+
+$$
+\phi\in\mathbb R^k,\qquad k\ll N
+$$
+
+The optimization becomes
+
+$$
+\boxed{
+\phi^*=
+\arg\min_\phi
+\mathcal L(f_{\theta_0,\phi})
+}
+$$
+
+where
+
+$$
+\nabla_{\theta_0}\mathcal L=0
+$$
+
+in the sense that frozen parameters receive no optimizer updates.
+
+---
+
+## 5.1 PEFT categories
+
+<Diagram file="llm-3-2" label="Parameter-efficient Fine-tuning (PEFT) — PEFT categories" />
+
+[Open full-size diagram](/figures/llm-3-2.svg)
+
+| Method | Trainable component |
+|---|---|
+| LoRA | Low-rank weight updates |
+| QLoRA | LoRA updates over a quantized base |
+| Adapter tuning | Additional neural network modules |
+| Prompt tuning | Continuous input embeddings |
+| Prefix tuning | Trainable attention prefixes |
+| BitFit | Selected bias parameters |
+| Partial fine-tuning | Selected model layers |
+| IA³ | Learned activation scaling vectors |
+
+---
+
+## 5.2 Why PEFT reduces memory
+
+During full fine-tuning with AdamW, trainable parameters require storage for gradients and optimizer states.
+
+Let
+
+$$
+N=\text{total parameter count}
+$$
+
+$$
+k=\text{trainable parameter count}
+$$
+
+A simplified memory estimate is
+
+$$
+M_{\text{PEFT}}
+\approx
+M_{\text{frozen weights}}
++
+M_{\text{trainable states}}
++
+M_{\text{activations}}
+$$
+
+For frozen BF16 base weights and conventional mixed-precision trainable states,
+
+$$
+\boxed{
+M_{\text{PEFT}}\approx2N+16k+M_{\text{activations}}
+}
+$$
+
+This is an illustrative accounting model. Actual storage depends on precision, optimizer implementation and sharding.
+
+PEFT still requires backpropagation through much of the frozen network.

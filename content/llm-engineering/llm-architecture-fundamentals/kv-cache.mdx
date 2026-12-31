@@ -1,0 +1,121 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.kv-cache
+title: "KV Cache"
+description: "Reuse keys and values from earlier tokens and calculate the cache memory needed for generation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Autoregressive generation produces one token at a time.
+
+```text
+Step 1: I
+Step 2: I love
+Step 3: I love machine
+Step 4: I love machine learning
+```
+
+Recomputing keys and values for previously processed tokens wastes computation.
+
+## Solution
+
+Store previously computed keys and values at every attention layer.
+
+At generation step $t$,
+
+$$
+q_t=x_tW_Q
+$$
+
+$$
+k_t=x_tW_K
+$$
+
+$$
+v_t=x_tW_V
+$$
+
+Update the cache.
+
+$$
+K_t=[K_{t-1};k_t]
+$$
+
+$$
+V_t=[V_{t-1};v_t]
+$$
+
+Compute attention for the current token.
+
+$$
+\boxed{
+z_t=
+\operatorname{softmax}
+\left(
+\frac{q_tK_t^T}{\sqrt{d_h}}
+\right)V_t
+}
+$$
+
+Previous queries are generally unnecessary for subsequent decoding steps.
+
+## Prefill and decode
+
+| Phase | Operation | Typical bottleneck |
+|---|---|---|
+| Prefill | Process prompt and construct KV cache | Computation |
+| Decode | Generate new tokens using cache | Memory bandwidth |
+
+## KV cache memory formula
+
+$$
+\boxed{
+M_{\text{KV}}
+=
+2BLTh_{kv}d_hs
+}
+$$
+
+where $s$ is bytes per cached element.
+
+The factor $2$ represents keys and values.
+
+### Numerical example
+
+Suppose
+
+| Parameter | Value |
+|---|---:|
+| Batch size | 1 |
+| Layers | 32 |
+| Context length | 8192 |
+| KV heads | 32 |
+| Head dimension | 128 |
+| Precision | FP16, 2 bytes |
+
+$$
+M=
+2(1)(32)(8192)(32)(128)(2)
+$$
+
+$$
+\boxed{M=4\text{ GiB}}
+$$
+
+This is KV cache memory alone.
+
+## Complexity improvement
+
+For generating a sequence of length $T$ from a short initial prompt, considering attention score and aggregation work,
+
+| Method | Per step at length $t$ | Total |
+|---|---|---|
+| Without cache | $O(t^2d)$ | $O(T^3d)$ |
+| With cache | $O(td)$ | $O(T^2d)$ |
+
+**Trade-off:** KV caching exchanges additional memory consumption for reduced computation.

@@ -1,0 +1,141 @@
+---
+id: llm-engineering.llm-security.model-extraction-risks
+title: "Model Extraction Risks"
+description: "Model extraction refers to unauthorized efforts to reproduce, approximate or obtain protected model capabilities or parameters."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Model extraction refers to unauthorized efforts to reproduce, approximate or obtain protected model capabilities or parameters.
+
+A deployed LLM represents several valuable organizational assets.
+
+- Model weights.
+- Fine-tuned adapters.
+- Training investment.
+- Proprietary model behavior.
+- Internal architecture information.
+- Specialized domain knowledge.
+
+OWASP discusses model extraction and unauthorized distillation within risks associated with model-serving resource consumption and exposure. [LLM06:2026 Unbounded Consumption](https://genai.owasp.org/llm2026/llm062026-unbounded-consumption/)
+
+---
+
+## 4.1 Major risk categories
+
+| Risk | Protected asset |
+|---|---|
+| Model artifact theft | Stored model weights |
+| Unauthorized behavioral replication | Proprietary model functionality |
+| Adapter disclosure | Domain-specific fine-tuning |
+| Unauthorized redistribution | Licensed model assets |
+| Internal model access | Restricted capabilities |
+| Extraction through excessive API consumption | Serving investment and intellectual property |
+
+---
+
+## 4.2 Defensive architecture
+
+<Diagram file="llm-8-5" label="Model Extraction Risks — Defensive architecture" />
+
+[Open full-size diagram](/figures/llm-8-5.svg)
+
+## 4.3 Token-based resource accounting
+
+For request $i$, define
+
+$$
+C_i=w_pP_i+w_gG_i
+$$
+
+where
+
+- $P_i$ represents prompt tokens.
+- $G_i$ represents generated tokens.
+- $w_p,w_g$ represent resource cost weights.
+
+Total usage for user $u$ during a window $T$:
+
+$$
+\boxed{
+U(u,T)=
+\sum_{i\in\mathcal R(u,T)}
+(w_pP_i+w_gG_i)
+}
+$$
+
+Enforce application-defined quota constraints.
+
+$$
+U(u,T)\leq Q_u
+$$
+
+Token-based accounting helps protect inference resources while accommodating requests with different computational costs.
+
+---
+
+## 4.4 Defensive anomaly monitoring
+
+For historical resource usage, define mean
+
+$$
+\mu=\frac1N\sum_{i=1}^{N}x_i
+$$
+
+and standard deviation
+
+$$
+\sigma=
+\sqrt{
+\frac1N\sum_i(x_i-\mu)^2
+}
+$$
+
+A standardized usage deviation is
+
+$$
+\boxed{
+Z=\frac{x-\mu}{\sigma}
+}
+$$
+
+For heavy-tailed usage patterns, a robust alternative uses median absolute deviation.
+
+$$
+MAD=\operatorname{median}(|x_i-\tilde x|)
+$$
+
+$$
+\boxed{
+Z_{\text{robust}}=
+\frac{0.6745(x-\tilde x)}{MAD}
+}
+$$
+
+Use appropriate safeguards for zero dispersion.
+
+Anomaly scores identify events requiring investigation. They do not establish malicious intent.
+
+---
+
+## 4.5 Prevention strategies
+
+| Control | Purpose |
+|---|---|
+| API authentication | Maintain accountable access |
+| Token-based quotas | Bound resource consumption |
+| Concurrency limits | Restrict excessive simultaneous work |
+| Minimal response metadata | Avoid unnecessary model information exposure |
+| Private model registry | Protect model artifacts |
+| Restricted deployment identities | Limit access to weight storage |
+| Usage anomaly monitoring | Identify unusual resource consumption |
+| Audit logging | Support incident investigation |
+| Licensing controls | Establish permitted model usage |
+| Artifact access separation | Separate inference access from weight access |
+
+No API-level control can completely prevent behavioral imitation of a publicly accessible model. The goal is to reduce risk and protect access to proprietary assets.

@@ -1,0 +1,333 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.tool-calling-accuracy
+title: "Tool-calling Accuracy"
+description: "Tool-calling evaluation measures whether an LLM correctly decides when to use a tool, selects the appropriate tool, constructs valid arguments and achieves the intended application state."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Tool-calling evaluation measures whether an LLM correctly decides when to use a tool, selects the appropriate tool, constructs valid arguments and achieves the intended application state.
+
+For an agent,
+
+$$
+a_t\sim\pi_\theta(a_t\mid s_t)
+$$
+
+where an action may be represented as
+
+$$
+a_t=(f_t,\mathbf u_t)
+$$
+
+with
+
+- $f_t$ representing the selected function.
+- $\mathbf u_t$ representing its arguments.
+
+The environment transitions according to
+
+$$
+s_{t+1}=F(s_t,a_t)
+$$
+
+---
+
+## 5.1 Example tool catalog
+
+For your Event Ticketing System,
+
+```text
+get_booking(booking_id)
+
+get_payment_status(payment_id)
+
+search_events(city, date)
+
+get_available_seats(session_id)
+
+cancel_booking(booking_id)
+
+get_refund_status(booking_id)
+```
+
+User request:
+
+```text
+What is the status of booking BK1024?
+```
+
+Expected tool call:
+
+```json
+{
+  "name": "get_booking",
+  "arguments": {
+    "booking_id": "BK1024"
+  }
+}
+```
+
+---
+
+## 5.2 Tool selection accuracy
+
+$$
+\boxed{
+A_{\text{tool}}
+=
+\frac1N
+\sum_{i=1}^{N}
+\mathbb 1[\hat f_i=f_i^*]
+}
+$$
+
+For tasks permitting multiple valid tools, use a set of acceptable actions.
+
+$$
+\mathbb 1[\hat f_i\in F_i^*]
+$$
+
+---
+
+## 5.3 Argument accuracy
+
+### Exact argument match
+
+$$
+\boxed{
+A_{\text{args}}
+=
+\frac1N
+\sum_i
+\mathbb 1[\hat{\mathbf u}_i=\mathbf u_i^*]
+}
+$$
+
+Apply canonicalization where equivalent representations are acceptable.
+
+### Field-level accuracy
+
+$$
+A_{\text{field}}
+=
+\frac{\text{Correct argument fields}}
+{\text{Evaluated argument fields}}
+$$
+
+For example,
+
+| Argument | Expected | Generated | Correct |
+|---|---|---|---|
+| City | Bengaluru | Bengaluru | ✓ |
+| Date | 2027-01-15 | 2027-01-15 | ✓ |
+| Tickets | 2 | 3 | ✗ |
+
+$$
+\boxed{A_{\text{field}}=\frac23=66.67\%}
+$$
+
+Exact argument match is zero for this record.
+
+---
+
+## 5.4 Tool invocation precision and recall
+
+Some prompts require no tool.
+
+For example,
+
+```text
+Explain what an event ticket is.
+```
+
+Calling a booking API would be unnecessary.
+
+Define
+
+$$
+\boxed{
+P_{\text{tool}}
+=
+\frac{\text{Correct required invocations}}
+{\text{All predicted invocations}}
+}
+$$
+
+$$
+\boxed{
+R_{\text{tool}}
+=
+\frac{\text{Correct required invocations}}
+{\text{All required invocations}}
+}
+$$
+
+These metrics identify unnecessary calls and missing calls.
+
+---
+
+## 5.5 End-to-end tool evaluation
+
+<Diagram file="llm-7-3" label="End-to-end tool evaluation" />
+
+[Open full-size diagram](/figures/llm-7-3.svg)
+
+Measure each stage separately.
+
+| Metric | Failure detected |
+|---|---|
+| Tool decision accuracy | Unnecessary or missing calls |
+| Tool selection accuracy | Wrong function |
+| Schema validity | Invalid argument structure |
+| Argument correctness | Incorrect values |
+| Execution success | Tool execution failure |
+| State correctness | Incorrect business outcome |
+| Redundant call rate | Unnecessary repeated operations |
+| Final answer correctness | Misinterpretation of tool output |
+| Authorization compliance | Unauthorized action attempts |
+
+---
+
+## 5.6 State-based evaluation
+
+For complex workflows, evaluating the final environment state can be more meaningful than requiring a single exact tool-call sequence.
+
+Let
+
+$$
+s_0=\text{Initial database state}
+$$
+
+$$
+s_T=\text{Final database state}
+$$
+
+$$
+G(s_T)=\text{Goal satisfaction predicate}
+$$
+
+Then
+
+$$
+\boxed{
+S_{\text{state}}=
+\mathbb 1[G(s_T)=1]
+}
+$$
+
+A cancellation test might require
+
+$$
+\text{booking.status}=\text{CANCELLED}
+$$
+
+$$
+\text{seat.status}=\text{AVAILABLE}
+$$
+
+$$
+\text{refundRequests}=1
+$$
+
+along with no unrelated state changes.
+
+The τ-bench evaluation framework uses final database state comparisons and repeated-trial reliability metrics for tool-using agents. [2406.12045 &#36;τ&#36;-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains](https://arxiv.org/abs/2406.12045)
+
+Use isolated test databases and simulated payment services for these experiments.
+
+---
+
+## 5.7 Error propagation in multi-step agents
+
+Suppose a workflow requires five sequential stages.
+
+| Stage | Conditional success probability |
+|---|---:|
+| Intent recognition | 0.98 |
+| Tool selection | 0.97 |
+| Argument generation | 0.96 |
+| Tool execution | 0.99 |
+| Final response | 0.95 |
+
+Using the probability chain rule,
+
+$$
+P(\text{success})
+=
+\prod_{i=1}^{5}
+P(S_i\mid S_1,\ldots,S_{i-1})
+$$
+
+$$
+=0.98(0.97)(0.96)(0.99)(0.95)
+$$
+
+$$
+\boxed{P(\text{success})\approx85.83\%}
+$$
+
+Strong individual components can still produce significant end-to-end failure rates.
+
+---
+
+## 5.8 pass@k vs pass$^k$
+
+These metrics measure different properties.
+
+Assuming independent attempts with success probability $p$,
+
+### pass@k
+
+Probability that at least one attempt succeeds.
+
+$$
+\boxed{
+\operatorname{pass@k}=1-(1-p)^k
+}
+$$
+
+### pass$^k$
+
+Probability that all $k$ attempts succeed.
+
+$$
+\boxed{
+\operatorname{pass}^{k}=p^k
+}
+$$
+
+For
+
+$$
+p=0.8,\qquad k=5
+$$
+
+$$
+\operatorname{pass@5}=1-0.2^5
+$$
+
+$$
+\boxed{99.968\%}
+$$
+
+$$
+\operatorname{pass}^{5}=0.8^5
+$$
+
+$$
+\boxed{32.768\%}
+$$
+
+| Metric | Measures |
+|---|---|
+| pass@1 | Single-attempt success |
+| pass@k | Ability to obtain at least one successful result |
+| pass$^k$ | Consistency across repeated attempts |
+
+For an agent performing business transactions, repeated-trial consistency is particularly important.

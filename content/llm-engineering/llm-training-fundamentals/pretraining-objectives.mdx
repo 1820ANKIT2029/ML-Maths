@@ -1,0 +1,192 @@
+---
+id: llm-engineering.llm-training-fundamentals.pretraining-objectives
+title: "Pretraining Objectives"
+description: "Pretraining objectives determine how supervision is generated from raw data."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Pretraining objectives determine how supervision is generated from raw data.
+
+## 3.1 Causal Language Modeling (CLM)
+
+Predict the next token.
+
+$$
+\mathcal L_{\text{CLM}}
+=
+-\sum_t\log P_\theta(x_t\mid x_{<t})
+$$
+
+```text
+Input:  Deep learning is
+Target: powerful
+```
+
+**Applications:** GPT-style and Llama-style autoregressive models.
+
+---
+
+## 3.2 Masked Language Modeling (MLM)
+
+Randomly select token positions and predict their original values from a corrupted sequence.
+
+```text
+Input:  Machine [MASK] is powerful
+Target: learning
+```
+
+Let $M$ denote masked positions and $\tilde X$ the corrupted sequence.
+
+$$
+\boxed{
+\mathcal L_{\text{MLM}}
+=
+-\sum_{i\in M}
+\log P_\theta(x_i\mid\tilde X)
+}
+$$
+
+The model can use both left and right context.
+
+**Applications:** BERT, RoBERTa.
+
+---
+
+## 3.3 Span Corruption
+
+Replace contiguous spans with sentinel tokens.
+
+```text
+Original: Machine learning is a branch of artificial intelligence.
+
+Input:    Machine <extra_id_0> a branch of <extra_id_1>.
+
+Target:   <extra_id_0> learning is
+          <extra_id_1> artificial intelligence
+          <extra_id_2>
+```
+
+For corrupted input $\tilde X$ and target sequence $Y$,
+
+$$
+\mathcal L_{\text{span}}
+=
+-\sum_t
+\log P_\theta(y_t\mid y_{<t},\tilde X)
+$$
+
+**Applications:** T5-style encoder-decoder models.
+
+---
+
+## 3.4 Prefix Language Modeling
+
+The prefix can use bidirectional attention, while the continuation is generated autoregressively.
+
+$$
+X=(P,C)
+$$
+
+where $P$ denotes the prefix and $C$ the continuation.
+
+$$
+\boxed{
+\mathcal L_{\text{prefix}}
+=
+-\sum_t\log P_\theta(c_t\mid P,c_{<t})
+}
+$$
+
+---
+
+## 3.5 Fill-in-the-Middle (FIM)
+
+Train a model to reconstruct missing content between a prefix and suffix.
+
+Particularly useful for code generation.
+
+## Implementation
+
+### Python
+
+```python
+# Prefix
+def add(a, b):
+
+# Missing middle
+    return a + b
+
+# Suffix
+print(add(2, 3))
+```
+
+For prefix $P$, middle $M$ and suffix $S$,
+
+$$
+\mathcal L_{\text{FIM}}
+=
+-\sum_t
+\log P_\theta(m_t\mid P,S,m_{<t})
+$$
+
+The training sequence can be rearranged using special tokens so that an autoregressive model sees both surrounding segments.
+
+---
+
+## 3.6 Denoising Autoencoding
+
+Introduce corruption into the sequence and reconstruct the original.
+
+$$
+\tilde X\sim q(\tilde X\mid X)
+$$
+
+$$
+\boxed{
+\mathcal L_{\text{DAE}}
+=
+-\mathbb E_{\tilde X\sim q}
+[\log P_\theta(X\mid\tilde X)]
+}
+$$
+
+Corruption can include
+
+- Token deletion.
+- Token masking.
+- Sentence permutation.
+- Span deletion.
+- Text infilling.
+
+**Applications:** BART-style models.
+
+---
+
+## Comparison of pretraining objectives
+
+| Objective | Prediction target | Context | Typical application |
+|---|---|---|---|
+| CLM | Next token | Previous tokens | Text generation |
+| MLM | Masked tokens | Bidirectional | Language understanding |
+| Span corruption | Missing spans | Corrupted input | Sequence transformation |
+| Prefix LM | Continuation | Prefix and previous output | Conditional generation |
+| FIM | Missing middle | Prefix and suffix | Code completion |
+| Denoising | Original sequence | Corrupted sequence | Reconstruction |
+
+### Combined objectives
+
+Multiple objectives can be combined using weighted losses.
+
+$$
+\boxed{
+\mathcal L_{\text{total}}
+=
+\sum_{i=1}^{K}\lambda_i\mathcal L_i
+}
+$$
+
+where $\lambda_i$ controls each objective's influence.

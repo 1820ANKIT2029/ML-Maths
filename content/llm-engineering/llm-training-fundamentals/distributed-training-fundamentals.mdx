@@ -1,0 +1,249 @@
+---
+id: llm-engineering.llm-training-fundamentals.distributed-training-fundamentals
+title: "Distributed Training Fundamentals"
+description: "Compare data, tensor, pipeline and expert parallelism with sharded training strategies."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+A large language model may exceed the memory and computational capacity of a single accelerator.
+
+Distributed training divides computation, parameters or data across multiple devices.
+
+## Main strategies
+
+<Diagram file="llm-2-3" label="Distributed Training Fundamentals — Main strategies" />
+
+[Open full-size diagram](/figures/llm-2-3.svg)
+
+---
+
+## 8.1 Data Parallelism (DP)
+
+Each GPU stores a complete model replica and processes a different subset of data.
+
+<Diagram file="llm-2-4" label="Distributed Training Fundamentals — Data Parallelism (DP)" />
+
+[Open full-size diagram](/figures/llm-2-4.svg)
+
+For $W$ workers with equal numbers of valid targets,
+
+$$
+g_i=\nabla_\theta\mathcal L_i
+$$
+
+The global gradient is
+
+$$
+\boxed{
+g=\frac1W\sum_{i=1}^{W}g_i
+}
+$$
+
+Each worker applies the same update.
+
+$$
+\theta_{t+1}=\theta_t-\eta g
+$$
+
+Distributed Data Parallel (DDP) synchronizes gradients during backpropagation. [What is Distributed Data Parallel (DDP)](https://docs.pytorch.org/tutorials/beginner/ddp_series_theory.html)
+
+### Advantage
+
+Increases the number of examples processed simultaneously.
+
+### Limitation
+
+Every worker must generally store the entire model and its training states.
+
+---
+
+## 8.2 Tensor Parallelism (TP)
+
+Tensor parallelism divides individual matrix operations across devices.
+
+Consider
+
+$$
+Y=XW
+$$
+
+where
+
+$$
+W=[W_1\;W_2\;\cdots\;W_p]
+$$
+
+Then
+
+$$
+Y=
+[XW_1\;XW_2\;\cdots\;XW_p]
+$$
+
+Each GPU computes a different output partition.
+
+### Row-wise partitioning
+
+Let
+
+$$
+X=[X_1\;X_2]
+$$
+
+and
+
+$$
+W=
+\begin{bmatrix}
+W_1\\
+W_2
+\end{bmatrix}
+$$
+
+Then
+
+$$
+\boxed{
+Y=X_1W_1+X_2W_2
+}
+$$
+
+Partial results are summed using distributed communication.
+
+### Application
+
+- Attention projections.
+- FFN projections.
+- Vocabulary projections.
+
+---
+
+## 8.3 Pipeline Parallelism (PP)
+
+Divide Transformer layers across different GPUs.
+
+<Diagram file="llm-2-5" label="Pipeline Parallelism (PP)" />
+
+[Open full-size diagram](/figures/llm-2-5.svg)
+
+A batch is divided into microbatches so that multiple pipeline stages can execute concurrently.
+
+For $p$ balanced pipeline stages and $m$ microbatches, an idealized pipeline utilization is
+
+$$
+\boxed{
+U=\frac{m}{m+p-1}
+}
+$$
+
+The corresponding pipeline bubble fraction is
+
+$$
+\frac{p-1}{m+p-1}
+$$
+
+Example:
+
+$$
+p=4,\qquad m=16
+$$
+
+$$
+U=\frac{16}{19}=84.2\%
+$$
+
+Increasing the number of microbatches can reduce pipeline idle time.
+
+---
+
+## 8.4 ZeRO — Zero Redundancy Optimizer
+
+Distributed data parallelism replicates training states across GPUs.
+
+ZeRO partitions those states.
+
+| Stage | Optimizer states | Gradients | Parameters |
+|---|---|---|---|
+| Standard DDP | Replicated | Replicated | Replicated |
+| ZeRO-1 | Sharded | Replicated | Replicated |
+| ZeRO-2 | Sharded | Sharded | Replicated |
+| ZeRO-3 | Sharded | Sharded | Sharded |
+
+---
+
+## 8.5 Fully Sharded Data Parallel (FSDP)
+
+Fully sharded training distributes parameters, gradients and optimizer states across workers.
+
+A typical fully sharded execution proceeds as follows.
+
+1. Gather the parameters required by a layer.
+2. Execute the layer.
+3. Release unneeded gathered parameters.
+4. Reconstruct required parameters during backward computation.
+5. Reduce and shard gradients.
+6. Update local parameter shards.
+
+The principal trade-off is reduced persistent memory consumption with additional communication.
+
+---
+
+## 8.6 Expert Parallelism
+
+Used in Mixture of Experts models.
+
+Different experts reside on different devices.
+
+The router selects experts for each token.
+
+$$
+y_t=
+\sum_{i\in S_t}g_i(x_t)E_i(x_t)
+$$
+
+Tokens are dispatched to devices containing selected experts, often using all-to-all communication.
+
+---
+
+## 8.7 Collective communication operations
+
+| Operation | Purpose |
+|---|---|
+| All-Reduce | Aggregate values and distribute the result to every worker |
+| All-Gather | Collect all distributed partitions on each worker |
+| Reduce-Scatter | Reduce values and distribute result partitions |
+| Broadcast | Send data from one worker to all workers |
+| All-to-All | Exchange different partitions among workers |
+| Send/Receive | Transfer data between specific workers |
+
+---
+
+## 8.8 Hybrid parallelism
+
+Multiple parallelism strategies can be combined.
+
+For independently arranged data, tensor and pipeline parallel groups,
+
+$$
+\boxed{
+N_{\text{GPU}}=DP\times TP\times PP
+}
+$$
+
+Example:
+
+$$
+DP=8,\quad TP=4,\quad PP=2
+$$
+
+$$
+N_{\text{GPU}}=64
+$$
+
+The data-parallel degree determines the batch-size multiplier.

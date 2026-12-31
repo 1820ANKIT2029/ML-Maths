@@ -1,0 +1,84 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.causal-attention-masks
+title: "Causal Attention Masks"
+description: "During autoregressive training, a token must be prevented from accessing future tokens."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+During autoregressive training, a token must be prevented from accessing future tokens.
+
+$$
+P(x_t\mid x_1,\ldots,x_{t-1})
+$$
+
+## Solution
+
+Introduce an additive mask.
+
+$$
+M_{ij}=
+\begin{cases}
+0 & j\leq i\\
+-\infty & j>i
+\end{cases}
+$$
+
+For four tokens,
+
+$$
+M=
+\begin{bmatrix}
+0&-\infty&-\infty&-\infty\\
+0&0&-\infty&-\infty\\
+0&0&0&-\infty\\
+0&0&0&0
+\end{bmatrix}
+$$
+
+The attention equation becomes
+
+$$
+\boxed{
+A=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_h}}+M
+\right)
+}
+$$
+
+Since
+
+$$
+e^{-\infty}=0
+$$
+
+future positions receive zero attention probability.
+
+### Attention visibility
+
+| Query / Key | I | love | machine | learning |
+|---|---|---|---|---|
+| I | ✓ | ✗ | ✗ | ✗ |
+| love | ✓ | ✓ | ✗ | ✗ |
+| machine | ✓ | ✓ | ✓ | ✗ |
+| learning | ✓ | ✓ | ✓ | ✓ |
+
+### Training advantage
+
+All next-token predictions can be calculated in parallel using shifted targets.
+
+| Input | Target |
+|---|---|
+| I | love |
+| I love | machine |
+| I love machine | learning |
+| I love machine learning | EOS |
+
+This is commonly called teacher forcing.

@@ -1,0 +1,115 @@
+---
+id: llm-engineering.llm-architecture-fundamentals.rmsnorm-and-layer-normalization
+title: "RMSNorm and Layer Normalization"
+description: "Normalization controls activation scales and supports stable optimization."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Normalization controls activation scales and supports stable optimization.
+
+## 7.1 Layer Normalization
+
+For a token representation
+
+$$
+x=(x_1,\ldots,x_d)
+$$
+
+calculate
+
+$$
+\mu=\frac{1}{d}\sum_{i=1}^{d}x_i
+$$
+
+$$
+\sigma^2=
+\frac{1}{d}\sum_{i=1}^{d}(x_i-\mu)^2
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{LayerNorm}(x)
+=
+\gamma\odot
+\frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}
++\beta
+}
+$$
+
+where $\gamma,\beta$ are learnable parameters.
+
+---
+
+## 7.2 RMSNorm
+
+Root Mean Square Layer Normalization removes the mean-centering operation.
+
+$$
+\operatorname{RMS}(x)
+=
+\sqrt{
+\frac{1}{d}\sum_{i=1}^{d}x_i^2+\epsilon
+}
+$$
+
+$$
+\boxed{
+\operatorname{RMSNorm}(x)
+=
+\gamma\odot\frac{x}{\operatorname{RMS}(x)}
+}
+$$
+
+### Numerical example
+
+Let
+
+$$
+x=[3,4]
+$$
+
+Ignoring $\epsilon$ and setting $\gamma=1$,
+
+$$
+\operatorname{RMS}(x)
+=
+\sqrt{\frac{9+16}{2}}
+=3.5355
+$$
+
+$$
+\operatorname{RMSNorm}(x)
+\approx[0.8485,1.1314]
+$$
+
+## Comparison
+
+| Property | LayerNorm | RMSNorm |
+|---|---|---|
+| Mean centering | Yes | No |
+| Scale normalization | Yes | Yes |
+| Typical parameters | $2d$ | $d$ |
+| Computation | Higher | Lower |
+| Shift invariance | Yes | No |
+
+## Pre-Norm vs Post-Norm
+
+**Pre-Norm**
+
+$$
+y=x+F(\operatorname{Norm}(x))
+$$
+
+**Post-Norm**
+
+$$
+y=\operatorname{Norm}(x+F(x))
+$$
+
+Pre-Norm provides a direct residual path that generally makes deep Transformer optimization easier.

@@ -1,0 +1,282 @@
+---
+id: llm-engineering.llm-optimization.knowledge-distillation
+title: "Knowledge Distillation"
+description: "Knowledge distillation trains a smaller student model to approximate the behavior of a larger teacher model."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Knowledge distillation trains a smaller student model to approximate the behavior of a larger teacher model.
+
+<Diagram file="llm-6-4" label="Knowledge Distillation — definition" />
+
+[Open full-size diagram](/figures/llm-6-4.svg)
+
+Let
+
+$$
+f_T(x;\theta_T)
+$$
+
+represent the teacher and
+
+$$
+f_S(x;\theta_S)
+$$
+
+represent the student.
+
+Typically,
+
+$$
+|\theta_S|\ll|\theta_T|
+$$
+
+---
+
+## 9.1 Hard labels vs soft labels
+
+Suppose a classification problem has three classes.
+
+Ground truth:
+
+$$
+y=[1,0,0]
+$$
+
+Teacher prediction:
+
+$$
+p_T=[0.8,0.15,0.05]
+$$
+
+The teacher distribution communicates relative similarities among alternatives.
+
+This additional information is commonly called **dark knowledge**.
+
+---
+
+## 9.2 Temperature-scaled softmax
+
+Teacher probabilities are
+
+$$
+p_i^T(\tau)=
+\frac{\exp(z_i^T/\tau)}
+{\sum_j\exp(z_j^T/\tau)}
+$$
+
+Student probabilities are
+
+$$
+p_i^S(\tau)=
+\frac{\exp(z_i^S/\tau)}
+{\sum_j\exp(z_j^S/\tau)}
+$$
+
+where $\tau$ is the distillation temperature.
+
+Higher temperatures produce softer distributions.
+
+---
+
+## 9.3 Distillation loss
+
+The standard distillation objective combines supervised cross-entropy and teacher-student KL divergence.
+
+$$
+\mathcal L_{\text{hard}}
+=
+-\sum_iy_i\log p_i^S(1)
+$$
+
+$$
+\mathcal L_{\text{soft}}
+=
+D_{\mathrm{KL}}(p_T(\tau)\|p_S(\tau))
+$$
+
+Combined objective:
+
+$$
+\boxed{
+\mathcal L=
+(1-\alpha)\mathcal L_{\text{hard}}
++
+\alpha\tau^2
+D_{\mathrm{KL}}(p_T(\tau)\|p_S(\tau))
+}
+$$
+
+This follows the classical knowledge distillation formulation. [Distilling the Knowledge in a Neural Network](https://arxiv.org/abs/1503.02531)
+
+---
+
+## 9.4 Why multiply by $\tau^2$?
+
+The gradient of the unscaled soft-target loss with respect to student logits is
+
+$$
+\frac{\partial\mathcal L_{\text{soft}}}
+{\partial z_i^S}
+=
+\frac1{\tau}
+(p_i^S-p_i^T)
+$$
+
+At sufficiently high temperature, under fixed finite logits,
+
+$$
+p_i^S-p_i^T=O\left(\frac1\tau\right)
+$$
+
+Therefore,
+
+$$
+\frac{\partial\mathcal L_{\text{soft}}}
+{\partial z_i^S}
+=
+O\left(\frac1{\tau^2}\right)
+$$
+
+Multiplication by $\tau^2$ approximately compensates for this gradient reduction.
+
+---
+
+## 9.5 Numerical example
+
+Suppose
+
+$$
+p_T=[0.7,0.2,0.1]
+$$
+
+$$
+p_S=[0.5,0.3,0.2]
+$$
+
+Then
+
+$$
+D_{\mathrm{KL}}(p_T\|p_S)
+=
+\sum_ip_{T,i}
+\log\frac{p_{T,i}}{p_{S,i}}
+$$
+
+$$
+=0.7\log(1.4)
++
+0.2\log\left(\frac23\right)
++
+0.1\log(0.5)
+$$
+
+$$
+\boxed{
+D_{\mathrm{KL}}\approx0.0851
+}
+$$
+
+Minimizing this loss encourages the student to approximate the teacher's distribution.
+
+---
+
+## 9.6 Types of knowledge distillation
+
+| Method | Knowledge transferred |
+|---|---|
+| Logit distillation | Output probability distributions |
+| Response distillation | Generated response examples |
+| Feature distillation | Intermediate hidden representations |
+| Attention distillation | Attention distributions |
+| Sequence-level distillation | Complete generated sequences |
+| Task-specific distillation | Specialized target behavior |
+| Online distillation | Teacher predictions during training |
+| Offline distillation | Previously generated targets |
+
+### Hidden-state distillation
+
+If teacher and student dimensions differ, introduce a learned projection $P$.
+
+$$
+\boxed{
+\mathcal L_{\text{hidden}}
+=
+\sum_l
+\|H_S^{(l)}P_l-H_T^{(m(l))}\|_F^2
+}
+$$
+
+### Attention distillation
+
+$$
+\boxed{
+\mathcal L_{\text{attention}}
+=
+\sum_l
+\|A_S^{(l)}-A_T^{(m(l))}\|_F^2
+}
+$$
+
+Compatible head and sequence mappings are required.
+
+---
+
+## 9.7 PyTorch distillation implementation
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch.nn.functional as F
+
+
+def distillation_loss(
+    student_logits,
+    teacher_logits,
+    labels,
+    temperature=2.0,
+    alpha=0.5
+):
+    valid = labels != -100
+
+    student = student_logits[valid].float()
+    teacher = teacher_logits[valid].detach().float()
+    targets = labels[valid]
+
+    if targets.numel() == 0:
+        raise ValueError("No valid target tokens")
+
+    hard_loss = F.cross_entropy(
+        student,
+        targets
+    )
+
+    soft_loss = F.kl_div(
+        F.log_softmax(
+            student / temperature,
+            dim=-1
+        ),
+        F.softmax(
+            teacher / temperature,
+            dim=-1
+        ),
+        reduction="batchmean"
+    )
+
+    return (
+        (1 - alpha) * hard_loss
+        + alpha * temperature**2 * soft_loss
+    )
+```
+
+This implementation assumes aligned next-token logits and labels and a shared vocabulary between teacher and student.
+
+For example, in your ticket-booking application, a larger teacher could generate reviewed domain-specific demonstrations for a smaller local student model.

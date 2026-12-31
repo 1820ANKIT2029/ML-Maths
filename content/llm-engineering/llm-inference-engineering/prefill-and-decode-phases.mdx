@@ -1,0 +1,346 @@
+---
+id: llm-engineering.llm-inference-engineering.prefill-and-decode-phases
+title: "Prefill and Decode Phases"
+description: "Autoregressive LLM inference consists of two major computational phases."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+Autoregressive LLM inference consists of two major computational phases.
+
+1. Prefill.
+2. Decode.
+
+Understanding their different computational characteristics is fundamental to inference optimization.
+
+## 1.1 Prefill phase
+
+The prefill phase processes the entire input prompt and constructs its KV cache.
+
+Consider the prompt
+
+```text
+Why is my ticket booking still pending?
+```
+
+Assume the tokenizer produces
+
+$$
+X=(x_1,x_2,\ldots,x_P)
+$$
+
+The input representation is
+
+$$
+H^{(0)}\in\mathbb R^{P\times d}
+$$
+
+For each Transformer layer,
+
+$$
+Q=HW_Q
+$$
+
+$$
+K=HW_K
+$$
+
+$$
+V_{\text{val}}=HW_V
+$$
+
+Causal attention is computed as
+
+$$
+\boxed{
+A=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_h}}+M
+\right)V_{\text{val}}
+}
+$$
+
+The keys and values are retained for subsequent generation.
+
+The final prompt position produces the probability distribution for the first output token.
+
+$$
+P(y_1\mid x_1,\ldots,x_P)
+$$
+
+### Characteristics
+
+- Processes many prompt tokens in parallel.
+- Constructs the initial KV cache.
+- Often achieves high GPU computational utilization.
+- Strongly influences time to first token.
+- Becomes expensive for long prompts.
+
+---
+
+## 1.2 Decode phase
+
+After generating the first token, the model processes newly generated tokens autoregressively.
+
+$$
+y_1\sim P_\theta(y_1\mid X)
+$$
+
+$$
+y_2\sim P_\theta(y_2\mid X,y_1)
+$$
+
+$$
+y_3\sim P_\theta(y_3\mid X,y_1,y_2)
+$$
+
+For the current token,
+
+$$
+q_t=h_tW_Q
+$$
+
+$$
+k_t=h_tW_K
+$$
+
+$$
+v_t=h_tW_V
+$$
+
+Append the new key and value to the existing cache.
+
+$$
+K_t=[K_{t-1};k_t]
+$$
+
+$$
+V_t=[V_{t-1};v_t]
+$$
+
+Attention for the current token becomes
+
+$$
+\boxed{
+z_t=
+\operatorname{softmax}
+\left(
+\frac{q_tK_t^T}{\sqrt{d_h}}
+\right)V_t
+}
+$$
+
+<Diagram file="llm-4-2" label="Prefill and Decode Phases — Decode phase" />
+
+[Open full-size diagram](/figures/llm-4-2.svg)
+
+### Characteristics
+
+- Standard autoregressive decoding produces one new token per active sequence per step.
+- Reuses cached keys and values.
+- Has sequential dependencies.
+- Frequently becomes memory-bandwidth-bound at small batch sizes.
+- Strongly influences time per output token.
+
+---
+
+## 1.3 Computational complexity
+
+Assume a dense Transformer with standard attention.
+
+### Prefill
+
+Linear projections and FFN computation:
+
+$$
+O(LPd^2)
+$$
+
+Attention computation:
+
+$$
+O(LP^2d)
+$$
+
+Total:
+
+$$
+\boxed{
+C_{\text{prefill}}
+=
+O(LPd^2+LP^2d)
+}
+$$
+
+### Single decode step
+
+Linear projections and FFN computation:
+
+$$
+O(Ld^2)
+$$
+
+Attention over cached tokens:
+
+$$
+O(LTd)
+$$
+
+Total:
+
+$$
+\boxed{
+C_{\text{decode-step}}
+=
+O(Ld^2+LTd)
+}
+$$
+
+### Complete generation
+
+For $G$ generated tokens, ignoring the one-token boundary convention,
+
+$$
+C_{\text{decode}}
+=
+O\left(
+LGd^2+
+Ld\sum_{i=0}^{G-1}(P+i)
+\right)
+$$
+
+Since
+
+$$
+\sum_{i=0}^{G-1}(P+i)
+=
+GP+\frac{G(G-1)}2
+$$
+
+we obtain
+
+$$
+\boxed{
+C_{\text{decode}}
+=
+O(LGd^2+Ld(GP+G^2))
+}
+$$
+
+---
+
+## 1.4 Compute-bound vs memory-bound execution
+
+The roofline model provides a useful approximation.
+
+$$
+\boxed{
+T_{\text{execution}}
+\geq
+\max\left(
+\frac{\text{FLOPs}}{F},
+\frac{\text{Bytes transferred}}{BW}
+\right)
+}
+$$
+
+Arithmetic intensity is
+
+$$
+\boxed{
+AI=
+\frac{\text{FLOPs}}
+{\text{Bytes transferred}}
+}
+$$
+
+The hardware balance point is
+
+$$
+AI_{\text{critical}}=\frac{F}{BW}
+$$
+
+- $AI>AI_{\text{critical}}$ suggests compute-bound execution.
+- $AI<AI_{\text{critical}}$ suggests memory-bound execution.
+
+### Why prefill is often compute-bound
+
+Consider
+
+$$
+Y=XW
+$$
+
+where
+
+$$
+X\in\mathbb R^{P\times d},
+\qquad
+W\in\mathbb R^{d\times d}
+$$
+
+Approximate FLOPs:
+
+$$
+2Pd^2
+$$
+
+For BF16 weights, weight traffic alone is approximately
+
+$$
+2d^2\text{ bytes}
+$$
+
+The weight-only arithmetic intensity is
+
+$$
+AI\approx P
+$$
+
+Many prompt tokens reuse the same weights.
+
+### Why decode is often memory-bound
+
+For a single token,
+
+$$
+x\in\mathbb R^{1\times d}
+$$
+
+Approximate FLOPs:
+
+$$
+2d^2
+$$
+
+Weight traffic:
+
+$$
+2d^2\text{ bytes}
+$$
+
+Therefore,
+
+$$
+AI\approx1\text{ FLOP/byte}
+$$
+
+This simplified analysis explains why batching improves decode efficiency. Actual arithmetic intensity also depends on activation traffic, KV cache reads, kernel fusion and hardware caching.
+
+---
+
+## 1.5 Prefill vs Decode
+
+| Property | Prefill | Decode |
+|---|---|---|
+| Input | Entire prompt or prompt chunk | Newly generated token |
+| Token parallelism | High | Sequential within a request |
+| Main operation | Matrix-matrix multiplication | Small matrix operations at low batch |
+| Typical bottleneck | Compute | Memory bandwidth |
+| KV cache | Constructed | Read and extended |
+| Primary latency metric | TTFT | TPOT |
+| Important optimization | FlashAttention, prefix caching | Batching, quantization, speculation |

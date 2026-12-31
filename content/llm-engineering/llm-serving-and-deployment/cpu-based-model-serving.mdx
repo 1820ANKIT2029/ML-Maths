@@ -1,0 +1,173 @@
+---
+id: llm-engineering.llm-serving-and-deployment.cpu-based-model-serving
+title: "CPU-based Model Serving"
+description: "CPU-based serving executes language models using general-purpose processors and system RAM."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+CPU-based serving executes language models using general-purpose processors and system RAM.
+
+It is useful for
+
+- Local experimentation.
+- Small language models.
+- Quantized inference.
+- Low-traffic applications.
+- Systems without dedicated GPUs.
+- Edge deployments.
+
+---
+
+## 9.1 CPU execution characteristics
+
+| Hardware characteristic | Importance |
+|---|---|
+| Memory bandwidth | Weight movement during decoding |
+| CPU core count | Parallel execution |
+| SIMD instructions | Vectorized matrix operations |
+| Cache size | Data reuse |
+| NUMA topology | Memory locality |
+| RAM capacity | Model and KV storage |
+| Quantization support | Low-precision execution efficiency |
+
+---
+
+## 9.2 CPU inference bandwidth model
+
+Suppose a 7B model is stored using idealized 4-bit weights.
+
+$$
+M_{\text{weights}}=3.5\text{ GB}
+$$
+
+Assume effective memory bandwidth is
+
+$$
+BW=50\text{ GB/s}
+$$
+
+For one full weight read per token,
+
+$$
+T_{\text{memory}}=
+\frac{3.5}{50}
+$$
+
+$$
+T_{\text{memory}}=70\text{ ms}
+$$
+
+Idealized bandwidth-only speed:
+
+$$
+\boxed{
+TPS\lesssim\frac{50}{3.5}=14.29
+}
+$$
+
+Actual performance depends on quantization overhead, memory access patterns, CPU instructions, KV cache size and thread configuration.
+
+---
+
+## 9.3 CPU thread scaling
+
+Suppose a fraction $p$ of execution can be parallelized across $n$ CPU cores.
+
+Amdahl's Law gives
+
+$$
+\boxed{
+S(n)=
+\frac1{(1-p)+\frac{p}{n}}
+}
+$$
+
+For
+
+$$
+p=0.95,\qquad n=8
+$$
+
+$$
+S(8)=\frac1{0.05+0.95/8}
+$$
+
+$$
+\boxed{S(8)\approx5.93}
+$$
+
+Even idealized execution cannot obtain perfect eight-fold speedup in this example.
+
+Memory bandwidth saturation can reduce scaling further.
+
+---
+
+## 9.4 CPU-GPU hybrid inference
+
+Suppose a model has $L$ layers and $k$ layers are assigned to a GPU.
+
+Approximate execution latency:
+
+$$
+\boxed{
+T_{\text{total}}
+=
+\sum_{i=1}^{k}T_i^{GPU}
++
+\sum_{i=k+1}^{L}T_i^{CPU}
++
+T_{\text{transfer}}
+}
+$$
+
+Subject to
+
+$$
+\sum_{i=1}^{k}M_i^{GPU}
++
+M_{\text{runtime}}
+\leq M_{\text{GPU}}
+$$
+
+Hybrid inference allows models larger than GPU memory to run using host RAM, with potential latency costs.
+
+---
+
+## 9.5 Recommended setup for your 16 GB Windows laptop
+
+Assuming there is no large dedicated GPU, begin with the following model sizes.
+
+| Model size | Suggested quantization | Learning suitability |
+|---|---|---|
+| 0.5B | Q4 or Q8 | API integration and testing |
+| 1.5B | Q4 or Q8 | Local chatbot development |
+| 3B | Q4 | RAG and structured generation experiments |
+| 7B–8B | Q4 | Larger local experiments with careful memory management |
+| 13B–14B | Q4 | Memory-constrained, limited headroom |
+
+Start with a context length of 2,048–4,096 tokens and measure actual memory usage.
+
+Run the inference engine directly on Windows when possible. Your VirtualBox Ubuntu infrastructure lab can host the application services that communicate with the model through a restricted host-only network.
+
+Avoid allocating most system RAM to VMs while simultaneously running a large local model.
+
+---
+
+## 9.6 CPU vs GPU serving
+
+| Property | CPU | GPU |
+|---|---|---|
+| Hardware availability | High | Hardware-dependent |
+| Memory capacity | System RAM | Device VRAM |
+| Parallel compute | Lower | High |
+| High-concurrency serving | Limited for large models | Strong |
+| Quantized local execution | Excellent use case | Supported |
+| Large-scale prefill | Slower | Faster |
+| Learning environment | Accessible | Hardware-dependent |
+| Typical runtime | llama.cpp, Ollama | vLLM, TensorRT-LLM |

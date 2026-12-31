@@ -1,0 +1,171 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.benchmark-contamination
+title: "Benchmark Contamination"
+description: "Benchmark contamination occurs when evaluation examples or substantially equivalent information influence the model during training or development, compromising the independence of evaluation."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Benchmark contamination occurs when evaluation examples or substantially equivalent information influence the model during training or development, compromising the independence of evaluation.
+
+---
+
+## 11.1 Types of contamination
+
+| Type | Description |
+|---|---|
+| Exact contamination | Identical evaluation example appears in training |
+| Near-duplicate contamination | Slightly modified example appears in training |
+| Semantic contamination | Equivalent paraphrased problem appears in training |
+| Solution contamination | Reference solution is included in training |
+| Template contamination | Highly similar generated problem templates overlap |
+| Retrieval contamination | Benchmark solutions enter an unintended retrieval corpus |
+| Development contamination | Developers repeatedly optimize against the test set |
+| Synthetic data contamination | Generated training data reproduces evaluation examples |
+
+---
+
+## 11.2 Effect on reported performance
+
+Suppose
+
+$$
+c=\text{Contaminated fraction}
+$$
+
+$$
+A_c=\text{Accuracy on contaminated examples}
+$$
+
+$$
+A_u=\text{Accuracy on uncontaminated examples}
+$$
+
+Then
+
+$$
+\boxed{
+A_{\text{observed}}
+=
+cA_c+(1-c)A_u
+}
+$$
+
+Potential score inflation relative to the uncontaminated subset is
+
+$$
+\boxed{
+A_{\text{observed}}-A_u=
+c(A_c-A_u)
+}
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+c=0.20,\qquad A_c=0.98,\qquad A_u=0.75
+$$
+
+Then
+
+$$
+A_{\text{observed}}
+=
+0.2(0.98)+0.8(0.75)
+$$
+
+$$
+\boxed{A_{\text{observed}}=79.6\%}
+$$
+
+Difference from clean performance:
+
+$$
+79.6-75=4.6\text{ percentage points}
+$$
+
+This difference is descriptive. It does not establish that contamination caused every observed performance difference between the subsets.
+
+---
+
+## 11.3 N-gram overlap
+
+For an evaluation example $e$ and training document $d$, let $G_n(x)$ be the set of $n$-grams.
+
+$$
+\boxed{
+C_n(e,d)=
+\frac{|G_n(e)\cap G_n(d)|}
+{|G_n(e)|}
+}
+$$
+
+This asymmetric containment metric can detect short benchmark examples embedded inside longer training documents.
+
+---
+
+## 11.4 Jaccard similarity
+
+$$
+\boxed{
+J(e,d)=
+\frac{|G_n(e)\cap G_n(d)|}
+{|G_n(e)\cup G_n(d)|}
+}
+$$
+
+MinHash and locality-sensitive indexing can reduce the cost of finding near-duplicate candidates in large corpora.
+
+---
+
+## 11.5 Semantic similarity
+
+Generate embeddings
+
+$$
+u=f(e)
+$$
+
+$$
+v=f(d)
+$$
+
+Calculate
+
+$$
+\boxed{
+S_{\text{semantic}}=
+\frac{u^Tv}{\|u\|_2\|v\|_2}
+}
+$$
+
+High-scoring pairs can be reviewed for equivalent meaning.
+
+String matching alone can miss rephrased benchmark examples, as demonstrated in research on rephrased contamination. [Rethinking Benchmark and Contamination for Language Models with Rephrased Samples](https://arxiv.org/abs/2311.04850)
+
+---
+
+## 11.6 Contamination prevention pipeline
+
+<Diagram file="llm-7-5" label="Contamination prevention pipeline" />
+
+[Open full-size diagram](/figures/llm-7-5.svg)
+
+Recommended practices include
+
+- Maintain private held-out evaluation examples.
+- Split by source document, task family and conversation.
+- Audit training data against evaluation references.
+- Keep benchmark solutions out of unintended retrieval indexes.
+- Use newly authored examples.
+- Maintain temporally separated evaluation sets.
+- Report known contamination limitations.
+
+When a pretrained model's training corpus is unavailable, complete decontamination generally cannot be verified.

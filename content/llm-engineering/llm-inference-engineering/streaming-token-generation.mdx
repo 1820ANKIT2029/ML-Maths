@@ -1,0 +1,139 @@
+---
+id: llm-engineering.llm-inference-engineering.streaming-token-generation
+title: "Streaming Token Generation"
+description: "Streaming sends generated output incrementally to the client before the complete response is available."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Streaming sends generated output incrementally to the client before the complete response is available.
+
+### Non-streaming
+
+<Diagram file="llm-4-8" label="Streaming Token Generation — Non-streaming" />
+
+[Open full-size diagram](/figures/llm-4-8.svg)
+
+### Streaming
+
+<Diagram file="llm-4-9" label="Streaming Token Generation — Streaming" />
+
+[Open full-size diagram](/figures/llm-4-9.svg)
+
+---
+
+## 13.1 Mathematical latency comparison
+
+Suppose
+
+$$
+TTFT=300\text{ ms}
+$$
+
+$$
+TPOT=30\text{ ms}
+$$
+
+$$
+G=200
+$$
+
+Complete generation latency:
+
+$$
+T_{\text{total}}=300+199(30)
+$$
+
+$$
+T_{\text{total}}=6270\text{ ms}
+$$
+
+| Delivery method | First visible output | Complete output |
+|---|---:|---:|
+| Non-streaming | 6.27 s | 6.27 s |
+| Streaming | Approximately 0.30 s | Approximately 6.27 s |
+
+Streaming improves perceived responsiveness. The underlying generation computation remains approximately the same.
+
+---
+
+## 13.2 Server-Sent Events (SSE)
+
+SSE supports server-to-client event streaming over HTTP.
+
+Example:
+
+```text
+data: {"delta":"Your"}
+
+data: {"delta":" booking"}
+
+data: {"delta":" is"}
+
+data: {"delta":" pending"}
+
+data: {"finish_reason":"stop"}
+```
+
+## 13.3 WebSockets
+
+WebSockets support bidirectional communication.
+
+They are useful for
+
+- Real-time conversational applications.
+- Interactive voice interfaces.
+- Client interruption.
+- Bidirectional agent workflows.
+- Long-lived sessions.
+
+## Comparison
+
+| Property | SSE | WebSocket |
+|---|---|---|
+| Direction | Server to client | Bidirectional |
+| Transport | HTTP response stream | Persistent WebSocket connection |
+| Text generation | Suitable | Suitable |
+| Interactive cancellation | Usually separate request or disconnect | Can use control messages |
+| Implementation complexity | Often lower | Often higher |
+| Typical application | Chat text streaming | Real-time interactive sessions |
+
+---
+
+## 13.4 Token streaming vs chunk streaming
+
+A tokenizer token may represent a partial word or partial encoded character.
+
+Servers may combine multiple tokens into one visible text chunk.
+
+If a stream contains $C$ chunks and $G$ output tokens,
+
+$$
+C\leq G
+$$
+
+in the common case where each content chunk contains at least one token's worth of generated text.
+
+Consequently, client-side chunk intervals are not always equivalent to model-level token intervals.
+
+---
+
+## 13.5 Streaming engineering considerations
+
+- Incremental detokenization.
+- UTF-8 boundary handling.
+- Stop-sequence detection.
+- Partial JSON handling.
+- Client disconnect detection.
+- Cancellation propagation.
+- Bounded output buffers.
+- Slow consumer handling.
+- Final usage metadata.
+- Stream timeout management.
+
+For structured output, validate the complete result before executing any operation that depends on it.

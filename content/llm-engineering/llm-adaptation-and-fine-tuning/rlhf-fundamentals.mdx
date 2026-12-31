@@ -1,0 +1,179 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.rlhf-fundamentals
+title: "RLHF Fundamentals"
+description: "RLHF uses human judgments to improve model behavior through a learned reward signal and reinforcement learning."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Reinforcement Learning from Human Feedback
+
+RLHF uses human judgments to improve model behavior through a learned reward signal and reinforcement learning.
+
+A classical RLHF pipeline consists of supervised fine-tuning, reward model training and reinforcement learning policy optimization, as demonstrated in InstructGPT. [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155)
+
+<Diagram file="llm-3-7" label="Reinforcement Learning from Human Feedback" />
+
+[Open full-size diagram](/figures/llm-3-7.svg)
+
+---
+
+## 10.1 Mapping LLMs to reinforcement learning
+
+| RL concept | LLM equivalent |
+|---|---|
+| Agent | Language model |
+| State $s_t$ | Prompt and previously generated tokens |
+| Action $a_t$ | Next token |
+| Policy $\pi_\theta$ | Next-token probability distribution |
+| Environment | Sequence generation process |
+| Reward | Response quality score |
+| Episode | Complete generated response |
+| Terminal state | EOS or generation limit |
+| Value function | Expected future return |
+
+Mathematically,
+
+$$
+s_t=(x,y_{<t})
+$$
+
+$$
+a_t=y_t
+$$
+
+$$
+\pi_\theta(a_t\mid s_t)
+=
+P_\theta(y_t\mid x,y_{<t})
+$$
+
+The probability of a complete response is
+
+$$
+\pi_\theta(y\mid x)=
+\prod_t\pi_\theta(y_t\mid x,y_{<t})
+$$
+
+---
+
+## 10.2 RLHF objective
+
+A simple reward maximization objective is
+
+$$
+J(\theta)=
+\mathbb E_{\substack{x\sim\mathcal D\\y\sim\pi_\theta}}
+[r_\phi(x,y)]
+$$
+
+Unrestricted reward maximization can cause excessive policy drift or reward exploitation.
+
+Introduce a KL divergence penalty.
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_x
+\left[
+\mathbb E_{y\sim\pi_\theta}
+[r_\phi(x,y)]
+-
+\beta D_{\mathrm{KL}}
+(\pi_\theta(\cdot\mid x)\|
+\pi_{\text{ref}}(\cdot\mid x))
+\right]
+}
+$$
+
+Using
+
+$$
+D_{\mathrm{KL}}(P\|Q)=
+\mathbb E_{y\sim P}
+\left[\log\frac{P(y)}{Q(y)}\right]
+$$
+
+we obtain
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{x,y\sim\pi_\theta}
+\left[
+r_\phi(x,y)
+-
+\beta\log
+\frac{\pi_\theta(y\mid x)}
+{\pi_{\text{ref}}(y\mid x)}
+\right]
+}
+$$
+
+### Role of $\beta$
+
+| Value | Effect |
+|---|---|
+| Small $\beta$ | Greater freedom to move toward higher reward |
+| Large $\beta$ | Stronger preference for staying near the reference |
+| $\beta=0$ | Unregularized reward maximization |
+
+---
+
+## 10.3 Policy gradient derivation
+
+For simplicity, consider a fixed reward function.
+
+$$
+J(\theta)=
+\sum_y\pi_\theta(y\mid x)r(x,y)
+$$
+
+Differentiating,
+
+$$
+\nabla_\theta J=
+\sum_y\nabla_\theta\pi_\theta(y\mid x)r(x,y)
+$$
+
+Using the log derivative identity,
+
+$$
+\nabla_\theta\pi_\theta
+=
+\pi_\theta\nabla_\theta\log\pi_\theta
+$$
+
+Therefore,
+
+$$
+\boxed{
+\nabla_\theta J=
+\mathbb E_{y\sim\pi_\theta}
+[r(x,y)\nabla_\theta\log\pi_\theta(y\mid x)]
+}
+$$
+
+Since
+
+$$
+\log\pi_\theta(y\mid x)=
+\sum_t\log\pi_\theta(y_t\mid x,y_{<t})
+$$
+
+we obtain
+
+$$
+\nabla_\theta J=
+\mathbb E
+\left[
+r(x,y)
+\sum_t\nabla_\theta
+\log\pi_\theta(y_t\mid x,y_{<t})
+\right]
+$$
+
+This is the fundamental REINFORCE policy gradient estimator.

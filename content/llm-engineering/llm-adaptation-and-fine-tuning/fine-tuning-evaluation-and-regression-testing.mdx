@@ -1,0 +1,267 @@
+---
+id: llm-engineering.llm-adaptation-and-fine-tuning.fine-tuning-evaluation-and-regression-testing
+title: "Fine-tuning Evaluation and Regression Testing"
+description: "Fine-tuning evaluation determines whether adaptation improves target behavior while preserving required existing capabilities."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Fine-tuning evaluation determines whether adaptation improves target behavior while preserving required existing capabilities.
+
+Regression testing identifies previously working behaviors that deteriorate after model changes.
+
+---
+
+## 16.1 Evaluation pipeline
+
+<Diagram file="llm-3-9" label="Fine-tuning Evaluation and Regression Testing — Evaluation pipeline" />
+
+[Open full-size diagram](/figures/llm-3-9.svg)
+
+---
+
+## 16.2 Evaluation dimensions
+
+| Dimension | Metrics |
+|---|---|
+| Language modeling | Cross-entropy, perplexity |
+| Classification | Accuracy, precision, recall, F1 |
+| Question answering | Exact match, token F1 |
+| Structured output | JSON validity, schema compliance |
+| Code generation | Unit test pass rate |
+| Instruction following | Constraint satisfaction |
+| Domain knowledge | Expert-verified accuracy |
+| Preference alignment | Pairwise win rate |
+| Groundedness | Supported claim rate |
+| Forgetting | Baseline capability degradation |
+| Efficiency | Latency, throughput, memory |
+| Robustness | Performance under prompt variations |
+
+---
+
+## 16.3 Baseline comparison
+
+Let
+
+$$
+M_0=\text{baseline metric}
+$$
+
+$$
+M_1=\text{fine-tuned metric}
+$$
+
+Absolute improvement:
+
+$$
+\boxed{\Delta M=M_1-M_0}
+$$
+
+Relative improvement:
+
+$$
+\boxed{
+\text{Relative improvement}
+=
+\frac{M_1-M_0}{M_0}\times100
+}
+$$
+
+Example:
+
+$$
+M_0=0.70,\qquad M_1=0.84
+$$
+
+Absolute improvement:
+
+$$
+0.84-0.70=0.14
+$$
+
+Relative improvement:
+
+$$
+\frac{0.14}{0.70}\times100=20\%
+$$
+
+This corresponds to a 14-percentage-point improvement or 20% relative improvement.
+
+---
+
+## 16.4 Pairwise win rate
+
+Generate responses from models $A$ and $B$ for the same prompts.
+
+Let
+
+- $W$ represent candidate wins.
+- $L$ represent candidate losses.
+- $T$ represent ties.
+
+A tie-adjusted win rate is
+
+$$
+\boxed{
+\operatorname{WinRate}
+=
+\frac{W+0.5T}{W+L+T}
+}
+$$
+
+Example:
+
+$$
+W=65,\quad L=25,\quad T=10
+$$
+
+$$
+\operatorname{WinRate}
+=
+\frac{65+5}{100}
+$$
+
+$$
+\boxed{70\%}
+$$
+
+Randomize response ordering and hide model identities during human evaluation where possible.
+
+---
+
+## 16.5 Regression testing
+
+Consider a hypothetical evaluation report.
+
+| Metric | Base model | Fine-tuned model | Change |
+|---|---:|---:|---:|
+| Domain accuracy | 62% | 89% | +27 pp |
+| JSON validity | 75% | 98% | +23 pp |
+| Instruction following | 80% | 93% | +13 pp |
+| General reasoning | 84% | 82% | −2 pp |
+| Mathematics | 78% | 71% | −7 pp |
+| Unsupported claims | 15% | 6% | −9 pp |
+| Average latency | 120 ms | 135 ms | +15 ms |
+
+The model improves substantially on its target domain but introduces a mathematical reasoning regression.
+
+---
+
+## 16.6 Release criteria
+
+Define application-specific acceptance constraints.
+
+For example,
+
+$$
+\text{Domain accuracy}\geq85\%
+$$
+
+$$
+\text{JSON validity}\geq97\%
+$$
+
+$$
+\text{General capability drop}\leq3\text{ pp}
+$$
+
+$$
+\text{Unsupported claim rate}\leq8\%
+$$
+
+These are illustrative thresholds.
+
+Under a requirement that every retained capability lose at most three percentage points, the previous model fails because mathematics performance dropped seven points.
+
+---
+
+## 16.7 Statistical significance
+
+For paired evaluations, define
+
+$$
+d_i=m_i^{\text{new}}-m_i^{\text{base}}
+$$
+
+The mean difference is
+
+$$
+\bar d=\frac1n\sum_{i=1}^{n}d_i
+$$
+
+Sample standard deviation:
+
+$$
+s_d=
+\sqrt{
+\frac1{n-1}
+\sum_i(d_i-\bar d)^2
+}
+$$
+
+A paired $t$-statistic is
+
+$$
+\boxed{
+t=\frac{\bar d}{s_d/\sqrt n}
+}
+$$
+
+Depending on the metric and assumptions, suitable alternatives include
+
+- Paired bootstrap confidence intervals.
+- McNemar's test for paired binary correctness.
+- Wilcoxon signed-rank test.
+- Paired permutation tests.
+
+Report effect sizes alongside uncertainty estimates.
+
+---
+
+## 16.8 Multi-objective model selection
+
+Fine-tuning often involves multiple competing objectives.
+
+A mathematical formulation is
+
+$$
+\boxed{
+\max_\theta
+\left[
+w_1M_{\text{domain}}
++w_2M_{\text{general}}
++w_3M_{\text{preference}}
+-w_4M_{\text{latency}}
+-w_5M_{\text{forgetting}}
+\right]
+}
+$$
+
+Metrics should be normalized before combining them.
+
+For essential requirements, constrained optimization is often more appropriate.
+
+$$
+\max_\theta M_{\text{domain}}(\theta)
+$$
+
+subject to
+
+$$
+F_{\text{general}}(\theta)\leq\epsilon
+$$
+
+$$
+\operatorname{Latency}(\theta)\leq L_{\max}
+$$
+
+$$
+\operatorname{Memory}(\theta)\leq M_{\max}
+$$
+
+This connects LLM engineering with constrained and multi-objective optimization.

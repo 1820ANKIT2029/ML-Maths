@@ -1,0 +1,250 @@
+---
+id: llm-engineering.llm-evaluation-and-reliability.task-specific-evaluation
+title: "Task-specific Evaluation"
+description: "Task-specific evaluation measures how effectively a model solves a particular downstream problem."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Definition
+
+Task-specific evaluation measures how effectively a model solves a particular downstream problem.
+
+Let task performance be
+
+$$
+\boxed{
+S_{\text{task}}=
+\frac1N\sum_{i=1}^{N}
+m(f_\theta(x_i),y_i)
+}
+$$
+
+where $m$ is a task-specific scoring function.
+
+## 2.1 Metric selection
+
+| Task | Primary metrics |
+|---|---|
+| Classification | Accuracy, macro-F1, precision, recall |
+| Mathematical reasoning | Final-answer accuracy, step validity |
+| Question answering | Exact match, token F1 |
+| Code generation | Unit test pass rate, pass@k |
+| Translation | BLEU, COMET, human preference |
+| Summarization | ROUGE, factual consistency |
+| Information extraction | Entity precision, recall, F1 |
+| Structured generation | Schema validity, field accuracy |
+| Tool calling | Tool selection, arguments, execution success |
+| RAG | Retrieval recall, faithfulness, answer correctness |
+| Conversational AI | Task completion, preference, consistency |
+
+---
+
+## 2.2 Exact Match (EM)
+
+$$
+\boxed{
+EM=
+\frac1N
+\sum_{i=1}^{N}
+\mathbb 1[\hat y_i=y_i]
+}
+$$
+
+Example:
+
+| Expected | Predicted | EM |
+|---|---|---:|
+| CONFIRMED | CONFIRMED | 1 |
+| PENDING | FAILED | 0 |
+| CANCELLED | CANCELLED | 1 |
+
+$$
+EM=\frac23
+$$
+
+$$
+\boxed{EM=66.67\%}
+$$
+
+Exact match is appropriate when the output has a canonical representation.
+
+---
+
+## 2.3 Token-level F1
+
+Suppose
+
+```text
+Reference: the booking is pending
+Prediction: booking is still pending
+```
+
+Common tokens:
+
+```text
+booking, is, pending
+```
+
+Precision:
+
+$$
+P=\frac34=0.75
+$$
+
+Recall:
+
+$$
+R=\frac34=0.75
+$$
+
+F1:
+
+$$
+\boxed{
+F_1=\frac{2PR}{P+R}=0.75
+}
+$$
+
+Token overlap should respect repeated-token counts and consistent normalization.
+
+---
+
+## 2.4 Semantic similarity
+
+For reference embedding $e_r$ and prediction embedding $e_p$,
+
+$$
+\boxed{
+S_{\cos}=
+\frac{e_r^Te_p}
+{\|e_r\|_2\|e_p\|_2}
+}
+$$
+
+Semantic similarity is useful when multiple valid phrasings exist.
+
+However, consider
+
+```text
+Reference: The payment was successful.
+Prediction: The payment was unsuccessful.
+```
+
+Both sentences have substantial lexical and potentially embedding similarity despite opposite meanings.
+
+Semantic similarity should be supplemented with factual or task-specific verification.
+
+---
+
+## 2.5 Mathematical reasoning evaluation
+
+A mathematical answer can be evaluated at multiple levels.
+
+| Level | Evaluation |
+|---|---|
+| Final answer | Correct numerical or symbolic result |
+| Intermediate steps | Valid mathematical transformations |
+| Assumptions | Required assumptions are satisfied |
+| Completeness | All required cases are covered |
+| Generalization | Solution works with changed parameters |
+
+For numerical answers,
+
+$$
+\boxed{
+|\hat y-y|
+\leq
+\epsilon_{\text{abs}}+
+\epsilon_{\text{rel}}|y|
+}
+$$
+
+For symbolic answers, a computer algebra system can test equivalence under appropriate domain assumptions.
+
+Example:
+
+$$
+\hat y=(x+1)^2
+$$
+
+$$
+y=x^2+2x+1
+$$
+
+Since
+
+$$
+\operatorname{Simplify}(\hat y-y)=0
+$$
+
+the expressions are equivalent.
+
+---
+
+## 2.6 Code generation — pass@k
+
+Suppose a model generates $n$ candidate programs.
+
+Among them, $c$ pass all required tests.
+
+The estimated probability that at least one of $k$ uniformly selected distinct candidates passes is
+
+$$
+\boxed{
+\operatorname{pass@k}
+=
+1-
+\frac{\binom{n-c}{k}}
+{\binom nk}
+}
+$$
+
+### Derivation
+
+Total ways to select $k$ candidates:
+
+$$
+\binom nk
+$$
+
+Ways to select only incorrect candidates:
+
+$$
+\binom{n-c}{k}
+$$
+
+Therefore,
+
+$$
+P(\text{at least one correct})
+=
+1-P(\text{all incorrect})
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+n=10,\qquad c=3,\qquad k=2
+$$
+
+$$
+\operatorname{pass@2}
+=
+1-\frac{\binom72}{\binom{10}2}
+$$
+
+$$
+=1-\frac{21}{45}
+$$
+
+$$
+\boxed{\operatorname{pass@2}=53.33\%}
+$$
+
+Code should be evaluated using isolated execution environments, resource limits and independently maintained tests.

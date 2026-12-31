@@ -1,0 +1,199 @@
+---
+id: llm-engineering.llm-training-fundamentals.data-deduplication-and-filtering
+title: "Data Deduplication and Filtering"
+description: "Compare exact fingerprints, near-duplicate detection, semantic similarity and quality filtering."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## Problem
+
+Repeated documents can cause
+
+- Memorization.
+- Overrepresentation of particular information.
+- Wasted training computation.
+- Reduced effective dataset diversity.
+- Misleading evaluation results.
+
+Research on language-model datasets has found substantial near-duplication and repeated substrings, along with reductions in memorized output after deduplication. [Deduplicating Training Data Makes Language Models Better](https://arxiv.org/abs/2107.06499)
+
+---
+
+## 5.1 Exact deduplication
+
+Calculate a fingerprint of each normalized document.
+
+$$
+f_i=\operatorname{Fingerprint}(\operatorname{Normalize}(d_i))
+$$
+
+Documents with the same fingerprint become duplicate candidates.
+
+```text
+Document 1: Machine learning is useful.
+Document 2: Machine learning is useful.
+Document 3: Deep learning is useful.
+```
+
+Documents 1 and 2 are exact duplicates.
+
+---
+
+## 5.2 Near-duplicate detection using Jaccard similarity
+
+Represent documents as sets of token shingles.
+
+For sets $A$ and $B$,
+
+$$
+\boxed{
+J(A,B)=\frac{|A\cap B|}{|A\cup B|}
+}
+$$
+
+Example:
+
+$$
+A=\{a,b,c,d\}
+$$
+
+$$
+B=\{a,b,c,e\}
+$$
+
+$$
+J(A,B)=\frac35=0.6
+$$
+
+Higher similarity indicates greater overlap.
+
+---
+
+## 5.3 MinHash
+
+MinHash efficiently estimates Jaccard similarity.
+
+For an ideal random permutation $\pi$, define
+
+$$
+h_\pi(A)=\min_{a\in A}\pi(a)
+$$
+
+The fundamental property is
+
+$$
+\boxed{
+P(h_\pi(A)=h_\pi(B))=J(A,B)
+}
+$$
+
+Using $k$ independent permutations,
+
+$$
+\hat J(A,B)
+=
+\frac1k\sum_{i=1}^{k}
+\mathbb 1[h_i(A)=h_i(B)]
+$$
+
+The estimator has variance
+
+$$
+\operatorname{Var}(\hat J)
+=
+\frac{J(1-J)}{k}
+$$
+
+Increasing signature length improves estimation accuracy at the cost of additional storage and computation.
+
+---
+
+## 5.4 Locality-Sensitive Hashing (LSH)
+
+LSH generates candidate pairs for near-duplicate detection without comparing every pair of documents.
+
+Divide a MinHash signature into
+
+- $b$ bands.
+- $r$ rows per band.
+
+For similarity $s$, under the standard independence assumptions,
+
+$$
+\boxed{
+P(\text{candidate})
+=
+1-(1-s^r)^b
+}
+$$
+
+Documents matching in at least one band become candidates for further verification.
+
+Naive pairwise comparison requires
+
+$$
+O(n^2)
+$$
+
+comparisons. LSH can substantially reduce the candidate count, depending on the dataset.
+
+---
+
+## 5.5 Semantic deduplication
+
+Generate document embeddings.
+
+$$
+e_i=f_\phi(d_i)
+$$
+
+Calculate cosine similarity.
+
+$$
+S_{ij}=
+\frac{e_i^Te_j}
+{\|e_i\|_2\|e_j\|_2}
+$$
+
+If
+
+$$
+S_{ij}>\tau
+$$
+
+the pair is considered a potential semantic duplicate.
+
+Semantic similarity requires careful threshold selection because different documents can discuss the same topic while containing complementary information.
+
+---
+
+## 5.6 Quality filtering
+
+| Method | Purpose |
+|---|---|
+| Length filtering | Remove extremely short or malformed content |
+| Language identification | Control language distribution |
+| Repetition filtering | Remove repetitive documents |
+| Perplexity filtering | Identify unusual language patterns |
+| Quality classifiers | Estimate document usefulness |
+| Boilerplate removal | Remove navigation and repetitive templates |
+| Privacy filtering | Reduce sensitive information exposure |
+| Domain filtering | Control source composition |
+
+A quality classifier can estimate
+
+$$
+q_\phi(d)=P(\text{high quality}\mid d)
+$$
+
+and retain documents satisfying
+
+$$
+q_\phi(d)\geq\tau
+$$
+
+A filter trained primarily on standard English prose may incorrectly reject code, mathematical content or low-resource languages. Evaluate filtering quality separately across domains.

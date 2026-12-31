@@ -1,0 +1,186 @@
+---
+id: llm-engineering.llm-optimization.gpu-memory-optimization
+title: "GPU Memory Optimization"
+description: "Budget GPU memory for model weights, the KV cache and temporary allocations."
+status: draft
+references:
+  - id: notes
+    label: "LLM Architecture Overview — shared engineering notes"
+    url: https://chatgpt.com/share/6b365bb5-2d04-83ee-8b3c-3460a4f06c6f
+---
+
+## 12.1 Complete GPU memory model
+
+For inference,
+
+$$
+\boxed{
+M_{\text{total}}
+=
+M_{\text{weights}}
++
+M_{\text{KV}}
++
+M_{\text{activations}}
++
+M_{\text{workspace}}
++
+M_{\text{runtime}}
++
+M_{\text{fragmentation}}
+}
+$$
+
+For training, additionally account for
+
+$$
+M_{\text{gradients}}
++
+M_{\text{optimizer}}
++
+M_{\text{saved activations}}
+$$
+
+## 12.2 Memory optimization mapping
+
+| Memory component | Optimization techniques |
+|---|---|
+| Model weights | INT4, INT8, FP8, pruning |
+| KV cache | GQA, MQA, KV quantization, paging |
+| Attention intermediates | FlashAttention |
+| Activations during training | Gradient checkpointing |
+| Optimizer states | State sharding, low-precision optimizers |
+| Gradients | Gradient sharding |
+| Temporary tensors | Kernel fusion and buffer reuse |
+| Fragmentation | Block allocation and memory pooling |
+| Repeated prefixes | Prefix caching |
+| Unused generation | Cancellation and output limits |
+
+---
+
+## 12.3 Quantization and context capacity
+
+Suppose a GPU has 24 GiB memory.
+
+Assume
+
+$$
+M_{\text{runtime}}=3\text{ GiB}
+$$
+
+For a 7B model,
+
+$$
+M_{\text{KV available}}
+=
+24-3-M_{\text{weights}}
+$$
+
+Assume a BF16 KV cache requires 128 KiB per token.
+
+| Weight precision | Idealized weight memory | Available KV memory | Approx. KV token capacity |
+|---|---:|---:|---:|
+| BF16 | 13.04 GiB | 7.96 GiB | 65,200 |
+| INT8 | 6.52 GiB | 14.48 GiB | 118,600 |
+| INT4 | 3.26 GiB | 17.74 GiB | 145,300 |
+
+This calculation illustrates how weight compression creates additional capacity for concurrent requests or longer contexts.
+
+---
+
+## 12.4 Memory fragmentation
+
+Suppose free memory consists of blocks
+
+$$
+[100,150,200,250]\text{ MiB}
+$$
+
+Total free memory:
+
+$$
+M_{\text{free}}=700\text{ MiB}
+$$
+
+Largest contiguous block:
+
+$$
+M_{\max}=250\text{ MiB}
+$$
+
+A request requiring a single contiguous 400 MiB allocation may fail under this allocator configuration.
+
+A simplified fragmentation indicator is
+
+$$
+\boxed{
+F=
+1-\frac{M_{\max}}{M_{\text{free}}}
+}
+$$
+
+$$
+F=1-\frac{250}{700}
+$$
+
+$$
+\boxed{F\approx64.29\%}
+$$
+
+Actual GPU allocators use more sophisticated mechanisms. This indicator illustrates external fragmentation.
+
+---
+
+## 12.5 PyTorch GPU memory monitoring
+
+## Implementation
+
+### PyTorch
+
+```python
+import torch
+
+
+def report_gpu_memory():
+
+    if not torch.cuda.is_available():
+        print("CUDA unavailable")
+        return
+
+    gib = 1024 ** 3
+
+    allocated = (
+        torch.cuda.memory_allocated() / gib
+    )
+
+    reserved = (
+        torch.cuda.memory_reserved() / gib
+    )
+
+    peak = (
+        torch.cuda.max_memory_allocated() / gib
+    )
+
+    print(f"Allocated: {allocated:.3f} GiB")
+    print(f"Reserved:  {reserved:.3f} GiB")
+    print(f"Peak:      {peak:.3f} GiB")
+```
+
+### Allocated vs reserved memory
+
+| Metric | Meaning |
+|---|---|
+| Allocated | Memory occupied by live PyTorch tensors |
+| Reserved | Memory managed by the PyTorch caching allocator |
+| Peak allocated | Maximum allocated memory since statistics reset |
+| Device memory usage | Can additionally include CUDA contexts and external allocations |
+
+PyTorch uses a caching allocator. Calling `torch.cuda.empty_cache()` releases unused cached allocations for other applications, while live tensors continue occupying memory. [CUDA semantics](https://docs.pytorch.org/docs/main/notes/cuda.html)
+
+---
+
+## 12.6 Memory optimization decision process
+
+<Diagram file="llm-6-8" label="Memory optimization decision process" />
+
+[Open full-size diagram](/figures/llm-6-8.svg)
