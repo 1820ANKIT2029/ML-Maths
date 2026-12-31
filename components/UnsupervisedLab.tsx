@@ -30,11 +30,15 @@ function Points({
   highlight?: number;
   radius?: number;
 }) {
+  // Keep the plot scale fixed as the DBSCAN radius changes.
+  const padding = highlight === undefined ? 5 : 30;
   return (
     <svg
       role="img"
       aria-label="Observations and selected representatives"
-      viewBox={[-5, -5, unit + 10, unit + 10].join(" ")}
+      viewBox={[-padding, -padding, unit + 2 * padding, unit + 2 * padding].join(
+        " ",
+      )}
       style={{ maxWidth: 340 }}
     >
       {points.map(([x, y], j) => (
@@ -45,9 +49,7 @@ function Points({
           r={unit * 0.022}
           fill={palette[groups[j] ?? 0]}
         >
-          <title>
-            {j + 1} · ({x}, {y})
-          </title>
+          <title>{`${j + 1} · (${x}, ${y})`}</title>
         </circle>
       ))}
       {centers.map(([x, y], j) => (
@@ -107,9 +109,7 @@ function Bars({
             y={140 - (130 * v) / scale}
             fill={palette[cut !== undefined && v > cut ? 1 : 0]}
           >
-            <title>
-              {j + 1} · {format(v)}
-            </title>
+            <title>{`${j + 1} · ${format(v)}`}</title>
           </rect>
         </g>
       ))}

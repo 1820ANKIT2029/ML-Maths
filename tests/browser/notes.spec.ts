@@ -45,13 +45,13 @@ test.describe("supplied revision notes", () => {
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(375);
     }
   });
-  test("supervised, pipeline and generative AI figures decode from the exported site", async ({
+  test("learning, pipeline and generative AI figures decode from the exported site", async ({
     page,
   }) => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
       if (
-        !/^(supervised-learning-algorithms|ml-pipeline-concepts|generative-ai-engineering)\./.test(
+        !/^((?:un)?supervised-learning-algorithms|ml-pipeline-concepts|generative-ai-engineering)\./.test(
           id,
         )
       )
@@ -66,6 +66,7 @@ test.describe("supplied revision notes", () => {
     expect([...sources].some((src) => src.includes("/figures/pipeline-"))).toBe(
       true,
     );
+    expect([...sources].some((src) => src.includes("/figures/unsupervised-"))).toBe(true);
     await page.goto("./library/ml-pipeline-concepts/");
     const failed = await page.evaluate(
       async (urls) => {
@@ -86,6 +87,36 @@ test.describe("supplied revision notes", () => {
       [...sources],
     );
     expect(failed).toEqual([]);
+  });
+  test("unsupervised plots fit at extreme slider settings on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    const prefix = "./library/unsupervised-learning-algorithms/";
+    for (const [path, kind, key] of [
+      ["clustering/density-based-clustering/dbscan/", "density", "End"],
+      ["density-estimation/normalizing-flows/", "affineFlow", "Home"],
+    ]) {
+      await page.goto(prefix + path);
+      const lab = page.locator('[data-lab="' + kind + '"]');
+      await lab.scrollIntoViewIfNeeded();
+      const sliders = lab.getByRole("slider");
+      await sliders.first().press(key);
+      if (kind === "density") {
+        await sliders.last().press("End");
+        await expect(lab.locator("circle title").first()).toHaveText(/^1 · \(/);
+      }
+      const svg = lab.locator(".lab-result svg");
+      for (const theme of ["light", "dark"]) {
+        if (theme === "dark") await page.getByLabel("Toggle theme").click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        expect(await svg.evaluate((plot: SVGSVGElement) => {
+          const { x, y, width, height } = plot.getBBox();
+          const box = plot.viewBox.baseVal;
+          return x >= box.x && y >= box.y &&
+            x + width <= box.x + box.width && y + height <= box.y + box.height;
+        })).toBe(true);
+      }
+      await page.getByLabel("Toggle theme").click();
+    }
   });
   test("pipeline line charts, constraints and diagrams", async ({ page }) => {
     const prefix = "./library/ml-pipeline-concepts/model-selection/";

@@ -479,12 +479,18 @@ export function UnsupervisedExtrasLab({
       const em = emDensityStates[step];
       const xs = Array.from({ length: 181 }, (_, i) => i / 20);
       const X = (x: number) => 20 + x * 32;
-      const Y = (y: number) => 155 - y * 360;
+      const peak = Math.max(
+        ...emDensityStates.flatMap(({ pi, s1, s2 }) => [
+          pi * gaussian(0, 0, s1),
+          (1 - pi) * gaussian(0, 0, s2),
+        ]),
+      );
+      const Y = (y: number) => 155 - (y / peak) * 135;
       const pathOf = (p: number, m: number, s: number) =>
         xs
           .map(
             (x, i) =>
-              `${i === 0 ? "M" : "L"}${X(x).toFixed(1)} ${Math.max(12, Y(p * gaussian(x, m, s))).toFixed(1)}`,
+              `${i === 0 ? "M" : "L"}${X(x).toFixed(1)} ${Y(p * gaussian(x, m, s)).toFixed(1)}`,
           )
           .join(" ");
       return (
@@ -526,7 +532,8 @@ export function UnsupervisedExtrasLab({
       const shift = b;
       const xs = Array.from({ length: 241 }, (_, i) => -6 + i / 20);
       const X = (x: number) => 24 + ((x + 6) / 12) * 302;
-      const Y = (y: number) => 155 - y * 240;
+      const peak = Math.max(gaussian(0, 0, 1), gaussian(shift, shift, scale));
+      const Y = (y: number) => 155 - (y / peak) * 135;
       const curve = (m: number, s: number) =>
         xs
           .map(
@@ -861,6 +868,8 @@ export function UnsupervisedExtrasLab({
       const rank = Math.max(0, Math.min(ecodValues.length - 1, Math.round(a)));
       const leftTail = (rank + 1) / ecodValues.length;
       const rightTail = (ecodValues.length - rank) / ecodValues.length;
+      const X = (v: number) => 32 + ((v + 2.5) / 5) * 276;
+      const Y = (i: number) => 140 - ((i + 1) / ecodValues.length) * 112;
       return (
         <>
           <svg
@@ -874,9 +883,19 @@ export function UnsupervisedExtrasLab({
               opacity=".35"
               fill="none"
             />
+            <path
+              d={"M24 140 " + ecodValues.map((v, i) => `H${X(v)} V${Y(i)}`).join(" ") + " H316"}
+              stroke={colors[0]}
+              fill="none"
+            />
+            {[-2, 0, 2].map((v) => (
+              <text key={v} x={X(v)} y="156" textAnchor="middle" fontSize="11" fill="currentColor">
+                {v}
+              </text>
+            ))}
             {ecodValues.map((v, i) => {
-              const x = 32 + (i / (ecodValues.length - 1)) * 276;
-              const y = 140 - ((i + 1) / ecodValues.length) * 112;
+              const x = X(v);
+              const y = Y(i);
               return (
                 <circle
                   key={i}
@@ -1026,12 +1045,17 @@ export function UnsupervisedExtrasLab({
       const st = emGenStates[step];
       const xs = Array.from({ length: 161 }, (_, i) => -5 + (i / 160) * 10);
       const X = (x: number) => 20 + ((x + 5) / 10) * 300;
-      const Y = (y: number) => 155 - y * 380;
+      const peak = Math.max(
+        ...emGenStates.flatMap(({ p, s }) =>
+          p.map((weight, i) => weight * gaussian(0, 0, s[i])),
+        ),
+      );
+      const Y = (y: number) => 155 - (y / peak) * 135;
       const curve = (p: number, m: number, s: number) =>
         xs
           .map(
             (x, i) =>
-              `${i === 0 ? "M" : "L"}${X(x).toFixed(1)} ${Math.max(12, Y(p * gaussian(x, m, s))).toFixed(1)}`,
+              `${i === 0 ? "M" : "L"}${X(x).toFixed(1)} ${Y(p * gaussian(x, m, s)).toFixed(1)}`,
           )
           .join(" ");
       return (
