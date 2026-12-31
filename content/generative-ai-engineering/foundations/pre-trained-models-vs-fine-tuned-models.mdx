@@ -1,0 +1,180 @@
+---
+id: generative-ai-engineering.foundations.pre-trained-models-vs-fine-tuned-models
+title: "Pre-trained Models vs Fine-tuned Models"
+description: "A pretrained model learns general-purpose patterns from a large dataset."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 4.1 Pre-trained Models
+
+A pretrained model learns general-purpose patterns from a large dataset.
+
+For causal language modeling,
+
+$$
+\boxed{
+\theta_{\text{pre}}=
+\arg\min_\theta
+-\sum_{i=1}^{N}\sum_{t=1}^{T_i}
+\log P_\theta(x_t^{(i)}\mid x_{<t}^{(i)})
+}
+$$
+
+## 4.2 Fine-tuned Models
+
+Fine-tuning adapts pretrained parameters to a particular domain, task or behaviour.
+
+Given a supervised dataset,
+
+$$
+\mathcal D_{\text{ft}}=
+\{(x_i,y_i)\}_{i=1}^{M}
+$$
+
+the supervised fine-tuning objective is
+
+$$
+\boxed{
+\mathcal L_{\text{SFT}}=
+-\sum_{i=1}^{M}
+\sum_{t=1}^{|y_i|}
+\log P_\theta(y_{i,t}\mid x_i,y_{i,<t})
+}
+$$
+
+Parameter initialization,
+
+$$
+\theta^{(0)}=\theta_{\text{pre}}
+$$
+
+Gradient update,
+
+$$
+\theta^{(t+1)}
+=
+\theta^{(t)}
+-\eta\nabla_\theta\mathcal L_{\text{SFT}}
+$$
+
+## 4.3 Comparison
+
+| Property | Pre-training | Fine-tuning |
+|---|---|---|
+| Objective | General knowledge | Specialized behaviour |
+| Initialization | Usually random | Pretrained weights |
+| Dataset | Large and broad | Typically smaller and targeted |
+| Compute | Very high | Relatively lower |
+| Training duration | Longer | Shorter |
+| Main risk | Data quality and compute inefficiency | Overfitting and catastrophic forgetting |
+
+A fine-tuned foundation model is also a pretrained model by origin.
+
+## 4.4 Types of Fine-tuning
+
+| Method | Trainable components |
+|---|---|
+| Full fine-tuning | All parameters |
+| Feature extraction | Task-specific head |
+| Partial fine-tuning | Selected layers |
+| Adapter tuning | Additional adapter layers |
+| LoRA | Low-rank matrices |
+| QLoRA | Low-rank adapters over quantized base weights |
+| Prompt tuning | Continuous prompt embeddings |
+| Prefix tuning | Learned prefix representations |
+
+## 4.5 LoRA — Low-Rank Adaptation
+
+Given a pretrained weight matrix,
+
+$$
+W_0\in\mathbb R^{d\times k}
+$$
+
+Full fine-tuning learns
+
+$$
+W=W_0+\Delta W
+$$
+
+LoRA approximates the update using low-rank factorization.
+
+$$
+\boxed{
+W=W_0+\frac{\alpha}{r}BA
+}
+$$
+
+where
+
+$$
+B\in\mathbb R^{d\times r}
+$$
+
+$$
+A\in\mathbb R^{r\times k}
+$$
+
+and
+
+$$
+r\ll\min(d,k)
+$$
+
+The original weight matrix remains frozen.
+
+### Numerical Example
+
+Suppose
+
+$$
+d=k=4096,\qquad r=8
+$$
+
+Full fine-tuning parameters for one matrix,
+
+$$
+4096^2=16,777,216
+$$
+
+LoRA parameters,
+
+$$
+8(4096+4096)=65,536
+$$
+
+Percentage of trainable parameters,
+
+$$
+\frac{65,536}{16,777,216}\times100
+$$
+
+$$
+\boxed{0.390625\%}
+$$
+
+Approximately **99.61% fewer trainable parameters** for this matrix.
+
+## 4.6 Prompt Engineering vs RAG vs Fine-tuning
+
+| Property | Prompting | RAG | Fine-tuning |
+|---|---|---|---|
+| Updates model weights | No | No | Yes, including adapters |
+| External knowledge | Provided in prompt | Dynamically retrieved | Learned during training |
+| Frequently changing data | Limited | Excellent fit | Expensive to update |
+| Behaviour customization | Moderate | Moderate | Strong |
+| Training required | No | Usually no | Yes |
+| Source attribution | Limited | Supported | Difficult |
+| Initial implementation cost | Low | Medium | Medium–High |
+
+### Decision Framework
+
+<Diagram file="genai-pre-trained-models-vs-fine-tuned-models-1" label="Pre-trained Models vs Fine-tuned Models — Decision Framework" />
+
+[Open full-size diagram](/figures/genai-pre-trained-models-vs-fine-tuned-models-1.svg)
+
+**Engineering principle:** Use retrieval for changing knowledge, fine-tuning for persistent behavioural adaptation, and tools for external operations.

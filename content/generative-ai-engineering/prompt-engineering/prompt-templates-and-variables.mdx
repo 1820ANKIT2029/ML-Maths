@@ -1,0 +1,231 @@
+---
+id: generative-ai-engineering.prompt-engineering.prompt-templates-and-variables
+title: "Prompt Templates and Variables"
+description: "A prompt template is a reusable instruction structure containing placeholders that are populated at runtime."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 5.1 Definition
+
+A prompt template is a reusable instruction structure containing placeholders that are populated at runtime.
+
+$$
+\boxed{
+P=T(v_1,v_2,\ldots,v_n)
+}
+$$
+
+where
+
+- $T$ — template.
+- $v_i$ — runtime variables.
+- $P$ — rendered prompt.
+
+## 5.2 Example Template
+
+```text
+You are a {{role}}.
+
+Explain {{topic}} to a {{student_level}} student.
+
+The student already understands:
+{{prerequisites}}
+
+Include:
+- Mathematical definition
+- Intuition
+- Derivation
+- Numerical example
+- Applications
+- Practice questions
+
+Maximum length: {{word_limit}} words.
+```
+
+### Variables
+
+```json
+{
+  "role": "machine learning professor",
+  "topic": "Support Vector Machines",
+  "student_level": "third-year B.Tech",
+  "prerequisites": [
+    "Linear algebra",
+    "Calculus",
+    "Probability"
+  ],
+  "word_limit": 1500
+}
+```
+
+## 5.3 Python Implementation — Jinja2
+
+[View Python example 1](#python-example-1)
+
+`StrictUndefined` helps detect missing template variables.
+
+Keep application-owned instructions separate from untrusted user input.
+
+## 5.4 Java Spring Boot Implementation
+
+### Template using Java text blocks
+
+[View Java example 1](#java-example-1)
+
+### Prompt Builder
+
+[View Java example 2](#java-example-2)
+
+For production use, restrict role selection to trusted configuration and transmit arbitrary user content through the user message.
+
+## 5.5 Template Categories
+
+| Template | Purpose |
+|---|---|
+| Classification | Predict predefined labels |
+| Extraction | Produce structured entities |
+| Summarization | Compress information |
+| Question answering | Answer using context |
+| RAG | Ground responses in retrieved documents |
+| Tool selection | Choose external operations |
+| Code generation | Generate implementations |
+| Evaluation | Assess another response |
+| Conversation summary | Compress previous interactions |
+
+## 5.6 Prompt Composition
+
+Large prompts can be composed from reusable modules.
+
+$$
+\boxed{
+P=P_{\text{global}}
+\oplus P_{\text{domain}}
+\oplus P_{\text{task}}
+\oplus P_{\text{examples}}
+\oplus P_{\text{output}}
+}
+$$
+
+Here, $\oplus$ represents ordered composition.
+
+<Diagram file="genai-prompt-templates-and-variables-1" label="Prompt Templates and Variables — Prompt Composition" />
+
+[Open full-size diagram](/figures/genai-prompt-templates-and-variables-1.svg)
+
+### Suggested Repository Structure
+
+```text
+prompts/
+├── common/
+│   ├── base-instructions.md
+│   └── grounding.md
+├── classification/
+│   ├── intent-v1.md
+│   └── intent-v2.md
+├── extraction/
+│   └── ticket-search-v1.md
+├── rag/
+│   └── document-qa-v1.md
+├── schemas/
+│   ├── intent.json
+│   └── ticket-search.json
+├── examples/
+│   └── intent-examples.jsonl
+├── evaluations/
+│   ├── development.jsonl
+│   └── regression.jsonl
+└── manifest.yaml
+```
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Python Implementation — Jinja2**
+
+```python
+from jinja2 import Environment, StrictUndefined
+
+environment = Environment(
+    undefined=StrictUndefined
+)
+
+template = environment.from_string("""
+You are a {{ role }}.
+
+Explain {{ topic }} to a {{ level }} student.
+
+Prerequisites:
+{% for item in prerequisites %}
+- {{ item }}
+{% endfor %}
+
+Include mathematics and numerical examples.
+""")
+
+prompt = template.render(
+    role="Machine learning professor",
+    topic="Support Vector Machines",
+    level="third-year B.Tech",
+    prerequisites=[
+        "Linear algebra",
+        "Calculus",
+        "Probability"
+    ]
+)
+
+print(prompt)
+```
+
+### Java
+
+#### Java example 1
+
+**Template using Java text blocks**
+
+```java
+public class PromptTemplates {
+
+    public static final String ML_TUTOR = """
+        You are a %s.
+
+        Explain the topic %s.
+
+        Student level: %s
+
+        Include:
+        1. Definition
+        2. Mathematical derivation
+        3. Numerical example
+        4. Applications
+        5. Practice questions
+        """;
+}
+```
+
+#### Java example 2
+
+**Prompt Builder**
+
+```java
+public class PromptBuilder {
+
+    public String buildTutorPrompt(
+            String role,
+            String topic,
+            String level
+    ) {
+        return PromptTemplates.ML_TUTOR.formatted(
+            role,
+            topic,
+            level
+        );
+    }
+}
+```

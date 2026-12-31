@@ -1,0 +1,263 @@
+---
+id: generative-ai-engineering.llm-api-engineering.function-calling-and-tool-integration
+title: "Function Calling and Tool Integration"
+description: "Function calling allows an LLM to request execution of an external operation through structured arguments."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Migrate to the Responses API"
+    url: "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+---
+
+## 7.1 Definition
+
+Function calling allows an LLM to request execution of an external operation through structured arguments.
+
+Examples include
+
+- Database lookup
+- Event search
+- Calculator
+- Seat availability check
+- Document retrieval
+- Booking creation
+- Weather lookup
+- Email generation and delivery
+
+For custom application functions, the model generates the function request and the application executes it.
+
+## 7.2 Execution Flow
+
+<Diagram file="genai-function-calling-and-tool-integration-1" label="Function Calling and Tool Integration — Execution Flow" />
+
+[Open full-size diagram](/figures/genai-function-calling-and-tool-integration-1.svg)
+
+## 7.3 Tool Definition
+
+OpenAI Responses API example,
+
+[View Python example 1](#python-example-1)
+
+## 7.4 Function Execution
+
+[View Python example 2](#python-example-2)
+
+## 7.5 Complete Tool-Calling Loop
+
+[View Python example 3](#python-example-3)
+
+The `call_id` associates a tool result with the corresponding function request. Preserving the complete output items also supports workflows involving reasoning items. <Citation id="source1" />
+
+## 7.6 Mathematical Formulation
+
+Let the available tool set be
+
+$$
+\mathcal T=\{T_1,T_2,\ldots,T_n\}
+$$
+
+The model selects an action and arguments.
+
+$$
+(a_t,\phi_t)\sim
+P_\theta(a,\phi\mid H_t)
+$$
+
+The environment executes the action.
+
+$$
+o_t=T_{a_t}(\phi_t)
+$$
+
+The history is updated.
+
+$$
+H_{t+1}=[H_t;a_t;\phi_t;o_t]
+$$
+
+The process continues until the model generates a final answer or reaches a stopping condition.
+
+This resembles the interaction loop used in reinforcement learning and sequential decision-making.
+
+## 7.7 Sequential vs Parallel Tool Calling
+
+### Sequential execution
+
+When one tool depends on another,
+
+$$
+\boxed{L_{\text{seq}}=\sum_{i=1}^{n}L_i}
+$$
+
+### Parallel execution
+
+For independent operations with sufficient resources,
+
+$$
+\boxed{L_{\text{parallel}}\approx\max_iL_i}
+$$
+
+### Example
+
+| Tool | Latency |
+|---|---:|
+| Event details | 200 ms |
+| Venue details | 300 ms |
+| User preferences | 150 ms |
+
+Sequential latency,
+
+$$
+200+300+150=650\text{ ms}
+$$
+
+Parallel latency,
+
+$$
+\max(200,300,150)=300\text{ ms}
+$$
+
+Ideal latency reduction,
+
+$$
+\boxed{53.85\%}
+$$
+
+This excludes orchestration overhead.
+
+## 7.8 Tool Execution Best Practices
+
+| Problem | Solution |
+|---|---|
+| Invalid arguments | Schema and business validation |
+| Unauthorized operation | Backend authorization |
+| Duplicate booking | Idempotency keys |
+| Infinite tool loop | Maximum step count |
+| Slow tool | Timeout |
+| Unavailable service | Circuit breaker |
+| Unsafe action | Explicit confirmation |
+| Incorrect tool selection | Clear tool descriptions |
+| Excessive tool output | Filtering and summarization |
+| Untrusted tool output | Separate data from instructions |
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Tool Definition**
+
+```python
+tools = [
+    {
+        "type": "function",
+        "name": "search_events",
+        "description": "Find available events in a city.",
+        "strict": True,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "city": {
+                    "type": "string"
+                },
+                "max_price": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "city",
+                "max_price"
+            ],
+            "additionalProperties": False
+        }
+    }
+]
+```
+
+#### Python example 2
+
+**Function Execution**
+
+```python
+import json
+
+def search_events(city, max_price):
+    # Illustrative local data
+    events = [
+        {
+            "name": "Music Festival",
+            "city": "Bengaluru",
+            "price": 2500
+        }
+    ]
+
+    return [
+        event for event in events
+        if event["city"] == city
+        and event["price"] <= max_price
+    ]
+```
+
+#### Python example 3
+
+**Complete Tool-Calling Loop**
+
+```python
+import json
+from pydantic import BaseModel, Field
+
+class SearchArgs(BaseModel):
+    city: str = Field(min_length=1)
+    max_price: float = Field(gt=0)
+
+history = [
+    {
+        "role": "user",
+        "content": "Find events in Bengaluru under ₹3000."
+    }
+]
+
+for step in range(5):
+
+    response = client.responses.create(
+        model=MODEL,
+        instructions="Use search_events for live event queries.",
+        input=history,
+        tools=tools
+    )
+
+    history.extend(response.output)
+
+    calls = [
+        item for item in response.output
+        if item.type == "function_call"
+    ]
+
+    if not calls:
+        print(response.output_text)
+        break
+
+    for call in calls:
+
+        if call.name != "search_events":
+            raise ValueError("Unknown tool")
+
+        args = SearchArgs.model_validate_json(
+            call.arguments
+        )
+
+        result = search_events(**args.model_dump())
+
+        history.append({
+            "type": "function_call_output",
+            "call_id": call.call_id,
+            "output": json.dumps(result)
+        })
+
+else:
+    raise RuntimeError("Tool-call limit exceeded")
+```

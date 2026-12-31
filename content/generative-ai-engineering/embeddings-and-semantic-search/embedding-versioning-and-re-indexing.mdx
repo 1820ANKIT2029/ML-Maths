@@ -1,0 +1,200 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.embedding-versioning-and-re-indexing
+title: "Embedding Versioning and Re-indexing"
+description: "A query embedded using model V2 should generally be searched against document embeddings generated using its compatible V2 document encoder."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Embedding model migration best practices guide in Foundry IQ (Azure AI Search) - Foundry IQ (Azure AI Search)"
+    url: "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-migrate-embedding-models"
+---
+
+## 6.1 Why Versioning Is Necessary
+
+Suppose two embedding models produce vectors.
+
+$$
+e_1=f_{\theta_1}(x)
+$$
+
+$$
+e_2=f_{\theta_2}(x)
+$$
+
+Even when
+
+$$
+e_1,e_2\in\mathbb R^{768}
+$$
+
+their coordinate systems can be incompatible.
+
+A query embedded using model V2 should generally be searched against document embeddings generated using its compatible V2 document encoder.
+
+Microsoft's embedding migration guidance recommends preserving model and indexing configuration together and regenerating document embeddings when changing embedding spaces. <Citation id="source1" />
+
+## 6.2 Mathematical Explanation
+
+Suppose model V1 produces
+
+$$
+f_1(x)=
+\begin{bmatrix}
+1\\0
+\end{bmatrix}
+$$
+
+Model V2 applies an orthogonal rotation,
+
+$$
+f_2(x)=Rf_1(x)
+$$
+
+where
+
+$$
+R=
+\begin{bmatrix}
+0&-1\\
+1&0
+\end{bmatrix}
+$$
+
+Then
+
+$$
+f_2(x)=
+\begin{bmatrix}
+0\\1
+\end{bmatrix}
+$$
+
+Cross-version similarity,
+
+$$
+\cos(f_1(x),f_2(x))=0
+$$
+
+Both embeddings represent the same input.
+
+However, within the new coordinate system,
+
+$$
+(Rx)^T(Ry)=x^TR^TRy=x^Ty
+$$
+
+because
+
+$$
+R^TR=I
+$$
+
+Thus, two embedding spaces can preserve identical internal relationships while being incompatible with each other.
+
+## 6.3 What Should Be Versioned?
+
+| Component | Example |
+|---|---|
+| Model name | embedding-model-A |
+| Model revision | v2 |
+| Vector dimension | 768 |
+| Data type | FP32 |
+| Normalization | L2 |
+| Distance metric | COSINE |
+| Chunk size | 512 tokens |
+| Chunk overlap | 64 tokens |
+| Tokenizer revision | tokenizer-v2 |
+| Query prefix | `query:` |
+| Document prefix | `passage:` |
+| Text preprocessing | preprocessing-v3 |
+| Source document version | revision-17 |
+| Index configuration | HNSW configuration |
+
+## 6.4 When Is Re-embedding Required?
+
+| Change | Re-embedding requirement |
+|---|---|
+| Different embedding space | Yes |
+| Different embedding dimension | Usually yes or supported transformation |
+| Changed document text | Affected documents |
+| Changed chunking strategy | Affected chunks |
+| Changed document preprocessing | Affected documents |
+| Changed document prefix | Usually yes |
+| Updated metadata only | Usually unnecessary |
+| Modified HNSW parameters | Usually index rebuild only, depending on parameter |
+| Changed similarity metric | Evaluate compatibility and rebuild index as needed |
+| Changed reranker | Generally unnecessary |
+
+### Important distinction
+
+- **Re-embedding** regenerates vectors from source data.
+- **Re-indexing** rebuilds the search data structure over vectors.
+- **Re-chunking** changes the document units being embedded.
+
+## 6.5 Zero-Downtime Migration — Blue-Green Indexing
+
+<Diagram file="genai-embedding-versioning-and-re-indexing-1" label="Embedding Versioning and Re-indexing — Zero-Downtime Migration — Blue-Green Indexing" />
+
+[Open full-size diagram](/figures/genai-embedding-versioning-and-re-indexing-1.svg)
+
+### Migration process
+
+1. Create the new embedding configuration.
+2. Create an independent V2 vector index.
+3. Backfill existing documents.
+4. Synchronize new updates and deletions into both versions.
+5. Verify document coverage and consistency.
+6. Compare retrieval quality using shadow queries.
+7. Gradually route traffic to V2.
+8. Switch the active query encoder and index together.
+9. Retain V1 temporarily for rollback.
+10. Retire V1 after successful verification.
+
+## 6.6 Re-embedding Cost
+
+Suppose
+
+$$
+N=1,000,000\text{ chunks}
+$$
+
+Average tokens per chunk,
+
+$$
+T=400
+$$
+
+Total tokens,
+
+$$
+T_{\text{total}}=NT
+$$
+
+$$
+T_{\text{total}}=400,000,000
+$$
+
+Assuming hypothetical pricing of &#36;0.10 per million tokens,
+
+$$
+C=\frac{400,000,000}{10^6}(0.10)
+$$
+
+$$
+\boxed{C=\$40}
+$$
+
+At a sustained throughput of 100 chunks/sec,
+
+$$
+t=\frac{10^6}{100}=10000s
+$$
+
+$$
+\boxed{t\approx2.78\text{ hours}}
+$$
+
+This excludes indexing, retries and infrastructure overhead.

@@ -1,0 +1,236 @@
+---
+id: generative-ai-engineering.foundations.model-selection-and-trade-offs
+title: "Model Selection and Trade-offs"
+description: "Model selection is a multi-objective constrained optimization problem."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+Model selection is a **multi-objective constrained optimization problem**.
+
+## 6.1 Selection Criteria
+
+| Dimension | Metric |
+|---|---|
+| Quality | Accuracy, F1, task success rate |
+| Reasoning | Problem-solving success rate |
+| Latency | TTFT, P50, P95, P99 |
+| Throughput | Tokens/sec, requests/sec |
+| Cost | Cost per request, successful task |
+| Context length | Maximum supported tokens |
+| Reliability | Failure and timeout rates |
+| Factuality | Unsupported claim rate |
+| Structured output | Schema compliance |
+| Tool calling | Correct tool selection and arguments |
+| Privacy | Data handling requirements |
+| Deployment | Hardware and hosting requirements |
+| Customization | Fine-tuning support |
+| Licensing | Commercial usage permissions |
+
+## 6.2 Mathematical Formulation
+
+Let the candidate model set be
+
+$$
+\mathcal M=\{M_1,M_2,\ldots,M_n\}
+$$
+
+Define
+
+- $Q(M)$ — quality.
+- $C(M)$ — cost.
+- $L(M)$ — latency.
+- $R(M)$ — reliability.
+
+A weighted utility function is
+
+$$
+\boxed{
+U(M)=
+w_q\tilde Q(M)
+-w_c\tilde C(M)
+-w_l\tilde L(M)
++w_r\tilde R(M)
+}
+$$
+
+where the metrics are normalized and
+
+$$
+\sum_iw_i=1,\qquad w_i\geq0
+$$
+
+Optimal model selection,
+
+$$
+\boxed{
+M^*=\arg\max_{M\in\mathcal M}U(M)
+}
+$$
+
+subject to
+
+$$
+C(M)\leq C_{\max}
+$$
+
+$$
+L_{95}(M)\leq L_{\max}
+$$
+
+$$
+Q(M)\geq Q_{\min}
+$$
+
+$$
+R(M)\geq R_{\min}
+$$
+
+Mandatory privacy, licensing and deployment requirements should also be treated as hard constraints.
+
+## 6.3 Numerical Example
+
+Consider three hypothetical models.
+
+| Metric | Model A | Model B | Model C |
+|---|---:|---:|---:|
+| Accuracy | 95% | 90% | 85% |
+| Cost/request | ₹1.00 | ₹0.30 | ₹0.10 |
+| P95 latency | 3 s | 1.5 s | 0.5 s |
+| Reliability | 99.9% | 99.8% | 99.5% |
+
+Product constraints,
+
+$$
+Q\geq89\%
+$$
+
+$$
+C\leq \text{INR }0.50
+$$
+
+$$
+L_{95}\leq2s
+$$
+
+- Model A fails cost and latency requirements.
+- Model B satisfies all three requirements.
+- Model C fails quality requirements.
+
+$$
+\boxed{M^*=M_B}
+$$
+
+## 6.4 Pareto Optimality
+
+Model $A$ dominates model $B$ if
+
+$$
+Q_A\geq Q_B
+$$
+
+$$
+C_A\leq C_B
+$$
+
+$$
+L_A\leq L_B
+$$
+
+with at least one strict inequality.
+
+The Pareto frontier contains models that are not dominated by another candidate.
+
+## 6.5 Inference Latency
+
+LLM inference consists of two major phases.
+
+### Prefill
+
+Processes input tokens and builds the KV cache.
+
+### Decode
+
+Generates tokens autoregressively.
+
+Approximate end-to-end latency,
+
+$$
+\boxed{
+L_{\text{total}}\approx
+TTFT+(N_{\text{out}}-1)TPOT
+}
+$$
+
+where
+
+- TTFT — Time to First Token.
+- TPOT — Time per Output Token.
+
+Example,
+
+$$
+TTFT=0.5s
+$$
+
+$$
+TPOT=0.025s
+$$
+
+$$
+N_{\text{out}}=200
+$$
+
+$$
+L_{\text{total}}=0.5+199(0.025)
+$$
+
+$$
+\boxed{L_{\text{total}}=5.475s}
+$$
+
+Streaming improves perceived responsiveness even when total generation time remains similar.
+
+## 6.6 Model Routing
+
+Different requests can be assigned to different models based on complexity.
+
+<Diagram file="genai-model-selection-and-trade-offs-1" label="Model Selection and Trade-offs — Model Routing" />
+
+[Open full-size diagram](/figures/genai-model-selection-and-trade-offs-1.svg)
+
+Expected cost,
+
+$$
+\boxed{
+\mathbb E[C]=\sum_{i=1}^{K}p_iC_i
+}
+$$
+
+Suppose mutually exclusive routing gives
+
+| Model | Traffic | Cost/request |
+|---|---:|---:|
+| Small | 70% | ₹0.05 |
+| Medium | 20% | ₹0.30 |
+| Large | 10% | ₹1.00 |
+
+$$
+\mathbb E[C]=
+0.7(0.05)+0.2(0.30)+0.1(1)
+$$
+
+$$
+\boxed{\mathbb E[C]=\text{INR }0.195}
+$$
+
+Compared with using the large model for every request,
+
+$$
+\boxed{\text{Cost reduction}=80.5\%}
+$$
+
+This excludes router costs, retries and escalation. Quality must be evaluated separately.

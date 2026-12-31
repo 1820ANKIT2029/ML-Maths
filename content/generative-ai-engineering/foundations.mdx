@@ -1,0 +1,265 @@
+---
+id: generative-ai-engineering.foundations
+title: "Foundations"
+description: "Generative modeling, model selection and product requirements, with a worked system design and mathematics exercises."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 8. Practical System Design Example
+
+### Generative AI Assistant for Your Event Ticket Booking System
+
+#### 8.1 Use Cases
+
+A user asks,
+
+> Find me two adjacent seats for a concert in Bengaluru this weekend under ₹3,000 each.
+
+The assistant needs to perform
+
+1. Intent recognition.
+2. Entity extraction.
+3. Event search.
+4. Real-time seat availability lookup.
+5. Price filtering.
+6. Seat recommendation.
+7. Booking confirmation.
+8. Payment initiation after authorization.
+
+#### 8.2 High-Level Architecture
+
+<Diagram file="genai-foundations-1" label="Foundations — High-Level Architecture" />
+
+[Open full-size diagram](/figures/genai-foundations-1.svg)
+
+#### 8.3 Responsibility Assignment
+
+| Component | Responsibility |
+|---|---|
+| LLM | Intent understanding and response generation |
+| RAG | Refund policies, FAQs, venue rules |
+| Event Service | Event information |
+| Booking Service | Seat availability and locking |
+| Payment Service | Payment processing |
+| Redis | Conversation state and temporary locks |
+| PostgreSQL | Authoritative transactional data |
+| Kafka | Asynchronous events |
+| AI Orchestrator | Workflow coordination and validation |
+
+#### 8.4 Structured Model Output
+
+```json
+{
+  "intent": "SEARCH_EVENTS",
+  "location": "Bengaluru",
+  "eventType": "CONCERT",
+  "dateRange": "THIS_WEEKEND",
+  "seatCount": 2,
+  "adjacentSeats": true,
+  "maxPricePerSeat": 3000,
+  "currency": "INR"
+}
+```
+
+The backend validates these parameters, applies authorization and resolves relative dates before calling the corresponding services.
+
+#### 8.5 Mathematical Seat Selection
+
+Let
+
+$$
+S=\{s_1,s_2,\ldots,s_n\}
+$$
+
+represent the available seats.
+
+Define
+
+$$
+x_i\in\{0,1\}
+$$
+
+where $x_i=1$ indicates selection.
+
+Objective,
+
+$$
+\min_x\sum_{i=1}^{n}p_ix_i
+$$
+
+Subject to
+
+$$
+\sum_{i=1}^{n}x_i=2
+$$
+
+$$
+x_i=0\quad\text{if }p_i>3000
+$$
+
+$$
+x_i+x_j\leq1
+\quad\forall(i,j)\notin E,\ i<j
+$$
+
+where $E$ represents physically adjacent seat pairs.
+
+The LLM interprets user preferences, while a deterministic algorithm solves the seat selection problem. The booking service independently verifies availability and acquires locks before confirmation.
+
+**Core engineering principle:** Keep transactional correctness, authorization, inventory consistency and payment verification under deterministic backend control.
+
+## 9. Practice with Mathematics
+
+#### Problem 1 — Autoregressive Probability
+
+Given
+
+$$
+P(x_1)=0.8
+$$
+
+$$
+P(x_2\mid x_1)=0.6
+$$
+
+$$
+P(x_3\mid x_1,x_2)=0.5
+$$
+
+Calculate the sequence probability and negative log-likelihood.
+
+**Answer**
+
+$$
+P(x_1,x_2,x_3)=0.24
+$$
+
+$$
+NLL=-\ln(0.24)\approx1.4271
+$$
+
+#### Problem 2 — Temperature Sampling
+
+Given logits
+
+$$
+z=[3,2,1]
+$$
+
+calculate softmax probabilities for three temperatures.
+
+| Temperature | Probability distribution |
+|---|---|
+| $T=0.5$ | $[0.867,0.117,0.016]$ |
+| $T=1$ | $[0.665,0.245,0.090]$ |
+| $T=2$ | $[0.506,0.307,0.186]$ |
+
+#### Problem 3 — LoRA Parameters
+
+Given
+
+$$
+W\in\mathbb R^{8192\times4096},\quad r=16
+$$
+
+Calculate full and LoRA trainable parameter counts.
+
+**Answer**
+
+$$
+N_{\text{full}}=33,554,432
+$$
+
+$$
+N_{\text{LoRA}}=196,608
+$$
+
+$$
+\boxed{\text{Reduction}\approx99.41\%}
+$$
+
+#### Problem 4 — Model Memory
+
+Calculate raw weight memory for a 13B model.
+
+| Precision | Answer |
+|---|---:|
+| FP32 | 52 GB |
+| FP16 | 26 GB |
+| INT8 | 13 GB |
+| INT4 | 6.5 GB |
+
+#### Problem 5 — Inference Cost
+
+Suppose an application receives 100,000 requests daily.
+
+- Average input = 1,000 tokens.
+- Average output = 500 tokens.
+- Input price = &#36;2 per million tokens.
+- Output price = &#36;8 per million tokens.
+
+**Answer**
+
+$$
+C_{\text{input}}=100\times2=\$200
+$$
+
+$$
+C_{\text{output}}=50\times8=\$400
+$$
+
+$$
+\boxed{C_{\text{daily}}=\$600}
+$$
+
+$$
+\boxed{C_{\text{30 days}}=\$18,000}
+$$
+
+## 10. Quick Revision Sheet
+
+| Concept | Core mathematical formulation |
+|---|---|
+| Generative modeling | $p_\theta(x)\approx p_{\text{data}}(x)$ |
+| Conditional generation | $p_\theta(x\mid c)$ |
+| Maximum likelihood | $\max_\theta\sum_i\log p_\theta(x_i)$ |
+| Autoregressive generation | $\prod_tP(x_t\mid x_{<t})$ |
+| Discriminative modeling | $P_\theta(y\mid x)$ |
+| Generative classification | $P(x\mid y)P(y)$ |
+| Scaling laws | $L_\infty+AN^{-\alpha}+BD^{-\beta}$ |
+| Training compute | $6ND$ |
+| Fine-tuning | $\theta\leftarrow\theta-\eta\nabla L$ |
+| LoRA | $W_0+\frac{\alpha}{r}BA$ |
+| Weight memory | $Nb/8$ |
+| Model selection | $\arg\max_M U(M)$ |
+| Inference latency | $TTFT+(N_{\text{out}}-1)TPOT$ |
+| Routing cost | $\sum_ip_iC_i$ |
+| Business value | $p_sV_s-p_fC_f-C_i$ |
+
+### Recommended Learning Sequence
+
+| Order | Module |
+|---:|---|
+| 01 | Generative AI Foundations |
+| 02 | Large Language Model Internals |
+| 03 | Tokenization and Embeddings |
+| 04 | Transformer Architecture |
+| 05 | Decoding and Sampling Strategies |
+| 06 | Prompt Engineering |
+| 07 | Structured Outputs and Function Calling |
+| 08 | Vector Databases and Semantic Search |
+| 09 | Retrieval-Augmented Generation |
+| 10 | Fine-tuning and Preference Optimization |
+| 11 | AI Agents and Agentic Workflows |
+| 12 | Model Context Protocol (MCP) |
+| 13 | LLM Evaluation and Benchmarking |
+| 14 | AI Safety and Guardrails |
+| 15 | Inference Optimization and Model Serving |
+| 16 | LLMOps and Observability |
+| 17 | Production Generative AI System Design |
+
+**Ultimate objective:** Learn to design AI systems that maximize task success and business value while satisfying correctness, reliability, latency, privacy and cost constraints.

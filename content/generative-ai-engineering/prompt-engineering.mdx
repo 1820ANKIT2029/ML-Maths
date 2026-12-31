@@ -1,0 +1,608 @@
+---
+id: generative-ai-engineering.prompt-engineering
+title: "Prompt Engineering"
+description: "Prompt engineering is the systematic process of designing, optimizing, evaluating and maintaining inputs to large language models to achieve desired outputs without necessarily modifying model parameters."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 1. Prompt Engineering Fundamentals
+
+### 1.1 Definition
+
+Prompt engineering is the systematic process of designing, optimizing, evaluating and maintaining inputs to large language models to achieve desired outputs without necessarily modifying model parameters.
+
+Given a pretrained language model with parameters $\theta$,
+
+$$
+\boxed{
+Y\sim P_\theta(Y\mid P,X)
+}
+$$
+
+where
+
+- $P$ — prompt or instructions.
+- $X$ — input data.
+- $Y$ — generated output.
+- $\theta$ — fixed model parameters.
+
+In fine-tuning, we optimize model parameters.
+
+$$
+\theta^*=\arg\min_\theta\mathcal L(\theta)
+$$
+
+In discrete prompt engineering, we optimize the prompt.
+
+$$
+\boxed{
+P^*=\arg\min_{P\in\mathcal P}
+\mathbb E_{(x,y)\sim\mathcal D}
+[\mathcal L(f_\theta(P,x),y)]
+}
+$$
+
+Here, $\mathcal P$ represents the space of candidate prompts.
+
+### 1.2 Prompt Engineering as an Optimization Problem
+
+A production prompt must balance multiple objectives.
+
+$$
+\boxed{
+P^*=\arg\max_P
+\left[
+\alpha Q(P)
+-\beta C(P)
+-\gamma L(P)
+-\delta R(P)
+\right]
+}
+$$
+
+where
+
+| Symbol | Meaning |
+|---|---|
+| $Q(P)$ | Output quality |
+| $C(P)$ | Token and inference cost |
+| $L(P)$ | Latency |
+| $R(P)$ | Risk or failure rate |
+| $\alpha,\beta,\gamma,\delta$ | Importance weights |
+
+Metrics should be normalized appropriately, and mandatory safety requirements should be enforced as hard constraints.
+
+### 1.3 Anatomy of a Prompt
+
+<Diagram file="genai-prompt-engineering-1" label="Prompt Engineering — Anatomy of a Prompt" />
+
+[Open full-size diagram](/figures/genai-prompt-engineering-1.svg)
+
+A general prompt can be represented as
+
+$$
+\boxed{
+P=[R;I;C;E;K;F]
+}
+$$
+
+- $R$ — Role
+- $I$ — Instructions
+- $C$ — Context
+- $E$ — Examples
+- $K$ — Constraints
+- $F$ — Output format
+
+## 10. Automated Prompt Regression Testing
+
+### 10.1 Python Example Using Pytest
+
+[View Python example 1](#python-example-1)
+
+Here, `classify_intent()` represents the application's model integration.
+
+### 10.2 Schema Regression Test
+
+[View Python example 2](#python-example-2)
+
+### 10.3 Missing Information Test
+
+[View Python example 3](#python-example-3)
+
+### 10.4 Regression Thresholds
+
+Example deployment criteria,
+
+| Metric | Acceptance threshold |
+|---|---:|
+| Intent accuracy | ≥ 95% |
+| Macro-F1 | ≥ 0.93 |
+| Schema compliance | ≥ 99.5% |
+| Unsupported claim rate | ≤ 2% |
+| P95 latency | ≤ 3 seconds |
+| Average input tokens | ≤ 1,000 |
+| Unauthorized operations | Zero tolerated |
+| Accuracy degradation | ≤ 1 percentage point |
+
+These thresholds are illustrative and should be determined from product requirements and evaluation uncertainty.
+
+### 10.5 Regression Detection
+
+Let the baseline quality be
+
+$$
+Q_{\text{old}}
+$$
+
+and candidate quality be
+
+$$
+Q_{\text{new}}
+$$
+
+Define
+
+$$
+\boxed{
+\Delta Q=Q_{\text{new}}-Q_{\text{old}}
+}
+$$
+
+For tolerance $\epsilon$,
+
+$$
+\text{Pass}=
+\begin{cases}
+1&\Delta Q\geq-\epsilon\\
+0&\Delta Q<-\epsilon
+\end{cases}
+$$
+
+Example,
+
+$$
+Q_{\text{old}}=0.96
+$$
+
+$$
+Q_{\text{new}}=0.94
+$$
+
+$$
+\epsilon=0.01
+$$
+
+$$
+\Delta Q=-0.02
+$$
+
+Since
+
+$$
+-0.02<-0.01
+$$
+
+the candidate fails this regression rule.
+
+For small datasets or stochastic outputs, supplement threshold checks with confidence intervals and paired statistical tests.
+
+## 11. Prompt Optimization — Worked Example
+
+Consider three hypothetical prompt versions for your event booking assistant.
+
+| Metric | V1 Zero-shot | V2 Few-shot | V3 Optimized |
+|---|---:|---:|---:|
+| Accuracy | 86% | 95% | 94% |
+| Schema compliance | 94% | 99.8% | 99.7% |
+| Input tokens | 300 | 1,500 | 700 |
+| Latency | 0.8 s | 1.8 s | 1.1 s |
+| Cost/request | ₹0.03 | ₹0.15 | ₹0.07 |
+
+Product requirements,
+
+$$
+Accuracy\geq93\%
+$$
+
+$$
+SchemaCompliance\geq99.5\%
+$$
+
+$$
+Latency\leq1.5s
+$$
+
+$$
+Cost\leq\text{INR }0.10
+$$
+
+#### Evaluation
+
+| Prompt | Result |
+|---|---|
+| V1 | Fails accuracy and schema requirements |
+| V2 | Fails latency and cost requirements |
+| V3 | Satisfies all requirements |
+
+Therefore,
+
+$$
+\boxed{P^*=P_{V3}}
+$$
+
+For one million monthly requests, choosing V3 over V2 saves
+
+$$
+(0.15-0.07)\times10^6
+$$
+
+$$
+\boxed{\text{INR }80,000\text{ per month}}
+$$
+
+This example demonstrates how prompt optimization can improve product economics while satisfying quality requirements.
+
+## 12. Practical Project — Prompt Engineering and Evaluation Platform
+
+Build a dedicated **Prompt Management and Evaluation Service** alongside your LLM Gateway.
+
+### 12.1 Architecture
+
+<Diagram file="genai-prompt-engineering-2" label="Prompt Engineering — Architecture" />
+
+[Open full-size diagram](/figures/genai-prompt-engineering-2.svg)
+
+### 12.2 Database Entities
+
+| Entity | Important fields |
+|---|---|
+| `prompts` | id, name, description, owner |
+| `prompt_versions` | id, prompt_id, version, content, status |
+| `prompt_variables` | name, type, required, default_value |
+| `prompt_examples` | input, expected_output, embedding |
+| `output_schemas` | id, version, schema_json |
+| `evaluation_datasets` | id, name, version |
+| `evaluation_cases` | input, expected_output, category |
+| `evaluation_runs` | prompt_version, model, configuration |
+| `evaluation_results` | actual_output, score, latency, tokens |
+| `deployments` | environment, version, traffic_percentage |
+
+### 12.3 REST APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/prompts` | Create prompt |
+| GET | `/api/prompts/{id}` | Retrieve prompt |
+| POST | `/api/prompts/{id}/versions` | Create version |
+| POST | `/api/prompts/{id}/render` | Render template |
+| POST | `/api/prompts/{id}/execute` | Execute prompt |
+| POST | `/api/evaluations` | Start evaluation |
+| GET | `/api/evaluations/{id}` | Fetch results |
+| POST | `/api/evaluations/compare` | Compare versions |
+| POST | `/api/deployments` | Deploy version |
+| POST | `/api/deployments/{id}/rollback` | Restore previous version |
+
+### 12.4 Implementation Phases
+
+#### Phase 1 — Prompt Registry
+
+- CRUD operations
+- Prompt templates
+- Runtime variables
+- Version history
+- Output schemas
+
+#### Phase 2 — In-Context Learning
+
+- Zero-shot prompting
+- Few-shot prompting
+- Dynamic example retrieval
+- Embedding similarity
+- MMR-based example selection
+
+#### Phase 3 — Validation
+
+- JSON Schema validation
+- Business rule validation
+- Tool argument validation
+- Missing information detection
+- Authorization integration
+
+#### Phase 4 — Evaluation
+
+- Golden datasets
+- Automated regression tests
+- Exact match and F1
+- Semantic similarity
+- LLM-as-a-Judge
+- Statistical comparison
+
+#### Phase 5 — Deployment
+
+- A/B testing
+- Canary deployment
+- Quality monitoring
+- Token cost tracking
+- Automated rollback criteria
+
+### 12.5 Recommended Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend | Spring Boot |
+| LLM integration | Spring AI or provider SDKs |
+| Database | PostgreSQL |
+| Example retrieval | pgvector |
+| Cache | Redis |
+| Asynchronous evaluation | Kafka |
+| Template rendering | FreeMarker or another restricted template engine |
+| Schema validation | JSON Schema, Jakarta Validation |
+| Evaluation scripts | Python, Pytest |
+| Prompt evaluation tools | Promptfoo, DeepEval |
+| Observability | OpenTelemetry, Grafana |
+| Dashboard | Next.js, TypeScript |
+| Version control | Git |
+| CI/CD | GitHub Actions |
+
+## 13. Practice with Mathematics
+
+### Problem 1 — Few-shot Token Budget
+
+A model has an 8,192-token context window.
+
+- Instructions = 600 tokens.
+- User input = 400 tokens.
+- Output reserve = 1,000 tokens.
+- Each example = 300 tokens.
+
+Find the maximum number of examples.
+
+$$
+k_{\max}=
+\left\lfloor
+\frac{8192-600-400-1000}{300}
+\right\rfloor
+$$
+
+$$
+\boxed{k_{\max}=20}
+$$
+
+### Problem 2 — Cosine Similarity
+
+Given
+
+$$
+q=[1,2,3]
+$$
+
+$$
+e=[2,1,3]
+$$
+
+Calculate similarity.
+
+$$
+q^Te=2+2+9=13
+$$
+
+$$
+\|q\|=\|e\|=\sqrt{14}
+$$
+
+$$
+\boxed{\operatorname{sim}(q,e)=\frac{13}{14}\approx0.9286}
+$$
+
+### Problem 3 — Prompt Cost Optimization
+
+Prompt A consumes 1,500 input tokens.
+
+Prompt B consumes 600 input tokens.
+
+For 100,000 requests, with hypothetical input pricing of &#36;2 per million tokens,
+
+$$
+\text{Savings}=
+\frac{(1500-600)(100000)(2)}{10^6}
+$$
+
+$$
+\boxed{\$180}
+$$
+
+Assume identical output costs.
+
+### Problem 4 — Combined Validation Probability
+
+Suppose
+
+- JSON validity = 99%.
+- Schema validity given valid JSON = 98%.
+- Semantic validity given both previous checks = 95%.
+
+Then
+
+$$
+P(\text{accepted})=0.99(0.98)(0.95)
+$$
+
+$$
+\boxed{92.169\%}
+$$
+
+This uses the chain rule of probability.
+
+### Problem 5 — Regression Testing
+
+A baseline prompt correctly classifies 960 out of 1,000 examples.
+
+A new prompt correctly classifies 945.
+
+$$
+\Delta Q=
+\frac{945-960}{1000}
+$$
+
+$$
+\boxed{\Delta Q=-1.5\text{ percentage points}}
+$$
+
+With a maximum permitted degradation of one percentage point, the candidate fails.
+
+### Problem 6 — Optimal Few-shot Count
+
+Given
+
+| Examples $k$ | Accuracy $Q$ | Normalized cost $C$ |
+|---:|---:|---:|
+| 0 | 0.80 | 0.10 |
+| 2 | 0.88 | 0.20 |
+| 4 | 0.93 | 0.30 |
+| 6 | 0.94 | 0.40 |
+| 8 | 0.95 | 0.50 |
+
+Use
+
+$$
+U(k)=Q(k)-0.2C(k)
+$$
+
+| $k$ | Utility |
+|---:|---:|
+| 0 | 0.78 |
+| 2 | 0.84 |
+| 4 | 0.87 |
+| 6 | 0.86 |
+| 8 | 0.85 |
+
+Therefore,
+
+$$
+\boxed{k^*=4}
+$$
+
+## 14. Quick Revision Cheat Sheet
+
+| Concept | Mathematical formulation |
+|---|---|
+| Prompt engineering | $\arg\min_P\mathbb E[\mathcal L(f_\theta(P,x),y)]$ |
+| Zero-shot | $P_\theta(y\mid I,x)$ |
+| One-shot | $P_\theta(y\mid I,x_1,y_1,x)$ |
+| Few-shot | $P_\theta(y\mid I,\mathcal D_k,x)$ |
+| Role prompting | $P_\theta(y\mid R,x)$ |
+| Context prompting | $P_\theta(y\mid I,C,x)$ |
+| Conditional information | $H(Y\mid X)-H(Y\mid X,C)$ |
+| Prompt template | $P=T(v_1,\ldots,v_n)$ |
+| Example retrieval | $\operatorname{TopK}(\cos(q,e_i))$ |
+| Constrained generation | $\arg\max_{y\in\mathcal V}P_\theta(y\mid x,P)$ |
+| Schema compliance | $N_{\text{valid}}/N$ |
+| Groundedness | $N_{\text{supported}}/N_{\text{claims}}$ |
+| Exact match | $\frac1N\sum_i\mathbb1[\hat y_i=y_i]$ |
+| Consistency entropy | $-\sum_ip_i\log_2p_i$ |
+| Regression | $Q_{\text{new}}-Q_{\text{old}}$ |
+| Weighted evaluation | $\sum_iw_is_i$ |
+| Optimal example count | $\arg\max_k[Q(k)-\lambda C(k)]$ |
+
+## 15. Prompt Engineering vs Other Adaptation Techniques
+
+| Technique | Changes weights | External knowledge | Primary objective |
+|---|---|---|---|
+| Instruction design | No | Optional | Clear task definition |
+| Zero-shot | No | Optional | General task execution |
+| Few-shot | No | Demonstrations | Pattern adaptation |
+| Role prompting | No | Optional | Behaviour and presentation |
+| Context prompting | No | Provided context | Grounded generation |
+| RAG | No | Dynamic retrieval | Knowledge augmentation |
+| Function calling | No | External systems | Action execution |
+| Prompt tuning | Learned embeddings | Optional | Parameter-efficient adaptation |
+| LoRA | Adapter parameters | Training data | Behaviour specialization |
+| Full fine-tuning | Yes | Training data | Extensive model adaptation |
+
+**Core engineering principle:** A production prompt is a versioned, measurable and testable component of an AI application. Its effectiveness should be established through representative datasets, deterministic validation, statistical evaluation and continuous monitoring.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Python Example Using Pytest**
+
+```python
+import pytest
+
+TEST_CASES = [
+    (
+        "Find two concert tickets",
+        "SEARCH_EVENTS"
+    ),
+    (
+        "Cancel my booking",
+        "CANCEL_BOOKING"
+    ),
+    (
+        "Where is my refund?",
+        "REFUND"
+    ),
+    (
+        "Hello",
+        "UNKNOWN"
+    )
+]
+
+@pytest.mark.parametrize(
+    "user_input, expected",
+    TEST_CASES
+)
+def test_intent_classification(
+    user_input,
+    expected
+):
+    result = classify_intent(user_input)
+
+    assert result.intent == expected
+```
+
+#### Python example 2
+
+**Schema Regression Test**
+
+```python
+def test_output_schema():
+
+    output = generate_response(
+        "Find two concert tickets in Delhi."
+    )
+
+    result = TicketIntent.model_validate_json(
+        output
+    )
+
+    assert result.city == "Delhi"
+    assert result.quantity == 2
+```
+
+#### Python example 3
+
+**Missing Information Test**
+
+```python
+def test_missing_information():
+
+    output = generate_response(
+        "Find concert tickets."
+    )
+
+    result = TicketIntent.model_validate_json(
+        output
+    )
+
+    assert result.city is None
+    assert result.quantity is None
+    assert result.maxPrice is None
+```

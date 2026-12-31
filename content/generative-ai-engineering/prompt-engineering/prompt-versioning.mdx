@@ -1,0 +1,176 @@
+---
+id: generative-ai-engineering.prompt-engineering.prompt-versioning
+title: "Prompt Versioning"
+description: "Prompt versioning maintains a traceable history of prompt changes, associated model configurations, evaluation results and deployment status."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 6.1 Definition
+
+Prompt versioning maintains a traceable history of prompt changes, associated model configurations, evaluation results and deployment status.
+
+A small instruction change can significantly affect model behaviour.
+
+Treat prompts as version-controlled application artifacts.
+
+## 6.2 Semantic Versioning
+
+A useful convention is
+
+$$
+\boxed{\text{MAJOR.MINOR.PATCH}}
+$$
+
+| Version | Change |
+|---|---|
+| 1.0.0 | Initial prompt |
+| 1.0.1 | Minor wording improvement |
+| 1.1.0 | Additional examples |
+| 1.2.0 | Improved ambiguity handling |
+| 2.0.0 | Breaking output schema change |
+
+Prompt semantic versioning is a design convention. Even a wording-only change requires regression testing.
+
+## 6.3 Prompt Metadata
+
+```yaml
+name: ticket-intent-classifier
+
+version: 1.2.0
+
+description: Classify ticket support queries
+
+model: configured-model-snapshot
+
+temperature: 0
+
+max_output_tokens: 100
+
+template: classification/intent-v2.md
+
+schema: schemas/intent.json
+
+examples: examples/intent-examples.jsonl
+
+evaluation_dataset: intent-regression-v3
+
+status: staging
+
+owner: ai-engineering
+```
+
+## 6.4 Components to Version
+
+- Prompt content
+- Model identifier or snapshot
+- Sampling parameters
+- Demonstration examples
+- Output schema
+- Tool descriptions
+- Retrieval configuration
+- Context-building logic
+- Evaluation dataset
+- Application code
+
+A reproducible experiment can be represented as
+
+$$
+\boxed{
+E=(P,M,\Theta,D,S,T,R)
+}
+$$
+
+where
+
+- $P$ — prompt version.
+- $M$ — model version.
+- $\Theta$ — inference parameters.
+- $D$ — evaluation dataset.
+- $S$ — output schema.
+- $T$ — tool definitions.
+- $R$ — retrieval configuration.
+
+Recording these details improves reproducibility, although hosted inference can remain nondeterministic.
+
+## 6.5 Prompt Deployment Lifecycle
+
+<Diagram file="genai-prompt-versioning-1" label="Prompt Versioning — Prompt Deployment Lifecycle" />
+
+[Open full-size diagram](/figures/genai-prompt-versioning-1.svg)
+
+## 6.6 A/B Testing
+
+Suppose two prompt versions are evaluated on independent user requests.
+
+| Metric | Prompt A | Prompt B |
+|---|---:|---:|
+| Requests | 1,000 | 1,000 |
+| Successful tasks | 850 | 900 |
+| Success rate | 85% | 90% |
+| Average tokens | 500 | 650 |
+
+Absolute improvement,
+
+$$
+\Delta=0.90-0.85=0.05
+$$
+
+$$
+\boxed{\Delta=5\text{ percentage points}}
+$$
+
+Relative improvement,
+
+$$
+\frac{0.90-0.85}{0.85}\times100
+$$
+
+$$
+\boxed{5.88\%}
+$$
+
+Token increase,
+
+$$
+\frac{650-500}{500}\times100
+$$
+
+$$
+\boxed{30\%}
+$$
+
+The better prompt depends on the value of the additional successful tasks relative to the increased cost.
+
+### Statistical Significance
+
+For independent samples, use a two-proportion Z-test.
+
+$$
+\hat p=
+\frac{x_A+x_B}{n_A+n_B}
+$$
+
+$$
+\hat p=\frac{850+900}{2000}=0.875
+$$
+
+$$
+Z=
+\frac{\hat p_B-\hat p_A}
+{\sqrt{
+\hat p(1-\hat p)
+\left(\frac1{n_A}+\frac1{n_B}\right)
+}}
+$$
+
+$$
+\boxed{Z\approx3.38}
+$$
+
+The two-sided p-value is approximately $0.00072$, indicating statistically significant evidence of a difference under the test assumptions.
+
+For both prompts evaluated on the same examples, use a paired method such as McNemar's test.

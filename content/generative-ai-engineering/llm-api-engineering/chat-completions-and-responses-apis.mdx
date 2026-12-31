@@ -1,0 +1,136 @@
+---
+id: generative-ai-engineering.llm-api-engineering.chat-completions-and-responses-apis
+title: "Chat Completions and Responses APIs"
+description: "Chat Completions represents model interaction as a sequence of messages."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Create a model response"
+    url: "https://developers.openai.com/api/reference/resources/responses/methods/create"
+  - id: source2
+    label: "Migrate to the Responses API"
+    url: "https://developers.openai.com/api/docs/guides/migrate-to-responses"
+---
+
+## 3.1 Chat Completions API
+
+Chat Completions represents model interaction as a sequence of messages.
+
+```json
+{
+  "model": "<model-id>",
+  "messages": [
+    {
+      "role": "developer",
+      "content": "You are a mathematics tutor."
+    },
+    {
+      "role": "user",
+      "content": "What is differentiation?"
+    },
+    {
+      "role": "assistant",
+      "content": "Differentiation measures rate of change."
+    },
+    {
+      "role": "user",
+      "content": "Give an example."
+    }
+  ]
+}
+```
+
+Mathematically,
+
+$$
+P_\theta(A_t\mid M_1,M_2,\ldots,M_t)
+$$
+
+where $M_i$ represents a message.
+
+The application typically manages the conversation history.
+
+## 3.2 Responses API
+
+The OpenAI Responses API represents interactions through input and output items, including messages, function calls and function results.
+
+[View Python example 1](#python-example-1)
+
+Follow-up request,
+
+[View Python example 2](#python-example-2)
+
+When using `previous_response_id`, previous request-level instructions are not automatically carried forward. Resend persistent application instructions as needed. <Citation id="source1" /> <Citation id="source2" />
+
+## 3.3 Comparison
+
+| Property | Chat Completions | Responses |
+|---|---|---|
+| Input abstraction | Messages | Input items |
+| Output abstraction | Choices and messages | Typed output items |
+| Conversation history | Usually application-managed | Manual or provider-managed |
+| Function calling | Tool calls | Function call items |
+| Structured output | `response_format` | `text.format` |
+| Streaming | Completion chunks | Typed semantic events |
+| Output token limit | `max_completion_tokens` | `max_output_tokens` |
+| Best fit | Existing chat integrations | New OpenAI applications and tool workflows |
+
+OpenAI recommends Responses for new integrations while continuing to document Chat Completions. <Citation id="source2" />
+
+## 3.4 Stateless vs Stateful Interaction
+
+### Stateless
+
+Each request supplies its required context.
+
+$$
+R_t=f_\theta(H_t,U_t)
+$$
+
+$$
+H_{t+1}=H_t\cup\{U_t,R_t\}
+$$
+
+### Stateful
+
+The application references previously stored state.
+
+$$
+R_t=f_\theta(\operatorname{State}(id),U_t)
+$$
+
+Provider-managed state can reduce application complexity. Referencing an earlier response does not inherently eliminate context-window usage or input-token charges.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Responses API**
+
+```python
+response = client.responses.create(
+    model=MODEL,
+    instructions="You are a mathematics tutor.",
+    input="Explain differentiation."
+)
+
+print(response.output_text)
+```
+
+#### Python example 2
+
+**Responses API**
+
+```python
+follow_up = client.responses.create(
+    model=MODEL,
+    previous_response_id=response.id,
+    instructions="You are a mathematics tutor.",
+    input="Give a numerical example."
+)
+```

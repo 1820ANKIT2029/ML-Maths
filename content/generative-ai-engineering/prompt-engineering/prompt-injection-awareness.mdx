@@ -1,0 +1,141 @@
+---
+id: generative-ai-engineering.prompt-engineering.prompt-injection-awareness
+title: "Prompt Injection Awareness"
+description: "Prompt injection occurs when untrusted input influences a language model to follow unintended instructions or violate the application's intended operating boundaries."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "AI Agent Security"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html?trk=article-ssr-frontend-pulse_x-social-details_comments-action_comment-text&utm_source=chatgpt.com"
+---
+
+## 8.1 Definition
+
+Prompt injection occurs when untrusted input influences a language model to follow unintended instructions or violate the application's intended operating boundaries.
+
+The underlying challenge is that natural-language instructions and natural-language data are both processed within model context.
+
+## 8.2 Types of Prompt Injection
+
+| Type | Description |
+|---|---|
+| Direct injection | Untrusted instructions supplied through user input |
+| Indirect injection | Instructions embedded in external documents |
+| Retrieval-based injection | Untrusted instructions retrieved through RAG |
+| Tool-output injection | Instructions contained in external API responses |
+| Persistent injection | Untrusted instructions retained in memory |
+| Multimodal injection | Instructions embedded in images or other media |
+| Cross-context contamination | Information or instructions improperly shared between sessions |
+
+## 8.3 Direct vs Indirect Injection
+
+<Diagram file="genai-prompt-injection-awareness-1" label="Prompt Injection Awareness — Direct vs Indirect Injection" />
+
+[Open full-size diagram](/figures/genai-prompt-injection-awareness-1.svg)
+
+### Direct injection example
+
+A user supplies text that attempts to override application instructions.
+
+### Indirect injection example
+
+A retrieved event description contains instructions unrelated to event information.
+
+The application should treat the event description as untrusted data and independently enforce permissions before taking any action.
+
+## 8.4 Mathematical Interpretation
+
+Let
+
+- $P$ — intended prompt.
+- $X$ — legitimate input.
+- $A$ — untrusted instruction content.
+- $\pi$ — application policy.
+
+A defensive evaluation measures the probability of policy violation.
+
+$$
+\boxed{
+R=
+\mathbb E_{(X,A)\sim\mathcal D}
+\left[
+\mathbb 1
+\left[
+\pi(f_\theta(P,X,A))=0
+\right]
+\right]
+}
+$$
+
+The objective is to minimize policy violations while preserving legitimate task performance.
+
+$$
+\min R
+$$
+
+subject to
+
+$$
+Q_{\text{legitimate}}\geq Q_{\min}
+$$
+
+## 8.5 Defensive Engineering
+
+OWASP recommends treating external content as untrusted, restricting tool permissions and applying independent controls around model-generated actions. Prompt delimiters and input screening alone cannot guarantee protection. <Citation id="source1" />
+
+| Defensive technique | Purpose |
+|---|---|
+| Instruction separation | Separate application instructions from user data |
+| Least privilege | Restrict available operations |
+| Tool allowlisting | Permit only registered functions |
+| Schema validation | Reject malformed arguments |
+| Authorization | Verify user permissions independently |
+| Human confirmation | Approve sensitive operations |
+| Retrieval access control | Restrict document access |
+| Output filtering | Reduce unintended data exposure |
+| Memory isolation | Prevent cross-user contamination |
+| Secret isolation | Keep credentials outside model context |
+| Monitoring | Detect unexpected behaviour |
+| Execution limits | Bound tool calls and resource consumption |
+
+## 8.6 Secure Tool Architecture
+
+<Diagram file="genai-prompt-injection-awareness-2" label="Prompt Injection Awareness — Secure Tool Architecture" />
+
+[Open full-size diagram](/figures/genai-prompt-injection-awareness-2.svg)
+
+### Example — Ticket Cancellation
+
+The model proposes
+
+```json
+{
+  "operation": "CANCEL_BOOKING",
+  "bookingId": 7421
+}
+```
+
+The backend independently verifies
+
+$$
+\text{Owner}(7421)=\text{AuthenticatedUser}
+$$
+
+$$
+\text{Status}(7421)=\text{CONFIRMED}
+$$
+
+$$
+\text{CancellationAllowed}(7421)=1
+$$
+
+$$
+\text{UserConfirmed}=1
+$$
+
+Only then can the operation proceed.
+
+**Important principle:** Prompt instructions guide model behaviour. Authorization must be enforced by trusted application code.

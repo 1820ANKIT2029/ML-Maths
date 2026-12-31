@@ -1,0 +1,327 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.semantic-search
+title: "Semantic Search"
+description: "Semantic search retrieves information based on the learned meaning and relevance of a query."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 7.1 Definition
+
+Semantic search retrieves information based on the learned meaning and relevance of a query.
+
+Given documents
+
+$$
+\mathcal D=\{d_1,d_2,\ldots,d_N\}
+$$
+
+compute document embeddings,
+
+$$
+v_i=f_d(d_i)
+$$
+
+Given a query $q$,
+
+$$
+u=f_q(q)
+$$
+
+Retrieve
+
+$$
+\boxed{
+\mathcal R_k(q)=
+\operatorname{TopK}_{d_i\in\mathcal D}
+s(u,v_i)
+}
+$$
+
+## 7.2 Offline and Online Architecture
+
+<Diagram file="genai-semantic-search-1" label="Semantic Search — Offline and Online Architecture" />
+
+[Open full-size diagram](/figures/genai-semantic-search-1.svg)
+
+## 7.3 Numerical Example
+
+Query vector,
+
+$$
+q=[1,0]
+$$
+
+Document vectors,
+
+$$
+d_1=[0.9,0.1]
+$$
+
+$$
+d_2=[0.7,0.7]
+$$
+
+$$
+d_3=[0.2,0.9]
+$$
+
+$$
+d_4=[-1,0]
+$$
+
+Cosine similarity,
+
+| Document | Similarity |
+|---|---:|
+| $d_1$ | 0.9939 |
+| $d_2$ | 0.7071 |
+| $d_3$ | 0.2169 |
+| $d_4$ | −1.0000 |
+
+For $K=2$,
+
+$$
+\boxed{\mathcal R_2(q)=\{d_1,d_2\}}
+$$
+
+## 7.4 Python Implementation — Exact Semantic Search
+
+[View Python example 1](#python-example-1)
+
+The matrix multiplication computes cosine similarities because the vectors are normalized.
+
+$$
+D=
+\begin{bmatrix}
+d_1^T\\
+d_2^T\\
+\vdots\\
+d_N^T
+\end{bmatrix}
+$$
+
+$$
+\boxed{s=Dq}
+$$
+
+where
+
+$$
+D\in\mathbb R^{N\times d}
+$$
+
+$$
+q\in\mathbb R^d
+$$
+
+$$
+s\in\mathbb R^N
+$$
+
+## 7.5 Exact Nearest Neighbor Search
+
+Compare the query against every document vector.
+
+Computing one dot product costs
+
+$$
+O(d)
+$$
+
+For $N$ documents,
+
+$$
+\boxed{O(Nd)}
+$$
+
+Selecting top $K$ using a heap adds
+
+$$
+O(N\log K)
+$$
+
+### Example
+
+For
+
+$$
+N=10^7,\qquad d=768
+$$
+
+each query requires approximately
+
+$$
+10^7\times768
+$$
+
+$$
+\boxed{7.68\times10^9}
+$$
+
+component-wise multiplications for a full dot-product scan.
+
+This motivates approximate nearest neighbor search.
+
+## 7.6 Approximate Nearest Neighbor Search — ANN
+
+ANN trades a controlled amount of retrieval accuracy for faster search.
+
+| Algorithm | Core idea |
+|---|---|
+| Flat Search | Exhaustive comparison |
+| KD-Tree | Recursive spatial partitioning |
+| Ball Tree | Hierarchical metric balls |
+| LSH | Similarity-preserving hashing |
+| HNSW | Hierarchical proximity graph |
+| IVF | Cluster-based inverted file |
+| PQ | Compressed subvector representations |
+| IVF-PQ | Cluster search with compressed vectors |
+| DiskANN | Graph-based search optimized for disk storage |
+
+### A. HNSW
+
+Hierarchical Navigable Small World graphs organize vectors into multiple graph layers.
+
+- Upper layers provide long-range navigation.
+- Lower layers refine the nearest-neighbor search.
+
+| Parameter | Purpose |
+|---|---|
+| $M$ | Graph connectivity |
+| `ef_construction` | Candidate exploration during index construction |
+| `ef_search` | Candidate exploration during querying |
+
+Increasing `ef_search` typically improves recall while increasing latency.
+
+### B. IVF
+
+Inverted File Index partitions vector space into clusters.
+
+Cluster assignment,
+
+$$
+c(x)=\arg\min_j\|x-\mu_j\|^2
+$$
+
+At query time, search only selected nearby clusters.
+
+For approximately balanced clusters,
+
+$$
+\boxed{
+N_{\text{scanned}}\approx
+N\frac{n_{\text{probe}}}{n_{\text{list}}}
+}
+$$
+
+Example,
+
+$$
+N=1,000,000
+$$
+
+$$
+n_{\text{list}}=1000
+$$
+
+$$
+n_{\text{probe}}=10
+$$
+
+$$
+N_{\text{scanned}}\approx10000
+$$
+
+Approximately 1% of the original document vectors are scanned, excluding centroid search overhead.
+
+### C. Product Quantization
+
+Divide a vector into $m$ subvectors.
+
+$$
+x=[x^{(1)},x^{(2)},\ldots,x^{(m)}]
+$$
+
+Approximate each subvector by its nearest codebook centroid.
+
+$$
+\hat x^{(j)}=
+\arg\min_{c\in C_j}
+\|x^{(j)}-c\|^2
+$$
+
+If each codebook contains 256 centroids, each subvector requires 8 bits of code storage.
+
+For
+
+$$
+d=768,\qquad m=96
+$$
+
+Original FP32 storage,
+
+$$
+768\times4=3072\text{ bytes}
+$$
+
+Compressed code storage,
+
+$$
+96\times1=96\text{ bytes}
+$$
+
+$$
+\boxed{\text{Compression ratio}=32:1}
+$$
+
+This excludes codebook and index overhead.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Python Implementation — Exact Semantic Search**
+
+```python
+from sentence_transformers import SentenceTransformer
+import numpy as np
+
+model = SentenceTransformer(
+    "sentence-transformers/all-MiniLM-L6-v2"
+)
+
+documents = [
+    "How to cancel an event booking",
+    "Refund processing takes five working days",
+    "Find upcoming music concerts",
+    "How to update your payment method",
+    "Steps to download your ticket"
+]
+
+document_vectors = model.encode_document(
+    documents,
+    normalize_embeddings=True
+)
+
+query = "When will I get my money back?"
+
+query_vector = model.encode_query(
+    query,
+    normalize_embeddings=True
+)
+
+scores = document_vectors @ query_vector
+
+top_k = 3
+
+indices = np.argsort(-scores)[:top_k]
+
+for index in indices:
+    print(documents[index], scores[index])
+```

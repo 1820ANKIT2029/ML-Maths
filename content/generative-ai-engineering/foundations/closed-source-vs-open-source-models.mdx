@@ -1,0 +1,152 @@
+---
+id: generative-ai-engineering.foundations.closed-source-vs-open-source-models
+title: "Closed-source vs Open-source Models"
+description: "Compare model access, licensing, deployment and control over model weights."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 5.1 Closed-source Models
+
+The provider retains control over model weights, training implementation and distribution.
+
+Access is commonly provided through hosted APIs.
+
+Examples include proprietary GPT, Claude and Gemini model families.
+
+## 5.2 Open-weight Models
+
+Model weights are available for download under specified license conditions.
+
+Examples include releases from LLaMA, Qwen, Gemma, Mistral and DeepSeek.
+
+## 5.3 Open-source Models
+
+Open-source AI models provide the freedoms and supporting materials required to study, use, modify and redistribute the system under an applicable open-source definition.
+
+**Open-weight and open-source are separate classifications.** Downloadable weights alone do not establish that a model is open source.
+
+## 5.4 Comparison
+
+| Property | Closed-source API | Open-weight self-hosted |
+|---|---|---|
+| Weight access | Generally unavailable | Available |
+| Infrastructure | Provider-managed | Organization-managed |
+| Initial setup | Easier | More involved |
+| Fine-tuning | Provider-dependent | Greater flexibility |
+| Data control | Depends on provider terms | Greater deployment control |
+| Scaling | Managed by provider | Managed internally |
+| Offline deployment | Generally unavailable | Possible |
+| Quantization | Provider-controlled | Customizable |
+| Vendor dependency | Higher | Potentially lower |
+| Maintenance | Lower | Higher |
+| License | Proprietary | Varies by release |
+| Cost | Usage-based | Infrastructure and operations |
+
+## 5.5 Model Memory Requirements
+
+For a model with $N$ parameters and $b$-bit precision,
+
+$$
+\boxed{
+M_{\text{weights}}=\frac{Nb}{8}
+}
+$$
+
+For a 7B parameter model,
+
+| Precision | Bytes per parameter | Raw weight memory |
+|---|---:|---:|
+| FP32 | 4 | 28 GB |
+| FP16 | 2 | 14 GB |
+| BF16 | 2 | 14 GB |
+| INT8 | 1 | 7 GB |
+| INT4 | 0.5 | 3.5 GB |
+
+These values use decimal GB and exclude runtime overhead.
+
+Actual inference memory includes
+
+$$
+\boxed{
+M_{\text{total}}=
+M_{\text{weights}}+
+M_{\text{KV}}+
+M_{\text{activations}}+
+M_{\text{overhead}}
+}
+$$
+
+## 5.6 KV Cache Memory
+
+For a standard Transformer KV cache,
+
+$$
+\boxed{
+M_{\text{KV}}=
+2BLTH_{\text{KV}}d_hs
+}
+$$
+
+where
+
+- $B$ — batch size.
+- $L$ — number of layers.
+- $T$ — cached sequence length.
+- $H_{\text{KV}}$ — number of key-value heads.
+- $d_h$ — head dimension.
+- $s$ — bytes per element.
+- $2$ — key and value tensors.
+
+Long contexts and concurrent requests can significantly increase inference memory.
+
+## 5.7 API vs Self-hosting Cost
+
+API cost,
+
+$$
+C_{\text{API}}=
+Q\left(
+\frac{T_{\text{in}}P_{\text{in}}+
+T_{\text{out}}P_{\text{out}}}{10^6}
+\right)
+$$
+
+Self-hosting cost,
+
+$$
+C_{\text{self}}=F+Qc
+$$
+
+where $F$ is fixed infrastructure and operational cost, and $c$ is variable cost per request.
+
+Break-even request volume,
+
+$$
+\boxed{
+Q^*=\frac{F}{C_{\text{API/request}}-c}
+}
+$$
+
+This assumes positive per-request savings and sufficient serving capacity.
+
+### Numerical Example
+
+Assume hypothetical costs.
+
+- API cost per request = ₹0.50
+- Self-hosted variable cost = ₹0.10
+- Monthly fixed cost = ₹40,000
+
+$$
+Q^*=\frac{40000}{0.50-0.10}
+$$
+
+$$
+\boxed{Q^*=100,000\text{ requests/month}}
+$$
+
+Above this volume, self-hosting becomes cheaper under these assumptions.

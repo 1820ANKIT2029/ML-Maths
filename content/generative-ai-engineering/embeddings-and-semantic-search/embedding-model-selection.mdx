@@ -1,0 +1,170 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.embedding-model-selection
+title: "Embedding Model Selection"
+description: "Compare embedding models by retrieval quality, vector size, storage requirements and latency."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Migration Guide"
+    url: "https://sbert.net/docs/migration_guide.html"
+---
+
+## 5.1 Selection Criteria
+
+| Criterion | Importance |
+|---|---|
+| Retrieval quality | Ability to retrieve relevant documents |
+| Embedding dimension | Storage and computation |
+| Maximum input length | Document and chunk size |
+| Language support | Multilingual retrieval |
+| Domain specialization | Technical, legal, academic or code search |
+| Query latency | User-facing performance |
+| Indexing throughput | Bulk document ingestion |
+| Inference cost | Operational budget |
+| Licensing | Deployment permissions |
+| Normalization | Similarity metric compatibility |
+| Deployment | Local, cloud or private infrastructure |
+| Version stability | Long-term index maintenance |
+
+## 5.2 Representative Model Families
+
+| Model family | Typical use |
+|---|---|
+| all-MiniLM | Lightweight sentence retrieval |
+| MPNet-based SBERT | General semantic similarity |
+| E5 | Query-document retrieval |
+| BGE | Semantic retrieval |
+| BGE-M3 | Multilingual and multiple retrieval representations |
+| GTE | General text retrieval |
+| OpenAI embeddings | Managed embedding API |
+| Cohere Embed | Managed search and retrieval |
+| Gemini embeddings | Managed semantic representation |
+| CLIP | Cross-modal image-text search |
+| SPLADE | Learned sparse retrieval |
+| ColBERT | Token-level late interaction |
+
+Different models may require separate query and document instructions. Sentence Transformers provides `encode_query()` and `encode_document()` for retrieval-oriented workflows. <Citation id="source1" />
+
+## 5.3 Mathematical Model Selection
+
+Let the candidate embedding models be
+
+$$
+\mathcal M=\{M_1,M_2,\ldots,M_n\}
+$$
+
+Define utility,
+
+$$
+\boxed{
+U(M)=
+\alpha Q(M)
+-\beta L(M)
+-\gamma C(M)
+-\delta S(M)
+}
+$$
+
+where
+
+- $Q$ — retrieval quality.
+- $L$ — query latency.
+- $C$ — computational cost.
+- $S$ — storage requirements.
+
+The optimal model is
+
+$$
+\boxed{
+M^*=\arg\max_{M\in\mathcal M}U(M)
+}
+$$
+
+subject to
+
+$$
+Recall@K\geq R_{\min}
+$$
+
+$$
+Latency_{95}\leq L_{\max}
+$$
+
+$$
+Storage\leq S_{\max}
+$$
+
+## 5.4 Embedding Storage Calculation
+
+For
+
+- $N$ vectors.
+- $d$ dimensions.
+- $b$ bytes per dimension.
+
+Raw vector storage is
+
+$$
+\boxed{M=Ndb}
+$$
+
+### Numerical Example
+
+Suppose
+
+$$
+N=10^6
+$$
+
+and embeddings use FP32.
+
+$$
+b=4
+$$
+
+| Dimension | One vector | 1 million vectors | 10 million vectors |
+|---:|---:|---:|---:|
+| 384 | 1,536 bytes | 1.536 GB | 15.36 GB |
+| 768 | 3,072 bytes | 3.072 GB | 30.72 GB |
+| 1,024 | 4,096 bytes | 4.096 GB | 40.96 GB |
+| 1,536 | 6,144 bytes | 6.144 GB | 61.44 GB |
+| 3,072 | 12,288 bytes | 12.288 GB | 122.88 GB |
+
+These are decimal storage values excluding indexes, metadata, row overhead and replication.
+
+## 5.5 Model Selection Example
+
+Hypothetical benchmark results,
+
+| Property | Model A | Model B | Model C |
+|---|---:|---:|---:|
+| Dimension | 384 | 768 | 1,536 |
+| Recall@10 | 86% | 93% | 95% |
+| NDCG@10 | 0.78 | 0.87 | 0.89 |
+| P95 latency | 10 ms | 25 ms | 60 ms |
+| Raw storage for 1M vectors | 1.536 GB | 3.072 GB | 6.144 GB |
+
+Suppose
+
+$$
+Recall@10\geq90\%
+$$
+
+$$
+Latency_{95}\leq40ms
+$$
+
+$$
+Storage\leq5GB
+$$
+
+Then
+
+$$
+\boxed{M^*=M_B}
+$$
+
+A larger embedding dimension does not inherently imply better retrieval quality.

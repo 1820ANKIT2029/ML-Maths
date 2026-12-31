@@ -1,0 +1,141 @@
+---
+id: generative-ai-engineering.foundations.foundation-models
+title: "Foundation Models"
+description: "A foundation model is a model trained on broad datasets at substantial scale that can be adapted to numerous downstream tasks."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 3.1 Definition
+
+A foundation model is a model trained on broad datasets at substantial scale that can be adapted to numerous downstream tasks.
+
+The central idea is reusable learned representations.
+
+<Diagram file="genai-foundation-models-1" label="Foundation Models — Definition" />
+
+[Open full-size diagram](/figures/genai-foundation-models-1.svg)
+
+## 3.2 Mathematical Formulation
+
+Pre-training,
+
+$$
+\boxed{
+\theta_0=
+\arg\min_\theta
+\mathbb E_{x\sim\mathcal D_{\text{pre}}}
+[\mathcal L_{\text{pre}}(x;\theta)]
+}
+$$
+
+For downstream task $k$, one possible adaptation objective is
+
+$$
+\boxed{
+\theta_k=
+\arg\min_\theta
+\left[
+\mathcal L_k(\theta)
++\lambda\|\theta-\theta_0\|_2^2
+\right]
+}
+$$
+
+where the second term optionally constrains deviation from pretrained parameters.
+
+## 3.3 Types of Foundation Models
+
+| Category | Examples | Applications |
+|---|---|---|
+| Language | GPT, LLaMA, Qwen | Text generation |
+| Encoder-based language | BERT, RoBERTa | Classification, embeddings |
+| Vision | ViT, DINOv2, SAM | Image understanding |
+| Vision-language | CLIP, LLaVA | Multimodal understanding |
+| Image generation | Stable Diffusion, FLUX | Image synthesis |
+| Speech | Whisper, wav2vec 2.0 | Speech recognition |
+| Code | Code Llama, StarCoder | Code generation |
+| Multimodal | GPT-4o, Gemini | Cross-modal reasoning |
+
+## 3.4 Foundation Model Training Lifecycle
+
+| Stage | Objective | Mathematical principle |
+|---|---|---|
+| Pre-training | General representations | Self-supervised learning |
+| Continued pre-training | Domain knowledge | Domain-specific likelihood |
+| Supervised fine-tuning | Instruction following | Conditional likelihood |
+| Reward modeling | Learn preferences | Pairwise ranking |
+| Preference optimization | Align responses | RLHF, DPO |
+| Evaluation | Measure capabilities | Statistical estimation |
+
+These stages vary by model and training strategy.
+
+## 3.5 Scaling Laws
+
+A common empirical approximation is
+
+$$
+\boxed{
+L(N,D)=L_\infty+
+\frac{A}{N^\alpha}+
+\frac{B}{D^\beta}
+}
+$$
+
+where
+
+- $N$ — number of model parameters.
+- $D$ — number of training tokens.
+- $L_\infty$ — estimated asymptotic loss.
+- $A,B,\alpha,\beta$ — empirically fitted constants.
+
+Approximate dense Transformer training compute,
+
+$$
+\boxed{C\approx6ND}
+$$
+
+## Numerical Example
+
+For a 7-billion-parameter model trained on 140 billion tokens,
+
+$$
+N=7\times10^9
+$$
+
+$$
+D=140\times10^9
+$$
+
+$$
+C\approx6(7\times10^9)(140\times10^9)
+$$
+
+$$
+\boxed{C\approx5.88\times10^{21}\text{ FLOPs}}
+$$
+
+This approximation illustrates why training foundation models from scratch requires substantial computational resources.
+
+## 3.6 Important Properties
+
+- Transfer learning
+- In-context learning
+- Few-shot learning
+- Zero-shot learning
+- Multitask generalization
+- Representation reuse
+- Multimodal learning
+
+## Limitations
+
+- Hallucinations
+- Training data bias
+- Knowledge staleness
+- Context window limitations
+- High inference costs
+- Limited interpretability
+- Inconsistent reasoning

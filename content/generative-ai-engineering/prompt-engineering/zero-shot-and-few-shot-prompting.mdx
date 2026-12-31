@@ -1,0 +1,270 @@
+---
+id: generative-ai-engineering.prompt-engineering.zero-shot-and-few-shot-prompting
+title: "Zero-shot and Few-shot Prompting"
+description: "Zero-shot prompting asks a model to perform a task without providing demonstration examples."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Prompt engineering"
+    url: "https://developers.openai.com/api/docs/guides/prompt-engineering?api-mode=responses&site_locale=en&utm_source=chatgpt.com"
+---
+
+## 3.1 Zero-shot Prompting
+
+Zero-shot prompting asks a model to perform a task without providing demonstration examples.
+
+$$
+\boxed{
+\hat y=\arg\max_yP_\theta(y\mid I,x)
+}
+$$
+
+### Example
+
+```text
+Classify the following customer message into one category.
+
+Categories:
+BOOKING
+CANCELLATION
+REFUND
+GENERAL_QUERY
+
+Message:
+I cancelled my tickets but haven't received my money.
+
+Return only the category.
+```
+
+Expected output,
+
+```text
+REFUND
+```
+
+### Advantages
+
+- Low token consumption.
+- Simple implementation.
+- Easy prompt maintenance.
+- Suitable for familiar tasks.
+
+### Limitations
+
+- Ambiguous classification boundaries.
+- Inconsistent formatting.
+- Greater dependence on pretrained knowledge.
+
+## 3.2 One-shot Prompting
+
+Provide exactly one demonstration.
+
+$$
+\boxed{
+P_\theta(y\mid I,x_1,y_1,x)
+}
+$$
+
+### Example
+
+```text
+Classify customer support messages.
+
+Example:
+Input: I want my money back.
+Output: REFUND
+
+Input: My cancelled booking amount has not arrived.
+Output:
+```
+
+Expected output,
+
+```text
+REFUND
+```
+
+## 3.3 Few-shot Prompting
+
+Provide multiple demonstrations of desired behaviour.
+
+Given
+
+$$
+\mathcal D_k=
+\{(x_1,y_1),(x_2,y_2),\ldots,(x_k,y_k)\}
+$$
+
+the prediction is
+
+$$
+\boxed{
+\hat y=
+\arg\max_yP_\theta(y\mid I,\mathcal D_k,x)
+}
+$$
+
+This is a form of in-context learning. The model uses examples during inference without updating its parameters. <Citation id="source1" />
+
+### Example
+
+```text
+Classify the message using the demonstrated categories.
+
+Input: I need two concert tickets.
+Output: BOOKING
+
+Input: Cancel my reservation.
+Output: CANCELLATION
+
+Input: When will my money be returned?
+Output: REFUND
+
+Input: Where is the concert venue?
+Output: GENERAL_QUERY
+
+Input: I cancelled yesterday and still have not been paid.
+Output:
+```
+
+Expected output,
+
+```text
+REFUND
+```
+
+## 3.4 Comparison
+
+| Property | Zero-shot | One-shot | Few-shot |
+|---|---|---|---|
+| Examples | 0 | 1 | Multiple |
+| Token cost | Low | Low–Medium | Higher |
+| Task demonstration | None | Limited | Stronger |
+| Format guidance | Instructions | Example | Multiple examples |
+| Context consumption | Low | Moderate | Higher |
+| Parameter updates | No | No | No |
+
+Few-shot prompting does not always outperform zero-shot prompting. Poor examples can introduce incorrect patterns.
+
+## 3.5 Mathematical Interpretation — Bayesian In-Context Learning
+
+One theoretical interpretation treats demonstrations as evidence about an unknown task $\tau$.
+
+$$
+P(y\mid x,\mathcal D_k)=
+\int P(y\mid x,\tau)
+P(\tau\mid\mathcal D_k)\,d\tau
+$$
+
+Using Bayes' theorem,
+
+$$
+P(\tau\mid\mathcal D_k)
+=
+\frac{P(\mathcal D_k\mid\tau)P(\tau)}
+{P(\mathcal D_k)}
+$$
+
+The demonstrations help identify which task or pattern should be applied.
+
+This is a useful theoretical interpretation, not a claim that every Transformer explicitly performs Bayesian inference.
+
+## 3.6 Dynamic Few-shot Example Selection
+
+Instead of including fixed examples, retrieve the most relevant demonstrations for each query.
+
+For query embedding $q$ and example embedding $e_i$,
+
+$$
+s_i=
+\frac{q^Te_i}{\|q\|\|e_i\|}
+$$
+
+Select
+
+$$
+\boxed{
+\mathcal D_k^*=
+\operatorname{TopK}_{i}(s_i)
+}
+$$
+
+### Numerical Example
+
+| Example | Cosine similarity |
+|---|---:|
+| Booking request | 0.35 |
+| Refund delay | 0.96 |
+| Cancellation confirmation | 0.82 |
+| Venue location | 0.15 |
+| Payment reversal | 0.91 |
+
+For $k=3$, select
+
+$$
+\boxed{\{0.96,0.91,0.82\}}
+$$
+
+<Diagram file="genai-zero-shot-and-few-shot-prompting-1" label="Zero-shot and Few-shot Prompting — Numerical Example" />
+
+[Open full-size diagram](/figures/genai-zero-shot-and-few-shot-prompting-1.svg)
+
+### Example Selection with Diversity
+
+Maximum Marginal Relevance (MMR) balances similarity and diversity.
+
+$$
+\boxed{
+e^*=\arg\max_{e_i\notin S}
+\left[
+\lambda\operatorname{sim}(q,e_i)
+-(1-\lambda)
+\max_{e_j\in S}\operatorname{sim}(e_i,e_j)
+\right]
+}
+$$
+
+where $S$ is the set of already selected examples. Start with the most relevant example.
+
+This reduces redundant demonstrations.
+
+## 3.7 Cost of Few-shot Prompting
+
+Suppose
+
+- Base instructions = 300 tokens.
+- Each example = 150 tokens.
+- User request = 100 tokens.
+- Expected output = 200 tokens.
+
+For $k$ demonstrations,
+
+$$
+T(k)=300+150k+100+200
+$$
+
+$$
+\boxed{T(k)=600+150k}
+$$
+
+| Demonstrations | Total tokens |
+|---:|---:|
+| 0 | 600 |
+| 1 | 750 |
+| 3 | 1,050 |
+| 5 | 1,350 |
+| 10 | 2,100 |
+
+The optimal number of examples can be selected empirically.
+
+$$
+\boxed{
+k^*=\arg\max_k
+[Q(k)-\lambda C(k)]
+}
+$$
+
+

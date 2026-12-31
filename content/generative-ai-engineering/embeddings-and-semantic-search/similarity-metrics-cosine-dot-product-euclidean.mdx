@@ -1,0 +1,268 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.similarity-metrics-cosine-dot-product-euclidean
+title: "Similarity Metrics (Cosine, Dot Product, Euclidean)"
+description: "The similarity metric determines how two vectors are compared."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+Let
+
+$$
+x,y\in\mathbb R^d
+$$
+
+The similarity metric determines how two vectors are compared.
+
+## 4.1 Cosine Similarity
+
+Measures angular similarity.
+
+$$
+\boxed{
+\cos(x,y)=
+\frac{x^Ty}{\|x\|_2\|y\|_2}
+}
+$$
+
+By the Cauchy–Schwarz inequality,
+
+$$
+-1\leq\cos(x,y)\leq1
+$$
+
+for non-zero vectors.
+
+| Value | Geometrical interpretation |
+|---:|---|
+| 1 | Same direction |
+| 0.5 | Angle of $60^\circ$ |
+| 0 | Orthogonal |
+| -0.5 | Angle of $120^\circ$ |
+| -1 | Opposite direction |
+
+Cosine distance,
+
+$$
+\boxed{
+D_{\cos}(x,y)=1-\cos(x,y)
+}
+$$
+
+### Numerical Example
+
+$$
+x=[1,2,3]
+$$
+
+$$
+y=[2,3,4]
+$$
+
+Dot product,
+
+$$
+x^Ty=2+6+12=20
+$$
+
+Norms,
+
+$$
+\|x\|=\sqrt{14}
+$$
+
+$$
+\|y\|=\sqrt{29}
+$$
+
+Therefore,
+
+$$
+\cos(x,y)=
+\frac{20}{\sqrt{14}\sqrt{29}}
+$$
+
+$$
+\boxed{\cos(x,y)\approx0.9926}
+$$
+
+## 4.2 Dot Product Similarity
+
+$$
+\boxed{
+s(x,y)=x^Ty=\sum_{i=1}^{d}x_iy_i
+}
+$$
+
+Using the geometrical relationship,
+
+$$
+x^Ty=\|x\|\|y\|\cos\theta
+$$
+
+The dot product depends on both direction and magnitude.
+
+For the previous example,
+
+$$
+\boxed{x^Ty=20}
+$$
+
+### Applications
+
+- Maximum Inner Product Search (MIPS)
+- Recommendation systems
+- Retrieval models trained with inner products
+- Attention mechanisms
+
+## 4.3 Euclidean Distance — L2 Distance
+
+$$
+\boxed{
+D_2(x,y)=
+\sqrt{\sum_{i=1}^{d}(x_i-y_i)^2}
+}
+$$
+
+For
+
+$$
+x=[1,2,3],\qquad y=[2,3,4]
+$$
+
+$$
+D_2(x,y)=
+\sqrt{(1-2)^2+(2-3)^2+(3-4)^2}
+$$
+
+$$
+\boxed{D_2(x,y)=\sqrt3\approx1.732}
+$$
+
+Lower distance indicates closer vectors.
+
+## 4.4 Manhattan Distance — L1 Distance
+
+$$
+\boxed{
+D_1(x,y)=\sum_{i=1}^{d}|x_i-y_i|
+}
+$$
+
+For the previous example,
+
+$$
+D_1=1+1+1
+$$
+
+$$
+\boxed{D_1=3}
+$$
+
+## 4.5 Relationship Between Cosine, Dot Product and Euclidean Distance
+
+This is an important mathematical result for vector search.
+
+Consider normalized vectors,
+
+$$
+\hat x=\frac{x}{\|x\|}
+$$
+
+$$
+\hat y=\frac{y}{\|y\|}
+$$
+
+Therefore,
+
+$$
+\|\hat x\|=\|\hat y\|=1
+$$
+
+Now,
+
+$$
+\begin{aligned}
+\|\hat x-\hat y\|^2
+&=(\hat x-\hat y)^T(\hat x-\hat y)\\
+&=\|\hat x\|^2+\|\hat y\|^2-2\hat x^T\hat y\\
+&=2-2\hat x^T\hat y
+\end{aligned}
+$$
+
+Since
+
+$$
+\hat x^T\hat y=\cos(x,y)
+$$
+
+we obtain
+
+$$
+\boxed{
+\|\hat x-\hat y\|^2=
+2(1-\cos(x,y))
+}
+$$
+
+Therefore, for unit-normalized vectors,
+
+$$
+\boxed{
+\arg\max_i \cos(q,d_i)
+=
+\arg\max_i\hat q^T\hat d_i
+=
+\arg\min_i\|\hat q-\hat d_i\|_2
+}
+$$
+
+**All three metrics produce the same exact ranking for unit-normalized vectors**, subject to ties and numerical precision.
+
+## 4.6 When Metrics Produce Different Rankings
+
+Consider
+
+$$
+q=[1,0]
+$$
+
+$$
+A=[10,1]
+$$
+
+$$
+B=[1,0]
+$$
+
+$$
+C=[2,2]
+$$
+
+| Document | Cosine ↑ | Dot product ↑ | Euclidean ↓ |
+|---|---:|---:|---:|
+| A | 0.995 | 10 | 9.055 |
+| B | 1.000 | 1 | 0 |
+| C | 0.707 | 2 | 2.236 |
+
+Rankings,
+
+- Cosine → B, A, C
+- Dot product → A, C, B
+- Euclidean → B, C, A
+
+The metric should match the embedding model's training objective and normalization requirements.
+
+## 4.7 Comparison
+
+| Metric | Formula | Better score | Magnitude-sensitive |
+|---|---|---|---|
+| Cosine | $x^Ty/(\Vert x\Vert \Vert y\Vert )$ | Higher | No |
+| Dot product | $x^Ty$ | Higher | Yes |
+| Euclidean | $\Vert x-y\Vert _2$ | Lower | Yes |
+| Manhattan | $\Vert x-y\Vert _1$ | Lower | Yes |
+
+A cosine similarity of 0.8 is not equivalent to an 80% probability of relevance. Thresholds require calibration on representative data.

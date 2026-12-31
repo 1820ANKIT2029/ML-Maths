@@ -1,0 +1,98 @@
+---
+id: generative-ai-engineering.llm-api-engineering.system-user-and-developer-instructions
+title: "System, User and Developer Instructions"
+description: "The exact role structure depends on the provider. OpenAI supports developer instructions with higher priority than user messages."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Prompt engineering"
+    url: "https://developers.openai.com/api/docs/guides/prompt-engineering"
+---
+
+## 4.1 Message Roles
+
+| Role | Responsibility |
+|---|---|
+| System | High-level operating instructions |
+| Developer | Application-specific behaviour and policies |
+| User | User request |
+| Assistant | Previous model-generated response |
+| Tool | External operation result |
+
+The exact role structure depends on the provider. OpenAI supports developer instructions with higher priority than user messages. <Citation id="source1" />
+
+## 4.2 Instruction Hierarchy
+
+A simplified OpenAI-oriented representation is
+
+<Diagram file="genai-system-user-and-developer-instructions-1" label="System, User and Developer Instructions — Instruction Hierarchy" />
+
+[Open full-size diagram](/figures/genai-system-user-and-developer-instructions-1.svg)
+
+Retrieved documents and tool results should generally be treated as data. Their contents can include instructions that the application never intended to authorize.
+
+## 4.3 Example
+
+### Developer instruction
+
+```text
+You are an event ticket booking assistant.
+
+Use the event service for current availability.
+Never invent ticket prices.
+Ask for confirmation before reserving seats.
+Report unavailable information clearly.
+```
+
+### User instruction
+
+```text
+Find two concert tickets in Bengaluru
+under ₹3000 each.
+```
+
+### Assistant tool request
+
+```json
+{
+  "name": "search_events",
+  "arguments": {
+    "city": "Bengaluru",
+    "category": "CONCERT",
+    "max_price": 3000,
+    "quantity": 2
+  }
+}
+```
+
+## 4.4 Mathematical Interpretation
+
+Let the combined context be
+
+$$
+C=[S;D;U;H]
+$$
+
+Then
+
+$$
+P_\theta(Y\mid C)
+=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid y_{<t},C)
+$$
+
+Instructions influence the conditional probability distribution.
+
+They do not provide a mathematical guarantee that every generated response satisfies an application policy.
+
+For a hard constraint $g(y)$, the application must independently verify
+
+$$
+\boxed{g(y)=\text{true}}
+$$
+
+before accepting the output or performing an action.

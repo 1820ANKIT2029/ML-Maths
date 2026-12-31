@@ -1,0 +1,263 @@
+---
+id: generative-ai-engineering.llm-api-engineering.fallback-models-and-provider-routing
+title: "Fallback Models and Provider Routing"
+description: "A fallback model is an alternative model used when the primary model cannot satisfy the request."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 10.1 Fallback Models
+
+A fallback model is an alternative model used when the primary model cannot satisfy the request.
+
+<Diagram file="genai-fallback-models-and-provider-routing-1" label="Fallback Models and Provider Routing — Fallback Models" />
+
+[Open full-size diagram](/figures/genai-fallback-models-and-provider-routing-1.svg)
+
+Fallback triggers can include
+
+- Provider outage
+- Timeout
+- Rate limiting
+- Context length incompatibility
+- Invalid structured output
+- Insufficient quality
+- Budget exhaustion
+
+A fallback must satisfy the same applicable privacy, authorization and safety requirements.
+
+## 10.2 Mathematical Reliability
+
+Suppose two independent providers have availability
+
+$$
+A_1=0.99
+$$
+
+$$
+A_2=0.98
+$$
+
+Combined availability under ideal failover,
+
+$$
+\boxed{
+A_{\text{combined}}=
+1-(1-A_1)(1-A_2)
+}
+$$
+
+$$
+A_{\text{combined}}=
+1-(0.01)(0.02)
+$$
+
+$$
+\boxed{A_{\text{combined}}=99.98\%}
+$$
+
+For $n$ independent providers,
+
+$$
+\boxed{
+A=1-\prod_{i=1}^{n}(1-A_i)
+}
+$$
+
+Actual availability may be lower because of shared infrastructure, correlated failures, incompatible model capabilities and exhausted deadlines.
+
+## 10.3 Expected Fallback Cost
+
+Let
+
+- $C_1$ — primary attempt cost.
+- $C_2$ — fallback attempt cost.
+- $p_1$ — primary failure probability.
+
+Then
+
+$$
+\boxed{
+\mathbb E[C]=C_1+p_1C_2
+}
+$$
+
+assuming the stated costs are incurred per attempted call.
+
+Example,
+
+$$
+C_1=\text{INR }0.10
+$$
+
+$$
+C_2=\text{INR }0.80
+$$
+
+$$
+p_1=0.05
+$$
+
+$$
+\mathbb E[C]=0.10+0.05(0.80)
+$$
+
+$$
+\boxed{\mathbb E[C]=\text{INR }0.14}
+$$
+
+## 10.4 Provider Routing Strategies
+
+| Strategy | Decision criterion |
+|---|---|
+| Round Robin | Alternate providers |
+| Weighted Routing | Fixed traffic proportions |
+| Cost-based | Lowest eligible cost |
+| Latency-based | Lowest predicted latency |
+| Quality-based | Highest expected task accuracy |
+| Capability-based | Required model features |
+| Complexity-based | Estimated task difficulty |
+| Availability-based | Provider health |
+| Geographic | Data residency and latency |
+| Semantic Routing | Query meaning |
+| Cascade Routing | Escalation after validation failure |
+| Adaptive Routing | Historical feedback |
+
+## 10.5 Weighted Routing
+
+Suppose
+
+$$
+P(M_i)=w_i
+$$
+
+subject to
+
+$$
+\sum_{i=1}^{n}w_i=1
+$$
+
+Expected cost,
+
+$$
+\boxed{
+\mathbb E[C]=\sum_{i=1}^{n}w_iC_i
+}
+$$
+
+Expected quality under random routing over a common workload,
+
+$$
+\boxed{
+\mathbb E[Q]=\sum_{i=1}^{n}w_iQ_i
+}
+$$
+
+### Numerical Example
+
+| Model | Traffic | Cost | Accuracy |
+|---|---:|---:|---:|
+| Small | 60% | ₹0.05 | 85% |
+| Medium | 30% | ₹0.20 | 92% |
+| Large | 10% | ₹1.00 | 97% |
+
+Expected cost,
+
+$$
+E[C]=0.6(0.05)+0.3(0.20)+0.1(1)
+$$
+
+$$
+\boxed{E[C]=\text{INR }0.19}
+$$
+
+Expected accuracy,
+
+$$
+E[Q]=0.6(0.85)+0.3(0.92)+0.1(0.97)
+$$
+
+$$
+\boxed{E[Q]=88.3\%}
+$$
+
+## 10.6 Intelligent Model Routing
+
+Given request $x$, choose a model that maximizes expected utility.
+
+$$
+\boxed{
+M^*(x)=
+\arg\max_{M_i\in\mathcal F(x)}
+\left[
+\alpha Q_i(x)
+-\beta C_i(x)
+-\gamma L_i(x)
+\right]
+}
+$$
+
+where $\mathcal F(x)$ represents the models satisfying mandatory constraints.
+
+| Request | Suitable routing |
+|---|---|
+| Greeting | Small model |
+| Intent classification | Small model |
+| Entity extraction | Small structured-output model |
+| Document summarization | Medium model |
+| Complex mathematical reasoning | Strong reasoning model |
+| Private document analysis | Approved private deployment |
+| Real-time ticket availability | Model with tool integration |
+
+## 10.7 Cascade Routing
+
+First call a low-cost model. Escalate requests that fail validation.
+
+Let
+
+$$
+p_e=P(\text{escalation})
+$$
+
+Then
+
+$$
+\boxed{
+E[C]=C_{\text{small}}+p_eC_{\text{large}}
+}
+$$
+
+Suppose
+
+$$
+C_{\text{small}}=\text{INR }0.05
+$$
+
+$$
+C_{\text{large}}=\text{INR }1
+$$
+
+$$
+p_e=0.15
+$$
+
+Then
+
+$$
+E[C]=0.05+0.15(1)
+$$
+
+$$
+\boxed{E[C]=\text{INR }0.20}
+$$
+
+Compared with always using the large model,
+
+$$
+\boxed{\text{Cost reduction}=80\%}
+$$
+
+The quality of the validation mechanism determines whether this saving is acceptable.

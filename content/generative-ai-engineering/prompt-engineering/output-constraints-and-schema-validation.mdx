@@ -1,0 +1,211 @@
+---
+id: generative-ai-engineering.prompt-engineering.output-constraints-and-schema-validation
+title: "Output Constraints and Schema Validation"
+description: "Use output constraints, schemas and application checks to validate generated responses."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Structured model outputs"
+    url: "https://developers.openai.com/api/docs/guides/structured-outputs"
+---
+
+## 7.1 Types of Output Constraints
+
+| Constraint | Example |
+|---|---|
+| Format | JSON, Markdown, CSV |
+| Length | Maximum 200 words |
+| Type | Integer, string, boolean |
+| Enumeration | BOOKING, REFUND |
+| Numerical range | Quantity between 1 and 10 |
+| Required fields | City and event type |
+| Grounding | Use supplied documents |
+| Language | English |
+| Semantic | End date must follow start date |
+| Business | Seats must be available |
+
+## 7.2 Hard Constraints vs Soft Constraints
+
+### Soft constraints
+
+Expressed through natural language.
+
+```text
+Return exactly three recommendations.
+```
+
+The model can still violate this instruction.
+
+### Hard constraints
+
+Enforced through supported structured decoding, parsers, validators or deterministic application logic.
+
+[View Python example 1](#python-example-1)
+
+## 7.3 JSON Schema Example
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "string",
+      "enum": [
+        "SEARCH_EVENTS",
+        "CANCEL_BOOKING",
+        "REFUND",
+        "UNKNOWN"
+      ]
+    },
+    "city": {
+      "type": ["string", "null"]
+    },
+    "quantity": {
+      "type": ["integer", "null"]
+    },
+    "maxPrice": {
+      "type": ["number", "null"]
+    }
+  },
+  "required": [
+    "intent",
+    "city",
+    "quantity",
+    "maxPrice"
+  ],
+  "additionalProperties": false
+}
+```
+
+Nullable fields allow the model to represent missing information without inventing values.
+
+Provider-supported structured outputs may implement only a subset of JSON Schema. Applications must also handle incomplete responses and refusals. <Citation id="source1" />
+
+## 7.4 Pydantic Validation
+
+[View Python example 2](#python-example-2)
+
+[View Python example 3](#python-example-3)
+
+The application can subsequently check whether sufficient information exists to perform the requested operation.
+
+## 7.5 Mathematical Formulation
+
+Let $\mathcal Y$ represent the space of possible outputs.
+
+Let $\mathcal V\subseteq\mathcal Y$ represent valid outputs.
+
+Constrained generation aims to produce
+
+$$
+\boxed{
+y^*=\arg\max_{y\in\mathcal V}
+P_\theta(y\mid x,P)
+}
+$$
+
+The validity set can be defined through constraints.
+
+$$
+\mathcal V=
+\{y:g_1(y)=1,\ldots,g_m(y)=1\}
+$$
+
+For example,
+
+$$
+g_1(y)=\mathbb 1[\text{valid JSON}]
+$$
+
+$$
+g_2(y)=\mathbb 1[\text{valid schema}]
+$$
+
+$$
+g_3(y)=\mathbb 1[\text{valid business rules}]
+$$
+
+Overall acceptance,
+
+$$
+\boxed{
+A(y)=\prod_{i=1}^{m}g_i(y)
+}
+$$
+
+The response is accepted only when all mandatory checks pass.
+
+## 7.6 Multi-layer Validation
+
+<Diagram file="genai-output-constraints-and-schema-validation-1" label="Output Constraints and Schema Validation — Multi-layer Validation" />
+
+[Open full-size diagram](/figures/genai-output-constraints-and-schema-validation-1.svg)
+
+| Layer | Detects |
+|---|---|
+| Syntax validation | Malformed JSON |
+| Schema validation | Missing fields or invalid types |
+| Semantic validation | Contradictory or impossible values |
+| Business validation | Invalid booking conditions |
+| Authorization | Unauthorized actions |
+| Transaction validation | Concurrent updates and duplicate operations |
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Hard constraints**
+
+```python
+if len(recommendations) != 3:
+    raise ValueError("Expected three recommendations")
+```
+
+#### Python example 2
+
+**Pydantic Validation**
+
+```python
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Literal
+from decimal import Decimal
+
+class TicketIntent(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid"
+    )
+
+    intent: Literal[
+        "SEARCH_EVENTS",
+        "CANCEL_BOOKING",
+        "REFUND",
+        "UNKNOWN"
+    ]
+
+    city: str | None
+
+    quantity: int | None = Field(
+        ge=1,
+        le=10
+    )
+
+    maxPrice: Decimal | None = Field(
+        gt=0
+    )
+```
+
+#### Python example 3
+
+**Pydantic Validation**
+
+```python
+result = TicketIntent.model_validate_json(
+    generated_json
+)
+```

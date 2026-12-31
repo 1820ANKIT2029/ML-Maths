@@ -1,0 +1,280 @@
+---
+id: generative-ai-engineering.foundations.generative-ai-fundamentals
+title: "Generative AI Fundamentals"
+description: "Generative AI refers to machine learning systems that learn the underlying probability distribution of data and generate new samples resembling the training distribution."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 1.1 Definition
+
+Generative AI refers to machine learning systems that learn the underlying probability distribution of data and generate new samples resembling the training distribution.
+
+Given a dataset
+
+$$
+\mathcal D=\{x_1,x_2,\ldots,x_N\}
+$$
+
+where
+
+$$
+x_i\sim p_{\text{data}}(x)
+$$
+
+our objective is to learn a parameterized distribution
+
+$$
+\boxed{p_\theta(x)\approx p_{\text{data}}(x)}
+$$
+
+Once trained, we can generate new samples.
+
+$$
+x_{\text{new}}\sim p_\theta(x)
+$$
+
+## 1.2 Mathematical Objective
+
+Using Maximum Likelihood Estimation (MLE),
+
+$$
+\theta^*=\arg\max_\theta
+\prod_{i=1}^{N}p_\theta(x_i)
+$$
+
+Taking logarithms,
+
+$$
+\theta^*=\arg\max_\theta
+\sum_{i=1}^{N}\log p_\theta(x_i)
+$$
+
+Equivalently, minimizing negative log-likelihood,
+
+$$
+\boxed{
+\mathcal L(\theta)=
+-\frac{1}{N}\sum_{i=1}^{N}\log p_\theta(x_i)
+}
+$$
+
+At the population level, this corresponds to minimizing forward KL divergence.
+
+$$
+D_{KL}(p_{\text{data}}\|p_\theta)
+=
+\mathbb E_{p_{\text{data}}}
+\left[
+\log\frac{p_{\text{data}}(x)}
+{p_\theta(x)}
+\right]
+$$
+
+$$
+\boxed{
+\theta^*=\arg\min_\theta
+D_{KL}(p_{\text{data}}\|p_\theta)
+}
+$$
+
+Different generative architectures use different objectives, including adversarial training, variational inference and score matching.
+
+## 1.3 Unconditional vs Conditional Generation
+
+| Property | Unconditional | Conditional |
+|---|---|---|
+| Distribution | $p_\theta(x)$ | $p_\theta(x\mid c)$ |
+| Input | Random noise or initial state | Context, prompt or conditioning signal |
+| Objective | Generate realistic samples | Generate context-relevant samples |
+| Example | Random face generation | Text-to-image generation |
+
+For conditional generation,
+
+$$
+\boxed{
+\mathcal L(\theta)=
+-\mathbb E_{(x,c)\sim p_{\text{data}}}
+[\log p_\theta(x\mid c)]
+}
+$$
+
+Here, $c$ represents the conditioning information.
+
+## 1.4 Major Generative Model Families
+
+| Model | Mathematical principle | Applications |
+|---|---|---|
+| Autoregressive Models | Chain rule of probability | Text, code, audio |
+| VAE | Variational inference | Representation learning |
+| GAN | Adversarial optimization | Image synthesis |
+| Diffusion Models | Iterative denoising | Images, video, audio |
+| Normalizing Flows | Change of variables | Density estimation |
+| Energy-Based Models | Energy minimization | Structured generation |
+| Flow Matching | Learning continuous transport | Image and audio generation |
+
+### A. Autoregressive Models
+
+Using the chain rule,
+
+$$
+\boxed{
+p_\theta(x_1,\ldots,x_T)
+=
+\prod_{t=1}^{T}
+p_\theta(x_t\mid x_{<t})
+}
+$$
+
+Training objective,
+
+$$
+\mathcal L=
+-\sum_{t=1}^{T}
+\log p_\theta(x_t\mid x_{<t})
+$$
+
+Examples include GPT and LLaMA.
+
+### B. Variational Autoencoders
+
+$$
+p_\theta(x)=\int p_\theta(x\mid z)p(z)\,dz
+$$
+
+Evidence Lower Bound (ELBO),
+
+$$
+\boxed{
+\mathcal L_{\text{ELBO}}=
+\mathbb E_{q_\phi(z\mid x)}
+[\log p_\theta(x\mid z)]
+-
+D_{KL}(q_\phi(z\mid x)\|p(z))
+}
+$$
+
+Maximize reconstruction quality while regularizing the latent distribution.
+
+### C. Generative Adversarial Networks
+
+$$
+\boxed{
+\begin{aligned}
+\min_G\max_D V(D,G)
+={}&\mathbb E_{x\sim p_{\text{data}}}
+[\log D(x)]\\
+&+\mathbb E_{z\sim p(z)}
+[\log(1-D(G(z)))]
+\end{aligned}
+}
+$$
+
+- Generator $G$ produces synthetic samples.
+- Discriminator $D$ distinguishes real and generated samples.
+
+### D. Diffusion Models
+
+Forward noising process,
+
+$$
+x_t=
+\sqrt{\bar\alpha_t}x_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+$$
+
+where
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+Common noise prediction objective,
+
+$$
+\boxed{
+\mathcal L=
+\mathbb E_{x_0,t,\epsilon}
+\left[
+\|\epsilon-\epsilon_\theta(x_t,t)\|_2^2
+\right]
+}
+$$
+
+Generation progressively removes noise.
+
+## 1.5 How an LLM Generates Text
+
+<Diagram file="genai-generative-ai-fundamentals-1" label="Generative AI Fundamentals — How an LLM Generates Text" />
+
+[Open full-size diagram](/figures/genai-generative-ai-fundamentals-1.svg)
+
+Given a hidden representation,
+
+$$
+h_t\in\mathbb R^d
+$$
+
+the output logits are
+
+$$
+z_t=W_oh_t+b
+$$
+
+where
+
+$$
+W_o\in\mathbb R^{|V|\times d}
+$$
+
+Token probabilities are obtained using softmax.
+
+$$
+\boxed{
+P(x_{t+1}=i\mid x_{\leq t})
+=
+\frac{e^{z_i/T}}
+{\sum_{j=1}^{|V|}e^{z_j/T}}
+}
+$$
+
+Here, $T>0$ is the sampling temperature.
+
+| Temperature | Behaviour |
+|---|---|
+| $T\to0^+$ | Approaches greedy selection for a unique maximum |
+| $0<T<1$ | More concentrated distribution |
+| $T=1$ | Original probability distribution |
+| $T>1$ | More diverse sampling |
+| $T\to\infty$ | Approaches uniform distribution |
+
+## Numerical Example
+
+Suppose the prompt is `"The capital of India is"`.
+
+The model produces hypothetical logits,
+
+$$
+z=[4,2,1]
+$$
+
+At $T=1$,
+
+$$
+P=\frac{[e^4,e^2,e^1]}{e^4+e^2+e^1}
+$$
+
+$$
+P\approx[0.844,0.114,0.042]
+$$
+
+| Token | Probability |
+|---|---:|
+| Delhi | 84.4% |
+| Mumbai | 11.4% |
+| Kolkata | 4.2% |
+
+**Key insight:** A high next-token probability does not guarantee factual correctness. This distinction is fundamental to understanding hallucinations.

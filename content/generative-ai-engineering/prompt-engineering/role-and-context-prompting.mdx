@@ -1,0 +1,145 @@
+---
+id: generative-ai-engineering.prompt-engineering.role-and-context-prompting
+title: "Role and Context Prompting"
+description: "Role prompting specifies the perspective, expertise, audience or communication style expected from a model."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 4.1 Role Prompting
+
+Role prompting specifies the perspective, expertise, audience or communication style expected from a model.
+
+$$
+\boxed{
+P_\theta(Y\mid R,X)
+}
+$$
+
+### Example
+
+```text
+You are a senior distributed systems engineer.
+
+Explain Redis-based distributed locking to a
+computer science student preparing for backend interviews.
+
+Include concurrency problems, atomic operations,
+failure scenarios and implementation trade-offs.
+```
+
+### Common Roles
+
+| Role | Intended behaviour |
+|---|---|
+| Mathematics professor | Formal definitions and derivations |
+| Senior backend engineer | Implementation and scalability |
+| System design interviewer | Requirements and architectural trade-offs |
+| Code reviewer | Correctness and maintainability |
+| Data scientist | Statistical analysis |
+| Technical writer | Clear documentation |
+| Customer support assistant | Concise user assistance |
+
+Assigning a role influences style and task interpretation. It does not establish actual expertise or guarantee correctness.
+
+## 4.2 Context Prompting
+
+Context prompting supplies information required to answer a question accurately.
+
+$$
+\boxed{
+P_\theta(Y\mid I,C,X)
+}
+$$
+
+### Without context
+
+```text
+Can I cancel my ticket?
+```
+
+The model lacks the relevant cancellation policy.
+
+### With context
+
+```text
+Use the supplied cancellation policy to answer the question.
+
+Policy:
+- Cancellation is allowed up to 24 hours before the event.
+- A cancellation fee of 10% applies.
+- Refunds are processed within 5 business days.
+
+Event starts in 48 hours.
+Ticket price is ₹2000.
+
+Question:
+Can I cancel my ticket, and how much will I receive?
+```
+
+Expected calculation,
+
+$$
+\text{Cancellation fee}=2000(0.10)=200
+$$
+
+$$
+\boxed{\text{Refund}=2000-200=\text{INR }1800}
+$$
+
+This example assumes the supplied fictional policy is complete.
+
+## 4.3 Context Types
+
+| Context | Example |
+|---|---|
+| User context | Preferences, learning level |
+| Conversation context | Previous messages |
+| Domain context | Business rules |
+| Retrieved context | RAG documents |
+| Temporal context | Current time and date |
+| Application context | Current workflow state |
+| Transactional context | Verified booking details |
+| Tool context | Current API results |
+
+## 4.4 Context Grounding
+
+A grounded response should be supported by supplied evidence.
+
+Let
+
+$$
+Y=\{c_1,c_2,\ldots,c_n\}
+$$
+
+represent the factual claims in a generated response.
+
+Define
+
+$$
+g(c_i,C)=
+\begin{cases}
+1&\text{if context supports }c_i\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+Then
+
+$$
+\boxed{
+\operatorname{Groundedness}=
+\frac1n\sum_{i=1}^{n}g(c_i,C)
+}
+$$
+
+For eight supported claims out of ten,
+
+$$
+\boxed{\operatorname{Groundedness}=80\%}
+$$
+
+Groundedness measures consistency with evidence. Incorrect source documents can still produce grounded but factually incorrect answers.

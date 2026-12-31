@@ -1,0 +1,271 @@
+---
+id: generative-ai-engineering.llm-api-engineering.conversation-history-and-context-management
+title: "Conversation History and Context Management"
+description: "The context window is the maximum token capacity available to a model for processing an interaction."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 5.1 Context Window
+
+The context window is the maximum token capacity available to a model for processing an interaction.
+
+Define
+
+$$
+\boxed{
+T_{\text{total}}=
+T_{\text{instructions}}+
+T_{\text{history}}+
+T_{\text{user}}+
+T_{\text{retrieval}}+
+T_{\text{tools}}+
+T_{\text{output}}
+}
+$$
+
+For a model with a shared context limit $W$,
+
+$$
+T_{\text{total}}\leq W
+$$
+
+Reserve additional space for reasoning tokens where applicable.
+
+### Numerical Example
+
+Suppose
+
+$$
+W=128000
+$$
+
+| Component | Tokens |
+|---|---:|
+| Instructions | 2,000 |
+| Conversation history | 40,000 |
+| Retrieved documents | 30,000 |
+| Tool definitions | 5,000 |
+| Current request | 1,000 |
+| Reserved output | 10,000 |
+| Total | 88,000 |
+
+Remaining budget,
+
+$$
+\boxed{128000-88000=40000}
+$$
+
+A larger context window does not necessarily guarantee better use of every included document.
+
+## 5.2 Context Management Strategies
+
+### A. Full Conversation History
+
+$$
+H_t=\{m_1,m_2,\ldots,m_t\}
+$$
+
+Advantages include simplicity and preservation of details.
+
+Disadvantages include increasing token cost and context consumption.
+
+### B. Sliding Window
+
+Maintain only the most recent $k$ messages.
+
+$$
+\boxed{
+H_t=\{m_{\max(1,t-k+1)},\ldots,m_t\}
+}
+$$
+
+[View Python example 1](#python-example-1)
+
+In production, preserve complete tool-call/result groups and persistent instructions separately.
+
+### C. Conversation Summarization
+
+Compress older messages into a summary.
+
+$$
+S_t=f_{\text{summary}}(H_{\text{old}})
+$$
+
+$$
+H'_t=[S_t;H_{\text{recent}}]
+$$
+
+Compression ratio,
+
+$$
+\boxed{
+CR=\frac{T_{\text{original}}}
+{T_{\text{compressed}}}
+}
+$$
+
+Example,
+
+$$
+CR=\frac{20000}{2000}=10
+$$
+
+The summary consumes 90% fewer tokens, with a risk of losing important details.
+
+### D. Semantic Memory
+
+Convert historical messages into vector embeddings.
+
+$$
+e_i=f_{\text{embed}}(m_i)
+$$
+
+For a new query,
+
+$$
+q=f_{\text{embed}}(U_t)
+$$
+
+Retrieve the most relevant messages using cosine similarity.
+
+$$
+\boxed{
+\operatorname{sim}(q,e_i)=
+\frac{q^Te_i}{\|q\|\|e_i\|}
+}
+$$
+
+$$
+H_t=\operatorname{TopK}_i
+\operatorname{sim}(q,e_i)
+$$
+
+### E. Structured Memory
+
+Store important information in structured form.
+
+```json
+{
+  "preferredCity": "Bengaluru",
+  "maximumTicketPrice": 3000,
+  "preferredCategory": "CONCERT",
+  "seatPreference": "ADJACENT"
+}
+```
+
+Structured memory is particularly useful for persistent preferences and application state.
+
+## 5.3 Memory Architecture
+
+<Diagram file="genai-conversation-history-and-context-management-1" label="Conversation History and Context Management — Memory Architecture" />
+
+[Open full-size diagram](/figures/genai-conversation-history-and-context-management-1.svg)
+
+## 5.4 Context as an Optimization Problem
+
+Suppose there are $n$ candidate context chunks.
+
+Each chunk has
+
+- Relevance score $r_i$.
+- Token cost $t_i$.
+- Selection variable $x_i\in\{0,1\}$.
+
+Objective,
+
+$$
+\boxed{
+\max_{x}\sum_{i=1}^{n}r_ix_i
+}
+$$
+
+Subject to
+
+$$
+\sum_{i=1}^{n}t_ix_i\leq B
+$$
+
+This is a **0/1 Knapsack Problem** under an additive relevance assumption.
+
+### Numerical Example
+
+| Document | Tokens | Relevance |
+|---|---:|---:|
+| A | 400 | 8 |
+| B | 600 | 10 |
+| C | 300 | 7 |
+| D | 500 | 9 |
+
+Given a budget of 900 tokens,
+
+- A + D gives relevance 17.
+- B + C gives relevance 17.
+- A + C gives relevance 15.
+
+The maximum achievable relevance is
+
+$$
+\boxed{17}
+$$
+
+Real-world context selection should also account for redundancy, dependencies and information diversity.
+
+## 5.5 Conversation Cost Growth
+
+Suppose every conversation turn adds approximately $m$ tokens to history.
+
+For $n$ requests using full history,
+
+$$
+T_{\text{cumulative}}
+=m\sum_{i=1}^{n}i
+$$
+
+$$
+\boxed{
+T_{\text{cumulative}}=
+m\frac{n(n+1)}{2}
+}
+$$
+
+Therefore,
+
+$$
+T_{\text{cumulative}}=O(n^2)
+$$
+
+With a fixed sliding window of $k$ turns,
+
+$$
+T_{\text{cumulative}}=O(nk)
+$$
+
+### Example
+
+For 100 turns adding 500 tokens each,
+
+$$
+T=500\frac{100(101)}2
+$$
+
+$$
+\boxed{T=2,525,000\text{ input tokens}}
+$$
+
+This illustrates why context management is a major cost optimization technique. Prompt caching may reduce actual billing.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**B. Sliding Window**
+
+```python
+history = history[-10:]
+```

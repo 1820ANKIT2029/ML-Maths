@@ -1,0 +1,388 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.hybrid-retrieval-bm25-dense-search
+title: "Hybrid Retrieval (BM25 + Dense Search)"
+description: "Combine lexical BM25 scores and dense vector retrieval using score normalization or reciprocal rank fusion."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "BM25Similarity (Lucene 9.12.1 core API)"
+    url: "https://lucene.apache.org/core/9_12_1/core/org/apache/lucene/search/similarities/BM25Similarity.html"
+  - id: source2
+    label: "Reciprocal rank fusion"
+    url: "https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion"
+---
+
+## 9.1 Why Hybrid Retrieval?
+
+Dense search is effective at semantic relationships.
+
+Lexical search is effective at exact terminology.
+
+Consider the query,
+
+```text
+Refund failed with payment error TXN_504.
+```
+
+Dense retrieval can understand refund and payment failure.
+
+BM25 can prioritize documents containing the exact identifier `TXN_504`, provided the text analyzer preserves it appropriately.
+
+Hybrid retrieval combines both ranking signals.
+
+<Diagram file="genai-hybrid-retrieval-bm25-dense-search-1" label="Hybrid Retrieval (BM25 + Dense Search) — Why Hybrid Retrieval?" />
+
+[Open full-size diagram](/figures/genai-hybrid-retrieval-bm25-dense-search-1.svg)
+
+## 9.2 BM25 — Best Matching 25
+
+BM25 is a lexical ranking function based on term importance, term-frequency saturation and document-length normalization.
+
+A common formulation is
+
+$$
+\boxed{
+BM25(q,d)=
+\sum_{t\in q}
+IDF(t)
+\frac{
+f(t,d)(k_1+1)
+}{
+f(t,d)+
+k_1\left(
+1-b+b\frac{|d|}{avgdl}
+\right)
+}
+}
+$$
+
+where
+
+| Symbol | Meaning |
+|---|---|
+| $q$ | Query |
+| $d$ | Document |
+| $f(t,d)$ | Term frequency |
+| $\vert d\vert$ | Document length |
+| $avgdl$ | Average document length |
+| $k_1$ | Term-frequency saturation parameter |
+| $b$ | Length normalization parameter |
+| $N$ | Number of documents |
+| $df(t)$ | Document frequency |
+
+Lucene uses an IDF formulation of the form
+
+$$
+\boxed{
+IDF(t)=
+\ln\left(
+1+\frac{N-df(t)+0.5}{df(t)+0.5}
+\right)
+}
+$$
+
+<Citation id="source1" />
+
+## 9.3 Mathematical Intuition — Term Saturation
+
+For a document of average length,
+
+$$
+\frac{|d|}{avgdl}=1
+$$
+
+the term-frequency component becomes
+
+$$
+g(f)=
+\frac{f(k_1+1)}{f+k_1}
+$$
+
+Taking the limit,
+
+$$
+\lim_{f\rightarrow\infty}g(f)=k_1+1
+$$
+
+Therefore, repeated occurrences have diminishing returns.
+
+For $k_1=1.2$,
+
+| Term frequency | BM25 TF component |
+|---:|---:|
+| 1 | 1.000 |
+| 2 | 1.375 |
+| 5 | 1.774 |
+| 10 | 1.964 |
+| 100 | 2.174 |
+| $\infty$ | 2.200 |
+
+Derivative,
+
+$$
+\boxed{
+g'(f)=
+\frac{k_1(k_1+1)}
+{(f+k_1)^2}
+}
+$$
+
+As $f$ increases, the marginal contribution approaches zero.
+
+## 9.4 BM25 Numerical Example
+
+Given
+
+$$
+N=1000
+$$
+
+$$
+df(\text{refund})=10
+$$
+
+$$
+f(\text{refund},d)=3
+$$
+
+$$
+|d|=120,\qquad avgdl=100
+$$
+
+$$
+k_1=1.2,\qquad b=0.75
+$$
+
+### Step 1 — IDF
+
+$$
+IDF=
+\ln\left(
+1+\frac{1000-10+0.5}{10+0.5}
+\right)
+$$
+
+$$
+IDF\approx4.557
+$$
+
+### Step 2 — Length normalization
+
+$$
+K=
+1.2\left(1-0.75+0.75\frac{120}{100}\right)
+$$
+
+$$
+K=1.38
+$$
+
+### Step 3 — Term contribution
+
+$$
+BM25=
+4.557
+\frac{3(1.2+1)}{3+1.38}
+$$
+
+$$
+\boxed{BM25\approx6.87}
+$$
+
+BM25 scores are ranking values, not probabilities.
+
+## 9.5 Hybrid Search Using Weighted Scores
+
+Let
+
+$$
+s_d(q,d)=\text{Dense similarity}
+$$
+
+$$
+s_b(q,d)=\text{BM25 score}
+$$
+
+Since their numerical scales differ, normalize or calibrate them first.
+
+### Min-Max Normalization
+
+$$
+\tilde s_i=
+\frac{s_i-s_{\min}}{s_{\max}-s_{\min}}
+$$
+
+Handle the equal-score case separately to avoid division by zero.
+
+### Weighted Fusion
+
+$$
+\boxed{
+S(q,d)=
+\alpha\tilde s_d(q,d)
++(1-\alpha)\tilde s_b(q,d)
+}
+$$
+
+where
+
+$$
+0\leq\alpha\leq1
+$$
+
+| $\alpha$ | Interpretation |
+|---:|---|
+| 0 | Pure lexical retrieval |
+| 0.25 | Lexical emphasis |
+| 0.50 | Equal weighting |
+| 0.75 | Semantic emphasis |
+| 1 | Pure dense retrieval |
+
+### Numerical Example
+
+Suppose scores have already been normalized.
+
+| Document | Dense | BM25 |
+|---|---:|---:|
+| A | 0.95 | 0.20 |
+| B | 0.80 | 0.90 |
+| C | 0.60 | 1.00 |
+
+For
+
+$$
+\alpha=0.6
+$$
+
+Document A,
+
+$$
+S_A=0.6(0.95)+0.4(0.20)=0.65
+$$
+
+Document B,
+
+$$
+S_B=0.6(0.80)+0.4(0.90)=0.84
+$$
+
+Document C,
+
+$$
+S_C=0.6(0.60)+0.4(1)=0.76
+$$
+
+Final ranking,
+
+$$
+\boxed{B>C>A}
+$$
+
+## 9.6 Reciprocal Rank Fusion — RRF
+
+RRF combines ranked lists using their positions, avoiding direct comparison of incompatible raw scores.
+
+$$
+\boxed{
+RRF(d)=
+\sum_{r\in\mathcal R}
+\frac1{k+\operatorname{rank}_r(d)}
+}
+$$
+
+A missing document contributes zero for that ranking.
+
+Here, $k$ is a rank-smoothing constant. A commonly used value is 60. <Citation id="source2" />
+
+### Numerical Example
+
+| Document | Dense rank | BM25 rank |
+|---|---:|---:|
+| A | 1 | 5 |
+| B | 2 | 1 |
+| C | 3 | 2 |
+| D | 4 | 3 |
+| E | 5 | 4 |
+
+Using $k=60$,
+
+$$
+RRF(A)=\frac1{61}+\frac1{65}
+$$
+
+$$
+RRF(A)\approx0.03178
+$$
+
+$$
+RRF(B)=\frac1{62}+\frac1{61}
+$$
+
+$$
+RRF(B)\approx0.03252
+$$
+
+| Document | RRF score | Final rank |
+|---|---:|---:|
+| B | 0.03252 | 1 |
+| C | 0.03200 | 2 |
+| A | 0.03178 | 3 |
+| D | 0.03150 | 4 |
+| E | 0.03101 | 5 |
+
+### Python Implementation
+
+[View Python example 1](#python-example-1)
+
+## 9.7 Weighted Fusion vs RRF
+
+| Property | Weighted fusion | RRF |
+|---|---|---|
+| Uses raw score magnitude | Yes | No |
+| Score normalization | Usually required | Unnecessary |
+| Uses rank position | Indirectly | Directly |
+| Parameter tuning | Fusion weights | Rank constant and optional weights |
+| Robustness to score scales | Lower | Higher |
+| Preserves score confidence gaps | Yes, after calibration | No |
+
+**Practical starting point:** Use RRF as a baseline, then evaluate whether calibrated weighted fusion improves retrieval on your dataset.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Python Implementation**
+
+```python
+from collections import defaultdict
+
+def reciprocal_rank_fusion(rankings, k=60):
+    scores = defaultdict(float)
+
+    for ranking in rankings:
+        for rank, document_id in enumerate(
+            ranking,
+            start=1
+        ):
+            scores[document_id] += 1 / (k + rank)
+
+    return sorted(
+        scores.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )
+
+dense = ["A", "B", "C", "D", "E"]
+bm25 = ["B", "C", "D", "E", "A"]
+
+results = reciprocal_rank_fusion(
+    [dense, bm25]
+)
+
+print(results)
+```

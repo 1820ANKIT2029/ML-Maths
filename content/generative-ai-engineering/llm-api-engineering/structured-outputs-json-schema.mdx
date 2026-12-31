@@ -1,0 +1,237 @@
+---
+id: generative-ai-engineering.llm-api-engineering.structured-outputs-json-schema
+title: "Structured Outputs (JSON Schema)"
+description: "Backend applications frequently require machine-readable data."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Structured model outputs"
+    url: "https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses&utm_source=chatgpt.com"
+---
+
+## 6.1 Problem
+
+Traditional LLM responses are free-form text.
+
+For example,
+
+```text
+I found two tickets costing ₹2500 each.
+```
+
+Backend applications frequently require machine-readable data.
+
+```json
+{
+  "quantity": 2,
+  "pricePerTicket": 2500,
+  "currency": "INR"
+}
+```
+
+Structured outputs constrain generation to a specified schema.
+
+## 6.2 JSON Mode vs Structured Outputs
+
+| Property | JSON Mode | Structured Outputs |
+|---|---|---|
+| Valid JSON | Designed to ensure | Yes, for successful supported outputs |
+| Required fields | No guarantee | Enforced by supported strict schema |
+| Data types | No guarantee | Enforced |
+| Enum constraints | No guarantee | Supported |
+| Semantic correctness | No | No |
+| Business validation | Required | Required |
+
+## 6.3 JSON Schema Example
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "city": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "integer"
+    },
+    "maxPrice": {
+      "type": "number"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "CONCERT",
+        "SPORTS",
+        "THEATRE"
+      ]
+    }
+  },
+  "required": [
+    "city",
+    "quantity",
+    "maxPrice",
+    "category"
+  ],
+  "additionalProperties": false
+}
+```
+
+OpenAI strict structured outputs support a subset of JSON Schema and require object fields to be declared as required. Refusals and incomplete responses must be handled separately. <Citation id="source1" />
+
+## 6.4 Python Implementation Using Pydantic
+
+[View Python example 1](#python-example-1)
+
+Expected structured output,
+
+```json
+{
+  "city": "Bengaluru",
+  "quantity": 2,
+  "maxPrice": 3000,
+  "category": "CONCERT"
+}
+```
+
+## 6.5 Mathematical Foundation — Constrained Decoding
+
+Let
+
+$$
+V=\{v_1,v_2,\ldots,v_n\}
+$$
+
+be the vocabulary.
+
+At generation step $t$, define the valid token set
+
+$$
+A_t\subseteq V
+$$
+
+such that each allowed token can extend the current partial output toward a valid schema-compliant result.
+
+Modify logits,
+
+$$
+z_i'=
+\begin{cases}
+z_i&i\in A_t\\
+-\infty&i\notin A_t
+\end{cases}
+$$
+
+Apply softmax,
+
+$$
+\boxed{
+P'(x_i)=
+\frac{e^{z_i'}}
+{\sum_je^{z_j'}}
+}
+$$
+
+For every invalid token,
+
+$$
+P'(x_i)=0
+$$
+
+This is a conceptual model of grammar-constrained decoding.
+
+## 6.6 Syntactic vs Semantic Validation
+
+Consider
+
+```json
+{
+  "city": "Bengaluru",
+  "quantity": -10,
+  "maxPrice": 3000,
+  "category": "CONCERT"
+}
+```
+
+This output satisfies the earlier schema but violates business rules.
+
+Application validation can enforce
+
+$$
+1\leq\text{quantity}\leq10
+$$
+
+$$
+\text{maxPrice}>0
+$$
+
+In Spring Boot,
+
+[View Java example 1](#java-example-1)
+
+Use `@Valid` at the application boundary or invoke the validator explicitly for model-generated objects.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Python Implementation Using Pydantic**
+
+```python
+from openai import OpenAI
+from pydantic import BaseModel
+from typing import Literal
+
+client = OpenAI()
+
+class TicketSearch(BaseModel):
+    city: str
+    quantity: int
+    maxPrice: float
+    category: Literal[
+        "CONCERT",
+        "SPORTS",
+        "THEATRE"
+    ]
+
+response = client.responses.parse(
+    model=MODEL,
+    input="Find 2 concert tickets in Bengaluru under ₹3000 each.",
+    text_format=TicketSearch
+)
+
+result = response.output_parsed
+
+if result is not None:
+    print(result.city)
+    print(result.quantity)
+```
+
+### Java
+
+#### Java example 1
+
+**Syntactic vs Semantic Validation**
+
+```java
+public record TicketSearchRequest(
+
+    @NotBlank
+    String city,
+
+    @Min(1)
+    @Max(10)
+    int quantity,
+
+    @Positive
+    BigDecimal maxPrice,
+
+    @NotNull
+    EventCategory category
+
+) {}
+```

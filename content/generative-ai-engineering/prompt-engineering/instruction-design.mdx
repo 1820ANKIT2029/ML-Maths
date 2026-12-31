@@ -1,0 +1,168 @@
+---
+id: generative-ai-engineering.prompt-engineering.instruction-design
+title: "Instruction Design"
+description: "Instruction design involves expressing the desired task, requirements, boundaries and success criteria clearly enough for a model to perform the intended operation."
+status: draft
+references:
+  - id: notes
+    label: "Prompt Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 2.1 Definition
+
+Instruction design involves expressing the desired task, requirements, boundaries and success criteria clearly enough for a model to perform the intended operation.
+
+### Weak prompt
+
+```text
+Explain machine learning.
+```
+
+### Improved prompt
+
+```text
+Explain supervised machine learning to a third-year
+computer science student.
+
+Cover the following topics.
+
+1. Mathematical definition
+2. Training dataset representation
+3. Objective function
+4. Gradient descent
+5. Numerical example
+6. Advantages and limitations
+
+Use LaTeX for mathematical equations.
+Assume familiarity with probability and linear algebra.
+Keep the explanation within 800 words.
+```
+
+The second prompt reduces ambiguity about the expected output.
+
+## 2.2 Core Principles
+
+| Principle | Purpose |
+|---|---|
+| Specificity | Clearly define the requested task |
+| Clarity | Remove ambiguous instructions |
+| Context | Provide necessary background |
+| Decomposition | Divide complex tasks into smaller operations |
+| Constraints | Define acceptable boundaries |
+| Output specification | Make responses predictable |
+| Grounding | Connect answers to available evidence |
+| Uncertainty handling | Prevent unsupported guesses |
+| Validation | Check whether requirements are satisfied |
+
+## 2.3 Task Decomposition
+
+Consider a complex task,
+
+$$
+Y=f_\theta(X)
+$$
+
+We can decompose it into smaller transformations.
+
+$$
+Z_1=f_1(X)
+$$
+
+$$
+Z_2=f_2(Z_1)
+$$
+
+$$
+Y=f_3(Z_2)
+$$
+
+Therefore,
+
+$$
+\boxed{
+Y=f_3\circ f_2\circ f_1(X)
+}
+$$
+
+### Example — Ticket Booking Assistant
+
+<Diagram file="genai-instruction-design-1" label="Instruction Design — Example — Ticket Booking Assistant" />
+
+[Open full-size diagram](/figures/genai-instruction-design-1.svg)
+
+User request,
+
+```text
+Find two adjacent concert seats in Bengaluru
+under ₹3000 each this weekend.
+```
+
+| Subtask | Expected output |
+|---|---|
+| Intent classification | SEARCH_EVENTS |
+| Location extraction | Bengaluru |
+| Category extraction | CONCERT |
+| Quantity extraction | 2 |
+| Price extraction | 3000 |
+| Preference extraction | Adjacent seats |
+| Date extraction | This weekend |
+
+The backend resolves relative dates and queries current inventory.
+
+## 2.4 Mathematical Intuition — Conditional Entropy
+
+Let $Y$ represent the desired answer and $X$ the original input.
+
+Conditional entropy is
+
+$$
+H(Y\mid X)=
+-\mathbb E_{X,Y}[\log P(Y\mid X)]
+$$
+
+When additional informative context $C$ is supplied,
+
+$$
+\boxed{
+H(Y\mid X,C)\leq H(Y\mid X)
+}
+$$
+
+The reduction in uncertainty is conditional mutual information.
+
+$$
+\boxed{
+I(Y;C\mid X)=
+H(Y\mid X)-H(Y\mid X,C)
+}
+$$
+
+This is an information-theoretic property of the underlying distribution. A real LLM may still perform worse when given irrelevant, misleading or excessively long instructions.
+
+## 2.5 Production Instruction Template
+
+```text
+ROLE
+You are an event ticket search assistant.
+
+OBJECTIVE
+Extract the user's event search requirements.
+
+INPUT
+A natural-language event search request.
+
+RULES
+1. Extract only explicitly stated information.
+2. Preserve numerical values accurately.
+3. Use null for missing information.
+4. Do not invent events, prices or availability.
+5. Do not reserve tickets.
+
+OUTPUT
+Return a JSON object satisfying the supplied schema.
+
+UNCERTAINTY
+Request clarification when essential information
+is missing or contradictory.
+```

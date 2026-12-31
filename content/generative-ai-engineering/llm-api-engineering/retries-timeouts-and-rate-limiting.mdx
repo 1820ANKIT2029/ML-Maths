@@ -1,0 +1,345 @@
+---
+id: generative-ai-engineering.llm-api-engineering.retries-timeouts-and-rate-limiting
+title: "Retries, Timeouts and Rate Limiting"
+description: "LLM APIs are distributed systems with additional token-based capacity constraints."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Rate limits"
+    url: "https://developers.openai.com/api/docs/guides/rate-limits"
+---
+
+LLM APIs are distributed systems with additional token-based capacity constraints.
+
+## 9.1 Common API Errors
+
+| HTTP status | Meaning | Retry? |
+|---|---|---|
+| 400 | Invalid request | No, correct request |
+| 401 | Invalid authentication | No |
+| 403 | Permission denied | No |
+| 404 | Resource unavailable or incorrect | Usually no |
+| 408 | Request timeout | If safe |
+| 413 | Payload too large | Reduce input |
+| 429 | Rate limit or exhausted quota | Depends on cause |
+| 500 | Internal error | Usually yes |
+| 502 | Bad gateway | Usually yes |
+| 503 | Service unavailable | Usually yes |
+| 504 | Gateway timeout | If safe |
+
+Provider SDKs may implement automatic retries, so account for those before adding application-level retries. <Citation id="source1" />
+
+## 9.2 Exponential Backoff
+
+Instead of retrying immediately, increase the delay exponentially.
+
+$$
+\boxed{
+d_k=\min(d_{\max},d_02^k)
+}
+$$
+
+where
+
+- $d_0$ — initial delay.
+- $k$ — retry index starting at zero.
+- $d_{\max}$ — maximum delay.
+
+### Example
+
+For $d_0=1s$,
+
+| Retry | Delay |
+|---|---:|
+| 1 | 1 s |
+| 2 | 2 s |
+| 3 | 4 s |
+| 4 | 8 s |
+| 5 | 16 s |
+
+## 9.3 Exponential Backoff with Jitter
+
+Simultaneous retries from multiple clients can overload recovering services.
+
+Full jitter introduces randomness.
+
+$$
+\boxed{
+d_k\sim U(0,\min(d_{\max},d_02^k))
+}
+$$
+
+[View Python example 1](#python-example-1)
+
+Honor provider retry guidance such as `Retry-After` when supplied.
+
+## 9.4 Probability of Retry Success
+
+Assume each attempt independently fails with probability $p$.
+
+For $n$ total attempts,
+
+$$
+P(\text{all fail})=p^n
+$$
+
+$$
+\boxed{
+P(\text{success})=1-p^n
+}
+$$
+
+Example,
+
+$$
+p=0.2,\qquad n=3
+$$
+
+$$
+P(\text{success})=1-0.2^3
+$$
+
+$$
+\boxed{P(\text{success})=99.2\%}
+$$
+
+Expected number of attempts,
+
+$$
+\boxed{
+\mathbb E[A]=
+\frac{1-p^n}{1-p}
+}
+$$
+
+$$
+\mathbb E[A]=\frac{1-0.008}{0.8}=1.24
+$$
+
+In practice, provider outages and rate limits create correlated failures, reducing the benefit of retries.
+
+## 9.5 Timeouts
+
+| Timeout | Purpose |
+|---|---|
+| Connection timeout | Establish network connection |
+| Read timeout | Wait for incoming data |
+| First-token timeout | Limit initial response delay |
+| Idle timeout | Detect stalled streams |
+| Tool timeout | Bound external operation time |
+| Total deadline | Bound complete workflow |
+
+### Deadline Budget
+
+Suppose the application has a 10-second deadline.
+
+| Component | Budget |
+|---|---:|
+| Gateway and authentication | 0.2 s |
+| Retrieval | 0.8 s |
+| LLM inference | 5.0 s |
+| Tool execution | 1.5 s |
+| Retry reserve | 2.0 s |
+| Serialization and network | 0.5 s |
+| Total | 10 s |
+
+Mathematically,
+
+$$
+\boxed{\sum_iL_i\leq D}
+$$
+
+Remaining deadline,
+
+$$
+D_{\text{remaining}}=D-(t_{\text{now}}-t_0)
+$$
+
+Avoid initiating another retry when the remaining time cannot reasonably accommodate it.
+
+## 9.6 Rate Limiting
+
+LLM providers commonly apply multiple limits.
+
+| Metric | Meaning |
+|---|---|
+| RPM | Requests per minute |
+| TPM | Tokens per minute |
+| RPD | Requests per day |
+| TPD | Tokens per day |
+| Concurrency | Simultaneous requests |
+| IPM | Images per minute |
+
+Actual quota definitions depend on the provider.
+
+### Maximum Sustainable Request Rate
+
+Let
+
+$$
+R=\text{RPM limit}
+$$
+
+$$
+T=\text{TPM limit}
+$$
+
+$$
+\bar n=\text{average counted tokens per request}
+$$
+
+Then the approximate sustainable rate is
+
+$$
+\boxed{
+R_{\text{effective}}=
+\min\left(R,\frac{T}{\bar n}\right)
+}
+$$
+
+### Numerical Example
+
+Suppose
+
+$$
+R=1000\text{ RPM}
+$$
+
+$$
+T=200000\text{ TPM}
+$$
+
+Each request consumes 1,500 input and 500 output tokens.
+
+Assuming both count equally,
+
+$$
+\bar n=2000
+$$
+
+$$
+R_{\text{effective}}=
+\min\left(1000,\frac{200000}{2000}\right)
+$$
+
+$$
+\boxed{R_{\text{effective}}=100\text{ RPM}}
+$$
+
+Here, token capacity is the bottleneck.
+
+## 9.7 Token Bucket Algorithm
+
+Let
+
+- $B$ — bucket capacity.
+- $r$ — refill rate.
+- $b(t)$ — available credits.
+- $c_i$ — request cost.
+
+Refill,
+
+$$
+b(t)=
+\min(B,b(t_0)+r(t-t_0))
+$$
+
+Accept the request if
+
+$$
+b(t)\geq c_i
+$$
+
+After acceptance,
+
+$$
+\boxed{b(t)\leftarrow b(t)-c_i}
+$$
+
+For LLM applications, maintain separate buckets for requests and tokens.
+
+<Diagram file="genai-retries-timeouts-and-rate-limiting-1" label="Retries, Timeouts and Rate Limiting — Token Bucket Algorithm" />
+
+[Open full-size diagram](/figures/genai-retries-timeouts-and-rate-limiting-1.svg)
+
+Your Spring Boot microservices architecture can implement distributed rate limiting using Redis and atomic Lua scripts.
+
+## 9.8 Concurrency — Little's Law
+
+Little's Law,
+
+$$
+\boxed{L=\lambda W}
+$$
+
+where
+
+- $L$ — average number of requests in the system.
+- $\lambda$ — average arrival rate.
+- $W$ — average request duration.
+
+### Example
+
+Suppose
+
+$$
+\lambda=20\text{ requests/sec}
+$$
+
+$$
+W=5s
+$$
+
+Then
+
+$$
+\boxed{L=100}
+$$
+
+The system has approximately 100 requests in flight on average under stable conditions. Additional capacity is needed for traffic spikes.
+
+## 9.9 Circuit Breaker
+
+<Diagram file="genai-retries-timeouts-and-rate-limiting-2" label="Retries, Timeouts and Rate Limiting — Circuit Breaker" />
+
+[Open full-size diagram](/figures/genai-retries-timeouts-and-rate-limiting-2.svg)
+
+| State | Behaviour |
+|---|---|
+| Closed | Normal requests allowed |
+| Open | Requests fail fast |
+| Half-open | Limited recovery probes |
+
+Useful Spring Boot components include
+
+- Resilience4j Retry
+- CircuitBreaker
+- RateLimiter
+- Bulkhead
+- TimeLimiter
+- Spring WebClient
+- Redis
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**Exponential Backoff with Jitter**
+
+```python
+import random
+
+def retry_delay(attempt):
+    base = 1
+    maximum = 30
+
+    return random.uniform(
+        0,
+        min(maximum, base * 2**attempt)
+    )
+```

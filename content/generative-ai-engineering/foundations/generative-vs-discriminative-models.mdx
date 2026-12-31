@@ -1,0 +1,144 @@
+---
+id: generative-ai-engineering.foundations.generative-vs-discriminative-models
+title: "Generative vs Discriminative Models"
+description: "Generative classifiers learn the joint probability distribution."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 2.1 Generative Models
+
+Generative classifiers learn the joint probability distribution.
+
+$$
+\boxed{P(X,Y)=P(X\mid Y)P(Y)}
+$$
+
+Using Bayes' theorem,
+
+$$
+P(Y\mid X)=
+\frac{P(X\mid Y)P(Y)}{P(X)}
+$$
+
+The classification decision becomes
+
+$$
+\boxed{
+\hat y=\arg\max_y P(x\mid y)P(y)
+}
+$$
+
+Generative models can also learn $P(X)$ directly or model conditional generation.
+
+## 2.2 Discriminative Models
+
+Discriminative models directly learn conditional probabilities or decision boundaries.
+
+$$
+\boxed{P_\theta(Y\mid X)}
+$$
+
+For logistic regression,
+
+$$
+P(Y=1\mid X=x)=
+\sigma(w^Tx+b)
+$$
+
+where
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}}
+$$
+
+Binary cross-entropy loss,
+
+$$
+\mathcal L=
+-\frac1N\sum_{i=1}^{N}
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
+$$
+
+## 2.3 Comparison
+
+| Property | Generative | Discriminative |
+|---|---|---|
+| Learns | $P(X,Y)$, $P(X)$ or generation distribution | $P(Y\mid X)$ or decision function |
+| Primary goal | Model data generation | Predict target |
+| Data generation | Supported | Generally unsupported for input data |
+| Classification | Possible | Primary application |
+| Density estimation | Possible, architecture-dependent | Generally unavailable |
+| Examples | Naive Bayes, GMM, GAN, GPT | Logistic regression, SVM, Random Forest |
+
+## 2.4 Mathematical Relationship
+
+Assume Gaussian class-conditional distributions with shared covariance.
+
+$$
+X\mid Y=k\sim\mathcal N(\mu_k,\Sigma)
+$$
+
+Let
+
+$$
+P(Y=k)=\pi_k
+$$
+
+Using Bayes' theorem,
+
+$$
+\log\frac{P(Y=1\mid x)}
+{P(Y=0\mid x)}
+=
+\log\frac{P(x\mid1)\pi_1}
+{P(x\mid0)\pi_0}
+$$
+
+Expanding Gaussian densities,
+
+$$
+\log\frac{P(Y=1\mid x)}
+{P(Y=0\mid x)}
+=w^Tx+b
+$$
+
+where
+
+$$
+w=\Sigma^{-1}(\mu_1-\mu_0)
+$$
+
+$$
+b=
+-\frac12\mu_1^T\Sigma^{-1}\mu_1
++\frac12\mu_0^T\Sigma^{-1}\mu_0
++\log\frac{\pi_1}{\pi_0}
+$$
+
+Therefore,
+
+$$
+\boxed{
+P(Y=1\mid x)=\sigma(w^Tx+b)
+}
+$$
+
+This establishes the mathematical connection between **Gaussian Discriminant Analysis and Logistic Regression**.
+
+## 2.5 Practical Example
+
+Consider an email application.
+
+| Task | Approach |
+|---|---|
+| Detect spam | Discriminative classification |
+| Generate email replies | Generative model |
+| Predict email category | Discriminative classification |
+| Summarize emails | Generative model |
+| Generate synthetic emails | Generative model |
+
+A generative LLM can also perform classification through prompting or fine-tuning.

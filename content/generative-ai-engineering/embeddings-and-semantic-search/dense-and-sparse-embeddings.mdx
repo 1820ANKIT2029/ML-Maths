@@ -1,0 +1,210 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.dense-and-sparse-embeddings
+title: "Dense and Sparse Embeddings"
+description: "Compare sparse term representations and dense learned vectors for retrieval."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 3.1 Sparse Embeddings
+
+A sparse embedding is a high-dimensional vector containing relatively few non-zero values.
+
+$$
+x\in\mathbb R^{|V|}
+$$
+
+where $\vert V\vert$ may represent vocabulary size.
+
+### Example
+
+Vocabulary,
+
+$$
+V=[\text{ticket},\text{cancel},\text{refund},
+\text{concert},\text{payment}]
+$$
+
+Document,
+
+```text
+cancel ticket ticket
+```
+
+Bag-of-Words representation,
+
+$$
+\boxed{x=[2,1,0,0,0]}
+$$
+
+### Sparsity
+
+$$
+\boxed{
+\operatorname{Sparsity}(x)=
+1-\frac{\|x\|_0}{d}
+}
+$$
+
+where $\Vert x\Vert _0$ counts non-zero components.
+
+For the above vector,
+
+$$
+1-\frac25=0.6
+$$
+
+$$
+\boxed{\text{Sparsity}=60\%}
+$$
+
+## 3.2 TF-IDF Embeddings
+
+Term Frequency,
+
+$$
+TF(t,d)=
+\frac{f(t,d)}{|d|}
+$$
+
+Inverse Document Frequency,
+
+$$
+IDF(t)=
+\log\frac{N}{df(t)}
+$$
+
+TF-IDF,
+
+$$
+\boxed{
+TFIDF(t,d)=TF(t,d)\times IDF(t)
+}
+$$
+
+where
+
+- $N$ — total number of documents.
+- $df(t)$ — documents containing term $t$.
+- $f(t,d)$ — occurrences of $t$ in document $d$.
+
+### Numerical Example
+
+Suppose
+
+$$
+N=10000
+$$
+
+$$
+df(\text{refund})=100
+$$
+
+The term occurs five times in a 100-word document.
+
+$$
+TF=\frac5{100}=0.05
+$$
+
+$$
+IDF=\ln\frac{10000}{100}
+=\ln100
+$$
+
+$$
+IDF\approx4.605
+$$
+
+$$
+\boxed{TFIDF\approx0.2303}
+$$
+
+## 3.3 Learned Sparse Embeddings — SPLADE
+
+SPLADE uses neural networks to learn sparse vocabulary-based representations.
+
+A common max-pooling formulation is
+
+$$
+\boxed{
+w_j=
+\max_i
+\log(1+\operatorname{ReLU}(z_{ij}))
+}
+$$
+
+where $z_{ij}$ is the vocabulary prediction logit for term $j$ at token position $i$.
+
+The resulting vector can assign weights to relevant terms absent from the original text.
+
+For example,
+
+```text
+cancel reservation
+```
+
+might activate vocabulary dimensions corresponding to
+
+- cancel
+- reservation
+- booking
+- cancellation
+- ticket
+
+Learned sparse retrieval combines neural term expansion with inverted-index retrieval.
+
+## 3.4 Dense Embeddings
+
+Dense embeddings use a relatively compact vector containing mostly non-zero values.
+
+$$
+\boxed{
+e=f_\theta(x)\in\mathbb R^d
+}
+$$
+
+Example,
+
+$$
+e=[0.12,-0.43,0.87,0.23,-0.91,\ldots]
+$$
+
+Common embedding dimensions include
+
+$$
+384,\quad768,\quad1024,\quad1536,\quad3072
+$$
+
+Individual dimensions generally lack independently interpretable meanings.
+
+## 3.5 Dense vs Sparse Comparison
+
+| Property | Sparse | Dense |
+|---|---|---|
+| Dimensions | Frequently vocabulary-sized | Usually hundreds to thousands |
+| Non-zero components | Few | Most |
+| Representation | Terms or learned vocabulary weights | Learned latent features |
+| Exact keyword matching | Strong | Can be weaker |
+| Semantic matching | Limited for traditional sparse methods | Strong when well trained |
+| Rare identifiers | Strong | Model-dependent |
+| Interpretability | Higher | Lower |
+| Index | Inverted index | Vector index |
+| Examples | TF-IDF, SPLADE | SBERT, E5, BGE |
+| Typical retrieval | Lexical search | Semantic search |
+
+### Practical Example
+
+Query,
+
+```text
+Payment failed with error code TXN_504.
+```
+
+| Retrieval approach | Strength |
+|---|---|
+| Sparse | Exact matching of `TXN_504` |
+| Dense | Understanding payment failure |
+| Hybrid | Combines both capabilities |

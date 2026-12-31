@@ -1,0 +1,125 @@
+---
+id: generative-ai-engineering.llm-api-engineering.open-source-model-apis
+title: "Open-source Model APIs"
+description: "Open-weight and open-source models can be deployed on local machines, private servers or cloud GPU infrastructure."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Online Serving"
+    url: "https://docs.vllm.ai/en/latest/serving/openai_compatible_server/"
+---
+
+Open-weight and open-source models can be deployed on local machines, private servers or cloud GPU infrastructure.
+
+## 2.1 Model Serving Frameworks
+
+| Framework | Primary purpose |
+|---|---|
+| Ollama | Local model execution |
+| vLLM | High-throughput inference serving |
+| llama.cpp | Efficient CPU/GPU inference |
+| Hugging Face TGI | Transformer inference serving |
+| SGLang | Optimized LLM serving |
+| TensorRT-LLM | NVIDIA GPU inference optimization |
+| LocalAI | Local API-compatible model serving |
+| LiteLLM | Unified model gateway and routing |
+
+## 2.2 Self-hosted Architecture
+
+<Diagram file="genai-open-source-model-apis-1" label="Open-source Model APIs — Self-hosted Architecture" />
+
+[Open full-size diagram](/figures/genai-open-source-model-apis-1.svg)
+
+## 2.3 OpenAI-Compatible APIs
+
+Many inference engines implement OpenAI-compatible endpoints, allowing applications to reuse existing clients.
+
+For example, vLLM supports OpenAI-compatible serving and uses model-specific chat templates to format conversations. <Citation id="source1" />
+
+[View Python example 1](#python-example-1)
+
+The local server must be configured with the matching model name and authentication settings.
+
+### Compatibility limitations
+
+An OpenAI-compatible server may differ in
+
+- Supported parameters
+- Chat templates
+- Tool calling
+- Structured output enforcement
+- Tokenization
+- Streaming events
+- Error formats
+- Reasoning output handling
+
+## 2.4 Inference Throughput
+
+Let
+
+- $B$ — number of concurrent sequences.
+- $N_i$ — generated tokens for sequence $i$.
+- $t$ — total processing time.
+
+Then
+
+$$
+\boxed{
+\text{Throughput}=
+\frac{\sum_{i=1}^{B}N_i}{t}
+}
+$$
+
+### Example
+
+Eight concurrent requests each generate 500 tokens in 10 seconds.
+
+$$
+\text{Throughput}=
+\frac{8\times500}{10}
+$$
+
+$$
+\boxed{400\text{ tokens/sec}}
+$$
+
+Average per-request generation rate is 50 tokens/sec if all eight requests run for the entire interval.
+
+### Important distinction
+
+- **Latency** measures how long an individual request takes.
+- **Throughput** measures how much total work the system completes.
+
+Increasing batch size can improve throughput while increasing request latency.
+
+## Implementation
+
+### Python
+
+#### Python example 1
+
+**OpenAI-Compatible APIs**
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8000/v1",
+    api_key="local-key"
+)
+
+response = client.chat.completions.create(
+    model="my-served-model",
+    messages=[
+        {
+            "role": "user",
+            "content": "Explain backpropagation."
+        }
+    ]
+)
+
+print(response.choices[0].message.content)
+```

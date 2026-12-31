@@ -1,0 +1,283 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.metadata-filtering
+title: "Metadata Filtering"
+description: "Metadata filtering restricts retrieval to documents satisfying structured conditions."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "GitHub - pgvector/pgvector: Open-source vector similarity search for Postgres"
+    url: "https://github.com/pgvector/pgvector"
+  - id: source2
+    label: "GitHub"
+    url: "https://github.com/pgvector/pgvector?ref=aihuntdev&utm_source=chatgpt.com"
+---
+
+## 8.1 Definition
+
+Metadata filtering restricts retrieval to documents satisfying structured conditions.
+
+Consider an event document,
+
+```json
+{
+  "id": "EVT_101",
+  "title": "Acoustic Music Night",
+  "city": "Bengaluru",
+  "category": "CONCERT",
+  "price": 2500,
+  "language": "English",
+  "status": "ACTIVE",
+  "tenant_id": "ORG_12"
+}
+```
+
+User query,
+
+> Find relaxing live music in Bengaluru under ₹3,000.
+
+The semantic component is
+
+```text
+relaxing live music
+```
+
+The metadata conditions are
+
+```text
+city = Bengaluru
+price <= 3000
+status = ACTIVE
+```
+
+The backend additionally applies the authorized tenant scope.
+
+## 8.2 Mathematical Formulation
+
+Let
+
+$$
+F(d_i)\in\{0,1\}
+$$
+
+represent whether document $d_i$ satisfies all mandatory filters.
+
+Define the eligible set,
+
+$$
+\mathcal D_F=
+\{d_i\in\mathcal D:F(d_i)=1\}
+$$
+
+Then
+
+$$
+\boxed{
+\mathcal R_k(q)=
+\operatorname{TopK}_{d_i\in\mathcal D_F}
+s(q,d_i)
+}
+$$
+
+With hard constraints,
+
+$$
+F(d_i)=
+\mathbb1[\text{city}=\text{Bengaluru}]
+\cdot
+\mathbb1[\text{price}\leq3000]
+\cdot
+\mathbb1[\text{active}]
+$$
+
+## 8.3 Pre-filtering vs Post-filtering
+
+### Pre-filtering
+
+<Diagram file="genai-metadata-filtering-1" label="Metadata Filtering — Pre-filtering" />
+
+[Open full-size diagram](/figures/genai-metadata-filtering-1.svg)
+
+### Post-filtering
+
+<Diagram file="genai-metadata-filtering-2" label="Metadata Filtering — Post-filtering" />
+
+[Open full-size diagram](/figures/genai-metadata-filtering-2.svg)
+
+| Property | Pre-filtering | Post-filtering |
+|---|---|---|
+| Filter application | Before or during candidate search | After candidate retrieval |
+| Result completeness | Can be better for selective filters | May return too few results |
+| ANN implementation | Index-dependent | Straightforward |
+| Highly selective filters | Often preferable | May require large oversampling |
+| Authorization | Enforce within trusted retrieval boundary | Must prevent unauthorized exposure |
+
+## 8.4 Post-filtering Probability
+
+Suppose only 10% of documents satisfy a filter.
+
+$$
+p=0.1
+$$
+
+If we retrieve 20 candidates, assuming independent eligibility,
+
+$$
+X\sim\operatorname{Binomial}(20,0.1)
+$$
+
+Expected valid documents,
+
+$$
+\boxed{\mathbb E[X]=20(0.1)=2}
+$$
+
+If we require 10 valid results,
+
+$$
+N_{\text{candidate}}\approx\frac{K}{p}
+$$
+
+$$
+N_{\text{candidate}}\approx\frac{10}{0.1}=100
+$$
+
+This gives 10 eligible results **in expectation**. It does not guarantee 10 results.
+
+For a probabilistic guarantee, select $N$ such that
+
+$$
+P(X\geq K)\geq1-\delta
+$$
+
+where
+
+$$
+P(X\geq K)=
+1-\sum_{i=0}^{K-1}
+\binom Ni p^i(1-p)^{N-i}
+$$
+
+Actual eligibility can be correlated with semantic relevance.
+
+## 8.5 PostgreSQL and pgvector Implementation
+
+For your Spring Boot project, PostgreSQL with pgvector is a practical starting point.
+
+### Create extension
+
+[View SQL example 1](#sql-example-1)
+
+### Create table
+
+[View SQL example 2](#sql-example-2)
+
+### Create HNSW index
+
+[View SQL example 3](#sql-example-3)
+
+### Metadata index
+
+[View SQL example 4](#sql-example-4)
+
+### Semantic search with metadata filtering
+
+[View SQL example 5](#sql-example-5)
+
+### pgvector operators
+
+| Operator | Meaning |
+|---|---|
+| `<->` | Euclidean distance |
+| `<=>` | Cosine distance |
+| `<#>` | Negative inner product |
+| `<+>` | Manhattan distance |
+
+With approximate pgvector indexes, filtering may occur after scanning index candidates. Iterative scans can search additional candidates when enabled on supported versions. <Citation id="source1" /> <Citation id="source2" />
+
+For incompatible embedding models, separate tables or partitions with independent indexes are generally easier to manage.
+
+## Implementation
+
+### SQL
+
+#### SQL example 1
+
+**Create extension**
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+#### SQL example 2
+
+**Create table**
+
+```sql
+CREATE TABLE event_embeddings (
+    id BIGSERIAL PRIMARY KEY,
+    event_id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+
+    title TEXT NOT NULL,
+    description TEXT,
+
+    city VARCHAR(100),
+    category VARCHAR(50),
+    price NUMERIC(12, 2),
+    status VARCHAR(30),
+
+    embedding VECTOR(384),
+
+    embedding_version VARCHAR(50),
+
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+#### SQL example 3
+
+**Create HNSW index**
+
+```sql
+CREATE INDEX idx_event_embedding_hnsw
+ON event_embeddings
+USING hnsw (embedding vector_cosine_ops);
+```
+
+#### SQL example 4
+
+**Metadata index**
+
+```sql
+CREATE INDEX idx_event_metadata
+ON event_embeddings (
+    tenant_id,
+    embedding_version,
+    city,
+    status,
+    price
+);
+```
+
+#### SQL example 5
+
+**Semantic search with metadata filtering**
+
+```sql
+SELECT
+    event_id,
+    title,
+    price,
+    1 - (embedding <=> $1::vector) AS similarity
+FROM event_embeddings
+WHERE tenant_id = $2
+  AND city = $3
+  AND price <= $4
+  AND status = 'ACTIVE'
+  AND embedding_version = $5
+ORDER BY embedding <=> $1::vector
+LIMIT 10;
+```

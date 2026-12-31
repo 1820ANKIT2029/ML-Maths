@@ -1,0 +1,395 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.embedding-models
+title: "Embedding Models"
+description: "Word2Vec learns distributed word representations through word-context prediction."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 2.1 Types of Embedding Models
+
+| Category | Models | Primary representation |
+|---|---|---|
+| Statistical | Bag of Words, TF-IDF | Term frequencies |
+| Static word embeddings | Word2Vec, GloVe | Individual words |
+| Subword embeddings | FastText | Character n-grams |
+| Contextual embeddings | BERT, RoBERTa | Context-dependent tokens |
+| Sentence embeddings | SBERT, SimCSE | Sentences |
+| Retrieval embeddings | E5, BGE, GTE | Queries and documents |
+| Commercial embeddings | OpenAI, Cohere, Gemini embeddings | General-purpose and specialized retrieval |
+| Multimodal embeddings | CLIP, SigLIP | Images and text |
+| Learned sparse embeddings | SPLADE | Vocabulary-weighted sparse vectors |
+| Late-interaction models | ColBERT | Multiple token-level vectors |
+
+## 2.2 Word2Vec
+
+Word2Vec learns distributed word representations through word-context prediction.
+
+### Skip-Gram
+
+Given a center word $w_t$, predict surrounding context words.
+
+$$
+\boxed{
+\max_\theta
+\sum_{t=1}^{T}
+\sum_{\substack{-c\leq j\leq c\\j\neq0}}
+\log P(w_{t+j}\mid w_t)
+}
+$$
+
+The conditional probability is
+
+$$
+P(w_o\mid w_i)=
+\frac{
+\exp(u_o^Tv_i)
+}{
+\sum_{w=1}^{|V|}
+\exp(u_w^Tv_i)
+}
+$$
+
+where
+
+- $v_i$ — center word embedding.
+- $u_o$ — context word embedding.
+- $\vert V\vert$ — vocabulary size.
+- $c$ — context window radius.
+
+### Limitation
+
+Static embeddings assign the same vector to a word across contexts.
+
+For example,
+
+- River bank
+- Bank account
+
+The word `bank` receives the same static embedding.
+
+## 2.3 Contextual Embeddings — BERT
+
+Given a sequence
+
+$$
+X=[x_1,x_2,\ldots,x_n]
+$$
+
+a Transformer produces
+
+$$
+H=\operatorname{Transformer}(X)
+$$
+
+where
+
+$$
+H\in\mathbb R^{n\times d}
+$$
+
+Each token has a contextual representation.
+
+$$
+h_i=f_\theta(x_i,X)
+$$
+
+Therefore,
+
+$$
+h_{\text{bank}}^{\text{river}}
+\neq
+h_{\text{bank}}^{\text{financial}}
+$$
+
+in general.
+
+The representation depends on surrounding tokens.
+
+## 2.4 Sentence Embeddings — SBERT
+
+Sentence-BERT uses a bi-encoder architecture to produce independently comparable sentence embeddings.
+
+<Diagram file="genai-embedding-models-1" label="Embedding Models — Sentence Embeddings — SBERT" />
+
+[Open full-size diagram](/figures/genai-embedding-models-1.svg)
+
+Using shared or compatible encoder parameters,
+
+$$
+q=f_{\theta_q}(x_q)
+$$
+
+$$
+d=f_{\theta_d}(x_d)
+$$
+
+Similarity,
+
+$$
+\boxed{
+s(q,d)=
+\frac{q^Td}{\|q\|_2\|d\|_2}
+}
+$$
+
+The major engineering advantage is that document embeddings can be computed offline.
+
+## 2.5 Pooling Strategies
+
+Transformer encoders produce token-level representations.
+
+$$
+H=
+\begin{bmatrix}
+h_1^T\\
+h_2^T\\
+\vdots\\
+h_n^T
+\end{bmatrix}
+\in\mathbb R^{n\times d}
+$$
+
+Pooling converts these representations into a fixed-size vector.
+
+### A. Mean Pooling
+
+$$
+\boxed{
+e=\frac1n\sum_{i=1}^{n}h_i
+}
+$$
+
+With attention masking,
+
+$$
+e=
+\frac{\sum_{i=1}^{n}m_ih_i}
+{\sum_{i=1}^{n}m_i}
+$$
+
+where $m_i=0$ for padding tokens.
+
+### B. CLS Pooling
+
+$$
+\boxed{e=h_{\text{CLS}}}
+$$
+
+Uses the representation of a designated classification token.
+
+### C. Max Pooling
+
+$$
+\boxed{
+e_j=\max_{1\leq i\leq n}h_{ij}
+}
+$$
+
+### D. Attention Pooling
+
+$$
+\alpha_i=
+\frac{\exp(w^Th_i)}
+{\sum_j\exp(w^Th_j)}
+$$
+
+$$
+\boxed{
+e=\sum_{i=1}^{n}\alpha_ih_i
+}
+$$
+
+### E. Last Token Pooling
+
+$$
+e=h_n
+$$
+
+Used by some decoder-based embedding models.
+
+The pooling strategy should match the model's training configuration.
+
+### Numerical Example
+
+Suppose the token embeddings are
+
+$$
+h_1=[1,2,3]
+$$
+
+$$
+h_2=[2,4,6]
+$$
+
+$$
+h_3=[3,6,9]
+$$
+
+Mean pooling,
+
+$$
+e=\frac{h_1+h_2+h_3}{3}
+$$
+
+$$
+\boxed{e=[2,4,6]}
+$$
+
+Max pooling,
+
+$$
+\boxed{e=[3,6,9]}
+$$
+
+## 2.6 How Embedding Models Are Trained
+
+The objective is to bring relevant items closer and separate irrelevant items in embedding space.
+
+### A. Contrastive Loss
+
+Let $y=1$ represent a positive pair and $y=0$ a negative pair.
+
+Define distance
+
+$$
+D=\|f_\theta(x_1)-f_\theta(x_2)\|_2
+$$
+
+Then
+
+$$
+\boxed{
+\mathcal L=
+yD^2+
+(1-y)\max(0,m-D)^2
+}
+$$
+
+where $m$ is the margin.
+
+Positive pairs are encouraged to have smaller distances. Negative pairs are penalized when they are closer than the margin.
+
+### B. Triplet Loss
+
+Given
+
+- Anchor $a$
+- Positive $p$
+- Negative $n$
+
+The desired relationship is
+
+$$
+D(a,p)+m\leq D(a,n)
+$$
+
+Loss,
+
+$$
+\boxed{
+\mathcal L=
+\max(0,D(a,p)-D(a,n)+m)
+}
+$$
+
+#### Numerical Example
+
+$$
+D(a,p)=0.4
+$$
+
+$$
+D(a,n)=0.6
+$$
+
+$$
+m=0.5
+$$
+
+$$
+\mathcal L=
+\max(0,0.4-0.6+0.5)
+$$
+
+$$
+\boxed{\mathcal L=0.3}
+$$
+
+The model must increase separation between the positive and negative examples.
+
+### C. InfoNCE Loss
+
+Given query $q_i$, positive document $d_i^+$ and candidate documents $d_j$,
+
+$$
+\boxed{
+\mathcal L_i=
+-\log
+\frac{\exp(s(q_i,d_i^+)/\tau)}
+{\sum_{j=1}^{N}\exp(s(q_i,d_j)/\tau)}
+}
+$$
+
+where $\tau$ is a temperature parameter.
+
+Batch objective,
+
+$$
+\mathcal L=
+\frac1N\sum_{i=1}^{N}\mathcal L_i
+$$
+
+### Numerical Example
+
+Suppose
+
+$$
+s(q,d^+)=0.9
+$$
+
+$$
+s(q,d_1^-)=0.5
+$$
+
+$$
+s(q,d_2^-)=0.2
+$$
+
+and
+
+$$
+\tau=0.1
+$$
+
+Then
+
+$$
+P(d^+\mid q)=
+\frac{e^9}{e^9+e^5+e^2}
+$$
+
+$$
+P(d^+\mid q)\approx0.9811
+$$
+
+$$
+\boxed{\mathcal L\approx0.019}
+$$
+
+### Hard Negative Mining
+
+Consider the query,
+
+> How do I cancel my ticket?
+
+| Document | Type |
+|---|---|
+| Steps to cancel a booking | Positive |
+| Steps to modify an existing booking | Hard negative |
+| Introduction to neural networks | Easy negative |
+
+Hard negatives teach the model to distinguish semantically similar documents with different purposes.

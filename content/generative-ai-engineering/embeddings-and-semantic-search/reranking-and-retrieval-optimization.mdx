@@ -1,0 +1,247 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search.reranking-and-retrieval-optimization
+title: "Reranking and Retrieval Optimization"
+description: "Initial retrieval selects a relatively small set of promising candidates from a large corpus."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: source1
+    label: "Retrieve & Re-Rank"
+    url: "https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html"
+---
+
+## 10.1 What Is Reranking?
+
+Initial retrieval selects a relatively small set of promising candidates from a large corpus.
+
+A reranker performs a more detailed evaluation of those candidates.
+
+<Diagram file="genai-reranking-and-retrieval-optimization-1" label="Reranking and Retrieval Optimization — What Is Reranking?" />
+
+[Open full-size diagram](/figures/genai-reranking-and-retrieval-optimization-1.svg)
+
+The candidate sizes are illustrative.
+
+## 10.2 Bi-Encoder
+
+Query and document embeddings are generated independently.
+
+$$
+q=f_{\theta_q}(x_q)
+$$
+
+$$
+d=f_{\theta_d}(x_d)
+$$
+
+$$
+\boxed{s(q,d)=q^Td}
+$$
+
+### Advantages
+
+- Precomputed document embeddings.
+- Fast retrieval.
+- ANN compatibility.
+- Suitable for millions of documents.
+
+### Limitation
+
+The final vector comparison may lose fine-grained token interactions.
+
+## 10.3 Cross-Encoder
+
+The query and document are processed jointly.
+
+$$
+X=[CLS;q;SEP;d;SEP]
+$$
+
+$$
+H=\operatorname{Transformer}(X)
+$$
+
+A common relevance scoring head is
+
+$$
+\boxed{
+s(q,d)=w^Th_{\text{CLS}}+b
+}
+$$
+
+An optional sigmoid produces
+
+$$
+\hat p=\sigma(s(q,d))
+$$
+
+The resulting value should only be interpreted as a probability after suitable training and calibration.
+
+Cross-encoders allow interactions between query and document tokens, making them useful for second-stage reranking. <Citation id="source1" />
+
+<Diagram file="genai-reranking-and-retrieval-optimization-2" label="Reranking and Retrieval Optimization — Cross-Encoder" />
+
+[Open full-size diagram](/figures/genai-reranking-and-retrieval-optimization-2.svg)
+
+## 10.4 Bi-Encoder vs Cross-Encoder
+
+| Property | Bi-Encoder | Cross-Encoder |
+|---|---|---|
+| Input | Independent | Joint |
+| Document precomputation | Yes | Generally unavailable for full score |
+| Search speed | Fast | Slower |
+| Fine-grained interaction | Limited | Strong |
+| Large corpus retrieval | Suitable | Expensive |
+| Reranking | Possible | Common use |
+| Primary objective | Candidate recall | Ranking precision |
+
+## 10.5 Reranking Example
+
+Query,
+
+> How can I cancel my booking without paying a cancellation fee?
+
+| Document | Dense score | Illustrative reranker score |
+|---|---:|---:|
+| General cancellation process | 0.95 | 0.65 |
+| Cancellation fee exemption policy | 0.91 | 0.98 |
+| Booking modification process | 0.89 | 0.32 |
+| Standard cancellation charges | 0.87 | 0.85 |
+
+The reranker identifies that fee exemption is central to the query.
+
+Final ranking,
+
+1. Cancellation fee exemption policy.
+2. Standard cancellation charges.
+3. General cancellation process.
+4. Booking modification process.
+
+## 10.6 Reranker Training Objectives
+
+### A. Pointwise Ranking
+
+Predict the relevance of each query-document pair independently.
+
+$$
+\hat y_i=\sigma(s(q,d_i))
+$$
+
+Binary cross-entropy,
+
+$$
+\boxed{
+\mathcal L=
+-\sum_i
+[y_i\log\hat y_i+
+(1-y_i)\log(1-\hat y_i)]
+}
+$$
+
+### B. Pairwise Ranking
+
+Given positive document $d^+$ and negative document $d^-$,
+
+$$
+s^+=s(q,d^+)
+$$
+
+$$
+s^-=s(q,d^-)
+$$
+
+Pairwise logistic loss,
+
+$$
+\boxed{
+\mathcal L=
+-\log\sigma(s^+-s^-)
+}
+$$
+
+Alternatively, use margin ranking loss.
+
+$$
+\mathcal L=
+\max(0,m-s^++s^-)
+$$
+
+### C. Listwise Ranking
+
+For a list of documents,
+
+$$
+P_i=
+\frac{e^{s_i}}{\sum_je^{s_j}}
+$$
+
+Given target relevance distribution $Q$,
+
+$$
+\boxed{
+\mathcal L=
+-\sum_iQ_i\log P_i
+}
+$$
+
+| Objective | Learning unit |
+|---|---|
+| Pointwise | Individual document |
+| Pairwise | Document pair |
+| Listwise | Ranking list |
+
+## 10.7 Late Interaction — ColBERT
+
+ColBERT represents each query and document using multiple token embeddings.
+
+Query representation,
+
+$$
+Q=[q_1,q_2,\ldots,q_m]
+$$
+
+Document representation,
+
+$$
+D=[d_1,d_2,\ldots,d_n]
+$$
+
+MaxSim scoring,
+
+$$
+\boxed{
+S(Q,D)=
+\sum_{i=1}^{m}
+\max_{1\leq j\leq n}
+q_i^Td_j
+}
+$$
+
+### Numerical Example
+
+Suppose the token similarity matrix is
+
+$$
+S=
+\begin{bmatrix}
+0.9&0.2&0.1\\
+0.3&0.8&0.4\\
+0.1&0.2&0.7
+\end{bmatrix}
+$$
+
+Take the maximum of each row.
+
+$$
+[0.9,0.8,0.7]
+$$
+
+Sum,
+
+$$
+\boxed{S(Q,D)=2.4}
+$$
+
+Late interaction preserves more token-level information while retaining the ability to precompute document representations.

@@ -1,0 +1,196 @@
+---
+id: generative-ai-engineering.foundations.ai-product-requirements-and-use-cases
+title: "AI Product Requirements and Use Cases"
+description: "Functional requirements describe what the AI product must do."
+status: draft
+references:
+  - id: notes
+    label: "Foundations — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 7.1 Identify the Problem
+
+Before choosing a model, determine
+
+1. Who is the user?
+2. What problem is being solved?
+3. What input information is available?
+4. What output is expected?
+5. How will correctness be measured?
+6. What happens when the model fails?
+7. What is the acceptable cost and latency?
+8. Is generative AI necessary?
+
+## 7.2 Categories of AI Use Cases
+
+| Use case | Input | Output | Evaluation |
+|---|---|---|---|
+| Question answering | Question and context | Answer | Correctness, faithfulness |
+| Summarization | Document | Summary | Coverage, factuality |
+| Classification | Text | Category | F1, accuracy |
+| Information extraction | Document | Structured JSON | Field-level F1 |
+| Code generation | Specification | Source code | Test pass rate |
+| Semantic search | Query | Ranked documents | Recall@K, NDCG |
+| Recommendation | User context | Ranked items | NDCG, conversion |
+| Customer support | Conversation | Response | Resolution rate |
+| AI agents | Goal and tools | Completed workflow | Task success rate |
+| Multimodal analysis | Image and text | Interpretation | Task-specific accuracy |
+
+## 7.3 Functional Requirements
+
+Functional requirements describe what the AI product must do.
+
+For an enterprise knowledge assistant,
+
+- Accept natural-language queries.
+- Retrieve relevant documents.
+- Generate grounded answers.
+- Provide document citations.
+- Maintain conversation context.
+- Support document ingestion.
+- Collect user feedback.
+- Abstain when evidence is insufficient.
+- Escalate unresolved requests.
+
+## 7.4 Non-Functional Requirements
+
+Example product targets,
+
+| Requirement | Target |
+|---|---:|
+| Answer correctness | ≥ 90% |
+| Groundedness | ≥ 95% |
+| Retrieval Recall@5 | ≥ 95% |
+| Unsupported claim rate | ≤ 2% |
+| P95 latency | ≤ 5 seconds |
+| TTFT | ≤ 1 second |
+| Availability | ≥ 99.9% |
+| Cost per request | ≤ ₹0.50 |
+| Peak throughput | 100 requests/sec |
+| Unauthorized document access | Zero tolerated |
+
+These are illustrative targets that require validation against the actual workload.
+
+## 7.5 Business Requirements
+
+- Reduce manual support workload.
+- Improve customer satisfaction.
+- Reduce average resolution time.
+- Increase successful self-service interactions.
+- Maintain operational profitability.
+
+Return on investment,
+
+$$
+\boxed{
+ROI=
+\frac{\text{Benefits}-\text{Total Cost}}
+{\text{Total Cost}}\times100
+}
+$$
+
+## 7.6 AI-Specific Requirements
+
+| Requirement | Engineering solution |
+|---|---|
+| Hallucination control | Grounding, verification, abstention |
+| Knowledge freshness | RAG, scheduled indexing |
+| Output consistency | Structured outputs, schema validation |
+| Prompt injection resistance | Trust boundaries, restricted tool access |
+| Data privacy | Access control, redaction |
+| Model reliability | Retries, fallback models |
+| Observability | Tracing, metrics, evaluation logs |
+| Reproducibility | Model and prompt versioning |
+| Cost control | Token budgets, caching, routing |
+| High-impact actions | Human approval and deterministic checks |
+
+## 7.7 Mathematical Product Evaluation
+
+### Task Success Rate
+
+$$
+\boxed{
+TSR=
+\frac{\text{Successfully completed tasks}}
+{\text{Total attempted tasks}}
+}
+$$
+
+### Unsupported Claim Rate
+
+$$
+\boxed{
+H=
+\frac{\text{Unsupported factual claims}}
+{\text{Total factual claims}}
+}
+$$
+
+### Groundedness
+
+$$
+G=
+\frac{\text{Claims supported by context}}
+{\text{Total evaluated claims}}
+$$
+
+### Cost per Successful Task
+
+$$
+\boxed{
+C_{\text{success}}=
+\frac{\text{Total operational cost}}
+{\text{Successful tasks}}
+}
+$$
+
+### Expected Business Value
+
+Let
+
+- $p_s$ — probability of success.
+- $p_f$ — probability of harmful failure.
+- $V_s$ — value of success.
+- $C_f$ — failure cost.
+- $C_i$ — inference and operational cost per request.
+
+Then
+
+$$
+\boxed{
+\mathbb E[V]=
+p_sV_s-p_fC_f-C_i
+}
+$$
+
+This formulation assumes other outcomes have zero incremental value.
+
+### Numerical Example
+
+Suppose
+
+$$
+p_s=0.95,\quad V_s=\text{INR }10
+$$
+
+$$
+p_f=0.05,\quad C_f=\text{INR }50
+$$
+
+$$
+C_i=\text{INR }0.50
+$$
+
+Then
+
+$$
+\mathbb E[V]=
+0.95(10)-0.05(50)-0.50
+$$
+
+$$
+\boxed{\mathbb E[V]=\text{INR }6.50}
+$$
+
+Even a highly accurate model may be economically unsuitable when failure costs are sufficiently high.

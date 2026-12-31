@@ -1,0 +1,454 @@
+---
+id: generative-ai-engineering.llm-api-engineering
+title: "LLM API Engineering"
+description: "LLM API Engineering deals with integrating large language models into real-world applications while managing context, reliability, latency, cost, scalability and correctness."
+status: draft
+references:
+  - id: notes
+    label: "LLM API Engineering — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+LLM API Engineering deals with integrating large language models into real-world applications while managing context, reliability, latency, cost, scalability and correctness.
+
+An LLM-based application can be mathematically represented as
+
+$$
+\boxed{
+y\sim P_\theta(y\mid S,U,H,C,T)
+}
+$$
+
+where
+
+- $S$ — system and developer instructions.
+- $U$ — user input.
+- $H$ — conversation history.
+- $C$ — external context.
+- $T$ — available tools.
+- $y$ — generated response.
+
+The engineering challenge is to convert this probabilistic model into a reliable application.
+
+## 11. Production LLM API Architecture
+
+For your Spring Boot and Next.js microservices project, you can introduce a dedicated AI Orchestrator Service.
+
+<Diagram file="genai-llm-api-engineering-1" label="LLM API Engineering — Production LLM API Architecture" />
+
+[Open full-size diagram](/figures/genai-llm-api-engineering-1.svg)
+
+### 11.1 Recommended Technology Stack
+
+| Component | Technology |
+|---|---|
+| Backend | Spring Boot |
+| Reactive HTTP | Spring WebFlux |
+| LLM integration | Spring AI or provider SDKs |
+| API Gateway | Spring Cloud Gateway |
+| Authentication | Spring Security, Keycloak |
+| Conversation cache | Redis |
+| Persistent history | PostgreSQL |
+| Semantic memory | pgvector |
+| Resilience | Resilience4j |
+| Event streaming | Kafka |
+| Local inference | Ollama, vLLM |
+| Metrics | Micrometer, Prometheus |
+| Visualization | Grafana |
+| Distributed tracing | OpenTelemetry |
+| Frontend | Next.js, TypeScript |
+| Response streaming | SSE |
+
+### 11.2 Provider Abstraction
+
+Use the Strategy and Adapter design patterns.
+
+[View Java example 1](#java-example-1)
+
+Implementations,
+
+[View Java example 2](#java-example-2)
+
+[View Java example 3](#java-example-3)
+
+[View Java example 4](#java-example-4)
+
+[View Java example 5](#java-example-5)
+
+#### Capability representation
+
+[View Java example 6](#java-example-6)
+
+Keep provider-specific details inside adapters and preserve typed tool calls, usage information and completion status in your shared response model.
+
+### 11.3 Suggested Package Structure
+
+```text
+ai-orchestrator-service/
+└── src/main/java/com/ankit/ai/
+    ├── controller/
+    │   └── ChatController.java
+    ├── provider/
+    │   ├── LlmProvider.java
+    │   ├── OpenAiProvider.java
+    │   ├── AnthropicProvider.java
+    │   ├── GeminiProvider.java
+    │   └── VllmProvider.java
+    ├── routing/
+    │   ├── ModelRouter.java
+    │   ├── RoutingPolicy.java
+    │   └── FallbackStrategy.java
+    ├── context/
+    │   ├── ContextBuilder.java
+    │   ├── TokenBudgetManager.java
+    │   └── ConversationMemory.java
+    ├── prompt/
+    │   └── PromptManager.java
+    ├── tools/
+    │   ├── ToolRegistry.java
+    │   ├── ToolExecutor.java
+    │   └── EventSearchTool.java
+    ├── validation/
+    │   └── OutputValidator.java
+    ├── resilience/
+    │   ├── RetryPolicy.java
+    │   └── RateLimitService.java
+    ├── observability/
+    │   └── LlmMetrics.java
+    ├── dto/
+    ├── entity/
+    ├── repository/
+    ├── config/
+    └── exception/
+```
+
+## 12. Observability and Evaluation Metrics
+
+| Metric | Mathematical formulation |
+|---|---|
+| Request success rate | $N_{\text{success}}/N_{\text{requests}}$ |
+| Error rate | $N_{\text{failed}}/N_{\text{requests}}$ |
+| Retry amplification | $N_{\text{attempts}}/N_{\text{requests}}$ |
+| Fallback rate | $N_{\text{fallback}}/N_{\text{requests}}$ |
+| Schema compliance | $N_{\text{valid}}/N_{\text{evaluated}}$ |
+| Tool selection accuracy | $N_{\text{correct tools}}/N_{\text{evaluated}}$ |
+| Cache hit ratio | $N_{\text{hits}}/N_{\text{lookups}}$ |
+| Average token usage | $\sum_iT_i/N$ |
+| Cost per request | $\sum_iC_i/N$ |
+| Cost per successful task | $\sum_iC_i/N_{\text{success}}$ |
+| Generation throughput | $N_{\text{tokens}}/t$ |
+| Context utilization | $T_{\text{used}}/W$ |
+
+Track P50, P95 and P99 latency separately for each provider, model, operation and application workflow.
+
+Avoid logging raw credentials, payment information and sensitive conversation content by default.
+
+## 13. Practice with Mathematics
+
+### Problem 1 — Context Budget
+
+A model supports 32,000 tokens.
+
+- Instructions = 2,000
+- History = 12,000
+- User query = 1,000
+- Tools = 3,000
+- Output reserve = 4,000
+
+Find the maximum retrieval budget.
+
+$$
+B=32000-(2000+12000+1000+3000+4000)
+$$
+
+$$
+\boxed{B=10000\text{ tokens}}
+$$
+
+### Problem 2 — Rate Limiting
+
+Given
+
+$$
+RPM=600,\qquad TPM=900000
+$$
+
+Average request usage is 3,000 tokens.
+
+$$
+R=\min(600,900000/3000)
+$$
+
+$$
+\boxed{R=300\text{ requests/minute}}
+$$
+
+### Problem 3 — Retry Probability
+
+Failure probability per independent attempt is 30%.
+
+Maximum retries are three, giving four total attempts.
+
+$$
+P(\text{success})=1-0.3^4
+$$
+
+$$
+\boxed{99.19\%}
+$$
+
+### Problem 4 — Streaming Latency
+
+Given
+
+$$
+TTFT=0.8s
+$$
+
+$$
+TPS=40
+$$
+
+$$
+N=600
+$$
+
+$$
+L=0.8+\frac{599}{40}
+$$
+
+$$
+\boxed{L=15.775s}
+$$
+
+### Problem 5 — Provider Reliability
+
+Three independent providers have availability of 99%, 98% and 95%.
+
+$$
+A=1-(0.01)(0.02)(0.05)
+$$
+
+$$
+\boxed{A=99.999\%}
+$$
+
+Assume perfect failover and sufficient deadlines.
+
+### Problem 6 — Monthly API Cost
+
+An application handles 50,000 requests daily.
+
+Average usage per request,
+
+- Input = 2,000 tokens
+- Output = 500 tokens
+- Input price = &#36;1 per million tokens
+- Output price = &#36;4 per million tokens
+
+Using hypothetical pricing,
+
+$$
+C_{\text{daily}}=
+50000\frac{2000(1)+500(4)}{10^6}
+$$
+
+$$
+C_{\text{daily}}=\$200
+$$
+
+$$
+\boxed{C_{\text{30 days}}=\$6000}
+$$
+
+## 14. Practical Project — Multi-Provider LLM Gateway
+
+Build a production-oriented **LLM Gateway and Intelligent Model Router** as a standalone project in your Generative AI Engineering portfolio.
+
+### Phase 1 — Provider Integration
+
+- OpenAI integration
+- Claude integration
+- Gemini integration
+- Local model integration
+- Unified request and response DTOs
+- Provider capability registry
+
+### Phase 2 — Context Management
+
+- Redis conversation history
+- Sliding window
+- Conversation summarization
+- Token budget management
+- Semantic memory
+- Prompt versioning
+
+### Phase 3 — Structured Generation
+
+- JSON Schema validation
+- Function calling
+- Tool registry
+- Parallel tool execution
+- Booking service integration
+- Idempotent operations
+
+### Phase 4 — Reliability
+
+- Exponential backoff
+- Jitter
+- Timeouts and deadlines
+- Distributed token rate limiter
+- Circuit breakers
+- Provider failover
+- Streaming cancellation
+
+### Phase 5 — Intelligent Routing
+
+- Cost-based routing
+- Latency-based routing
+- Semantic routing
+- Complexity classification
+- Cascade routing
+- Quality evaluation
+
+### Phase 6 — Performance Evaluation
+
+Compare single-model and multi-model strategies against a fixed evaluation dataset.
+
+Measure
+
+$$
+\boxed{
+\min_{\pi}
+\mathbb E_{x\sim\mathcal D}
+[C(\pi(x),x)]
+}
+$$
+
+Subject to
+
+$$
+\mathbb E[Q(\pi(x),x)]\geq Q_{\min}
+$$
+
+$$
+P95(L)\leq L_{\max}
+$$
+
+$$
+A\geq A_{\min}
+$$
+
+where $\pi(x)$ is the routing policy.
+
+This project combines your existing knowledge of **machine learning, optimization, distributed systems, Spring Boot, Redis, Kafka, resilience patterns and system design**.
+
+## 15. Quick Revision Cheat Sheet
+
+| Concept | Core formula |
+|---|---|
+| LLM inference | $P_\theta(Y\mid S,U,H,C,T)$ |
+| Temperature | $\operatorname{softmax}(z/T)$ |
+| Top-P | $\min\{k:\sum_{i=1}^{k}p_i\geq p\}$ |
+| Context budget | $\sum_iT_i\leq W$ |
+| Full-history token growth | $O(n^2)$ |
+| Sliding-window token growth | $O(nk)$ |
+| Semantic similarity | $\frac{q^Te}{\Vert q\Vert \Vert e\Vert }$ |
+| Context selection | $\max\sum r_ix_i$ |
+| Sequential tool latency | $\sum_iL_i$ |
+| Parallel tool latency | $\approx\max_iL_i$ |
+| Streaming latency | $TTFT+(N-1)TPOT$ |
+| Exponential backoff | $\min(d_{\max},d_02^k)$ |
+| Retry success | $1-p^n$ |
+| Effective RPM | $\min(RPM,TPM/\bar n)$ |
+| Little's Law | $L=\lambda W$ |
+| Combined availability | $1-\prod_i(1-A_i)$ |
+| Expected routing cost | $\sum_ip_iC_i$ |
+| Cascade cost | $C_1+p_eC_2$ |
+| Model routing | $\arg\max_i(\alpha Q_i-\beta C_i-\gamma L_i)$ |
+
+**Central engineering principle:** Treat the LLM as a probabilistic component inside a deterministic distributed application. The application owns state, permissions, validation, transactions, resource budgets and failure recovery.
+
+## Implementation
+
+### Java
+
+#### Java example 1
+
+**Provider Abstraction**
+
+```java
+public interface LlmProvider {
+
+    String providerName();
+
+    Mono<LlmResponse> generate(
+        LlmRequest request
+    );
+
+    Flux<LlmEvent> stream(
+        LlmRequest request
+    );
+
+    ModelCapabilities capabilities();
+}
+```
+
+#### Java example 2
+
+**Provider Abstraction**
+
+```java
+public class OpenAiProvider
+        implements LlmProvider {
+    // OpenAI-specific implementation
+}
+```
+
+#### Java example 3
+
+**Provider Abstraction**
+
+```java
+public class AnthropicProvider
+        implements LlmProvider {
+    // Claude-specific implementation
+}
+```
+
+#### Java example 4
+
+**Provider Abstraction**
+
+```java
+public class GeminiProvider
+        implements LlmProvider {
+    // Gemini-specific implementation
+}
+```
+
+#### Java example 5
+
+**Provider Abstraction**
+
+```java
+public class VllmProvider
+        implements LlmProvider {
+    // Self-hosted implementation
+}
+```
+
+#### Java example 6
+
+**Capability representation**
+
+```java
+public record ModelCapabilities(
+    boolean supportsStreaming,
+    boolean supportsTools,
+    boolean supportsStructuredOutput,
+    boolean supportsVision,
+    int contextWindow,
+    int maxOutputTokens
+) {}
+```

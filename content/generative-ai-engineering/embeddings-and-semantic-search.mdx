@@ -1,0 +1,973 @@
+---
+id: generative-ai-engineering.embeddings-and-semantic-search
+title: "Embeddings and Semantic Search"
+description: "An embedding is a numerical representation of an object in a vector space where geometrical relationships capture meaningful properties of the original object."
+status: draft
+references:
+  - id: notes
+    label: "Embeddings and Semantic Search — supplied notes"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+---
+
+## 1. Embeddings Fundamentals
+
+### 1.1 Definition
+
+An embedding is a numerical representation of an object in a vector space where geometrical relationships capture meaningful properties of the original object.
+
+An embedding model learns a mapping
+
+$$
+\boxed{
+f_\theta:\mathcal X\rightarrow \mathbb R^d
+}
+$$
+
+Given an input $x$,
+
+$$
+\boxed{
+e=f_\theta(x)
+}
+$$
+
+where
+
+- $x$ — original input.
+- $f_\theta$ — embedding model.
+- $d$ — embedding dimension.
+- $e\in\mathbb R^d$ — embedding vector.
+
+The input can be text, images, audio, video, code, graphs or other structured information.
+
+### 1.2 Intuition
+
+Consider the following sentences.
+
+| ID | Sentence | Illustrative embedding |
+|---|---|---|
+| A | How can I cancel my ticket? | $[0.9,0.8,0.1]$ |
+| B | I want to cancel my reservation. | $[0.85,0.82,0.12]$ |
+| C | Where is my refund? | $[0.7,0.6,0.3]$ |
+| D | Explain neural networks. | $[0.1,0.2,0.95]$ |
+
+A useful semantic embedding model should produce
+
+$$
+\operatorname{sim}(A,B)>
+\operatorname{sim}(A,C)>
+\operatorname{sim}(A,D)
+$$
+
+The vectors above are hypothetical and simplified for mathematical understanding.
+
+### 1.3 Why Embeddings?
+
+Traditional keyword search may struggle with sentences that share meaning but use different vocabulary.
+
+| Query | Document |
+|---|---|
+| Cancel my ticket | Revoke your reservation |
+| Cheap accommodation | Affordable hotels |
+| Money not received | Pending refund |
+| Machine learning | Algorithms that learn from data |
+
+Embeddings enable comparisons based on learned semantic relationships.
+
+### 1.4 Embedding Pipeline
+
+<Diagram file="genai-embeddings-and-semantic-search-1" label="Embeddings and Semantic Search — Embedding Pipeline" />
+
+[Open full-size diagram](/figures/genai-embeddings-and-semantic-search-1.svg)
+
+## 11. Retrieval Optimization Techniques
+
+### 11.1 Chunk Size Optimization
+
+Large documents are frequently divided into smaller chunks.
+
+Let
+
+- $L$ — document length in tokens.
+- $C$ — chunk size.
+- $O$ — overlap.
+- $S=C-O$ — stride.
+
+For a nonempty document with $0\leq O<C$,
+
+$$
+\boxed{
+N_{\text{chunks}}=
+1+
+\left\lceil
+\frac{\max(0,L-C)}{C-O}
+\right\rceil
+}
+$$
+
+#### Example
+
+$$
+L=10000
+$$
+
+$$
+C=512
+$$
+
+$$
+O=64
+$$
+
+$$
+S=448
+$$
+
+$$
+N=
+1+\left\lceil\frac{9488}{448}\right\rceil
+$$
+
+$$
+\boxed{N=23}
+$$
+
+| Chunk size | Advantages | Limitations |
+|---|---|---|
+| Small | Precise retrieval | Missing surrounding context |
+| Medium | Balance of context and precision | Requires tuning |
+| Large | More complete context | Semantic dilution |
+| Overlapping | Reduces boundary information loss | Storage and token duplication |
+
+### 11.2 Query Rewriting
+
+Original query,
+
+```text
+Why didn't I get my money?
+```
+
+Context-aware rewritten query,
+
+```text
+Reasons for delayed refunds after cancelling
+an event ticket booking.
+```
+
+Mathematically,
+
+$$
+q'=f_{\text{rewrite}}(q,H)
+$$
+
+Retrieve using both the original and rewritten queries when preserving exact terms is important.
+
+### 11.3 Query Expansion
+
+Generate related search terms.
+
+```text
+refund
+payment reversal
+reimbursement
+money returned
+refund processing delay
+```
+
+$$
+\mathcal Q=\{q,q_1,q_2,\ldots,q_m\}
+$$
+
+Retrieve candidates for each query and combine rankings.
+
+### 11.4 Multi-query Retrieval
+
+$$
+\boxed{
+\mathcal C=
+\bigcup_{i=1}^{m}
+\operatorname{TopK}(q_i)
+}
+$$
+
+Advantages include greater coverage and robustness to vocabulary differences.
+
+Trade-offs include more retrieval calls, greater latency and potentially irrelevant results.
+
+### 11.5 HyDE — Hypothetical Document Embeddings
+
+Generate a hypothetical relevant document from the query.
+
+$$
+d_h=LLM(q)
+$$
+
+Embed the hypothetical document.
+
+$$
+e_h=f_{\text{embed}}(d_h)
+$$
+
+Retrieve
+
+$$
+\boxed{
+\mathcal R_k=
+\operatorname{TopK}_i
+\operatorname{sim}(e_h,e_i)
+}
+$$
+
+The hypothetical document acts as a search representation. Its generated claims should not be treated as verified evidence.
+
+### 11.6 Maximum Marginal Relevance — MMR
+
+MMR balances relevance and diversity.
+
+$$
+\boxed{
+d^*=
+\arg\max_{d_i\notin S}
+\left[
+\lambda s(q,d_i)
+-(1-\lambda)
+\max_{d_j\in S}s(d_i,d_j)
+\right]
+}
+$$
+
+where
+
+- $S$ — selected documents.
+- $\lambda$ — relevance-diversity trade-off.
+
+#### Numerical Example
+
+Suppose document A is already selected.
+
+| Document | Query relevance | Similarity with A |
+|---|---:|---:|
+| B | 0.95 | 0.98 |
+| C | 0.85 | 0.30 |
+| D | 0.80 | 0.20 |
+
+For
+
+$$
+\lambda=0.7
+$$
+
+$$
+MMR(B)=0.7(0.95)-0.3(0.98)=0.371
+$$
+
+$$
+MMR(C)=0.7(0.85)-0.3(0.30)=0.505
+$$
+
+$$
+MMR(D)=0.7(0.80)-0.3(0.20)=0.50
+$$
+
+Therefore,
+
+$$
+\boxed{d^*=C}
+$$
+
+Although B has the highest query relevance, C contributes more diverse information.
+
+### 11.7 Additional Optimization Techniques
+
+| Technique | Purpose |
+|---|---|
+| Parent-document retrieval | Retrieve small chunks and return surrounding context |
+| Hierarchical retrieval | Search summaries before detailed passages |
+| Contextual embeddings | Include document-level information in chunk representations |
+| Metadata-aware retrieval | Restrict eligible results |
+| Deduplication | Remove redundant content |
+| Similarity thresholding | Reject weak relevance |
+| Adaptive Top-K | Adjust result count by query |
+| Embedding caching | Avoid repeated embedding computation |
+| Quantization | Reduce storage |
+| ANN parameter tuning | Balance latency and vector recall |
+| Domain fine-tuning | Adapt embeddings to specialized tasks |
+| Hard negative mining | Improve discrimination |
+| Learning to rank | Learn combinations of ranking features |
+
+## 12. Retrieval Evaluation Metrics
+
+### 12.1 Precision@K
+
+$$
+\boxed{
+Precision@K=
+\frac{|\mathcal R_K\cap\mathcal G|}{K}
+}
+$$
+
+where $\mathcal G$ is the ground-truth relevant document set.
+
+### 12.2 Recall@K
+
+$$
+\boxed{
+Recall@K=
+\frac{|\mathcal R_K\cap\mathcal G|}
+{|\mathcal G|}
+}
+$$
+
+### 12.3 Hit Rate@K
+
+$$
+\boxed{
+HitRate@K=
+\frac1N\sum_{i=1}^{N}
+\mathbb1[
+\mathcal R_K^{(i)}
+\cap\mathcal G_i\neq\emptyset
+]
+}
+$$
+
+### 12.4 Mean Reciprocal Rank — MRR
+
+Let $r_i$ be the rank of the first relevant result for query $i$.
+
+$$
+\boxed{
+MRR=\frac1N\sum_{i=1}^{N}\frac1{r_i}
+}
+$$
+
+Queries without a relevant retrieved result contribute zero.
+
+### 12.5 Mean Average Precision — MAP
+
+$$
+AP(q)=
+\frac1{|\mathcal G_q|}
+\sum_{k=1}^{N}
+Precision@k\cdot rel(k)
+$$
+
+$$
+\boxed{
+MAP=\frac1Q\sum_{q=1}^{Q}AP(q)
+}
+$$
+
+### 12.6 NDCG@K
+
+Discounted Cumulative Gain,
+
+$$
+DCG@K=
+\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}
+$$
+
+Normalized DCG,
+
+$$
+\boxed{
+NDCG@K=
+\frac{DCG@K}{IDCG@K}
+}
+$$
+
+NDCG rewards highly relevant results appearing near the beginning of the ranking.
+
+### 12.7 ANN Recall@K
+
+ANN recall measures how accurately approximate vector search reproduces exact vector search.
+
+$$
+\boxed{
+Recall_{\text{ANN}}@K=
+\frac{
+|\mathcal R_K^{ANN}\cap\mathcal R_K^{Exact}|
+}{K}
+}
+$$
+
+#### Important distinction
+
+| Metric | Ground truth |
+|---|---|
+| ANN Recall@K | Exact nearest neighbors |
+| Retrieval Recall@K | Human-labeled relevant documents |
+| NDCG@K | Graded relevance judgments |
+| Answer correctness | Expected final answer |
+
+An ANN index can achieve 100% ANN recall while the embedding model retrieves semantically irrelevant documents.
+
+### 12.8 Numerical Evaluation Example
+
+Suppose relevant documents are
+
+$$
+\mathcal G=\{A,C,E,F\}
+$$
+
+Retrieved ranking,
+
+$$
+\mathcal R_5=[A,B,C,D,E]
+$$
+
+Binary relevance,
+
+$$
+[1,0,1,0,1]
+$$
+
+#### Precision@5
+
+$$
+P@5=\frac35
+$$
+
+$$
+\boxed{P@5=0.60}
+$$
+
+#### Recall@5
+
+$$
+R@5=\frac34
+$$
+
+$$
+\boxed{R@5=0.75}
+$$
+
+#### Reciprocal Rank
+
+$$
+RR=\frac11
+$$
+
+$$
+\boxed{RR=1}
+$$
+
+#### Average Precision@5
+
+Using the total number of relevant documents as denominator,
+
+$$
+AP@5=
+\frac{1+\frac23+\frac35}{4}
+$$
+
+$$
+\boxed{AP@5\approx0.5667}
+$$
+
+#### NDCG@5
+
+$$
+DCG@5=
+1+\frac1{\log_2 4}
++\frac1{\log_2 6}
+$$
+
+$$
+DCG@5\approx1.8869
+$$
+
+$$
+IDCG@5=
+1+\frac1{\log_2 3}
++\frac1{\log_2 4}
++\frac1{\log_2 5}
+$$
+
+$$
+IDCG@5\approx2.5616
+$$
+
+$$
+\boxed{NDCG@5\approx0.7366}
+$$
+
+## 13. Production Semantic Search Architecture
+
+### 13.1 Application — Event Ticket Search Engine
+
+For your existing microservices ticket booking system, implement this as a dedicated `search-service`.
+
+#### Example query
+
+> Find relaxing acoustic live music events in Bengaluru under ₹3,000 this weekend.
+
+#### End-to-End Architecture
+
+<Diagram file="genai-embeddings-and-semantic-search-2" label="Embeddings and Semantic Search — End-to-End Architecture" />
+
+[Open full-size diagram](/figures/genai-embeddings-and-semantic-search-2.svg)
+
+### 13.2 Document Representation
+
+```json
+{
+  "eventId": 101,
+  "title": "Acoustic Music Night",
+  "description": "An intimate live performance featuring acoustic guitar and soft vocals.",
+  "city": "Bengaluru",
+  "category": "MUSIC",
+  "genre": "ACOUSTIC",
+  "minimumPrice": 2500,
+  "status": "ACTIVE",
+  "embeddingVersion": "event-embedding-v1"
+}
+```
+
+#### Text to embed
+
+```text
+Title: Acoustic Music Night
+Category: Music
+Genre: Acoustic
+Description: An intimate live performance featuring
+acoustic guitar and soft vocals.
+```
+
+#### Metadata to filter
+
+```json
+{
+  "city": "Bengaluru",
+  "maximumPrice": 3000,
+  "status": "ACTIVE",
+  "dateRange": "THIS_WEEKEND"
+}
+```
+
+Store frequently changing information such as availability and prices as structured data. Verify authoritative values through the event and booking services before displaying a reservable offer.
+
+### 13.3 Worked Retrieval Example
+
+Assume these fictional events.
+
+| Event | City | Price |
+|---|---|---:|
+| A — Acoustic Music Night | Bengaluru | ₹2,500 |
+| B — Live Acoustic Guitar Concert | Bengaluru | ₹2,800 |
+| C — Relaxing Jazz Evening | Bengaluru | ₹2,000 |
+| D — Premium Acoustic Festival | Bengaluru | ₹5,000 |
+| E — Acoustic Unplugged | Delhi | ₹1,500 |
+
+Assume all events occur within the requested dates.
+
+#### Step 1 — Metadata filtering
+
+Remove D because of price.
+
+Remove E because of location.
+
+Remaining candidates,
+
+$$
+\{A,B,C\}
+$$
+
+#### Step 2 — Dense and lexical retrieval
+
+| Event | Dense rank | BM25 rank |
+|---|---:|---:|
+| A | 1 | 2 |
+| B | 3 | 1 |
+| C | 2 | 3 |
+
+#### Step 3 — RRF fusion
+
+$$
+S_A=\frac1{61}+\frac1{62}=0.03252
+$$
+
+$$
+S_B=\frac1{63}+\frac1{61}=0.03227
+$$
+
+$$
+S_C=\frac1{62}+\frac1{63}=0.03200
+$$
+
+#### Step 4 — Reranking
+
+Suppose the reranker produces the following scores.
+
+| Rank | Event | Reranker score |
+|---:|---|---:|
+| 1 | Acoustic Music Night | 0.96 |
+| 2 | Live Acoustic Guitar Concert | 0.89 |
+| 3 | Relaxing Jazz Evening | 0.78 |
+
+#### Step 5 — Verify availability
+
+The application checks live inventory before presenting bookable recommendations.
+
+### 13.4 Recommended Technology Stack
+
+| Component | Technology |
+|---|---|
+| Search microservice | Spring Boot |
+| Embedding inference | Sentence Transformers, FastAPI |
+| Vector storage | PostgreSQL + pgvector |
+| Lexical retrieval | Elasticsearch or OpenSearch |
+| Vector indexing | HNSW |
+| Event synchronization | Kafka |
+| Query cache | Redis |
+| Fusion | RRF |
+| Reranking | Cross-Encoder |
+| Monitoring | Prometheus, Grafana |
+| Evaluation | Python, NumPy, retrieval evaluation libraries |
+| Frontend | Next.js |
+
+For initial development, use PostgreSQL and pgvector for dense search. Add a BM25-capable search engine when implementing hybrid retrieval.
+
+### 13.5 Search Service Package Structure
+
+```text
+search-service/
+└── src/main/java/com/ankit/search/
+    ├── controller/
+    │   └── SearchController.java
+    ├── embedding/
+    │   ├── EmbeddingClient.java
+    │   ├── EmbeddingService.java
+    │   └── EmbeddingVersionManager.java
+    ├── indexing/
+    │   ├── IndexingService.java
+    │   ├── ReindexingService.java
+    │   └── EventIndexConsumer.java
+    ├── retrieval/
+    │   ├── DenseRetriever.java
+    │   ├── SparseRetriever.java
+    │   └── HybridRetriever.java
+    ├── ranking/
+    │   ├── ReciprocalRankFusion.java
+    │   ├── WeightedFusion.java
+    │   ├── CrossEncoderReranker.java
+    │   └── MmrSelector.java
+    ├── filter/
+    │   └── MetadataFilterBuilder.java
+    ├── evaluation/
+    │   └── RetrievalMetrics.java
+    ├── repository/
+    ├── entity/
+    ├── dto/
+    └── config/
+```
+
+## 14. Practical Project — Hybrid Semantic Search Engine
+
+### Phase 1 — Implement From Scratch
+
+- Bag of Words
+- TF-IDF
+- Inverted index
+- Cosine similarity
+- Dot product similarity
+- Euclidean distance
+- Exact nearest neighbor search
+- BM25
+
+### Phase 2 — Neural Embeddings
+
+- Sentence Transformers
+- Mean pooling
+- L2 normalization
+- Query and document encoding
+- Batch embedding generation
+- Embedding caching
+
+### Phase 3 — Approximate Search
+
+- FAISS flat index
+- HNSW
+- IVF
+- Product quantization
+- ANN recall benchmarking
+- Memory and latency analysis
+
+### Phase 4 — Hybrid Retrieval
+
+- Metadata filtering
+- BM25 retrieval
+- Dense retrieval
+- Weighted fusion
+- Reciprocal Rank Fusion
+- Deduplication
+
+### Phase 5 — Reranking
+
+- Cross-encoder integration
+- Hard negative mining
+- MMR
+- Query rewriting
+- Multi-query retrieval
+- Adaptive Top-K
+
+### Phase 6 — Production Engineering
+
+- Kafka-based incremental indexing
+- Embedding versioning
+- Blue-green index migration
+- Redis caching
+- Distributed tracing
+- Retrieval regression tests
+
+### Phase 7 — Mathematical Experimentation
+
+Compare the following configurations using the same labeled dataset.
+
+| Experiment | Configuration |
+|---|---|
+| E1 | TF-IDF |
+| E2 | BM25 |
+| E3 | Dense exact search |
+| E4 | Dense HNSW |
+| E5 | BM25 + Dense |
+| E6 | BM25 + Dense + RRF |
+| E7 | Hybrid + Cross-Encoder |
+| E8 | Hybrid + Cross-Encoder + MMR |
+
+Measure
+
+- Precision@5
+- Recall@10
+- MRR
+- NDCG@10
+- ANN Recall@10
+- P50, P95 and P99 latency
+- Index size
+- Embedding throughput
+- Cost per search
+
+#### Final Optimization Objective
+
+Let the retrieval configuration be
+
+$$
+\Theta=
+(M,d,C,O,K,\alpha,ef_{\text{search}},R)
+$$
+
+where $R$ represents the reranking configuration.
+
+Optimize
+
+$$
+\boxed{
+\Theta^*=
+\arg\max_\Theta
+NDCG@10(\Theta)
+}
+$$
+
+subject to illustrative constraints,
+
+$$
+Recall@50\geq0.95
+$$
+
+$$
+Latency_{95}\leq300ms
+$$
+
+$$
+Memory\leq8GB
+$$
+
+$$
+Cost_{\text{query}}\leq C_{\max}
+$$
+
+This turns your project into an experimentally measurable information retrieval system.
+
+## 15. Practice with Mathematics
+
+### Problem 1 — Cosine Similarity
+
+Given
+
+$$
+A=[3,4],\qquad B=[4,3]
+$$
+
+$$
+\cos(A,B)=
+\frac{3(4)+4(3)}{5(5)}
+$$
+
+$$
+\boxed{0.96}
+$$
+
+### Problem 2 — Normalized Euclidean Distance
+
+Two normalized vectors have cosine similarity 0.82.
+
+$$
+D=\sqrt{2(1-0.82)}
+$$
+
+$$
+\boxed{D=0.6}
+$$
+
+### Problem 3 — Vector Storage
+
+Calculate raw FP32 storage for 5 million 768-dimensional vectors.
+
+$$
+M=5\times10^6\times768\times4
+$$
+
+$$
+\boxed{M=15.36GB}
+$$
+
+### Problem 4 — Triplet Loss
+
+Given
+
+$$
+D(a,p)=0.25
+$$
+
+$$
+D(a,n)=0.55
+$$
+
+$$
+m=0.4
+$$
+
+$$
+L=\max(0,0.25-0.55+0.4)
+$$
+
+$$
+\boxed{L=0.1}
+$$
+
+### Problem 5 — Hybrid Score
+
+Given normalized scores,
+
+$$
+Dense=0.85
+$$
+
+$$
+BM25=0.65
+$$
+
+$$
+\alpha=0.7
+$$
+
+$$
+S=0.7(0.85)+0.3(0.65)
+$$
+
+$$
+\boxed{S=0.79}
+$$
+
+### Problem 6 — RRF
+
+A document ranks third in dense search and seventh in BM25.
+
+Using $k=60$,
+
+$$
+RRF=\frac1{63}+\frac1{67}
+$$
+
+$$
+\boxed{RRF\approx0.0308}
+$$
+
+### Problem 7 — Retrieval Recall
+
+A dataset contains 20 relevant documents for a query.
+
+The top 10 results contain eight relevant documents.
+
+$$
+Precision@10=\frac8{10}
+$$
+
+$$
+\boxed{Precision@10=80\%}
+$$
+
+$$
+Recall@10=\frac8{20}
+$$
+
+$$
+\boxed{Recall@10=40\%}
+$$
+
+### Problem 8 — ANN Recall
+
+Exact search returns 10 nearest neighbors.
+
+ANN search returns eight of those same neighbors among its top 10.
+
+$$
+\boxed{ANN\ Recall@10=\frac8{10}=80\%}
+$$
+
+## 16. Quick Revision Cheat Sheet
+
+| Concept | Mathematical formulation |
+|---|---|
+| Embedding | $e=f_\theta(x)$ |
+| Mean pooling | $\frac1n\sum_ih_i$ |
+| L2 normalization | $x/\Vert x\Vert _2$ |
+| Contrastive loss | $yD^2+(1-y)[m-D]_+^2$ |
+| Triplet loss | $[D(a,p)-D(a,n)+m]_+$ |
+| TF-IDF | $TF(t,d)\times IDF(t)$ |
+| Sparsity | $1-\Vert x\Vert _0/d$ |
+| Cosine similarity | $x^Ty/(\Vert x\Vert \Vert y\Vert )$ |
+| Dot product | $x^Ty$ |
+| Euclidean distance | $\sqrt{\sum_i(x_i-y_i)^2}$ |
+| Normalized L2 squared | $2(1-\cos(x,y))$ |
+| Vector storage | $Ndb$ |
+| Exact search complexity | $O(Nd)$ for scoring |
+| Semantic retrieval | $\operatorname{TopK}_i s(q,d_i)$ |
+| Metadata filtering | $\mathcal D_F=\{d:F(d)=1\}$ |
+| Weighted hybrid search | $\alpha s_d+(1-\alpha)s_b$ |
+| RRF | $\sum_r1/(k+rank_r)$ |
+| Cross-encoder | $f_\theta(q,d)$ |
+| ColBERT | $\sum_i\max_jq_i^Td_j$ |
+| Precision@K | $RelevantRetrieved/K$ |
+| Recall@K | $RelevantRetrieved/TotalRelevant$ |
+| MRR | $\frac1N\sum_i1/r_i$ |
+| NDCG | $DCG/IDCG$ |
+
+### Final Mental Model
+
+| Component | Question it answers |
+|---|---|
+| Embedding model | How should information be represented? |
+| Similarity metric | How close are two representations? |
+| Vector index | How can similar vectors be found efficiently? |
+| Metadata filtering | Which documents are eligible? |
+| BM25 | Which documents contain important query terms? |
+| Dense retrieval | Which documents have related meanings? |
+| Hybrid retrieval | How can lexical and semantic evidence be combined? |
+| Reranker | Which candidates best answer the query? |
+| MMR | Which results contribute additional information? |
+| Retrieval evaluation | How well does the complete system work? |
+| RAG | How can retrieved evidence support generated answers? |
+
+**Core engineering principle:** Optimize first-stage retrieval for candidate recall, reranking for relevance and precision, and final context selection for useful information within the available token budget. A reranker cannot recover a relevant document that never entered its candidate set.
