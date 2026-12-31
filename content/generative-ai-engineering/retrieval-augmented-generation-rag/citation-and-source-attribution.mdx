@@ -1,0 +1,90 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.citation-and-source-attribution
+title: "Citation and Source Attribution"
+description: "Citation attribution connects generated claims to their supporting source documents."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Citation attribution connects generated claims to their supporting source documents.
+
+### Claim-level attribution
+
+Suppose an answer contains claims:
+
+$$
+Y=\{a_1,a_2,\ldots,a_n\}
+$$
+
+And retrieved documents:
+
+$$
+C=\{c_1,c_2,\ldots,c_m\}
+$$
+
+Define an evidence matrix:
+
+$$
+E_{ij}=
+\begin{cases}
+1 & c_j\text{ supports }a_i\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Example:
+
+| Claim | D1 | D2 | D3 |
+|---|---:|---:|---:|
+| Refund is 80% | 1 | 0 | 0 |
+| Cancellation requires 24 hours | 1 | 0 | 0 |
+| Processing takes seven days | 0 | 1 | 0 |
+
+### Structured response
+
+```json
+{
+  "answer": "You are eligible for an 80% refund.",
+  "citations": [
+    {
+      "document_id": "refund-policy",
+      "version": 3,
+      "section": "4.2",
+      "page": 4,
+      "chunk_id": "refund-v3-004"
+    }
+  ]
+}
+```
+
+### Citation precision
+
+$$
+CP=
+\frac{\text{Valid supporting citation links}}
+{\text{Total citation links}}
+$$
+
+### Citation completeness
+
+$$
+CC=
+\frac{\text{Claims with supporting citations}}
+{\text{Claims requiring citations}}
+$$
+
+### Implementation best practices
+
+- Assign source IDs before generation.
+- Allow the model to reference only supplied IDs.
+- Resolve URLs through backend metadata.
+- Verify that cited evidence supports the associated claim.
+- Preserve page and section information.
+- Enforce source access permissions.
+
+A valid source identifier alone does not establish factual support.

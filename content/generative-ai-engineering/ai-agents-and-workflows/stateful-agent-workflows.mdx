@@ -1,0 +1,94 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.stateful-agent-workflows
+title: "Stateful Agent Workflows"
+description: "A stateful agent maintains structured information about the execution of a task across multiple interactions and system restarts."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+A stateful agent maintains structured information about the execution of a task across multiple interactions and system restarts.
+
+$$
+S_{t+1}=F(S_t,A_t,O_t)
+$$
+
+### Example state
+
+```json
+{
+  "workflow_id": "WF-101",
+  "user_id": "U-202",
+  "booking_id": "B101",
+  "status": "AWAITING_APPROVAL",
+  "original_amount_paise": 100000,
+  "refund_amount_paise": 80000,
+  "currency": "INR",
+  "approval_status": "PENDING",
+  "retry_count": 0,
+  "version": 4
+}
+```
+
+## 7.1 Finite State Machine (FSM)
+
+$$
+M=(S,\Sigma,\delta,s_0,F)
+$$
+
+Where:
+
+- $S$ — possible states
+- $\Sigma$ — events
+- $\delta$ — transition function
+- $s_0$ — initial state
+- $F$ — terminal states
+
+<Diagram file="genai-stateful-agent-workflows-1" label="Stateful Agent Workflows — Finite State Machine (FSM)" />
+
+[Open full-size diagram](/figures/genai-stateful-agent-workflows-1.svg)
+
+### State transition table
+
+| Current state | Event | Next state |
+|---|---|---|
+| CREATED | Validation started | VALIDATING |
+| VALIDATING | Eligible | AWAITING_APPROVAL |
+| AWAITING_APPROVAL | User approves | APPROVED |
+| APPROVED | Execution starts | PROCESSING |
+| PROCESSING | Refund confirmed | COMPLETED |
+| PROCESSING | Request timed out | RECONCILING |
+| RECONCILING | Refund confirmed | COMPLETED |
+
+## 7.2 State persistence
+
+| Storage | Suitable information |
+|---|---|
+| PostgreSQL | Durable workflow state |
+| Redis | Temporary state and caching |
+| Kafka | Execution events |
+| Object storage | Large artifacts |
+| Vector database | Retrievable semantic memory |
+
+## 7.3 Optimistic concurrency control
+
+Prevent concurrent workers from overwriting state.
+
+## Implementation
+
+### SQL
+
+```sql
+UPDATE agent_workflows
+SET status = 'PROCESSING',
+    version = version + 1
+WHERE workflow_id = :workflowId
+  AND status = 'APPROVED'
+  AND version = :expectedVersion;
+```
+
+If zero rows are updated, reload the current state and determine whether another worker already progressed the workflow.

@@ -1,0 +1,203 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.background-jobs-for-long-running-tasks
+title: "Background Jobs for Long-running Tasks"
+description: "Background jobs execute computationally expensive or long-running tasks independently of the original HTTP request."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Transactional outbox pattern"
+    url: "https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html"
+---
+
+## Definition
+
+Background jobs execute computationally expensive or long-running tasks independently of the original HTTP request.
+
+### Examples
+
+- Processing large PDF collections
+- Generating embeddings
+- Long-running agent workflows
+- Video analysis
+- Audio transcription
+- Batch summarization
+- Evaluation pipelines
+- Report generation
+- Knowledge base reindexing
+
+## 7.1 Architecture
+
+<Diagram file="genai-background-jobs-for-long-running-tasks-1" label="Background Jobs for Long-running Tasks — Architecture" />
+
+[Open full-size diagram](/figures/genai-background-jobs-for-long-running-tasks-1.svg)
+
+## 7.2 Job lifecycle
+
+<Diagram file="genai-background-jobs-for-long-running-tasks-2" label="Background Jobs for Long-running Tasks — Job lifecycle" />
+
+[Open full-size diagram](/figures/genai-background-jobs-for-long-running-tasks-2.svg)
+
+### Example job record
+
+```json
+{
+  "job_id": "J101",
+  "tenant_id": "T101",
+  "type": "DOCUMENT_INGESTION",
+  "status": "RUNNING",
+  "total_items": 1000,
+  "completed_items": 750,
+  "failed_items": 2,
+  "attempt": 1
+}
+```
+
+Progress:
+
+$$
+Progress=
+\frac{CompletedItems}{TotalItems}\times100
+$$
+
+$$
+Progress=\frac{750}{1000}\times100
+$$
+
+$$
+\boxed{Progress=75\%}
+$$
+
+## 7.3 Transactional outbox pattern
+
+Problem:
+
+1. Store a background job in PostgreSQL.
+2. Publish a Kafka event.
+3. Application crashes between these operations.
+
+The job may exist without an associated event.
+
+### Solution
+
+Store the job and outbox event in one database transaction.
+
+## Implementation
+
+### SQL
+
+```sql
+BEGIN;
+
+INSERT INTO ai_jobs (
+    id,
+    status,
+    job_type
+)
+VALUES (
+    :jobId,
+    'QUEUED',
+    'DOCUMENT_INGESTION'
+);
+
+INSERT INTO outbox_events (
+    event_id,
+    aggregate_id,
+    event_type,
+    payload
+)
+VALUES (
+    :eventId,
+    :jobId,
+    'AI_JOB_CREATED',
+    :payload
+);
+
+COMMIT;
+```
+
+A separate publisher forwards committed outbox events to Kafka. Consumers must handle duplicate deliveries idempotently. <Citation id="source1" />
+
+## 7.4 Worker capacity planning
+
+Suppose:
+
+- $\lambda$ — incoming jobs per second
+- $\mu$ — jobs processed per second by one worker
+- $c$ — number of workers
+
+Worker utilization:
+
+$$
+\boxed{
+\rho=\frac{\lambda}{c\mu}
+}
+$$
+
+For a stable queue under standard assumptions:
+
+$$
+\rho<1
+$$
+
+### Numerical example
+
+$$
+\lambda=20\text{ jobs/s}
+$$
+
+$$
+\mu=5\text{ jobs/s}
+$$
+
+For four workers:
+
+$$
+\rho=\frac{20}{4(5)}=1
+$$
+
+The system has no spare processing capacity.
+
+For six workers:
+
+$$
+\rho=\frac{20}{6(5)}
+$$
+
+$$
+\boxed{\rho=0.667}
+$$
+
+### Little's Law
+
+$$
+\boxed{L=\lambda W}
+$$
+
+Where:
+
+- $L$ — average jobs in the system
+- $\lambda$ — effective arrival rate
+- $W$ — average time in the system
+
+For 20 jobs per second and a 10-second average duration:
+
+$$
+L=20(10)=200
+$$
+
+## 7.5 Background job reliability
+
+- Idempotent workers
+- Exponential backoff
+- Dead-letter queues
+- Checkpointing
+- Job cancellation
+- Worker heartbeats
+- Lease expiration
+- Retry budgets
+- Per-tenant fairness
+- Queue lag monitoring
+- Result retention policies

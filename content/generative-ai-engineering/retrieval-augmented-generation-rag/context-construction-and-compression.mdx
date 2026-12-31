@@ -1,0 +1,135 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.context-construction-and-compression
+title: "Context Construction and Compression"
+description: "Context construction selects, organizes and formats retrieved information within the LLM's context window."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Context construction selects, organizes and formats retrieved information within the LLM's context window.
+
+### Token budget
+
+$$
+B_{\text{total}}=
+B_{\text{system}}+
+B_{\text{history}}+
+B_{\text{query}}+
+B_{\text{context}}+
+B_{\text{output}}
+$$
+
+Available retrieval budget:
+
+$$
+B_{\text{context}}
+=
+B_{\max}
+-
+B_{\text{system}}
+-
+B_{\text{history}}
+-
+B_{\text{query}}
+-
+B_{\text{output}}
+$$
+
+### Example
+
+| Component | Tokens |
+|---|---:|
+| Maximum context | 16,000 |
+| System instructions | 1,000 |
+| Conversation history | 3,000 |
+| User query | 500 |
+| Reserved output | 2,000 |
+| Available retrieval context | **9,500** |
+
+## 11.1 Context selection as knapsack optimization
+
+Suppose each chunk has:
+
+- Relevance score $r_i$
+- Token length $l_i$
+- Selection variable $x_i\in\{0,1\}$
+
+Then:
+
+$$
+\max_{x_1,\ldots,x_n}
+\sum_{i=1}^{n}r_ix_i
+$$
+
+Subject to:
+
+$$
+\sum_{i=1}^{n}l_ix_i\le B
+$$
+
+This is a 0/1 knapsack formulation assuming independent additive relevance.
+
+## 11.2 Maximum Marginal Relevance (MMR)
+
+Balance relevance and diversity.
+
+$$
+\operatorname{MMR}
+=
+\arg\max_{d_i\in R\setminus S}
+\left[
+\lambda\operatorname{sim}(q,d_i)
+-
+(1-\lambda)
+\max_{d_j\in S}
+\operatorname{sim}(d_i,d_j)
+\right]
+$$
+
+Where:
+
+- $R$ — retrieved candidates
+- $S$ — already selected documents
+- $\lambda$ — relevance-diversity control
+
+As $\lambda\rightarrow1$, relevance dominates.
+
+As $\lambda\rightarrow0$, diversity dominates.
+
+## 11.3 Context compression
+
+| Technique | Description |
+|---|---|
+| Extractive compression | Select relevant sentences |
+| Abstractive compression | Generate shorter summaries |
+| Redundancy removal | Eliminate repeated information |
+| Contextual filtering | Remove irrelevant chunks |
+| Token pruning | Remove low-utility tokens |
+| Hierarchical summarization | Summarize at multiple levels |
+
+### Compression ratio
+
+$$
+CR=
+\frac{\text{Original tokens}}
+{\text{Compressed tokens}}
+$$
+
+For 8,000 tokens compressed to 2,000:
+
+$$
+CR=4
+$$
+
+Token reduction:
+
+$$
+1-\frac{2000}{8000}=75\%
+$$
+
+**Important:** Compression must preserve numerical values, exceptions, conditions and source references.

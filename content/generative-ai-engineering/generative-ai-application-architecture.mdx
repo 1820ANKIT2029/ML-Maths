@@ -1,0 +1,406 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture
+title: "Generative AI Application Architecture"
+description: "Generative AI application architecture describes how AI models, backend services, databases, retrieval systems, agents, security mechanisms and user interfaces are integrated to build reliable, scalable and cost-efficient applications."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 1. Introduction to Generative AI Application Architecture
+
+### Definition
+
+Generative AI application architecture describes how AI models, backend services, databases, retrieval systems, agents, security mechanisms and user interfaces are integrated to build reliable, scalable and cost-efficient applications.
+
+A production Generative AI application combines traditional backend engineering, distributed systems, machine learning and LLM-specific engineering.
+
+### Traditional applications vs Generative AI applications
+
+| Property | Traditional application | Generative AI application |
+|---|---|---|
+| Output | Mostly deterministic | Probabilistic |
+| Response time | Often milliseconds | Milliseconds to minutes |
+| Cost | Infrastructure-based | Infrastructure and token-based |
+| State | Database and session | Conversation, memory and workflow |
+| Validation | Business rules | Business rules and AI evaluation |
+| Caching | Key-based | Exact, semantic and prefix caching |
+| Scaling | CPU, memory, requests | Tokens, concurrency, GPU, requests |
+| Failure | Exceptions and errors | Errors, hallucinations and invalid decisions |
+| Monitoring | Logs, metrics, traces | Traditional monitoring and AI quality metrics |
+
+## 1.1 High-level architecture
+
+<Diagram file="genai-generative-ai-application-architecture-1" label="Generative AI Application Architecture — High-level architecture" />
+
+[Open full-size diagram](/figures/genai-generative-ai-application-architecture-1.svg)
+
+### Major components
+
+| Component | Responsibility |
+|---|---|
+| API Gateway | Routing, authentication and throttling |
+| AI Backend | Client-facing application APIs |
+| Conversation Manager | Conversation history and session state |
+| AI Orchestrator | Coordinate models, retrieval and tools |
+| Prompt Manager | Prompt templates and versioning |
+| Model Gateway | Provider abstraction and model routing |
+| RAG Service | External knowledge retrieval |
+| Tool Gateway | Authorized function execution |
+| Cache Manager | Reduce latency and repeated computation |
+| Background Workers | Long-running asynchronous operations |
+| Usage Service | Token accounting and cost management |
+| Evaluation Service | Measure AI response quality |
+| Observability | Metrics, logs and distributed tracing |
+
+## 1.2 Running example
+
+Consider extending an **Event Ticket Booking System** with an AI customer support assistant.
+
+The assistant supports:
+
+- Event recommendations
+- Ticket availability queries
+- Refund policy questions
+- Booking status queries
+- Payment screenshot understanding
+- Ticket cancellation
+- Refund calculation
+- Customer support voice interactions
+- Document processing
+- Multilingual conversations
+
+Example user request:
+
+> I paid ₹2,000 for my tickets, but my booking is missing. I have uploaded a payment screenshot. Please check what happened.
+
+The application must combine:
+
+1. Authentication.
+2. Conversation history.
+3. Image understanding.
+4. Payment service integration.
+5. Booking service integration.
+6. Policy retrieval.
+7. Grounded answer generation.
+8. Streaming response.
+9. Usage accounting.
+10. Audit logging.
+
+## 15. Mathematical Practice
+
+## Problem 1 — Conversation cost
+
+A conversation contains 50 rounds. Each round adds 800 tokens. The complete accumulated conversation is resent each time.
+
+$$
+T=\frac{800(50)(51)}2
+$$
+
+$$
+\boxed{T=1,020,000\text{ tokens}}
+$$
+
+## Problem 2 — Cache savings
+
+A system receives one million requests.
+
+Cost per uncached request:
+
+$$
+C_m=\$0.02
+$$
+
+Cache hit ratio:
+
+$$
+h=0.65
+$$
+
+Ignoring cache infrastructure costs:
+
+$$
+C=1000000(1-0.65)(0.02)
+$$
+
+$$
+\boxed{C=\$7000}
+$$
+
+Without caching:
+
+$$
+C_0=\$20000
+$$
+
+Savings:
+
+$$
+\boxed{\$13000}
+$$
+
+## Problem 3 — Semantic cache precision
+
+Suppose:
+
+- Total requests — 10,000
+- Semantic cache hits — 4,000
+- Incorrect cache hits — 80
+
+Cache hit ratio:
+
+$$
+h=\frac{4000}{10000}=40\%
+$$
+
+Precision:
+
+$$
+P=\frac{4000-80}{4000}
+$$
+
+$$
+\boxed{P=98\%}
+$$
+
+Incorrect cached responses across all requests:
+
+$$
+\frac{80}{10000}=0.8\%
+$$
+
+## Problem 4 — Streaming latency
+
+Suppose:
+
+$$
+TTFT=1.2s
+$$
+
+$$
+N=601
+$$
+
+$$
+TPS=40
+$$
+
+$$
+T=1.2+\frac{600}{40}
+$$
+
+$$
+\boxed{T=16.2s}
+$$
+
+## Problem 5 — Required workers
+
+Incoming job rate:
+
+$$
+\lambda=100\text{ jobs/s}
+$$
+
+Each worker processes:
+
+$$
+\mu=8\text{ jobs/s}
+$$
+
+Target utilization:
+
+$$
+\rho\le0.75
+$$
+
+$$
+c\ge\frac{\lambda}{\rho\mu}
+$$
+
+$$
+c\ge\frac{100}{0.75(8)}
+$$
+
+$$
+c\ge16.67
+$$
+
+$$
+\boxed{c=17\text{ workers}}
+$$
+
+## Problem 6 — Monthly token budget
+
+Suppose:
+
+- Monthly budget — &#36;500
+- Input tokens per request — 2,000
+- Output tokens per request — 500
+- Hypothetical input price — &#36;2/million
+- Hypothetical output price — &#36;8/million
+
+Cost per request:
+
+$$
+C=\frac{2000(2)+500(8)}{10^6}
+$$
+
+$$
+C=\$0.008
+$$
+
+Maximum requests:
+
+$$
+N=\frac{500}{0.008}
+$$
+
+$$
+\boxed{62500\text{ requests}}
+$$
+
+## 16. Quick Revision Cheat Sheet
+
+| Concept | Core intuition |
+|---|---|
+| AI Backend | Expose controlled AI capabilities |
+| Model Gateway | Abstract and route model providers |
+| AI Orchestrator | Coordinate retrieval, models and tools |
+| Conversation management | Maintain interaction history |
+| Session management | Maintain execution continuity |
+| Context window | Maximum supported inference context |
+| Sliding window | Retain recent messages |
+| Summary memory | Compress conversation history |
+| SSE | Server-to-client event streaming |
+| WebSocket | Bidirectional communication |
+| TTFT | Time until first generated token |
+| TPOT | Average time per subsequent output token |
+| Exact caching | Reuse identical eligible requests |
+| Semantic caching | Reuse semantically equivalent answers |
+| Prefix caching | Reuse prompt processing work |
+| KV cache | Reuse Transformer attention state |
+| Cache stampede | Concurrent misses trigger duplicate work |
+| Background jobs | Asynchronous expensive operations |
+| Transactional outbox | Reliable database-to-event publication |
+| Little's Law | Average concurrency equals arrival rate times duration |
+| Token budget | Bound model context usage |
+| Cost reservation | Prevent concurrent budget overspending |
+| Token bucket | Control average resource consumption and bursts |
+| Quota | Limit cumulative resource usage |
+| Multi-tenancy | Shared infrastructure with isolated customers |
+| RLS | Database-enforced row access policies |
+| Noisy neighbor | One tenant exhausts shared resources |
+| Observability | Understand system behavior through telemetry |
+| SLO | Target service performance |
+| Error budget | Permitted reliability shortfall |
+| Guardrails | Enforce operational and security constraints |
+| Idempotency | Prevent duplicate logical effects |
+| Reconciliation | Determine actual external operation outcomes |
+
+## 17. Unified Mathematical Model of a Production AI Application
+
+Let an AI application receive a request:
+
+$$
+X=(q,u,t,H,A)
+$$
+
+Where:
+
+- $q$ — query
+- $u$ — authenticated user
+- $t$ — tenant
+- $H$ — conversation history
+- $A$ — attachments
+
+### Step 1 — Admission control
+
+$$
+Admit(X)=
+Authorized(X)
+\land RateLimitPassed(X)
+\land BudgetAvailable(X)
+$$
+
+### Step 2 — Cache lookup
+
+$$
+Y_c=CacheLookup(X)
+$$
+
+### Step 3 — Authorized retrieval
+
+$$
+R=Retrieve(q,\mathcal D_{u,t})
+$$
+
+### Step 4 — Context construction
+
+$$
+C=ConstructContext(q,H,A,R)
+$$
+
+### Step 5 — Model selection
+
+$$
+M^*=
+\arg\max_{M_i\in\mathcal M_{\text{eligible}}}
+(\alpha Q_i-\beta L_i-\gamma Cost_i)
+$$
+
+### Step 6 — Generation
+
+$$
+Y\sim P_{M^*}(Y\mid C)
+$$
+
+### Step 7 — Validation
+
+$$
+Y_{\text{final}}=Validate(Y,C,u,t)
+$$
+
+### Step 8 — Accounting and persistence
+
+$$
+S_{new}=Update(S_{old},X,Y_{\text{final}},Usage)
+$$
+
+## Overall optimization objective
+
+$$
+\boxed{
+\max_{\theta}
+\mathbb E[
+w_1Q+w_2F+w_3U
+-w_4L-w_5C-w_6E
+]
+}
+$$
+
+Where:
+
+- $Q$ — answer quality
+- $F$ — faithfulness
+- $U$ — user task success
+- $L$ — normalized latency
+- $C$ — normalized cost
+- $E$ — normalized failure rate
+
+Subject to:
+
+$$
+\begin{aligned}
+&Authorization=Valid\\
+&TenantIsolation=Enforced\\
+&TokenUsage\le TokenBudget\\
+&Cost\le FinancialBudget\\
+&P95Latency\le LatencyTarget\\
+&Availability\ge AvailabilityTarget\\
+&SafetyRequirements=Satisfied
+\end{aligned}
+$$
+
+**The central challenge of Generative AI application architecture is integrating probabilistic AI models into reliable distributed systems that provide predictable resource consumption, durable state, secure execution and measurable business outcomes.**

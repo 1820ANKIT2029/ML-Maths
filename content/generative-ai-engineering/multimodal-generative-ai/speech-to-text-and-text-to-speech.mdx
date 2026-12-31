@@ -1,0 +1,318 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.speech-to-text-and-text-to-speech
+title: "Speech-to-Text and Text-to-Speech"
+description: "Convert speech to text with automatic speech recognition and synthesize speech from written text."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Robust Speech Recognition via Large-Scale Weak Supervision"
+    url: "https://arxiv.org/abs/2212.04356"
+  - id: source2
+    label: "FastSpeech 2: Fast and High-Quality End-to-End Text to Speech"
+    url: "https://arxiv.org/abs/2006.04558"
+---
+
+## Definition
+
+Speech-to-Text, also called Automatic Speech Recognition (ASR), converts spoken audio into textual information.
+
+$$
+\boxed{
+\hat Y=\arg\max_Y P(Y\mid X)
+}
+$$
+
+Where:
+
+- $X$ — audio features
+- $Y$ — transcription
+
+### Architecture
+
+<Diagram file="genai-speech-to-text-and-text-to-speech-1" label="Speech-to-Text and Text-to-Speech — Architecture" />
+
+[Open full-size diagram](/figures/genai-speech-to-text-and-text-to-speech-1.svg)
+
+## 6.1 Connectionist Temporal Classification (CTC)
+
+Speech input and text output typically have different sequence lengths.
+
+CTC learns alignments without requiring a manually labeled timestamp for each output token.
+
+Given an alignment path:
+
+$$
+\pi=(\pi_1,\ldots,\pi_T)
+$$
+
+CTC defines a collapse function $B$ that merges consecutive repeated labels and removes blank tokens.
+
+Example:
+
+$$
+\pi=(c,c,\_,a,a,\_,t)
+$$
+
+$$
+B(\pi)=cat
+$$
+
+Probability of target sequence:
+
+$$
+P(Y\mid X)=
+\sum_{\pi\in B^{-1}(Y)}
+\prod_{t=1}^{T}
+P(\pi_t\mid X)
+$$
+
+CTC loss:
+
+$$
+\boxed{
+\mathcal L_{CTC}=-\log P(Y\mid X)
+}
+$$
+
+## 6.2 Encoder-decoder speech recognition
+
+Encode audio:
+
+$$
+H=Encoder(X)
+$$
+
+Generate transcript:
+
+$$
+P(Y\mid X)=
+\prod_{t=1}^{L}
+P(y_t\mid y_{<t},H)
+$$
+
+Loss:
+
+$$
+\mathcal L=
+-\sum_{t=1}^{L}
+\log P(y_t\mid y_{<t},H)
+$$
+
+### Whisper
+
+Whisper is an encoder-decoder Transformer trained using large-scale weakly supervised speech data, supporting multilingual speech recognition and speech translation. <Citation id="source1" />
+
+### ASR architecture comparison
+
+| Architecture | Key concept |
+|---|---|
+| CTC | Alignment marginalization |
+| RNN-T | Streaming transcription |
+| Conformer | Convolution and attention |
+| Whisper | Encoder-decoder Transformer |
+| Wav2Vec 2.0 | Self-supervised speech representations |
+
+## 6.3 Speech recognition evaluation
+
+### Word Error Rate (WER)
+
+$$
+\boxed{
+WER=\frac{S+D+I}{N}
+}
+$$
+
+Where:
+
+- $S$ — substitutions
+- $D$ — deletions
+- $I$ — insertions
+- $N$ — reference word count
+
+### Numerical example
+
+Reference:
+
+> Please cancel my event booking
+
+Prediction:
+
+> Please cancel the booking
+
+Errors:
+
+- Substitution — my → the
+- Deletion — event
+- Insertions — 0
+
+$$
+WER=\frac{1+1+0}{5}
+$$
+
+$$
+\boxed{WER=40\%}
+$$
+
+### Character Error Rate
+
+$$
+CER=\frac{S_c+D_c+I_c}{N_c}
+$$
+
+### Real-Time Factor
+
+$$
+RTF=
+\frac{\text{Processing time}}
+{\text{Audio duration}}
+$$
+
+For a 60-second recording processed in 12 seconds:
+
+$$
+RTF=\frac{12}{60}=0.2
+$$
+
+The system processes audio five times faster than real time.
+
+## 7. Text-to-Speech (TTS)
+
+## Definition
+
+Text-to-Speech converts written text into spoken audio.
+
+$$
+\boxed{
+\hat X\sim P_\theta(X\mid Y)
+}
+$$
+
+### Traditional neural TTS architecture
+
+<Diagram file="genai-speech-to-text-and-text-to-speech-2" label="Speech-to-Text and Text-to-Speech — Traditional neural TTS architecture" />
+
+[Open full-size diagram](/figures/genai-speech-to-text-and-text-to-speech-2.svg)
+
+## 7.1 Text normalization
+
+Convert written expressions into speakable forms.
+
+| Input | Normalized speech |
+|---|---|
+| ₹1,500 | One thousand five hundred rupees |
+| 10 km | Ten kilometers |
+| 3:30 PM | Three thirty PM |
+| 80% | Eighty percent |
+
+## 7.2 Grapheme-to-phoneme conversion
+
+Convert written symbols into pronunciation units.
+
+$$
+P=(p_1,p_2,\ldots,p_n)
+$$
+
+Example:
+
+$$
+\text{cat}\rightarrow/k/\;/\text{\ae}/\;/t/
+$$
+
+## 7.3 Acoustic modeling
+
+Predict acoustic features conditioned on phonemes.
+
+$$
+M=f_\theta(P)
+$$
+
+Where:
+
+$$
+M\in\mathbb R^{T\times F}
+$$
+
+A possible reconstruction loss:
+
+$$
+\mathcal L_{mel}
+=
+\frac1{TF}
+\sum_{t=1}^{T}
+\sum_{f=1}^{F}
+|M_{t,f}-\hat M_{t,f}|
+$$
+
+## 7.4 Prosody modeling
+
+Prosody controls speech characteristics.
+
+- Pitch
+- Duration
+- Energy
+- Rhythm
+- Intonation
+- Speaking rate
+
+FastSpeech 2 explicitly incorporates duration, pitch and energy information into its speech generation architecture. <Citation id="source2" />
+
+A simplified multi-objective loss:
+
+$$
+\mathcal L=
+\mathcal L_{mel}
++\lambda_d\mathcal L_{duration}
++\lambda_p\mathcal L_{pitch}
++\lambda_e\mathcal L_{energy}
+$$
+
+## 7.5 Neural vocoders
+
+Convert acoustic representations into waveforms.
+
+$$
+\hat x=Vocoder(M)
+$$
+
+Examples:
+
+- WaveNet
+- WaveGlow
+- HiFi-GAN
+- Parallel WaveGAN
+
+### TTS evaluation
+
+| Metric | Purpose |
+|---|---|
+| MOS | Human-rated naturalness |
+| WER | Intelligibility through transcription |
+| Mel Cepstral Distortion | Acoustic feature difference |
+| Speaker similarity | Voice consistency |
+| RTF | Generation speed |
+| Time to first audio | Interactive responsiveness |
+
+### Mean Opinion Score
+
+$$
+MOS=\frac1N\sum_{i=1}^{N}r_i
+$$
+
+For ratings:
+
+$$
+[5,4,4,5,3]
+$$
+
+$$
+MOS=\frac{21}{5}
+$$
+
+$$
+\boxed{MOS=4.2}
+$$
+
+

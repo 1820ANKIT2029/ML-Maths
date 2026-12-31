@@ -1,0 +1,264 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.answer-correctness-and-relevance
+title: "Answer Correctness and Relevance"
+description: "Answer correctness measures agreement between generated information and verified ground truth."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 3.1 Answer correctness
+
+Answer correctness measures agreement between generated information and verified ground truth.
+
+$$
+Correctness=E(\hat y,y^*)
+$$
+
+### Exact Match (EM)
+
+$$
+\boxed{
+EM=\frac1N\sum_{i=1}^{N}
+\mathbb1[\hat y_i=y_i^*]
+}
+$$
+
+Useful for:
+
+- Booking IDs
+- Dates
+- Numerical answers
+- Classification labels
+- Structured outputs
+
+### Example
+
+| Reference | Prediction | EM |
+|---|---|---:|
+| 800 | 800 | 1 |
+| 800 | ₹800 | 0 |
+| 800 | Eight hundred | 0 |
+| 800 | 900 | 0 |
+
+Appropriate normalization can account for formatting differences.
+
+## 3.2 Token-level F1 score
+
+Let $G$ represent reference tokens and $P$ represent predicted tokens.
+
+$$
+Precision=
+\frac{|P\cap G|}{|P|}
+$$
+
+$$
+Recall=
+\frac{|P\cap G|}{|G|}
+$$
+
+$$
+\boxed{
+F_1=
+\frac{2PR}{P+R}
+}
+$$
+
+Token overlap is generally computed using token counts, preserving repeated occurrences.
+
+### Numerical example
+
+Reference:
+
+> Refund amount is 800 rupees
+
+Prediction:
+
+> Refund is 800 rupees
+
+Common tokens:
+
+$$
+4
+$$
+
+$$
+P=\frac44=1
+$$
+
+$$
+R=\frac45=0.8
+$$
+
+$$
+F_1=\frac{2(1)(0.8)}{1+0.8}
+$$
+
+$$
+\boxed{F_1=0.889}
+$$
+
+### Limitation
+
+These sentences have considerable token overlap:
+
+> Refund is available.
+
+> Refund is not available.
+
+Their meanings are contradictory.
+
+## 3.3 Semantic similarity
+
+Represent answers using embeddings.
+
+$$
+v_p=f(\hat y)
+$$
+
+$$
+v_g=f(y^*)
+$$
+
+$$
+\boxed{
+Similarity=
+\frac{v_p^\top v_g}
+{\|v_p\|\|v_g\|}
+}
+$$
+
+Useful for semantically equivalent paraphrases.
+
+However, semantic similarity alone is unreliable for detecting numerical errors, negation and subtle factual contradictions.
+
+## 3.4 Claim-level correctness
+
+Decompose an answer into atomic factual claims.
+
+Reference facts:
+
+$$
+G=\{g_1,g_2,\ldots,g_m\}
+$$
+
+Generated claims:
+
+$$
+A=\{a_1,a_2,\ldots,a_n\}
+$$
+
+Classify claims into:
+
+- True positives — correctly stated required facts
+- False positives — incorrect or extraneous unsupported facts under the rubric
+- False negatives — missing required facts
+
+$$
+P=\frac{TP}{TP+FP}
+$$
+
+$$
+R=\frac{TP}{TP+FN}
+$$
+
+$$
+F_1=\frac{2TP}{2TP+FP+FN}
+$$
+
+### Example
+
+Reference:
+
+1. Refund rate is 80%.
+2. Refund amount is ₹800.
+3. Processing takes seven working days.
+
+Generated answer:
+
+1. Refund rate is 80%.
+2. Refund amount is ₹800.
+3. Processing takes two working days.
+
+Under a fact-matching rubric:
+
+$$
+TP=2,\quad FP=1,\quad FN=1
+$$
+
+$$
+\boxed{F_1=0.667}
+$$
+
+## 3.5 Answer relevance
+
+Answer relevance measures whether an answer addresses the user's actual question.
+
+Question:
+
+> How long does a refund take?
+
+| Answer | Relevance |
+|---|---|
+| Seven working days | High |
+| Refund processing takes seven working days after approval | High |
+| You are eligible for an 80% refund | Low |
+| The event begins at 7 PM | Very low |
+
+### Embedding-based proxy
+
+$$
+AR=\cos(f(q),f(\hat y))
+$$
+
+### Reverse-question generation
+
+Generate questions that could have produced the answer.
+
+$$
+q_i'=G(\hat y)
+$$
+
+Then compare with the original question.
+
+$$
+\boxed{
+AR=
+\frac1K\sum_{i=1}^{K}
+\cos(f(q),f(q_i'))
+}
+$$
+
+This is a relevance proxy and should be validated against human judgments.
+
+## 3.6 Answer completeness
+
+$$
+\boxed{
+Completeness=
+\frac{\text{Required facts correctly covered}}
+{\text{Total required facts}}
+}
+$$
+
+Question:
+
+> Explain my refund eligibility, refund amount and processing time.
+
+An answer that correctly addresses only the first two has:
+
+$$
+Completeness=\frac23=66.67\%
+$$
+
+## 3.7 Correctness vs relevance vs completeness
+
+| Answer | Correct | Relevant | Complete |
+|---|---|---|---|
+| Accurate and fully addresses the question | Yes | Yes | Yes |
+| Accurate but unrelated information | Yes | No | No |
+| Direct answer containing wrong information | No | Yes | No |
+| Correct partial answer | Yes | Yes | No |
+| Unsupported but plausible answer | Requires verification | Possibly | Possibly |

@@ -1,0 +1,161 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.tool-calling-and-tool-schemas
+title: "Tool Calling and Tool Schemas"
+description: "Tool calling enables an LLM to request the execution of external functions through structured arguments."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Tool calling enables an LLM to request the execution of external functions through structured arguments.
+
+Examples:
+
+- Search documents
+- Query databases
+- Fetch booking information
+- Check seat availability
+- Generate reports
+- Schedule appointments
+- Initiate authorized refunds
+
+## 4.1 Tool-calling lifecycle
+
+<Diagram file="genai-tool-calling-and-tool-schemas-1" label="Tool Calling and Tool Schemas — Tool-calling lifecycle" />
+
+[Open full-size diagram](/figures/genai-tool-calling-and-tool-schemas-1.svg)
+
+The application retains control over actual tool execution.
+
+## 4.2 Tool schema
+
+A tool schema defines:
+
+- Function name
+- Description
+- Parameter types
+- Required fields
+- Allowed values
+- Validation constraints
+
+### Example JSON Schema
+
+```json
+{
+  "name": "get_booking",
+  "description": "Retrieve a booking belonging to the authenticated customer.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "booking_id": {
+        "type": "string",
+        "pattern": "^B[0-9]+$"
+      }
+    },
+    "required": ["booking_id"],
+    "additionalProperties": false
+  }
+}
+```
+
+### Generated tool call
+
+```json
+{
+  "name": "get_booking",
+  "arguments": {
+    "booking_id": "B101"
+  }
+}
+```
+
+### Tool result
+
+```json
+{
+  "booking_id": "B101",
+  "status": "CONFIRMED",
+  "amount_paise": 150000,
+  "currency": "INR",
+  "seats": ["A1", "A2"]
+}
+```
+
+The authenticated user identity should be injected by the backend.
+
+## 4.3 Mathematical formulation
+
+Given available tools:
+
+$$
+\mathcal T=\{T_1,T_2,\ldots,T_n\}
+$$
+
+The model proposes a tool and its arguments.
+
+$$
+(T^*,a^*)=
+\arg\max_{T,a}
+P_\theta(T,a\mid q,s)
+$$
+
+The executor validates the proposal.
+
+$$
+Valid(T,a,u,s)=
+SchemaValid(a)
+\land Authorized(u,T,a)
+\land Preconditions(s,T,a)
+$$
+
+Execution proceeds only when the validation condition holds.
+
+$$
+o=T(a)
+$$
+
+## 4.4 Types of tools
+
+| Tool type | Example | Risk |
+|---|---|---|
+| Read-only | Get booking status | Lower |
+| Retrieval | Search documents | Lower |
+| Computational | Calculate total price | Lower |
+| Communication | Send email | Medium |
+| State-changing | Create booking | High |
+| Financial | Initiate refund | High |
+| Destructive | Delete account | Very high |
+
+### Tool design principles
+
+- Use specific function names.
+- Keep argument schemas narrow.
+- Validate arguments at runtime.
+- Return structured results.
+- Implement timeouts.
+- Enforce authorization.
+- Support idempotency for mutations.
+- Avoid exposing unrestricted execution tools.
+- Separate read and write capabilities.
+
+## Implementation
+
+### Python
+
+**Poor tool design**
+
+```python
+execute_any_sql(query)
+```
+
+**Better tool design**
+
+```python
+get_customer_bookings()
+get_booking_status(booking_id)
+get_available_seats(session_id)
+```

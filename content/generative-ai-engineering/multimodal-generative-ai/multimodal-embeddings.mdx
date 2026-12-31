@@ -1,0 +1,125 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.multimodal-embeddings
+title: "Multimodal Embeddings"
+description: "Multimodal embeddings map different types of information into a shared vector space."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "CLAP: Learning Audio Concepts From Natural Language Supervision"
+    url: "https://arxiv.org/abs/2206.04769"
+---
+
+## Definition
+
+Multimodal embeddings map different types of information into a shared vector space.
+
+$$
+f_t:\mathcal T\rightarrow\mathbb R^d
+$$
+
+$$
+f_i:\mathcal I\rightarrow\mathbb R^d
+$$
+
+$$
+f_a:\mathcal A\rightarrow\mathbb R^d
+$$
+
+$$
+f_v:\mathcal V\rightarrow\mathbb R^d
+$$
+
+The objective is to make semantically related inputs close across modalities.
+
+<Diagram file="genai-multimodal-embeddings-1" label="Multimodal Embeddings — Definition" />
+
+[Open full-size diagram](/figures/genai-multimodal-embeddings-1.svg)
+
+Example:
+
+| Representation | Semantic concept |
+|---|---|
+| Text | A dog barking |
+| Image | Photograph of a dog |
+| Audio | Barking sound |
+| Video | A dog barking |
+
+A well-aligned multimodal model should place these related inputs near one another in its embedding space.
+
+## 9.1 Contrastive learning
+
+For a positive pair $(x_i,y_i)$:
+
+$$
+z_i^x=f_x(x_i)
+$$
+
+$$
+z_i^y=f_y(y_i)
+$$
+
+InfoNCE loss:
+
+$$
+\boxed{
+\mathcal L_i=
+-\log
+\frac{
+\exp(sim(z_i^x,z_i^y)/\tau)
+}{
+\sum_{j=1}^{N}
+\exp(sim(z_i^x,z_j^y)/\tau)
+}
+}
+$$
+
+The model learns to:
+
+- Increase similarity between matched pairs.
+- Decrease similarity between mismatched pairs.
+
+## 9.2 Multimodal contrastive objective
+
+For text, image and audio:
+
+$$
+\mathcal L=
+\lambda_1\mathcal L_{T,I}
++
+\lambda_2\mathcal L_{T,A}
++
+\lambda_3\mathcal L_{I,A}
+$$
+
+More generally:
+
+$$
+\mathcal L=
+\sum_{(i,j)\in E}
+\lambda_{ij}\mathcal L_{i,j}
+$$
+
+Where $E$ represents modality pairs with available training data.
+
+## 9.3 Important embedding models
+
+| Model | Modalities |
+|---|---|
+| CLIP | Image and text |
+| SigLIP | Image and text |
+| ALIGN | Image and text |
+| CLAP | Audio and text |
+| ImageBind | Image, text, audio and additional sensory modalities |
+| VideoCLIP | Video and text |
+| ColPali | Document images and text queries |
+
+CLAP extends contrastive alignment to natural-language descriptions and audio signals. <Citation id="source1" />
+
+### Important engineering principle
+
+Two independently trained embedding models producing 768-dimensional vectors do not automatically share a meaningful embedding space.
+
+They require learned alignment or separate retrieval followed by score or rank fusion.

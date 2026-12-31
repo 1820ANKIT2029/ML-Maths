@@ -1,0 +1,147 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.hybrid-search-and-reranking
+title: "Hybrid Search and Reranking"
+description: "Combine lexical and dense retrieval, then rerank the resulting candidates."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 10.1 Sparse retrieval — BM25
+
+Keyword-based retrieval measures lexical relevance.
+
+$$
+BM25(q,d)=
+\sum_{t\in q}
+IDF(t)
+\frac{
+f(t,d)(k_1+1)
+}{
+f(t,d)+k_1
+\left(
+1-b+b\frac{|d|}{avgdl}
+\right)
+}
+$$
+
+A common IDF formulation is:
+
+$$
+IDF(t)=
+\ln\left(
+1+\frac{N-n_t+0.5}{n_t+0.5}
+\right)
+$$
+
+Where:
+
+- $f(t,d)$ — term frequency
+- $N$ — number of documents
+- $n_t$ — documents containing term $t$
+- $avgdl$ — average document length
+- $k_1$ — term frequency saturation
+- $b$ — document length normalization
+
+Useful for:
+
+- Product IDs
+- Error codes
+- Names
+- Exact terminology
+- Technical keywords
+
+## 10.2 Dense retrieval
+
+Use semantic similarity.
+
+$$
+S_d(q,d)=
+\frac{f_q(q)^\top f_d(d)}
+{\|f_q(q)\|\|f_d(d)\|}
+$$
+
+Useful for:
+
+- Synonyms
+- Paraphrasing
+- Natural-language questions
+- Conceptual similarity
+
+## 10.3 Hybrid retrieval
+
+Combine lexical and semantic retrieval.
+
+$$
+S(q,d)=
+\alpha\hat S_d(q,d)
++
+(1-\alpha)\hat S_s(q,d)
+$$
+
+Where both scores have been normalized to comparable scales.
+
+### Numerical example
+
+Suppose:
+
+$$
+\alpha=0.7
+$$
+
+| Document | Dense | Sparse | Hybrid |
+|---|---:|---:|---:|
+| A | 0.90 | 0.30 | 0.72 |
+| B | 0.75 | 0.90 | 0.795 |
+| C | 0.65 | 0.50 | 0.605 |
+
+Final ranking:
+
+$$
+B>A>C
+$$
+
+RRF is another useful option when score scales are difficult to calibrate.
+
+## 10.4 Reranking
+
+Initial retrieval produces candidates. A more computationally expensive model then evaluates their relevance.
+
+### Bi-encoder
+
+Encode queries and documents independently.
+
+$$
+s(q,d)=f_q(q)^\top f_d(d)
+$$
+
+Document embeddings can be precomputed.
+
+### Cross-encoder
+
+Process query and document jointly.
+
+$$
+s(q,d)=
+g_\phi([\text{CLS}],q,[\text{SEP}],d)
+$$
+
+This enables direct interaction between query and document tokens.
+
+| Property | Bi-encoder | Cross-encoder |
+|---|---|---|
+| Encoding | Independent | Joint |
+| Document precomputation | Yes | Generally no |
+| Latency | Lower | Higher |
+| Scalability | High | Lower |
+| Typical use | Retrieval | Reranking |
+
+### Production retrieval pipeline
+
+<Diagram file="genai-hybrid-search-and-reranking-1" label="Hybrid Search and Reranking — Production retrieval pipeline" />
+
+[Open full-size diagram](/figures/genai-hybrid-search-and-reranking-1.svg)
+
+The candidate counts are illustrative tuning parameters.

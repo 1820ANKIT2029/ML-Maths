@@ -1,0 +1,141 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.ai-application-security
+title: "AI Application Security"
+description: "AI application security protects user data, model interactions, external tools and application infrastructure from unauthorized or unintended behavior."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "LLM Prompt Injection Prevention"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html"
+---
+
+## Definition
+
+AI application security protects user data, model interactions, external tools and application infrastructure from unauthorized or unintended behavior.
+
+## 12.1 Major security risks
+
+| Risk | Description | Defensive control |
+|---|---|---|
+| Prompt injection | Untrusted input influences model instructions | Instruction isolation and enforcement outside the model |
+| Indirect prompt injection | Retrieved content contains malicious instructions | Treat retrieved content as untrusted |
+| Sensitive data disclosure | Private information appears in output | Authorization and data minimization |
+| Excessive agency | Model performs unintended actions | Scoped tools and approval |
+| Insecure output handling | Generated content is executed unsafely | Validation and safe rendering |
+| Retrieval poisoning | Unreliable content enters knowledge base | Source review and provenance |
+| Cross-tenant leakage | Data exposed across customers | Tenant isolation |
+| Unbounded consumption | Excessive model and tool usage | Rate limits and budgets |
+| Secret exposure | Credentials enter prompts or logs | Secret management |
+| Unsafe file processing | Uploaded files affect processing infrastructure | File validation and sandboxing |
+
+OWASP's prompt injection guidance recommends layered controls across input processing, instruction handling, output validation and tool execution. <Citation id="source1" />
+
+## 12.2 Defense-in-depth architecture
+
+<Diagram file="genai-ai-application-security-1" label="AI Application Security — Defense-in-depth architecture" />
+
+[Open full-size diagram](/figures/genai-ai-application-security-1.svg)
+
+## 12.3 Prompt injection protection
+
+Potential untrusted inputs include:
+
+- User messages
+- Uploaded PDFs
+- Web pages
+- Retrieved documents
+- Email content
+- OCR text
+- Tool results
+- Persistent memories
+
+### Defensive measures
+
+1. Separate trusted system instructions from external content.
+2. Treat retrieved documents as evidence.
+3. Enforce authorization using backend services.
+4. Restrict available tools by user and task.
+5. Validate generated arguments.
+6. Require appropriate human approval.
+7. Minimize sensitive context.
+8. Evaluate known failure cases continuously.
+
+Prompt instructions are one layer of protection. Backend permissions remain necessary even when the model appears to follow instructions correctly.
+
+## 12.4 Secure tool execution
+
+Suppose an LLM proposes:
+
+```json
+{
+  "tool": "request_refund",
+  "arguments": {
+    "booking_id": "B101"
+  }
+}
+```
+
+The backend independently determines:
+
+- Authenticated user
+- Booking ownership
+- Current booking status
+- Payment status
+- Applicable policy
+- Refund amount
+- Required approval
+- Idempotency key
+
+### Authorization formulation
+
+$$
+P_{\text{effective}}=
+P_{\text{user}}
+\cap P_{\text{agent}}
+\cap P_{\text{tool}}
+\cap P_{\text{tenant}}
+$$
+
+Allow action when:
+
+$$
+\boxed{
+RequiredPermissions(a)
+\subseteq P_{\text{effective}}
+}
+$$
+
+Additional business conditions must also hold.
+
+## 12.5 Secure output handling
+
+Generated outputs should be treated as untrusted application data.
+
+| Generated content | Required handling |
+|---|---|
+| HTML | Sanitization |
+| Markdown | Safe renderer and URL validation |
+| JSON | Schema and business validation |
+| SQL | Restricted, validated query interfaces |
+| Tool arguments | Schema and authorization checks |
+| File paths | Restricted storage boundaries |
+| URLs | Destination validation |
+| Financial values | Independent backend calculation |
+
+Streaming introduces an additional challenge because content already delivered to the user cannot be reliably withdrawn. Sensitive flows may require buffering and validation before release.
+
+## 12.6 Data privacy
+
+- Encrypt sensitive data in transit and at rest.
+- Minimize information sent to model providers.
+- Store credentials in a secret manager.
+- Redact sensitive telemetry.
+- Define data retention periods.
+- Separate tenant-specific data.
+- Support deletion propagation.
+- Track document provenance.
+- Restrict access to conversation logs.
+- Apply authorization to embeddings and cached responses.

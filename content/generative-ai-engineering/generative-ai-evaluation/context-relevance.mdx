@@ -1,0 +1,125 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.context-relevance
+title: "Context Relevance"
+description: "Context relevance measures how useful the retrieved context is for answering a particular question."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Context relevance measures how useful the retrieved context is for answering a particular question.
+
+Retrieval may successfully find important documents while also introducing substantial irrelevant information into the final prompt.
+
+## 6.1 Context precision
+
+A simple binary chunk-level formulation is:
+
+$$
+\boxed{
+CP=
+\frac{\text{Relevant context chunks}}
+{\text{Total context chunks}}
+}
+$$
+
+Example:
+
+Question:
+
+> What is the refund processing time?
+
+| Chunk | Content | Relevant |
+|---|---|---|
+| C1 | Refund processing policy | Yes |
+| C2 | Event venue address | No |
+| C3 | Bank settlement timeline | Yes |
+| C4 | Seat selection policy | No |
+| C5 | Parking information | No |
+
+$$
+CP=\frac25=0.40
+$$
+
+## 6.2 Context recall
+
+Measure whether retrieved context contains the facts required to construct the reference answer.
+
+$$
+\boxed{
+CR=
+\frac{\text{Reference claims supported by context}}
+{\text{Total reference claims}}
+}
+$$
+
+Example:
+
+Required evidence:
+
+1. Cancellation eligibility
+2. Refund percentage
+3. Processing duration
+4. Payment destination
+
+Retrieved context supports three.
+
+$$
+CR=\frac34=0.75
+$$
+
+## 6.3 Token-level context relevance
+
+$$
+CTR=
+\frac{\text{Relevant context tokens}}
+{\text{Total context tokens}}
+$$
+
+Suppose:
+
+- Retrieved tokens — 5,000
+- Relevant tokens — 1,250
+
+$$
+CTR=\frac{1250}{5000}=25\%
+$$
+
+Approximately 75% of the supplied context is irrelevant under this annotation.
+
+## 6.4 Context utilization
+
+Measures whether useful retrieved information actually contributes to the answer.
+
+One possible formulation:
+
+$$
+CU=
+\frac{\text{Relevant retrieved facts used correctly}}
+{\text{Relevant retrieved facts needed for the answer}}
+$$
+
+Low context utilization may indicate:
+
+- Poor prompt design
+- Excessively long context
+- Conflicting information
+- Weak model comprehension
+- Poor context ordering
+
+## 6.5 RAG failure diagnosis
+
+| Retrieval recall | Faithfulness | Correctness | Likely investigation |
+|---|---|---|---|
+| Low | Low | Low | Retrieval and generation |
+| Low | High | Low | Missing or outdated evidence |
+| High | Low | Low | Generation and grounding |
+| High | High | Low | Source accuracy or reference mismatch |
+| High | High | High | Desired behavior |
+| Low | Low | High | Reliance on parametric knowledge |
+
+These patterns identify investigation priorities. They do not establish causality independently.

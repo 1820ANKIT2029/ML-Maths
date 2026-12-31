@@ -1,0 +1,234 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.streaming-ux-and-incremental-responses
+title: "Streaming UX and Incremental Responses"
+description: "Streaming delivers generated content incrementally while the model continues processing."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Using server-sent events - Web APIs"
+    url: "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+  - id: source2
+    label: "Web on Reactive Stack"
+    url: "https://docs.spring.io/spring-framework/docs/5.3.12/reference/pdf/web-reactive.pdf#page=43"
+---
+
+## Definition
+
+Streaming delivers generated content incrementally while the model continues processing.
+
+### Non-streaming
+
+$$
+Request\rightarrow Generation\rightarrow CompleteResponse
+$$
+
+### Streaming
+
+$$
+Request\rightarrow y_1\rightarrow y_2\rightarrow\cdots\rightarrow y_n
+$$
+
+The user can begin reading before the entire answer is completed.
+
+## 4.1 Streaming protocols
+
+| Property | HTTP streaming | SSE | WebSocket |
+|---|---|---|---|
+| Direction | Server response stream | Server → Client | Bidirectional |
+| Transport | HTTP | HTTP | Persistent socket |
+| Native reconnection | Application-managed | EventSource support | Application-managed |
+| Text generation | Good | Excellent | Good |
+| Live voice interaction | Limited | Limited | Suitable |
+| Client cancellation | Abort request | Close connection or cancel API | Send cancellation event |
+
+## 4.2 Server-Sent Events (SSE)
+
+SSE uses the following content type:
+
+```http
+Content-Type: text/event-stream
+```
+
+Its event format supports named events, event identifiers and reconnection behavior. <Citation id="source1" />
+
+### Example event stream
+
+```text
+id: 1
+event: generation.started
+data: {"generationId":"G101"}
+
+id: 2
+event: response.delta
+data: {"text":"Your refund"}
+
+id: 3
+event: response.delta
+data: {"text":" is ₹800."}
+
+id: 4
+event: response.citation
+data: {"documentId":"refund-policy-v3"}
+
+id: 5
+event: generation.completed
+data: {"inputTokens":1200,"outputTokens":180}
+```
+
+### Streaming sequence
+
+<Diagram file="genai-streaming-ux-and-incremental-responses-1" label="Streaming UX and Incremental Responses — Streaming sequence" />
+
+[Open full-size diagram](/figures/genai-streaming-ux-and-incremental-responses-1.svg)
+
+## 4.3 Spring Boot WebFlux implementation
+
+Spring WebFlux supports reactive SSE responses using `Flux<ServerSentEvent<T>>`. <Citation id="source2" />
+
+## Implementation
+
+### Java
+
+```java
+@RestController
+@RequestMapping("/api/v1/generations")
+public class GenerationController {
+
+    private final GenerationService service;
+
+    public GenerationController(
+            GenerationService service) {
+        this.service = service;
+    }
+
+    @GetMapping(
+        value = "/{id}/events",
+        produces = MediaType.TEXT_EVENT_STREAM_VALUE
+    )
+    public Flux<ServerSentEvent<GenerationEvent>> stream(
+            @PathVariable UUID id,
+            Principal principal,
+            @RequestHeader(
+                value = "Last-Event-ID",
+                required = false
+            ) String lastEventId) {
+
+        return service.streamAuthorized(
+                id,
+                principal,
+                lastEventId
+            )
+            .map(event -> ServerSentEvent
+                .builder(event)
+                .id(event.sequence().toString())
+                .event(event.type())
+                .build());
+    }
+}
+```
+
+The service should authorize the generation, replay retained events where available and subscribe to live events.
+
+### JavaScript
+
+**4.4 Frontend implementation**
+
+```javascript
+const source = new EventSource(
+  `/api/v1/generations/${generationId}/events`
+);
+
+source.addEventListener("response.delta", event => {
+  const chunk = JSON.parse(event.data);
+
+  setAnswer(previous => previous + chunk.text);
+});
+
+source.addEventListener("generation.completed", () => {
+  source.close();
+});
+
+source.addEventListener("generation.failed", () => {
+  source.close();
+  setError("Generation failed");
+});
+```
+
+This example assumes appropriately secured same-origin cookie authentication. Native `EventSource` does not accept arbitrary authorization headers. A bearer-token frontend can use authenticated `fetch()` streaming with an SSE parser.
+
+## 4.5 Streaming performance metrics
+
+### Time to First Token (TTFT)
+
+$$
+\boxed{
+TTFT=t_{\text{first token}}-t_{\text{request}}
+}
+$$
+
+### Time Per Output Token (TPOT)
+
+For $N>1$:
+
+$$
+TPOT=
+\frac{t_{\text{last}}-t_{\text{first}}}{N-1}
+$$
+
+### Tokens per second
+
+$$
+TPS=\frac{N-1}{t_{\text{last}}-t_{\text{first}}}
+$$
+
+### Approximate total latency
+
+$$
+T_{\text{total}}\approx
+TTFT+\frac{N-1}{TPS}
+$$
+
+### Numerical example
+
+$$
+TTFT=0.8s
+$$
+
+$$
+N=401
+$$
+
+$$
+TPS=50
+$$
+
+$$
+T_{\text{total}}=
+0.8+\frac{400}{50}
+$$
+
+$$
+\boxed{T_{\text{total}}=8.8s}
+$$
+
+The user can begin reading after 800 milliseconds.
+
+## 4.6 Production streaming considerations
+
+- Heartbeat events
+- Client disconnect handling
+- Explicit cancellation endpoints
+- Backpressure
+- Proxy buffering configuration
+- Event sequence numbers
+- Reconnection and replay
+- Partial response persistence
+- Incremental Markdown rendering
+- Output validation
+- Stream timeouts
+- Duplicate event prevention
+
+A disconnected browser does not necessarily mean the underlying model generation has stopped. Cancellation should propagate to the provider where supported.

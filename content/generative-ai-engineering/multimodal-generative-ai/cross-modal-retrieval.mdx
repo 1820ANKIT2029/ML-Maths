@@ -1,0 +1,195 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.cross-modal-retrieval
+title: "Cross-modal Retrieval"
+description: "Cross-modal retrieval uses information from one modality to retrieve relevant information from another modality."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "ColPali: Efficient Document Retrieval with Vision Language Models"
+    url: "https://arxiv.org/abs/2407.01449"
+---
+
+## Definition
+
+Cross-modal retrieval uses information from one modality to retrieve relevant information from another modality.
+
+### Examples
+
+| Query modality | Retrieved modality | Example |
+|---|---|---|
+| Text | Image | Find red cars |
+| Image | Text | Retrieve product descriptions |
+| Text | Audio | Find recordings of rainfall |
+| Audio | Video | Find matching event footage |
+| Text | Video | Find a lecture segment |
+| Image | Document | Find similar invoices |
+
+## 11.1 Architecture
+
+<Diagram file="genai-cross-modal-retrieval-1" label="Cross-modal Retrieval — Architecture" />
+
+[Open full-size diagram](/figures/genai-cross-modal-retrieval-1.svg)
+
+This architecture assumes that the encoders are trained to produce aligned embeddings.
+
+## 11.2 Mathematical formulation
+
+Given a query $q$ and collection $D$:
+
+$$
+v_q=f_q(q)
+$$
+
+$$
+v_i=f_d(d_i)
+$$
+
+Similarity:
+
+$$
+s_i=
+\frac{v_q^\top v_i}
+{\|v_q\|\|v_i\|}
+$$
+
+Retrieve:
+
+$$
+\boxed{
+R_K(q)=
+\operatorname{TopK}_{d_i\in D}s_i
+}
+$$
+
+### Numerical example
+
+Query embedding:
+
+$$
+q=(1,2)
+$$
+
+Image embeddings:
+
+$$
+I_1=(2,4)
+$$
+
+$$
+I_2=(2,1)
+$$
+
+$$
+I_3=(-1,0)
+$$
+
+Similarity with $I_1$:
+
+$$
+\cos(q,I_1)=1
+$$
+
+Similarity with $I_2$:
+
+$$
+\cos(q,I_2)=\frac45=0.8
+$$
+
+Similarity with $I_3$:
+
+$$
+\cos(q,I_3)=\frac{-1}{\sqrt5}
+\approx-0.447
+$$
+
+Ranking:
+
+$$
+\boxed{I_1>I_2>I_3}
+$$
+
+## 11.3 Multi-vector retrieval
+
+A single embedding may lose fine-grained information from complex documents.
+
+Instead, represent a query using multiple token embeddings.
+
+$$
+Q=\{q_1,\ldots,q_m\}
+$$
+
+Represent a document image using patch embeddings.
+
+$$
+D=\{d_1,\ldots,d_n\}
+$$
+
+### Maximum similarity interaction
+
+$$
+\boxed{
+Score(Q,D)=
+\sum_{i=1}^{m}
+\max_{j=1}^{n}
+q_i^\top d_j
+}
+$$
+
+Each query token finds its best matching document patch.
+
+This type of late interaction is used by visual document retrieval approaches such as ColPali. <Citation id="source1" />
+
+### Numerical example
+
+| Query token | Patch 1 | Patch 2 | Patch 3 |
+|---|---:|---:|---:|
+| Refund | 0.90 | 0.20 | 0.40 |
+| Amount | 0.30 | 0.85 | 0.50 |
+| Policy | 0.40 | 0.30 | 0.95 |
+
+$$
+Score=0.90+0.85+0.95
+$$
+
+$$
+\boxed{Score=2.70}
+$$
+
+## 11.4 Retrieval evaluation metrics
+
+### Recall@K for paired retrieval
+
+When each query has one designated matching item:
+
+$$
+R@K=
+\frac1N
+\sum_{i=1}^{N}
+\mathbb1[rank_i\le K]
+$$
+
+### Mean Reciprocal Rank
+
+$$
+MRR=
+\frac1N\sum_{i=1}^{N}
+\frac1{rank_i}
+$$
+
+### Median rank
+
+$$
+MedR=Median(rank_1,\ldots,rank_N)
+$$
+
+| Metric | Desired direction |
+|---|---|
+| Recall@1 | Higher |
+| Recall@5 | Higher |
+| Recall@10 | Higher |
+| MRR | Higher |
+| NDCG | Higher |
+| Median rank | Lower |

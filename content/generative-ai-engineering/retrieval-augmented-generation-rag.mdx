@@ -1,0 +1,330 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag
+title: "Retrieval-Augmented Generation (RAG)"
+description: "Retrieval-Augmented Generation is an architecture that combines an information retrieval system with a generative language model to produce answers grounded in external knowledge."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 1. Retrieval-Augmented Generation (RAG)
+
+### Definition
+
+Retrieval-Augmented Generation is an architecture that combines an information retrieval system with a generative language model to produce answers grounded in external knowledge.
+
+An LLM primarily relies on two types of knowledge.
+
+| Knowledge | Description |
+|---|---|
+| Parametric knowledge | Knowledge encoded in model parameters during training |
+| Non-parametric knowledge | External knowledge retrieved during inference |
+
+### Why RAG?
+
+- Knowledge cutoff limitations
+- Hallucination reduction
+- Access to private organizational knowledge
+- Frequently changing information
+- Source attribution and explainability
+- Reduced need for retraining
+- Domain-specific question answering
+
+### Mathematical formulation
+
+A conventional autoregressive LLM generates an answer $y$ given a query $x$.
+
+$$
+P_\theta(y\mid x)
+=
+\prod_{t=1}^{T}
+P_\theta(y_t\mid x,y_{<t})
+$$
+
+With retrieval, we introduce an external document $z$.
+
+$$
+P(y\mid x)
+=
+\sum_{z\in\mathcal D}
+P_\eta(z\mid x)
+P_\theta(y\mid x,z)
+$$
+
+Where:
+
+- $\mathcal D$ — document collection
+- $\eta$ — retriever parameters
+- $\theta$ — generator parameters
+- $P_\eta(z\mid x)$ — retrieval probability
+- $P_\theta(y\mid x,z)$ — conditional generation probability
+
+Since processing every document is expensive, we approximate using top-$K$ retrieved documents.
+
+$$
+P(y\mid x)
+\approx
+\sum_{z\in\operatorname{TopK}(x)}
+P_\eta(z\mid x)
+P_\theta(y\mid x,z)
+$$
+
+This represents a latent-document formulation of RAG. Most application-level RAG systems instead concatenate selected documents into a single context.
+
+$$
+C=\operatorname{Retrieve}(x,\mathcal D)
+$$
+
+$$
+y\sim P_\theta(y\mid x,C)
+$$
+
+### Complete RAG architecture
+
+<Diagram file="genai-retrieval-augmented-generation-rag-1" label="Retrieval-Augmented Generation (RAG) — Complete RAG architecture" />
+
+[Open full-size diagram](/figures/genai-retrieval-augmented-generation-rag-1.svg)
+
+### Running example
+
+Consider an AI customer support assistant for an **Event Ticket Booking System**.
+
+User asks:
+
+> Can I get a refund if I cancel my ticket 30 hours before the event?
+
+Suppose the retrieved policy states:
+
+> Customers cancelling at least 24 hours before the event are eligible for an 80% refund.
+
+Generated answer:
+
+> Yes. Since you are cancelling 30 hours before the event, you are eligible for an 80% refund according to the cancellation policy, Section 4.2.
+
+The policy is hypothetical and will serve as our running example.
+
+## 19. Production-Level RAG System Design
+
+The example uses Spring Boot microservices to build an **Enterprise AI Support Assistant for the Event Ticket Booking System**.
+
+## High-level architecture
+
+<Diagram file="genai-retrieval-augmented-generation-rag-2" label="Retrieval-Augmented Generation (RAG) — High-level architecture" />
+
+[Open full-size diagram](/figures/genai-retrieval-augmented-generation-rag-2.svg)
+
+## Recommended technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript |
+| Backend | Spring Boot |
+| AI integration | Spring AI or LangChain4j |
+| Authentication | Keycloak |
+| Document storage | S3 or MinIO |
+| Document parsing | Apache Tika, Docling |
+| Message broker | Kafka |
+| Vector database | PostgreSQL + pgvector |
+| Keyword search | OpenSearch |
+| Graph database | Neo4j |
+| Caching | Redis |
+| Embeddings | Hosted or local embedding model |
+| Reranking | Cross-encoder |
+| Evaluation | RAGAS, DeepEval |
+| Observability | OpenTelemetry, Prometheus, Grafana |
+
+## Suggested implementation phases
+
+| Phase | Implementation |
+|---|---|
+| 1 | PDF ingestion and basic vector search |
+| 2 | Grounded generation and citations |
+| 3 | Metadata filtering and access control |
+| 4 | Hybrid retrieval and reranking |
+| 5 | Automated evaluation pipeline |
+| 6 | Query rewriting and multi-query retrieval |
+| 7 | Context compression |
+| 8 | Booking and payment API integration |
+| 9 | GraphRAG for relationship queries |
+| 10 | Agentic RAG and production monitoring |
+
+Start with a measurable retrieval baseline. Introduce each advanced component when evaluation reveals a problem it can solve.
+
+## 20. Mathematical Practice
+
+## Problem 1 — Chunking
+
+A document contains 50,000 tokens.
+
+$$
+L=800,\qquad O=200
+$$
+
+Find the number of chunks.
+
+$$
+M=1+\left\lceil
+\frac{50000-800}{800-200}
+\right\rceil
+$$
+
+$$
+\boxed{M=83}
+$$
+
+## Problem 2 — Cosine similarity
+
+Given:
+
+$$
+q=(1,2,2)
+$$
+
+$$
+d=(2,1,2)
+$$
+
+Calculate:
+
+$$
+q^\top d=2+2+4=8
+$$
+
+$$
+\|q\|=\|d\|=3
+$$
+
+$$
+\boxed{\cos(q,d)=\frac89\approx0.889}
+$$
+
+## Problem 3 — Hybrid search
+
+Given:
+
+$$
+S_d=0.85,\quad S_s=0.65,\quad\alpha=0.6
+$$
+
+$$
+S=0.6(0.85)+0.4(0.65)
+$$
+
+$$
+\boxed{S=0.77}
+$$
+
+## Problem 4 — MMR
+
+Suppose:
+
+$$
+\lambda=0.7
+$$
+
+| Candidate | Query relevance | Maximum redundancy |
+|---|---:|---:|
+| A | 0.95 | 0.90 |
+| B | 0.85 | 0.30 |
+
+$$
+MMR(A)=0.7(0.95)-0.3(0.90)=0.395
+$$
+
+$$
+MMR(B)=0.7(0.85)-0.3(0.30)=0.505
+$$
+
+$$
+\boxed{\text{Select B}}
+$$
+
+Although A has higher relevance, B contributes more diverse information.
+
+## Problem 5 — End-to-end reliability
+
+Suppose:
+
+- Probability of retrieving sufficient evidence = 0.90
+- Probability of generating a correct answer given sufficient evidence = 0.95
+
+Assuming no correct answer is generated without sufficient evidence:
+
+$$
+P(\text{Correct})
+=
+0.90\times0.95
+$$
+
+$$
+\boxed{P(\text{Correct})=85.5\%}
+$$
+
+This illustrates why improving retrieval can be as important as improving generation.
+
+## 21. Quick Revision Cheat Sheet
+
+| Concept | Core intuition |
+|---|---|
+| RAG | Retrieve external knowledge before generation |
+| Ingestion | Prepare searchable knowledge |
+| Parsing | Extract structured content |
+| Chunking | Create retrievable knowledge units |
+| Overlap | Preserve boundary information |
+| Metadata | Filter, authorize and trace documents |
+| Embedding | Represent meaning numerically |
+| HNSW | Navigate proximity graphs |
+| IVF | Search selected vector partitions |
+| PQ | Compress vector representations |
+| Query rewriting | Improve search clarity |
+| HyDE | Retrieve using hypothetical answers |
+| Multi-query | Search from multiple perspectives |
+| BM25 | Lexical relevance |
+| Dense retrieval | Semantic relevance |
+| Hybrid search | Combine lexical and semantic matching |
+| RRF | Merge ranked lists |
+| Reranking | Refine candidate relevance |
+| MMR | Balance relevance and diversity |
+| Compression | Reduce context consumption |
+| Grounding | Support claims with evidence |
+| Citation | Connect claims to sources |
+| Recall@K | Measure evidence coverage |
+| Faithfulness | Measure evidence support |
+| Modular RAG | Compose configurable retrieval components |
+| GraphRAG | Retrieve through entity relationships |
+| Agentic RAG | Dynamically plan retrieval and tool use |
+| Secure RAG | Restrict retrieval to authorized knowledge |
+
+### Master equation
+
+A simplified production RAG system can be expressed as:
+
+$$
+\boxed{
+y=
+G_\theta
+\left(
+q,
+C\left(
+Rerank\left(
+Retrieve\left(
+T(q),\mathcal D_u
+\right)
+\right)
+\right)
+\right)
+}
+$$
+
+Where:
+
+- $T$ — query transformation
+- $\mathcal D_u$ — authorized knowledge collection
+- $Retrieve$ — candidate retrieval
+- $Rerank$ — relevance refinement
+- $C$ — context construction and compression
+- $G_\theta$ — grounded answer generation
+
+The overall engineering goal is to **maximize answer correctness, evidence coverage and faithfulness while controlling latency and cost, subject to strict authorization constraints.**

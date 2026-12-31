@@ -1,0 +1,314 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.vision-language-models
+title: "Vision-Language Models"
+description: "Vision-Language Models jointly process visual and textual information to perform tasks requiring understanding across both modalities."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Learning Transferable Visual Models From Natural Language Supervision"
+    url: "https://arxiv.org/abs/2103.00020"
+  - id: source2
+    label: "Visual Instruction Tuning"
+    url: "https://arxiv.org/abs/2304.08485"
+---
+
+## Definition
+
+Vision-Language Models jointly process visual and textual information to perform tasks requiring understanding across both modalities.
+
+### Applications
+
+- Image captioning
+- Visual Question Answering (VQA)
+- Image-text retrieval
+- Screenshot understanding
+- Chart interpretation
+- Document understanding
+- Visual reasoning
+- Object localization
+- GUI understanding
+
+## 3.1 General VLM architecture
+
+<Diagram file="genai-vision-language-models-1" label="Vision-Language Models — General VLM architecture" />
+
+[Open full-size diagram](/figures/genai-vision-language-models-1.svg)
+
+### Mathematical formulation
+
+Given image:
+
+$$
+I\in\mathbb R^{H\times W\times3}
+$$
+
+Vision encoder:
+
+$$
+V=f_{\text{vision}}(I)
+$$
+
+$$
+V\in\mathbb R^{N_v\times d_v}
+$$
+
+Project visual features into the language model embedding space.
+
+$$
+Z_v=VW_p+b_p
+$$
+
+Where:
+
+$$
+W_p\in\mathbb R^{d_v\times d_l}
+$$
+
+Text embeddings:
+
+$$
+Z_t=Embedding(T)
+$$
+
+Combine representations:
+
+$$
+Z=[Z_v;Z_t]
+$$
+
+Generate text:
+
+$$
+P(Y\mid I,T)=
+\prod_{i=1}^{L}
+P(y_i\mid y_{<i},Z)
+$$
+
+## 3.2 Vision Transformer (ViT)
+
+A Vision Transformer divides an image into fixed-size patches.
+
+For image dimensions:
+
+$$
+H\times W\times C
+$$
+
+Patch dimensions:
+
+$$
+P\times P\times C
+$$
+
+Number of patches:
+
+$$
+\boxed{N=\frac{HW}{P^2}}
+$$
+
+Assuming both dimensions are divisible by $P$.
+
+### Numerical example
+
+Image:
+
+$$
+224\times224\times3
+$$
+
+Patch size:
+
+$$
+16\times16
+$$
+
+$$
+N=\frac{224\times224}{16^2}
+$$
+
+$$
+\boxed{N=196}
+$$
+
+Each flattened patch has:
+
+$$
+16\times16\times3=768
+$$
+
+components.
+
+Patch embedding:
+
+$$
+z_i=x_iW_E+b
+$$
+
+Add positional embeddings:
+
+$$
+Z_0=[z_1,z_2,\ldots,z_N]+E_{pos}
+$$
+
+Transformer processing:
+
+$$
+Z_l'=Z_{l-1}+MSA(LN(Z_{l-1}))
+$$
+
+$$
+Z_l=Z_l'+MLP(LN(Z_l'))
+$$
+
+## 3.3 CLIP — Contrastive Language-Image Pretraining
+
+CLIP learns a shared representation space for images and natural-language descriptions using contrastive learning. <Citation id="source1" />
+
+### Architecture
+
+<Diagram file="genai-vision-language-models-2" label="Vision-Language Models — Architecture" />
+
+[Open full-size diagram](/figures/genai-vision-language-models-2.svg)
+
+### Mathematical formulation
+
+Given a batch of image-text pairs:
+
+$$
+\mathcal D=\{(I_i,T_i)\}_{i=1}^{N}
+$$
+
+Normalized image embeddings:
+
+$$
+v_i=\frac{f(I_i)}{\|f(I_i)\|}
+$$
+
+Normalized text embeddings:
+
+$$
+t_i=\frac{g(T_i)}{\|g(T_i)\|}
+$$
+
+Similarity matrix:
+
+$$
+S_{ij}=\frac{v_i^\top t_j}{\tau}
+$$
+
+Where $\tau$ is the temperature.
+
+### Example similarity matrix
+
+| | Dog caption | Car caption | Tree caption |
+|---|---:|---:|---:|
+| Dog image | **0.95** | 0.12 | 0.20 |
+| Car image | 0.10 | **0.92** | 0.08 |
+| Tree image | 0.15 | 0.09 | **0.96** |
+
+The objective encourages high diagonal similarity and low mismatched similarity.
+
+### Image-to-text loss
+
+$$
+\mathcal L_{I\rightarrow T}
+=
+-\frac1N\sum_{i=1}^{N}
+\log
+\frac{\exp(S_{ii})}
+{\sum_{j=1}^{N}\exp(S_{ij})}
+$$
+
+### Text-to-image loss
+
+$$
+\mathcal L_{T\rightarrow I}
+=
+-\frac1N\sum_{i=1}^{N}
+\log
+\frac{\exp(S_{ii})}
+{\sum_{j=1}^{N}\exp(S_{ji})}
+$$
+
+### Final loss
+
+$$
+\boxed{
+\mathcal L_{CLIP}
+=
+\frac12
+\left(
+\mathcal L_{I\rightarrow T}
++
+\mathcal L_{T\rightarrow I}
+\right)
+}
+$$
+
+### Zero-shot classification
+
+Given candidate classes:
+
+$$
+C=\{c_1,c_2,\ldots,c_K\}
+$$
+
+Generate textual descriptions:
+
+$$
+T_k=\text{``A photo of a }c_k\text{''}
+$$
+
+Predict:
+
+$$
+\hat y=
+\arg\max_k
+\cos(f(I),g(T_k))
+$$
+
+## 3.4 LLaVA — Large Language and Vision Assistant
+
+LLaVA connects a vision encoder to a language model and uses visual instruction tuning to develop multimodal instruction-following capabilities. <Citation id="source2" />
+
+### Main components
+
+1. Vision encoder
+2. Multimodal projector
+3. Language model
+4. Visual instruction dataset
+
+### Training objective
+
+Given visual input $I$, instruction $Q$, and target response $Y$:
+
+$$
+\mathcal L=
+-\sum_{t=1}^{T}
+\log P_\theta(y_t\mid y_{<t},I,Q)
+$$
+
+### Common training stages
+
+| Stage | Objective |
+|---|---|
+| Feature alignment | Connect visual and language representations |
+| Instruction tuning | Follow multimodal instructions |
+| Task adaptation | Improve domain-specific performance |
+
+### Important vision-language architectures
+
+| Model | Core concept |
+|---|---|
+| CLIP | Contrastive image-text alignment |
+| ALIGN | Large-scale image-text representation learning |
+| BLIP | Image-language understanding and generation |
+| BLIP-2 | Querying Transformer connecting pretrained models |
+| Flamingo | Visual conditioning through cross-attention |
+| LLaVA | Visual instruction tuning |
+| Qwen-VL | Multimodal understanding |
+| InternVL | Vision-language representation and instruction learning |
+| SigLIP | Sigmoid-based image-text contrastive objective |

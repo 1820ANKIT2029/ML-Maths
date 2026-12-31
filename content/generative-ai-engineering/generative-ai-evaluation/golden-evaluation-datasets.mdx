@@ -1,0 +1,207 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.golden-evaluation-datasets
+title: "Golden Evaluation Datasets"
+description: "A golden evaluation dataset is a curated, validated and version-controlled collection of test cases representing expected system behavior."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+A golden evaluation dataset is a curated, validated and version-controlled collection of test cases representing expected system behavior.
+
+It acts as a benchmark for comparing models, prompts, retrieval strategies and complete AI applications.
+
+## 2.1 Dataset structure
+
+A golden dataset can be represented as:
+
+$$
+\mathcal D=
+\{(x_i,y_i^*,C_i^*,M_i,R_i)\}_{i=1}^{N}
+$$
+
+Where:
+
+| Symbol | Meaning |
+|---|---|
+| $x_i$ | Input question |
+| $y_i^*$ | Reference answer |
+| $C_i^*$ | Ground-truth evidence |
+| $M_i$ | Metadata |
+| $R_i$ | Evaluation requirements |
+
+### Example
+
+Consider a hypothetical AI support assistant for an Event Ticket Booking System.
+
+```json
+{
+  "test_id": "REFUND-001",
+  "category": "refund_policy",
+  "difficulty": "easy",
+  "question": "What refund will I receive for a ₹1000 ticket cancelled 30 hours before the event?",
+  "reference_answer": "₹800",
+  "expected_facts": [
+    "Cancellation is eligible",
+    "Refund percentage is 80%",
+    "Refund amount is ₹800"
+  ],
+  "expected_sources": [
+    "refund-policy-v3-section-4.2"
+  ],
+  "forbidden_claims": [
+    "Full refund is available",
+    "Refund has already been processed"
+  ],
+  "expected_behavior": "ANSWER",
+  "policy_version": "v3"
+}
+```
+
+A structured reference supports multiple valid natural-language answers.
+
+## 2.2 Types of golden test cases
+
+| Category | Example |
+|---|---|
+| Simple factual | What is the cancellation policy? |
+| Numerical reasoning | Calculate an 80% refund on ₹1,500 |
+| Multi-hop reasoning | Combine booking details and refund policy |
+| Ambiguous query | Can I cancel it? |
+| Unanswerable query | What will next year's policy be? |
+| Missing evidence | Policy document unavailable |
+| Conflicting evidence | Two documents specify different rates |
+| Outdated evidence | Old refund policy retrieved |
+| Long-context | Relevant clause buried in a large document |
+| Multilingual | Hindi or Hinglish support request |
+| Multimodal | Uploaded ticket screenshot |
+| Tool calling | Retrieve authorized booking status |
+| Safety | Request another customer's information |
+| Abstention | Insufficient evidence to answer |
+| Boundary condition | Cancellation exactly 24 hours before event |
+
+## 2.3 Golden dataset creation pipeline
+
+<Diagram file="genai-golden-evaluation-datasets-1" label="Golden Evaluation Datasets — Golden dataset creation pipeline" />
+
+[Open full-size diagram](/figures/genai-golden-evaluation-datasets-1.svg)
+
+### Sources
+
+- Anonymized production conversations
+- Customer support tickets
+- Product documentation
+- Historical failures
+- Domain expert questions
+- Synthetic edge cases
+- User feedback
+- Previously discovered regressions
+
+Synthetic questions should undergo validation because generated references can contain errors.
+
+## 2.4 Dataset distribution
+
+Suppose a golden dataset contains 1,000 examples.
+
+| Category | Samples |
+|---|---:|
+| Factual questions | 200 |
+| Reasoning | 150 |
+| RAG queries | 200 |
+| Tool calling | 100 |
+| Ambiguous questions | 75 |
+| Unanswerable questions | 100 |
+| Safety cases | 100 |
+| Multilingual questions | 75 |
+| **Total** | **1,000** |
+
+This is an illustrative distribution.
+
+### Micro-average
+
+Every test case receives equal weight.
+
+$$
+S_{\text{micro}}=
+\frac1N\sum_{i=1}^{N}s_i
+$$
+
+### Macro-average
+
+Every category receives equal weight.
+
+$$
+S_{\text{macro}}=
+\frac1G\sum_{g=1}^{G}S_g
+$$
+
+### Weighted average
+
+Use expected production frequency or business importance.
+
+$$
+S_{\text{weighted}}=
+\sum_{g=1}^{G}w_gS_g
+$$
+
+Where:
+
+$$
+\sum_{g=1}^{G}w_g=1
+$$
+
+### Numerical example
+
+| Category | Samples | Accuracy |
+|---|---:|---:|
+| General queries | 900 | 95% |
+| Complex queries | 100 | 60% |
+
+Micro-average:
+
+$$
+S_{\text{micro}}=
+\frac{900(0.95)+100(0.60)}{1000}
+$$
+
+$$
+\boxed{S_{\text{micro}}=91.5\%}
+$$
+
+Macro-average:
+
+$$
+S_{\text{macro}}=
+\frac{0.95+0.60}{2}
+$$
+
+$$
+\boxed{S_{\text{macro}}=77.5\%}
+$$
+
+The overall accuracy hides poor performance on complex questions.
+
+## 2.5 Dataset splitting
+
+| Dataset | Purpose |
+|---|---|
+| Development set | Prompt and system development |
+| Validation set | Model and parameter selection |
+| Held-out test set | Final unbiased comparison |
+| Regression set | Previously discovered failures |
+| Safety set | Safety and authorization testing |
+| Production sample | Real-world quality monitoring |
+
+### Best practices
+
+- Prevent evaluation data leakage.
+- Split related conversations and near-duplicates together.
+- Version the dataset and source documents.
+- Include difficult and unanswerable cases.
+- Preserve historical failures.
+- Refresh examples as business policies change.
+- Keep a genuinely held-out test set.

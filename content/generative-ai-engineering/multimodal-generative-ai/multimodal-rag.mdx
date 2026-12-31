@@ -1,0 +1,788 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.multimodal-rag
+title: "Multimodal RAG"
+description: "Multimodal Retrieval-Augmented Generation extends RAG to external knowledge containing text, images, audio, video, charts, tables and documents."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "MuRAG: Multimodal Retrieval-Augmented Generator for Open Question Answering over Images and Text"
+    url: "https://arxiv.org/abs/2210.02928"
+---
+
+## Definition
+
+Multimodal Retrieval-Augmented Generation extends RAG to external knowledge containing text, images, audio, video, charts, tables and documents.
+
+MuRAG is an early example of retrieval-augmented generation over both textual and visual knowledge. <Citation id="source1" />
+
+### Traditional RAG vs Multimodal RAG
+
+| Property | Text RAG | Multimodal RAG |
+|---|---|---|
+| Input | Text | Multiple modalities |
+| Knowledge | Text chunks | Text, images, audio, video |
+| Embedding | Text encoder | Multimodal or modality-specific encoders |
+| Retrieval | Text similarity | Cross-modal and hybrid retrieval |
+| Generation | LLM | Multimodal model |
+| Citation | Document and section | Page, image region and timestamp |
+| Computational cost | Lower | Generally higher |
+
+## 12.1 Multimodal RAG architecture
+
+<Diagram file="genai-multimodal-rag-1" label="Multimodal RAG — Multimodal RAG architecture" />
+
+[Open full-size diagram](/figures/genai-multimodal-rag-1.svg)
+
+## 12.2 Strategy 1 — Convert everything into text
+
+Convert each modality into a textual representation.
+
+| Source | Conversion |
+|---|---|
+| Image | Captioning |
+| PDF | Text extraction and OCR |
+| Audio | Transcription |
+| Video | Transcription and frame descriptions |
+| Charts | Structured numerical extraction |
+| Tables | Markdown or JSON |
+
+Mathematically:
+
+$$
+T_i=g_{m_i}(X_i)
+$$
+
+$$
+v_i=f_{text}(T_i)
+$$
+
+Retrieve:
+
+$$
+R(q)=
+\operatorname{TopK}_i
+\cos(f_{text}(q),v_i)
+$$
+
+### Advantages
+
+- Simple architecture
+- Existing text RAG infrastructure
+- Lower retrieval complexity
+
+### Disadvantages
+
+- Visual information loss
+- OCR and transcription errors
+- Missing spatial relationships
+- Loss of acoustic information
+
+## 12.3 Strategy 2 — Shared multimodal embeddings
+
+Use aligned modality encoders.
+
+$$
+z_i=f_{m_i}(X_i)
+$$
+
+$$
+z_q=f_q(q)
+$$
+
+$$
+R(q)=
+\operatorname{TopK}_i\cos(z_q,z_i)
+$$
+
+### Advantages
+
+- Direct cross-modal retrieval
+- Preserves visual information
+- Supports flexible query modalities
+
+### Disadvantages
+
+- Requires aligned embedding models
+- Fine-grained details may be compressed
+- More complex evaluation
+
+## 12.4 Strategy 3 — Separate modality-specific indexes
+
+Maintain independent indexes.
+
+<Diagram file="genai-multimodal-rag-2" label="Multimodal RAG — Strategy 3 — Separate modality-specific indexes" />
+
+[Open full-size diagram](/figures/genai-multimodal-rag-2.svg)
+
+Combine retrieval results using weighted Reciprocal Rank Fusion.
+
+$$
+\boxed{
+RRF(d)=
+\sum_{m:d\in R_m}
+\frac{w_m}{k+rank_m(d)}
+}
+$$
+
+Where:
+
+- $w_m$ — modality weight
+- $rank_m(d)$ — rank in modality-specific results
+- $k$ — smoothing constant
+
+For fusion across multiple representations of the same document, results should share a suitable document or evidence identifier.
+
+## 12.5 Strategy 4 — Hybrid multimodal retrieval
+
+Combine:
+
+- Text embeddings
+- BM25 keyword search
+- OCR text
+- Image embeddings
+- Audio transcripts
+- Video keyframes
+- Structured metadata
+- Multimodal reranking
+
+This is a useful production architecture when the corpus contains heterogeneous evidence.
+
+### Strategy comparison
+
+| Strategy | Complexity | Information preservation |
+|---|---|---|
+| Convert to text | Low | Limited |
+| Shared embedding space | Medium | Good semantic preservation |
+| Separate indexes | Medium–High | Modality-specific |
+| Hybrid multimodal | High | Potentially high |
+| Multi-vector visual retrieval | High | Fine-grained visual evidence |
+
+## 13. Multimodal Chunking and Metadata
+
+Different modalities require different chunking strategies.
+
+| Modality | Retrieval unit |
+|---|---|
+| Text | Paragraph or section |
+| PDF | Page or document region |
+| Image | Whole image or region |
+| Audio | Timestamped segment |
+| Video | Scene or clip |
+| Table | Row group or complete table |
+| Presentation | Slide |
+| Chart | Chart and associated labels |
+
+### Video chunking
+
+Given duration $T$, chunk length $L$, and overlap $O$:
+
+$$
+N=
+1+\max\left(
+0,
+\left\lceil
+\frac{T-L}{L-O}
+\right\rceil
+\right)
+$$
+
+For a ten-minute video:
+
+$$
+T=600,\quad L=30,\quad O=5
+$$
+
+$$
+N=1+\left\lceil\frac{570}{25}\right\rceil
+$$
+
+$$
+\boxed{N=24}
+$$
+
+### Example metadata
+
+```json
+{
+  "chunk_id": "video-101-segment-04",
+  "document_id": "video-101",
+  "modality": "VIDEO",
+  "start_seconds": 90,
+  "end_seconds": 120,
+  "transcript": "Refunds are processed within seven working days.",
+  "keyframe_ids": [
+    "frame-2700",
+    "frame-3000"
+  ],
+  "source": "customer-support-training",
+  "tenant_id": "tenant-101",
+  "version": 2
+}
+```
+
+### Multimodal citations
+
+| Evidence | Citation location |
+|---|---|
+| PDF | Page 4, Section 2 |
+| Image | Bounding box coordinates |
+| Audio | 00:45–01:02 |
+| Video | 03:10–03:25 |
+| Table | Row 5, Column 3 |
+| Presentation | Slide 12 |
+
+## 14. Multimodal Context Optimization
+
+Different modalities consume different amounts of model context and processing resources.
+
+Let each retrieved item have:
+
+- $r_i$ — relevance
+- $c_i$ — processing or context cost
+- $x_i$ — selection variable
+
+Then:
+
+$$
+\max_{x_i}
+\sum_{i=1}^{n}r_ix_i
+$$
+
+Subject to:
+
+$$
+\sum_{i=1}^{n}c_ix_i\le B
+$$
+
+$$
+x_i\in\{0,1\}
+$$
+
+This is a knapsack optimization problem.
+
+### Numerical example
+
+Suppose the available context budget is 2,000 equivalent tokens.
+
+| Evidence | Relevance | Cost |
+|---|---:|---:|
+| Policy text | 0.90 | 500 |
+| Payment screenshot | 0.95 | 1,000 |
+| Audio transcript | 0.75 | 400 |
+| Video frames | 0.85 | 1,500 |
+
+Choosing policy text, screenshot and audio transcript gives:
+
+$$
+Cost=500+1000+400=1900
+$$
+
+$$
+Relevance=0.90+0.95+0.75=2.60
+$$
+
+This is the highest additive relevance combination within the illustrative budget.
+
+Actual model token accounting depends on image resolution, audio duration, preprocessing and model architecture.
+
+### Optimization techniques
+
+- OCR before expensive visual processing
+- Adaptive image resolution
+- Region-of-interest cropping
+- Video keyframe extraction
+- Audio silence removal
+- Transcript summarization
+- Context deduplication
+- Modality-aware reranking
+- Embedding caching
+
+## 15. Multimodal RAG Evaluation
+
+Evaluate each subsystem independently and then measure end-to-end performance.
+
+| Component | Metrics |
+|---|---|
+| OCR | CER, WER |
+| Document extraction | Field accuracy, F1 |
+| Speech recognition | WER, CER |
+| Image captioning | CIDEr, semantic similarity |
+| Image retrieval | Recall@K, MRR |
+| Video retrieval | Recall@K, temporal IoU |
+| Evidence selection | Context precision and recall |
+| Generation | Correctness and faithfulness |
+| Citations | Citation precision and completeness |
+| System | Latency, cost and throughput |
+
+## 15.1 Temporal IoU
+
+For predicted time interval $P$ and ground-truth interval $G$:
+
+$$
+tIoU=\frac{|P\cap G|}{|P\cup G|}
+$$
+
+Example:
+
+$$
+P=[10,25]
+$$
+
+$$
+G=[15,30]
+$$
+
+Intersection:
+
+$$
+25-15=10
+$$
+
+Union:
+
+$$
+30-10=20
+$$
+
+$$
+\boxed{tIoU=0.5}
+$$
+
+## 15.2 Multimodal faithfulness
+
+$$
+Faithfulness=
+\frac{\text{Claims supported by retrieved evidence}}
+{\text{Total factual claims}}
+$$
+
+For multimodal answers, support may come from:
+
+- Text passages
+- Specific image regions
+- Audio segments
+- Video frames
+- Tables and charts
+
+## 15.3 End-to-end error propagation
+
+Suppose a document QA pipeline has:
+
+$$
+P(\text{Correct OCR})=0.96
+$$
+
+$$
+P(\text{Successful retrieval}\mid\text{Correct OCR})=0.95
+$$
+
+$$
+P(\text{Correct answer}\mid\text{Previous success})=0.98
+$$
+
+Probability of all three stages succeeding:
+
+$$
+P=0.96\times0.95\times0.98
+$$
+
+$$
+\boxed{P=89.376\%}
+$$
+
+This illustrates how upstream extraction errors can affect downstream answer quality.
+
+## 16. Production Project — Multimodal AI Customer Support System
+
+A strong extension to an Event Ticket Booking System would be a customer support assistant capable of understanding multiple input formats.
+
+## Functional requirements
+
+A customer can:
+
+- Upload a payment screenshot.
+- Upload a PDF ticket.
+- Send a voice message.
+- Upload a screen recording.
+- Ask questions about refund policies.
+- Receive text or spoken responses.
+
+## Example user request
+
+> My payment was successful, but my booking is missing. I have attached a payment screenshot and screen recording.
+
+### Processing steps
+
+1. Extract transaction details from the screenshot.
+2. Transcribe relevant audio.
+3. Analyze important video frames.
+4. Identify the booking reference.
+5. Fetch authorized payment information.
+6. Fetch booking status.
+7. Retrieve relevant payment failure policies.
+8. Compare the supplied evidence with backend records.
+9. Generate a grounded response with citations.
+
+The payment service remains the authoritative source for transaction status.
+
+## High-level architecture
+
+<Diagram file="genai-multimodal-rag-3" label="Multimodal RAG — High-level architecture" />
+
+[Open full-size diagram](/figures/genai-multimodal-rag-3.svg)
+
+## Recommended technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript |
+| Backend | Spring Boot |
+| AI integration | Spring AI, LangChain4j |
+| ML inference service | Python, FastAPI, PyTorch |
+| Image processing | OpenCV |
+| Image embeddings | CLIP, SigLIP |
+| Document processing | Docling, Apache Tika |
+| OCR | PaddleOCR, Tesseract |
+| Speech recognition | Whisper |
+| Audio processing | Librosa, Torchaudio |
+| Video processing | FFmpeg, OpenCV |
+| Vector database | PostgreSQL + pgvector |
+| Keyword search | OpenSearch |
+| Object storage | S3, MinIO |
+| Event streaming | Kafka |
+| Caching | Redis |
+| Authentication | Keycloak |
+| Monitoring | Prometheus, Grafana |
+
+### Suggested database tables
+
+| Table | Purpose |
+|---|---|
+| `multimodal_assets` | Original file metadata |
+| `document_pages` | Extracted document pages |
+| `image_regions` | Detected visual regions |
+| `ocr_results` | Recognized text and coordinates |
+| `audio_segments` | Timestamped audio |
+| `transcripts` | Speech recognition output |
+| `video_segments` | Video scenes and timestamps |
+| `keyframes` | Representative video frames |
+| `asset_embeddings` | Modality-specific embeddings |
+| `retrieval_results` | Retrieved evidence |
+| `answer_citations` | Source attribution |
+| `processing_jobs` | Asynchronous execution state |
+
+## 17. Mathematical Practice
+
+## Problem 1 — Image patch calculation
+
+Image resolution:
+
+$$
+1024\times1024
+$$
+
+Patch size:
+
+$$
+16\times16
+$$
+
+Number of patches:
+
+$$
+N=\frac{1024^2}{16^2}
+$$
+
+$$
+\boxed{4096}
+$$
+
+Full attention matrix size per head:
+
+$$
+4096^2=16777216
+$$
+
+## Problem 2 — Contrastive loss
+
+Suppose the matching similarity is $0.9$, with negative similarities $0.5$ and $0.3$.
+
+Temperature:
+
+$$
+\tau=0.1
+$$
+
+$$
+\mathcal L=
+-\log
+\frac{e^9}{e^9+e^5+e^3}
+$$
+
+$$
+=-\log
+\frac1{1+e^{-4}+e^{-6}}
+$$
+
+$$
+\boxed{\mathcal L\approx0.0206}
+$$
+
+## Problem 3 — Audio spectrogram dimensions
+
+Given:
+
+$$
+f_s=16000
+$$
+
+$$
+T=10s
+$$
+
+$$
+N_{FFT}=400
+$$
+
+$$
+H=160
+$$
+
+Total samples:
+
+$$
+N=160000
+$$
+
+Assuming no padding and a 400-sample window:
+
+$$
+Frames=
+1+\left\lfloor
+\frac{160000-400}{160}
+\right\rfloor
+$$
+
+$$
+\boxed{Frames=998}
+$$
+
+Frequency bins:
+
+$$
+\frac{400}{2}+1=201
+$$
+
+Spectrogram shape:
+
+$$
+\boxed{201\times998}
+$$
+
+With 80 Mel filters:
+
+$$
+\boxed{80\times998}
+$$
+
+## Problem 4 — Video token count
+
+Video duration:
+
+$$
+T=30s
+$$
+
+Sampling rate:
+
+$$
+r=2\text{ FPS}
+$$
+
+Frame resolution:
+
+$$
+224\times224
+$$
+
+Patch size:
+
+$$
+16\times16
+$$
+
+Total sampled frames:
+
+$$
+F=30\times2=60
+$$
+
+Patches per frame:
+
+$$
+N=196
+$$
+
+Total visual tokens before pooling or compression:
+
+$$
+L=60\times196
+$$
+
+$$
+\boxed{11760}
+$$
+
+## Problem 5 — Multimodal embedding storage
+
+Suppose:
+
+- 1,000,000 image embeddings
+- 500,000 text embeddings
+- 200,000 audio embeddings
+- 768 dimensions each
+- Float32 representation
+
+Total vectors:
+
+$$
+N=1700000
+$$
+
+Storage:
+
+$$
+1700000\times768\times4
+$$
+
+$$
+\boxed{5.2224\text{ GB}}
+$$
+
+This excludes metadata, index structures and original media.
+
+## 18. Recommended Learning and Project Sequence
+
+| Phase | Project | Concepts covered |
+|---|---|---|
+| 1 | Image classifier | CNN, ViT |
+| 2 | Image caption generator | Vision encoder, text decoder |
+| 3 | CLIP image search engine | Contrastive learning |
+| 4 | Image question answering | VLM, cross-attention |
+| 5 | Document information extractor | OCR, LayoutLM |
+| 6 | Voice transcription application | STFT, Mel spectrogram, ASR |
+| 7 | Voice assistant | STT, LLM, TTS |
+| 8 | Video summarizer | Frame sampling, temporal modeling |
+| 9 | Cross-modal search engine | Multimodal embeddings |
+| 10 | Visual document RAG | ColPali, multi-vector retrieval |
+| 11 | Multimodal RAG platform | Hybrid retrieval and grounding |
+| 12 | Multimodal support agent | Agents, tools, memory and workflows |
+
+## 19. Quick Revision Cheat Sheet
+
+| Concept | Core intuition |
+|---|---|
+| Multimodal AI | Learn from multiple information types |
+| Early fusion | Combine input representations |
+| Late fusion | Combine predictions |
+| Cross-attention | Allow one modality to attend to another |
+| VLM | Joint vision-language understanding |
+| ViT | Represent images as patch tokens |
+| CLIP | Align image and text embeddings |
+| LLaVA | Connect vision encoder to an LLM |
+| Contrastive learning | Bring matching representations closer |
+| Image diffusion | Generate images through denoising |
+| Latent diffusion | Denoise compressed representations |
+| CFG | Control conditioning strength |
+| Fourier transform | Analyze frequency components |
+| STFT | Analyze frequencies over time |
+| Mel spectrogram | Perceptually motivated frequency representation |
+| STT | Convert speech to text |
+| CTC | Learn sequence alignment |
+| TTS | Convert text to speech |
+| Vocoder | Generate speech waveforms |
+| Video understanding | Learn spatial and temporal relationships |
+| Video diffusion | Generate spatiotemporal representations |
+| Multimodal embeddings | Align different modalities |
+| OCR | Recognize text in images |
+| Document AI | Understand document structure and semantics |
+| Cross-modal retrieval | Search across modalities |
+| ColPali | Retrieve document pages using visual features |
+| Multimodal RAG | Generate answers using heterogeneous evidence |
+
+## 20. Unified Mathematical Formulation
+
+A complete multimodal generative AI system can be represented using four fundamental operations.
+
+### 1. Modality encoding
+
+$$
+Z_i=f_{\theta_i}(X_i)
+$$
+
+### 2. Representation alignment
+
+$$
+H_i=P_i(Z_i)
+$$
+
+### 3. Multimodal fusion
+
+$$
+H=F(H_1,H_2,\ldots,H_M)
+$$
+
+### 4. Conditional generation
+
+$$
+\boxed{
+Y\sim P_\phi(Y\mid H)
+}
+$$
+
+For multimodal RAG, introduce an external evidence collection:
+
+$$
+\mathcal D=
+\mathcal D_{text}
+\cup\mathcal D_{image}
+\cup\mathcal D_{audio}
+\cup\mathcal D_{video}
+$$
+
+Retrieve authorized evidence:
+
+$$
+C=Retrieve(H,\mathcal D_u)
+$$
+
+Generate the final answer:
+
+$$
+\boxed{
+Y\sim P_\phi(Y\mid H,C)
+}
+$$
+
+A general multi-objective training formulation is:
+
+$$
+\boxed{
+\mathcal L_{total}
+=
+\lambda_1\mathcal L_{alignment}
++
+\lambda_2\mathcal L_{generation}
++
+\lambda_3\mathcal L_{reconstruction}
++
+\lambda_4\mathcal L_{grounding}
+}
+$$
+
+The precise losses depend on the model and training stage.
+
+**The central mathematical idea behind multimodal AI is representation learning across heterogeneous data distributions, followed by alignment, information fusion and conditional generation.**

@@ -1,0 +1,162 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.agent-reliability-and-failure-handling
+title: "Agent Reliability and Failure Handling"
+description: "Even individually reliable components can produce an unreliable long-running workflow."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 14.1 Failure taxonomy
+
+| Failure | Example | Recovery |
+|---|---|---|
+| Model failure | Unsupported claim | Evidence verification |
+| Schema failure | Invalid tool arguments | Validation and correction |
+| Tool failure | External API unavailable | Bounded retry |
+| Network failure | Timeout | Reconciliation |
+| Planning failure | Incorrect dependency | Replanning |
+| Retrieval failure | Missing context | Alternative retrieval |
+| State failure | Concurrent modification | Version checks |
+| Loop failure | Repeated identical actions | Loop detection |
+| Authorization failure | Forbidden action | Stop or escalate |
+| Budget failure | Excessive token consumption | Terminate gracefully |
+
+## 14.2 End-to-end reliability
+
+Assume a workflow contains $n$ required independent steps, each with success probability $p_i$.
+
+$$
+P_{\text{success}}=
+\prod_{i=1}^{n}p_i
+$$
+
+If every step has reliability $0.99$:
+
+$$
+P_{\text{success}}=0.99^n
+$$
+
+| Steps | Overall reliability |
+|---:|---:|
+| 1 | 99.00% |
+| 5 | 95.10% |
+| 10 | 90.44% |
+| 20 | 81.79% |
+| 50 | 60.50% |
+| 100 | 36.60% |
+
+Even individually reliable components can produce an unreliable long-running workflow.
+
+## 14.3 Retry mechanisms
+
+If an independent attempt succeeds with probability $p$, the probability of success within $n$ attempts is:
+
+$$
+P_{\text{success}}=1-(1-p)^n
+$$
+
+Example:
+
+$$
+p=0.8,\quad n=3
+$$
+
+$$
+P=1-(0.2)^3
+$$
+
+$$
+\boxed{P=0.992}
+$$
+
+Retries provide less improvement when failures are correlated.
+
+## 14.4 Exponential backoff
+
+$$
+D_k=\min(D_{\max},D_0 2^k)
+$$
+
+Example:
+
+| Retry | Delay |
+|---|---:|
+| 1 | 1 second |
+| 2 | 2 seconds |
+| 3 | 4 seconds |
+| 4 | 8 seconds |
+| 5 | 16 seconds |
+
+### Exponential backoff with full jitter
+
+$$
+D_k\sim
+Uniform(0,\min(D_{\max},D_0 2^k))
+$$
+
+Jitter reduces synchronized retries across workers.
+
+## 14.5 Circuit breaker
+
+<Diagram file="genai-agent-reliability-and-failure-handling-1" label="Agent Reliability and Failure Handling — Circuit breaker" />
+
+[Open full-size diagram](/figures/genai-agent-reliability-and-failure-handling-1.svg)
+
+Useful when an external LLM or tool provider is experiencing persistent failures.
+
+## 14.6 Timeout handling
+
+| Result | Action |
+|---|---|
+| Read-only request timeout | Retry within budget |
+| Validation error | Correct input |
+| Authentication failure | Refresh credentials if appropriate |
+| Authorization denied | Stop |
+| Rate limit | Respect retry guidance |
+| Payment timeout | Reconcile existing operation |
+| Unknown mutation outcome | Verify before retrying |
+
+## 14.7 Loop detection
+
+Define an action fingerprint.
+
+$$
+h_t=Hash(tool_t,args_t,state_t)
+$$
+
+If an equivalent action repeatedly occurs without meaningful progress, stop or replan.
+
+Additional constraints:
+
+$$
+Steps\le S_{\max}
+$$
+
+$$
+Tokens\le B_{\max}
+$$
+
+$$
+Cost\le C_{\max}
+$$
+
+$$
+Time\le T_{\max}
+$$
+
+## 14.8 Agent evaluation metrics
+
+| Metric | Formula or meaning |
+|---|---|
+| Task success rate | Successful tasks / Total tasks |
+| Tool selection accuracy | Correct tool choices / Evaluated choices |
+| Argument accuracy | Correct arguments / Tool calls |
+| Recovery rate | Recovered failures / Recoverable failures |
+| Duplicate effect rate | Duplicate side effects / Logical operations |
+| Approval compliance | Properly approved actions / Actions requiring approval |
+| Average steps | Total steps / Tasks |
+| Cost per successful task | Total cost / Successful tasks |
+| P95 latency | 95th percentile execution time |

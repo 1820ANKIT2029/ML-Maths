@@ -1,0 +1,140 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.agentic-rag
+title: "Agentic RAG"
+description: "An agent can be modeled as a sequential decision-making system."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Agentic RAG allows an AI agent to dynamically decide:
+
+- Whether retrieval is necessary
+- Which knowledge source to use
+- What query to execute
+- Whether additional retrieval is required
+- Whether the available evidence is sufficient
+- When to stop
+
+### Architecture
+
+<Diagram file="genai-agentic-rag-1" label="Agentic RAG — Architecture" />
+
+[Open full-size diagram](/figures/genai-agentic-rag-1.svg)
+
+### Mathematical formulation
+
+An agent can be modeled as a sequential decision-making system.
+
+State:
+
+$$
+s_t=(q,H_t,C_t,B_t)
+$$
+
+Where:
+
+- $q$ — original query
+- $H_t$ — action history
+- $C_t$ — accumulated evidence
+- $B_t$ — remaining budget
+
+Action:
+
+$$
+a_t\sim\pi_\theta(a\mid s_t)
+$$
+
+Observation:
+
+$$
+o_t=\operatorname{Tool}(a_t)
+$$
+
+State transition:
+
+$$
+s_{t+1}=T(s_t,a_t,o_t)
+$$
+
+A possible optimization objective is:
+
+$$
+\max_\pi
+\mathbb E
+\left[
+\sum_{t=0}^{T}\gamma^tr_t
+\right]
+$$
+
+With reward reflecting answer quality and resource consumption.
+
+$$
+r_t=
+\alpha Q_t-\beta C_t-\delta L_t
+$$
+
+This formulation is useful for reasoning about agent behavior even when the agent is implemented through prompting without reinforcement learning.
+
+### Example
+
+User asks:
+
+> Why did I receive only ₹800 for my ₹1,000 booking?
+
+| Step | Agent action |
+|---|---|
+| 1 | Fetch authorized booking details |
+| 2 | Fetch payment and refund records |
+| 3 | Retrieve applicable cancellation policy |
+| 4 | Determine the cancellation time |
+| 5 | Verify the applicable percentage |
+| 6 | Calculate the expected refund |
+| 7 | Generate a cited explanation |
+
+Calculation:
+
+$$
+Refund=1000\times0.8
+$$
+
+$$
+\boxed{\text{Refund}=\text{INR }800}
+$$
+
+### Agentic RAG patterns
+
+- ReAct
+- Plan-and-execute
+- Reflection
+- Tool selection
+- Multi-agent retrieval
+- Iterative verification
+- Human-in-the-loop
+
+### Traditional vs Agentic RAG
+
+| Property | Traditional RAG | Agentic RAG |
+|---|---|---|
+| Execution | Predetermined | Dynamic |
+| Retrieval attempts | Usually fixed | Adaptive |
+| Tool selection | Preconfigured | Runtime decision |
+| Latency | More predictable | Variable |
+| Cost | Lower | Potentially higher |
+| Complex tasks | Limited | Better suited |
+| Debugging | Easier | More challenging |
+
+### Production safeguards
+
+- Maximum iteration count
+- Token and cost budgets
+- Tool execution timeouts
+- Authorization for every tool call
+- Read-only tools where sufficient
+- Approval for consequential actions
+- Loop detection
+- Audit logging

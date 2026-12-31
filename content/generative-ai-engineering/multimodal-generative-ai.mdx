@@ -1,0 +1,246 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai
+title: "Multimodal Generative AI"
+description: "Multimodal Generative AI refers to AI systems capable of processing, understanding, integrating and generating information across multiple modalities."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 1. Introduction to Multimodal Generative AI
+
+### Definition
+
+Multimodal Generative AI refers to AI systems capable of processing, understanding, integrating and generating information across multiple modalities.
+
+A **modality** is a particular form of information representation.
+
+| Modality | Mathematical representation | Example |
+|---|---|---|
+| Text | Token sequence $x\in\mathbb N^L$ | Documents |
+| Image | Tensor $x\in\mathbb R^{H\times W\times C}$ | Photographs |
+| Audio | Signal $x\in\mathbb R^T$ | Voice recording |
+| Video | Tensor $x\in\mathbb R^{F\times H\times W\times C}$ | Video recording |
+| Tabular | Matrix $x\in\mathbb R^{N\times D}$ | Transactions |
+| Graph | $G=(V,E)$ | Knowledge graph |
+| Sensor | Time series $x\in\mathbb R^{T\times D}$ | IoT measurements |
+
+### Examples
+
+| Input | Output | Application |
+|---|---|---|
+| Text | Image | Image generation |
+| Image | Text | Image captioning |
+| Audio | Text | Speech recognition |
+| Text | Audio | Speech synthesis |
+| Video | Text | Video summarization |
+| Text | Video | Video generation |
+| Image + Text | Text | Visual question answering |
+| Document + Image | Structured JSON | Invoice processing |
+| Audio + Video | Text | Meeting analysis |
+
+### General mathematical formulation
+
+Suppose an observation contains $M$ modalities.
+
+$$
+X=\{X^{(1)},X^{(2)},\ldots,X^{(M)}\}
+$$
+
+Each modality is processed using an encoder.
+
+$$
+Z^{(i)}=f_{\theta_i}(X^{(i)})
+$$
+
+The representations are combined using a fusion function.
+
+$$
+Z=F(Z^{(1)},Z^{(2)},\ldots,Z^{(M)})
+$$
+
+The decoder generates the required output.
+
+$$
+\boxed{Y=g_\phi(Z)}
+$$
+
+For autoregressive generation:
+
+$$
+P(Y\mid X^{(1)},\ldots,X^{(M)})
+=
+\prod_{t=1}^{T}
+P(y_t\mid y_{<t},X^{(1)},\ldots,X^{(M)})
+$$
+
+### General architecture
+
+<Diagram file="genai-multimodal-generative-ai-1" label="Multimodal Generative AI — General architecture" />
+
+[Open full-size diagram](/figures/genai-multimodal-generative-ai-1.svg)
+
+This is a conceptual architecture. Individual models typically implement a subset of these components.
+
+## 2. Multimodal Fusion Techniques
+
+Before understanding individual multimodal models, we need to understand how different modalities interact.
+
+## 2.1 Early Fusion
+
+Combine modality representations before the main processing network.
+
+$$
+Z=[Z_{\text{text}};Z_{\text{image}};Z_{\text{audio}}]
+$$
+
+$$
+Y=f_\theta(Z)
+$$
+
+### Advantages
+
+- Learns joint relationships
+- Enables fine-grained interactions
+- Conceptually simple
+
+### Disadvantages
+
+- Potentially large input sequences
+- Sensitive to missing modalities
+- Requires compatible representations
+
+## 2.2 Late Fusion
+
+Process each modality independently and combine predictions.
+
+$$
+p_1=f_1(X_{\text{text}})
+$$
+
+$$
+p_2=f_2(X_{\text{image}})
+$$
+
+$$
+p_3=f_3(X_{\text{audio}})
+$$
+
+$$
+\boxed{
+p=\alpha p_1+\beta p_2+\gamma p_3
+}
+$$
+
+Where:
+
+$$
+\alpha+\beta+\gamma=1
+$$
+
+### Numerical example
+
+Suppose three models estimate the probability that a support request concerns a payment failure.
+
+| Modality | Probability | Weight |
+|---|---:|---:|
+| Text | 0.90 | 0.5 |
+| Screenshot | 0.80 | 0.3 |
+| Audio | 0.70 | 0.2 |
+
+$$
+p=0.5(0.90)+0.3(0.80)+0.2(0.70)
+$$
+
+$$
+\boxed{p=0.83}
+$$
+
+## 2.3 Intermediate Fusion
+
+Combine hidden representations during model processing.
+
+$$
+H_t^{(l)}=f_t^{(l)}(H_t^{(l-1)})
+$$
+
+$$
+H_v^{(l)}=f_v^{(l)}(H_v^{(l-1)})
+$$
+
+$$
+H^{(l)}=Fusion(H_t^{(l)},H_v^{(l)})
+$$
+
+This allows multiple levels of interaction.
+
+## 2.4 Cross-Attention Fusion
+
+One modality generates queries while another provides keys and values.
+
+Suppose:
+
+$$
+X_t\in\mathbb R^{N_t\times d}
+$$
+
+$$
+X_v\in\mathbb R^{N_v\times d}
+$$
+
+Then:
+
+$$
+Q=X_tW_Q
+$$
+
+$$
+K=X_vW_K
+$$
+
+$$
+V=X_vW_V
+$$
+
+$$
+\boxed{
+Attention(X_t,X_v)=
+softmax\left(
+\frac{QK^\top}{\sqrt{d_k}}
+\right)V
+}
+$$
+
+The attention matrix has shape:
+
+$$
+A\in\mathbb R^{N_t\times N_v}
+$$
+
+Each text token can attend to different visual regions.
+
+### Example
+
+Question:
+
+> What is the color of the car?
+
+| Text token | Sky | Road | Car | Building |
+|---|---:|---:|---:|---:|
+| What | 0.20 | 0.20 | 0.40 | 0.20 |
+| Color | 0.10 | 0.05 | 0.80 | 0.05 |
+| Car | 0.02 | 0.03 | 0.93 | 0.02 |
+
+These are illustrative attention weights.
+
+### Fusion comparison
+
+| Technique | Fusion point | Interaction |
+|---|---|---|
+| Early fusion | Input | Joint features |
+| Intermediate fusion | Hidden layers | Learned representations |
+| Late fusion | Predictions | Decision-level |
+| Cross-attention | Attention layers | Token-level |
+| Gated fusion | Learned gates | Adaptive contribution |

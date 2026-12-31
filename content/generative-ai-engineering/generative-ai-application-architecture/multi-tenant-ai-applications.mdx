@@ -1,0 +1,222 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.multi-tenant-ai-applications
+title: "Multi-tenant AI Applications"
+description: "Multi-tenancy allows multiple customers or organizations to share application infrastructure while maintaining isolation of data, permissions, configuration and resource consumption."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Multi Tenant Security"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html"
+  - id: source2
+    label: "PostgreSQL: Documentation: 19: 5.10. Row Security Policies"
+    url: "https://www.postgresql.org/docs/current/ddl-rowsecurity.html"
+  - id: source3
+    label: "Web Cache Security"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Security_Cheat_Sheet.html"
+---
+
+## Definition
+
+Multi-tenancy allows multiple customers or organizations to share application infrastructure while maintaining isolation of data, permissions, configuration and resource consumption.
+
+Examples:
+
+- Enterprise AI assistants
+- SaaS document intelligence platforms
+- Organization-specific RAG systems
+- AI customer support platforms
+- Multi-company AI analytics
+
+## 10.1 Multi-tenant architecture
+
+<Diagram file="genai-multi-tenant-ai-applications-1" label="Multi-tenant AI Applications — Multi-tenant architecture" />
+
+[Open full-size diagram](/figures/genai-multi-tenant-ai-applications-1.svg)
+
+## 10.2 Tenant isolation strategies
+
+| Strategy | Isolation | Cost | Complexity |
+|---|---|---|---|
+| Shared tables with tenant ID | Logical | Low | Medium |
+| Separate schemas | Logical | Medium | Medium |
+| Separate databases | Stronger separation | Higher | High |
+| Dedicated infrastructure | Strong infrastructure isolation | Highest | High |
+| Hybrid | Requirement-dependent | Variable | High |
+
+OWASP recommends enforcing tenant context across application data access, authorization, caching and supporting infrastructure. <Citation id="source1" />
+
+## 10.3 PostgreSQL Row-Level Security (RLS)
+
+Enable row-level security:
+
+## Implementation
+
+### SQL
+
+```sql
+ALTER TABLE conversations
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE conversations
+FORCE ROW LEVEL SECURITY;
+```
+
+Create a tenant policy:
+
+```sql
+CREATE POLICY tenant_isolation
+ON conversations
+USING (
+    tenant_id =
+    NULLIF(
+        current_setting(
+            'app.tenant_id', true
+        ),
+        ''
+    )::UUID
+)
+WITH CHECK (
+    tenant_id =
+    NULLIF(
+        current_setting(
+            'app.tenant_id', true
+        ),
+        ''
+    )::UUID
+);
+```
+
+Set tenant context within an explicit transaction using the verified tenant identity.
+
+```sql
+BEGIN;
+
+SELECT set_config(
+    'app.tenant_id',
+    :verifiedTenantId,
+    true
+);
+
+SELECT *
+FROM conversations
+WHERE user_id = :verifiedUserId;
+
+COMMIT;
+```
+
+The runtime application role should have restricted privileges. PostgreSQL superusers and roles with `BYPASSRLS` can bypass row-level security, and table ownership requires careful handling. <Citation id="source2" />
+
+Tenant RLS must be complemented by user-level authorization and applied to all relevant tables.
+
+## 10.4 Multi-tenant vector search
+
+Let:
+
+$$
+\mathcal D=
+\bigcup_{i=1}^{N}\mathcal D_i
+$$
+
+For a user $u$ belonging to tenant $t$:
+
+$$
+\mathcal D_{u,t}=
+\{d\in\mathcal D:
+Tenant(d)=t
+\land Authorized(u,d)\}
+$$
+
+Retrieve:
+
+$$
+\boxed{
+R(q,u,t)=
+\operatorname{TopK}_{d\in\mathcal D_{u,t}}
+\cos(f(q),f(d))
+}
+$$
+
+Mandatory isolation invariant:
+
+$$
+R(q,u,t)\subseteq\mathcal D_{u,t}
+$$
+
+## 10.5 Multi-tenant cache isolation
+
+Unsafe cache key:
+
+```text
+llm:response:refund-policy
+```
+
+Scoped cache key:
+
+```text
+llm:tenant:T101:scope:public:policy:v3:query:HASH
+```
+
+Personalized cache key:
+
+```text
+llm:tenant:T101:user:U501:permissions:v7:query:HASH
+```
+
+Additional versioning is required when the answer depends on model, prompt, evidence or conversation state.
+
+A cache can become a security boundary when it serves stored content to another requester. <Citation id="source3" />
+
+## 10.6 Noisy neighbor problem
+
+One organization may consume disproportionate shared resources.
+
+### Example
+
+| Tenant | Requests/minute |
+|---|---:|
+| A | 100 |
+| B | 200 |
+| C | 50,000 |
+
+Tenant C can exhaust shared model capacity.
+
+### Solutions
+
+- Per-tenant quotas
+- Weighted fair scheduling
+- Dedicated worker pools
+- Per-tenant concurrency limits
+- Priority queues
+- Resource reservations
+- Dedicated deployments for high-demand tenants
+
+### Weighted fair allocation
+
+Given total capacity $C$:
+
+$$
+\boxed{
+C_i=C\frac{w_i}{\sum_jw_j}
+}
+$$
+
+Example:
+
+$$
+C=1000
+$$
+
+$$
+w_A=1,\quad w_B=2,\quad w_C=7
+$$
+
+Allocations:
+
+$$
+C_A=100,\quad C_B=200,\quad C_C=700
+$$
+
+A work-conserving scheduler can redistribute unused capacity.

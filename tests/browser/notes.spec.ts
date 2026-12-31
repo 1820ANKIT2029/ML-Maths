@@ -6,15 +6,23 @@ const records: Record<string, Article> = JSON.parse(
 );
 test.describe("supplied revision notes", () => {
   test.skip(process.env.ML_FIXTURE === "1", "isolated renderer fixture");
-  test("pipeline figures decode from the exported site", async ({ page }) => {
+  test("pipeline and generative AI figures decode from the exported site", async ({
+    page,
+  }) => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
-      if (!id.startsWith("ml-pipeline-concepts.")) continue;
+      if (!/^(ml-pipeline-concepts|generative-ai-engineering)\./.test(id))
+        continue;
       const html = readFileSync("generated/bodies/" + id + ".html", "utf8");
       for (const match of html.matchAll(/<img [^>]*src="([^"]+\.svg)"/g))
         sources.add(match[1]);
     }
-    expect(sources.size).toBeGreaterThan(0);
+    expect([...sources].some((src) => src.includes("/figures/genai-"))).toBe(
+      true,
+    );
+    expect([...sources].some((src) => src.includes("/figures/pipeline-"))).toBe(
+      true,
+    );
     await page.goto("./library/ml-pipeline-concepts/");
     const failed = await page.evaluate(
       async (urls) => {

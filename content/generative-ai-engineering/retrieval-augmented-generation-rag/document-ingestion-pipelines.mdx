@@ -1,0 +1,83 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.document-ingestion-pipelines
+title: "Document Ingestion Pipelines"
+description: "Document ingestion is the process of collecting, processing, transforming and storing external knowledge in a searchable representation."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Document ingestion is the process of collecting, processing, transforming and storing external knowledge in a searchable representation.
+
+### Data sources
+
+| Source | Example |
+|---|---|
+| Files | PDF, DOCX, TXT, CSV |
+| Websites | Documentation, blogs |
+| Databases | PostgreSQL, MongoDB |
+| APIs | Product catalog, support APIs |
+| Cloud storage | S3, Google Drive |
+| Knowledge bases | Confluence, Notion |
+| Communication | Emails, support tickets |
+| Multimedia | Audio transcripts, images |
+
+### Pipeline
+
+<Diagram file="genai-document-ingestion-pipelines-1" label="Document Ingestion Pipelines — Pipeline" />
+
+[Open full-size diagram](/figures/genai-document-ingestion-pipelines-1.svg)
+
+### Ingestion strategies
+
+| Strategy | Description | Use case |
+|---|---|---|
+| Batch | Process multiple documents periodically | Large document collections |
+| Streaming | Process events continuously | Frequently changing knowledge |
+| Incremental | Process changed documents | Enterprise knowledge bases |
+| Event-driven | Trigger ingestion on changes | File uploads |
+| Full reindexing | Rebuild complete index | Embedding model migration |
+
+### Mathematical representation
+
+Given documents:
+
+$$
+\mathcal D=\{D_1,D_2,\ldots,D_n\}
+$$
+
+An ingestion pipeline can be represented as function composition.
+
+$$
+I(D_i)=
+f_{\text{index}}
+\circ f_{\text{embed}}
+\circ f_{\text{chunk}}
+\circ f_{\text{clean}}
+\circ f_{\text{parse}}(D_i)
+$$
+
+### Idempotent ingestion
+
+Generate a content fingerprint.
+
+$$
+h_i=\operatorname{Hash}(D_i)
+$$
+
+If the stored content fingerprint matches the incoming fingerprint, redundant content processing can be skipped. Metadata, permissions and pipeline versions must still be checked separately.
+
+### Production considerations
+
+- Document versioning
+- Retry mechanisms
+- Dead-letter queues
+- Duplicate detection
+- Incremental updates
+- Deleted document propagation
+- Data lineage
+- Embedding model versioning

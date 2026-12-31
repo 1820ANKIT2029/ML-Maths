@@ -1,0 +1,151 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.planning-and-task-decomposition
+title: "Planning and Task Decomposition"
+description: "Planning converts a high-level goal into smaller executable tasks."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Planning converts a high-level goal into smaller executable tasks.
+
+$$
+G\rightarrow\{t_1,t_2,\ldots,t_n\}
+$$
+
+## 6.1 Sequential planning
+
+Every task depends on the previous task.
+
+$$
+t_1\rightarrow t_2\rightarrow\cdots\rightarrow t_n
+$$
+
+Example:
+
+1. Check booking.
+2. Verify cancellation eligibility.
+3. Calculate refund.
+4. Obtain approval.
+5. Initiate refund.
+
+Total latency:
+
+$$
+T_{\text{seq}}=\sum_{i=1}^{n}T_i
+$$
+
+## 6.2 Parallel planning
+
+Independent tasks execute simultaneously.
+
+<Diagram file="genai-planning-and-task-decomposition-1" label="Planning and Task Decomposition — Parallel planning" />
+
+[Open full-size diagram](/figures/genai-planning-and-task-decomposition-1.svg)
+
+Ignoring orchestration overhead:
+
+$$
+T_{\text{parallel}}=
+\max(T_1,T_2,\ldots,T_n)
+$$
+
+### Numerical example
+
+| Task | Latency |
+|---|---:|
+| Booking API | 200 ms |
+| Policy retrieval | 400 ms |
+| Payment API | 300 ms |
+
+Sequential execution:
+
+$$
+T_s=200+400+300=900ms
+$$
+
+Parallel execution:
+
+$$
+T_p=\max(200,400,300)=400ms
+$$
+
+Speedup:
+
+$$
+S=\frac{900}{400}
+$$
+
+$$
+\boxed{S=2.25}
+$$
+
+## 6.3 DAG-based planning
+
+Represent tasks as a Directed Acyclic Graph.
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+- $V$ represents tasks.
+- $E$ represents dependencies.
+
+A task becomes executable when all its required predecessors complete successfully.
+
+$$
+Ready(v)=
+\bigwedge_{u\in Pred(v)}Completed(u)
+$$
+
+### Critical path
+
+With sufficient parallel resources:
+
+$$
+T_{\min}=
+\max_{p\in Paths(G)}
+\sum_{v\in p}T_v
+$$
+
+## 6.4 Hierarchical planning
+
+Decompose a large goal into progressively smaller subgoals.
+
+<Diagram file="genai-planning-and-task-decomposition-2" label="Planning and Task Decomposition — Hierarchical planning" />
+
+[Open full-size diagram](/figures/genai-planning-and-task-decomposition-2.svg)
+
+## 6.5 Dynamic replanning
+
+Update the current plan when observations invalidate it.
+
+$$
+P_{t+1}=
+Planner(G,S_{t+1},P_t)
+$$
+
+Example:
+
+- Agent selects seats A1 and A2.
+- Another customer books A2.
+- Agent searches for alternative adjacent seats.
+- Agent obtains approval for the revised selection.
+
+### Planning strategies
+
+| Strategy | Main idea |
+|---|---|
+| Sequential | Execute tasks in order |
+| Parallel | Execute independent tasks concurrently |
+| DAG-based | Respect task dependencies |
+| Hierarchical | Decompose goals into subgoals |
+| Dynamic | Replan using observations |
+| Plan-and-execute | Separate planning and execution |
+| Tree search | Explore multiple candidate action paths |

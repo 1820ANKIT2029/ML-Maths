@@ -1,0 +1,332 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.production-ai-system-design
+title: "Production AI System Design"
+description: "Design a multi-tenant customer support platform that combines retrieval, streaming responses and AI agents."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+This example designs a **Multi-Tenant Generative AI Customer Support Platform**.
+
+## 13.1 Functional requirements
+
+- User authentication
+- Multi-turn conversations
+- Streaming AI responses
+- Document uploads
+- RAG-based question answering
+- Image understanding
+- Voice transcription
+- Booking and payment integration
+- Agent tool calling
+- Human approval workflows
+- Conversation history
+- Feedback collection
+- Usage and cost dashboards
+- Tenant-specific knowledge bases
+
+## 13.2 Non-functional requirements
+
+- High availability
+- Horizontal scalability
+- Low time to first token
+- Cost efficiency
+- Tenant isolation
+- Authorization enforcement
+- Fault tolerance
+- Idempotent execution
+- Observability
+- Auditable decisions
+- Data retention controls
+
+## 13.3 Back-of-the-envelope estimation
+
+Assume:
+
+| Parameter | Value |
+|---|---:|
+| Daily active users | 100,000 |
+| Requests per user/day | 20 |
+| Average input tokens | 2,000 |
+| Average output tokens | 500 |
+| Average response duration | 8 seconds |
+| Peak traffic multiplier | 10 |
+| Eligible response cache hit ratio across traffic | 40% |
+
+### Daily requests
+
+$$
+Q_d=100000\times20
+$$
+
+$$
+\boxed{Q_d=2,000,000}
+$$
+
+### Average requests per second
+
+$$
+QPS_{avg}=
+\frac{2000000}{86400}
+$$
+
+$$
+\boxed{QPS_{avg}\approx23.15}
+$$
+
+### Peak requests per second
+
+$$
+QPS_{peak}=10(23.15)
+$$
+
+$$
+\boxed{QPS_{peak}\approx231.5}
+$$
+
+### Peak model requests
+
+Assuming the cache hit ratio remains stable and each miss requires one generation:
+
+$$
+QPS_{model}=231.5(1-0.4)
+$$
+
+$$
+\boxed{QPS_{model}\approx138.9}
+$$
+
+### Concurrent model generations
+
+Using Little's Law:
+
+$$
+Concurrency=\lambda W
+$$
+
+$$
+Concurrency=138.9\times8
+$$
+
+$$
+\boxed{Concurrency\approx1111}
+$$
+
+### Daily input tokens
+
+$$
+T_i=2000000(0.6)(2000)
+$$
+
+$$
+\boxed{T_i=2.4\text{ billion}}
+$$
+
+### Daily output tokens
+
+$$
+T_o=2000000(0.6)(500)
+$$
+
+$$
+\boxed{T_o=600\text{ million}}
+$$
+
+### Peak output throughput requirement
+
+$$
+138.9\times500
+$$
+
+$$
+\boxed{\approx69450\text{ output tokens/s}}
+$$
+
+### Daily generation cost
+
+Using the earlier hypothetical prices:
+
+$$
+C_i=\frac{2.4\times10^9}{10^6}\times2
+$$
+
+$$
+C_i=\$4800
+$$
+
+$$
+C_o=\frac{600\times10^6}{10^6}\times8
+$$
+
+$$
+C_o=\$4800
+$$
+
+$$
+\boxed{C_{daily}=\$9600}
+$$
+
+Monthly:
+
+$$
+\boxed{C_{monthly}=\$288000}
+$$
+
+This estimate excludes infrastructure, retrieval, tool calls, retries and additional agent generations.
+
+## 13.4 High-level production architecture
+
+<Diagram file="genai-production-ai-system-design-1" label="Production AI System Design — High-level production architecture" />
+
+[Open full-size diagram](/figures/genai-production-ai-system-design-1.svg)
+
+### Microservice responsibilities
+
+| Service | Responsibility |
+|---|---|
+| `gateway-service` | Routing and request limits |
+| `identity-service` | Authentication and tenant membership |
+| `ai-backend-service` | AI APIs and streaming |
+| `conversation-service` | Chat history and context |
+| `model-gateway-service` | Model provider integration |
+| `prompt-service` | Templates and versions |
+| `rag-service` | Retrieval and reranking |
+| `embedding-service` | Embedding generation |
+| `document-service` | Document ingestion |
+| `agent-service` | Stateful agent workflows |
+| `tool-gateway-service` | Authorized tool access |
+| `usage-service` | Cost and token accounting |
+| `evaluation-service` | Automated AI evaluation |
+| `notification-service` | Async completion notifications |
+
+These are logical service boundaries. For the initial project, several components can be implemented as modules inside one Spring Boot application.
+
+## 13.5 End-to-end request lifecycle
+
+<Diagram file="genai-production-ai-system-design-2" label="Production AI System Design — End-to-end request lifecycle" />
+
+[Open full-size diagram](/figures/genai-production-ai-system-design-2.svg)
+
+## 13.6 Database tables
+
+| Table | Purpose |
+|---|---|
+| `tenants` | Organization information |
+| `tenant_memberships` | User-tenant relationship |
+| `conversations` | Chat sessions |
+| `messages` | Conversation messages |
+| `conversation_summaries` | Compressed history |
+| `message_attachments` | Uploaded assets |
+| `generations` | Model execution records |
+| `generation_events` | Replayable streaming events |
+| `model_configs` | Model configurations |
+| `prompt_versions` | Prompt history |
+| `documents` | Knowledge documents |
+| `document_chunks` | Searchable text |
+| `embeddings` | Vector representations |
+| `agent_runs` | Agent workflow records |
+| `tool_executions` | Idempotent external operations |
+| `approval_requests` | Human approvals |
+| `ai_jobs` | Background processing |
+| `usage_records` | Actual model consumption |
+| `budget_reservations` | Pending cost reservations |
+| `tenant_quotas` | Resource limits |
+| `feedback` | User feedback |
+| `audit_logs` | Security and business events |
+| `outbox_events` | Reliable event publishing |
+
+## 13.7 Kafka topics
+
+```text
+ai.generation.requested
+ai.generation.completed
+ai.generation.failed
+
+ai.document.uploaded
+ai.document.parsed
+ai.document.chunked
+ai.embedding.requested
+ai.embedding.completed
+
+ai.agent.started
+ai.agent.completed
+ai.approval.requested
+
+ai.usage.recorded
+ai.budget.threshold.reached
+
+ai.feedback.received
+ai.evaluation.requested
+ai.evaluation.completed
+
+ai.cache.invalidate
+ai.audit.recorded
+```
+
+Use identifiers and authorized references to sensitive content in event payloads wherever practical.
+
+## 13.8 Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript |
+| State management | Zustand |
+| Server state | TanStack Query |
+| UI | Tailwind CSS, Shadcn |
+| Backend | Java 21+, Spring Boot |
+| Reactive streaming | Spring WebFlux |
+| AI integration | Spring AI or LangChain4j |
+| API Gateway | Spring Cloud Gateway |
+| Authentication | Keycloak |
+| Relational database | PostgreSQL |
+| Vector search | pgvector |
+| Keyword search | OpenSearch |
+| Cache | Redis |
+| Event streaming | Kafka |
+| Object storage | S3 or MinIO |
+| Durable workflows | Temporal |
+| Resilience | Resilience4j |
+| AI inference workers | Python, FastAPI, PyTorch |
+| Self-hosted inference | vLLM |
+| Monitoring | Prometheus, Grafana |
+| Distributed tracing | OpenTelemetry |
+| AI tracing | Langfuse |
+| Deployment | Docker, Kubernetes |
+| CI/CD | GitHub Actions |
+
+## 14. Production Bottlenecks and Failure Handling
+
+| Problem | Effect | Solution |
+|---|---|---|
+| LLM provider outage | Generation failure | Eligible fallback providers |
+| Rate limit exhaustion | Rejected requests | Admission control and queues |
+| Long context | Increased latency and cost | Summarization and retrieval |
+| Vector search latency | Slow grounding | Index and query optimization |
+| Redis outage | Increased model requests | Load shedding and controlled fallback |
+| Cache stampede | Sudden inference spike | Request coalescing |
+| Duplicate requests | Repeated model charges | Idempotency keys |
+| Streaming disconnect | Incomplete client response | Event replay and cancellation |
+| Agent loop | Excessive cost | Step and time budgets |
+| Kafka lag | Delayed jobs | Worker scaling |
+| Database contention | Slow persistence | Indexing and partitioning |
+| Noisy tenant | Resource starvation | Tenant quotas |
+| Stale evidence | Incorrect responses | Versioned indexing |
+| Unknown payment result | Duplicate financial effect | Reconciliation |
+
+### Fallback model considerations
+
+A fallback model must satisfy the original request's requirements:
+
+- Context length
+- Tool calling
+- Structured output
+- Language support
+- Multimodal capabilities
+- Authorization and data handling restrictions
+- Quality requirements
+- Remaining budget
+
+Silently switching providers midway through an already visible response can create inconsistent output. A failed stream should explicitly signal interruption or restart under a defined recovery policy.

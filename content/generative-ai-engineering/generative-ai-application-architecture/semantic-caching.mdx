@@ -1,0 +1,173 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.semantic-caching
+title: "Semantic Caching"
+description: "Semantic caching retrieves previously generated answers based on semantic similarity between queries."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Semantic caching retrieves previously generated answers based on semantic similarity between queries.
+
+### Example
+
+Previously cached:
+
+> What is your cancellation policy?
+
+New request:
+
+> Can you explain the rules for cancelling a ticket?
+
+The questions have different wording but may require the same answer.
+
+## 6.1 Architecture
+
+<Diagram file="genai-semantic-caching-1" label="Semantic Caching — Architecture" />
+
+[Open full-size diagram](/figures/genai-semantic-caching-1.svg)
+
+## 6.2 Mathematical formulation
+
+Given query:
+
+$$
+q
+$$
+
+Generate embedding:
+
+$$
+v_q=f(q)
+$$
+
+Cached entries:
+
+$$
+\mathcal C=
+\{(v_i,q_i,a_i,m_i)\}_{i=1}^{N}
+$$
+
+Find the best eligible match:
+
+$$
+i^*=
+\arg\max_{i\in\mathcal C_{\text{eligible}}}
+\cos(v_q,v_i)
+$$
+
+Reuse condition:
+
+$$
+\boxed{
+Reuse=
+\mathbb1[
+Sim(q,q_{i^*})\ge\tau
+\land ScopeValid
+\land FactsMatch
+\land Fresh
+]
+}
+$$
+
+### Example
+
+| Cached query | Similarity |
+|---|---:|
+| Explain cancellation policy | 0.96 |
+| How can I cancel my booking? | 0.91 |
+| How long does a refund take? | 0.78 |
+| How can I change seats? | 0.42 |
+
+With an illustrative threshold:
+
+$$
+\tau=0.93
+$$
+
+The first candidate qualifies for additional validation.
+
+## 6.3 Semantic cache false positives
+
+Consider:
+
+> Can I cancel my ticket **24 hours** before the event?
+
+> Can I cancel my ticket **2 hours** before the event?
+
+These may have high embedding similarity while requiring different answers.
+
+Other high-risk differences include:
+
+- Dates
+- Currency
+- Numerical values
+- Negation
+- Booking identifiers
+- Product names
+- User identity
+- Legal jurisdiction
+- Policy versions
+
+### Safer semantic matching
+
+$$
+Match(q_1,q_2)=
+SemanticMatch
+\land EntityMatch
+\land NumericMatch
+\land IntentMatch
+$$
+
+Similarity alone should never authorize a business operation.
+
+## 6.4 Semantic cache evaluation
+
+### Cache precision
+
+$$
+P_{cache}=
+\frac{\text{Correct cache hits}}
+{\text{All cache hits}}
+$$
+
+### Cache coverage
+
+$$
+Coverage=
+\frac{\text{Cache hits}}
+{\text{Eligible requests}}
+$$
+
+### False hit rate among hits
+
+$$
+FHR=
+\frac{\text{Incorrect cache hits}}
+{\text{All cache hits}}
+$$
+
+### Threshold trade-off
+
+| Threshold | Hit rate | Incorrect reuse risk |
+|---|---|---|
+| Low | Higher | Higher |
+| Medium | Moderate | Moderate |
+| High | Lower | Lower |
+
+Thresholds must be calibrated separately for different embedding models and application domains.
+
+## 6.5 Exact caching vs semantic caching vs prefix caching
+
+| Property | Exact cache | Semantic cache | Prefix cache |
+|---|---|---|---|
+| Matching | Identical key | Semantic similarity | Shared token prefix |
+| Reuses final answer | Yes | Yes | No |
+| Requires embeddings | No | Yes | No |
+| Saves output generation | Yes | Yes | No |
+| Main risk | Stale or incorrectly scoped entry | Incorrect semantic reuse | Limited prefix reuse |
+| Best use | Repeated identical requests | Equivalent FAQ queries | Repeated system and document prefixes |

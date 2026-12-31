@@ -1,0 +1,180 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.short-term-and-long-term-memory
+title: "Short-term and Long-term Memory"
+description: "Agent memory stores information that can influence future decisions."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Agent memory stores information that can influence future decisions.
+
+<Diagram file="genai-short-term-and-long-term-memory-1" label="Short-term and Long-term Memory — Definition" />
+
+[Open full-size diagram](/figures/genai-short-term-and-long-term-memory-1.svg)
+
+## 8.1 Short-term memory
+
+Contains information relevant to the current execution.
+
+Examples:
+
+- Current user request
+- Recent messages
+- Tool observations
+- Intermediate results
+- Active task state
+- Current plan
+
+### Sliding-window memory
+
+$$
+M_t=(m_{t-k+1},\ldots,m_t)
+$$
+
+Only the most recent $k$ messages are retained.
+
+### Summary memory
+
+$$
+S_t=Summarize(S_{t-1},m_t)
+$$
+
+Reduces context consumption but introduces information-loss risk.
+
+### Token budget
+
+$$
+B_{\text{memory}}
+\le
+B_{\max}
+-
+B_{\text{system}}
+-
+B_{\text{tools}}
+-
+B_{\text{query}}
+-
+B_{\text{output}}
+$$
+
+## 8.2 Long-term memory
+
+Persists relevant information across sessions.
+
+### Semantic memory
+
+Stores facts and preferences.
+
+Example:
+
+> The customer prefers aisle seats.
+
+### Episodic memory
+
+Stores previous experiences and interactions.
+
+Example:
+
+> A previous booking attempt failed because the payment provider was unavailable.
+
+### Procedural memory
+
+Stores reusable procedures, instructions and approved workflows.
+
+Example:
+
+> Verify refund eligibility before requesting approval.
+
+### Comparison
+
+| Property | Short-term | Long-term |
+|---|---|---|
+| Lifetime | Current execution | Multiple sessions |
+| Storage | Context or workflow state | Persistent database |
+| Capacity | Limited | Scalable |
+| Retrieval | Direct | Query-based |
+| Example | Current booking | Seat preferences |
+
+## 8.3 Memory retrieval
+
+Represent each stored memory using an embedding.
+
+$$
+v_i=f(m_i)
+$$
+
+Query representation:
+
+$$
+v_q=f(q)
+$$
+
+Semantic relevance:
+
+$$
+Rel_i=\cos(v_q,v_i)
+$$
+
+### Recency score
+
+$$
+Rec_i=e^{-\lambda\Delta t_i}
+$$
+
+### Importance score
+
+$$
+Imp_i\in[0,1]
+$$
+
+A possible combined retrieval score is:
+
+$$
+Score_i=
+\alpha Rel_i+
+\beta Rec_i+
+\delta Imp_i
+$$
+
+Where:
+
+$$
+\alpha+\beta+\delta=1
+$$
+
+### Numerical example
+
+$$
+Rel=0.9,\quad Rec=0.6,\quad Imp=0.8
+$$
+
+$$
+\alpha=0.5,\quad\beta=0.3,\quad\delta=0.2
+$$
+
+$$
+Score=0.5(0.9)+0.3(0.6)+0.2(0.8)
+$$
+
+$$
+\boxed{Score=0.79}
+$$
+
+## 8.4 Memory management
+
+- Memory extraction
+- Relevance filtering
+- Deduplication
+- Conflict resolution
+- Summarization
+- Expiration
+- User consent and deletion
+- Access control
+- Provenance tracking
+
+**Important:** Transactional facts such as payment status, current balance and seat availability should be fetched from authoritative services.

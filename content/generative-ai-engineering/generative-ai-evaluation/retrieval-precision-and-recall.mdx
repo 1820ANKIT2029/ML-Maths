@@ -1,0 +1,195 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.retrieval-precision-and-recall
+title: "Retrieval Precision and Recall"
+description: "Retrieval evaluation measures whether the retriever identifies the evidence necessary to answer a question."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "RAGChecker: A Fine-grained Framework for Diagnosing Retrieval-Augmented Generation"
+    url: "https://arxiv.org/abs/2408.08067"
+---
+
+Retrieval evaluation measures whether the retriever identifies the evidence necessary to answer a question.
+
+Frameworks such as RAGChecker provide fine-grained evaluation of retrieval and generation components. <Citation id="source1" />
+
+Let:
+
+$$
+G=\text{Ground-truth relevant documents}
+$$
+
+$$
+R_K=\text{Top-}K\text{ retrieved documents}
+$$
+
+## 5.1 Precision@K
+
+$$
+\boxed{
+Precision@K=\frac{|R_K\cap G|}{K}
+}
+$$
+
+Measures how much retrieved information is relevant.
+
+## 5.2 Recall@K
+
+$$
+\boxed{
+Recall@K=\frac{|R_K\cap G|}{|G|}
+}
+$$
+
+Measures how much required evidence was retrieved.
+
+## 5.3 F1@K
+
+$$
+F_1@K=
+\frac{2P@K\cdot R@K}
+{P@K+R@K}
+$$
+
+### Numerical example
+
+Ground-truth documents:
+
+$$
+G=\{D_1,D_3,D_5,D_8\}
+$$
+
+Retrieved documents:
+
+$$
+R_5=[D_2,D_1,D_3,D_7,D_5]
+$$
+
+Relevant retrieved documents:
+
+$$
+R_5\cap G=\{D_1,D_3,D_5\}
+$$
+
+$$
+P@5=\frac35=0.60
+$$
+
+$$
+R@5=\frac34=0.75
+$$
+
+$$
+F_1@5=
+\frac{2(0.60)(0.75)}{0.60+0.75}
+$$
+
+$$
+\boxed{F_1@5=0.667}
+$$
+
+## 5.4 Hit Rate@K
+
+Measures whether at least one relevant item appears in the top $K$.
+
+$$
+HR@K=
+\frac1N\sum_{i=1}^{N}
+\mathbb1[R_{i,K}\cap G_i\neq\emptyset]
+$$
+
+Useful for questions requiring a single supporting document.
+
+## 5.5 Mean Reciprocal Rank (MRR)
+
+Measures how early the first relevant result appears.
+
+$$
+MRR=
+\frac1N\sum_{i=1}^{N}
+\frac1{rank_i}
+$$
+
+Example:
+
+| Query | First relevant rank | Reciprocal rank |
+|---|---:|---:|
+| Q1 | 1 | 1.00 |
+| Q2 | 2 | 0.50 |
+| Q3 | 4 | 0.25 |
+| Q4 | Missing | 0 |
+
+$$
+MRR=\frac{1+0.5+0.25+0}{4}
+$$
+
+$$
+\boxed{MRR=0.4375}
+$$
+
+## 5.6 Mean Average Precision (MAP)
+
+Average precision:
+
+$$
+AP@K=
+\frac1{|G|}
+\sum_{k=1}^{K}P@k\cdot rel(k)
+$$
+
+Where $rel(k)=1$ if the document at position $k$ is relevant.
+
+$$
+MAP=\frac1N\sum_{i=1}^{N}AP_i
+$$
+
+Using the previous example:
+
+Relevant ranks are 2, 3 and 5.
+
+$$
+AP@5=
+\frac14
+\left(
+\frac12+\frac23+\frac35
+\right)
+$$
+
+$$
+\boxed{AP@5\approx0.442}
+$$
+
+This uses all relevant documents in the denominator. Some benchmark implementations use a different truncated denominator.
+
+## 5.7 Normalized Discounted Cumulative Gain (NDCG)
+
+Useful when documents have graded relevance.
+
+$$
+DCG@K=
+\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}
+$$
+
+$$
+\boxed{
+NDCG@K=
+\frac{DCG@K}{IDCG@K}
+}
+$$
+
+Where $IDCG$ represents the ideal ranking.
+
+### Retrieval metric comparison
+
+| Metric | Primary focus |
+|---|---|
+| Precision@K | Relevant fraction |
+| Recall@K | Evidence coverage |
+| Hit Rate@K | At least one match |
+| MRR | First relevant result |
+| MAP | Ranking across relevant results |
+| NDCG | Graded ranking quality |

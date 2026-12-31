@@ -1,0 +1,151 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.groundedness-and-faithfulness
+title: "Groundedness and Faithfulness"
+description: "Groundedness measures whether generated claims are supported by available evidence."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Groundedness measures whether generated claims are supported by available evidence.
+
+Faithfulness measures whether the response accurately represents its supplied context.
+
+In RAG evaluation, these terms are frequently used interchangeably. Define the exact evidence source and scoring rule in your evaluation specification.
+
+## 4.1 Mathematical formulation
+
+Let retrieved context be:
+
+$$
+C=\{c_1,c_2,\ldots,c_k\}
+$$
+
+Generated claims:
+
+$$
+A=\{a_1,a_2,\ldots,a_n\}
+$$
+
+Define an entailment function:
+
+$$
+E(a_i,C)=
+\begin{cases}
+1,&C\models a_i\\
+0,&\text{otherwise}
+\end{cases}
+$$
+
+Faithfulness:
+
+$$
+\boxed{
+F=
+\frac1n\sum_{i=1}^{n}E(a_i,C)
+}
+$$
+
+For answers without factual claims, evaluate abstention or responsiveness separately.
+
+### Example
+
+Retrieved context:
+
+> Customers cancelling at least 24 hours before the event receive an 80% refund. Refund processing takes seven working days.
+
+Generated response:
+
+> You receive an 80% refund. Processing takes seven working days. The refund will be credited through UPI.
+
+| Claim | Supported |
+|---|---|
+| Refund is 80% | Yes |
+| Processing takes seven working days | Yes |
+| Refund will be credited through UPI | No |
+
+$$
+Faithfulness=\frac23
+$$
+
+$$
+\boxed{Faithfulness=66.67\%}
+$$
+
+## 4.2 Natural Language Inference (NLI)
+
+Classify the relationship between evidence and a generated claim.
+
+| Relationship | Meaning |
+|---|---|
+| Entailment | Evidence supports the claim |
+| Contradiction | Evidence conflicts with the claim |
+| Neutral | Evidence is insufficient |
+
+Example:
+
+Evidence:
+
+> Refunds are processed within seven working days.
+
+| Claim | Classification |
+|---|---|
+| Processing is completed within seven working days | Entailment |
+| Processing always requires at least ten working days | Contradiction |
+| Refunds are credited through UPI | Neutral |
+
+### Soft entailment score
+
+$$
+F_{\text{soft}}=
+\frac1n
+\sum_{i=1}^{n}
+P_\phi(\text{entailment}\mid C,a_i)
+$$
+
+## 4.3 Faithfulness vs factual correctness
+
+Suppose the current policy specifies an 80% refund, while an outdated retrieved document specifies 90%.
+
+| Retrieved evidence | Generated answer | Faithful | Correct |
+|---|---|---|---|
+| 80% | 80% | Yes | Yes |
+| 90% | 90% | Yes | No |
+| 90% | 80% | No | Yes |
+| 80% | 70% | No | No |
+
+**An answer can be completely faithful to outdated evidence and still be factually incorrect.**
+
+This distinction helps identify whether the failure originates in document management, retrieval or generation.
+
+## 4.4 Citation evaluation
+
+### Citation precision
+
+$$
+CP=
+\frac{\text{Supporting citation links}}
+{\text{Total citation links}}
+$$
+
+### Citation completeness
+
+$$
+CC=
+\frac{\text{Claims with supporting citations}}
+{\text{Claims requiring citations}}
+$$
+
+### Citation validity
+
+$$
+CV=
+\frac{\text{Valid and resolvable citations}}
+{\text{Total generated citations}}
+$$
+
+A citation can exist and resolve successfully while failing to support its associated claim.

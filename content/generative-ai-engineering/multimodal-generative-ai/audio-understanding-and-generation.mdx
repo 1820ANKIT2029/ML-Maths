@@ -1,0 +1,233 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.audio-understanding-and-generation
+title: "Audio Understanding and Generation"
+description: "Represent audio as waveforms and spectrograms for analysis and generation."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "AudioLM: a Language Modeling Approach to Audio Generation"
+    url: "https://arxiv.org/abs/2209.03143"
+---
+
+## 5.1 Audio representation
+
+An audio signal is a function of time.
+
+$$
+x(t):\mathbb R\rightarrow\mathbb R
+$$
+
+After sampling at frequency $f_s$:
+
+$$
+x[n]=x\left(\frac n{f_s}\right)
+$$
+
+For audio duration $T$:
+
+$$
+N=f_sT
+$$
+
+### Example
+
+For 10 seconds of audio sampled at 16 kHz:
+
+$$
+N=16000\times10
+$$
+
+$$
+\boxed{N=160000\text{ samples}}
+$$
+
+### Audio storage
+
+$$
+Storage=
+\frac{f_s\times T\times b\times C}{8}
+$$
+
+Where:
+
+- $b$ — bits per sample
+- $C$ — number of channels
+
+For 10 seconds of mono, 16-bit, 16 kHz PCM:
+
+$$
+Storage=
+\frac{16000\times10\times16}{8}
+$$
+
+$$
+\boxed{320000\text{ bytes}}
+$$
+
+## 5.2 Fourier transform
+
+Convert a time-domain signal into a frequency-domain representation.
+
+### Discrete Fourier Transform
+
+$$
+X[k]=
+\sum_{n=0}^{N-1}
+x[n]e^{-j2\pi kn/N}
+$$
+
+The magnitude spectrum is:
+
+$$
+|X[k]|
+$$
+
+Frequency corresponding to bin $k$:
+
+$$
+f_k=\frac{kf_s}{N}
+$$
+
+## 5.3 Short-Time Fourier Transform (STFT)
+
+Audio frequencies vary over time.
+
+STFT divides the signal into overlapping windows.
+
+$$
+X(m,k)=
+\sum_{n=0}^{N-1}
+x[n+mH]w[n]e^{-j2\pi kn/N}
+$$
+
+Where:
+
+- $m$ — frame index
+- $k$ — frequency bin
+- $H$ — hop length
+- $w[n]$ — window function
+- $N$ — window size
+
+### Spectrogram
+
+$$
+S(m,k)=|X(m,k)|^2
+$$
+
+A spectrogram represents time, frequency and signal power.
+
+## 5.4 Mel spectrogram
+
+The Mel scale approximates aspects of human frequency perception.
+
+$$
+\boxed{
+m=2595\log_{10}
+\left(1+\frac f{700}\right)
+}
+$$
+
+Inverse transformation:
+
+$$
+f=700(10^{m/2595}-1)
+$$
+
+Apply Mel filter banks:
+
+$$
+S_{mel}=MS
+$$
+
+Log-Mel spectrogram:
+
+$$
+X_{mel}=\log(S_{mel}+\epsilon)
+$$
+
+### Audio processing pipeline
+
+<Diagram file="genai-audio-understanding-and-generation-1" label="Audio Understanding and Generation — Audio processing pipeline" />
+
+[Open full-size diagram](/figures/genai-audio-understanding-and-generation-1.svg)
+
+Some models learn representations directly from raw waveforms.
+
+## 5.5 Audio understanding tasks
+
+| Task | Description |
+|---|---|
+| Speech recognition | Convert speech to text |
+| Audio classification | Identify sound categories |
+| Speaker diarization | Identify who spoke when |
+| Sound event detection | Locate sound events over time |
+| Audio captioning | Describe audio content |
+| Language identification | Identify spoken language |
+| Speech enhancement | Reduce noise |
+| Audio source separation | Separate overlapping sources |
+| Audio question answering | Answer questions about audio |
+
+### Important architectures
+
+- Wav2Vec 2.0
+- HuBERT
+- Whisper
+- Audio Spectrogram Transformer
+- CLAP
+- Conformer
+
+## 5.6 Audio generation
+
+Audio generation learns:
+
+$$
+P_\theta(x_{1:T}\mid c)
+$$
+
+### Waveform autoregressive generation
+
+$$
+P(x_{1:T}\mid c)=
+\prod_{t=1}^{T}
+P(x_t\mid x_{<t},c)
+$$
+
+Example architecture — WaveNet.
+
+### Neural audio codecs
+
+Compress continuous audio into discrete tokens.
+
+$$
+z=Encoder(x)
+$$
+
+$$
+q=Quantizer(z)
+$$
+
+$$
+\hat x=Decoder(q)
+$$
+
+A language model can generate a sequence of audio tokens.
+
+$$
+P(q_{1:N}\mid c)=
+\prod_{i=1}^{N}P(q_i\mid q_{<i},c)
+$$
+
+AudioLM demonstrates audio generation through language modeling over learned discrete audio representations. <Citation id="source1" />
+
+### Audio generation approaches
+
+| Method | Core representation |
+|---|---|
+| WaveNet | Raw waveform samples |
+| Neural vocoder | Acoustic features |
+| Diffusion audio | Iterative denoising |
+| Codec language model | Discrete audio tokens |
+| Flow matching | Continuous audio generation |

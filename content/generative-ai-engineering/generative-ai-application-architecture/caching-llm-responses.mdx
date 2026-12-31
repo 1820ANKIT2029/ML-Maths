@@ -1,0 +1,204 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.caching-llm-responses
+title: "Caching LLM Responses"
+description: "LLM response caching stores previously generated answers and reuses them for eligible future requests."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+LLM response caching stores previously generated answers and reuses them for eligible future requests.
+
+### Objectives
+
+- Reduce inference cost
+- Reduce latency
+- Improve throughput
+- Reduce provider dependency
+- Handle repeated questions
+
+## 5.1 Cache-aside architecture
+
+<Diagram file="genai-caching-llm-responses-1" label="Caching LLM Responses — Cache-aside architecture" />
+
+[Open full-size diagram](/figures/genai-caching-llm-responses-1.svg)
+
+## 5.2 Exact response caching
+
+Generate a cache key from all response-affecting inputs.
+
+$$
+K=Hash(
+Tenant,
+PermissionScope,
+Model,
+PromptVersion,
+Query,
+ContextVersion,
+Parameters
+)
+$$
+
+Example:
+
+## Implementation
+
+### Python
+
+```python
+import hashlib
+import json
+
+def build_cache_key(payload):
+
+    canonical = json.dumps(
+        payload,
+        sort_keys=True,
+        separators=(",", ":")
+    )
+
+    digest = hashlib.sha256(
+        canonical.encode()
+    ).hexdigest()
+
+    return f"llm:response:{digest}"
+```
+
+Example payload:
+
+```json
+{
+  "tenant_id": "tenant-101",
+  "access_scope": "public-policy",
+  "model_version": "model-v2",
+  "prompt_version": "v7",
+  "knowledge_version": "v15",
+  "query": "What is the refund policy?",
+  "temperature": 0
+}
+```
+
+Personalized responses require appropriately restricted user and authorization scope, along with effective permission invalidation.
+
+## 5.3 Types of AI caching
+
+| Cache | Stored information |
+|---|---|
+| Response cache | Complete generated answer |
+| Semantic cache | Answer and query embedding |
+| Embedding cache | Previously computed embeddings |
+| Retrieval cache | Search results |
+| Prompt prefix cache | Reusable prompt processing state |
+| KV cache | Transformer attention keys and values |
+| Tool result cache | Eligible read-only tool results |
+| Session cache | Recent conversation state |
+
+## 5.4 Cache hit ratio
+
+Let:
+
+- $H$ — cache hits
+- $M$ — cache misses
+
+$$
+\boxed{
+h=\frac{H}{H+M}
+}
+$$
+
+### Expected latency
+
+$$
+E[L]=hL_{hit}+(1-h)L_{miss}
+$$
+
+### Example
+
+$$
+h=0.7
+$$
+
+$$
+L_{hit}=20ms
+$$
+
+$$
+L_{miss}=2000ms
+$$
+
+$$
+E[L]=0.7(20)+0.3(2000)
+$$
+
+$$
+\boxed{E[L]=614ms}
+$$
+
+Average latency reduction:
+
+$$
+1-\frac{614}{2000}=69.3\%
+$$
+
+### Expected cost
+
+$$
+E[C]=hC_{hit}+(1-h)C_{miss}
+$$
+
+Cache lookup and storage costs must be included.
+
+## 5.5 Cache invalidation strategies
+
+| Strategy | Description |
+|---|---|
+| TTL | Expire after a fixed duration |
+| Version-based | Change namespace when source changes |
+| Event-driven | Invalidate when a business event occurs |
+| Write-through | Update cache alongside eligible writes |
+| LRU | Evict least recently used entries |
+| LFU | Evict least frequently used entries |
+
+### Example caching policy
+
+| Information | Suggested strategy |
+|---|---|
+| Public FAQ | Versioned cache |
+| Refund policy | Policy-version invalidation |
+| Event description | Invalidate on event update |
+| User booking history | Short-lived, user-scoped if appropriate |
+| Live seat availability | Prefer authoritative inventory checks |
+| Payment status | Prefer authoritative payment service |
+| Refund execution | Idempotency record, no response reuse as authorization |
+
+## 5.6 Cache stampede
+
+Suppose 10,000 users simultaneously request the same uncached information.
+
+Without coordination:
+
+$$
+10000\text{ cache misses}
+\rightarrow10000\text{ model requests}
+$$
+
+With request coalescing:
+
+$$
+10000\text{ requests}
+\rightarrow1\text{ shared computation}
+$$
+
+Only requests with identical authorized response scope should share the computation.
+
+### Solutions
+
+- Single-flight execution
+- Distributed coordination
+- TTL jitter
+- Background refresh
+- Stale-while-revalidate for suitable non-sensitive content

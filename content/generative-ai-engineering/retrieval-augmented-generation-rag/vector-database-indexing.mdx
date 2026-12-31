@@ -1,0 +1,161 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.vector-database-indexing
+title: "Vector Database Indexing"
+description: "Vector databases store embeddings and efficiently retrieve nearby vectors in high-dimensional spaces."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Vector databases store embeddings and efficiently retrieve nearby vectors in high-dimensional spaces.
+
+### Embedding representation
+
+$$
+f:\mathcal X\rightarrow\mathbb R^d
+$$
+
+Document embedding:
+
+$$
+\mathbf v_i=f_d(c_i)
+$$
+
+Query embedding:
+
+$$
+\mathbf q=f_q(x)
+$$
+
+### Similarity metrics
+
+#### Cosine similarity
+
+$$
+\operatorname{sim}(\mathbf q,\mathbf v)
+=
+\frac{\mathbf q^\top\mathbf v}
+{\|\mathbf q\|\|\mathbf v\|}
+$$
+
+#### Dot product
+
+$$
+s(\mathbf q,\mathbf v)=\mathbf q^\top\mathbf v
+$$
+
+#### Euclidean distance
+
+$$
+d(\mathbf q,\mathbf v)
+=
+\sqrt{\sum_{j=1}^{d}(q_j-v_j)^2}
+$$
+
+For unit-normalized vectors:
+
+$$
+\|\mathbf q-\mathbf v\|^2
+=
+2-2\mathbf q^\top\mathbf v
+$$
+
+Therefore, these three metrics produce equivalent rankings for unit-normalized vectors.
+
+## 7.1 Exact Nearest Neighbor
+
+Compare the query against every vector.
+
+$$
+i^*=\arg\max_i\operatorname{sim}(\mathbf q,\mathbf v_i)
+$$
+
+Scoring complexity:
+
+$$
+O(Nd)
+$$
+
+Suitable for small collections and evaluation baselines.
+
+## 7.2 Approximate Nearest Neighbor (ANN)
+
+Trade some retrieval accuracy for lower search latency.
+
+### HNSW — Hierarchical Navigable Small World
+
+Construct a multilayer proximity graph.
+
+- Upper layers provide long-distance navigation.
+- Lower layers provide increasingly detailed search.
+- The bottom layer contains all indexed vectors.
+
+Important parameters:
+
+| Parameter | Meaning |
+|---|---|
+| `M` | Graph connectivity |
+| `efConstruction` | Candidate exploration during construction |
+| `efSearch` | Candidate exploration during querying |
+
+Increasing `efSearch` generally improves recall while increasing latency.
+
+### IVF — Inverted File Index
+
+Cluster vectors into $K$ partitions.
+
+$$
+\min_{\mu_1,\ldots,\mu_K}
+\sum_{i=1}^{N}
+\min_j\|\mathbf v_i-\mu_j\|^2
+$$
+
+During retrieval:
+
+1. Find the nearest centroids.
+2. Select a subset of partitions.
+3. Search vectors inside those partitions.
+
+### Product Quantization (PQ)
+
+Partition a vector into subvectors.
+
+$$
+\mathbf v=
+[\mathbf v^{(1)},\ldots,\mathbf v^{(m)}]
+$$
+
+Approximate each subvector using a learned codebook.
+
+$$
+\hat{\mathbf v}
+=
+[\mathbf c_1,\ldots,\mathbf c_m]
+$$
+
+This reduces memory consumption at the cost of approximation error.
+
+### Comparison
+
+| Index | Search | Memory | Main advantage |
+|---|---|---|---|
+| Flat | Exact | Baseline | Maximum accuracy |
+| HNSW | Approximate | Higher | Fast retrieval |
+| IVF | Approximate | Moderate | Partitioned search |
+| PQ | Approximate | Low | Compression |
+| IVF-PQ | Approximate | Low | Large collections |
+
+### Popular technologies
+
+- PostgreSQL + pgvector
+- Qdrant
+- Milvus
+- Weaviate
+- Pinecone
+- Elasticsearch
+- OpenSearch
+- FAISS (vector search library)

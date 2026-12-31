@@ -1,0 +1,205 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.document-ai-and-ocr
+title: "Document AI and OCR"
+description: "OCR converts text in images or scanned documents into machine-readable text."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking"
+    url: "https://arxiv.org/abs/2204.08387"
+---
+
+## 10.1 Optical Character Recognition (OCR)
+
+OCR converts text in images or scanned documents into machine-readable text.
+
+$$
+\hat T=\arg\max_TP(T\mid I)
+$$
+
+### OCR pipeline
+
+<Diagram file="genai-document-ai-and-ocr-1" label="Document AI and OCR — OCR pipeline" />
+
+[Open full-size diagram](/figures/genai-document-ai-and-ocr-1.svg)
+
+### Preprocessing techniques
+
+- Grayscale conversion
+- Noise reduction
+- Binarization
+- Deskewing
+- Perspective correction
+- Contrast enhancement
+- Resolution adjustment
+
+## 10.2 Text detection
+
+Identify text-containing regions.
+
+Bounding box:
+
+$$
+b=(x_{\min},y_{\min},x_{\max},y_{\max})
+$$
+
+Intersection over Union:
+
+$$
+\boxed{
+IoU=
+\frac{|B_p\cap B_g|}
+{|B_p\cup B_g|}
+}
+$$
+
+Where:
+
+- $B_p$ — predicted bounding box
+- $B_g$ — ground-truth bounding box
+
+## 10.3 Text recognition
+
+Convert detected regions into character sequences using:
+
+- CNN + RNN + CTC
+- Transformer-based OCR
+- Vision-language models
+- Encoder-decoder architectures
+
+### OCR evaluation
+
+$$
+CER=\frac{S+D+I}{N}
+$$
+
+### Example
+
+Reference:
+
+```text
+B123456
+```
+
+Prediction:
+
+```text
+B123458
+```
+
+$$
+CER=\frac17
+$$
+
+$$
+\boxed{CER\approx14.29\%}
+$$
+
+Even a single incorrect character can invalidate a booking identifier.
+
+## 10.4 Document AI
+
+Document AI combines:
+
+- Text recognition
+- Layout analysis
+- Visual understanding
+- Entity extraction
+- Table extraction
+- Form understanding
+- Document classification
+
+### OCR vs Document AI
+
+| OCR | Document AI |
+|---|---|
+| Extract characters | Understand document meaning |
+| Text output | Structured information |
+| Recognize words | Identify relationships |
+| Limited layout semantics | Layout-aware interpretation |
+
+### Example invoice
+
+Suppose a document contains:
+
+```text
+Invoice No: INV-101
+Customer: Ankit
+Amount: ₹2,000
+Tax: ₹360
+Total: ₹2,360
+```
+
+Extracted output:
+
+```json
+{
+  "invoice_id": "INV-101",
+  "customer": "Ankit",
+  "subtotal_paise": 200000,
+  "tax_paise": 36000,
+  "total_paise": 236000,
+  "currency": "INR"
+}
+```
+
+Business validation:
+
+$$
+Total=Subtotal+Tax
+$$
+
+$$
+2360=2000+360
+$$
+
+## 10.5 Layout-aware models
+
+A document token includes both textual and spatial information.
+
+$$
+e_i=
+e_i^{text}
++
+e_i^{position}
++
+e_i^{layout}
+$$
+
+Where:
+
+$$
+e_i^{layout}=
+f(x_0,y_0,x_1,y_1)
+$$
+
+Visual features may additionally be integrated into the network.
+
+LayoutLMv3 uses unified text and image masking for multimodal document pretraining. <Citation id="source1" />
+
+### Document AI technologies
+
+| Technology | Purpose |
+|---|---|
+| Tesseract | Traditional OCR |
+| PaddleOCR | OCR and layout processing |
+| EasyOCR | Neural OCR |
+| TrOCR | Transformer-based text recognition |
+| LayoutLM | Layout-aware document understanding |
+| LayoutLMv3 | Multimodal document understanding |
+| Donut | OCR-free document understanding |
+| Docling | Document parsing and representation |
+| ColPali | Visual document retrieval |
+
+### Production considerations
+
+- Preserve page numbers.
+- Retain bounding boxes.
+- Validate important identifiers.
+- Compare extracted totals against business rules.
+- Route uncertain fields for review.
+- Preserve the original source document.
+- Track OCR confidence and extraction quality.

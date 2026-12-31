@@ -1,0 +1,224 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.agent-architectures
+title: "Agent Architectures"
+description: "Compare reflex, goal-based, utility-based and tool-calling agents with planning and multi-agent architectures."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 2.1 Simple Reflex Agent
+
+Selects actions using predefined conditions.
+
+$$
+a_t=f(o_t)
+$$
+
+Example:
+
+## Implementation
+
+### Python
+
+```python
+def booking_response(booking_status):
+    if booking_status == "CONFIRMED":
+        return "Your booking is confirmed"
+```
+
+### Characteristics
+
+- Stateless
+- Rule-based
+- Low latency
+- Easy to test
+- Limited adaptability
+
+## 2.2 Model-Based Reflex Agent
+
+Maintains an internal representation of the environment.
+
+$$
+s_t=f(s_{t-1},a_{t-1},o_t)
+$$
+
+$$
+a_t=g(s_t)
+$$
+
+Example:
+
+An agent remembers that seats A1 and A2 were temporarily locked and checks whether the lock remains valid before proceeding.
+
+## 2.3 Goal-Based Agent
+
+Selects actions that help achieve a specified goal.
+
+$$
+a^*=
+\arg\max_a
+P(\text{Goal achieved}\mid s,a)
+$$
+
+Example:
+
+> Find two adjacent seats under ₹2,000.
+
+The agent evaluates available actions against the desired outcome.
+
+## 2.4 Utility-Based Agent
+
+Selects actions that maximize expected utility.
+
+$$
+a^*=
+\arg\max_a
+\sum_{s'}P(s'\mid s,a)U(s')
+$$
+
+Suppose a ticket recommendation system uses:
+
+$$
+U(x)=
+0.5Q(x)+0.3A(x)+0.2D(x)
+$$
+
+Where normalized scores represent:
+
+- $Q$ — event quality
+- $A$ — affordability
+- $D$ — location convenience
+
+| Event | Quality | Affordability | Convenience | Utility |
+|---|---:|---:|---:|---:|
+| A | 0.9 | 0.6 | 0.8 | 0.79 |
+| B | 0.8 | 0.9 | 0.7 | 0.81 |
+| C | 0.7 | 0.8 | 0.9 | 0.77 |
+
+$$
+\boxed{\text{Select Event B}}
+$$
+
+Hard requirements such as budget limits should be enforced before utility optimization.
+
+## 2.5 LLM-Based Tool-Calling Agent
+
+Uses an LLM to dynamically select tools and arguments.
+
+<Diagram file="genai-agent-architectures-1" label="Agent Architectures — LLM-Based Tool-Calling Agent" />
+
+[Open full-size diagram](/figures/genai-agent-architectures-1.svg)
+
+Examples:
+
+- Customer support agents
+- Research assistants
+- Database assistants
+- Coding agents
+- Personal productivity agents
+
+## 2.6 Plan-and-Execute Agent
+
+Separates planning from execution.
+
+$$
+P=\operatorname{Planner}(G)
+$$
+
+$$
+P=(t_1,t_2,\ldots,t_n)
+$$
+
+Each task is executed independently, subject to dependencies.
+
+$$
+o_i=\operatorname{Executor}(t_i,s_i)
+$$
+
+The plan can be updated when execution results invalidate previous assumptions.
+
+## 2.7 Reflection-Based Agent
+
+Evaluates an initial output and attempts to improve it.
+
+$$
+y_0=G(x)
+$$
+
+$$
+e_t=Evaluate(x,y_t)
+$$
+
+$$
+y_{t+1}=Refine(x,y_t,e_t)
+$$
+
+Example:
+
+1. Generate a SQL query.
+2. Validate its syntax and access permissions.
+3. Execute it against a permitted read-only database.
+4. Check the result.
+5. Correct errors if necessary.
+
+Reflection should use external validation whenever possible because an LLM can repeat its own mistakes.
+
+## 2.8 Multi-Agent Architecture
+
+Multiple specialized agents cooperate to achieve a common goal.
+
+<Diagram file="genai-agent-architectures-2" label="Agent Architectures — Multi-Agent Architecture" />
+
+[Open full-size diagram](/figures/genai-agent-architectures-2.svg)
+
+### Architecture comparison
+
+| Architecture | Memory | Planning | Complexity |
+|---|---|---|---|
+| Simple reflex | No | No | Low |
+| Model-based | Yes | Limited | Low |
+| Goal-based | Optional | Yes | Medium |
+| Utility-based | Optional | Yes | Medium |
+| Tool-calling | Optional | Dynamic | Medium |
+| Plan-and-execute | Yes | Explicit | Medium–High |
+| Reflection-based | Yes | Iterative | High |
+| Multi-agent | Usually | Distributed | High |
+
+## 3. AI Agents vs AI Workflows
+
+An AI workflow follows predefined execution paths. An AI agent dynamically chooses actions based on its goal and observations.
+
+| Property | Workflow | Agent |
+|---|---|---|
+| Control flow | Predefined | Dynamic |
+| Decision-making | Program logic | Model-guided |
+| Predictability | High | Variable |
+| Flexibility | Limited | High |
+| Testing | Easier | More complex |
+| Latency | Predictable | Variable |
+| Cost | Predictable | Variable |
+| Suitable tasks | Well-defined | Open-ended |
+
+### Workflow example
+
+<Diagram file="genai-agent-architectures-3" label="Agent Architectures — Workflow example" />
+
+[Open full-size diagram](/figures/genai-agent-architectures-3.svg)
+
+### Agent example
+
+<Diagram file="genai-agent-architectures-4" label="Agent Architectures — Agent example" />
+
+[Open full-size diagram](/figures/genai-agent-architectures-4.svg)
+
+### Recommended production approach
+
+Use a hybrid architecture.
+
+- Agents interpret ambiguous requests.
+- Workflows enforce business processes.
+- Backend services enforce financial and business invariants.
+- Humans approve consequential operations where required.

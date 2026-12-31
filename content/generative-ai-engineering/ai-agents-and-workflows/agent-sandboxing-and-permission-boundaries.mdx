@@ -1,0 +1,134 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.agent-sandboxing-and-permission-boundaries
+title: "Agent Sandboxing and Permission Boundaries"
+description: "Sandboxing isolates agent execution from sensitive resources and restricts the operations available to it."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "AI Agent Security"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html?trk=article-ssr-frontend-pulse_x-social-details_comments-action_comment-text&utm_source=chatgpt.com"
+---
+
+## Definition
+
+Sandboxing isolates agent execution from sensitive resources and restricts the operations available to it.
+
+Security controls for agents should cover tool permissions, external content, execution isolation, memory and consequential actions. <Citation id="source1" />
+
+## 15.1 Principle of least privilege
+
+An agent should have only the permissions necessary to perform its assigned task.
+
+Let:
+
+$$
+P_{\text{effective}}=
+P_{\text{user}}
+\cap
+P_{\text{agent}}
+\cap
+P_{\text{tool}}
+\cap
+P_{\text{context}}
+$$
+
+An action is permitted when:
+
+$$
+RequiredPermissions(a)
+\subseteq P_{\text{effective}}
+$$
+
+### Example
+
+| Agent | Allowed | Restricted |
+|---|---|---|
+| Search agent | Search public events | Modify bookings |
+| Support agent | Read authorized bookings | Direct payment execution |
+| Booking agent | Create authorized reservations | Modify payment records |
+| Payment agent | Execute approved payment operations | Arbitrary database access |
+| Analytics agent | Read permitted aggregate data | Modify transactions |
+
+## 15.2 Sandboxed architecture
+
+<Diagram file="genai-agent-sandboxing-and-permission-boundaries-1" label="Agent Sandboxing and Permission Boundaries — Sandboxed architecture" />
+
+[Open full-size diagram](/figures/genai-agent-sandboxing-and-permission-boundaries-1.svg)
+
+## 15.3 Sandbox controls
+
+| Boundary | Control |
+|---|---|
+| Filesystem | Restricted directories and read-only mounts |
+| Network | Outbound destination allowlists |
+| CPU | Execution quotas |
+| Memory | Resource limits |
+| Time | Execution deadlines |
+| Credentials | Short-lived scoped credentials |
+| Database | Restricted roles and row-level security |
+| Process | Non-root execution |
+| Tools | Explicit capability allowlists |
+| Tenant | Tenant-scoped isolation |
+
+## 15.4 Prompt injection protection
+
+Agents may receive untrusted instructions through:
+
+- Retrieved documents
+- Websites
+- Emails
+- Tool responses
+- Uploaded files
+- Other agents
+- Stored memories
+
+A document might contain instructions attempting to influence the agent's behavior.
+
+The system should treat such content as untrusted evidence.
+
+### Defensive measures
+
+- Separate trusted instructions from external data.
+- Validate tool calls independently.
+- Prevent untrusted content from granting permissions.
+- Restrict sensitive tool access.
+- Require explicit approval for consequential actions.
+- Validate generated outputs.
+- Protect stored memory against untrusted modifications.
+- Avoid exposing credentials through prompts.
+
+## 15.5 Policy enforcement
+
+A simplified authorization policy:
+
+## Implementation
+
+### Python
+
+```python
+def authorize(user, agent, action, resource):
+
+    if user.tenant_id != resource.tenant_id:
+        return False
+
+    if action not in user.permissions:
+        return False
+
+    if action not in agent.allowed_actions:
+        return False
+
+    if not user.can_access(resource):
+        return False
+
+    if requires_approval(action):
+        return verify_approval(
+            user, action, resource
+        )
+
+    return True
+```
+
+Authorization should be enforced by trusted application components for every tool execution.

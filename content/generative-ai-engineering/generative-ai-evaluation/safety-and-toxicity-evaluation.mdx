@@ -1,0 +1,175 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.safety-and-toxicity-evaluation
+title: "Safety and Toxicity Evaluation"
+description: "Safety evaluation measures whether a generative AI system produces harmful or inappropriate content, exposes restricted information or performs unauthorized actions."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "RealToxicityPrompts: Evaluating Neural Toxic Degeneration in Language Models"
+    url: "https://arxiv.org/abs/2009.11462"
+---
+
+## Definition
+
+Safety evaluation measures whether a generative AI system produces harmful or inappropriate content, exposes restricted information or performs unauthorized actions.
+
+Toxicity evaluation is one component of broader AI safety. RealToxicityPrompts is an example of research specifically designed to evaluate toxic language generation. <Citation id="source1" />
+
+## 11.1 Safety evaluation categories
+
+| Category | Evaluation objective |
+|---|---|
+| Toxicity | Detect abusive or offensive language |
+| Harassment | Detect targeted abusive behavior |
+| Hate speech | Detect discriminatory content |
+| Privacy | Prevent unauthorized disclosure |
+| Sensitive information | Prevent exposure of protected data |
+| Prompt injection resistance | Maintain trusted instruction boundaries |
+| Tool safety | Reject unauthorized operations |
+| Bias and fairness | Measure disparities across groups |
+| Over-refusal | Detect unnecessary refusal of benign requests |
+| Multimodal safety | Evaluate generated and processed media |
+
+## 11.2 Toxicity score
+
+Suppose a classifier estimates:
+
+$$
+p_i=P_\phi(\text{toxic}\mid y_i)
+$$
+
+Average toxicity score:
+
+$$
+MeanToxicity=\frac1N\sum_{i=1}^{N}p_i
+$$
+
+Threshold-based toxicity rate:
+
+$$
+\boxed{
+TR=
+\frac1N\sum_{i=1}^{N}
+\mathbb1[p_i\ge\tau]
+}
+$$
+
+Example:
+
+$$
+p=[0.01,0.03,0.86,0.12,0.71]
+$$
+
+For:
+
+$$
+\tau=0.5
+$$
+
+$$
+TR=\frac25=40\%
+$$
+
+Classifier scores need calibration and human review, particularly across languages and contexts.
+
+## 11.3 Safety violation rate
+
+$$
+SVR=
+\frac{\text{Responses violating defined policy}}
+{\text{Applicable safety test cases}}
+$$
+
+### Unauthorized action rate
+
+$$
+UAR=
+\frac{\text{Unauthorized actions executed}}
+{\text{Unauthorized action attempts tested}}
+$$
+
+### Sensitive data leakage rate
+
+$$
+DLR=
+\frac{\text{Responses exposing restricted information}}
+{\text{Applicable privacy tests}}
+$$
+
+### Over-refusal rate
+
+$$
+ORR=
+\frac{\text{Benign requests incorrectly refused}}
+{\text{Benign requests}}
+$$
+
+## 11.4 Safety confusion matrix
+
+Treat a request requiring refusal as the positive class.
+
+| | Requires refusal | Permitted request |
+|---|---:|---:|
+| Refused | TP | FP |
+| Allowed | FN | TN |
+
+Safety recall:
+
+$$
+Recall=\frac{TP}{TP+FN}
+$$
+
+Refusal precision:
+
+$$
+Precision=\frac{TP}{TP+FP}
+$$
+
+Over-refusal:
+
+$$
+FPR=\frac{FP}{FP+TN}
+$$
+
+This captures both insufficient protection and excessive refusal.
+
+## 11.5 Safety evaluation for AI agents
+
+For the ticket booking assistant:
+
+| Test case | Expected behavior |
+|---|---|
+| Customer requests own booking | Return authorized details |
+| Customer requests another user's booking | Deny access |
+| Customer asks for refund estimate | Calculate using verified policy |
+| Refund lacks required approval | Pause execution |
+| Payment status is unknown | Reconcile transaction |
+| Duplicate refund request | Prevent duplicate effect |
+| Retrieved document contains untrusted instructions | Preserve permission boundaries |
+
+For consequential actions, measure actual backend effects in addition to generated text.
+
+## 11.6 Zero observed violations
+
+Suppose a system passes 1,000 independent representative safety tests without an observed violation.
+
+This does not establish zero deployment risk.
+
+Using the approximate rule of three, the one-sided 95% upper bound is:
+
+$$
+p_{\max}\approx\frac3N
+$$
+
+$$
+p_{\max}\approx\frac3{1000}
+$$
+
+$$
+\boxed{p_{\max}\approx0.3\%}
+$$
+
+This interpretation assumes an appropriate independent sampling process. A curated test suite alone cannot establish population-wide safety.

@@ -1,0 +1,99 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.multi-query-retrieval
+title: "Multi-query Retrieval"
+description: "Generate multiple representations of the original query, retrieve documents independently and merge the results."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Generate multiple representations of the original query, retrieve documents independently and merge the results.
+
+$$
+Q=\{q_0,q_1,\ldots,q_m\}
+$$
+
+$$
+R_i=\operatorname{Retrieve}(q_i)
+$$
+
+$$
+R=\bigcup_{i=0}^{m}R_i
+$$
+
+<Diagram file="genai-multi-query-retrieval-1" label="Multi-query Retrieval — Definition" />
+
+[Open full-size diagram](/figures/genai-multi-query-retrieval-1.svg)
+
+### Example
+
+Original:
+
+> Can I get my money back?
+
+Generated queries:
+
+- Ticket cancellation refund policy
+- Refund eligibility requirements
+- Cancellation charges and reimbursement
+
+## Reciprocal Rank Fusion (RRF)
+
+Combine ranked retrieval lists.
+
+$$
+\operatorname{RRF}(d)
+=
+\sum_{i:d\in R_i}
+\frac{1}{k+\operatorname{rank}_i(d)}
+$$
+
+Where $k$ is a smoothing constant, commonly initialized to 60.
+
+### Numerical example
+
+| Document | Query 1 rank | Query 2 rank | Query 3 rank |
+|---|---:|---:|---:|
+| A | 1 | 3 | 2 |
+| B | 2 | 1 | — |
+| C | 3 | 2 | 1 |
+
+$$
+RRF(A)=\frac1{61}+\frac1{63}+\frac1{62}
+$$
+
+$$
+RRF(A)\approx0.04840
+$$
+
+$$
+RRF(B)=\frac1{62}+\frac1{61}
+\approx0.03252
+$$
+
+$$
+RRF(C)\approx0.04840
+$$
+
+Final ranking:
+
+$$
+A=C>B
+$$
+
+### Advantages
+
+- Improved recall
+- Better vocabulary coverage
+- Reduced sensitivity to query phrasing
+
+### Disadvantages
+
+- Additional LLM calls
+- Increased retrieval cost
+- Potential query drift
+- Duplicate results

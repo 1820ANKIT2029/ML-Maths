@@ -1,0 +1,205 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.ai-application-observability
+title: "AI Application Observability"
+description: "Observability enables engineers to understand system behavior using telemetry collected during execution."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Gen AI"
+    url: "https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/"
+---
+
+## Definition
+
+Observability enables engineers to understand system behavior using telemetry collected during execution.
+
+Traditional observability consists of:
+
+- Logs
+- Metrics
+- Distributed traces
+
+Generative AI applications additionally require:
+
+- Prompt and model versions
+- Token usage
+- Model response quality
+- Retrieval performance
+- Agent execution traces
+- Cost attribution
+- Safety outcomes
+
+## 11.1 Distributed tracing
+
+A single AI request may involve dozens of operations.
+
+<Diagram file="genai-ai-application-observability-1" label="AI Application Observability — Distributed tracing" />
+
+[Open full-size diagram](/figures/genai-ai-application-observability-1.svg)
+
+OpenTelemetry provides GenAI-related semantic conventions and attributes for model operations, including token usage and streaming measurements. <Citation id="source1" />
+
+### Example trace record
+
+```json
+{
+  "trace_id": "TRACE-101",
+  "generation_id": "G101",
+  "model_alias": "support-model-v2",
+  "prompt_version": "v12",
+  "input_tokens": 3200,
+  "output_tokens": 450,
+  "retrieval_latency_ms": 180,
+  "ttft_ms": 620,
+  "total_latency_ms": 4100,
+  "cache_hit": false,
+  "estimated_cost_usd": 0.01,
+  "status": "COMPLETED"
+}
+```
+
+Avoid recording raw customer conversations, credentials and sensitive tool results by default.
+
+## 11.2 Infrastructure metrics
+
+| Metric | Purpose |
+|---|---|
+| CPU utilization | Compute usage |
+| GPU utilization | Inference hardware usage |
+| GPU memory | Model and KV cache pressure |
+| Memory usage | Application health |
+| Network throughput | Streaming and provider communication |
+| Queue depth | Pending workload |
+| Kafka consumer lag | Processing backlog |
+| Database connections | Connection pool pressure |
+
+## 11.3 LLM performance metrics
+
+| Metric | Definition |
+|---|---|
+| Requests per second | Request throughput |
+| Input tokens per second | Prompt processing demand |
+| Output tokens per second | Generation throughput |
+| TTFT | First visible model output |
+| TPOT | Average output token interval |
+| P50 latency | Median latency |
+| P95 latency | Tail latency |
+| P99 latency | Extreme tail latency |
+| Provider error rate | Failed provider requests |
+| Retry rate | Requests requiring retry |
+| Cache hit ratio | Reused responses |
+
+## 11.4 AI quality metrics
+
+| Metric | Purpose |
+|---|---|
+| Correctness | Factual accuracy |
+| Faithfulness | Evidence support |
+| Retrieval Recall@K | Evidence coverage |
+| Context precision | Context usefulness |
+| Hallucination rate | Unsupported claims |
+| Tool accuracy | Correct tool selection |
+| Task success rate | Successful agent completion |
+| Abstention rate | Responses declining to answer |
+| Human escalation rate | Support intervention |
+| Safety violation rate | Policy violations |
+
+These measurements connect directly to the Generative AI Evaluation module.
+
+## 11.5 Cost observability
+
+### Cost per user
+
+$$
+CPU_{\text{cost}}=
+\frac{\text{Total AI cost}}
+{\text{Active users}}
+$$
+
+### Cost per conversation
+
+$$
+CPC=
+\frac{\text{Total AI cost}}
+{\text{Conversations}}
+$$
+
+### Cost per successful resolution
+
+$$
+\boxed{
+CPSR=
+\frac{\text{Total AI cost}}
+{\text{Successfully resolved requests}}
+}
+$$
+
+Example:
+
+| Model | Total cost | Successful resolutions | Cost/resolution |
+|---|---:|---:|---:|
+| A | &#36;100 | 800 | &#36;0.125 |
+| B | &#36;120 | 1,000 | &#36;0.120 |
+
+Model B has a higher total cost but a lower cost per successful resolution.
+
+## 11.6 Service Level Indicators and Objectives
+
+### Service Level Indicator (SLI)
+
+A measured property of a service.
+
+$$
+Availability=
+\frac{SuccessfulRequests}{TotalEligibleRequests}
+$$
+
+### Service Level Objective (SLO)
+
+A desired target for an SLI.
+
+Example targets:
+
+| Metric | Illustrative SLO |
+|---|---:|
+| API availability | 99.9% |
+| P95 TTFT | ≤ 1.5 seconds |
+| P95 short-answer latency | ≤ 8 seconds |
+| Grounded answer rate | ≥ 95% |
+| Successful task completion | ≥ 90% |
+| Valid structured output | ≥ 99% |
+
+### Error budget
+
+For 99.9% request availability:
+
+$$
+ErrorBudget=1-0.999=0.001
+$$
+
+For one million eligible requests:
+
+$$
+AllowedFailures=10^6(0.001)
+$$
+
+$$
+\boxed{1000\text{ failed requests}}
+$$
+
+## 11.7 Recommended observability stack
+
+| Layer | Technology |
+|---|---|
+| Instrumentation | OpenTelemetry |
+| Metrics | Prometheus |
+| Visualization | Grafana |
+| Distributed tracing | Jaeger or Tempo |
+| Logs | Loki or Elasticsearch |
+| AI tracing | Langfuse |
+| AI evaluation | Phoenix, MLflow |
+| Alerting | Alertmanager |
+| Spring monitoring | Micrometer, Actuator |

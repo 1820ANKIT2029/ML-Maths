@@ -1,0 +1,92 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.advanced-rag-and-modular-rag
+title: "Advanced RAG and Modular RAG"
+description: "RAG architectures are commonly categorized into naive, advanced and modular approaches."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Retrieval-Augmented Generation for Large Language Models: A Survey"
+    url: "https://arxiv.org/abs/2312.10997"
+  - id: source2
+    label: "Modular RAG: Transforming RAG Systems into LEGO-like Reconfigurable Frameworks"
+    url: "https://arxiv.org/abs/2407.21059"
+---
+
+RAG architectures are commonly categorized into naive, advanced and modular approaches. <Citation id="source1" />
+
+## 15.1 Naive RAG
+
+<Diagram file="genai-advanced-rag-and-modular-rag-1" label="Advanced RAG and Modular RAG — Naive RAG" />
+
+[Open full-size diagram](/figures/genai-advanced-rag-and-modular-rag-1.svg)
+
+Limitations:
+
+- Query ambiguity
+- Irrelevant retrieval
+- Duplicate information
+- Missing evidence
+- Weak handling of complex questions
+
+## 15.2 Advanced RAG
+
+Improve processing before and after retrieval.
+
+| Stage | Techniques |
+|---|---|
+| Pre-retrieval | Rewriting, decomposition, metadata filtering |
+| Retrieval | Hybrid search, multi-query retrieval |
+| Post-retrieval | Reranking, compression, deduplication |
+| Generation | Grounding, citations, verification |
+
+## 15.3 Modular RAG
+
+Decompose RAG into independently configurable components.
+
+<Diagram file="genai-advanced-rag-and-modular-rag-2" label="Advanced RAG and Modular RAG — Modular RAG" />
+
+[Open full-size diagram](/figures/genai-advanced-rag-and-modular-rag-2.svg)
+
+Modular RAG supports conditional execution, routing, branching and iterative retrieval. <Citation id="source2" />
+
+### Advanced RAG patterns
+
+| Pattern | Core idea |
+|---|---|
+| Iterative RAG | Retrieve repeatedly using previous results |
+| Recursive RAG | Follow related documents or references |
+| Adaptive RAG | Choose retrieval strategy based on query |
+| Corrective RAG (CRAG) | Evaluate retrieved evidence and correct poor retrieval |
+| Self-RAG | Learn when to retrieve and critique generated output |
+| RAG-Fusion | Generate multiple queries and combine rankings |
+| RAPTOR | Retrieve across hierarchical document summaries |
+| HyDE | Retrieve using hypothetical document embeddings |
+| Multi-hop RAG | Combine evidence from multiple retrieval steps |
+
+### Query routing
+
+Let available retrieval strategies be:
+
+$$
+\mathcal A=
+\{a_{\text{vector}},a_{\text{SQL}},a_{\text{graph}},a_{\text{API}}\}
+$$
+
+Select a strategy:
+
+$$
+a^*=\arg\max_{a\in\mathcal A}P(a\mid q)
+$$
+
+Example:
+
+| Query | Appropriate route |
+|---|---|
+| What is the refund policy? | Document retrieval |
+| What is my booking status? | Booking API |
+| How many tickets were sold today? | Authorized analytics query |
+| Which events share organizers? | Graph or relational query |
+| Explain my refund amount | Policy retrieval + payment API |

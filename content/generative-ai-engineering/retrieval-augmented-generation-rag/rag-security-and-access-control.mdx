@@ -1,0 +1,115 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.rag-security-and-access-control
+title: "RAG Security and Access Control"
+description: "RAG introduces security boundaries across ingestion, storage, retrieval, generation and tool execution."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "RAG Security"
+    url: "https://cheatsheetseries.owasp.org/cheatsheets/RAG_Security_Cheat_Sheet.html"
+---
+
+RAG introduces security boundaries across ingestion, storage, retrieval, generation and tool execution.
+
+OWASP recommends propagating document permissions to chunks and enforcing authorization during retrieval, including when permissions change. <Citation id="source1" />
+
+## 18.1 Major security risks
+
+| Risk | Description | Mitigation |
+|---|---|---|
+| Indirect prompt injection | Retrieved content contains malicious instructions | Treat documents as untrusted data |
+| Knowledge poisoning | Untrusted information enters the corpus | Source validation and review |
+| Cross-tenant leakage | Another customer's data is retrieved | Tenant isolation |
+| Unauthorized retrieval | Restricted documents enter context | Retrieval-time authorization |
+| Sensitive information exposure | Private data appears in responses | Data minimization and redaction |
+| Stale permissions | Revoked access remains effective | Permission synchronization |
+| Citation leakage | Restricted source details are disclosed | Citation authorization |
+| Excessive agency | Agent performs unintended actions | Least-privilege tools and approval |
+| Resource exhaustion | Expensive repeated retrieval | Rate limits and budgets |
+
+## 18.2 Role-Based Access Control (RBAC)
+
+Users receive permissions through roles.
+
+$$
+U\rightarrow R\rightarrow P
+$$
+
+Example:
+
+| Document | Customer | Support | Admin |
+|---|---|---|---|
+| Public refund policy | Yes | Yes | Yes |
+| Internal support guide | No | Yes | Yes |
+| Internal financial report | No | No | Yes |
+
+## 18.3 Attribute-Based Access Control (ABAC)
+
+Authorization depends on user, document, action and environment attributes.
+
+$$
+Allow(u,d,a,e)=
+P(A_u,A_d,a,A_e)
+$$
+
+Example:
+
+$$
+Allow(u,d)=
+\mathbb1[
+tenant(u)=tenant(d)
+]
+\cdot
+\mathbb1[
+clearance(u)\ge classification(d)
+]
+$$
+
+Additional ownership and business constraints may apply.
+
+## 18.4 Secure retrieval formulation
+
+Define the authorized document collection.
+
+$$
+\mathcal D_u=
+\{d\in\mathcal D:Allow(u,d)=1\}
+$$
+
+Retrieve exclusively from authorized documents.
+
+$$
+R(q,u)=
+\operatorname{TopK}_{d\in\mathcal D_u}
+\operatorname{sim}(q,d)
+$$
+
+The critical security invariant is:
+
+$$
+\boxed{R(q,u)\subseteq\mathcal D_u}
+$$
+
+### Secure architecture
+
+<Diagram file="genai-rag-security-and-access-control-1" label="RAG Security and Access Control — Secure architecture" />
+
+[Open full-size diagram](/figures/genai-rag-security-and-access-control-1.svg)
+
+### Security principles
+
+1. Derive identity from verified authentication credentials.
+2. Enforce authorization outside the LLM.
+3. Propagate permissions to chunks and derived summaries.
+4. Apply access controls to every retrieval branch.
+5. Revalidate access before exposing source content.
+6. Isolate caches by authorization scope and permission version.
+7. Propagate document deletion and permission revocation.
+8. Avoid unnecessary sensitive data in prompts and logs.
+9. Restrict tools using least privilege.
+10. Test cross-tenant isolation continuously.
+
+**The LLM must never be the final authorization authority.**

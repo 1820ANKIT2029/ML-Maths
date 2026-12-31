@@ -1,0 +1,339 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.online-evaluation-and-a-b-testing
+title: "Online Evaluation and A/B Testing"
+description: "Online evaluation measures the performance of an AI system using actual production interactions."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "For Event-based A/B tests: why they are special"
+    url: "https://www.microsoft.com/en-us/research/articles/for-event-based-a-b-tests-why-they-are-special/"
+---
+
+## Definition
+
+Online evaluation measures the performance of an AI system using actual production interactions.
+
+Offline evaluation establishes controlled performance. Online evaluation measures real-world outcomes.
+
+## 13.1 Offline vs online evaluation
+
+| Property | Offline | Online |
+|---|---|---|
+| Data | Prepared dataset | Production interactions |
+| Environment | Controlled | Real-world |
+| Reproducibility | Higher | Lower |
+| User exposure | None required | Usually required for experiments |
+| Business impact | Estimated | Directly measurable |
+| Main purpose | Quality validation | User outcome validation |
+
+## 13.2 Online evaluation metrics
+
+| Metric | Meaning |
+|---|---|
+| Task completion rate | Successfully completed tasks |
+| Resolution rate | Support problems resolved |
+| Escalation rate | Requests transferred to humans |
+| Reopen rate | Previously resolved issues reopened |
+| User satisfaction | Explicit ratings |
+| Regeneration rate | Requests for another response |
+| Abandonment rate | Users leaving before completion |
+| Conversion rate | Desired business action completed |
+| P95 latency | Tail response time |
+| Cost per resolved task | Economic efficiency |
+
+### Task completion rate
+
+$$
+TCR=
+\frac{\text{Successfully completed tasks}}
+{\text{Total initiated tasks}}
+$$
+
+### Escalation rate
+
+$$
+ER=
+\frac{\text{Escalated conversations}}
+{\text{Total conversations}}
+$$
+
+### Cost per successful task
+
+$$
+CPST=
+\frac{\text{Total operational cost}}
+{\text{Successful tasks}}
+$$
+
+A low escalation rate can be misleading if customers abandon unresolved conversations.
+
+## 13.3 A/B testing architecture
+
+<Diagram file="genai-online-evaluation-and-a-b-testing-1" label="Online Evaluation and A/B Testing — A/B testing architecture" />
+
+[Open full-size diagram](/figures/genai-online-evaluation-and-a-b-testing-1.svg)
+
+### Control group A
+
+Existing AI system.
+
+### Treatment group B
+
+New model, prompt or retrieval strategy.
+
+### Hypothesis
+
+$$
+H_0:p_A=p_B
+$$
+
+$$
+H_1:p_A\neq p_B
+$$
+
+Where $p_A$ and $p_B$ represent task completion probabilities.
+
+## 13.4 Two-proportion Z-test
+
+Suppose:
+
+| Metric | Model A | Model B |
+|---|---:|---:|
+| Independent users | 10,000 | 10,000 |
+| Successful resolutions | 7,200 | 7,500 |
+| Resolution rate | 72% | 75% |
+
+Observed proportions:
+
+$$
+\hat p_A=0.72
+$$
+
+$$
+\hat p_B=0.75
+$$
+
+### Absolute improvement
+
+$$
+\Delta=0.75-0.72
+$$
+
+$$
+\boxed{\Delta=3\text{ percentage points}}
+$$
+
+### Relative improvement
+
+$$
+\frac{0.75-0.72}{0.72}\times100
+$$
+
+$$
+\boxed{4.17\%}
+$$
+
+### Pooled proportion
+
+$$
+\hat p=
+\frac{x_A+x_B}{n_A+n_B}
+$$
+
+$$
+\hat p=
+\frac{7200+7500}{20000}
+$$
+
+$$
+\hat p=0.735
+$$
+
+### Standard error under the null hypothesis
+
+$$
+SE_0=
+\sqrt{
+\hat p(1-\hat p)
+\left(
+\frac1{n_A}+\frac1{n_B}
+\right)
+}
+$$
+
+$$
+SE_0\approx0.00624
+$$
+
+### Z-statistic
+
+$$
+\boxed{
+Z=\frac{\hat p_B-\hat p_A}{SE_0}
+}
+$$
+
+$$
+Z=\frac{0.03}{0.00624}
+$$
+
+$$
+\boxed{Z\approx4.81}
+$$
+
+Two-sided:
+
+$$
+p\text{-value}\approx1.5\times10^{-6}
+$$
+
+Since:
+
+$$
+p\text{-value}<0.05
+$$
+
+Reject the null hypothesis under the specified assumptions.
+
+## 13.5 Confidence interval
+
+For the difference in proportions:
+
+$$
+SE=
+\sqrt{
+\frac{\hat p_A(1-\hat p_A)}{n_A}
++
+\frac{\hat p_B(1-\hat p_B)}{n_B}
+}
+$$
+
+$$
+CI_{95\%}=
+(\hat p_B-\hat p_A)
+\pm1.96SE
+$$
+
+$$
+CI_{95\%}\approx0.03\pm0.0122
+$$
+
+$$
+\boxed{CI_{95\%}\approx[1.78,4.22]\text{ pp}}
+$$
+
+The estimated improvement is statistically significant. Deployment should also depend on practical benefit, safety, latency and cost.
+
+## 13.6 Sample size estimation
+
+For an approximate equal-allocation two-sided experiment comparing two proportions:
+
+$$
+\boxed{
+n\approx
+\frac{
+2p(1-p)
+(z_{1-\alpha/2}+z_{1-\beta})^2
+}{
+\delta^2
+}
+}
+$$
+
+Where:
+
+- $p$ — approximate baseline probability
+- $\alpha$ — significance level
+- $1-\beta$ — statistical power
+- $\delta$ — minimum detectable absolute effect
+
+### Numerical example
+
+$$
+p=0.70
+$$
+
+$$
+\alpha=0.05
+$$
+
+$$
+1-\beta=0.80
+$$
+
+$$
+\delta=0.02
+$$
+
+$$
+n\approx
+\frac{
+2(0.7)(0.3)(1.96+0.84)^2
+}{
+0.02^2
+}
+$$
+
+$$
+\boxed{n\approx8232\text{ users per group}}
+$$
+
+Total:
+
+$$
+\boxed{16464\text{ users}}
+$$
+
+This approximation assumes independent observations and equal group sizes.
+
+## 13.7 Randomization strategies
+
+| Unit | Use case |
+|---|---|
+| User-level | Persistent assistant experience |
+| Session-level | Independent one-time sessions |
+| Organization-level | Enterprise AI products |
+| Request-level | Stateless independent requests |
+| Time-based switchback | Shared systems with interference |
+
+Use stable user assignment when conversation memory or repeated interactions could contaminate treatment groups.
+
+### Sample Ratio Mismatch (SRM)
+
+Suppose an experiment expects a 50/50 split but observes 60/40.
+
+Use a chi-square goodness-of-fit statistic.
+
+$$
+\chi^2=
+\sum_{i=1}^{k}
+\frac{(O_i-E_i)^2}{E_i}
+$$
+
+A significant mismatch can indicate assignment, instrumentation or data-processing problems. Investigate it before trusting outcome comparisons. <Citation id="source1" />
+
+## 13.8 Online deployment strategies
+
+| Strategy | Description |
+|---|---|
+| Shadow testing | Execute candidate without exposing its results to users |
+| Canary deployment | Gradually expose a small controlled traffic fraction |
+| A/B testing | Randomized comparison between variants |
+| Blue-green deployment | Maintain separate deployment environments |
+| Multi-armed bandit | Adapt allocation based on observed rewards |
+| Sequential testing | Evaluate accumulating evidence with controlled stopping rules |
+
+Shadow executions involving agents should suppress real-world mutations.
+
+### Important statistical mistakes
+
+- Repeatedly checking ordinary fixed-horizon p-values
+- Changing the primary metric after observing results
+- Ignoring multiple comparisons
+- Counting repeated interactions as independent users
+- Ignoring sample ratio mismatch
+- Ending an experiment before representative usage cycles
+- Confusing statistical significance with business significance

@@ -1,0 +1,100 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.query-transformation-and-rewriting
+title: "Query Transformation and Rewriting"
+description: "Query transformation converts user input into a representation that improves retrieval effectiveness."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Query transformation converts user input into a representation that improves retrieval effectiveness.
+
+$$
+q'=T(q)
+$$
+
+## 8.1 Query rewriting
+
+Original:
+
+> What if I cancel tomorrow?
+
+Rewritten using conversation history:
+
+> What is the refund eligibility for cancelling an event ticket tomorrow?
+
+## 8.2 Query expansion
+
+Add related terminology.
+
+$$
+q'=q\cup\{\text{synonyms, related terms}\}
+$$
+
+Example:
+
+> refund
+
+Expanded:
+
+> refund, reimbursement, cancellation charge, money return
+
+## 8.3 Query decomposition
+
+Break complex questions into smaller questions.
+
+Original:
+
+> Compare cancellation policies for regular and VIP tickets and explain refund processing time.
+
+Subqueries:
+
+1. What is the regular ticket cancellation policy?
+2. What is the VIP ticket cancellation policy?
+3. How long does refund processing take?
+
+## 8.4 Step-back prompting
+
+Generate a broader question to retrieve background knowledge.
+
+Original:
+
+> Why was my refund only ₹800 for a ₹1,000 ticket?
+
+Step-back query:
+
+> How are cancellation charges and refund percentages calculated?
+
+## 8.5 HyDE — Hypothetical Document Embeddings
+
+Generate a hypothetical answer and use its embedding for retrieval.
+
+$$
+h=\operatorname{LLM}(q)
+$$
+
+$$
+\mathbf e_h=f(h)
+$$
+
+$$
+R(q)=
+\operatorname{TopK}_i
+\operatorname{sim}(\mathbf e_h,\mathbf v_i)
+$$
+
+The hypothetical answer is a retrieval aid. Only verified source documents should support the final answer.
+
+### Comparison
+
+| Technique | Primary purpose |
+|---|---|
+| Rewriting | Improve clarity |
+| Expansion | Increase vocabulary coverage |
+| Decomposition | Handle multi-part questions |
+| Step-back | Retrieve broader knowledge |
+| HyDE | Reduce query-document representation mismatch |

@@ -1,0 +1,128 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.workflow-orchestration
+title: "Workflow Orchestration"
+description: "Workflow orchestration coordinates task execution, dependencies, retries, state transitions and recovery."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Workflow orchestration coordinates task execution, dependencies, retries, state transitions and recovery.
+
+## 10.1 Prompt chaining
+
+Break a complex task into sequential model calls.
+
+$$
+y_1=f_1(x)
+$$
+
+$$
+y_2=f_2(y_1)
+$$
+
+$$
+y_3=f_3(y_2)
+$$
+
+Example:
+
+<Diagram file="genai-workflow-orchestration-1" label="Workflow Orchestration — Prompt chaining" />
+
+[Open full-size diagram](/figures/genai-workflow-orchestration-1.svg)
+
+## 10.2 Routing
+
+Select different processing paths based on input.
+
+$$
+r^*=\arg\max_rP(r\mid x)
+$$
+
+<Diagram file="genai-workflow-orchestration-2" label="Workflow Orchestration — Routing" />
+
+[Open full-size diagram](/figures/genai-workflow-orchestration-2.svg)
+
+## 10.3 Parallelization
+
+Execute independent subtasks simultaneously.
+
+Examples:
+
+- Retrieve information from multiple sources.
+- Evaluate a response using multiple criteria.
+- Process independent documents.
+
+## 10.4 Orchestrator-workers pattern
+
+A central orchestrator dynamically distributes tasks.
+
+$$
+\{t_1,\ldots,t_n\}=Decompose(G)
+$$
+
+$$
+y_i=Worker_i(t_i)
+$$
+
+$$
+y=Aggregate(y_1,\ldots,y_n)
+$$
+
+## 10.5 Evaluator-optimizer pattern
+
+One component generates an output while another evaluates it.
+
+$$
+y_t=Generate(x,e_{t-1})
+$$
+
+$$
+e_t=Evaluate(y_t)
+$$
+
+Repeat until:
+
+$$
+Score(y_t)\ge\tau
+$$
+
+or a defined execution budget is reached.
+
+## 10.6 Saga pattern
+
+Useful for distributed workflows involving multiple microservices.
+
+Example:
+
+<Diagram file="genai-workflow-orchestration-3" label="Workflow Orchestration — Saga pattern" />
+
+[Open full-size diagram](/figures/genai-workflow-orchestration-3.svg)
+
+### Compensating transactions
+
+| Forward action | Compensation |
+|---|---|
+| Lock seats | Release seats |
+| Create pending booking | Cancel pending booking |
+| Capture payment | Initiate authorized refund |
+| Reserve inventory | Restore inventory |
+
+A compensation is a new business operation. Some external actions cannot be fully reversed.
+
+### Orchestration technologies
+
+| Technology | Primary use |
+|---|---|
+| LangGraph | Stateful agent graphs |
+| Temporal | Durable workflows |
+| Spring AI | Java AI application integration |
+| LangChain4j | Java LLM and tool integration |
+| Apache Airflow | Scheduled data pipelines |
+| AWS Step Functions | Managed workflow orchestration |
+| Kafka | Event-driven coordination |
+| Camunda | Business process orchestration |

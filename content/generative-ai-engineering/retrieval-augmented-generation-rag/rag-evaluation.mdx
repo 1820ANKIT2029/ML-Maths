@@ -1,0 +1,192 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.rag-evaluation
+title: "RAG Evaluation"
+description: "RAG evaluation must separately measure retrieval, generation and end-to-end performance. Frameworks such as RAGAS formalize several of these dimensions."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "RAGAS: Automated Evaluation of Retrieval Augmented Generation"
+    url: "https://arxiv.org/abs/2309.15217"
+---
+
+RAG evaluation must separately measure retrieval, generation and end-to-end performance. Frameworks such as RAGAS formalize several of these dimensions. <Citation id="source1" />
+
+<Diagram file="genai-rag-evaluation-1" label="RAG Evaluation" />
+
+[Open full-size diagram](/figures/genai-rag-evaluation-1.svg)
+
+## 14.1 Retrieval metrics
+
+Let:
+
+- $R_K$ — top-$K$ retrieved documents
+- $G$ — ground-truth relevant documents
+
+### Precision@K
+
+$$
+P@K=\frac{|R_K\cap G|}{K}
+$$
+
+### Recall@K
+
+$$
+R@K=\frac{|R_K\cap G|}{|G|}
+$$
+
+### Hit Rate@K
+
+$$
+HR@K=
+\frac1N
+\sum_{i=1}^{N}
+\mathbb 1[R_{i,K}\cap G_i\neq\emptyset]
+$$
+
+### Mean Reciprocal Rank
+
+$$
+MRR=
+\frac1N
+\sum_{i=1}^{N}
+\frac1{\operatorname{rank}_i}
+$$
+
+A query with no relevant result contributes zero.
+
+### NDCG@K
+
+$$
+DCG@K=
+\sum_{i=1}^{K}
+\frac{2^{rel_i}-1}{\log_2(i+1)}
+$$
+
+$$
+NDCG@K=
+\frac{DCG@K}{IDCG@K}
+$$
+
+## 14.2 Generation metrics
+
+### Faithfulness
+
+Measures how many generated factual claims are supported by retrieved context.
+
+$$
+F=
+\frac{\text{Supported claims}}
+{\text{Total factual claims}}
+$$
+
+### Answer relevance
+
+Measures whether the answer addresses the question.
+
+A simple embedding-based proxy is:
+
+$$
+AR=\cos(f(q),f(y))
+$$
+
+This proxy cannot independently establish correctness or completeness.
+
+### Answer correctness
+
+Compare generated claims against verified ground truth.
+
+$$
+P=\frac{TP}{TP+FP}
+$$
+
+$$
+R=\frac{TP}{TP+FN}
+$$
+
+$$
+F_1=\frac{2PR}{P+R}
+$$
+
+### Context recall
+
+$$
+CR=
+\frac{
+\text{Reference claims supported by retrieved context}
+}{
+\text{Total reference claims}
+}
+$$
+
+### Important distinction
+
+| Metric | Question answered |
+|---|---|
+| Faithfulness | Is the answer supported by the context? |
+| Correctness | Is the answer factually correct? |
+| Relevance | Does it answer the question? |
+| Context precision | Is retrieved information useful? |
+| Context recall | Was the required evidence retrieved? |
+
+An answer can be faithful but incorrect when its source document contains outdated information.
+
+## 14.3 Numerical example
+
+Ground-truth relevant documents:
+
+$$
+G=\{D_1,D_3,D_7,D_9\}
+$$
+
+Retrieved documents:
+
+$$
+R_5=[D_2,D_1,D_3,D_5,D_7]
+$$
+
+Then:
+
+$$
+P@5=\frac35=0.60
+$$
+
+$$
+R@5=\frac34=0.75
+$$
+
+$$
+RR=\frac12=0.50
+$$
+
+Suppose the generated answer contains five factual claims, four supported by the context.
+
+$$
+Faithfulness=\frac45=0.80
+$$
+
+## 14.4 Engineering metrics
+
+| Metric | Purpose |
+|---|---|
+| P50/P95/P99 latency | Response performance |
+| Time to first token | Streaming responsiveness |
+| Cost per query | Economic efficiency |
+| Tokens per request | Context efficiency |
+| Index freshness | Knowledge freshness |
+| Cache hit rate | Resource optimization |
+| Abstention accuracy | Handling insufficient evidence |
+| Unauthorized retrieval rate | Access control validation |
+
+### Evaluation frameworks
+
+- RAGAS
+- DeepEval
+- TruLens
+- Arize Phoenix
+- LangSmith
+- MLflow
+
+Use human-reviewed test sets to calibrate automated LLM judges.

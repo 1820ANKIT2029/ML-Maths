@@ -1,0 +1,101 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.document-parsing-pdf-html-docx
+title: "Document Parsing (PDF, HTML, DOCX)"
+description: "Document parsing converts heterogeneous document formats into structured representations suitable for retrieval."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Document parsing converts heterogeneous document formats into structured representations suitable for retrieval.
+
+## 3.1 PDF parsing
+
+PDF documents may contain:
+
+- Text
+- Tables
+- Images
+- Multiple columns
+- Headers and footers
+- Mathematical expressions
+- Scanned pages
+
+### Parsing techniques
+
+| Technique | Purpose |
+|---|---|
+| Native text extraction | Digitally generated PDFs |
+| OCR | Scanned documents |
+| Layout analysis | Reading order and columns |
+| Table extraction | Structured tabular information |
+| Vision-language parsing | Complex layouts and diagrams |
+
+### Useful libraries
+
+- PyMuPDF
+- pdfplumber
+- Apache Tika
+- Docling
+- Unstructured
+- Tesseract OCR
+
+## 3.2 HTML parsing
+
+HTML content contains useful information and unnecessary elements.
+
+Typical processing involves:
+
+1. Parse the DOM.
+2. Remove navigation and advertisements.
+3. Remove scripts and styles.
+4. Extract main content.
+5. Preserve heading hierarchy.
+6. Preserve meaningful links and tables.
+
+Libraries:
+
+- BeautifulSoup
+- lxml
+- Trafilatura
+- Jsoup for Java
+
+## 3.3 DOCX parsing
+
+Extract:
+
+- Paragraphs
+- Headings
+- Tables
+- Lists
+- Document properties
+- Embedded objects
+
+Libraries:
+
+- python-docx
+- Apache POI
+- Apache Tika
+
+### Structured intermediate representation
+
+```json
+{
+  "document_id": "refund-policy-v3",
+  "title": "Refund Policy",
+  "section": "Cancellation Rules",
+  "page": 4,
+  "content_type": "paragraph",
+  "text": "Cancellation before 24 hours qualifies for an 80% refund."
+}
+```
+
+### Important principle
+
+**Preserve document structure during parsing.**
+
+Flattening an entire document into plain text can destroy relationships between headings, paragraphs, tables and exceptions.

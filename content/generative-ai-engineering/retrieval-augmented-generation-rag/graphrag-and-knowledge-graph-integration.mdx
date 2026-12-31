@@ -1,0 +1,137 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.graphrag-and-knowledge-graph-integration
+title: "GraphRAG and Knowledge Graph Integration"
+description: "GraphRAG integrates graph-based knowledge representation with retrieval-augmented generation."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "From Local to Global: A Graph RAG Approach to Query-Focused Summarization"
+    url: "https://www.microsoft.com/en-us/research/publication/from-local-to-global-a-graph-rag-approach-to-query-focused-summarization/?msockid=3f36789bc5ba65b103836e30c47a6420&utm_source=chatgpt.com"
+---
+
+## Definition
+
+GraphRAG integrates graph-based knowledge representation with retrieval-augmented generation.
+
+A knowledge graph is represented by:
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+- $V$ — entities
+- $E$ — relationships
+
+Each fact can be represented as a triple.
+
+$$
+(h,r,t)
+$$
+
+Where:
+
+- $h$ — head entity
+- $r$ — relation
+- $t$ — tail entity
+
+### Example
+
+<Diagram file="genai-graphrag-and-knowledge-graph-integration-1" label="GraphRAG and Knowledge Graph Integration — Example" />
+
+[Open full-size diagram](/figures/genai-graphrag-and-knowledge-graph-integration-1.svg)
+
+Example triples:
+
+$$
+(\text{Booking},\text{contains},\text{Ticket})
+$$
+
+$$
+(\text{Ticket},\text{belongsTo},\text{Event})
+$$
+
+$$
+(\text{Event},\text{organizedBy},\text{Organizer})
+$$
+
+## GraphRAG indexing pipeline
+
+1. Parse documents.
+2. Extract entities.
+3. Extract relationships.
+4. Perform entity resolution.
+5. Construct the knowledge graph.
+6. Attach source provenance.
+7. Detect communities.
+8. Generate community summaries.
+9. Index entities and summaries where useful.
+
+Microsoft's GraphRAG approach uses entity graphs and community summaries to support questions involving broad themes across a corpus. <Citation id="source1" />
+
+## 16.1 Local search
+
+Retrieve information around specific entities.
+
+Example:
+
+> Which organizer manages Event A, and what other events does that organizer manage?
+
+For a starting entity $v$:
+
+$$
+N_k(v)=
+\{u\in V:\operatorname{dist}(u,v)\le k\}
+$$
+
+## 16.2 Global search
+
+Retrieve and synthesize information across communities.
+
+Example:
+
+> What are the major reasons customers request refunds across all events?
+
+Community reports can support corpus-level summarization.
+
+## 16.3 Graph-based ranking
+
+Personalized PageRank can rank nodes relative to a query-specific starting distribution.
+
+$$
+\mathbf p=
+\alpha P^\top\mathbf p+
+(1-\alpha)\mathbf s
+$$
+
+Where:
+
+- $P$ — row-stochastic transition matrix
+- $\mathbf s$ — query-specific seed distribution
+- $\alpha$ — continuation probability
+- $\mathbf p$ — node relevance scores
+
+## Vector RAG vs GraphRAG
+
+| Property | Vector RAG | GraphRAG |
+|---|---|---|
+| Representation | Embeddings | Entities and relationships |
+| Retrieval | Similarity search | Graph traversal and ranking |
+| Semantic questions | Strong | Depends on integration |
+| Multi-hop relationships | Limited without additional steps | Natural fit |
+| Global summarization | Challenging | Supported through community summaries |
+| Indexing cost | Lower | Generally higher |
+| Maintenance | Simpler | More complex |
+
+### Technologies
+
+- Neo4j
+- Amazon Neptune
+- ArangoDB
+- NetworkX
+- Microsoft GraphRAG
+- RDF and SPARQL

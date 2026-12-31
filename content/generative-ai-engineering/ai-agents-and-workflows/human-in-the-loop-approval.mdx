@@ -1,0 +1,93 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.human-in-the-loop-approval
+title: "Human-in-the-loop Approval"
+description: "Human-in-the-loop systems pause execution when a human decision, clarification or authorization is required."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Interrupts"
+    url: "https://docs.langchain.com/oss/javascript/langgraph/interrupts"
+---
+
+## Definition
+
+Human-in-the-loop systems pause execution when a human decision, clarification or authorization is required.
+
+### Common use cases
+
+- Financial transactions
+- Sending external communications
+- Booking confirmation
+- Account deletion
+- Publishing content
+- Sensitive data disclosure
+- High-impact business decisions
+
+## Approval workflow
+
+<Diagram file="genai-human-in-the-loop-approval-1" label="Human-in-the-loop Approval — Approval workflow" />
+
+[Open full-size diagram](/figures/genai-human-in-the-loop-approval-1.svg)
+
+### Example approval request
+
+```json
+{
+  "approval_id": "AP-101",
+  "workflow_id": "WF-101",
+  "action": "ISSUE_REFUND",
+  "booking_id": "B101",
+  "amount_paise": 80000,
+  "currency": "INR",
+  "status": "PENDING",
+  "action_version": 3
+}
+```
+
+### Approval conditions
+
+Let:
+
+$$
+A=(user,action,resource,parameters,version)
+$$
+
+An approval is valid only for the authorized operation.
+
+$$
+ValidApproval=
+Approved
+\land IdentityMatches
+\land ActionMatches
+\land Unexpired
+\land Unused
+$$
+
+Changing the refund from ₹800 to ₹1,000 should require a new approval.
+
+### Risk-based approval
+
+A possible risk score is:
+
+$$
+Risk=P(\text{Failure})\times Impact
+$$
+
+A system may route higher-risk operations for human review.
+
+Mandatory business and authorization requirements remain binding regardless of the estimated risk score.
+
+### Implementation considerations
+
+- Persist workflow state before pausing.
+- Authenticate the approver.
+- Display exact action parameters.
+- Define approval expiration.
+- Prevent approval replay.
+- Revalidate business conditions.
+- Maintain an audit trail.
+
+LangGraph interrupts are one example of a mechanism that supports pausing execution, persisting state and resuming with external input. <Citation id="source1" />

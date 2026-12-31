@@ -1,0 +1,84 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.metadata-extraction
+title: "Metadata Extraction"
+description: "Metadata provides additional information about documents and chunks to improve filtering, ranking, security and attribution."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Metadata provides additional information about documents and chunks to improve filtering, ranking, security and attribution.
+
+### Types of metadata
+
+| Category | Examples |
+|---|---|
+| Descriptive | Title, author, topic |
+| Structural | Page, chapter, section |
+| Temporal | Created date, effective date |
+| Security | Tenant ID, access groups |
+| Technical | Embedding model, parser version |
+| Business | Product ID, department |
+| Provenance | Source URL, document version |
+
+### Example
+
+```json
+{
+  "chunk_id": "refund-v3-004",
+  "document_id": "refund-policy",
+  "version": 3,
+  "title": "Refund Policy",
+  "section": "4.2",
+  "page": 4,
+  "category": "PAYMENT",
+  "language": "en",
+  "tenant_id": "tenant-101",
+  "access_groups": ["CUSTOMER"],
+  "embedding_version": "v2",
+  "active": true
+}
+```
+
+### Metadata-filtered retrieval
+
+Without filters:
+
+$$
+\operatorname{TopK}_{c\in\mathcal D}
+\operatorname{sim}(q,c)
+$$
+
+With filters:
+
+$$
+\mathcal D_F=
+\{c\in\mathcal D:F(c)=1\}
+$$
+
+$$
+\operatorname{TopK}_{c\in\mathcal D_F}
+\operatorname{sim}(q,c)
+$$
+
+Example SQL:
+
+## Implementation
+
+### SQL
+
+```sql
+SELECT chunk_id, content
+FROM document_chunks
+WHERE tenant_id = :tenantId
+  AND category = 'PAYMENT'
+  AND active = TRUE
+ORDER BY embedding <=> :queryEmbedding
+LIMIT 10;
+```
+
+The tenant identity must come from trusted authentication context. A complete implementation also enforces document-level permissions.

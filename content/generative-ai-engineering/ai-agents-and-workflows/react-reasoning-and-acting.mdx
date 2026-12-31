@@ -1,0 +1,94 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.react-reasoning-and-acting
+title: "ReAct (Reasoning and Acting)"
+description: "ReAct is an agent architecture that interleaves decision-making and external actions, allowing observations to influence subsequent decisions."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "ReAct: Synergizing Reasoning and Acting in Language Models"
+    url: "https://arxiv.org/abs/2210.03629"
+---
+
+## Definition
+
+ReAct is an agent architecture that interleaves decision-making and external actions, allowing observations to influence subsequent decisions.
+
+It was introduced in the paper *ReAct: Synergizing Reasoning and Acting in Language Models*. <Citation id="source1" />
+
+## Execution cycle
+
+<Diagram file="genai-react-reasoning-and-acting-1" label="ReAct (Reasoning and Acting) — Execution cycle" />
+
+[Open full-size diagram](/figures/genai-react-reasoning-and-acting-1.svg)
+
+### Mathematical representation
+
+Interaction history:
+
+$$
+H_t=(q,a_1,o_1,\ldots,a_{t-1},o_{t-1})
+$$
+
+Action selection:
+
+$$
+a_t\sim\pi_\theta(a\mid H_t)
+$$
+
+Execution:
+
+$$
+o_t=Environment(a_t)
+$$
+
+History update:
+
+$$
+H_{t+1}=H_t\cup\{(a_t,o_t)\}
+$$
+
+Here the update represents appending an ordered interaction.
+
+Termination occurs when:
+
+$$
+GoalSatisfied(H_t)
+\lor t\ge T_{\max}
+\lor BudgetExhausted
+$$
+
+### Example execution trace
+
+User:
+
+> Why was my refund only ₹800?
+
+| Step | Action | Observation |
+|---|---|---|
+| 1 | `get_booking("B101")` | Original payment ₹1,000 |
+| 2 | `get_refund("B101")` | Refunded ₹800 |
+| 3 | `get_cancellation_time("B101")` | 30 hours before event |
+| 4 | `search_refund_policy()` | Applicable refund rate 80% |
+| 5 | `calculate_refund()` | Expected refund ₹800 |
+
+Final answer:
+
+> Your booking qualified for an 80% refund. For a ₹1,000 booking, the refundable amount was ₹800.
+
+### Advantages
+
+- Adapts to intermediate results
+- Supports external verification
+- Handles multi-step tasks
+- Reduces dependence on model knowledge
+
+### Limitations
+
+- Repeated model calls
+- Higher latency
+- Potential execution loops
+- Error propagation
+- Additional operational complexity

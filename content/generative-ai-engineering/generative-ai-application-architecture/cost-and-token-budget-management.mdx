@@ -1,0 +1,243 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.cost-and-token-budget-management
+title: "Cost and Token Budget Management"
+description: "Cost management controls the financial resources consumed by AI models, embeddings, retrieval, tools and supporting infrastructure."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Cost management controls the financial resources consumed by AI models, embeddings, retrieval, tools and supporting infrastructure.
+
+## 8.1 Token-based cost
+
+Let:
+
+- $T_i$ — input tokens
+- $T_o$ — output tokens
+- $P_i$ — input price per million tokens
+- $P_o$ — output price per million tokens
+
+$$
+\boxed{
+C=
+\frac{T_iP_i+T_oP_o}{10^6}
+}
+$$
+
+### Numerical example
+
+Assume hypothetical prices:
+
+| Parameter | Value |
+|---|---:|
+| Input price | &#36;2 per million tokens |
+| Output price | &#36;8 per million tokens |
+| Input tokens | 3,000 |
+| Output tokens | 500 |
+
+$$
+C=
+\frac{3000(2)+500(8)}{10^6}
+$$
+
+$$
+\boxed{C=\$0.01}
+$$
+
+For 100,000 requests daily:
+
+$$
+C_{daily}=100000(0.01)
+$$
+
+$$
+\boxed{C_{daily}=\$1000}
+$$
+
+For 30 days:
+
+$$
+\boxed{C_{monthly}=\$30000}
+$$
+
+These are illustrative costs, independent of any current provider pricing.
+
+## 8.2 Cached input token pricing
+
+Where a provider separately prices cached input:
+
+$$
+\boxed{
+C=
+\frac{
+T_uP_u+
+T_cP_c+
+T_oP_o
+}{10^6}
+}
+$$
+
+Where:
+
+- $T_u$ — uncached input tokens
+- $T_c$ — cached input tokens
+- $P_c$ — cached input price
+
+Additional provider-specific charges must be included separately.
+
+## 8.3 Total application cost
+
+$$
+C_{\text{total}}=
+C_{\text{LLM}}
++C_{\text{embedding}}
++C_{\text{reranking}}
++C_{\text{vectorDB}}
++C_{\text{tools}}
++C_{\text{storage}}
++C_{\text{compute}}
++C_{\text{network}}
+$$
+
+For an agent performing $K$ model calls:
+
+$$
+\boxed{
+C_{\text{agent}}=
+\sum_{i=1}^{K}
+(C_{\text{LLM},i}+C_{\text{tool},i})
++C_{\text{other}}
+}
+$$
+
+## 8.4 Token budget allocation
+
+Suppose an application allows 16,000 tokens per request.
+
+| Component | Allocation |
+|---|---:|
+| System instructions | 1,000 |
+| Conversation history | 4,000 |
+| RAG evidence | 5,000 |
+| Tool definitions and results | 2,000 |
+| User query | 1,000 |
+| Output reservation | 3,000 |
+| **Total** | **16,000** |
+
+### Optimization objective
+
+$$
+\max_{b_1,\ldots,b_n}Q(b_1,\ldots,b_n)
+$$
+
+Subject to:
+
+$$
+\sum_{i=1}^{n}b_i\le B_{\max}
+$$
+
+$$
+C(b_1,\ldots,b_n)\le C_{\max}
+$$
+
+This represents a constrained resource allocation problem.
+
+## 8.5 Cost-aware model routing
+
+| Task | Suggested model class |
+|---|---|
+| Intent classification | Small model |
+| Simple FAQ | Cache or small model |
+| Entity extraction | Small structured-output model |
+| Document summarization | Efficient long-context model |
+| Complex reasoning | Higher-capability model |
+| Screenshot analysis | Vision-language model |
+| Financial calculation | Deterministic calculation service |
+
+### Cascade architecture
+
+<Diagram file="genai-cost-and-token-budget-management-1" label="Cost and Token Budget Management — Cascade architecture" />
+
+[Open full-size diagram](/figures/genai-cost-and-token-budget-management-1.svg)
+
+Expected cascade cost:
+
+$$
+E[C]=C_s+p_fC_l
+$$
+
+Where $p_f$ is the fraction escalated to the larger model.
+
+Example:
+
+$$
+C_s=\$0.001,\quad C_l=\$0.02
+$$
+
+$$
+p_f=0.2
+$$
+
+$$
+E[C]=0.001+0.2(0.02)
+$$
+
+$$
+\boxed{E[C]=\$0.005}
+$$
+
+Compared with always using the larger model:
+
+$$
+Savings=1-\frac{0.005}{0.02}
+$$
+
+$$
+\boxed{Savings=75\%}
+$$
+
+Quality must be evaluated before adopting this routing strategy.
+
+## 8.6 Budget reservation and settlement
+
+A common distributed systems problem occurs when multiple requests concurrently check the same remaining budget.
+
+Suppose:
+
+$$
+RemainingBudget=\$1
+$$
+
+Two requests each require:
+
+$$
+EstimatedCost=\$0.8
+$$
+
+Both independently observe sufficient funds.
+
+Actual total:
+
+$$
+0.8+0.8=\$1.6
+$$
+
+### Solution
+
+1. Estimate maximum permitted request cost.
+2. Atomically reserve the budget.
+3. Execute generation within the reservation.
+4. Obtain authoritative usage.
+5. Settle actual charges.
+6. Release unused reservation.
+
+<Diagram file="genai-cost-and-token-budget-management-2" label="Cost and Token Budget Management — Solution" />
+
+[Open full-size diagram](/figures/genai-cost-and-token-budget-management-2.svg)
+
+If actual usage is uncertain after a timeout, retain enough reservation for reconciliation.

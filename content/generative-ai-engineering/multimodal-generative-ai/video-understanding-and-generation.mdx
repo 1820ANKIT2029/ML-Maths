@@ -1,0 +1,250 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.video-understanding-and-generation
+title: "Video Understanding and Generation"
+description: "Represent video as ordered frames and model both spatial and temporal information."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "Is Space-Time Attention All You Need for Video Understanding?"
+    url: "https://arxiv.org/abs/2102.05095"
+  - id: source2
+    label: "Video Diffusion Models"
+    url: "https://arxiv.org/abs/2204.03458"
+---
+
+## 8.1 Video representation
+
+A video consists of an ordered sequence of frames.
+
+$$
+V=(I_1,I_2,\ldots,I_F)
+$$
+
+$$
+V\in\mathbb R^{F\times H\times W\times C}
+$$
+
+For duration $T$ and frame rate $r$:
+
+$$
+F=rT
+$$
+
+### Example
+
+A 60-second video at 30 FPS contains:
+
+$$
+F=60\times30=1800
+$$
+
+frames.
+
+For 1920 × 1080 RGB frames with 8 bits per channel:
+
+$$
+Storage=1800\times1920\times1080\times3
+$$
+
+$$
+\boxed{\approx11.2\text{ GB}}
+$$
+
+This is the uncompressed frame data.
+
+## 8.2 Video understanding tasks
+
+| Task | Output |
+|---|---|
+| Action recognition | Activity label |
+| Object tracking | Object trajectories |
+| Video captioning | Description |
+| Temporal localization | Event start and end times |
+| Video QA | Answer to a question |
+| Video summarization | Important events |
+| Scene detection | Scene boundaries |
+| Video retrieval | Relevant video segments |
+| Multimodal analysis | Combined audio and visual understanding |
+
+## 8.3 Frame sampling
+
+Processing every frame is computationally expensive.
+
+### Uniform sampling
+
+For $K$ selected frames:
+
+$$
+i_k=
+\left\lfloor
+\frac{kF}{K}
+\right\rfloor
+$$
+
+Where:
+
+$$
+k=0,\ldots,K-1
+$$
+
+### Sampling strategies
+
+| Method | Description |
+|---|---|
+| Uniform | Sample regularly |
+| Keyframe | Select representative frames |
+| Scene-based | Detect scene changes |
+| Motion-based | Prioritize movement |
+| Query-aware | Select question-relevant frames |
+| Adaptive | Increase sampling around important events |
+
+## 8.4 Spatiotemporal attention
+
+Videos contain two important dimensions of information.
+
+- Spatial information — relationships inside a frame.
+- Temporal information — relationships between frames.
+
+Let:
+
+$$
+X\in\mathbb R^{F\times N\times d}
+$$
+
+Where $N$ is the number of patches per frame.
+
+### Full attention
+
+Total tokens:
+
+$$
+L=FN
+$$
+
+Attention score computation:
+
+$$
+O(F^2N^2d)
+$$
+
+### Divided space-time attention
+
+Spatial attention:
+
+$$
+O(FN^2d)
+$$
+
+Temporal attention:
+
+$$
+O(NF^2d)
+$$
+
+Combined:
+
+$$
+\boxed{
+O((FN^2+NF^2)d)
+}
+$$
+
+TimeSformer investigates attention mechanisms that separately model spatial and temporal relationships in videos. <Citation id="source1" />
+
+### Numerical example
+
+Suppose:
+
+$$
+F=16,\quad N=196
+$$
+
+Full attention pair count:
+
+$$
+(16\times196)^2=9834496
+$$
+
+Divided attention:
+
+$$
+16(196)^2+196(16)^2
+$$
+
+$$
+=664832
+$$
+
+Reduction factor:
+
+$$
+\frac{9834496}{664832}\approx14.79
+$$
+
+Approximately 14.8 times fewer attention score elements.
+
+## 8.5 Video generation
+
+Video generation models learn:
+
+$$
+P_\theta(V\mid c)
+$$
+
+### Autoregressive video generation
+
+$$
+P(V\mid c)=
+\prod_{t=1}^{F}
+P(I_t\mid I_{<t},c)
+$$
+
+### Video diffusion
+
+Extend diffusion models to spatiotemporal tensors. <Citation id="source2" />
+
+$$
+V_t=
+\sqrt{\bar\alpha_t}V_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+$$
+
+Training objective:
+
+$$
+\mathcal L=
+\mathbb E
+\left[
+\|\epsilon-\epsilon_\theta(V_t,t,c)\|^2
+\right]
+$$
+
+### Architecture
+
+<Diagram file="genai-video-understanding-and-generation-1" label="Video Understanding and Generation — Architecture" />
+
+[Open full-size diagram](/figures/genai-video-understanding-and-generation-1.svg)
+
+### Major challenges
+
+- Temporal consistency
+- Object permanence
+- Motion realism
+- Physical consistency
+- Identity consistency
+- Long-duration coherence
+- High computational cost
+- Audio-video synchronization
+
+### Video generation evaluation
+
+| Metric | Purpose |
+|---|---|
+| FVD | Video feature distribution similarity |
+| Temporal consistency | Frame-to-frame coherence |
+| Text-video similarity | Prompt alignment |
+| Optical flow consistency | Motion consistency |
+| Human evaluation | Realism and overall quality |

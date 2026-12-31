@@ -1,0 +1,286 @@
+---
+id: generative-ai-engineering.multimodal-generative-ai.image-understanding-and-generation
+title: "Image Understanding and Generation"
+description: "Image understanding extracts semantic information from visual data."
+status: draft
+references:
+  - id: notes
+    label: "Multimodal Generative AI — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "High-Resolution Image Synthesis with Latent Diffusion Models"
+    url: "https://arxiv.org/abs/2112.10752"
+---
+
+## 4.1 Image understanding
+
+Image understanding extracts semantic information from visual data.
+
+### Major tasks
+
+| Task | Output |
+|---|---|
+| Classification | Class label |
+| Object detection | Bounding boxes and labels |
+| Segmentation | Pixel-level masks |
+| Captioning | Image description |
+| Visual QA | Answer to a question |
+| OCR | Extracted text |
+| Visual grounding | Text-associated image regions |
+| Chart understanding | Values and relationships |
+| Visual reasoning | Inferences based on visual evidence |
+
+### Image captioning
+
+$$
+P(Y\mid I)=
+\prod_{t=1}^{T}
+P(y_t\mid y_{<t},I)
+$$
+
+Training loss:
+
+$$
+\mathcal L_{caption}
+=
+-\sum_{t=1}^{T}
+\log P(y_t\mid y_{<t},I)
+$$
+
+### Visual Question Answering
+
+Given image $I$ and question $Q$:
+
+$$
+\hat A=
+\arg\max_A P(A\mid I,Q)
+$$
+
+Example:
+
+> How many seats are available in the highlighted section?
+
+The model must associate the question with the relevant visual region.
+
+## 4.2 Image generation
+
+Image generation learns a distribution over images.
+
+### Unconditional generation
+
+$$
+x\sim P_\theta(x)
+$$
+
+### Conditional generation
+
+$$
+x\sim P_\theta(x\mid c)
+$$
+
+Where $c$ may represent:
+
+- Text prompt
+- Class label
+- Reference image
+- Depth map
+- Segmentation mask
+- Sketch
+- Pose information
+
+### Generative architectures
+
+| Architecture | Core principle |
+|---|---|
+| GAN | Adversarial training |
+| VAE | Probabilistic latent representation |
+| Autoregressive model | Sequential token generation |
+| Diffusion model | Iterative denoising |
+| Flow matching | Learn continuous transport |
+| Normalizing flow | Invertible transformations |
+
+## 4.3 Diffusion models
+
+### Forward diffusion
+
+Gradually add Gaussian noise.
+
+$$
+q(x_t\mid x_{t-1})
+=
+\mathcal N
+\left(
+\sqrt{1-\beta_t}x_{t-1},
+\beta_tI
+\right)
+$$
+
+Define:
+
+$$
+\alpha_t=1-\beta_t
+$$
+
+$$
+\bar\alpha_t=\prod_{s=1}^{t}\alpha_s
+$$
+
+Then:
+
+$$
+\boxed{
+x_t=
+\sqrt{\bar\alpha_t}x_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+}
+$$
+
+Where:
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+### Reverse diffusion
+
+Learn the denoising distribution.
+
+$$
+p_\theta(x_{t-1}\mid x_t,c)
+=
+\mathcal N
+\left(
+\mu_\theta(x_t,t,c),
+\Sigma_\theta(x_t,t,c)
+\right)
+$$
+
+### Noise prediction loss
+
+$$
+\boxed{
+\mathcal L=
+\mathbb E_{x_0,t,\epsilon}
+\left[
+\|\epsilon-\epsilon_\theta(x_t,t,c)\|_2^2
+\right]
+}
+$$
+
+## 4.4 Latent Diffusion Models (LDM)
+
+Latent diffusion performs the diffusion process in the compressed representation of an image, reducing computational requirements. <Citation id="source1" />
+
+<Diagram file="genai-image-understanding-and-generation-1" label="Image Understanding and Generation — Latent Diffusion Models (LDM)" />
+
+[Open full-size diagram](/figures/genai-image-understanding-and-generation-1.svg)
+
+Encoding:
+
+$$
+z_0=E(x)
+$$
+
+Diffusion:
+
+$$
+z_t=
+\sqrt{\bar\alpha_t}z_0+
+\sqrt{1-\bar\alpha_t}\epsilon
+$$
+
+Decoding:
+
+$$
+\hat x=D(\hat z_0)
+$$
+
+### Numerical example
+
+Original image:
+
+$$
+512\times512\times3=786432
+$$
+
+Example latent tensor:
+
+$$
+64\times64\times4=16384
+$$
+
+Representation size ratio:
+
+$$
+\frac{786432}{16384}=48
+$$
+
+$$
+\boxed{48\times\text{ fewer scalar elements}}
+$$
+
+Actual memory and computation savings depend on the architecture and numerical precision.
+
+## 4.5 Classifier-Free Guidance (CFG)
+
+Control the influence of conditioning information.
+
+$$
+\boxed{
+\hat\epsilon=
+\epsilon_\theta(x_t,t,\emptyset)
++
+w\left[
+\epsilon_\theta(x_t,t,c)
+-
+\epsilon_\theta(x_t,t,\emptyset)
+\right]
+}
+$$
+
+Where:
+
+- $w$ — guidance scale
+- $c$ — conditioning information
+- $\emptyset$ — unconditional input
+
+Higher guidance can improve prompt adherence while reducing diversity or introducing artifacts.
+
+### Image generation applications
+
+| Task | Description |
+|---|---|
+| Text-to-image | Generate images from descriptions |
+| Image-to-image | Transform an existing image |
+| Inpainting | Fill selected regions |
+| Outpainting | Extend image boundaries |
+| Super-resolution | Increase image resolution |
+| Style transfer | Modify visual appearance |
+| Controlled generation | Condition generation on structural inputs |
+
+## 4.6 Image generation evaluation
+
+### Fréchet Inception Distance (FID)
+
+Compare distributions of real and generated image features.
+
+$$
+FID=
+\|\mu_r-\mu_g\|_2^2+
+Tr\left(
+\Sigma_r+\Sigma_g-
+2(\Sigma_r^{1/2}\Sigma_g\Sigma_r^{1/2})^{1/2}
+\right)
+$$
+
+Lower FID generally indicates closer feature distributions under the same evaluation protocol.
+
+| Metric | Measures |
+|---|---|
+| FID | Distribution similarity |
+| KID | Kernel-based distribution distance |
+| CLIPScore | Image-text alignment |
+| LPIPS | Perceptual difference |
+| PSNR | Reconstruction fidelity |
+| SSIM | Structural similarity |
+| Human evaluation | Visual quality and preference |

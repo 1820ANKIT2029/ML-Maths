@@ -1,0 +1,165 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.idempotency-and-duplicate-tool-calls
+title: "Idempotency and Duplicate Tool Calls"
+description: "An operation is idempotent when repeating the same logical request produces the same intended observable effect."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "https://docs.stripe.com/api/idempotent_requests"
+    url: "https://docs.stripe.com/api/idempotent_requests"
+---
+
+## Definition
+
+An operation is idempotent when repeating the same logical request produces the same intended observable effect.
+
+Mathematically:
+
+$$
+\boxed{f(f(x))=f(x)}
+$$
+
+For state transitions:
+
+$$
+T(T(s,a),a)=T(s,a)
+$$
+
+### Examples
+
+| Operation | Naturally idempotent? |
+|---|---|
+| Get booking status | Yes |
+| Set status to CANCELLED | Usually |
+| Set quantity to 5 | Yes |
+| Increment quantity by 1 | No |
+| Send email | No |
+| Create booking | No |
+| Transfer money | No |
+| Initiate refund | No |
+
+## 13.1 Why duplicate tool calls happen
+
+- LLM repeats a previous request
+- Network timeout
+- Application crash
+- Kafka redelivery
+- Retry mechanisms
+- Multiple workers
+- Workflow replay
+- User double-click
+
+## 13.2 Idempotency key
+
+Assign a stable identifier to each logical operation.
+
+```http
+POST /api/refunds
+Idempotency-Key: refund-B101-request-01
+Content-Type: application/json
+```
+
+```json
+{
+  "booking_id": "B101",
+  "amount_paise": 80000,
+  "currency": "INR"
+}
+```
+
+Retries reuse the same key.
+
+Payment APIs such as Stripe support idempotency keys for safely retrying supported requests, subject to their documented behavior and retention policies. <Citation id="source1" />
+
+## 13.3 PostgreSQL implementation
+
+## Implementation
+
+### SQL
+
+```sql
+CREATE TABLE tool_executions (
+    id BIGSERIAL PRIMARY KEY,
+
+    tenant_id UUID NOT NULL,
+    workflow_id UUID NOT NULL,
+
+    tool_name VARCHAR(100) NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL,
+
+    request_hash VARCHAR(128) NOT NULL,
+
+    status VARCHAR(30) NOT NULL,
+    response JSONB,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+    UNIQUE (
+        tenant_id,
+        tool_name,
+        idempotency_key
+    )
+);
+```
+
+### Python
+
+**Execution algorithm**
+
+```python
+def execute_tool(request):
+    record, acquired = reserve_atomically(request)
+
+    if not acquired:
+        if record.request_hash != request.request_hash:
+            raise IdempotencyConflict()
+
+        if record.status == "COMPLETED":
+            return record.response
+
+        return reconcile_or_report_pending(record)
+
+    result = provider.execute(
+        request.payload,
+        idempotency_key=request.idempotency_key
+    )
+
+    save_result(record, result)
+
+    return result
+```
+
+Production implementations also require handling ambiguous results, abandoned reservations and definitive failures.
+
+## 13.4 Duplicate request handling
+
+<Diagram file="genai-idempotency-and-duplicate-tool-calls-1" label="Idempotency and Duplicate Tool Calls — Duplicate request handling" />
+
+[Open full-size diagram](/figures/genai-idempotency-and-duplicate-tool-calls-1.svg)
+
+## 13.5 Delivery semantics
+
+| Semantics | Meaning |
+|---|---|
+| At-most-once | Operation may be lost, duplicate delivery avoided |
+| At-least-once | Delivery retries may produce duplicates |
+| Exactly-once | One effective execution within a defined consistency boundary |
+| Effectively-once | Duplicate attempts are tolerated through deduplication and idempotency |
+
+For distributed agent systems, a practical design is:
+
+$$
+\boxed{
+\text{At-least-once delivery}
++
+\text{Idempotent execution}
++
+\text{Reconciliation}
+}
+$$
+
+A local database uniqueness constraint alone cannot guarantee exactly-once effects across an external payment provider.

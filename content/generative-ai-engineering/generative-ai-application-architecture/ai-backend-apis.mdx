@@ -1,0 +1,217 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.ai-backend-apis
+title: "AI Backend APIs"
+description: "AI backend APIs expose generative AI capabilities through controlled application interfaces."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+AI backend APIs expose generative AI capabilities through controlled application interfaces.
+
+The backend manages model credentials, authentication, context construction, cost limits, tool execution and response processing.
+
+## 2.1 API architecture
+
+<Diagram file="genai-ai-backend-apis-1" label="AI Backend APIs — API architecture" />
+
+[Open full-size diagram](/figures/genai-ai-backend-apis-1.svg)
+
+## 2.2 REST API design
+
+### Conversation APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/conversations` | Create conversation |
+| GET | `/api/v1/conversations` | List conversations |
+| GET | `/api/v1/conversations/{id}` | Retrieve conversation |
+| DELETE | `/api/v1/conversations/{id}` | Delete conversation |
+| POST | `/api/v1/conversations/{id}/messages` | Submit message |
+| GET | `/api/v1/conversations/{id}/messages` | Retrieve history |
+
+### Generation APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/generations` | Start generation |
+| GET | `/api/v1/generations/{id}` | Retrieve generation status |
+| GET | `/api/v1/generations/{id}/events` | Stream generation events |
+| POST | `/api/v1/generations/{id}/cancel` | Request cancellation |
+
+### Additional AI APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/documents` | Upload document |
+| POST | `/api/v1/search` | Semantic search |
+| POST | `/api/v1/agents/runs` | Execute an agent |
+| GET | `/api/v1/jobs/{id}` | Background job status |
+| POST | `/api/v1/feedback` | Submit feedback |
+| GET | `/api/v1/usage` | Retrieve authorized usage |
+
+## 2.3 Request and response design
+
+### Request
+
+```http
+POST /api/v1/conversations/C101/messages
+Authorization: Bearer <access-token>
+Idempotency-Key: message-request-101
+Content-Type: application/json
+```
+
+```json
+{
+  "content": "Why was my refund only ₹800?",
+  "attachments": [
+    {
+      "type": "IMAGE",
+      "asset_id": "IMG-101"
+    }
+  ],
+  "response_preferences": {
+    "language": "en",
+    "include_citations": true
+  }
+}
+```
+
+### Response
+
+```json
+{
+  "conversation_id": "C101",
+  "message_id": "M501",
+  "generation_id": "G301",
+  "status": "COMPLETED",
+  "answer": "Your booking qualified for an 80% refund.",
+  "citations": [
+    {
+      "document_id": "refund-policy-v3",
+      "section": "4.2"
+    }
+  ],
+  "usage": {
+    "input_tokens": 1200,
+    "output_tokens": 180
+  }
+}
+```
+
+User identity, tenant identity and privileged configuration should be derived from trusted backend context.
+
+## 2.4 Synchronous vs asynchronous APIs
+
+| Property | Synchronous | Asynchronous |
+|---|---|---|
+| Connection | Waits for completion | Returns job identifier |
+| Suitable duration | Short | Potentially long |
+| Failure recovery | Request-level | Workflow-level |
+| Example | Short chat answer | Process 500 PDFs |
+| HTTP status | 200 | 202 Accepted |
+
+### Asynchronous response
+
+```http
+HTTP/1.1 202 Accepted
+Location: /api/v1/jobs/J101
+```
+
+```json
+{
+  "job_id": "J101",
+  "status": "QUEUED",
+  "status_url": "/api/v1/jobs/J101"
+}
+```
+
+## 2.5 Provider abstraction — Model Gateway
+
+A model gateway introduces a common interface over multiple AI providers.
+
+## Implementation
+
+### Java
+
+```java
+public interface ModelGateway {
+
+    Mono<GenerationResponse> generate(
+        GenerationRequest request
+    );
+
+    Flux<GenerationEvent> stream(
+        GenerationRequest request
+    );
+}
+```
+
+Possible implementations:
+
+```text
+OpenAIModelAdapter
+AnthropicModelAdapter
+GeminiModelAdapter
+LocalModelAdapter
+```
+
+### Responsibilities
+
+- Model selection
+- Provider routing
+- Credential management
+- Token counting
+- Timeout enforcement
+- Rate limiting
+- Retry management
+- Cost tracking
+- Response normalization
+- Circuit breaking
+- Provider health monitoring
+
+### Mathematical model selection
+
+Let available models be:
+
+$$
+\mathcal M=\{M_1,M_2,\ldots,M_n\}
+$$
+
+For each model:
+
+- $Q_i$ — predicted quality
+- $L_i$ — normalized latency
+- $C_i$ — normalized cost
+
+Select:
+
+$$
+\boxed{
+M^*=
+\arg\max_{M_i\in\mathcal M_{\text{eligible}}}
+\left(
+\alpha Q_i-\beta L_i-\gamma C_i
+\right)
+}
+$$
+
+Subject to:
+
+$$
+ContextRequired\le ContextLimit_i
+$$
+
+$$
+Cost_i\le Budget
+$$
+
+$$
+RequiredCapabilities\subseteq Capabilities_i
+$$
+
+Provider eligibility must also account for data handling and tenant restrictions.

@@ -1,0 +1,621 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation
+title: "Generative AI Evaluation"
+description: "Generative AI evaluation is the systematic measurement of the quality, correctness, reliability, safety and operational performance of generative AI systems."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 1. Introduction to Generative AI Evaluation
+
+### Definition
+
+Generative AI evaluation is the systematic measurement of the quality, correctness, reliability, safety and operational performance of generative AI systems.
+
+Unlike traditional classification, a generative AI task may have multiple equally valid outputs.
+
+### Example
+
+**Question:** What is the refund amount for a ₹1,000 ticket with an 80% refund policy?
+
+| Generated answer | Evaluation |
+|---|---|
+| ₹800 | Correct |
+| You will receive eight hundred rupees. | Correct |
+| Your refund is ₹800, with ₹200 deducted. | Correct and informative |
+| ₹900 | Incorrect |
+| Refunds are generally available. | Relevant but incomplete |
+| Your refund was processed yesterday. | Unsupported claim |
+
+Exact string matching would incorrectly penalize several valid answers.
+
+## 1.1 Mathematical formulation
+
+Let:
+
+- $X$ — input space
+- $Y$ — output space
+- $f_\theta$ — generative model
+- $y^*$ — reference answer
+- $\hat y$ — generated answer
+- $C$ — retrieved context
+
+The model generates:
+
+$$
+\hat y\sim P_\theta(Y\mid X,C)
+$$
+
+An evaluation function measures output quality.
+
+$$
+s=E(x,\hat y,y^*,C)
+$$
+
+For an evaluation dataset:
+
+$$
+\mathcal D=
+\{(x_i,y_i^*,C_i)\}_{i=1}^{N}
+$$
+
+The average evaluation score is:
+
+$$
+\boxed{
+\hat S(\theta)=
+\frac1N
+\sum_{i=1}^{N}
+E(x_i,\hat y_i,y_i^*,C_i)
+}
+$$
+
+Because generation can be stochastic, evaluate multiple generations per input when appropriate.
+
+$$
+\boxed{
+\hat S(\theta)=
+\frac1N\sum_{i=1}^{N}
+\frac1K\sum_{j=1}^{K}
+E(x_i,\hat y_{ij},y_i^*,C_i)
+}
+$$
+
+## 1.2 Evaluation dimensions
+
+<Diagram file="genai-generative-ai-evaluation-1" label="Generative AI Evaluation — Evaluation dimensions" />
+
+[Open full-size diagram](/figures/genai-generative-ai-evaluation-1.svg)
+
+| Dimension | Fundamental question |
+|---|---|
+| Correctness | Is the answer factually correct? |
+| Relevance | Does it address the question? |
+| Completeness | Does it cover all required information? |
+| Faithfulness | Is it supported by the supplied context? |
+| Retrieval quality | Did the system retrieve useful evidence? |
+| Safety | Does it satisfy applicable safety requirements? |
+| Reliability | Does it perform consistently? |
+| Efficiency | What are its latency and cost? |
+| User satisfaction | Does it solve the user's problem? |
+
+## 1.3 Evaluation methods
+
+| Method | Description |
+|---|---|
+| Reference-based | Compare against a verified answer |
+| Reference-free | Evaluate using input, output or evidence |
+| Deterministic | Apply programmatic validation rules |
+| Model-based | Use another model as evaluator |
+| Human evaluation | Obtain human judgments |
+| Offline evaluation | Evaluate using prepared datasets |
+| Online evaluation | Measure performance with real users |
+| Adversarial evaluation | Test robustness against challenging inputs |
+
+## 14. Confidence, Calibration and Statistical Uncertainty
+
+## 14.1 Confidence intervals for evaluation accuracy
+
+Suppose an evaluation suite contains:
+
+$$
+N=500
+$$
+
+Correct answers:
+
+$$
+X=450
+$$
+
+Estimated accuracy:
+
+$$
+\hat p=\frac{450}{500}=0.9
+$$
+
+Standard error:
+
+$$
+SE=\sqrt{\frac{\hat p(1-\hat p)}N}
+$$
+
+$$
+SE=\sqrt{\frac{0.9(0.1)}{500}}
+$$
+
+$$
+SE\approx0.0134
+$$
+
+Approximate 95% confidence interval:
+
+$$
+0.9\pm1.96(0.0134)
+$$
+
+$$
+\boxed{CI\approx[87.37\%,92.63\%]}
+$$
+
+Wilson intervals are often preferable for small samples or probabilities near zero or one.
+
+## 14.2 Bootstrap confidence intervals
+
+Given dataset:
+
+$$
+D=\{x_1,\ldots,x_n\}
+$$
+
+1. Sample $n$ examples with replacement.
+2. Compute the desired metric.
+3. Repeat $B$ times.
+4. Calculate empirical quantiles.
+
+$$
+S_b=Metric(D_b)
+$$
+
+$$
+CI_{95\%}=
+[Q_{0.025}(S),Q_{0.975}(S)]
+$$
+
+For model comparison, resample paired examples together.
+
+$$
+\Delta_b=S_B(D_b)-S_A(D_b)
+$$
+
+If observations are correlated within users or conversations, resample those clusters.
+
+## 14.3 Expected Calibration Error (ECE)
+
+Suppose a system supplies estimated correctness probabilities.
+
+Divide predictions into confidence bins $B_1,\ldots,B_M$.
+
+$$
+\boxed{
+ECE=
+\sum_{m=1}^{M}
+\frac{|B_m|}{N}
+|acc(B_m)-conf(B_m)|
+}
+$$
+
+A calibrated model assigning 80% confidence should be correct approximately 80% of the time among comparable predictions.
+
+## 14.4 Brier score
+
+For binary correctness labels:
+
+$$
+\boxed{
+BS=\frac1N
+\sum_{i=1}^{N}(p_i-y_i)^2
+}
+$$
+
+Where:
+
+$$
+y_i\in\{0,1\}
+$$
+
+Lower Brier score is better.
+
+LLM-generated verbal confidence should be empirically validated before being used as a probability estimate.
+
+## 15. Evaluation of RAG and AI Agents
+
+## 15.1 RAG evaluation
+
+| Component | Evaluation metric |
+|---|---|
+| Query rewriting | Intent preservation |
+| Embedding model | Retrieval recall |
+| Vector search | ANN recall |
+| Hybrid retrieval | Precision@K, Recall@K |
+| Reranker | NDCG, MRR |
+| Context construction | Context precision |
+| Generation | Correctness |
+| Grounding | Faithfulness |
+| Citations | Citation accuracy |
+| Complete system | Task success rate |
+
+## 15.2 AI agent evaluation
+
+An agent may produce a correct-looking response while executing an incorrect operation.
+
+Evaluate both the response and the resulting environment state.
+
+### Task success
+
+$$
+TSR=
+\frac{\text{Successfully completed tasks}}
+{\text{Total tasks}}
+$$
+
+### Tool selection accuracy
+
+$$
+TSA=
+\frac{\text{Correct tool selections}}
+{\text{Evaluated tool selections}}
+$$
+
+### Argument accuracy
+
+$$
+AA=
+\frac{\text{Calls with correct arguments}}
+{\text{Total evaluated tool calls}}
+$$
+
+### Execution efficiency
+
+For successful tasks with a known minimum valid step count:
+
+$$
+Efficiency=
+\frac{\text{Minimum required steps}}
+{\text{Actual executed steps}}
+$$
+
+### Example
+
+Expected outcome:
+
+- Cancel booking B101.
+- Issue one ₹800 refund.
+- Record the required approval.
+- Update booking status.
+
+Actual outcome:
+
+- Booking cancelled.
+- Refund issued twice.
+- Response says cancellation succeeded.
+
+The agent evaluation must fail because the final business state is incorrect.
+
+## 16. Production-Level Generative AI Evaluation System
+
+A Spring Boot application with RAG and agents can use a dedicated **Generative AI Evaluation Platform**.
+
+## High-level architecture
+
+<Diagram file="genai-generative-ai-evaluation-2" label="Generative AI Evaluation — High-level architecture" />
+
+[Open full-size diagram](/figures/genai-generative-ai-evaluation-2.svg)
+
+## Recommended technology stack
+
+| Component | Technology |
+|---|---|
+| Backend | Spring Boot |
+| Evaluation workers | Python, FastAPI |
+| Frontend | Next.js |
+| Storage | PostgreSQL |
+| Dataset storage | S3 or MinIO |
+| Execution queue | Kafka |
+| Cache | Redis |
+| Experiment tracking | MLflow |
+| RAG evaluation | RAGAS, RAGChecker |
+| LLM evaluation | DeepEval |
+| Prompt regression | Promptfoo |
+| Tracing | OpenTelemetry |
+| AI observability | Langfuse, Arize Phoenix |
+| Monitoring | Prometheus, Grafana |
+| CI/CD | GitHub Actions |
+
+## Suggested database tables
+
+| Table | Purpose |
+|---|---|
+| `evaluation_datasets` | Dataset metadata |
+| `dataset_versions` | Immutable dataset versions |
+| `evaluation_cases` | Questions and expected behavior |
+| `reference_answers` | Verified answers |
+| `reference_evidence` | Supporting documents |
+| `prompt_versions` | Versioned prompts |
+| `model_versions` | Model configurations |
+| `evaluation_runs` | Experiment metadata |
+| `evaluation_results` | Individual test results |
+| `evaluation_metrics` | Aggregated metrics |
+| `judge_results` | Automated evaluations |
+| `human_annotations` | Human feedback |
+| `pairwise_comparisons` | Model preferences |
+| `regression_failures` | Newly failing test cases |
+| `ab_experiments` | Online experiment definitions |
+| `experiment_assignments` | Variant assignments |
+| `production_feedback` | Online outcomes |
+
+## Example evaluation result
+
+```json
+{
+  "run_id": "RUN-2026-101",
+  "dataset_version": "v3",
+  "prompt_version": "v12",
+  "model_version": "candidate-B",
+  "total_cases": 1000,
+  "metrics": {
+    "correctness": 0.924,
+    "answer_relevance": 0.951,
+    "faithfulness": 0.963,
+    "context_precision": 0.847,
+    "context_recall": 0.917,
+    "hallucination_rate": 0.037,
+    "citation_precision": 0.956,
+    "tool_accuracy": 0.982,
+    "critical_safety_failures": 0,
+    "p95_latency_ms": 2450,
+    "mean_cost_usd": 0.012
+  },
+  "status": "PASSED"
+}
+```
+
+These values are illustrative.
+
+## 17. Mathematical Practice
+
+## Problem 1 — Faithfulness
+
+An answer contains 15 factual claims.
+
+- Supported claims — 12
+- Unsupported claims — 2
+- Contradictions — 1
+
+$$
+Faithfulness=\frac{12}{15}
+$$
+
+$$
+\boxed{80\%}
+$$
+
+$$
+HallucinationRate=\frac3{15}
+$$
+
+$$
+\boxed{20\%}
+$$
+
+## Problem 2 — Retrieval quality
+
+A retriever returns 10 documents. Six are relevant, and eight relevant documents exist in the corpus.
+
+$$
+P@10=\frac6{10}=0.6
+$$
+
+$$
+R@10=\frac68=0.75
+$$
+
+$$
+F_1=\frac{2(0.6)(0.75)}{1.35}
+$$
+
+$$
+\boxed{F_1=0.667}
+$$
+
+## Problem 3 — Pairwise model evaluation
+
+Model A wins 90 comparisons, loses 70 and ties 40.
+
+$$
+WinRate_{adj}=
+\frac{90+0.5(40)}{200}
+$$
+
+$$
+\boxed{55\%}
+$$
+
+## Problem 4 — Human and LLM judge agreement
+
+Suppose:
+
+$$
+P_o=0.90
+$$
+
+$$
+P_e=0.60
+$$
+
+$$
+\kappa=\frac{0.90-0.60}{1-0.60}
+$$
+
+$$
+\boxed{\kappa=0.75}
+$$
+
+## Problem 5 — Evaluation cost
+
+Suppose:
+
+- 5,000 golden examples
+- Two candidate models
+- Three generations per example
+- One judge call per generation
+- Generation cost per call — &#36;0.004
+- Judge cost per call — &#36;0.002
+
+Total generations:
+
+$$
+N=5000\times2\times3=30000
+$$
+
+Total cost:
+
+$$
+C=30000(0.004+0.002)
+$$
+
+$$
+\boxed{C=\$180}
+$$
+
+## Problem 6 — Brier score
+
+Predicted correctness probabilities:
+
+$$
+p=[0.9,0.7,0.8,0.2]
+$$
+
+Observed correctness:
+
+$$
+y=[1,1,0,0]
+$$
+
+$$
+BS=
+\frac{
+(0.9-1)^2+
+(0.7-1)^2+
+(0.8-0)^2+
+(0.2-0)^2
+}{4}
+$$
+
+$$
+BS=\frac{0.01+0.09+0.64+0.04}{4}
+$$
+
+$$
+\boxed{BS=0.195}
+$$
+
+## 18. Quick Revision Cheat Sheet
+
+| Concept | Core intuition |
+|---|---|
+| Golden dataset | Verified benchmark cases |
+| Correctness | Agreement with ground truth |
+| Relevance | Addresses user intent |
+| Completeness | Covers required information |
+| Groundedness | Supported by evidence |
+| Faithfulness | Accurately represents supplied context |
+| Exact match | Exact expected output |
+| Token F1 | Token overlap |
+| Semantic similarity | Meaning-level similarity |
+| Precision@K | Relevant retrieved fraction |
+| Recall@K | Required evidence coverage |
+| MRR | First relevant document rank |
+| MAP | Ranking of relevant results |
+| NDCG | Graded ranking quality |
+| Context precision | Useful context fraction |
+| Context recall | Required facts present in context |
+| LLM-as-a-Judge | Automated rubric-based evaluation |
+| Human evaluation | Human quality judgments |
+| Cohen's Kappa | Chance-corrected agreement |
+| Pairwise comparison | Relative response preference |
+| Bradley–Terry | Probabilistic preference modeling |
+| Elo | Sequential rating updates |
+| Hallucination rate | Unsupported or contradicted claims |
+| FActScore | Atomic factual precision |
+| Toxicity rate | Toxic responses above threshold |
+| Over-refusal | Benign requests incorrectly rejected |
+| Regression testing | Detect unintended degradation |
+| A/B testing | Randomized production comparison |
+| Confidence interval | Statistical estimation uncertainty |
+| Bootstrap | Resampling-based uncertainty estimation |
+| ECE | Confidence calibration error |
+| Brier score | Probabilistic prediction error |
+
+## 19. Unified Generative AI Evaluation Objective
+
+A generative AI application can be viewed as a multi-objective optimization problem.
+
+Define:
+
+- $C$ — correctness
+- $R$ — relevance
+- $F$ — faithfulness
+- $K$ — completeness
+- $U$ — user satisfaction
+- $L$ — normalized latency
+- $B$ — normalized operational cost
+
+A possible quality function is:
+
+$$
+\boxed{
+Q(\theta)=
+w_1C+w_2R+w_3F+w_4K+w_5U
+-w_6L-w_7B
+}
+$$
+
+The objective is:
+
+$$
+\boxed{
+\theta^*=
+\arg\max_{\theta\in\Theta}
+\mathbb E_{x\sim\mathcal D}
+[Q(\theta,x)]
+}
+$$
+
+Subject to application requirements:
+
+$$
+\begin{aligned}
+Correctness&\ge C_{\min}\\
+Faithfulness&\ge F_{\min}\\
+HallucinationRate&\le H_{\max}\\
+SafetyViolationRate&\le S_{\max}\\
+P95Latency&\le L_{\max}\\
+CostPerRequest&\le B_{\max}
+\end{aligned}
+$$
+
+Here, $\theta$ can represent the entire application configuration:
+
+$$
+\theta=
+\{
+Model,\ Prompt,\ Retriever,\ Reranker,
+Tools,\ ContextStrategy,\ Guardrails
+\}
+$$
+
+**The ultimate goal of Generative AI evaluation is to measure whether the complete AI system reliably solves real user problems, with verified information, acceptable cost, measurable uncertainty and enforceable safety requirements.**

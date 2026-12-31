@@ -1,0 +1,200 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.rate-limiting-and-quotas
+title: "Rate Limiting and Quotas"
+description: "Rate limiting controls resource consumption over a short time interval."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Rate limiting controls resource consumption over a short time interval.
+
+Quotas control cumulative consumption over a defined billing or allocation period.
+
+| Mechanism | Example |
+|---|---|
+| Request rate | 60 requests/minute |
+| Token rate | 100,000 tokens/minute |
+| Concurrency | 5 active generations |
+| Daily quota | 1 million tokens/day |
+| Monthly quota | &#36;100/month |
+| Agent budget | 20 tool calls/workflow |
+| File quota | 100 MB/upload |
+
+## 9.1 Fixed-window rate limiting
+
+For window length $W$:
+
+$$
+w=\left\lfloor\frac tW\right\rfloor
+$$
+
+Allow request when:
+
+$$
+Count(w)<L
+$$
+
+### Problem
+
+A user can send 100 requests at the end of one window and another 100 at the beginning of the next.
+
+This creates a burst of 200 requests within a short interval.
+
+## 9.2 Sliding-window log
+
+Count requests within the previous $W$ seconds.
+
+$$
+Count(t)=
+\sum_i\mathbb1[t-W<t_i\le t]
+$$
+
+Allow when:
+
+$$
+Count(t)<L
+$$
+
+Provides accurate rolling-window limits at higher storage cost.
+
+## 9.3 Sliding-window counter
+
+Approximate the previous-window contribution.
+
+$$
+Count_{\text{estimated}}=
+C_{\text{current}}
++
+C_{\text{previous}}
+\left(1-\frac{\Delta t}{W}\right)
+$$
+
+Useful when a full request timestamp log is expensive.
+
+## 9.4 Token bucket
+
+The token bucket permits controlled bursts while enforcing an average consumption rate.
+
+Let:
+
+- $B$ — bucket capacity
+- $r$ — refill rate
+- $T$ — currently available credits
+- $c$ — request cost
+
+After elapsed time $\Delta t$:
+
+$$
+\boxed{
+T'=\min(B,T+r\Delta t)
+}
+$$
+
+Allow request if:
+
+$$
+T'\ge c
+$$
+
+After processing:
+
+$$
+T_{\text{new}}=T'-c
+$$
+
+### Numerical example
+
+$$
+B=10000
+$$
+
+$$
+T=2000
+$$
+
+$$
+r=500\text{ credits/s}
+$$
+
+$$
+\Delta t=6s
+$$
+
+$$
+T'=\min(10000,2000+500(6))
+$$
+
+$$
+T'=5000
+$$
+
+Request cost:
+
+$$
+c=3500
+$$
+
+$$
+T_{\text{new}}=5000-3500
+$$
+
+$$
+\boxed{T_{\text{new}}=1500}
+$$
+
+### LLM-specific token bucket
+
+A request can be charged according to reserved inference tokens:
+
+$$
+c=T_{\text{input}}+T_{\text{reserved output}}
+$$
+
+Or with weighted token credits:
+
+$$
+c=\alpha T_{\text{input}}+\beta T_{\text{output}}
+$$
+
+This accounts for costly long-generation requests.
+
+## 9.5 Hierarchical rate limiting
+
+<Diagram file="genai-rate-limiting-and-quotas-1" label="Rate Limiting and Quotas — Hierarchical rate limiting" />
+
+[Open full-size diagram](/figures/genai-rate-limiting-and-quotas-1.svg)
+
+A request should satisfy the applicable limits.
+
+$$
+Allow=
+L_{\text{global}}
+\land L_{\text{tenant}}
+\land L_{\text{user}}
+\land L_{\text{model}}
+\land L_{\text{budget}}
+$$
+
+Distributed implementations can use Redis atomic operations or scripts for fast shared limits, together with a durable usage ledger for financial accounting.
+
+### Rate limit response
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 30
+```
+
+```json
+{
+  "error": {
+    "code": "TOKEN_RATE_LIMIT_EXCEEDED",
+    "message": "Token rate limit exceeded",
+    "retry_after_seconds": 30
+  }
+}
+```

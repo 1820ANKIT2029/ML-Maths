@@ -1,0 +1,115 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.chunk-size-and-overlap-optimization
+title: "Chunk Size and Overlap Optimization"
+description: "Balance chunk length and overlap against retrieval quality, vector count and context cost."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Chunk size trade-off
+
+| Small chunks | Large chunks |
+|---|---|
+| Precise retrieval | More surrounding context |
+| More vectors | Fewer vectors |
+| Potential context loss | Potential irrelevant information |
+| More indexing overhead | More generation tokens |
+
+### Number of chunks
+
+Given:
+
+- $N$ — document token count
+- $L$ — chunk length
+- $O$ — overlap
+
+For a nonempty document and $0\le O<L$:
+
+$$
+M=
+1+\max\left(
+0,
+\left\lceil
+\frac{N-L}{L-O}
+\right\rceil
+\right)
+$$
+
+### Numerical example
+
+Suppose:
+
+$$
+N=10000,\quad L=500,\quad O=100
+$$
+
+$$
+M=1+\left\lceil\frac{9500}{400}\right\rceil
+$$
+
+$$
+\boxed{M=25}
+$$
+
+Without overlap:
+
+$$
+M=20
+$$
+
+Therefore, overlapping increases the number of vectors by 25%.
+
+### Embedding storage calculation
+
+For $M$ vectors, embedding dimension $d$, and $b$ bytes per dimension:
+
+$$
+\text{Storage}=Mdb
+$$
+
+For one million vectors with 1536 dimensions using float32:
+
+$$
+10^6\times1536\times4
+$$
+
+$$
+\boxed{6.144\text{ GB}}
+$$
+
+This excludes metadata, original text, index structures and replication.
+
+### Experimental starting points
+
+| Document type | Chunk tokens | Overlap tokens |
+|---|---:|---:|
+| FAQs | 100–300 | 0–50 |
+| General articles | 300–600 | 50–100 |
+| Technical documentation | 400–800 | 50–150 |
+| Research papers | 500–1000 | 100–200 |
+| Policy documents | 300–800 | 50–150 |
+| Source code | Function-based | Structure-dependent |
+
+These are starting configurations to evaluate.
+
+### Optimization objective
+
+$$
+(L^*,O^*)=
+\arg\max_{L,O}
+\left[
+\alpha R+\beta F-\gamma C-\delta T
+\right]
+$$
+
+Where:
+
+- $R$ — retrieval quality
+- $F$ — faithfulness
+- $C$ — normalized cost
+- $T$ — normalized latency
+
+Tune these parameters using a representative validation dataset.

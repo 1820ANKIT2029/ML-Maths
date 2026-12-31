@@ -1,0 +1,290 @@
+---
+id: generative-ai-engineering.generative-ai-application-architecture.conversation-and-session-management
+title: "Conversation and Session Management"
+description: "Conversation management maintains the messages, context, preferences, attachments and execution state associated with an AI interaction."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Application Architecture — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Conversation management maintains the messages, context, preferences, attachments and execution state associated with an AI interaction.
+
+## 3.1 Stateless vs stateful AI APIs
+
+### Stateless
+
+The client supplies the required conversation history with each request.
+
+$$
+y_t=f_\theta(m_1,m_2,\ldots,m_t)
+$$
+
+### Stateful
+
+The backend maintains conversation state.
+
+$$
+S_t=Update(S_{t-1},m_t)
+$$
+
+$$
+y_t=f_\theta(S_t)
+$$
+
+| Property | Stateless | Stateful |
+|---|---|---|
+| History storage | Client-managed | Backend-managed |
+| Context validation | More difficult | Centralized |
+| Multi-device continuity | Limited | Easier |
+| Network payload | Potentially large | Smaller |
+| Recovery | Client-dependent | Persistent state |
+| Personalization | Limited | Flexible |
+
+## 3.2 Conversation data model
+
+<Diagram file="genai-conversation-and-session-management-1" label="Conversation and Session Management — Conversation data model" />
+
+[Open full-size diagram](/figures/genai-conversation-and-session-management-1.svg)
+
+### PostgreSQL schema
+
+## Implementation
+
+### SQL
+
+```sql
+CREATE TABLE conversations (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+
+    title VARCHAR(255),
+    status VARCHAR(30) NOT NULL,
+
+    version BIGINT NOT NULL DEFAULT 0,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+    UNIQUE (tenant_id, id)
+);
+```
+
+```sql
+CREATE TABLE messages (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    conversation_id UUID NOT NULL,
+
+    sequence_number BIGINT NOT NULL,
+    role VARCHAR(30) NOT NULL,
+
+    content JSONB NOT NULL,
+    token_count INTEGER,
+
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+
+    FOREIGN KEY (tenant_id, conversation_id)
+        REFERENCES conversations(tenant_id, id),
+
+    UNIQUE (
+        tenant_id,
+        conversation_id,
+        sequence_number
+    )
+);
+```
+
+The composite foreign key prevents messages from referencing a conversation belonging to a different tenant.
+
+**Optimistic concurrency control**
+
+```sql
+UPDATE conversations
+SET version = version + 1,
+    updated_at = NOW()
+WHERE id = :conversationId
+  AND tenant_id = :tenantId
+  AND version = :expectedVersion;
+```
+
+If zero rows are updated, the application must resolve the concurrent modification before committing dependent changes.
+
+## 3.3 Conversation context window
+
+An LLM has a finite context budget.
+
+$$
+B_{\max}\ge
+B_{\text{system}}
++B_{\text{history}}
++B_{\text{query}}
++B_{\text{retrieval}}
++B_{\text{tools}}
++B_{\text{output}}
+$$
+
+Therefore:
+
+$$
+\boxed{
+B_{\text{history}}=
+B_{\max}
+-
+(B_{\text{system}}+
+B_{\text{query}}+
+B_{\text{retrieval}}+
+B_{\text{tools}}+
+B_{\text{output}})
+}
+$$
+
+### Numerical example
+
+| Component | Tokens |
+|---|---:|
+| Maximum context | 32,000 |
+| System prompt | 2,000 |
+| User query | 500 |
+| Retrieved documents | 8,000 |
+| Tool definitions and results | 3,000 |
+| Reserved output | 4,000 |
+| Available conversation history | **14,500** |
+
+## 3.4 Conversation history strategies
+
+### A. Full history
+
+Retain every message.
+
+$$
+H_t=(m_1,m_2,\ldots,m_t)
+$$
+
+Simple but increasingly expensive.
+
+### B. Sliding window
+
+Keep the most recent $K$ messages.
+
+$$
+H_t=(m_{t-K+1},\ldots,m_t)
+$$
+
+### C. Summary-based memory
+
+Compress older messages.
+
+$$
+S_t=Summarize(S_{t-1},m_t)
+$$
+
+Construct context:
+
+$$
+C_t=[S_t;H_{\text{recent}}]
+$$
+
+### D. Retrieval-based memory
+
+Store previous messages as embeddings.
+
+$$
+R_t=
+\operatorname{TopK}_{m_i}
+\cos(f(q_t),f(m_i))
+$$
+
+### E. Hybrid memory
+
+$$
+\boxed{
+C_t=
+[P_{\text{system}};
+S_{\text{old}};
+H_{\text{recent}};
+R_{\text{relevant}};
+q_t]
+}
+$$
+
+### Comparison
+
+| Strategy | Token consumption | Information retention |
+|---|---|---|
+| Full history | High | High until context limit |
+| Sliding window | Low | Recent information |
+| Summary | Medium | Compressed information |
+| Retrieval memory | Variable | Query-dependent |
+| Hybrid | Controlled | Broad coverage |
+
+## 3.5 Quadratic token growth problem
+
+Suppose each conversation round adds $m$ tokens, and the complete accumulated history is sent on every round.
+
+Total input tokens after $n$ rounds:
+
+$$
+T=m+2m+3m+\cdots+nm
+$$
+
+$$
+\boxed{
+T=\frac{mn(n+1)}2
+}
+$$
+
+Therefore:
+
+$$
+T=O(n^2)
+$$
+
+### Example
+
+$$
+m=500,\quad n=100
+$$
+
+$$
+T=\frac{500(100)(101)}2
+$$
+
+$$
+\boxed{T=2,525,000\text{ tokens}}
+$$
+
+The final accumulated history contains only:
+
+$$
+500\times100=50000
+$$
+
+tokens.
+
+Repeated processing of earlier messages causes substantial additional inference work. Provider-side prefix caching can reduce some of this cost.
+
+## 3.6 Conversation concurrency
+
+Suppose the same user sends two messages from different devices simultaneously.
+
+Potential problems:
+
+- Incorrect message ordering
+- Duplicate generations
+- Lost updates
+- Conflicting conversation summaries
+- Responses generated from stale context
+
+### Solutions
+
+- Monotonic message sequence numbers
+- Optimistic concurrency control
+- Per-conversation execution queues
+- Idempotency keys
+- Conversation branching
+- Versioned summaries

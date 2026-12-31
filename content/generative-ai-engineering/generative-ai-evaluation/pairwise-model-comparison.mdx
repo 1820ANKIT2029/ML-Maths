@@ -1,0 +1,202 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.pairwise-model-comparison
+title: "Pairwise Model Comparison"
+description: "Pairwise evaluation compares two models on identical inputs to determine which produces better responses."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Pairwise evaluation compares two models on identical inputs to determine which produces better responses.
+
+## 9.1 Win rate
+
+Let:
+
+- $W$ — wins
+- $L$ — losses
+- $T$ — ties
+
+### Strict win rate
+
+$$
+WinRate=\frac{W}{W+L+T}
+$$
+
+### Tie-adjusted win rate
+
+$$
+\boxed{
+WinRate_{adj}=
+\frac{W+0.5T}{W+L+T}
+}
+$$
+
+### Decisive win rate
+
+$$
+WinRate_{decisive}=
+\frac{W}{W+L}
+$$
+
+### Numerical example
+
+Model B compared with Model A:
+
+| Result | Count |
+|---|---:|
+| B wins | 120 |
+| A wins | 60 |
+| Ties | 20 |
+
+$$
+WinRate_B=\frac{120}{200}=60\%
+$$
+
+$$
+WinRate_{adj}=
+\frac{120+10}{200}
+$$
+
+$$
+\boxed{WinRate_{adj}=65\%}
+$$
+
+$$
+WinRate_{decisive}=
+\frac{120}{180}=66.67\%
+$$
+
+## 9.2 Bradley–Terry model
+
+Assign each model a latent quality parameter $\beta_i$.
+
+Probability that model $i$ beats model $j$:
+
+$$
+\boxed{
+P(i>j)=
+\frac{e^{\beta_i}}
+{e^{\beta_i}+e^{\beta_j}}
+}
+$$
+
+Equivalently:
+
+$$
+P(i>j)=
+\sigma(\beta_i-\beta_j)
+$$
+
+### Example
+
+$$
+\beta_A=1.5,\quad\beta_B=0.5
+$$
+
+$$
+P(A>B)=\frac1{1+e^{-1}}
+$$
+
+$$
+\boxed{P(A>B)\approx0.731}
+$$
+
+Parameters can be estimated by maximizing pairwise comparison likelihood.
+
+$$
+\mathcal L(\beta)=
+-\sum_{i,j}w_{ij}
+\log\sigma(\beta_i-\beta_j)
+$$
+
+The basic formulation handles decisive comparisons. Ties require an extension or an explicitly chosen scoring convention.
+
+## 9.3 Elo rating
+
+Expected score of model A:
+
+$$
+E_A=
+\frac1{1+10^{(R_B-R_A)/400}}
+$$
+
+Update:
+
+$$
+\boxed{
+R_A'=R_A+K(S_A-E_A)
+}
+$$
+
+Where:
+
+$$
+S_A=
+\begin{cases}
+1&\text{Win}\\
+0.5&\text{Tie}\\
+0&\text{Loss}
+\end{cases}
+$$
+
+### Numerical example
+
+$$
+R_A=1500,\quad R_B=1600
+$$
+
+$$
+K=32
+$$
+
+Model A wins.
+
+$$
+E_A\approx0.360
+$$
+
+$$
+R_A'=1500+32(1-0.360)
+$$
+
+$$
+\boxed{R_A'\approx1520.48}
+$$
+
+Elo is useful for sequential comparisons, although its results depend on update order and rating parameters.
+
+## 9.4 Statistical significance of pairwise results
+
+For independent decisive comparisons, test:
+
+$$
+H_0:p=0.5
+$$
+
+$$
+H_1:p\neq0.5
+$$
+
+Under the null hypothesis:
+
+$$
+W\sim Binomial(W+L,0.5)
+$$
+
+An exact binomial test can determine whether observed wins are inconsistent with equal preference.
+
+For paired binary correctness results, McNemar's test is appropriate because it focuses on examples where the models disagree.
+
+| Comparison | Suitable test |
+|---|---|
+| Pairwise wins and losses | Binomial sign test |
+| Paired binary correctness | McNemar's test |
+| Paired continuous scores | Paired t-test |
+| Paired ordinal scores | Wilcoxon signed-rank test, when assumptions hold |
+| Complex metric differences | Paired bootstrap |
+| Two independent conversion rates | Two-proportion test |

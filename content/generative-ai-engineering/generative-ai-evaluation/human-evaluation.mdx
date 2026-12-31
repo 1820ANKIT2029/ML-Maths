@@ -1,0 +1,170 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.human-evaluation
+title: "Human Evaluation"
+description: "Human evaluation uses trained annotators, domain experts or representative users to assess generated outputs."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Human evaluation uses trained annotators, domain experts or representative users to assess generated outputs.
+
+Human evaluation remains important for subjective requirements, domain-specific correctness and calibrating automated judges.
+
+## 8.1 Human evaluation types
+
+| Method | Description |
+|---|---|
+| Binary evaluation | Pass or fail |
+| Likert scale | Rate on a numerical scale |
+| Pairwise comparison | Choose between two outputs |
+| Ranking | Order multiple outputs |
+| Error annotation | Identify specific mistakes |
+| Expert review | Validate specialized knowledge |
+| User evaluation | Measure practical usefulness |
+
+## 8.2 Human evaluation rubric
+
+| Dimension | Weight |
+|---|---:|
+| Correctness | 40% |
+| Relevance | 20% |
+| Completeness | 15% |
+| Faithfulness | 15% |
+| Clarity | 10% |
+
+Illustrative composite score:
+
+$$
+S=
+0.4C+0.2R+0.15K+0.15F+0.1L
+$$
+
+Suppose ratings are:
+
+$$
+C=5,\quad R=4,\quad K=4,\quad F=5,\quad L=3
+$$
+
+$$
+S=2+0.8+0.6+0.75+0.3
+$$
+
+$$
+\boxed{S=4.45/5}
+$$
+
+Critical safety violations should be evaluated as separate release conditions.
+
+## 8.3 Inter-annotator agreement
+
+Measures consistency among human evaluators.
+
+### Percentage agreement
+
+$$
+P_o=
+\frac{\text{Number of agreements}}
+{\text{Total examples}}
+$$
+
+### Cohen's Kappa
+
+Corrects for expected agreement by chance.
+
+$$
+\boxed{
+\kappa=
+\frac{P_o-P_e}{1-P_e}
+}
+$$
+
+Where:
+
+- $P_o$ — observed agreement
+- $P_e$ — expected chance agreement
+
+### Numerical example
+
+Two annotators evaluate 100 answers.
+
+| | B Pass | B Fail | Total |
+|---|---:|---:|---:|
+| A Pass | 60 | 10 | 70 |
+| A Fail | 5 | 25 | 30 |
+| Total | 65 | 35 | 100 |
+
+Observed agreement:
+
+$$
+P_o=\frac{60+25}{100}=0.85
+$$
+
+Expected agreement:
+
+$$
+P_e=(0.7)(0.65)+(0.3)(0.35)
+$$
+
+$$
+P_e=0.56
+$$
+
+$$
+\kappa=
+\frac{0.85-0.56}{1-0.56}
+$$
+
+$$
+\boxed{\kappa\approx0.659}
+$$
+
+### Other agreement metrics
+
+| Metric | Application |
+|---|---|
+| Cohen's Kappa | Two categorical annotators |
+| Weighted Kappa | Ordinal ratings |
+| Fleiss' Kappa | Multiple categorical annotators |
+| Krippendorff's Alpha | Multiple annotators and missing ratings |
+| Spearman correlation | Rank association |
+| Intraclass correlation | Numerical rating agreement |
+
+## 8.4 Calibrating LLM judges against humans
+
+Suppose:
+
+- $h_i$ — human score
+- $j_i$ — judge score
+
+### Mean Absolute Error
+
+$$
+MAE=\frac1N\sum_{i=1}^{N}|h_i-j_i|
+$$
+
+### Pearson correlation
+
+$$
+r=
+\frac{
+\sum_i(h_i-\bar h)(j_i-\bar j)
+}{
+\sqrt{\sum_i(h_i-\bar h)^2}
+\sqrt{\sum_i(j_i-\bar j)^2}
+}
+$$
+
+### Binary agreement
+
+$$
+Agreement=
+\frac1N\sum_{i=1}^{N}
+\mathbb1[h_i=j_i]
+$$
+
+A judge can have high correlation while consistently assigning inflated scores. Measure agreement and calibration alongside correlation.

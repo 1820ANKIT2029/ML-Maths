@@ -1,0 +1,175 @@
+---
+id: generative-ai-engineering.retrieval-augmented-generation-rag.text-chunking-strategies
+title: "Text Chunking Strategies"
+description: "Chunking divides large documents into smaller, independently retrievable units."
+status: draft
+references:
+  - id: notes
+    label: "Retrieval-Augmented Generation (RAG) — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Chunking divides large documents into smaller, independently retrievable units.
+
+Given a document:
+
+$$
+D=(t_1,t_2,\ldots,t_n)
+$$
+
+We partition it into:
+
+$$
+D\rightarrow\{c_1,c_2,\ldots,c_m\}
+$$
+
+Each chunk is embedded independently.
+
+$$
+\mathbf v_i=f_{\text{embed}}(c_i)
+$$
+
+## 4.1 Fixed-size chunking
+
+Divide text into chunks containing a fixed number of tokens.
+
+For chunk size $L$:
+
+$$
+c_i=(t_{(i-1)L+1},\ldots,t_{\min(iL,n)})
+$$
+
+Advantages:
+
+- Simple implementation
+- Predictable storage
+- Easy parallelization
+
+Disadvantages:
+
+- May split sentences
+- May break semantic relationships
+
+## 4.2 Sliding-window chunking
+
+Adjacent chunks share overlapping tokens.
+
+$$
+S=L-O
+$$
+
+Where:
+
+- $S$ — stride
+- $L$ — chunk size
+- $O$ — overlap
+
+Example:
+
+| Chunk | Token range |
+|---|---|
+| $c_1$ | 1–500 |
+| $c_2$ | 401–900 |
+| $c_3$ | 801–1300 |
+| $c_4$ | 1201–1700 |
+
+Here, $L=500$ and $O=100$.
+
+## 4.3 Recursive chunking
+
+Recursively split documents using increasingly smaller separators.
+
+<Diagram file="genai-text-chunking-strategies-1" label="Text Chunking Strategies — Recursive chunking" />
+
+[Open full-size diagram](/figures/genai-text-chunking-strategies-1.svg)
+
+Stop splitting when a chunk fits the desired size.
+
+Useful as a general-purpose baseline.
+
+## 4.4 Semantic chunking
+
+Split documents when semantic meaning changes.
+
+Given sentence embeddings:
+
+$$
+\mathbf e_i=f(s_i)
+$$
+
+Calculate semantic distance between adjacent sentences.
+
+$$
+d_i=1-
+\frac{\mathbf e_i^\top\mathbf e_{i+1}}
+{\|\mathbf e_i\|\|\mathbf e_{i+1}\|}
+$$
+
+Create a chunk boundary when:
+
+$$
+d_i>\tau
+$$
+
+Where $\tau$ is a threshold.
+
+### Example
+
+| Adjacent sentences | Similarity |
+|---|---:|
+| Refund eligibility → Refund amount | 0.91 |
+| Refund amount → Refund processing | 0.84 |
+| Refund processing → Account security | 0.18 |
+
+The third pair suggests a topic boundary.
+
+## 4.5 Structure-aware chunking
+
+Use natural document boundaries.
+
+- Markdown headings
+- HTML sections
+- PDF chapters
+- Source code functions
+- Tables
+- Legal clauses
+
+## 4.6 Parent-child chunking
+
+Store small child chunks for retrieval and larger parent chunks for generation.
+
+<Diagram file="genai-text-chunking-strategies-2" label="Text Chunking Strategies — Parent-child chunking" />
+
+[Open full-size diagram](/figures/genai-text-chunking-strategies-2.svg)
+
+Small chunks provide precise matching. Parent chunks provide additional context.
+
+## 4.7 Proposition-based chunking
+
+Convert text into independent factual statements.
+
+Original:
+
+> Customers can cancel tickets 24 hours before the event and receive an 80% refund within seven working days.
+
+Propositions:
+
+1. Customers can cancel tickets at least 24 hours before the event.
+2. Eligible cancellations receive an 80% refund.
+3. Eligible refunds are processed within seven working days.
+
+Each proposition should retain its source and applicable conditions.
+
+### Comparison
+
+| Strategy | Semantic preservation | Processing cost | Suitable for |
+|---|---|---|---|
+| Fixed-size | Low | Low | Simple text |
+| Sliding window | Medium | Low | General documents |
+| Recursive | Medium–High | Low | Documentation |
+| Semantic | High | Higher | Long articles |
+| Structure-aware | High | Medium | Structured documents |
+| Parent-child | High | Medium | Technical manuals |
+| Proposition-based | High if extracted correctly | High | Fact-based QA |

@@ -1,0 +1,501 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows
+title: "AI Agents and Workflows"
+description: "An AI agent is a software system that uses an AI model to interpret goals, observe its environment, make decisions, execute actions and adapt based on the results."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## 1. Introduction to AI Agents
+
+### Definition
+
+An AI agent is a software system that uses an AI model to interpret goals, observe its environment, make decisions, execute actions and adapt based on the results.
+
+An agent typically consists of:
+
+- **LLM** — decision-making and language understanding
+- **Tools** — interaction with external systems
+- **Memory** — storage of relevant information
+- **Planning** — decomposition of complex tasks
+- **State** — representation of execution progress
+- **Orchestrator** — execution and coordination
+- **Guardrails** — security and operational constraints
+
+### Basic architecture
+
+<Diagram file="genai-ai-agents-and-workflows-1" label="AI Agents and Workflows — Basic architecture" />
+
+[Open full-size diagram](/figures/genai-ai-agents-and-workflows-1.svg)
+
+### Running example
+
+Consider an AI agent integrated into an **Event Ticket Booking System**.
+
+User asks:
+
+> Find a concert in Bengaluru this weekend under ₹2,000, check seat availability and book two adjacent seats after my confirmation.
+
+The agent must:
+
+1. Understand user requirements.
+2. Search for concerts.
+3. Filter by location, date and price.
+4. Check seat availability.
+5. Find adjacent seats.
+6. Calculate the total price.
+7. Obtain user approval.
+8. Execute booking and payment.
+9. Verify booking status.
+10. Return confirmation.
+
+## Mathematical formulation of an AI agent
+
+An agent can be modeled as a sequential decision-making system.
+
+### Markov Decision Process (MDP)
+
+$$
+\mathcal M=(\mathcal S,\mathcal A,P,R,\gamma)
+$$
+
+Where:
+
+| Symbol | Meaning |
+|---|---|
+| $\mathcal S$ | State space |
+| $\mathcal A$ | Action space |
+| $P$ | State transition probability |
+| $R$ | Reward function |
+| $\gamma$ | Discount factor |
+
+At time $t$, the agent selects an action according to a policy.
+
+$$
+a_t\sim\pi_\theta(a\mid s_t)
+$$
+
+The environment transitions to another state.
+
+$$
+s_{t+1}\sim P(s_{t+1}\mid s_t,a_t)
+$$
+
+The agent receives a reward.
+
+$$
+r_t=R(s_t,a_t,s_{t+1})
+$$
+
+The objective is to maximize expected cumulative reward.
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{\pi_\theta}
+\left[
+\sum_{t=0}^{T}\gamma^tr_t
+\right]
+}
+$$
+
+### Partially Observable MDP (POMDP)
+
+Real-world agents rarely observe the complete environment.
+
+For example, an agent may know that a payment request timed out while being uncertain whether the payment succeeded.
+
+A POMDP introduces observations and an observation model.
+
+$$
+\mathcal M=(S,A,P,R,\Omega,O,\gamma)
+$$
+
+The agent maintains a belief distribution.
+
+$$
+b_t(s)=P(s_t=s\mid h_t)
+$$
+
+Where $h_t$ represents the interaction history.
+
+$$
+h_t=(o_0,a_0,o_1,a_1,\ldots,o_t)
+$$
+
+The policy becomes:
+
+$$
+a_t\sim\pi_\theta(a\mid h_t)
+$$
+
+These mathematical models describe agent behavior even when the underlying application uses a pretrained LLM without reinforcement learning.
+
+## 16. Production-Level AI Agent System Design
+
+The example extends a Spring Boot application with an **AI-Powered Event Booking and Customer Support Agent**.
+
+## High-level architecture
+
+<Diagram file="genai-ai-agents-and-workflows-2" label="AI Agents and Workflows — High-level architecture" />
+
+[Open full-size diagram](/figures/genai-ai-agents-and-workflows-2.svg)
+
+## Suggested technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js, TypeScript |
+| Backend | Spring Boot |
+| AI integration | Spring AI or LangChain4j |
+| Durable workflow | Temporal |
+| Authentication | Keycloak |
+| API gateway | Spring Cloud Gateway |
+| Workflow state | PostgreSQL |
+| Temporary memory | Redis |
+| Semantic memory | pgvector |
+| Messaging | Kafka |
+| Resilience | Resilience4j |
+| Authorization | Spring Security, OPA |
+| Observability | OpenTelemetry |
+| Monitoring | Prometheus, Grafana |
+| Isolation | Docker, Kubernetes |
+
+## Suggested database tables
+
+| Table | Purpose |
+|---|---|
+| `agent_sessions` | Conversation sessions |
+| `agent_messages` | Conversation history |
+| `agent_workflows` | Durable workflow state |
+| `agent_steps` | Execution progress |
+| `agent_checkpoints` | Recovery snapshots |
+| `tool_executions` | Tool requests and results |
+| `agent_memories` | Persistent memories |
+| `approval_requests` | Human approvals |
+| `agent_audit_logs` | Security and operational events |
+| `agent_evaluations` | Quality measurements |
+| `outbox_events` | Reliable event publication |
+
+## Suggested APIs
+
+```http
+POST /api/agents/sessions
+POST /api/agents/sessions/{id}/messages
+GET  /api/agents/sessions/{id}/messages
+
+POST /api/workflows
+GET  /api/workflows/{id}
+POST /api/workflows/{id}/resume
+POST /api/workflows/{id}/cancel
+
+GET  /api/approvals/pending
+POST /api/approvals/{id}/approve
+POST /api/approvals/{id}/reject
+
+GET  /api/workflows/{id}/steps
+GET  /api/workflows/{id}/events
+```
+
+## End-to-end refund workflow
+
+<Diagram file="genai-ai-agents-and-workflows-3" label="AI Agents and Workflows — End-to-end refund workflow" />
+
+[Open full-size diagram](/figures/genai-ai-agents-and-workflows-3.svg)
+
+In a real implementation, the booking service should reserve the cancellation operation and prevent conflicting changes while financial processing is underway.
+
+## 17. Mathematical Practice
+
+## Problem 1 — Agent utility
+
+An agent chooses among three tools.
+
+$$
+U_i=0.6Q_i-0.2C_i-0.2L_i
+$$
+
+All inputs are normalized.
+
+| Tool | Quality | Cost | Latency |
+|---|---:|---:|---:|
+| A | 0.95 | 0.8 | 0.7 |
+| B | 0.85 | 0.3 | 0.4 |
+| C | 0.75 | 0.1 | 0.2 |
+
+$$
+U_A=0.57-0.16-0.14=0.27
+$$
+
+$$
+U_B=0.51-0.06-0.08=0.37
+$$
+
+$$
+U_C=0.45-0.02-0.04=0.39
+$$
+
+$$
+\boxed{\text{Select Tool C}}
+$$
+
+Assuming all three satisfy mandatory quality requirements.
+
+## Problem 2 — Workflow reliability
+
+An agent performs eight independent steps with reliability $98\%$.
+
+$$
+P=0.98^8
+$$
+
+$$
+\boxed{P\approx85.08\%}
+$$
+
+## Problem 3 — Expected number of tool calls
+
+Suppose each independent tool attempt succeeds with probability:
+
+$$
+p=0.8
+$$
+
+For unlimited retries, the number of attempts follows a geometric distribution.
+
+$$
+P(X=k)=(1-p)^{k-1}p
+$$
+
+$$
+E[X]=\frac1p
+$$
+
+$$
+\boxed{E[X]=1.25}
+$$
+
+Production systems should still enforce bounded retries.
+
+## Problem 4 — Agent execution cost
+
+Suppose an agent makes five LLM calls.
+
+Each call consumes:
+
+- 2,000 input tokens
+- 500 output tokens
+
+Assume hypothetical pricing:
+
+- Input — &#36;2 per million tokens
+- Output — &#36;8 per million tokens
+
+Total input:
+
+$$
+5\times2000=10000
+$$
+
+Total output:
+
+$$
+5\times500=2500
+$$
+
+$$
+C=
+\frac{10000\times2}{10^6}
++
+\frac{2500\times8}{10^6}
+$$
+
+$$
+\boxed{C=\$0.04}
+$$
+
+For 100,000 workflows:
+
+$$
+\boxed{\$4000}
+$$
+
+This excludes tool, infrastructure, storage and retrieval costs.
+
+## Problem 5 — Minimum per-step reliability
+
+A workflow contains 20 independent steps.
+
+Required overall reliability:
+
+$$
+P_{\text{workflow}}\ge0.95
+$$
+
+Assuming identical step reliability $p$:
+
+$$
+p^{20}\ge0.95
+$$
+
+$$
+p\ge0.95^{1/20}
+$$
+
+$$
+\boxed{p\ge99.744\%}
+$$
+
+This demonstrates the importance of minimizing unnecessary agent steps.
+
+## 18. Quick Revision Cheat Sheet
+
+| Concept | Core intuition |
+|---|---|
+| AI agent | Dynamically selects actions to achieve goals |
+| Workflow | Predefined execution process |
+| MDP | Sequential decision-making under uncertainty |
+| POMDP | Decision-making with incomplete observations |
+| Policy | Determines action selection |
+| Tool calling | Interaction with external capabilities |
+| Tool schema | Structured tool contract |
+| ReAct | Interleave actions and observations |
+| Planning | Determine executable steps |
+| Task decomposition | Break goals into smaller tasks |
+| DAG | Represent execution dependencies |
+| Stateful workflow | Maintain execution progress |
+| Short-term memory | Current working information |
+| Long-term memory | Persistent knowledge |
+| Semantic memory | Facts and preferences |
+| Episodic memory | Previous experiences |
+| Procedural memory | Reusable procedures |
+| HITL | Human approval or intervention |
+| Orchestrator | Coordinate execution |
+| Supervisor | Delegate and aggregate tasks |
+| Multi-agent system | Specialized cooperating agents |
+| Checkpoint | Durable recovery state |
+| Event sourcing | Reconstruct state from events |
+| Idempotency | Prevent duplicate logical effects |
+| Saga | Recover distributed business operations |
+| Reconciliation | Determine actual external outcomes |
+| Circuit breaker | Limit cascading failures |
+| Sandbox | Isolate execution |
+| Least privilege | Minimize permissions |
+| Guardrails | Enforce operational constraints |
+
+## 19. Recommended Learning and Project Sequence
+
+| Phase | Project | Concepts covered |
+|---|---|---|
+| 1 | Calculator agent | Tool calling, schemas |
+| 2 | Weather assistant | API integration, validation |
+| 3 | Document research agent | RAG, ReAct |
+| 4 | Personal assistant | Memory and state |
+| 5 | Research planner | Task decomposition, DAGs |
+| 6 | Customer support agent | Routing, retrieval |
+| 7 | Ticket booking agent | Approval, tools |
+| 8 | Refund processing agent | Idempotency, recovery |
+| 9 | Multi-agent research system | Coordination, evaluation |
+| 10 | Enterprise AI agent platform | Security, observability, reliability |
+
+## 20. Unified Mathematical Formulation
+
+A production AI agent can be represented as:
+
+$$
+\boxed{
+\mathcal A=
+(G,S,M,T,\pi,F,C)
+}
+$$
+
+Where:
+
+- $G$ — goal
+- $S$ — execution state
+- $M$ — memory
+- $T$ — available tools
+- $\pi$ — decision policy
+- $F$ — state transition function
+- $C$ — constraints
+
+At each execution step:
+
+### 1. Retrieve memory
+
+$$
+m_t=Retrieve(M,q,s_t)
+$$
+
+### 2. Determine permitted actions
+
+$$
+\mathcal A_t=
+\{a\in T:C(a,s_t,u)=1\}
+$$
+
+### 3. Select an action
+
+$$
+a_t\sim
+\pi_\theta(a\mid G,s_t,m_t,\mathcal A_t)
+$$
+
+### 4. Validate and execute
+
+$$
+o_t=ExecuteAuthorized(a_t)
+$$
+
+### 5. Update state
+
+$$
+s_{t+1}=F(s_t,a_t,o_t)
+$$
+
+### 6. Persist progress
+
+$$
+Checkpoint_{t+1}=Persist(s_{t+1})
+$$
+
+### 7. Evaluate termination
+
+$$
+Done=
+GoalSatisfied
+\lor BudgetExhausted
+\lor UnrecoverableFailure
+$$
+
+### Overall optimization objective
+
+$$
+\boxed{
+\max_\pi
+\mathbb E
+\left[
+R_{\text{task}}
+-\alpha C_{\text{cost}}
+-\beta L_{\text{latency}}
+-\gamma E_{\text{errors}}
+\right]
+}
+$$
+
+Subject to:
+
+$$
+\begin{aligned}
+&Authorization(a_t)=1\\
+&RequiredApprovalSatisfied(a_t)=1\\
+&Cost\le Budget\\
+&Steps\le MaxSteps\\
+&Time\le Deadline
+\end{aligned}
+$$
+
+**The central engineering challenge of AI agents is combining probabilistic model decisions with deterministic execution, durable state, reliable distributed systems and enforceable security boundaries.**

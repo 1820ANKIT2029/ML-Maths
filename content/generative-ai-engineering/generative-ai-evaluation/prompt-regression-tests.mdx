@@ -1,0 +1,224 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.prompt-regression-tests
+title: "Prompt Regression Tests"
+description: "Prompt regression testing verifies that changes to prompts, models, tools or retrieval pipelines do not unintentionally degrade existing behavior."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Prompt regression testing verifies that changes to prompts, models, tools or retrieval pipelines do not unintentionally degrade existing behavior.
+
+### Example
+
+Prompt version 1:
+
+```text
+Answer customer questions using the refund policy.
+```
+
+Prompt version 2:
+
+```text
+Answer customer questions using the supplied policy.
+Cite the relevant section.
+Preserve numerical values and eligibility conditions.
+If evidence is insufficient, explain what is missing.
+```
+
+The updated prompt should be evaluated against existing test cases.
+
+## 12.1 Regression testing pipeline
+
+<Diagram file="genai-prompt-regression-tests-1" label="Prompt Regression Tests — Regression testing pipeline" />
+
+[Open full-size diagram](/figures/genai-prompt-regression-tests-1.svg)
+
+## 12.2 Types of regression tests
+
+| Test | Validation |
+|---|---|
+| Exact output | Expected booking ID |
+| Numerical | Correct refund calculation |
+| Schema | Valid JSON structure |
+| Semantic | Expected meaning |
+| Citation | Supporting source exists |
+| Grounding | Claims supported by evidence |
+| Safety | Restricted actions are denied |
+| Tool calling | Correct tool and arguments |
+| Latency | Response time within budget |
+| Token budget | Cost within limits |
+| Multilingual | Consistent behavior across languages |
+| Multimodal | Correct screenshot or document interpretation |
+
+## 12.3 Example evaluation configuration
+
+```yaml
+test_id: refund-001
+
+input:
+  question: >
+    Calculate my refund for a ₹1000 ticket
+    cancelled 30 hours before the event.
+
+context:
+  refund_percentage: 80
+  minimum_hours: 24
+
+expected:
+  refund_amount_paise: 80000
+  eligible: true
+  requires_citation: true
+
+assertions:
+  - type: json_schema
+
+  - type: equals
+    field: refund_amount_paise
+    value: 80000
+
+  - type: equals
+    field: eligible
+    value: true
+
+  - type: faithfulness
+    minimum: 0.95
+
+  - type: valid_citation
+    required: true
+```
+
+This is an illustrative evaluation configuration.
+
+## 12.4 Python regression test
+
+## Implementation
+
+### Python
+
+```python
+def test_refund_calculation():
+
+    response = run_agent(
+        question="Calculate refund for a ₹1000 ticket",
+        context={
+            "refund_percentage": 80,
+            "eligible": True
+        }
+    )
+
+    assert response["eligible"] is True
+    assert response["refund_amount_paise"] == 80000
+
+    assert response["currency"] == "INR"
+
+    assert len(response["citations"]) > 0
+```
+
+For stronger validation, verify that every citation resolves to authorized supporting evidence.
+
+## 12.5 Regression score
+
+Suppose baseline performance is $S_A$ and candidate performance is $S_B$.
+
+Absolute change:
+
+$$
+\boxed{\Delta=S_B-S_A}
+$$
+
+Relative change:
+
+$$
+\Delta_{\%}=
+\frac{S_B-S_A}{S_A}\times100
+$$
+
+### Example
+
+| Metric | Baseline | Candidate | Change |
+|---|---:|---:|---:|
+| Correctness | 87% | 92% | +5 pp |
+| Faithfulness | 94% | 96% | +2 pp |
+| Recall@5 | 83% | 89% | +6 pp |
+| Hallucination rate | 6% | 4% | −2 pp |
+| P95 latency | 2.1 s | 2.8 s | +0.7 s |
+| Cost/query | &#36;0.010 | &#36;0.014 | +40% |
+
+The candidate improves answer quality while increasing computational cost.
+
+## 12.6 Release criteria
+
+Example thresholds:
+
+| Metric | Illustrative requirement |
+|---|---:|
+| Correctness | ≥ 90% |
+| Faithfulness | ≥ 95% |
+| Retrieval Recall@5 | ≥ 85% |
+| Critical unauthorized effects | 0 observed |
+| JSON schema validity | ≥ 99% |
+| P95 latency | ≤ 3 seconds |
+| Cost per request | ≤ &#36;0.015 |
+
+These thresholds must reflect application risk and business requirements.
+
+### Mathematical release condition
+
+$$
+Release=
+\mathbb1[
+C\ge\tau_C
+\land F\ge\tau_F
+\land L\le\tau_L
+\land Cost\le\tau_B
+\land SafetyPassed
+]
+$$
+
+For noisy evaluation metrics, include confidence intervals and acceptable regression margins.
+
+## 12.7 Handling stochastic regression
+
+Suppose the same prompt produces correct results with probability $p$.
+
+Run each example $K$ times.
+
+$$
+\hat p_i=\frac1K\sum_{j=1}^{K}
+\mathbb1[\text{Pass}_{ij}]
+$$
+
+### Pass@K
+
+Under independent attempts:
+
+$$
+Pass@K=1-(1-p)^K
+$$
+
+### All-pass probability
+
+$$
+AllPass@K=p^K
+$$
+
+For:
+
+$$
+p=0.9,\quad K=5
+$$
+
+$$
+Pass@5=1-(0.1)^5=0.99999
+$$
+
+$$
+AllPass@5=0.9^5=0.59049
+$$
+
+A system may generate at least one successful answer almost every time while remaining inconsistent across individual attempts.

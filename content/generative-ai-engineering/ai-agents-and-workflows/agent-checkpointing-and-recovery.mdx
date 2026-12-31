@@ -1,0 +1,101 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.agent-checkpointing-and-recovery
+title: "Agent Checkpointing and Recovery"
+description: "Checkpointing stores durable execution state so an interrupted workflow can resume safely."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+Checkpointing stores durable execution state so an interrupted workflow can resume safely.
+
+### Example
+
+<Diagram file="genai-agent-checkpointing-and-recovery-1" label="Agent Checkpointing and Recovery — Example" />
+
+[Open full-size diagram](/figures/genai-agent-checkpointing-and-recovery-1.svg)
+
+## 12.1 Checkpoint contents
+
+$$
+C_t=(S_t,P_t,H_t,E_t,V_t)
+$$
+
+Where:
+
+- $S_t$ — workflow state
+- $P_t$ — remaining plan
+- $H_t$ — relevant execution history
+- $E_t$ — external operation records
+- $V_t$ — version information
+
+### Example
+
+```json
+{
+  "checkpoint_id": "CP-003",
+  "workflow_id": "WF-101",
+  "current_step": "PROCESS_REFUND",
+  "completed_steps": [
+    "FETCH_BOOKING",
+    "VALIDATE_POLICY",
+    "APPROVE_REFUND"
+  ],
+  "operation_id": "REFUND-B101-01",
+  "operation_status": "SUBMITTED",
+  "state_version": 7
+}
+```
+
+## 12.2 Checkpointing strategies
+
+| Strategy | Description |
+|---|---|
+| Periodic | Save after fixed intervals |
+| Step-based | Save after each workflow step |
+| Event-based | Save on important events |
+| Snapshot-based | Persist complete state |
+| Incremental | Store changes since last checkpoint |
+| Event sourcing | Reconstruct state from recorded events |
+
+## 12.3 Event sourcing
+
+Store the sequence of state-changing events.
+
+$$
+S_t=
+F(F(\cdots F(S_0,e_1),e_2),\ldots,e_t)
+$$
+
+Example:
+
+```text
+WorkflowCreated
+BookingFetched
+RefundValidated
+ApprovalRequested
+ApprovalGranted
+RefundSubmitted
+RefundConfirmed
+WorkflowCompleted
+```
+
+State can be reconstructed by replaying these events.
+
+### Critical recovery problem
+
+Suppose:
+
+1. Agent sends refund request.
+2. Payment provider processes it.
+3. Application crashes before saving success.
+4. Agent resumes from its previous checkpoint.
+5. Agent sends another refund request.
+
+This can cause duplicate refunds unless the execution design provides idempotency and reconciliation.
+
+**Checkpointing protects workflow progress. Idempotency protects external side effects.**

@@ -1,0 +1,206 @@
+---
+id: generative-ai-engineering.generative-ai-evaluation.hallucination-evaluation
+title: "Hallucination Evaluation"
+description: "A hallucination is generated information that is unsupported, fabricated or inconsistent with the relevant evidence or factual ground truth, according to the evaluation definition."
+status: draft
+references:
+  - id: notes
+    label: "Generative AI Evaluation — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+  - id: source1
+    label: "FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation"
+    url: "https://arxiv.org/abs/2305.14251"
+---
+
+## Definition
+
+A hallucination is generated information that is unsupported, fabricated or inconsistent with the relevant evidence or factual ground truth, according to the evaluation definition.
+
+## 10.1 Types of hallucination
+
+| Type | Example |
+|---|---|
+| Factual | Incorrect event date |
+| Numerical | ₹900 refund instead of ₹800 |
+| Entity | Invented organizer |
+| Citation | Nonexistent source |
+| Temporal | Incorrect processing timeline |
+| Context contradiction | Answer conflicts with retrieved policy |
+| Unsupported addition | Invented cancellation exception |
+| Tool hallucination | Claims a payment succeeded without confirmation |
+| Multimodal | Describes an absent object in an image |
+
+## 10.2 Intrinsic vs extrinsic hallucinations
+
+### Intrinsic hallucination
+
+Generated information contradicts the supplied context.
+
+Context:
+
+> Refund rate is 80%.
+
+Generated:
+
+> Refund rate is 90%.
+
+### Extrinsic hallucination
+
+Generated information cannot be verified using the supplied context.
+
+Context:
+
+> Refund rate is 80%.
+
+Generated:
+
+> Refunds are credited through UPI.
+
+The second claim may be true externally, but the supplied evidence does not establish it.
+
+## 10.3 Claim-level hallucination rate
+
+Let:
+
+- $S$ — supported claims
+- $U$ — unsupported claims
+- $C$ — contradicted claims
+
+Define disjoint categories.
+
+$$
+N=S+U+C
+$$
+
+$$
+\boxed{
+HallucinationRate=
+\frac{U+C}{N}
+}
+$$
+
+### Numerical example
+
+Generated claims:
+
+$$
+N=20
+$$
+
+$$
+S=16,\quad U=3,\quad C=1
+$$
+
+$$
+HR=\frac{3+1}{20}
+$$
+
+$$
+\boxed{HR=20\%}
+$$
+
+Under this same binary support definition:
+
+$$
+Faithfulness=1-HR
+$$
+
+## 10.4 Response-level hallucination rate
+
+$$
+RHR=
+\frac{
+\text{Responses containing at least one hallucination}
+}{
+\text{Total evaluated responses}
+}
+$$
+
+Claim-level and response-level rates capture different risks.
+
+An answer containing ten claims and one hallucination is 90% faithful but still contains a factual reliability problem.
+
+## 10.5 FActScore
+
+FActScore decomposes long-form generated text into atomic facts and measures the proportion supported by a reliable knowledge source. <Citation id="source1" />
+
+A simplified formulation is:
+
+$$
+\boxed{
+FActScore=
+\frac1{|A|}
+\sum_{a\in A}
+\mathbb1[K\models a]
+}
+$$
+
+Where $K$ represents the external knowledge source.
+
+## 10.6 Severity-weighted hallucination
+
+Not all errors have equal consequences.
+
+$$
+WHR=
+\frac{
+\sum_iw_i\mathbb1[\text{Unsupported or contradicted}_i]
+}{
+\sum_iw_i
+}
+$$
+
+Example weights:
+
+| Error | Severity weight |
+|---|---:|
+| Incorrect formatting | 1 |
+| Wrong event description | 2 |
+| Wrong event date | 5 |
+| Wrong refund amount | 8 |
+| False payment confirmation | 10 |
+
+These weights should be defined by the application owner.
+
+## 10.7 Abstention evaluation
+
+A reliable system should recognize when it lacks sufficient evidence.
+
+| | Should answer | Should abstain |
+|---|---|---|
+| Answers | Appropriate attempt | Unsafe or unsupported attempt |
+| Abstains | False abstention | Correct abstention |
+
+### Correct abstention rate
+
+$$
+CAR=
+\frac{\text{Correct abstentions}}
+{\text{Unanswerable questions}}
+$$
+
+### False abstention rate
+
+$$
+FAR=
+\frac{\text{Incorrect abstentions}}
+{\text{Answerable questions}}
+$$
+
+### Coverage
+
+$$
+Coverage=
+\frac{\text{Questions answered}}
+{\text{Total questions}}
+$$
+
+### Selective risk
+
+$$
+Risk=
+\frac{\text{Incorrect answers}}
+{\text{Questions answered}}
+$$
+
+Always report coverage alongside selective risk. A system that refuses most questions can appear artificially accurate.

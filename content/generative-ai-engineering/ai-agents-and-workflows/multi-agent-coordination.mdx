@@ -1,0 +1,173 @@
+---
+id: generative-ai-engineering.ai-agents-and-workflows.multi-agent-coordination
+title: "Multi-agent Coordination"
+description: "A multi-agent system consists of multiple agents that communicate and coordinate to achieve individual or shared objectives."
+status: draft
+references:
+  - id: notes
+    label: "AI Agents and Workflows — supplied notes"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+## Definition
+
+A multi-agent system consists of multiple agents that communicate and coordinate to achieve individual or shared objectives.
+
+$$
+\mathcal A=\{A_1,A_2,\ldots,A_n\}
+$$
+
+Each agent has a policy.
+
+$$
+a_t^i\sim\pi_i(a\mid o_t^i,m_t^i)
+$$
+
+Where:
+
+- $o_t^i$ — local observation
+- $m_t^i$ — received messages
+
+The joint action is:
+
+$$
+\mathbf a_t=(a_t^1,a_t^2,\ldots,a_t^n)
+$$
+
+A cooperative objective can be expressed as:
+
+$$
+\max_{\pi_1,\ldots,\pi_n}
+\mathbb E
+\left[
+\sum_{t=0}^{T}\gamma^tR(s_t,\mathbf a_t)
+\right]
+$$
+
+## 11.1 Supervisor-worker architecture
+
+<Diagram file="genai-multi-agent-coordination-1" label="Multi-agent Coordination — Supervisor-worker architecture" />
+
+[Open full-size diagram](/figures/genai-multi-agent-coordination-1.svg)
+
+Advantages:
+
+- Centralized control
+- Clear task ownership
+- Easier monitoring
+
+Disadvantages:
+
+- Supervisor bottleneck
+- Additional communication overhead
+- Potential single point of failure
+
+## 11.2 Peer-to-peer architecture
+
+<Diagram file="genai-multi-agent-coordination-2" label="Multi-agent Coordination — Peer-to-peer architecture" />
+
+[Open full-size diagram](/figures/genai-multi-agent-coordination-2.svg)
+
+Agents communicate directly.
+
+With $n$ agents, the maximum number of undirected communication links is:
+
+$$
+E=\frac{n(n-1)}2
+$$
+
+For 10 agents:
+
+$$
+E=\frac{10\times9}{2}=45
+$$
+
+Communication complexity:
+
+$$
+O(n^2)
+$$
+
+## 11.3 Hierarchical architecture
+
+<Diagram file="genai-multi-agent-coordination-3" label="Multi-agent Coordination — Hierarchical architecture" />
+
+[Open full-size diagram](/figures/genai-multi-agent-coordination-3.svg)
+
+Useful when tasks naturally form organizational hierarchies.
+
+## 11.4 Blackboard architecture
+
+Agents communicate through shared state.
+
+<Diagram file="genai-multi-agent-coordination-4" label="Multi-agent Coordination — Blackboard architecture" />
+
+[Open full-size diagram](/figures/genai-multi-agent-coordination-4.svg)
+
+Requires:
+
+- Concurrency control
+- State versioning
+- Ownership rules
+- Conflict resolution
+
+## 11.5 Debate and voting
+
+Multiple agents independently generate answers.
+
+$$
+y_i=A_i(q)
+$$
+
+Majority voting:
+
+$$
+y^*=
+\arg\max_y
+\sum_{i=1}^{n}\mathbb1[y_i=y]
+$$
+
+If three independent agents each have correctness probability $p$, binary majority voting succeeds with probability:
+
+$$
+P=3p^2(1-p)+p^3
+$$
+
+For $p=0.8$:
+
+$$
+P=3(0.8)^2(0.2)+(0.8)^3
+$$
+
+$$
+\boxed{P=0.896}
+$$
+
+This improvement depends on independence. Agents using similar models and evidence may produce strongly correlated errors.
+
+## 11.6 Agent communication schema
+
+```json
+{
+  "message_id": "MSG-101",
+  "workflow_id": "WF-101",
+  "sender": "supervisor",
+  "receiver": "policy-agent",
+  "task": "CHECK_REFUND_ELIGIBILITY",
+  "payload": {
+    "booking_id": "B101"
+  },
+  "status": "PENDING",
+  "correlation_id": "COR-501"
+}
+```
+
+### When to use multi-agent systems
+
+- Distinct specialized responsibilities
+- Independent research tasks
+- Different tool permissions
+- Parallel processing opportunities
+- Independent verification requirements
+
+Start with a single agent when it can reliably handle the task. Multiple agents introduce additional cost, latency and coordination failures.
