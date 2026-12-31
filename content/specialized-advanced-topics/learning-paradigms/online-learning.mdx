@@ -1,0 +1,148 @@
+---
+id: specialized-advanced-topics.learning-paradigms.online-learning
+title: "Online Learning"
+description: "The model receives observations sequentially and updates its parameters continuously."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+The model receives observations sequentially and updates its parameters continuously.
+
+**Examples:** Recommendation systems, streaming predictions and real-time demand forecasting.
+
+## Mathematical formulation
+
+At time $t$:
+
+1. Receive $x_t$.
+2. Predict $\hat y_t$.
+3. Observe $y_t$.
+4. Calculate loss.
+5. Update parameters.
+
+$$
+\hat y_t=f_{\theta_t}(x_t)
+$$
+
+$$
+\ell_t(\theta_t)=\mathcal L(\hat y_t,y_t)
+$$
+
+Online gradient descent:
+
+$$
+\boxed{
+\theta_{t+1}
+=
+\theta_t-\eta_t\nabla_\theta\ell_t(\theta_t)
+}
+$$
+
+For constrained optimization:
+
+$$
+\theta_{t+1}
+=
+\Pi_{\mathcal K}
+\left(
+\theta_t-\eta_t\nabla\ell_t(\theta_t)
+\right)
+$$
+
+## Regret minimization
+
+Compare cumulative model loss with the best fixed parameter chosen in hindsight.
+
+$$
+\boxed{
+R_T=
+\sum_{t=1}^{T}\ell_t(\theta_t)
+-
+\min_{\theta\in\mathcal K}
+\sum_{t=1}^{T}\ell_t(\theta)
+}
+$$
+
+The goal is sublinear regret:
+
+$$
+R_T=o(T)
+$$
+
+Therefore,
+
+$$
+\frac{R_T}{T}\rightarrow0
+$$
+
+Under standard convexity, bounded-domain and bounded-gradient assumptions, online gradient descent can achieve
+
+$$
+R_T=O(\sqrt T)
+$$
+
+## Numerical example
+
+Consider online linear regression:
+
+$$
+\hat y=wx
+$$
+
+$$
+\mathcal L=\frac12(wx-y)^2
+$$
+
+Gradient:
+
+$$
+\frac{\partial\mathcal L}{\partial w}
+=(wx-y)x
+$$
+
+Given
+
+$$
+w=1,\quad x=2,\quad y=6,\quad\eta=0.1
+$$
+
+$$
+\nabla_w\mathcal L=(2-6)2=-8
+$$
+
+$$
+w_{\text{new}}=1-0.1(-8)
+$$
+
+$$
+\boxed{w_{\text{new}}=1.8}
+$$
+
+## Concept drift
+
+The underlying relationship changes over time:
+
+$$
+P_t(Y\mid X)\neq P_{t+1}(Y\mid X)
+$$
+
+A recency-weighted objective can help:
+
+$$
+\mathcal J_t(\theta)=
+\sum_{i=1}^{t}
+\gamma^{t-i}\ell_i(\theta)
+$$
+
+where
+
+$$
+0<\gamma<1
+$$
+
+Recent observations receive greater weight.

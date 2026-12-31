@@ -1,0 +1,150 @@
+---
+id: specialized-advanced-topics.learning-paradigms.self-play
+title: "Self-play"
+description: "An agent improves its strategy by competing against copies of itself, previous versions or a population of learned opponents."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+An agent improves its strategy by competing against copies of itself, previous versions or a population of learned opponents.
+
+Examples include AlphaGo Zero and AlphaZero.
+
+## Mathematical foundation
+
+Consider a two-player zero-sum Markov game:
+
+$$
+\mathcal G=
+(\mathcal S,\mathcal A_1,\mathcal A_2,P,r,\gamma)
+$$
+
+where
+
+$$
+r_1=-r_2
+$$
+
+Expected discounted return:
+
+$$
+J(\pi_1,\pi_2)=
+\mathbb E_{\pi_1,\pi_2}
+\left[
+\sum_{t=0}^{T}\gamma^tr_t
+\right]
+$$
+
+The first player maximizes the return while the second minimizes it.
+
+$$
+\boxed{
+\max_{\pi_1}\min_{\pi_2}
+J(\pi_1,\pi_2)
+}
+$$
+
+## Nash equilibrium
+
+A pair of equilibrium strategies satisfies
+
+$$
+J(\pi_1,\pi_2^*)
+\leq
+J(\pi_1^*,\pi_2^*)
+\leq
+J(\pi_1^*,\pi_2)
+$$
+
+Neither player can improve its own payoff through unilateral deviation.
+
+## Example — Rock, Paper, Scissors
+
+Payoff matrix for player 1:
+
+$$
+A=
+\begin{bmatrix}
+0&-1&1\\
+1&0&-1\\
+-1&1&0
+\end{bmatrix}
+$$
+
+Given mixed strategies $p,q$,
+
+$$
+J(p,q)=p^\top Aq
+$$
+
+The Nash equilibrium is
+
+$$
+\boxed{
+p^*=q^*=
+\left(
+\frac13,\frac13,\frac13
+\right)
+}
+$$
+
+The expected payoff is zero.
+
+## AlphaZero-style Self-Play
+
+The neural network produces:
+
+$$
+(p,v)=f_\theta(s)
+$$
+
+where
+
+- $p$ is the predicted action distribution.
+- $v$ is the predicted game outcome.
+
+Monte Carlo Tree Search (MCTS) generates an improved policy target $\pi$.
+
+The completed game provides the outcome:
+
+$$
+z\in\{-1,0,1\}
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L(\theta)=
+(z-v)^2
+-\pi^\top\log p
++c\|\theta\|_2^2
+}
+$$
+
+| Component | Purpose |
+|---|---|
+| $(z-v)^2$ | Value prediction |
+| $-\pi^\top\log p$ | Policy improvement |
+| $c\Vert \theta\Vert _2^2$ | Regularization |
+
+## Self-play cycle
+
+<Diagram file="paradigms-self-play-1" label="Self-play — Self-play cycle" />
+
+[Open full-size diagram](/figures/paradigms-self-play-1.svg)
+
+## Challenges
+
+- Strategy cycling.
+- Overfitting to current opponents.
+- Forgetting earlier strategies.
+- Insufficient exploration.
+- High computational cost.
+
+Self-play does not automatically guarantee convergence to Nash equilibrium.

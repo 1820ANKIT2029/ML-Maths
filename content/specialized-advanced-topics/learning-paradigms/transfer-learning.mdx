@@ -1,0 +1,132 @@
+---
+id: specialized-advanced-topics.learning-paradigms.transfer-learning
+title: "Transfer Learning"
+description: "Knowledge acquired while solving one problem is reused to solve another related problem."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Knowledge acquired while solving one problem is reused to solve another related problem.
+
+**Example:** A model trained to recognize general objects is adapted to identify manufacturing defects.
+
+## Mathematical formulation
+
+Define a source domain and task:
+
+$$
+\mathcal D_S=\{\mathcal X_S,P_S(X)\}
+$$
+
+$$
+\mathcal T_S=\{\mathcal Y_S,f_S\}
+$$
+
+Similarly, define a target domain and task:
+
+$$
+\mathcal D_T=\{\mathcal X_T,P_T(X)\}
+$$
+
+$$
+\mathcal T_T=\{\mathcal Y_T,f_T\}
+$$
+
+Transfer learning uses knowledge from the source to improve learning on the target, where
+
+$$
+\mathcal D_S\neq\mathcal D_T
+\quad\text{or}\quad
+\mathcal T_S\neq\mathcal T_T
+$$
+
+### Step 1 — Pretraining
+
+$$
+\theta_S^*=
+\arg\min_\theta
+\mathbb E_{(x,y)\sim P_S}
+[\mathcal L_S(f_\theta(x),y)]
+$$
+
+### Step 2 — Initialization
+
+$$
+\theta_T^{(0)}=\theta_S^*
+$$
+
+For incompatible output dimensions, initialize a new prediction head.
+
+### Step 3 — Fine-tuning
+
+$$
+\theta_T^{(t+1)}
+=
+\theta_T^{(t)}
+-\eta\nabla_\theta\mathcal L_T
+$$
+
+An optional regularization term encourages retention of pretrained knowledge:
+
+$$
+\mathcal J(\theta)
+=
+\mathcal L_T(\theta)
++\lambda\|\theta-\theta_S^*\|_2^2
+$$
+
+## Approaches
+
+| Approach | Trainable parameters |
+|---|---|
+| Feature extraction | New prediction head |
+| Partial fine-tuning | Selected layers |
+| Full fine-tuning | Entire model |
+| Adapter tuning | Additional small modules |
+| LoRA | Low-rank parameter updates |
+
+### LoRA formulation
+
+Given a pretrained weight matrix,
+
+$$
+W_0\in\mathbb R^{d\times k}
+$$
+
+learn an update
+
+$$
+W=W_0+BA
+$$
+
+where
+
+$$
+B\in\mathbb R^{d\times r},
+\quad
+A\in\mathbb R^{r\times k}
+$$
+
+and
+
+$$
+r\ll\min(d,k)
+$$
+
+Trainable parameter count decreases from
+
+$$
+dk\rightarrow r(d+k)
+$$
+
+## Limitations
+
+- Negative transfer.
+- Catastrophic forgetting.
+- Source-domain bias.
+- Incompatible feature representations.

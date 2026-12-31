@@ -1,0 +1,356 @@
+---
+id: specialized-advanced-topics.learning-paradigms
+title: "Learning paradigms"
+description: "Learning paradigms describe how a model acquires, transfers, updates and utilizes knowledge under different data availability, task distributions and training environments."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+Learning paradigms describe **how a model acquires, transfers, updates and utilizes knowledge** under different data availability, task distributions and training environments.
+
+## 1. Mathematical Foundation
+
+In conventional supervised learning, given a dataset
+
+$$
+\mathcal D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+we learn a function
+
+$$
+f_\theta:\mathcal X\rightarrow\mathcal Y
+$$
+
+by minimizing empirical risk:
+
+$$
+\theta^*=\arg\min_\theta
+\frac{1}{n}\sum_{i=1}^{n}
+\mathcal L(f_\theta(x_i),y_i)
+$$
+
+Conventional supervised learning typically assumes:
+
+- Sufficient labeled training data.
+- Training and testing data follow the same distribution.
+- A fixed learning task.
+- Training data is available together.
+- A relatively stationary environment.
+
+Advanced learning paradigms relax one or more of these assumptions.
+
+## Quick Comparison
+
+| Learning paradigm | Fundamental idea | Mathematical focus |
+|---|---|---|
+| <Topic id="specialized-advanced-topics.learning-paradigms.transfer-learning">Transfer Learning</Topic> | Reuse existing knowledge | Parameter initialization |
+| <Topic id="specialized-advanced-topics.learning-paradigms.domain-adaptation">Domain Adaptation</Topic> | Adapt to distribution shifts | Distribution alignment |
+| <Topic id="specialized-advanced-topics.learning-paradigms.multi-task-learning">Multi-task Learning</Topic> | Learn multiple tasks jointly | Joint optimization |
+| <Topic id="specialized-advanced-topics.learning-paradigms.meta-learning-maml-prototypical-networks">Meta-Learning</Topic> | Learn how to learn | Bi-level optimization |
+| <Topic id="specialized-advanced-topics.learning-paradigms.few-shot-learning">Few-Shot Learning</Topic> | Learn from few examples | Sample efficiency |
+| <Topic id="specialized-advanced-topics.learning-paradigms.zero-shot-learning">Zero-Shot Learning</Topic> | Recognize unseen classes | Semantic alignment |
+| <Topic id="specialized-advanced-topics.learning-paradigms.one-shot-learning">One-Shot Learning</Topic> | Learn from one example | Similarity learning |
+| <Topic id="specialized-advanced-topics.learning-paradigms.active-learning">Active Learning</Topic> | Select informative samples | Information gain |
+| <Topic id="specialized-advanced-topics.learning-paradigms.online-learning">Online Learning</Topic> | Learn from streaming data | Regret minimization |
+| <Topic id="specialized-advanced-topics.learning-paradigms.continual-learning-lifelong-learning">Continual Learning</Topic> | Learn without forgetting | Knowledge retention |
+| <Topic id="specialized-advanced-topics.learning-paradigms.curriculum-learning">Curriculum Learning</Topic> | Learn from easy to difficult | Sample scheduling |
+| <Topic id="specialized-advanced-topics.learning-paradigms.federated-learning">Federated Learning</Topic> | Train across decentralized datasets | Distributed optimization |
+| <Topic id="specialized-advanced-topics.learning-paradigms.self-play">Self-play</Topic> | Improve by playing against oneself | Game-theoretic optimization |
+
+## 2. Important Conceptual Differences
+
+### 2.1 Transfer vs Multi-task vs Meta vs Continual Learning
+
+| Property | Transfer | Multi-task | Meta | Continual |
+|---|---|---|---|---|
+| Learning objective | Reuse knowledge | Joint performance | Fast adaptation | Knowledge retention |
+| Task arrangement | Source → Target | Joint | Distribution of tasks | Sequential |
+| Previous data required | Usually no during fine-tuning | Usually available | Training episodes | Often limited |
+| Main challenge | Negative transfer | Gradient conflict | Generalizing adaptation | Forgetting |
+| Core mathematics | Initialization | Weighted loss | Bi-level optimization | Constrained updates |
+
+### 2.2 Zero-Shot vs One-Shot vs Few-Shot
+
+| Property | Zero-Shot | One-Shot | Few-Shot |
+|---|---|---|---|
+| Labeled examples per new class | 0 | 1 | Small $K$ |
+| Knowledge source | Semantic knowledge | Single reference | Support set |
+| Common techniques | CLIP | Siamese Network | ProtoNet, MAML |
+| Main challenge | Semantic generalization | Example variability | Sample efficiency |
+
+### 2.3 Online vs Continual Learning
+
+| Online Learning | Continual Learning |
+|---|---|
+| Sequential observations | Sequential knowledge acquisition |
+| Minimize cumulative loss or regret | Retain old task performance |
+| Often adapts to current distribution | Balances retention and adaptation |
+| Online SGD, FTRL | EWC, Replay, LwF |
+| May intentionally discount old data | Often explicitly preserves old knowledge |
+
+### 2.4 Active vs Curriculum Learning
+
+| Active Learning | Curriculum Learning |
+|---|---|
+| Which samples should be labeled? | Which samples should be learned first? |
+| Optimizes labeling efficiency | Optimizes learning sequence |
+| Often prioritizes uncertainty | Often starts with easier samples |
+| Requires a labeling mechanism | Typically uses available training data |
+
+## 3. Unified Mathematical Revision Sheet
+
+| Paradigm | Core equation |
+|---|---|
+| Transfer Learning | $\theta_T^{(0)}=\theta_S^*$ |
+| Domain Adaptation | $\mathcal L_S+\lambda D(P_S,P_T)$ |
+| Multi-task Learning | $\sum_k\lambda_k\mathcal L_k$ |
+| MAML | $\sum_i\mathcal L_{Q_i}(\theta-\alpha\nabla\mathcal L_{S_i})$ |
+| Prototypical Networks | $c_k=\operatorname{mean}_{x\in S_k}f_\theta(x)$ |
+| Few-Shot Learning | $\min_\theta\mathbb E_{S,Q}[\mathcal L_Q(\theta;S)]$ |
+| Zero-Shot Learning | $\arg\max_y\operatorname{sim}(f(x),g(y))$ |
+| One-Shot Learning | $\arg\min_k d(f(x),f(x_k))$ |
+| Active Learning | $\arg\max_{x\in U}a(x)$ |
+| Online Learning | $\theta_{t+1}=\theta_t-\eta_t\nabla\ell_t$ |
+| Continual Learning | $\mathcal L_{\text{new}}+\lambda\mathcal L_{\text{preserve}}$ |
+| Curriculum Learning | $\mathcal D_t=\{x_i:d_i\leq c(t)\}$ |
+| Federated Learning | $w=\sum_k\frac{n_k}{n}w_k$ |
+| Self-play | $\max_{\pi_1}\min_{\pi_2}J(\pi_1,\pi_2)$ |
+
+These are representative formulations. Each paradigm can support multiple algorithms and objectives.
+
+## 4. Mathematical Practice Problems
+
+### Q1. Transfer Learning
+
+Given
+
+$$
+\mathcal J(\theta)
+=(\theta-8)^2+2(\theta-5)^2
+$$
+
+Find the optimal parameter.
+
+**Answer:**
+
+$$
+2(\theta-8)+4(\theta-5)=0
+$$
+
+$$
+\boxed{\theta^*=6}
+$$
+
+### Q2. Domain Adaptation
+
+Given
+
+$$
+P_S(x)=0.2,\qquad P_T(x)=0.6
+$$
+
+Calculate the importance weight.
+
+**Answer:**
+
+$$
+\boxed{w(x)=3}
+$$
+
+### Q3. Multi-task Learning
+
+Given
+
+$$
+g_1=(2,3),\quad g_2=(-4,1)
+$$
+
+Determine whether the gradients conflict.
+
+**Answer:**
+
+$$
+g_1^\top g_2=-8+3=-5
+$$
+
+The gradients conflict.
+
+### Q4. Prototypical Networks
+
+Given class embeddings
+
+$$
+A=\{(2,4),(4,6),(6,8)\}
+$$
+
+$$
+B=\{(8,8),(10,10),(12,12)\}
+$$
+
+Classify query $q=(5,6)$.
+
+**Answer:**
+
+$$
+c_A=(4,6),\quad c_B=(10,10)
+$$
+
+$$
+d_A=1,\quad d_B=41
+$$
+
+$$
+\boxed{\hat y=A}
+$$
+
+### Q5. Active Learning
+
+For binary classification, find the probability that maximizes entropy.
+
+$$
+H(p)=-p\log p-(1-p)\log(1-p)
+$$
+
+**Answer:**
+
+$$
+H'(p)=\log\frac{1-p}{p}
+$$
+
+$$
+H'(p)=0\implies p=0.5
+$$
+
+Since $H''(p)<0$,
+
+$$
+\boxed{p^*=0.5}
+$$
+
+### Q6. Continual Learning
+
+Given
+
+$$
+\mathcal L_B=(\theta-10)^2
+$$
+
+$$
+\theta_A^*=4,\quad F=2,\quad\lambda=3
+$$
+
+Find the EWC optimum.
+
+**Answer:**
+
+$$
+\mathcal L=(\theta-10)^2+3(\theta-4)^2
+$$
+
+$$
+2(\theta-10)+6(\theta-4)=0
+$$
+
+$$
+\boxed{\theta^*=5.5}
+$$
+
+### Q7. Federated Learning
+
+Three clients produce:
+
+$$
+w_1=(1,2),\quad w_2=(3,4),\quad w_3=(5,6)
+$$
+
+Dataset sizes:
+
+$$
+n_1=50,\quad n_2=150,\quad n_3=300
+$$
+
+**Answer:**
+
+$$
+w=0.1w_1+0.3w_2+0.6w_3
+$$
+
+$$
+\boxed{w=(4,5)}
+$$
+
+## 5. Projects for Mathematical Understanding
+
+| Project | Dataset / Environment | Mathematical objective |
+|---|---|---|
+| Transfer learning classifier | CIFAR-10 | Compare frozen and fine-tuned representations |
+| Domain adaptation | MNIST → USPS | Minimize MMD |
+| Multi-task neural network | MNIST | Joint digit and parity classification |
+| MAML from scratch | Synthetic sine waves | Derive and implement meta-gradients |
+| Prototypical Networks | Omniglot | Learn class prototypes |
+| Few-shot classifier | miniImageNet | Episodic risk minimization |
+| Zero-shot classifier | CIFAR-100 + CLIP | Semantic similarity |
+| One-shot verification | Omniglot | Contrastive and triplet loss |
+| Active learning simulator | MNIST | Compare entropy and random sampling |
+| Online linear regression | Synthetic data stream | Minimize cumulative regret |
+| Continual learning | Split MNIST | Compare EWC and replay |
+| Curriculum learning | Noisy MNIST | Optimize difficulty schedules |
+| Federated learning simulator | Non-IID Fashion-MNIST | Implement FedAvg and FedProx |
+| Self-play agent | Tic-Tac-Toe | Learn strategies through self-play |
+
+## 6. Recommended Learning Sequence
+
+<Diagram file="paradigms-learning-paradigms-1" label="Learning paradigms — Recommended Learning Sequence" />
+
+[Open full-size diagram](/figures/paradigms-learning-paradigms-1.svg)
+
+### Independent Model-Building Perspective
+
+Whenever designing a new learning paradigm, identify which component of the standard learning problem you want to modify.
+
+| Component modified | Resulting paradigm |
+|---|---|
+| Initial parameters | Transfer Learning |
+| Training distribution | Domain Adaptation |
+| Number of objectives | Multi-task Learning |
+| Learning procedure | Meta-Learning |
+| Available labeled examples | Few-shot, One-shot, Zero-shot |
+| Label acquisition policy | Active Learning |
+| Data arrival mechanism | Online Learning |
+| Knowledge preservation mechanism | Continual Learning |
+| Training sample order | Curriculum Learning |
+| Location of training data | Federated Learning |
+| Opponent and experience generation | Self-play |
+
+**The most important insight for developing your own ML models:** These paradigms are complementary and can be combined.
+
+For example, a **Federated Continual Multi-task Learning** model could optimize
+
+$$
+\boxed{
+\min_\theta
+\sum_{k=1}^{K}
+p_k
+\left[
+\sum_{j=1}^{J}
+\lambda_j\mathcal L_{k,j}(\theta)
++
+\frac{\mu}{2}
+\sum_iF_{k,i}
+(\theta_i-\theta_{k,i}^{old})^2
+\right]
+}
+$$
+
+Here:
+
+- $p_k$ represents client importance.
+- $\lambda_j$ represents task importance.
+- $F_{k,i}$ represents parameter importance for historical knowledge.
+- $\mu$ controls the stability–plasticity trade-off.
+
+This illustrates how independent model design begins by identifying a limitation, expressing it mathematically, constructing an objective and deriving an optimization algorithm.

@@ -1,0 +1,118 @@
+---
+id: specialized-advanced-topics.learning-paradigms.one-shot-learning
+title: "One-Shot Learning"
+description: "Learn to recognize a new class using exactly one labeled example of that class."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Learn to recognize a new class using exactly one labeled example of that class.
+
+It is a special case of few-shot learning:
+
+$$
+K=1
+$$
+
+## Siamese Network
+
+Two inputs pass through identical encoders with shared parameters.
+
+$$
+z_1=f_\theta(x_1)
+$$
+
+$$
+z_2=f_\theta(x_2)
+$$
+
+Distance:
+
+$$
+D=\|z_1-z_2\|_2
+$$
+
+## A. Contrastive Loss
+
+Using $y=1$ for similar pairs and $y=0$ for dissimilar pairs,
+
+$$
+\boxed{
+\mathcal L=
+yD^2+
+(1-y)\max(0,m-D)^2
+}
+$$
+
+where $m$ is a margin.
+
+### Similar pair
+
+$$
+y=1\implies\mathcal L=D^2
+$$
+
+Minimization pulls embeddings closer.
+
+### Dissimilar pair
+
+$$
+y=0\implies
+\mathcal L=\max(0,m-D)^2
+$$
+
+Minimization pushes embeddings at least a margin apart when feasible.
+
+## B. Triplet Loss
+
+Given:
+
+- Anchor $a$.
+- Positive $p$.
+- Negative $n$.
+
+$$
+\boxed{
+\mathcal L=
+\max\left(
+0,
+d(a,p)-d(a,n)+m
+\right)
+}
+$$
+
+Desired condition:
+
+$$
+d(a,p)+m\leq d(a,n)
+$$
+
+### Numerical example
+
+$$
+d(a,p)=0.3
+$$
+
+$$
+d(a,n)=0.6,\quad m=0.5
+$$
+
+$$
+\mathcal L=\max(0,0.3-0.6+0.5)
+$$
+
+$$
+\boxed{\mathcal L=0.2}
+$$
+
+## Applications
+
+- Face verification.
+- Signature verification.
+- Rare object recognition.
+- Handwritten character recognition.

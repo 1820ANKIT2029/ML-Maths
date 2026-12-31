@@ -1,0 +1,273 @@
+---
+id: specialized-advanced-topics.learning-paradigms.meta-learning-maml-prototypical-networks
+title: "Meta-Learning (MAML, Prototypical Networks)"
+description: "Meta-learning develops a learning procedure that can rapidly adapt to previously unseen tasks."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Meta-learning develops a learning procedure that can rapidly adapt to previously unseen tasks.
+
+Also called **learning to learn**.
+
+Conventional learning optimizes performance on a task.
+
+Meta-learning optimizes adaptation across a distribution of tasks.
+
+$$
+\mathcal T_i\sim p(\mathcal T)
+$$
+
+Each task contains:
+
+- **Support set** $S_i$ for adaptation.
+- **Query set** $Q_i$ for evaluation.
+
+General formulation:
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{\mathcal T_i\sim p(\mathcal T)}
+\left[
+\mathcal L_{Q_i}(U(\theta,S_i))
+\right]
+}
+$$
+
+Here $U$ is the adaptation procedure.
+
+## Categories
+
+| Category | Examples |
+|---|---|
+| Optimization-based | MAML, FOMAML, Reptile |
+| Metric-based | Prototypical Networks, Matching Networks |
+| Model-based | Memory-Augmented Neural Networks |
+
+## 1.4.1 MAML — Model-Agnostic Meta-Learning
+
+### Intuition
+
+Learn an initialization from which a few gradient descent steps produce good performance on a new task.
+
+### Step 1 — Sample tasks
+
+$$
+\mathcal T_1,\ldots,\mathcal T_B
+\sim p(\mathcal T)
+$$
+
+### Step 2 — Inner-loop optimization
+
+Adapt parameters separately for each task.
+
+$$
+\boxed{
+\theta_i'=
+\theta-\alpha\nabla_\theta
+\mathcal L_{S_i}(\theta)
+}
+$$
+
+### Step 3 — Outer-loop optimization
+
+Evaluate adapted parameters on query sets.
+
+$$
+\mathcal L_{\text{meta}}(\theta)
+=
+\frac1B\sum_{i=1}^{B}
+\mathcal L_{Q_i}(\theta_i')
+$$
+
+Update initialization:
+
+$$
+\boxed{
+\theta\leftarrow
+\theta-\beta\nabla_\theta
+\mathcal L_{\text{meta}}(\theta)
+}
+$$
+
+### Complete objective
+
+$$
+\min_\theta
+\sum_i
+\mathcal L_{Q_i}
+\left(
+\theta-\alpha\nabla_\theta
+\mathcal L_{S_i}(\theta)
+\right)
+$$
+
+### Why second-order derivatives appear
+
+Using the chain rule,
+
+$$
+\nabla_\theta\mathcal L_{Q_i}(\theta_i')
+=
+\left(I-\alpha H_i\right)^\top
+\nabla_{\theta_i'}\mathcal L_{Q_i}
+$$
+
+where
+
+$$
+H_i=\nabla_\theta^2\mathcal L_{S_i}(\theta)
+$$
+
+The Hessian makes full MAML computationally expensive.
+
+**First-Order MAML (FOMAML)** approximates:
+
+$$
+I-\alpha H_i\approx I
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+\mathcal L_S(\theta)=(\theta-4)^2
+$$
+
+$$
+\theta=2,\qquad\alpha=0.1
+$$
+
+Inner gradient:
+
+$$
+\nabla_\theta\mathcal L_S=2(2-4)=-4
+$$
+
+Adapted parameter:
+
+$$
+\theta'=2-0.1(-4)=2.4
+$$
+
+Suppose the query loss is
+
+$$
+\mathcal L_Q(\theta')=(\theta'-5)^2
+$$
+
+Then
+
+$$
+\mathcal L_Q=(2.4-5)^2=6.76
+$$
+
+Meta-gradient:
+
+$$
+\frac{d\mathcal L_Q}{d\theta}
+=
+2(2.4-5)(1-0.2)
+=-4.16
+$$
+
+For $\beta=0.1$,
+
+$$
+\boxed{\theta_{\text{new}}=2.416}
+$$
+
+The outer loop improves the original initialization.
+
+## 1.4.2 Prototypical Networks
+
+### Intuition
+
+Learn an embedding space in which each class can be represented by the mean of its support examples.
+
+### Step 1 — Generate embeddings
+
+$$
+z_i=f_\theta(x_i)
+$$
+
+### Step 2 — Calculate class prototype
+
+For class $k$,
+
+$$
+\boxed{
+c_k=
+\frac{1}{|S_k|}
+\sum_{(x_i,y_i)\in S_k}
+f_\theta(x_i)
+}
+$$
+
+### Step 3 — Measure distance
+
+$$
+d_k=\|f_\theta(x)-c_k\|_2^2
+$$
+
+### Step 4 — Calculate class probabilities
+
+$$
+\boxed{
+P(y=k\mid x)=
+\frac{\exp(-d_k)}
+{\sum_j\exp(-d_j)}
+}
+$$
+
+### Step 5 — Minimize negative log-likelihood
+
+$$
+\mathcal L=-\log P(y_{\text{true}}\mid x)
+$$
+
+### Numerical example
+
+| Class | Support embeddings | Prototype |
+|---|---|---|
+| A | $(1,2),(3,4)$ | $(2,3)$ |
+| B | $(6,7),(8,9)$ | $(7,8)$ |
+
+Query embedding:
+
+$$
+z=(3,3)
+$$
+
+Distances:
+
+$$
+d_A=(3-2)^2+(3-3)^2=1
+$$
+
+$$
+d_B=(3-7)^2+(3-8)^2=41
+$$
+
+Therefore,
+
+$$
+\boxed{\hat y=A}
+$$
+
+### MAML vs Prototypical Networks
+
+| Property | MAML | Prototypical Networks |
+|---|---|---|
+| Learns | Initialization | Embedding space |
+| Adaptation | Gradient updates | Prototype calculation |
+| Main mathematics | Bi-level optimization | Metric learning |
+| Second-order derivatives | Full MAML | No |
+| Typical application | Classification, regression, RL | Few-shot classification |

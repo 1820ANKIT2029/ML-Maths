@@ -1,0 +1,126 @@
+---
+id: specialized-advanced-topics.learning-paradigms.domain-adaptation
+title: "Domain Adaptation"
+description: "A model trained under one data distribution must perform well under another distribution for the same underlying task."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+A model trained under one data distribution must perform well under another distribution for the same underlying task.
+
+**Example:** Train an autonomous driving perception model using sunny images and adapt it to rainy images.
+
+$$
+P_S(X,Y)\neq P_T(X,Y)
+$$
+
+Typically, the prediction task remains the same.
+
+## Types of distribution shifts
+
+| Shift | Mathematical condition |
+|---|---|
+| Covariate shift | $P_S(X)\neq P_T(X)$, same $P(Y\mid X)$ |
+| Label shift | $P_S(Y)\neq P_T(Y)$, same $P(X\mid Y)$ |
+| Concept shift | $P_S(Y\mid X)\neq P_T(Y\mid X)$ |
+
+## A. Importance Weighting
+
+Under covariate shift and sufficient source support,
+
+$$
+R_T(f)=
+\mathbb E_{P_T(X,Y)}
+[\mathcal L(f(X),Y)]
+$$
+
+can be rewritten as
+
+$$
+R_T(f)=
+\mathbb E_{P_S(X,Y)}
+\left[
+\frac{P_T(X)}{P_S(X)}
+\mathcal L(f(X),Y)
+\right]
+$$
+
+Define importance weight
+
+$$
+w(x)=\frac{P_T(x)}{P_S(x)}
+$$
+
+The empirical objective becomes
+
+$$
+\boxed{
+\mathcal L=
+\frac{1}{n}
+\sum_{i=1}^{n}
+w(x_i)\mathcal L(f(x_i),y_i)
+}
+$$
+
+Samples more representative of the target distribution receive higher weights.
+
+## B. Maximum Mean Discrepancy (MMD)
+
+Align source and target feature distributions in a reproducing kernel Hilbert space.
+
+$$
+\operatorname{MMD}^2(P_S,P_T)
+=
+\left\|
+\mathbb E_{P_S}[\phi(X)]
+-
+\mathbb E_{P_T}[\phi(X)]
+\right\|_{\mathcal H}^2
+$$
+
+Training objective:
+
+$$
+\mathcal J=
+\mathcal L_{\text{task}}
++\lambda\operatorname{MMD}^2
+$$
+
+## C. Domain-Adversarial Neural Network (DANN)
+
+Three components:
+
+- Feature extractor $G_f$.
+- Label predictor $G_y$.
+- Domain classifier $G_d$.
+
+$$
+\boxed{
+\min_{\theta_f,\theta_y}
+\max_{\theta_d}
+\left[
+\mathcal L_y-\lambda\mathcal L_d
+\right]
+}
+$$
+
+The feature extractor learns representations that are:
+
+- Informative for task prediction.
+- Difficult to distinguish by domain.
+
+## Domain adaptation settings
+
+| Setting | Target labels |
+|---|---|
+| Supervised | Available |
+| Semi-supervised | Limited |
+| Unsupervised | Unavailable |
+| Source-free | Source data unavailable during adaptation |
+
+**Important:** Aligning marginal distributions alone can incorrectly align different classes.

@@ -1,0 +1,113 @@
+---
+id: specialized-advanced-topics.learning-paradigms.multi-task-learning
+title: "Multi-task Learning"
+description: "Related tasks share representations and improve each other's learning."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Related tasks share representations and improve each other's learning.
+
+**Example:** A self-driving perception system simultaneously performs:
+
+- Object detection.
+- Semantic segmentation.
+- Depth estimation.
+- Lane detection.
+
+## Mathematical formulation
+
+Given $K$ tasks,
+
+$$
+\mathcal T_1,\mathcal T_2,\ldots,\mathcal T_K
+$$
+
+let
+
+- $\theta_s$ be shared parameters.
+- $\theta_k$ be task-specific parameters.
+
+Prediction for task $k$:
+
+$$
+\hat y_k=g_{\theta_k}(h_{\theta_s}(x))
+$$
+
+Joint objective:
+
+$$
+\boxed{
+\min_{\theta_s,\theta_1,\ldots,\theta_K}
+\sum_{k=1}^{K}
+\lambda_k\mathcal L_k(\theta_s,\theta_k)
+}
+$$
+
+Shared parameter update:
+
+$$
+\theta_s\leftarrow
+\theta_s-\eta
+\sum_{k=1}^{K}
+\lambda_k\nabla_{\theta_s}\mathcal L_k
+$$
+
+## Architecture
+
+<Diagram file="paradigms-multi-task-learning-1" label="Multi-task Learning — Architecture" />
+
+[Open full-size diagram](/figures/paradigms-multi-task-learning-1.svg)
+
+## A. Hard parameter sharing
+
+Tasks share a common backbone.
+
+$$
+\hat y_k=g_k(h(x))
+$$
+
+## B. Soft parameter sharing
+
+Each task has separate parameters with a similarity constraint.
+
+$$
+\mathcal J=
+\sum_k\mathcal L_k(\theta_k)
++
+\lambda\sum_{i<j}
+\|\theta_i-\theta_j\|_2^2
+$$
+
+## Gradient conflict
+
+For two task gradients,
+
+$$
+g_i=\nabla_\theta\mathcal L_i
+$$
+
+$$
+g_j=\nabla_\theta\mathcal L_j
+$$
+
+Their cosine similarity is
+
+$$
+\cos\alpha=
+\frac{g_i^\top g_j}
+{\|g_i\|\|g_j\|}
+$$
+
+| Condition | Interpretation |
+|---|---|
+| $g_i^\top g_j>0$ | Cooperative gradients |
+| $g_i^\top g_j=0$ | Orthogonal gradients |
+| $g_i^\top g_j<0$ | Conflicting gradients |
+
+Methods such as PCGrad and GradNorm address gradient conflict or task imbalance.

@@ -1,0 +1,73 @@
+---
+id: specialized-advanced-topics.learning-paradigms.few-shot-learning
+title: "Few-Shot Learning"
+description: "Learn a new task using a small number of labeled examples."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Learn a new task using a small number of labeled examples.
+
+## N-way K-shot classification
+
+- $N$ = Number of classes.
+- $K$ = Labeled support examples per class.
+
+Total support samples:
+
+$$
+|S|=N\times K
+$$
+
+| Configuration | Total support examples |
+|---|---:|
+| 5-way 1-shot | 5 |
+| 5-way 5-shot | 25 |
+| 10-way 3-shot | 30 |
+| 20-way 5-shot | 100 |
+
+## Mathematical objective
+
+$$
+\boxed{
+\min_\theta
+\mathbb E_{S,Q}
+\left[
+\frac1{|Q|}
+\sum_{(x,y)\in Q}
+\mathcal L(f_\theta(x;S),y)
+\right]
+}
+$$
+
+The prediction is conditioned on a small support set.
+
+## Episodic training
+
+<Diagram file="paradigms-few-shot-learning-1" label="Few-Shot Learning — Episodic training" />
+
+[Open full-size diagram](/figures/paradigms-few-shot-learning-1.svg)
+
+## Approaches
+
+- Transfer learning.
+- MAML.
+- Prototypical Networks.
+- Matching Networks.
+- Siamese Networks.
+- In-context learning.
+
+## Evaluation
+
+$$
+\operatorname{Accuracy}=
+\frac{\text{Correct query predictions}}
+{\text{Total query predictions}}
+$$
+
+Usually averaged over many sampled episodes using previously unseen test classes in standard few-shot classification benchmarks.

@@ -1,0 +1,117 @@
+---
+id: specialized-advanced-topics.learning-paradigms.curriculum-learning
+title: "Curriculum Learning"
+description: "Organize training examples according to difficulty, gradually introducing more challenging examples."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Organize training examples according to difficulty, gradually introducing more challenging examples.
+
+Similar to learning:
+
+$$
+\text{Arithmetic}
+\rightarrow\text{Algebra}
+\rightarrow\text{Calculus}
+$$
+
+## Mathematical formulation
+
+Assign difficulty score:
+
+$$
+d(x_i)\in[0,1]
+$$
+
+Define a competence function:
+
+$$
+c(t)\in[0,1]
+$$
+
+At training step $t$, eligible samples are
+
+$$
+\mathcal D_t=
+\{(x_i,y_i):d(x_i)\leq c(t)\}
+$$
+
+Training objective:
+
+$$
+\boxed{
+\mathcal L_t(\theta)=
+\frac1{|\mathcal D_t|}
+\sum_{(x_i,y_i)\in\mathcal D_t}
+\mathcal L(f_\theta(x_i),y_i)
+}
+$$
+
+## Competence schedules
+
+### Linear schedule
+
+$$
+c(t)=
+\min\left(1,c_0+(1-c_0)\frac tT\right)
+$$
+
+### Square-root schedule
+
+$$
+c(t)=
+\min\left(
+1,
+\sqrt{c_0^2+(1-c_0^2)\frac tT}
+\right)
+$$
+
+## Example
+
+| Epoch | Eligible difficulty |
+|---|---|
+| 1–5 | 0–0.2 |
+| 6–10 | 0–0.4 |
+| 11–15 | 0–0.6 |
+| 16–20 | 0–0.8 |
+| 21 onward | 0–1.0 |
+
+## Self-Paced Learning
+
+The model itself determines which examples are currently easy.
+
+$$
+\min_{\theta,v}
+\sum_i v_i\ell_i(\theta)
+-\lambda\sum_i v_i
+$$
+
+where
+
+$$
+v_i\in\{0,1\}
+$$
+
+For fixed $\theta$, one optimal selection is
+
+$$
+v_i=
+\begin{cases}
+1 & \ell_i<\lambda\\
+0 & \ell_i\geq\lambda
+\end{cases}
+$$
+
+Gradually increase $\lambda$ to include more difficult samples.
+
+| Curriculum Learning | Self-Paced Learning |
+|---|---|
+| Often predefined difficulty | Model-dependent difficulty |
+| External curriculum | Adaptive curriculum |
+| Uses domain knowledge | Uses current training behavior |

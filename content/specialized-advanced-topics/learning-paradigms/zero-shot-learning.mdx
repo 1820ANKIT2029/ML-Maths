@@ -1,0 +1,104 @@
+---
+id: specialized-advanced-topics.learning-paradigms.zero-shot-learning
+title: "Zero-Shot Learning"
+description: "Recognize classes for which no labeled training examples were provided during task-specific supervised learning."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Recognize classes for which no labeled training examples were provided during task-specific supervised learning.
+
+Knowledge is transferred using semantic descriptions, attributes or language representations.
+
+**Example:** Recognize a zebra using a description such as a horse-like animal with black and white stripes.
+
+## Mathematical formulation
+
+Let
+
+$$
+\mathcal Y_S\cap\mathcal Y_U=\emptyset
+$$
+
+where
+
+- $\mathcal Y_S$ contains seen classes.
+- $\mathcal Y_U$ contains unseen classes.
+
+Learn a visual encoder
+
+$$
+f_\theta(x)\in\mathbb R^d
+$$
+
+and a semantic encoder
+
+$$
+g_\phi(y)\in\mathbb R^d
+$$
+
+Compatibility score:
+
+$$
+F(x,y)=
+\frac{f_\theta(x)^\top g_\phi(y)}
+{\|f_\theta(x)\|\|g_\phi(y)\|}
+$$
+
+Prediction:
+
+$$
+\boxed{
+\hat y=
+\arg\max_{y\in\mathcal Y_U}F(x,y)
+}
+$$
+
+## CLIP-style zero-shot classification
+
+$$
+P(y=k\mid x)=
+\frac{\exp(F(x,y_k)/\tau)}
+{\sum_j\exp(F(x,y_j)/\tau)}
+$$
+
+where $\tau$ is the temperature.
+
+### Numerical example
+
+| Text description | Cosine similarity |
+|---|---:|
+| A photo of a horse | 0.72 |
+| A photo of a zebra | 0.94 |
+| A photo of a tiger | 0.41 |
+
+Prediction:
+
+$$
+\hat y=\text{Zebra}
+$$
+
+## Generalized Zero-Shot Learning (GZSL)
+
+Prediction includes both seen and unseen classes:
+
+$$
+\hat y=
+\arg\max_{y\in\mathcal Y_S\cup\mathcal Y_U}
+F(x,y)
+$$
+
+Evaluation often uses harmonic mean:
+
+$$
+\boxed{
+H=\frac{2A_SA_U}{A_S+A_U}
+}
+$$
+
+where $A_S,A_U$ are seen and unseen class accuracies.

@@ -1,0 +1,140 @@
+---
+id: specialized-advanced-topics.learning-paradigms.federated-learning
+title: "Federated Learning"
+description: "Multiple clients collaboratively train a shared model while keeping their raw training data locally."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Multiple clients collaboratively train a shared model while keeping their raw training data locally.
+
+**Example:** Mobile devices improving a keyboard prediction model without centrally collecting their typing histories.
+
+## Mathematical formulation
+
+Suppose there are $K$ clients.
+
+Client $k$ contains dataset
+
+$$
+\mathcal D_k=
+\{(x_i^{(k)},y_i^{(k)})\}_{i=1}^{n_k}
+$$
+
+Total samples:
+
+$$
+n=\sum_{k=1}^{K}n_k
+$$
+
+Local objective:
+
+$$
+F_k(w)=
+\frac1{n_k}
+\sum_{i=1}^{n_k}
+\mathcal L(f_w(x_i^{(k)}),y_i^{(k)})
+$$
+
+Global objective:
+
+$$
+\boxed{
+\min_w F(w)=
+\sum_{k=1}^{K}
+\frac{n_k}{n}F_k(w)
+}
+$$
+
+## Federated Averaging (FedAvg)
+
+<Diagram file="paradigms-federated-learning-1" label="Federated Learning — Federated Averaging (FedAvg)" />
+
+[Open full-size diagram](/figures/paradigms-federated-learning-1.svg)
+
+### Step 1 — Broadcast
+
+The server sends global parameters $w_t$ to selected clients.
+
+### Step 2 — Local initialization
+
+$$
+w_{t,0}^{(k)}=w_t
+$$
+
+### Step 3 — Local training
+
+$$
+w_{t,e+1}^{(k)}
+=
+w_{t,e}^{(k)}
+-\eta\nabla F_k(w_{t,e}^{(k)})
+$$
+
+### Step 4 — Aggregation
+
+For participating clients $S_t$,
+
+$$
+\boxed{
+w_{t+1}=
+\sum_{k\in S_t}
+\frac{n_k}{\sum_{j\in S_t}n_j}
+w_{t,E}^{(k)}
+}
+$$
+
+## Numerical example
+
+| Client | Samples | Updated scalar weight |
+|---|---:|---:|
+| A | 100 | 2 |
+| B | 200 | 4 |
+| C | 700 | 6 |
+
+$$
+w_{\text{global}}
+=
+\frac{100(2)+200(4)+700(6)}{1000}
+$$
+
+$$
+\boxed{w_{\text{global}}=5.2}
+$$
+
+## Federated learning types
+
+| Type | Data distribution |
+|---|---|
+| Horizontal FL | Similar features, different samples |
+| Vertical FL | Overlapping samples, different features |
+| Federated Transfer Learning | Limited overlap in samples and features |
+| Cross-device FL | Many distributed devices |
+| Cross-silo FL | Organizations or institutions |
+
+## FedProx
+
+Introduces a proximal term to limit excessive local model divergence.
+
+$$
+\boxed{
+\min_w
+F_k(w)+\frac{\mu}{2}\|w-w_t\|_2^2
+}
+$$
+
+## Challenges
+
+- Non-IID client data.
+- Communication overhead.
+- Client availability.
+- Heterogeneous computational resources.
+- Privacy leakage through model updates.
+- Client drift.
+
+Federated learning alone does not guarantee privacy. Additional mechanisms include differential privacy and secure aggregation.

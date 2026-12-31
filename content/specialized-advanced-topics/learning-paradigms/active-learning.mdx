@@ -1,0 +1,125 @@
+---
+id: specialized-advanced-topics.learning-paradigms.active-learning
+title: "Active Learning"
+description: "When labeling is expensive, allow the model to select which examples should be labeled."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+When labeling is expensive, allow the model to select which examples should be labeled.
+
+## Mathematical setup
+
+Given:
+
+$$
+\mathcal D_L=\text{Labeled dataset}
+$$
+
+$$
+\mathcal D_U=\text{Unlabeled dataset}
+$$
+
+and labeling budget $B$, select informative samples using an acquisition function $a(x)$.
+
+$$
+\boxed{
+x^*=\arg\max_{x\in\mathcal D_U}a(x)
+}
+$$
+
+Obtain the true label from an oracle and update:
+
+$$
+\mathcal D_L\leftarrow
+\mathcal D_L\cup\{(x^*,y^*)\}
+$$
+
+$$
+\mathcal D_U\leftarrow
+\mathcal D_U\setminus\{x^*\}
+$$
+
+## Acquisition strategies
+
+### A. Least Confidence
+
+$$
+a(x)=1-\max_kP(y=k\mid x)
+$$
+
+Select the sample with the lowest maximum predicted probability.
+
+### B. Margin Sampling
+
+Let $p_1$ and $p_2$ be the two largest class probabilities.
+
+$$
+x^*=\arg\min_x(p_1-p_2)
+$$
+
+### C. Entropy Sampling
+
+$$
+\boxed{
+H(Y\mid x)=
+-\sum_{k=1}^{K}p_k\log p_k
+}
+$$
+
+Select the highest entropy sample.
+
+### Numerical example
+
+| Sample | Probabilities | Entropy in bits |
+|---|---|---:|
+| A | $(0.99,0.01)$ | 0.081 |
+| B | $(0.80,0.20)$ | 0.722 |
+| C | $(0.50,0.50)$ | 1.000 |
+
+Select sample C for labeling.
+
+### D. Query by Committee
+
+Train multiple models and select samples with maximum disagreement.
+
+Vote entropy:
+
+$$
+a(x)=
+-\sum_k\frac{v_k}{M}
+\log\frac{v_k}{M}
+$$
+
+where $v_k$ is the number of models voting for class $k$.
+
+### E. BALD
+
+Bayesian Active Learning by Disagreement:
+
+$$
+a(x)=I(Y;\theta\mid x,\mathcal D)
+$$
+
+$$
+=
+H(Y\mid x,\mathcal D)
+-
+\mathbb E_{\theta\mid\mathcal D}
+[H(Y\mid x,\theta)]
+$$
+
+Targets uncertainty caused by limited model knowledge.
+
+## Active learning cycle
+
+<Diagram file="paradigms-active-learning-1" label="Active Learning — Active learning cycle" />
+
+[Open full-size diagram](/figures/paradigms-active-learning-1.svg)
+
+**Limitation:** Highly uncertain examples may be noisy, redundant or inherently ambiguous.

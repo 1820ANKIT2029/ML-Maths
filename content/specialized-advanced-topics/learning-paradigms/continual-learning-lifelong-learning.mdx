@@ -1,0 +1,170 @@
+---
+id: specialized-advanced-topics.learning-paradigms.continual-learning-lifelong-learning
+title: "Continual Learning (Lifelong Learning)"
+description: "Learn new tasks sequentially while retaining previously acquired knowledge."
+status: draft
+references:
+  - id: notes
+    label: "Learning paradigms — supplied notes"
+    url: https://chatgpt.com/share/6b362c41-2eac-83ee-ae5f-014b41597666
+---
+
+## Intuition
+
+Learn new tasks sequentially while retaining previously acquired knowledge.
+
+$$
+\mathcal T_1\rightarrow
+\mathcal T_2\rightarrow
+\cdots\rightarrow
+\mathcal T_T
+$$
+
+## Fundamental problem — Catastrophic Forgetting
+
+Suppose a model learns task A and then task B.
+
+| Training stage | Task A accuracy | Task B accuracy |
+|---|---:|---:|
+| After learning A | 95% | — |
+| After learning B | 58% | 96% |
+
+Forgetting on task A:
+
+$$
+95\%-58\%=37\text{ percentage points}
+$$
+
+## Stability–Plasticity Dilemma
+
+- **Stability:** Preserve previous knowledge.
+- **Plasticity:** Acquire new knowledge.
+
+## A. Elastic Weight Consolidation (EWC)
+
+Important parameters for previous tasks receive stronger penalties when changed.
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_B(\theta)
++
+\frac{\lambda}{2}
+\sum_iF_i(\theta_i-\theta_{A,i}^*)^2
+}
+$$
+
+where:
+
+- $F_i$ measures parameter importance.
+- $\theta_A^*$ contains parameters learned on task A.
+- $\lambda$ controls knowledge preservation.
+
+### Fisher Information
+
+A diagonal Fisher approximation is
+
+$$
+F_i=
+\mathbb E
+\left[
+\left(
+\frac{\partial}{\partial\theta_i}
+\log p_\theta(y\mid x)
+\right)^2
+\right]_{\theta=\theta_A^*}
+$$
+
+Gradient of the combined objective:
+
+$$
+\frac{\partial\mathcal L}{\partial\theta_i}
+=
+\frac{\partial\mathcal L_B}{\partial\theta_i}
++
+\lambda F_i(\theta_i-\theta_{A,i}^*)
+$$
+
+Larger $F_i$ results in stronger resistance to parameter changes.
+
+## B. Experience Replay
+
+Store selected examples from earlier tasks in memory $\mathcal M$.
+
+$$
+\mathcal L=
+\mathcal L_{\text{new}}
++\lambda\mathcal L_{\text{replay}}
+$$
+
+$$
+\mathcal L_{\text{replay}}
+=
+\frac1{|\mathcal M|}
+\sum_{(x,y)\in\mathcal M}
+\mathcal L(f_\theta(x),y)
+$$
+
+## C. Learning without Forgetting (LwF)
+
+Preserve previous model predictions using knowledge distillation.
+
+$$
+\mathcal J=
+\mathcal L_{\text{new}}
++\lambda T^2
+D_{\mathrm{KL}}
+(p_{\text{old}}^T\|p_{\text{new}}^T)
+$$
+
+## D. Parameter Isolation
+
+Allocate separate parameters or subnetworks to different tasks.
+
+Examples:
+
+- Progressive Neural Networks.
+- PackNet.
+- Task-specific adapters.
+
+## Continual learning settings
+
+| Setting | Description |
+|---|---|
+| Task-incremental | Task identity available during inference |
+| Domain-incremental | Input distributions change |
+| Class-incremental | New classes introduced sequentially |
+
+## Evaluation metrics
+
+Let $A_{i,j}$ be accuracy on task $j$ after learning task $i$.
+
+### Average accuracy
+
+$$
+ACC=
+\frac1T\sum_{j=1}^{T}A_{T,j}
+$$
+
+### Forgetting
+
+$$
+F=
+\frac1{T-1}
+\sum_{j=1}^{T-1}
+\left(
+\max_{i\in\{j,\ldots,T-1\}}A_{i,j}
+-A_{T,j}
+\right)
+$$
+
+### Backward transfer
+
+$$
+BWT=
+\frac1{T-1}
+\sum_{j=1}^{T-1}
+(A_{T,j}-A_{j,j})
+$$
+
+Positive backward transfer indicates that later learning improves earlier tasks on average.
