@@ -157,9 +157,28 @@ $$
 
 ### Classical machine learning
 
+1. Raw text
+2. Task-specific cleaning
+3. Word tokenization
+4. Optional stopword removal and lemmatization
+5. BoW / TF-IDF / N-grams
+6. Logistic Regression / Naive Bayes / SVM
+
 ### Traditional deep learning
 
+1. Raw text
+2. Tokenization
+3. Vocabulary indexing
+4. Word2Vec / GloVe / FastText or learned embeddings
+5. CNN / RNN / LSTM / GRU
+
 ### Modern Transformer-based NLP
+
+1. Raw or minimally normalized text
+2. Model-specific pretrained tokenizer
+3. Token IDs + Attention mask
+4. Transformer encoder or decoder
+5. Task-specific prediction or sentence embedding
 
 #### Task-specific recommendations
 
@@ -238,9 +257,101 @@ A fixed pretrained tokenizer or embedding model can generally be reused without 
 
 ## 18. Mathematical Practice
 
----
+### 1. Prove that lowercasing is a many-to-one mapping and is not generally invertible.
 
----
+<Solution>
+
+Different strings such as Apple and apple produce the same lowercase output. Since the mapping is not injective, the original input cannot be uniquely recovered.
+
+</Solution>
+
+### 2. A document contains 100 tokens. How many bigram and trigram occurrences can be extracted?
+
+<Solution>
+
+Bigrams: 100−2+1 = 99. Trigrams: 100−3+1 = 98.
+
+</Solution>
+
+### 3. For a corpus of 1,000 documents, calculate classical IDF for a word occurring in 10 documents.
+
+<Solution>
+
+IDF = ln(1000/10) = ln(100) ≈ 4.6052.
+
+</Solution>
+
+### 4. Why are two permutations of the same words indistinguishable under unigram BoW?
+
+<Solution>
+
+The representation counts token occurrences. Permutation does not change any occurrence count, so both documents have identical vectors.
+
+</Solution>
+
+### 5. Calculate cosine similarity between vectors (1,2,0) and (2,1,0).
+
+<Solution>
+
+The dot product is 4. Each vector has norm √5. Cosine similarity = 4/5 = 0.8.
+
+</Solution>
+
+### 6. Derive the Skip-gram softmax gradient with respect to the center-word vector.
+
+<Solution>
+
+For loss −log P(c|w), the gradient is −u\_c + Σ\_v P(v|w)u\_v. This moves the center representation toward the observed context relative to the model's expected context.
+
+</Solution>
+
+### 7. Explain why GloVe operates on logarithmic co-occurrence counts.
+
+<Solution>
+
+Raw co-occurrence counts span a large numerical range. Logarithms compress the range and convert multiplicative co-occurrence ratios into additive differences.
+
+</Solution>
+
+### 8. Derive the gradient of the GloVe objective for a single word vector w\_i.
+
+<Solution>
+
+The gradient is 2 Σ\_j f(X\_ij)(w\_iᵀu\_j + b\_i + b\_j − ln X\_ij)u\_j, summing over positive co-occurrence counts.
+
+</Solution>
+
+### 9. An embedding vocabulary contains 50,000 tokens and has dimension 768. Calculate the embedding matrix size.
+
+<Solution>
+
+50000 × 768 = 38,400,000 trainable parameters, excluding any additional output embedding matrix.
+
+</Solution>
+
+### 10. Why does FastText support unseen words while ordinary Word2Vec does not?
+
+<Solution>
+
+FastText can aggregate learned character N-gram vectors for a previously unseen word. Word2Vec generally requires a dedicated learned vector for that word.
+
+</Solution>
+
+### 11. Derive the maximum-probability segmentation recurrence for the Unigram tokenizer.
+
+<Solution>
+
+The best segmentation ending at j must end with some valid token x[i+1:j]. Therefore dp[j] = max\_i(dp[i] + log p(x[i+1:j])), with dp[0]=0.
+
+</Solution>
+
+### 12. Why do Transformer-based models generally retain stopwords and punctuation?
+
+<Solution>
+
+They can use grammatical structure, negation, token positions and contextual relationships. Removing tokens may destroy information or shift inputs away from the pretrained model's expected distribution.
+
+</Solution>
 
 ## 19. Practice Project — Text Representation Library
 

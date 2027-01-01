@@ -4,9 +4,9 @@ A static Next.js reference library built from [ML overview.txt](ML%20overview.tx
 
 ## Imported revision notes
 
-The [Types of learning conversation](https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa) supplies the overview and five paradigms. The [supervised learning conversation](https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a) supplies linear, instance-based, probabilistic, kernel, ensemble and classical neural network notes, plus the decision tree prerequisite. Shared notation, revision tables and practice prompts live on the family pages. Each draft links back to its source.
+The [Types of learning conversation](https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa) supplies the overview and five paradigms. The [supervised learning conversation](https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a) supplies linear, instance-based, probabilistic, kernel, ensemble and classical neural network notes, plus the decision tree prerequisite. Shared notation, revision tables and practice prompts live on the family pages. The notes link back to their sources.
 
-The deep learning drafts include worked examples, derivations and practice problems from four shared conversations.
+The deep learning articles include worked examples, derivations and practice problems from four shared conversations.
 
 - [Deep Learning Revision Notes](https://chatgpt.com/share/6b34b024-9304-83e8-9d67-5794b9d215f7) covers core building blocks, convolutional architectures and recurrent networks.
 - [Attention and Transformers](https://chatgpt.com/share/6b34b02d-bc3c-83e8-9dd3-8ecc98a3e468) covers attention mechanisms, positional encoding, transformer blocks and encoder-decoder models.
@@ -71,4 +71,4 @@ See the [optimization report](docs/optimization-report.md) for measured changes 
 - [Deployment](docs/deployment.md)
 - [Agent instructions](AGENTS.md)
 
-Inspect `generated/coverage.json` after ingestion for the pending IDs. An entry with a draft has content but is still labeled as a draft. The counts measure publication coverage and browser viewing only.
+Inspect `generated/coverage.json` after ingestion for the pending IDs. The status counts distinguish articles with outstanding issues (`draft`) from articles that passed the content review (`complete`). Each status applies to the individual page, including section overviews. The counts measure publication coverage and browser viewing only.

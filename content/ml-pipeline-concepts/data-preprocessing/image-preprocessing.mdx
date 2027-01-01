@@ -2,7 +2,7 @@
 id: ml-pipeline-concepts.data-preprocessing.image-preprocessing
 title: "IMAGE PREPROCESSING"
 description: "Image preprocessing transforms raw images into representations suitable for computer vision and machine learning models."
-status: draft
+status: complete
 references:
   - id: notes
     label: "Data Preprocessing: Image Preprocessing — supplied notes"
@@ -117,6 +117,15 @@ Pixel intensities are typically represented as integers in $[0,255]$ or floating
 ## 13. Choosing the Correct Image Preprocessing Pipeline
 
 ### Image classification
+
+1. Raw RGB image
+2. Resize / Random resized crop
+3. Random horizontal flip
+4. Optional color jitter
+5. Convert to tensor
+6. Per-channel normalization
+7. Optional Mixup / CutMix at batch level
+8. CNN / Vision Transformer
 
 ### Object detection
 
@@ -372,9 +381,117 @@ For patch-based learning, split at the source-image or subject level before extr
 
 ## 16. Mathematical Practice
 
----
+### 1. An image has resolution 1920×1080. Calculate the scaling factors when resizing to 640×640.
 
----
+<Solution>
+
+Horizontal factor = 640/1920 = 1/3. Vertical factor = 640/1080 = 16/27 ≈ 0.5926. The unequal factors distort the aspect ratio.
+
+</Solution>
+
+### 2. Calculate bilinear interpolation for pixels [10,30;50,90] at α=0.25 and β=0.5.
+
+<Solution>
+
+The weights are [0.375,0.125;0.375,0.125]. The weighted sum is 3.75+3.75+18.75+11.25 = 37.5.
+
+</Solution>
+
+### 3. Prove that a two-dimensional rotation matrix preserves Euclidean distance.
+
+<Solution>
+
+Since RᵀR=I, ‖Rx−Ry‖²=(x−y)ᵀRᵀR(x−y)=‖x−y‖².
+
+</Solution>
+
+### 4. Calculate the grayscale luma value of RGB (100,150,200) using BT.601-style coefficients.
+
+<Solution>
+
+Y′ = 0.299(100)+0.587(150)+0.114(200) = 140.75.
+
+</Solution>
+
+### 5. Prove that contrast scaling around the mean changes variance by the square of its scaling factor.
+
+<Solution>
+
+For X′=α(X−μ)+μ, subtract the unchanged mean: X′−μ=α(X−μ). Taking squared expectation gives Var(X′)=α²Var(X), assuming no clipping.
+
+</Solution>
+
+### 6. Why must a discrete Gaussian blur kernel normally sum to one?
+
+<Solution>
+
+For a constant image I=c, convolution produces cΣK. If ΣK=1, the constant intensity is preserved away from boundary-handling artifacts.
+
+</Solution>
+
+### 7. Prove that the 2D Gaussian kernel is separable.
+
+<Solution>
+
+exp(−(x²+y²)/(2σ²))=exp(−x²/(2σ²))exp(−y²/(2σ²)). The normalization constant also factorizes into the product of the 1D constants.
+
+</Solution>
+
+### 8. Calculate Sobel Gx for patch [10,10,100;10,10,100;10,10,100].
+
+<Solution>
+
+Using cross-correlation with the displayed Kx, Gx=(−10+100)+(−20+200)+(−10+100)=360.
+
+</Solution>
+
+### 9. How many overlapping 16×16 patches are extracted from a 224×224 image with stride 8 and no padding?
+
+<Solution>
+
+Per spatial axis: floor((224−16)/8)+1 = 27. Total patches = 27² = 729.
+
+</Solution>
+
+### 10. A ViT uses patch size 14 for a 224×224 RGB image. Calculate token count and raw patch dimension.
+
+<Solution>
+
+Number of patches = (224/14)² = 256. Raw patch dimension = 14²×3 = 588. Special tokens are additional.
+
+</Solution>
+
+### 11. For CutMix on a 224×224 image, an actual 112×112 patch is replaced. Calculate the corrected λ.
+
+<Solution>
+
+λ = 1−(112×112)/(224×224) = 0.75.
+
+</Solution>
+
+### 12. Two one-hot targets [1,0,0] and [0,0,1] are combined using Mixup with λ=0.3. Calculate the new target.
+
+<Solution>
+
+The mixed target is 0.3[1,0,0]+0.7[0,0,1]=[0.3,0,0.7].
+
+</Solution>
+
+### 13. Why can Gaussian blur be interpreted as a low-pass filter?
+
+<Solution>
+
+Its Fourier-domain response is exp(−2π²σ²(u²+v²)), which decreases with frequency magnitude. High-frequency image components are attenuated more strongly.
+
+</Solution>
+
+### 14. Explain the relationship between Canny hysteresis and graph reachability.
+
+<Solution>
+
+Treat candidate edge pixels as vertices connected by spatial adjacency. Keep exactly those candidates reachable from at least one strong-edge vertex. BFS or DFS can perform this traversal.
+
+</Solution>
 
 ## 17. Practice Project — Mathematical Image Processing Library
 

@@ -2,7 +2,7 @@
 id: ml-pipeline-concepts.data-preprocessing.encoding-categorical-variables
 title: "ENCODING CATEGORICAL VARIABLES"
 description: "Categorical encoding converts discrete, non-numerical feature values into numerical representations that machine learning algorithms can process."
-status: draft
+status: complete
 references:
   - id: notes
     label: "Data Preprocessing: Encoding Categorical Variables — supplied notes"
@@ -92,9 +92,18 @@ Let $K$ be category cardinality, $B$ the numerical base, $m$ the hash dimension 
 
 ### Encoding and feature geometry
 
-| **** |
-| --- |
-| **** |  |
+For categories A, B, C and D, one-hot encoding places every pair of distinct categories at distance $\sqrt{2}$. The pairwise Euclidean distance matrix is
+
+$$
+\begin{bmatrix}
+0 & \sqrt{2} & \sqrt{2} & \sqrt{2}\\
+\sqrt{2} & 0 & \sqrt{2} & \sqrt{2}\\
+\sqrt{2} & \sqrt{2} & 0 & \sqrt{2}\\
+\sqrt{2} & \sqrt{2} & \sqrt{2} & 0
+\end{bmatrix}.
+$$
+
+Compare the distance between A and D under label encoding $(0,1,2,3)$. It is $3$, while A and B are only $1$ apart. This difference comes from the chosen labels.
 
 ---
 
@@ -280,7 +289,85 @@ Scikit-learn's `TargetEncoder.fit_transform()` uses internal cross-fitting. Othe
 
 ## 18. Mathematical Practice
 
----
+### 1. Prove that all distinct one-hot encoded categories have an identical Euclidean distance.
+
+<Solution>
+
+For i ≠ j, eᵢᵀeⱼ = 0 and both vectors have unit norm. Therefore ‖eᵢ−eⱼ‖² = 1+1−0 = 2, giving distance √2.
+
+</Solution>
+
+### 2. How many binary and Base-3 features are required to encode 10,000 categories?
+
+<Solution>
+
+Binary: ⌈log₂(10000)⌉ = 14. Base-3: ⌈log₃(10000)⌉ = 9.
+
+</Solution>
+
+### 3. Prove that binary encoding is injective for unique, representable integer category identifiers.
+
+<Solution>
+
+Every nonnegative integer has a unique binary expansion. Given the encoded bits, reconstruct v = Σbⱼ2ʲ. Therefore different identifiers cannot have identical binary representations.
+
+</Solution>
+
+### 4. A category has 4 positive targets from 5 samples. The global mean is 0.3 and α = 10. Calculate smoothed target encoding.
+
+<Solution>
+
+(4 + 10 × 0.3)/(5 + 10) = 7/15 ≈ 0.4667.
+
+</Solution>
+
+### 5. Calculate the Leave-One-Out encodings for target values [1, 0, 1].
+
+<Solution>
+
+The sum is 2. Encodings are [(2−1)/2, (2−0)/2, (2−1)/2] = [0.5, 1, 0.5].
+
+</Solution>
+
+### 6. If 100 categories are hashed into 50 uniformly random buckets, what is the expected number of colliding pairs?
+
+<Solution>
+
+100×99/(2×50) = 99 colliding pairs.
+
+</Solution>
+
+### 7. Derive the relationship between Weight of Evidence and posterior log-odds.
+
+<Solution>
+
+By Bayes' theorem, posterior odds = likelihood ratio × prior odds. Taking logarithms gives posterior log-odds = WoE + prior log-odds.
+
+</Solution>
+
+### 8. Why does frequency encoding lose information when two categories are equally frequent?
+
+<Solution>
+
+Both categories map to the same scalar probability, so the encoder is not injective and their original identities cannot be recovered.
+
+</Solution>
+
+### 9. How many parameters are required for an embedding matrix with 50,000 categories and 32-dimensional embeddings?
+
+<Solution>
+
+50,000 × 32 = 1,600,000 trainable embedding parameters.
+
+</Solution>
+
+### 10. Why can shrinkage improve target-mean estimation despite introducing bias?
+
+<Solution>
+
+The reduction in estimator variance can exceed the increase in squared bias, reducing total mean squared error.
+
+</Solution>
 
 ## 19. Practice Project — Categorical Encoding Benchmark
 
