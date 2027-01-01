@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "NeuroLKH: Combining Deep Learning with Lin-Kernighan-Helsgaun"
     url: https://papers.nips.cc/paper_files/paper/2021/hash/3d863b367aa379f71c7afc0c9cdca41d-Abstract.html
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 6. NeuroLKH — Neural Network Enhanced Lin-Kernighan-Helsgaun
@@ -256,3 +259,193 @@ where the penalty learning signal uses the degree deviations of the minimum 1-tr
 - Does not require the neural network to construct every route decision.
 
 **Key innovation:** The GNN predicts optimization guidance, while LKH remains responsible for searching for the final solution.
+
+## Revision notes
+
+NeuroLKH combines a Sparse Graph Network (SGN) with the classical Lin-Kernighan-Helsgaun routing heuristic.
+
+The network predicts edge scores and node penalties, which guide the candidate selection and search process of LKH. ([proceedings.neurips.cc](https://proceedings.neurips.cc/paper/2021/hash/3d863b367aa379f71c7afc0c9cdca41d-Abstract.html))
+
+### Motivation
+
+Classical routing heuristics have powerful local search procedures.
+
+Neural networks can learn which edges are promising and help prioritize the search.
+
+### Architecture
+
+<Diagram file="graph-notes-3-13" label="NeuroLKH uses learned candidates and penalties to guide tour search" />
+
+[Open full-size diagram](/figures/graph-notes-3-13.svg)
+
+### Classical local search
+
+Suppose we have a tour containing edges
+
+$$
+(a,b),(c,d)
+$$
+
+A 2-opt move replaces them with
+
+$$
+(a,c),(b,d)
+$$
+
+while reversing the appropriate intermediate segment.
+
+#### Cost improvement
+
+$$
+\boxed{
+\Delta=
+d(a,b)+d(c,d)-d(a,c)-d(b,d)
+}
+$$
+
+If
+
+$$
+\Delta>0
+$$
+
+the new tour is shorter.
+
+#### Numerical example
+
+Original edges,
+
+$$
+d(a,b)=10
+$$
+
+$$
+d(c,d)=12
+$$
+
+Replacement edges,
+
+$$
+d(a,c)=6
+$$
+
+$$
+d(b,d)=8
+$$
+
+Improvement,
+
+$$
+\Delta=10+12-6-8
+$$
+
+$$
+\boxed{\Delta=8}
+$$
+
+The tour length decreases by 8 units.
+
+The Lin-Kernighan family generalizes local search using variable-depth edge exchanges.
+
+### Edge score prediction
+
+The sparse graph network predicts the likelihood that an edge belongs to a high-quality tour.
+
+$$
+p_{ij}=
+\sigma(f_\theta(h_i,h_j,e_{ij}))
+$$
+
+Let
+
+$$
+y_{ij}=
+\begin{cases}
+1&(i,j)\text{ belongs to reference tour}\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+A binary cross-entropy objective is
+
+$$
+\boxed{
+\mathcal L_{\text{edge}}
+=
+-\sum_{(i,j)}
+\left[
+y_{ij}\log p_{ij}
++
+(1-y_{ij})\log(1-p_{ij})
+\right]
+}
+$$
+
+The predicted scores guide candidate edge selection.
+
+For a node with $n-1$ potential neighbors, the search can prioritize a much smaller candidate set of $k$ promising neighbors.
+
+### Node penalty prediction
+
+The neural network also learns node penalties.
+
+$$
+\pi_i=g_\theta(h_i)
+$$
+
+Transform edge distances,
+
+$$
+\boxed{
+d'_{ij}=d_{ij}+\pi_i+\pi_j
+}
+$$
+
+#### Why does this preserve the optimal TSP tour?
+
+Every node in a Hamiltonian cycle has degree exactly two.
+
+For any valid tour $T$,
+
+$$
+L'(T)=
+\sum_{(i,j)\in T}
+(d_{ij}+\pi_i+\pi_j)
+$$
+
+$$
+=L(T)+2\sum_{i=1}^{n}\pi_i
+$$
+
+The second term is constant across all valid tours.
+
+Therefore,
+
+$$
+\boxed{
+\arg\min_TL'(T)=\arg\min_TL(T)
+}
+$$
+
+The transformed costs can change the behavior of intermediate search structures while preserving the ordering of complete feasible tours.
+
+#### Training objectives
+
+| Prediction | Learning method |
+|---|---|
+| Edge scores | Supervised learning |
+| Node penalties | Unsupervised learning using graph optimization structure |
+
+#### Advantages
+
+- Combines learned guidance with classical search.
+- Reduces unnecessary candidate exploration.
+- Can improve solution quality through local optimization.
+- Retains established routing heuristics.
+
+#### Limitations
+
+- Requires integration with a classical solver.
+- Edge supervision requires high-quality reference tours.
+- Incorrect candidate prioritization can restrict useful moves.
+- Computational performance depends on the search budget.

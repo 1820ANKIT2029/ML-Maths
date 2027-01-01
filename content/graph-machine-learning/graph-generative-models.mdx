@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 Graph generative models learn the underlying probability distribution of graph-structured data and generate new graphs with similar structural, statistical, or semantic properties.
@@ -509,3 +512,262 @@ $$
 $$
 
 **Fundamental insight:** Graph generative modeling combines probability distribution learning with combinatorial structure generation. The most important design choice is not simply the neural network architecture, but how the probability distribution, graph representation, generation process, and validity constraints interact mathematically.
+
+## Model families and evaluation
+
+Graph Generative Models learn the underlying probability distribution of graphs and generate new graphs with similar structural and statistical properties.
+
+#### Applications
+
+- Molecular graph generation.
+- Material design.
+- Synthetic social network generation.
+- Circuit design.
+- Graph data augmentation.
+- Infrastructure network design.
+- Scene graph generation.
+
+### Mathematical Foundations
+
+Let a graph be represented as
+
+$$
+G=(V,E,X,A)
+$$
+
+Where:
+
+- $V$ — Set of nodes.
+- $E$ — Set of edges.
+- $X\in\mathbb R^{n\times d}$ — Node feature matrix.
+- $A\in\mathbb R^{n\times n}$ — Adjacency matrix.
+
+Given a dataset of graphs,
+
+$$
+\mathcal D=\{G_1,G_2,\ldots,G_N\}
+$$
+
+The objective is to learn a distribution
+
+$$
+\boxed{p_\theta(G)\approx p_{\text{data}}(G)}
+$$
+
+After training, generate new graphs by sampling
+
+$$
+G_{\text{new}}\sim p_\theta(G)
+$$
+
+#### Maximum likelihood estimation
+
+For models with a tractable likelihood,
+
+$$
+\theta^*=
+\arg\max_\theta
+\prod_{i=1}^{N}p_\theta(G_i)
+$$
+
+Taking logarithms,
+
+$$
+\boxed{
+\theta^*=
+\arg\max_\theta
+\sum_{i=1}^{N}\log p_\theta(G_i)
+}
+$$
+
+Other generative models use variational objectives, adversarial training or score matching.
+
+### Why Graph Generation Is Difficult
+
+#### A. Variable graph size
+
+Different graphs can contain different numbers of nodes and edges.
+
+$$
+|V_1|\neq |V_2|
+$$
+
+$$
+|E_1|\neq |E_2|
+$$
+
+#### B. Discrete structure
+
+For a simple unweighted graph,
+
+$$
+A_{ij}\in\{0,1\}
+$$
+
+Discrete sampling makes direct gradient-based optimization difficult.
+
+#### C. Permutation invariance
+
+The same graph can have multiple adjacency matrix representations.
+
+For permutation matrix $P$,
+
+$$
+A'=PAP^T
+$$
+
+$$
+X'=PX
+$$
+
+The graph remains structurally identical.
+
+Ideally, a generative distribution over labeled representations should satisfy
+
+$$
+p_\theta(A,X)=p_\theta(PAP^T,PX)
+$$
+
+#### D. Exponential search space
+
+For a simple undirected graph containing $n$ labeled nodes,
+
+$$
+\text{Possible edges}=\frac{n(n-1)}{2}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\text{Number of possible graphs}
+=2^{\frac{n(n-1)}{2}}
+}
+$$
+
+For $n=10$,
+
+$$
+2^{45}\approx3.52\times10^{13}
+$$
+
+#### E. Structural constraints
+
+Generated graphs may need to satisfy:
+
+- Connectivity.
+- Acyclicity.
+- Degree constraints.
+- Chemical valency.
+- Domain-specific feasibility.
+
+### Types of Graph Generative Models
+
+<Diagram file="graph-notes-3-1" label="Autoregressive, latent-variable and diffusion models for graphs" />
+
+[Open full-size diagram](/figures/graph-notes-3-1.svg)
+
+| Category | Core idea |
+|---|---|
+| Autoregressive | Generate nodes and edges sequentially |
+| GAN-based | Learn through generator-discriminator competition |
+| VAE-based | Learn a latent distribution and decode graphs |
+| Diffusion-based | Learn to reverse gradual graph corruption |
+
+### GDSS vs DiGress
+
+| Property | GDSS | DiGress |
+|---|---|---|
+| Diffusion space | Continuous | Discrete |
+| Mathematical foundation | Stochastic differential equations | Markov transition matrices |
+| Noise | Gaussian-type perturbations | Categorical transitions |
+| Prediction target | Score functions | Clean node and edge categories |
+| Loss | Denoising score matching | Cross-entropy |
+| Architecture | Graph score networks | Graph transformer |
+| Final discretization | Usually required | Categories remain discrete |
+| Sparsity handling | Through learned distribution and processing | Marginal-aware transitions |
+
+### Graph Generative Model Evaluation
+
+### A. Validity
+
+Fraction of generated graphs satisfying domain constraints.
+
+$$
+\boxed{
+\text{Validity}=
+\frac{\#\text{Valid generated graphs}}
+{\#\text{Generated graphs}}
+}
+$$
+
+### B. Uniqueness
+
+$$
+\boxed{
+\text{Uniqueness}=
+\frac{\#\text{Unique valid graphs}}
+{\#\text{Valid generated graphs}}
+}
+$$
+
+### C. Novelty
+
+$$
+\boxed{
+\text{Novelty}=
+\frac{\#\text{Unique valid graphs absent from training}}
+{\#\text{Unique valid graphs}}
+}
+$$
+
+Graph equivalence should account for node relabeling.
+
+### D. Diversity
+
+For normalized graph similarity $S$,
+
+$$
+\text{Diversity}
+=
+1-
+\frac{2}{N(N-1)}
+\sum_{i<j}S(G_i,G_j)
+$$
+
+### E. Maximum Mean Discrepancy (MMD)
+
+Measures differences between real and generated distributions using a kernel.
+
+$$
+\boxed{
+\operatorname{MMD}^2(P,Q)=
+\mathbb E_{x,x'\sim P}[k(x,x')]
++
+\mathbb E_{y,y'\sim Q}[k(y,y')]
+-
+2\mathbb E_{x\sim P,y\sim Q}[k(x,y)]
+}
+$$
+
+Common graph statistics used in MMD evaluation:
+
+- Degree distribution.
+- Clustering coefficients.
+- Orbit counts.
+- Graph spectral statistics.
+- Motif frequencies.
+- Graph size distribution.
+
+Lower MMD indicates closer agreement under the selected features and kernel.
+
+### Complete Graph Generative Model Comparison
+
+| Model | Architecture | Generation strategy | Main strength |
+|---|---|---|---|
+| GraphRNN | RNN | Sequential edges | Explicit autoregressive dependencies |
+| GRAN | Attention GNN | Adjacency blocks | Parallel block generation |
+| MolGAN | GAN | One-shot | Fast generation |
+| JT-VAE | Hierarchical VAE | Substructure assembly | Structural constraints |
+| GDSS | Score-based diffusion | Continuous denoising | Joint node-edge modeling |
+| DiGress | Graph transformer | Discrete denoising | Categorical graph generation |

@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 6. Metapath2Vec
@@ -87,3 +90,84 @@ $$
 $$
 
 **Key innovation:** Preserve semantic relationships rather than treating all edges and nodes identically.
+
+## Revision notes
+
+Metapath2Vec learns embeddings for **heterogeneous graphs**.
+
+### Homogeneous vs heterogeneous graphs
+
+| Homogeneous graph | Heterogeneous graph |
+|---|---|
+| Single node type | Multiple node types or relation types |
+| User–User | User–Product–Category |
+| Paper–Paper citation | Author–Paper–Conference |
+
+### Example — Academic Network
+
+<Diagram file="graph-notes-1-4" label="Authors connected through papers and a conference" />
+
+[Open full-size diagram](/figures/graph-notes-1-4.svg)
+
+### Meta-path
+
+A meta-path defines a sequence of node and relationship types.
+
+| Meta-path | Semantic meaning |
+|---|---|
+| Author → Paper → Author | Co-authorship |
+| Author → Paper → Conference → Paper → Author | Shared publication venue |
+| User → Product → User | Shared product interaction |
+| Movie → Actor → Movie | Shared actors |
+
+### Random walk formulation
+
+Given a meta-path
+
+$$
+\mathcal P:
+T_1\rightarrow T_2\rightarrow\cdots\rightarrow T_k
+$$
+
+The next node must satisfy the required node type.
+
+$$
+P(v_{i+1}=u\mid v_i,\mathcal P)=
+\begin{cases}
+\frac{1}{|N_{T_{i+1}}(v_i)|}
+&u\in N_{T_{i+1}}(v_i)\\
+0&\text{otherwise}
+\end{cases}
+$$
+
+### Training
+
+1. Define a meta-path.
+2. Generate type-constrained random walks.
+3. Generate context pairs.
+4. Train Skip-gram.
+5. Obtain node embeddings.
+
+### Metapath2Vec++
+
+Uses type-specific context normalization.
+
+For a context node of type $t$,
+
+$$
+P(u\mid v,t)=
+\frac{\exp(c_u^Tz_v)}
+{\sum_{k\in V_t}\exp(c_k^Tz_v)}
+$$
+
+### Advantages
+
+- Captures semantic relationships.
+- Handles heterogeneous networks.
+- Useful for recommendation and knowledge graphs.
+
+### Limitations
+
+- Requires meaningful meta-path design.
+- Results depend on selected paths.
+- May miss relationships outside predefined paths.

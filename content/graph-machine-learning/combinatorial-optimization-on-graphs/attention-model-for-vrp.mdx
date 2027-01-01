@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "Attention, Learn to Solve Routing Problems!"
     url: https://arxiv.org/abs/1803.08475
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 4. Attention Model for VRP
@@ -211,3 +214,288 @@ $$
 The baseline policy is periodically replaced when the current policy demonstrates a statistically significant improvement.
 
 This avoids training a separate value network.
+
+## Revision notes
+
+The Attention Model introduced by Kool, van Hoof and Welling uses an attention-based encoder-decoder architecture trained with reinforcement learning for routing problems. ([arxiv.org](https://arxiv.org/abs/1803.08475))
+
+It supports problems including:
+
+- Traveling Salesman Problem.
+- Capacitated Vehicle Routing Problem.
+- Split Delivery VRP.
+- Orienteering Problem.
+- Prize-Collecting TSP.
+
+### Capacitated Vehicle Routing Problem (CVRP)
+
+Given:
+
+- A depot $v_0$.
+- Customers $v_1,\ldots,v_n$.
+- Customer demands $q_i$.
+- Vehicle capacity $Q$.
+- Travel distances $d_{ij}$.
+
+Find routes minimizing total travel distance.
+
+$$
+\boxed{
+\min\sum_{k=1}^{K}L(R_k)
+}
+$$
+
+Subject to the capacity constraint,
+
+$$
+\sum_{i\in R_k}q_i\leq Q
+$$
+
+Each customer must be served exactly once in standard CVRP.
+
+Every vehicle route begins and ends at the depot.
+
+### Architecture
+
+<Diagram file="graph-notes-3-11" label="The routing decoder updates capacity after each selection" />
+
+[Open full-size diagram](/figures/graph-notes-3-11.svg)
+
+### Step 1 — Node embedding
+
+For customer $i$,
+
+$$
+x_i=
+\left[
+x_i^{(1)},x_i^{(2)},\frac{q_i}{Q}
+\right]
+$$
+
+$$
+h_i^{(0)}=W_xx_i+b_x
+$$
+
+The depot can use a separate input transformation.
+
+### Step 2 — Multi-head self-attention
+
+$$
+Q=HW_Q
+$$
+
+$$
+K=HW_K
+$$
+
+$$
+V=HW_V
+$$
+
+Scaled dot-product attention,
+
+$$
+\boxed{
+\operatorname{Attention}(Q,K,V)
+=
+\operatorname{softmax}
+\left(
+\frac{QK^T}{\sqrt{d_k}}
+\right)V
+}
+$$
+
+Multi-head attention,
+
+$$
+\operatorname{MHA}(H)
+=
+[\operatorname{head}_1\Vert\cdots\Vert\operatorname{head}_m]W_O
+$$
+
+Encoder layers include residual connections, normalization and feed-forward networks.
+
+### Step 3 — Graph embedding
+
+$$
+\boxed{
+\bar h=
+\frac{1}{n+1}\sum_{i=0}^{n}h_i
+}
+$$
+
+### Step 4 — Decoder context
+
+For CVRP,
+
+$$
+c_t=
+[\bar h\Vert h_{\pi_{t-1}}\Vert Q_t]
+$$
+
+Where $Q_t$ represents normalized remaining capacity.
+
+### Step 5 — Feasibility masking
+
+Customer $i$ is infeasible if:
+
+- It has already been served.
+- Its demand exceeds remaining capacity.
+
+$$
+M_i^t=
+\begin{cases}
+0&i\text{ is feasible}\\
+-\infty&\text{otherwise}
+\end{cases}
+$$
+
+The depot has separate feasibility rules.
+
+### Step 6 — Select next action
+
+A simplified clipped compatibility score is
+
+$$
+u_i^t=
+C\tanh
+\left(
+\frac{q_t^Tk_i}{\sqrt{d_k}}
+\right)
++M_i^t
+$$
+
+$$
+\boxed{
+p_\theta(\pi_t=i\mid s_t)=
+\operatorname{softmax}(u^t)_i
+}
+$$
+
+### Numerical example — Capacity masking
+
+Suppose vehicle capacity is
+
+$$
+Q=10
+$$
+
+| Customer | Demand |
+|---|---:|
+| A | 4 |
+| B | 3 |
+| C | 5 |
+| D | 2 |
+
+The vehicle first serves A and B.
+
+Remaining capacity,
+
+$$
+Q_t=10-4-3=3
+$$
+
+| Candidate | Demand | Feasible? |
+|---|---:|---|
+| A | 4 | No, already served |
+| B | 3 | No, already served |
+| C | 5 | No, insufficient capacity |
+| D | 2 | Yes |
+| Depot | 0 | Yes |
+
+Suppose the model selects D.
+
+$$
+Q_{t+1}=3-2=1
+$$
+
+The vehicle returns to the depot and replenishes its capacity before serving C.
+
+A feasible solution is:
+
+- Route 1 — Depot → A → B → D → Depot.
+- Route 2 — Depot → C → Depot.
+
+This satisfies the capacity constraints. Its optimality depends on the travel distances.
+
+### Reinforcement Learning Training
+
+Optimal routing labels can be expensive to obtain.
+
+The model can learn directly from route costs using REINFORCE.
+
+#### Objective
+
+$$
+J(\theta)=
+\mathbb E_{\pi\sim p_\theta}[L(\pi)]
+$$
+
+#### Derivation
+
+$$
+J(\theta)=
+\sum_\pi p_\theta(\pi)L(\pi)
+$$
+
+Differentiating,
+
+$$
+\nabla_\theta J=
+\sum_\pi L(\pi)\nabla_\theta p_\theta(\pi)
+$$
+
+Using
+
+$$
+\nabla_\theta p_\theta(\pi)=
+p_\theta(\pi)\nabla_\theta\log p_\theta(\pi)
+$$
+
+We obtain
+
+$$
+\boxed{
+\nabla_\theta J=
+\mathbb E_\pi
+[L(\pi)\nabla_\theta\log p_\theta(\pi)]
+}
+$$
+
+#### Variance reduction with baseline
+
+$$
+\boxed{
+\nabla_\theta J=
+\mathbb E_\pi
+[(L(\pi)-b(G))
+\nabla_\theta\log p_\theta(\pi\mid G)]
+}
+$$
+
+The original Attention Model uses a greedy rollout baseline.
+
+#### Intuition
+
+Suppose the baseline route cost is 100.
+
+| Generated route cost | Difference from baseline | Learning effect |
+|---|---:|---|
+| 80 | -20 | Increase probability |
+| 95 | -5 | Increase probability |
+| 100 | 0 | No contribution |
+| 120 | +20 | Decrease probability |
+
+#### Advantages
+
+- No optimal reference labels required.
+- Parallel node encoding.
+- Learns routing decisions from graph context.
+- Explicitly handles feasibility through masking.
+
+#### Limitations
+
+- Reinforcement learning training cost.
+- Sequential decoding.
+- Generalization to significantly larger instances can be difficult.
+- No inherent optimality guarantee.

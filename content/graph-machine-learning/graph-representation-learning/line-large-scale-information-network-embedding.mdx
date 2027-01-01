@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 4. LINE — Large-scale Information Network Embedding
@@ -95,3 +98,86 @@ z_u=z_u^{(1)}\Vert z_u^{(2)}
 $$
 
 **Key advantage:** Efficient edge-sampling training suitable for large-scale and weighted networks.
+
+## Revision notes
+
+LINE learns embeddings by explicitly preserving first-order and second-order proximity.
+
+### A. First-order proximity
+
+Directly connected nodes should have compatible embeddings.
+
+For an undirected edge,
+
+$$
+P_1(i,j)=\sigma(z_i^Tz_j)
+$$
+
+Where
+
+$$
+\sigma(x)=\frac{1}{1+e^{-x}}
+$$
+
+The positive-edge objective is
+
+$$
+\mathcal L_1=
+-\sum_{(i,j)\in E}
+w_{ij}\log \sigma(z_i^Tz_j)
+$$
+
+Negative sampling supplies contrasting node pairs during training.
+
+### B. Second-order proximity
+
+Nodes with similar neighbor distributions should have similar embeddings.
+
+Suppose
+
+$$
+N(A)=\{C,D,E\}
+$$
+
+$$
+N(B)=\{C,D,E\}
+$$
+
+Even when $A$ and $B$ are disconnected, they have identical neighborhoods.
+
+The conditional probability is
+
+$$
+P_2(j\mid i)=
+\frac{\exp(c_j^Tz_i)}
+{\sum_{k\in V}\exp(c_k^Tz_i)}
+$$
+
+Loss function,
+
+$$
+\mathcal L_2=
+-\sum_{(i,j)\in E}
+w_{ij}\log P_2(j\mid i)
+$$
+
+### Final embedding
+
+First-order and second-order embeddings can be trained separately and concatenated.
+
+$$
+z_i=[z_i^{(1)}\Vert z_i^{(2)}]
+$$
+
+### Advantages
+
+- Suitable for large networks.
+- Supports weighted networks.
+- Second-order formulation supports directed graphs.
+- Explicitly preserves local proximity.
+
+### Limitations
+
+- Limited explicit modeling of distant relationships.
+- Standard LINE ignores node features.
+- Requires embeddings for individual nodes.

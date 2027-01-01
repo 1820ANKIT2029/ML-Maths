@@ -235,13 +235,13 @@ test.describe("supplied revision notes", () => {
       await page.goto("./library/" + id.replaceAll(".", "/") + "/");
       for (const el of await page.locator("[data-lab]").all()) {
         await el.scrollIntoViewIfNeeded();
-        const slider = el.getByRole("slider").first();
-        await expect(slider).toBeVisible();
-        const first = await slider.inputValue();
-        await slider.press("ArrowRight");
-        await expect(slider).not.toHaveValue(first);
+        const control = el.locator('input[type="range"],select').first();
+        await expect(control).toBeVisible();
+        const first = await control.inputValue();
+        await control.press((await control.evaluate(el => el.tagName)) === "SELECT" ? "ArrowDown" : "ArrowRight");
+        await expect(control).not.toHaveValue(first);
         await el.getByRole("button", { name: "Reset" }).click();
-        await expect(slider).toHaveValue(first);
+        await expect(control).toHaveValue(first);
         await expect(el.locator(".lab-result")).not.toBeEmpty();
         expect(await el.innerHTML()).not.toMatch(/NaN|Infinity|undefined/);
         count++;

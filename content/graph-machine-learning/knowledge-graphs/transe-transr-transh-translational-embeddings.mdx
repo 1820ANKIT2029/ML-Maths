@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 2. TransE — Translational Embedding
@@ -206,3 +209,509 @@ $$
 | TransR | General linear projection | $O(kd+k)$ |
 
 TransH uses a constrained projection matrix, whereas TransR learns a more general relation-specific linear transformation.
+
+## Revision notes
+
+Translational embedding models represent relationships as translations between entity vectors.
+
+The fundamental intuition is
+
+$$
+\boxed{h+r\approx t}
+$$
+
+### TransE — Translating Embeddings
+
+**TransE represents each relation as a translation vector in embedding space.**
+
+#### Intuition
+
+Consider the fact
+
+$$
+(\text{India},\text{hasCapital},\text{New Delhi})
+$$
+
+TransE attempts to learn
+
+$$
+\text{India}+\text{hasCapital}
+\approx\text{New Delhi}
+$$
+
+Similarly,
+
+$$
+\text{France}+\text{hasCapital}
+\approx\text{Paris}
+$$
+
+The same relation vector is shared across entity pairs.
+
+### Mathematical formulation
+
+Entity and relation embeddings,
+
+$$
+h,r,t\in\mathbb R^d
+$$
+
+Distance function,
+
+$$
+d_r(h,t)=\|h+r-t\|_p
+$$
+
+Scoring function,
+
+$$
+\boxed{
+s(h,r,t)=-\|h+r-t\|_p
+}
+$$
+
+Typically,
+
+$$
+p\in\{1,2\}
+$$
+
+#### Loss function
+
+$$
+\mathcal L=
+\sum_{(h,r,t)}
+\sum_{(h',r,t')}
+\left[
+\gamma+
+\|h+r-t\|_p-
+\|h'+r-t'\|_p
+\right]_+
+$$
+
+Where
+
+$$
+[x]_+=\max(0,x)
+$$
+
+### Numerical example
+
+Suppose
+
+$$
+h=[1,2]
+$$
+
+$$
+r=[2,1]
+$$
+
+$$
+t=[3,3]
+$$
+
+Then
+
+$$
+h+r=[3,3]
+$$
+
+$$
+d(h,r,t)=\|[3,3]-[3,3]\|_2=0
+$$
+
+For a corrupted tail,
+
+$$
+t'=[6,7]
+$$
+
+$$
+d(h,r,t')=
+\sqrt{(3-6)^2+(3-7)^2}
+$$
+
+$$
+=5
+$$
+
+With margin $\gamma=1$,
+
+$$
+\mathcal L=\max(0,1+0-5)=0
+$$
+
+The positive triple already satisfies the required margin.
+
+### Problem with TransE
+
+#### One-to-many relationships
+
+Consider
+
+$$
+(\text{Ankit},\text{knows},\text{Java})
+$$
+
+$$
+(\text{Ankit},\text{knows},\text{Python})
+$$
+
+TransE encourages
+
+$$
+h+r\approx t_1
+$$
+
+$$
+h+r\approx t_2
+$$
+
+Therefore,
+
+$$
+t_1\approx t_2
+$$
+
+This can force distinct entities into nearly identical representations.
+
+#### Advantages
+
+- Simple mathematical formulation.
+- Computationally efficient.
+- Low memory consumption.
+- Effective baseline for large knowledge graphs.
+
+#### Limitations
+
+- Difficulty modeling one-to-many relationships.
+- Difficulty modeling many-to-many relationships.
+- Limited representation of symmetric relations.
+- Single embedding per entity across different relations.
+
+#### Complexity
+
+For $n$ entities, $m$ relations and dimension $d$,
+
+$$
+\text{Parameters}=O(nd+md)
+$$
+
+$$
+\text{Scoring time}=O(d)
+$$
+
+### TransH — Translation on Hyperplanes
+
+TransH allows an entity to have different representations depending on its relation.
+
+**Core idea:** Project entities onto a relation-specific hyperplane before translation.
+
+### Why TransH?
+
+An entity can participate in multiple semantic roles.
+
+For example, a person can be:
+
+- A student.
+- A programmer.
+- An employee.
+- A customer.
+
+TransH uses different projections for different relationships.
+
+### Mathematical formulation
+
+Each relation has two vectors.
+
+- $w_r$ — Unit normal vector of the hyperplane.
+- $d_r$ — Translation vector within the hyperplane.
+
+$$
+\|w_r\|_2=1
+$$
+
+#### Step 1 — Project head entity
+
+$$
+\boxed{
+h_\perp=h-(w_r^Th)w_r
+}
+$$
+
+#### Step 2 — Project tail entity
+
+$$
+\boxed{
+t_\perp=t-(w_r^Tt)w_r
+}
+$$
+
+#### Step 3 — Translation
+
+$$
+h_\perp+d_r\approx t_\perp
+$$
+
+#### Scoring function
+
+$$
+\boxed{
+s(h,r,t)=
+-\|h_\perp+d_r-t_\perp\|_2^2
+}
+$$
+
+### Numerical example
+
+Let
+
+$$
+h=[2,3]
+$$
+
+$$
+t=[5,7]
+$$
+
+$$
+w_r=[0,1]
+$$
+
+$$
+d_r=[3,0]
+$$
+
+Project the head,
+
+$$
+h_\perp=[2,3]-3[0,1]
+$$
+
+$$
+h_\perp=[2,0]
+$$
+
+Project the tail,
+
+$$
+t_\perp=[5,7]-7[0,1]
+$$
+
+$$
+t_\perp=[5,0]
+$$
+
+Apply translation,
+
+$$
+h_\perp+d_r=[5,0]
+$$
+
+Therefore,
+
+$$
+s(h,r,t)=0
+$$
+
+The projected entities satisfy the relation perfectly despite having different second coordinates.
+
+#### Advantages
+
+- Better handling of one-to-many relationships.
+- Relation-dependent entity representations.
+- Relatively low additional computational cost.
+
+#### Limitations
+
+- Restricted to hyperplane projections.
+- Less flexible than arbitrary learned projection matrices.
+
+#### Parameter complexity
+
+$$
+O(nd+2md)
+$$
+
+### TransR — Translation in Relation Space
+
+TransR models entities and relations in separate embedding spaces.
+
+#### Core intuition
+
+Different relationships may require different aspects of an entity.
+
+For example,
+
+| Relation | Relevant information |
+|---|---|
+| studies_at | Educational background |
+| lives_in | Geographic information |
+| works_at | Professional information |
+| knows | Technical skills |
+
+TransR learns a separate projection matrix for every relation.
+
+### Mathematical formulation
+
+Entity space,
+
+$$
+h,t\in\mathbb R^d
+$$
+
+Relation space,
+
+$$
+r\in\mathbb R^k
+$$
+
+Projection matrix,
+
+$$
+M_r\in\mathbb R^{k\times d}
+$$
+
+#### Step 1 — Project entities
+
+$$
+h_r=M_rh
+$$
+
+$$
+t_r=M_rt
+$$
+
+#### Step 2 — Translation
+
+$$
+h_r+r\approx t_r
+$$
+
+#### Scoring function
+
+$$
+\boxed{
+s(h,r,t)=
+-\|M_rh+r-M_rt\|_2^2
+}
+$$
+
+### Numerical example
+
+Let
+
+$$
+h=
+\begin{bmatrix}
+1\\2\\3
+\end{bmatrix}
+,\qquad
+t=
+\begin{bmatrix}
+3\\4\\8
+\end{bmatrix}
+$$
+
+Projection matrix,
+
+$$
+M_r=
+\begin{bmatrix}
+1&0&0\\
+0&1&0
+\end{bmatrix}
+$$
+
+Therefore,
+
+$$
+M_rh=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+$$
+
+$$
+M_rt=
+\begin{bmatrix}
+3\\4
+\end{bmatrix}
+$$
+
+Suppose
+
+$$
+r=
+\begin{bmatrix}
+2\\2
+\end{bmatrix}
+$$
+
+Then
+
+$$
+M_rh+r=M_rt
+$$
+
+Hence,
+
+$$
+s(h,r,t)=0
+$$
+
+#### Advantages
+
+- Separate entity and relation spaces.
+- Flexible relation-specific transformations.
+- Better handling of complex relationship cardinalities.
+
+#### Limitations
+
+- Large parameter count.
+- Expensive matrix operations.
+- Higher risk of overfitting with rare relations.
+
+#### Complexity
+
+$$
+\text{Parameters}=O(nd+mk+mdk)
+$$
+
+$$
+\text{Scoring time}=O(dk)
+$$
+
+### TransE vs TransH vs TransR
+
+| Property | TransE | TransH | TransR |
+|---|---|---|---|
+| Main idea | Translation | Hyperplane projection | Relation-space projection |
+| Entity space | Shared | Relation-specific projection | Separate projected space |
+| Relation representation | Vector | Two vectors | Matrix and vector |
+| One-to-many modeling | Limited | Improved | More flexible |
+| Computation | Low | Low | Higher |
+| Scoring cost | $O(d)$ | $O(d)$ | $O(dk)$ |
+| Parameters | $nd+md$ | $nd+2md$ | $nd+mk+mdk$ |
+
+#### Mathematical progression
+
+$$
+\text{TransE}:\quad h+r\approx t
+$$
+
+$$
+\text{TransH}:\quad
+P_rh+d_r\approx P_rt
+$$
+
+Where
+
+$$
+P_r=I-w_rw_r^T
+$$
+
+$$
+\text{TransR}:\quad M_rh+r\approx M_rt
+$$

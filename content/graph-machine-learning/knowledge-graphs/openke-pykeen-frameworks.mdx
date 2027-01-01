@@ -13,6 +13,9 @@ references:
   - id: source-2
     label: "PyKEEN documentation"
     url: https://pykeen.readthedocs.io/en/latest/
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 13. OpenKE and PyKEEN Frameworks
@@ -32,13 +35,209 @@ PyKEEN provides a modular Python framework for training, evaluating, and compari
 - [PyKEEN documentation](https://pykeen.readthedocs.io/en/stable/)
 - [PyKEEN website](https://pykeen.github.io/)
 
-Installation:
+[See the PyKEEN examples](#implementation) for installation and training.
+
+### 13.3 Framework comparison
+
+| Property | OpenKE | PyKEEN |
+|---|---|---|
+| Main focus | Efficient KGE implementations | Modular KGE experimentation |
+| Backend | PyTorch with selected C++ operations | PyTorch |
+| Custom models | Supported | Supported |
+| Model benchmarking | Supported | Extensive configurable pipeline |
+| Suitable for | Classical KGE experiments | Reproducible research and model comparison |
+
+For your mathematical ML curriculum, implement the fundamental scoring functions from scratch first, then use PyKEEN to benchmark them.
+
+## From triples to a trained model
+
+### OpenKE
+
+OpenKE is an open-source knowledge embedding toolkit developed by Tsinghua University's THUNLP group.
+
+Its repository provides knowledge representation learning implementations, including a PyTorch version and models for relational paths and complex relationships. ([github.com](https://github.com/thunlp/OpenKE))
+
+#### Main components
+
+- Knowledge graph data loading.
+- Entity and relation ID mapping.
+- Negative sampling.
+- Embedding models.
+- Loss functions.
+- Training strategies.
+- Link prediction evaluation.
+
+#### Common models
+
+- TransE.
+- TransH.
+- TransR.
+- TransD.
+- DistMult.
+- ComplEx.
+- RESCAL.
+- RotatE.
+
+#### Dataset structure
+
+Typical OpenKE dataset files include:
+
+```text
+dataset/
+├── entity2id.txt
+├── relation2id.txt
+├── train2id.txt
+├── valid2id.txt
+└── test2id.txt
+```
+
+##### entity2id.txt
+
+```text
+4
+Ankit 0
+MNNIT 1
+Java 2
+Prayagraj 3
+```
+
+##### relation2id.txt
+
+```text
+3
+studies_at 0
+knows 1
+located_in 2
+```
+
+##### train2id.txt
+
+```text
+3
+0 1 0
+0 2 1
+1 3 2
+```
+
+OpenKE's conventional triple file ordering is
+
+$$
+(\text{head ID},\text{tail ID},\text{relation ID})
+$$
+
+#### Training architecture
+
+<Diagram file="graph-notes-2-8" label="OpenKE training, checkpointing and link prediction evaluation" />
+
+[Open full-size diagram](/figures/graph-notes-2-8.svg)
+
+**Repository:** [OpenKE GitHub](https://github.com/thunlp/OpenKE)
+
+### PyKEEN
+
+PyKEEN is a Python framework for training, evaluating and reproducing knowledge graph embedding experiments.
+
+It provides a high-level pipeline API integrating datasets, models, training loops and rank-based evaluation. ([pykeen.readthedocs.io](https://pykeen.readthedocs.io/en/latest/))
+
+## Implementation
+
+### PyKEEN
+
+#### Installation
 
 ```bash
 pip install pykeen
 ```
 
-Training example:
+#### Example 1 — Train TransE
+
+```python
+from pykeen.pipeline import pipeline
+
+result = pipeline(
+    dataset="Nations",
+    model="TransE",
+    model_kwargs={
+        "embedding_dim": 64,
+    },
+    optimizer="Adam",
+    optimizer_kwargs={
+        "lr": 0.001,
+    },
+    training_kwargs={
+        "num_epochs": 100,
+        "batch_size": 128,
+    },
+    random_seed=42,
+)
+
+print(result.metric_results.to_dict())
+```
+
+#### Example 2 — Train RotatE
+
+```python
+from pykeen.pipeline import pipeline
+
+result = pipeline(
+    dataset="Nations",
+    model="RotatE",
+    model_kwargs={
+        "embedding_dim": 128,
+    },
+    training_kwargs={
+        "num_epochs": 100,
+    },
+    random_seed=42,
+)
+
+result.save_to_directory("rotate_model")
+```
+
+#### Example 3 — Extract entity embeddings
+
+Continue with the trained RotatE result from Example 2.
+
+```python
+entity_embeddings = (
+    result.model
+    .entity_representations[0](indices=None)
+    .detach()
+    .cpu()
+)
+
+print(entity_embeddings.shape)
+```
+
+#### Example 4 — Create a custom knowledge graph
+
+```python
+import numpy as np
+from pykeen.triples import TriplesFactory
+
+triples = np.array([
+    ["Ankit", "studies_at", "MNNIT"],
+    ["Ankit", "knows", "Java"],
+    ["Ankit", "knows", "Python"],
+    ["MNNIT", "located_in", "Prayagraj"],
+    ["Prayagraj", "located_in", "Uttar_Pradesh"],
+    ["Uttar_Pradesh", "part_of", "India"],
+])
+
+factory = TriplesFactory.from_labeled_triples(
+    triples=triples
+)
+
+print(factory.entity_to_id)
+print(factory.relation_to_id)
+print(factory.mapped_triples)
+```
+
+This small dataset demonstrates representation and ID mapping. Meaningful training and evaluation require substantially more facts.
+
+**Documentation:** [PyKEEN](https://pykeen.readthedocs.io/en/latest/)
+
+#### RotatE on FB15k-237
 
 ```python
 from pykeen.pipeline import pipeline
@@ -64,14 +263,17 @@ result.save_to_directory("results/rotate")
 
 The pipeline handles dataset loading, model initialization, training, negative sampling, and evaluation. This example is illustrative and has not been executed here.
 
-### 13.3 Framework comparison
+## OpenKE vs PyKEEN
 
 | Property | OpenKE | PyKEEN |
 |---|---|---|
-| Main focus | Efficient KGE implementations | Modular KGE experimentation |
-| Backend | PyTorch with selected C++ operations | PyTorch |
-| Custom models | Supported | Supported |
-| Model benchmarking | Supported | Extensive configurable pipeline |
-| Suitable for | Classical KGE experiments | Reproducible research and model comparison |
+| Primary focus | Knowledge embedding implementations | Reproducible KGE experiments |
+| Backend | PyTorch version available | PyTorch |
+| API style | Explicit training components | High-level pipeline |
+| Data preparation | ID-based files | Labeled triples and factories |
+| Negative sampling | Supported | Supported |
+| Evaluation | Supported | Supported |
+| Hyperparameter optimization | More manual configuration | Integrated support |
+| Recommended usage | Studying model implementations | Experimentation and benchmarking |
 
-For your mathematical ML curriculum, implement the fundamental scoring functions from scratch first, then use PyKEEN to benchmark them.
+For learning and comparing multiple KGE algorithms, **PyKEEN is a convenient starting point.**

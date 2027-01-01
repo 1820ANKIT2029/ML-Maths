@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 7. OPE — Online Proximity Embedding
@@ -145,3 +148,102 @@ $$
 Noise-contrastive estimation allows scalable approximate training.
 
 **Key innovation:** Decouples the definition of graph similarity from the embedding model.
+
+## Revision notes
+
+### A. OPE
+
+The earlier notes use **OPE** for online proximity embedding. The revision notes leave the abbreviation ambiguous. Treat the update above as a general approach to changing graphs until a specific paper identifies the intended algorithm.
+
+### B. VERSE — VERtex Similarity Embeddings
+
+VERSE learns embeddings that preserve a chosen vertex-to-vertex similarity distribution. ([arxiv.org](https://arxiv.org/abs/1803.04742))
+
+### Core idea
+
+First define what similarity means for the application, then learn embeddings that approximate that similarity.
+
+Possible similarity measures include:
+
+- Personalized PageRank (PPR).
+- Adjacency similarity.
+- SimRank.
+- Other nonnegative vertex similarity measures that can be normalized.
+
+### Step 1 — Compute target similarity
+
+Let
+
+$$
+S(i,j)
+$$
+
+represent the desired similarity between nodes $i$ and $j$.
+
+Normalize it,
+
+$$
+P_i(j)=
+\frac{S(i,j)}
+{\sum_kS(i,k)}
+$$
+
+### Step 2 — Compute embedding similarity
+
+$$
+Q_i(j)=
+\frac{\exp(z_i^Tz_j)}
+{\sum_k\exp(z_i^Tz_k)}
+$$
+
+### Step 3 — Minimize distribution difference
+
+Using KL divergence,
+
+$$
+\mathcal L=
+\sum_{i\in V}
+D_{\mathrm{KL}}(P_i\Vert Q_i)
+$$
+
+Expanding,
+
+$$
+\mathcal L=
+\sum_i\sum_j
+P_i(j)\log\frac{P_i(j)}{Q_i(j)}
+$$
+
+Since $P_i$ is fixed, the equivalent optimization objective is
+
+$$
+\boxed{
+\mathcal L=
+-\sum_i\sum_jP_i(j)\log Q_i(j)
+}
+$$
+
+### Personalized PageRank example
+
+$$
+r_i=(1-\alpha)e_i+\alpha P^Tr_i
+$$
+
+Where:
+
+- $e_i$ — Restart distribution concentrated at node $i$.
+- $\alpha$ — Probability of continuing the walk.
+- $P$ — Transition matrix.
+- $r_i$ — Personalized PageRank distribution.
+
+### Advantages
+
+- Flexible similarity definition.
+- Can capture local or global relationships.
+- Supports scalable sampling-based training.
+
+### Limitations
+
+- Performance depends on similarity selection.
+- Exact similarity computation may be expensive.
+- Standard formulation is transductive.

@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 3. Node Classification
@@ -387,3 +390,222 @@ $$
 \mathcal L_{\mathrm{MSE}}=
 \frac1M\sum_{i=1}^{M}(y_i-\hat y_i)^2
 $$
+
+## Prediction tasks and worked examples
+
+### Node Classification
+
+Predict the class of individual nodes.
+
+#### Examples
+
+- Classifying research papers by subject.
+- Identifying fraudulent accounts.
+- Predicting user interests.
+- Classifying proteins by function.
+
+#### Mathematical formulation
+
+$$
+f_\theta(G,X)\rightarrow
+\hat Y\in\mathbb{R}^{n\times C}
+$$
+
+Where $C$ is the number of classes.
+
+After computing node embeddings,
+
+$$
+Z=\operatorname{GNN}(A,X)
+$$
+
+Apply a classifier,
+
+$$
+\hat y_i=\operatorname{softmax}(Wz_i+b)
+$$
+
+#### Loss function
+
+Categorical cross-entropy over labeled training nodes,
+
+$$
+\boxed{
+\mathcal L=
+-\sum_{i\in V_{\text{train}}}
+\sum_{c=1}^{C}
+y_{ic}\log\hat y_{ic}
+}
+$$
+
+#### Evaluation metrics
+
+- Accuracy.
+- Micro-F1.
+- Macro-F1.
+- Precision.
+- Recall.
+- ROC-AUC where applicable.
+
+### Link Prediction
+
+Predict whether an edge exists or will form between two nodes.
+
+#### Examples
+
+- Friend recommendation.
+- Product recommendation.
+- Knowledge graph completion.
+- Predicting future collaborations.
+
+#### Step 1 — Generate node embeddings
+
+$$
+Z=\operatorname{GNN}(A,X)
+$$
+
+#### Step 2 — Compute edge probability
+
+Using a dot-product decoder,
+
+$$
+\boxed{
+P((u,v)\in E)=\sigma(z_u^Tz_v)
+}
+$$
+
+#### Numerical example
+
+$$
+z_u=[1,2]
+$$
+
+$$
+z_v=[2,1]
+$$
+
+$$
+z_u^Tz_v=1(2)+2(1)=4
+$$
+
+$$
+P((u,v)\in E)=\frac{1}{1+e^{-4}}
+$$
+
+$$
+\boxed{P\approx0.982}
+$$
+
+This is the model's predicted score after sigmoid transformation. Its probability calibration depends on training and sampling.
+
+#### Alternative edge representations
+
+| Operator | Formula |
+|---|---|
+| Dot product | $z_u^Tz_v$ |
+| Hadamard product | $z_u\odot z_v$ |
+| Concatenation | $[z_u\Vert z_v]$ |
+| Absolute difference | $\lvert z_u-z_v\rvert$ |
+| Squared difference | $(z_u-z_v)^2$ |
+| Bilinear | $z_u^TWz_v$ |
+
+#### Loss function
+
+Binary cross-entropy,
+
+$$
+\mathcal L=
+-\sum_{(u,v)}
+\left[
+y_{uv}\log p_{uv}
++
+(1-y_{uv})\log(1-p_{uv})
+\right]
+$$
+
+#### Evaluation metrics
+
+- ROC-AUC.
+- Average Precision.
+- Hits@K.
+- MRR.
+- Recall@K.
+- NDCG@K.
+
+**Important:** Remove held-out target edges from the message-passing graph to prevent data leakage.
+
+### Graph Classification
+
+Predict a single label for an entire graph.
+
+#### Examples
+
+- Molecular property classification.
+- Protein structure classification.
+- Program graph classification.
+- Social network classification.
+
+#### Architecture
+
+<Diagram file="graph-notes-1-6" label="A readout pools node embeddings before graph classification" />
+
+[Open full-size diagram](/figures/graph-notes-1-6.svg)
+
+#### Step 1 — Generate node embeddings
+
+$$
+h_v=\operatorname{GNN}(G,X)_v
+$$
+
+#### Step 2 — Graph readout
+
+$$
+h_G=
+\operatorname{READOUT}
+(\{h_v:v\in V\})
+$$
+
+##### Sum pooling
+
+$$
+h_G=\sum_{v\in V}h_v
+$$
+
+##### Mean pooling
+
+$$
+h_G=\frac{1}{|V|}\sum_{v\in V}h_v
+$$
+
+##### Max pooling
+
+$$
+h_G=\max_{v\in V}h_v
+$$
+
+The maximum is computed independently for each embedding dimension.
+
+#### Step 3 — Classification
+
+$$
+\hat y_G=
+\operatorname{softmax}(\operatorname{MLP}(h_G))
+$$
+
+#### Loss function
+
+$$
+\mathcal L=
+-\sum_{G\in\mathcal D_{\text{train}}}
+\sum_c y_{Gc}\log\hat y_{Gc}
+$$
+
+#### Task comparison
+
+| Property | Node classification | Link prediction | Graph classification |
+|---|---|---|---|
+| Prediction unit | Node | Node pair | Entire graph |
+| Output | Node label | Edge score | Graph label |
+| Input to decoder | $z_v$ | $z_u,z_v$ | $z_G$ |
+| Global pooling | Usually unnecessary | Usually unnecessary | Required for typical GNN readout |
+| Example | User category | Friend suggestion | Molecule category |

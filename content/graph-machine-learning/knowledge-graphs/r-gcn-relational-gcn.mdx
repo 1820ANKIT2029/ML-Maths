@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 8. R-GCN — Relational Graph Convolutional Network
@@ -113,3 +116,262 @@ z_h^\top\operatorname{diag}(r)z_t
 $$
 
 The encoder learns from relational neighborhoods, while the decoder predicts missing triples.
+
+## Revision notes
+
+R-GCN extends Graph Convolutional Networks to graphs containing multiple types of relationships.
+
+### Motivation
+
+Consider the following knowledge graph.
+
+<Diagram file="graph-notes-2-3" label="Different relations connect the central entity to its neighbors" />
+
+[Open full-size diagram](/figures/graph-notes-2-3.svg)
+
+A standard GCN using one combined adjacency matrix applies the same feature transformation across all relationships.
+
+R-GCN learns relation-specific transformations.
+
+### Standard GCN
+
+$$
+H^{(l+1)}
+=
+\sigma(
+\tilde D^{-1/2}
+\tilde A
+\tilde D^{-1/2}
+H^{(l)}W^{(l)}
+)
+$$
+
+### R-GCN propagation rule
+
+$$
+\boxed{
+h_i^{(l+1)}
+=
+\sigma
+\left(
+\sum_{r\in\mathcal R}
+\sum_{j\in N_i^r}
+\frac{1}{c_{i,r}}
+W_r^{(l)}h_j^{(l)}
++
+W_0^{(l)}h_i^{(l)}
+\right)
+}
+$$
+
+Where:
+
+- $h_i^{(l)}$ — Representation of entity $i$.
+- $N_i^r$ — Neighbors connected through relation $r$.
+- $W_r^{(l)}$ — Relation-specific weight matrix.
+- $W_0^{(l)}$ — Self-loop transformation.
+- $c_{i,r}$ — Normalization constant.
+- $\sigma$ — Activation function.
+
+A common choice is
+
+$$
+c_{i,r}=|N_i^r|
+$$
+
+Inverse relation types are often added to allow information to propagate in both directions.
+
+### Numerical example
+
+Suppose a node has two incoming neighbors connected by different relations.
+
+$$
+h_1=
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
+,\qquad
+h_2=
+\begin{bmatrix}
+3\\4
+\end{bmatrix}
+$$
+
+Relation transformations,
+
+$$
+W_1=
+\begin{bmatrix}
+1&0\\
+0&1
+\end{bmatrix}
+$$
+
+$$
+W_2=
+\begin{bmatrix}
+2&0\\
+0&1
+\end{bmatrix}
+$$
+
+Assume unit normalization and omit the self-loop for simplicity.
+
+$$
+h_i'=
+\operatorname{ReLU}(W_1h_1+W_2h_2)
+$$
+
+$$
+=
+\operatorname{ReLU}
+\left(
+\begin{bmatrix}
+1\\2
+\end{bmatrix}
++
+\begin{bmatrix}
+6\\4
+\end{bmatrix}
+\right)
+$$
+
+$$
+\boxed{
+h_i'=
+\begin{bmatrix}
+7\\6
+\end{bmatrix}
+}
+$$
+
+Different relationships transform neighboring information differently.
+
+### Parameter Explosion Problem
+
+Suppose
+
+$$
+|\mathcal R|=1000
+$$
+
+$$
+d_{\text{in}}=d_{\text{out}}=256
+$$
+
+Then relation-specific matrices require
+
+$$
+1000\times256\times256
+$$
+
+$$
+=65,536,000
+$$
+
+Approximately 65.5 million parameters per layer, excluding self-loop parameters.
+
+R-GCN introduces parameter-sharing techniques.
+
+#### A. Basis decomposition
+
+Represent each relation matrix as a combination of shared basis matrices.
+
+$$
+\boxed{
+W_r^{(l)}=
+\sum_{b=1}^{B}
+a_{rb}^{(l)}V_b^{(l)}
+}
+$$
+
+Where:
+
+- $B$ — Number of basis matrices.
+- $V_b$ — Shared basis matrices.
+- $a_{rb}$ — Relation-specific coefficients.
+
+Parameter complexity,
+
+$$
+O(Bd^2+|\mathcal R|B)
+$$
+
+For $B=10$,
+
+$$
+10(256^2)+1000(10)
+$$
+
+$$
+=665,360
+$$
+
+This reduces relation transformation parameters by approximately 99%.
+
+#### B. Block-diagonal decomposition
+
+$$
+W_r=
+\begin{bmatrix}
+Q_{1r}&0&0\\
+0&Q_{2r}&0\\
+0&0&Q_{3r}
+\end{bmatrix}
+$$
+
+Restricts interactions between different feature groups.
+
+For $B$ equal-sized blocks,
+
+$$
+O\left(\frac{|\mathcal R|d^2}{B}\right)
+$$
+
+### R-GCN for Knowledge Graph Completion
+
+R-GCN can be used as an encoder, followed by a KGE scoring function as a decoder.
+
+<Diagram file="graph-notes-2-4" label="An R-GCN encoder supplies embeddings to a link prediction decoder" />
+
+[Open full-size diagram](/figures/graph-notes-2-4.svg)
+
+Encoder,
+
+$$
+Z=\operatorname{RGCN}(G,X)
+$$
+
+DistMult decoder,
+
+$$
+s(h,r,t)=z_h^T\operatorname{diag}(r)z_t
+$$
+
+Predicted probability,
+
+$$
+p(h,r,t)=\sigma(s(h,r,t))
+$$
+
+Loss,
+
+$$
+\mathcal L=
+-\sum_i
+[y_i\log p_i+(1-y_i)\log(1-p_i)]
+$$
+
+#### Advantages
+
+- Uses multi-hop graph structure.
+- Handles multiple relation types.
+- Incorporates entity attributes.
+- Supports entity classification and link prediction.
+
+#### Limitations
+
+- Parameter explosion with many relations.
+- Expensive neighborhood aggregation.
+- Over-smoothing in deep networks.
+- Inductive generalization requires suitable input representations.

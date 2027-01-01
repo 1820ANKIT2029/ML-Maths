@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 5. SDNE — Structural Deep Network Embedding
@@ -108,3 +111,104 @@ $$
 - Not naturally inductive.
 
 **Key innovation:** Combines nonlinear autoencoder reconstruction with graph Laplacian regularization.
+
+## Revision notes
+
+**SDNE = Deep Autoencoder + Graph Structure Regularization**
+
+SDNE uses a nonlinear autoencoder to preserve first-order and second-order proximity.
+
+### Architecture
+
+<Diagram file="graph-notes-1-3" label="SDNE combines reconstruction and neighborhood losses" />
+
+[Open full-size diagram](/figures/graph-notes-1-3.svg)
+
+### Step 1 — Input
+
+Each node is represented by its adjacency matrix row.
+
+$$
+x_i=A_{i,:}
+$$
+
+### Step 2 — Encoder
+
+$$
+h_i^{(1)}=\sigma(W_1x_i+b_1)
+$$
+
+$$
+z_i=\sigma(W_2h_i^{(1)}+b_2)
+$$
+
+### Step 3 — Decoder
+
+$$
+\hat{x}_i=g_\theta(z_i)
+$$
+
+### Step 4 — Second-order proximity loss
+
+Reconstruct the adjacency vector.
+
+$$
+\mathcal L_{\text{2nd}}=
+\sum_i
+\left\|
+(\hat{x}_i-x_i)\odot b_i
+\right\|_2^2
+$$
+
+Where
+
+$$
+b_{ij}=
+\begin{cases}
+\beta & A_{ij}>0\\
+1 & A_{ij}=0
+\end{cases}
+$$
+
+With $\beta>1$.
+
+Existing edges receive higher reconstruction importance because most adjacency entries are zero.
+
+### Step 5 — First-order proximity loss
+
+Connected nodes should have nearby embeddings.
+
+$$
+\mathcal L_{\text{1st}}=
+\sum_{i,j}A_{ij}\|z_i-z_j\|_2^2
+$$
+
+For symmetric $A$,
+
+$$
+\mathcal L_{\text{1st}}
+=2\operatorname{Tr}(Z^TLZ)
+$$
+
+### Total loss
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{2nd}}
++\alpha\mathcal L_{\text{1st}}
++\lambda\mathcal L_{\text{reg}}
+}
+$$
+
+### Advantages
+
+- Captures nonlinear relationships.
+- Preserves multiple types of proximity.
+- Learns compressed structural representations.
+
+### Limitations
+
+- High computational cost.
+- Adjacency-based inputs scale poorly with graph size.
+- Difficult to extend directly to unseen nodes.

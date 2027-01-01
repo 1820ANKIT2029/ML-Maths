@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 3. Pointer Networks
@@ -148,3 +151,156 @@ $$
 $$
 
 **Key innovation:** Learn a variable-length, input-dependent output vocabulary suitable for permutations and discrete selection problems.
+
+## Revision notes
+
+Pointer Networks are sequence-to-sequence models that use attention to select positions from an input sequence.
+
+They are useful when the output vocabulary depends on the input instance. ([arxiv.org](https://arxiv.org/abs/1506.03134))
+
+### Motivation
+
+Consider a TSP instance containing five cities.
+
+Input,
+
+$$
+X=[A,B,C,D,E]
+$$
+
+Output,
+
+$$
+\pi=[A,C,E,B,D]
+$$
+
+The output consists of indices referring to input cities.
+
+The number of possible outputs at each step depends on the number of input cities.
+
+### Architecture
+
+<Diagram file="graph-notes-3-10" label="A pointer decoder selects cities and updates its mask" />
+
+[Open full-size diagram](/figures/graph-notes-3-10.svg)
+
+### Mathematical formulation
+
+#### Step 1 — Encode input
+
+City coordinates,
+
+$$
+x_i=(x_i^{(1)},x_i^{(2)})
+$$
+
+Encoder state,
+
+$$
+h_i=\operatorname{LSTM}_{enc}(x_i,h_{i-1})
+$$
+
+#### Step 2 — Decoder state
+
+$$
+s_t=
+\operatorname{LSTM}_{dec}(h_{\pi_{t-1}},s_{t-1})
+$$
+
+#### Step 3 — Attention score
+
+$$
+\boxed{
+u_i^t=
+v^T\tanh(W_1h_i+W_2s_t)
+}
+$$
+
+#### Step 4 — Mask visited cities
+
+$$
+\tilde u_i^t=
+\begin{cases}
+u_i^t&i\text{ is unvisited}\\
+-\infty&i\text{ is visited}
+\end{cases}
+$$
+
+#### Step 5 — Pointer probability
+
+$$
+\boxed{
+P(\pi_t=i\mid\pi_{<t},X)
+=
+\frac{\exp(\tilde u_i^t)}
+{\sum_j\exp(\tilde u_j^t)}
+}
+$$
+
+#### Step 6 — Sequence probability
+
+$$
+p_\theta(\pi\mid X)=
+\prod_{t=1}^{n}
+p_\theta(\pi_t\mid\pi_{<t},X)
+$$
+
+### Numerical example
+
+Suppose the model has already visited city A.
+
+| City | Logit | Masked logit |
+|---|---:|---:|
+| A | 4 | $-\infty$ |
+| B | 2 | 2 |
+| C | 3 | 3 |
+| D | 1 | 1 |
+
+Applying softmax,
+
+$$
+P(B)=\frac{e^2}{e^2+e^3+e^1}
+\approx0.245
+$$
+
+$$
+P(C)\approx0.665
+$$
+
+$$
+P(D)\approx0.090
+$$
+
+Greedy selection chooses
+
+$$
+\boxed{C}
+$$
+
+The model then masks C and repeats the process.
+
+### Supervised learning objective
+
+Given an optimal or high-quality reference solution $\pi^*$,
+
+$$
+\boxed{
+\mathcal L=
+-\sum_{t=1}^{n}
+\log p_\theta(\pi_t^*\mid\pi_{<t}^*,X)
+}
+$$
+
+#### Advantages
+
+- Dynamic output vocabulary.
+- Handles variable-sized inputs.
+- Naturally represents permutation problems.
+- Supports feasibility masking.
+
+#### Limitations
+
+- Sequential decoding.
+- RNN encoder can be sensitive to input ordering.
+- Supervised training requires reference solutions.
+- Multiple equivalent optimal tours complicate supervision.

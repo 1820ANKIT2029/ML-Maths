@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 Graph Neural Networks are neural architectures designed to learn representations of graph-structured data by combining node features, edge features, and graph topology.
@@ -314,3 +317,307 @@ $$
 $$
 
 Once you understand these four mathematical components, you can design your own graph neural architectures rather than merely selecting existing models.
+
+## Message passing and GNN architectures
+
+A Graph Neural Network is a neural architecture that learns representations by combining graph connectivity, node attributes and optionally edge attributes.
+
+#### Fundamental intuition
+
+A node learns from its own features and information received from its neighbors.
+
+$$
+\boxed{
+\text{New representation}
+=
+\text{Update}(
+\text{Current representation},
+\text{Neighbor information})
+}
+$$
+
+### Message Passing Neural Network (MPNN)
+
+Most spatial GNNs follow three fundamental operations.
+
+#### Step 1 — Message
+
+Each neighboring node sends a message.
+
+$$
+m_{u\rightarrow v}^{(k)}
+=
+M^{(k)}
+(h_v^{(k-1)},h_u^{(k-1)},e_{uv})
+$$
+
+#### Step 2 — Aggregation
+
+Combine incoming messages.
+
+$$
+m_v^{(k)}
+=
+\operatorname{AGGREGATE}
+\left(
+\{m_{u\rightarrow v}^{(k)}:u\in N(v)\}
+\right)
+$$
+
+Common aggregation functions:
+
+- Sum.
+- Mean.
+- Maximum.
+- Attention-weighted sum.
+
+#### Step 3 — Update
+
+$$
+h_v^{(k)}
+=
+U^{(k)}
+(h_v^{(k-1)},m_v^{(k)})
+$$
+
+Initially,
+
+$$
+h_v^{(0)}=x_v
+$$
+
+After $K$ layers,
+
+$$
+z_v=h_v^{(K)}
+$$
+
+<Diagram file="graph-notes-1-5" label="Neighbor messages and current features update a node embedding" />
+
+[Open full-size diagram](/figures/graph-notes-1-5.svg)
+
+#### Numerical example
+
+Suppose node $v$ has features
+
+$$
+h_v=[2,4]
+$$
+
+Its neighbors have features
+
+$$
+h_a=[1,2]
+$$
+
+$$
+h_b=[3,4]
+$$
+
+$$
+h_c=[5,6]
+$$
+
+Mean aggregation,
+
+$$
+m_v=\frac{h_a+h_b+h_c}{3}
+$$
+
+$$
+m_v=[3,4]
+$$
+
+Using a simple illustrative update,
+
+$$
+h_v'=\operatorname{ReLU}(h_v+m_v)
+$$
+
+$$
+\boxed{h_v'=[5,8]}
+$$
+
+Actual GNNs generally use learnable transformations during message passing and updating.
+
+#### Receptive field
+
+| Layers | Information accessible |
+|---|---|
+| 0 | Own features |
+| 1 | One-hop neighbors |
+| 2 | Up to two-hop neighbors |
+| 3 | Up to three-hop neighbors |
+| $K$ | Up to $K$-hop neighbors |
+
+This applies to local message-passing architectures using one-hop edges per layer.
+
+### Important GNN Mathematical Formulations
+
+### A. GCN — Graph Convolutional Network
+
+Add self-loops,
+
+$$
+\tilde A=A+I
+$$
+
+Compute the corresponding degree matrix,
+
+$$
+\tilde D_{ii}=\sum_j\tilde A_{ij}
+$$
+
+The propagation rule is
+
+$$
+\boxed{
+H^{(l+1)}
+=
+\sigma\left(
+\tilde D^{-1/2}
+\tilde A
+\tilde D^{-1/2}
+H^{(l)}W^{(l)}
+\right)
+}
+$$
+
+Where
+
+$$
+H^{(0)}=X
+$$
+
+#### Intuition
+
+- $A+I$ includes the node's own features.
+- Degree normalization controls the scale of aggregated messages.
+- $W$ learns feature transformations.
+- $\sigma$ introduces nonlinearity.
+
+### B. GraphSAGE — Graph Sample and Aggregate
+
+Sample neighboring nodes and aggregate their features.
+
+$$
+m_v^{(k)}=
+\operatorname{MEAN}
+\{h_u^{(k-1)}:u\in N_s(v)\}
+$$
+
+$$
+\boxed{
+h_v^{(k)}
+=
+\sigma\left(
+W^{(k)}
+[h_v^{(k-1)}\Vert m_v^{(k)}]
+\right)
+}
+$$
+
+Aggregation options include mean, pooling and LSTM aggregation.
+
+**Main advantage:** Inductive learning and scalable neighborhood sampling.
+
+### C. GAT — Graph Attention Network
+
+Learns the relative importance of neighboring nodes.
+
+#### Attention score
+
+$$
+e_{ij}=
+\operatorname{LeakyReLU}
+\left(
+a^T[Wh_i\Vert Wh_j]
+\right)
+$$
+
+#### Normalize attention
+
+$$
+\alpha_{ij}=
+\frac{\exp(e_{ij})}
+{\sum_{k\in \tilde N(i)}\exp(e_{ik})}
+$$
+
+#### Update embedding
+
+$$
+\boxed{
+h_i'=
+\sigma\left(
+\sum_{j\in\tilde N(i)}
+\alpha_{ij}Wh_j
+\right)
+}
+$$
+
+#### Numerical example
+
+| Neighbor | Feature | Attention weight |
+|---|---:|---:|
+| A | 10 | 0.6 |
+| B | 20 | 0.3 |
+| C | 30 | 0.1 |
+
+Assuming identity transformation and activation,
+
+$$
+h_v'=0.6(10)+0.3(20)+0.1(30)
+$$
+
+$$
+\boxed{h_v'=15}
+$$
+
+### D. GIN — Graph Isomorphism Network
+
+Uses sum aggregation to distinguish different neighborhood multisets.
+
+$$
+\boxed{
+h_v^{(k)}=
+\operatorname{MLP}^{(k)}
+\left(
+(1+\epsilon^{(k)})h_v^{(k-1)}
++
+\sum_{u\in N(v)}h_u^{(k-1)}
+\right)
+}
+$$
+
+#### Why sum aggregation?
+
+Consider two neighborhoods,
+
+$$
+S_1=\{1,1,1\}
+$$
+
+$$
+S_2=\{1,1\}
+$$
+
+| Aggregation | $S_1$ | $S_2$ |
+|---|---:|---:|
+| Mean | 1 | 1 |
+| Max | 1 | 1 |
+| Sum | 3 | 2 |
+
+Sum preserves multiplicity in this example.
+
+Under suitable injectivity assumptions, GIN matches the distinguishing power of the 1-dimensional Weisfeiler–Lehman graph isomorphism test.
+
+### GCN vs GraphSAGE vs GAT vs GIN
+
+| Property | GCN | GraphSAGE | GAT | GIN |
+|---|---|---|---|---|
+| Aggregation | Normalized sum | Sampled aggregation | Attention | Sum |
+| Neighbor importance | Degree-based | Aggregator-dependent | Learned | Uniform in basic form |
+| Sampling | Optional | Central design | Optional | Optional |
+| Inductive capable | Yes | Yes | Yes | Yes |
+| Main strength | Simplicity | Scalability | Adaptive weighting | Structural expressiveness |
+| Typical application | Node classification | Large networks | Unequal neighbor relevance | Graph classification |

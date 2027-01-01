@@ -1,0 +1,63 @@
+---
+id: probabilistic-bayesian-ml
+title: "Probabilistic & Bayesian ML"
+description: "Update a probability estimate from observations, then explore uncertainty in network weights, functions and graphical models."
+status: draft
+references:
+  - id: bayesian-notes
+    label: "Bayesian Inference Methods — shared notes and illustrations"
+    url: https://chatgpt.com/share/6b379b00-5ad4-83ec-a0a6-10b1bdbe70e8
+---
+
+Seven successes in ten trials give an observed success rate of $0.7$. How much should that change an estimate of the underlying probability $\theta$? The answer depends on what we knew before the trials and how much evidence we have collected.
+
+## 1. Bayesian Inference Methods
+
+Start with a $\operatorname{Beta}(\alpha,\beta)$ prior. Each Bernoulli success adds one to $\alpha$ and each failure adds one to $\beta$. With $s$ successes and $f$ failures, the posterior is
+
+$$
+\theta\mid\mathcal D\sim\operatorname{Beta}(\alpha+s,\beta+f),
+\qquad
+\mathbb E[\theta\mid\mathcal D]=\frac{\alpha+s}{\alpha+\beta+s+f}.
+$$
+
+The horizontal axis shows possible success probabilities. The vertical axis shows probability density. With the initial $\operatorname{Beta}(2,2)$ prior, the posterior mean is $9/14\approx0.6429$.
+
+<Lab kind="betaUpdate" />
+
+Try **35 successes and 15 failures**. The observed rate stays at $0.7$. The posterior narrows and its mean moves closer to the observed rate. Set both counts to zero to see the two curves coincide.
+
+<Topic id="probabilistic-bayesian-ml.bayesian-inference-methods">Explore exact inference, sampling and posterior approximations</Topic>
+
+## 2. Bayesian Deep Learning
+
+In a neural network, many different weight configurations can explain the training data. Bayesian prediction averages over plausible weights $w$, weighting each configuration by its posterior probability.
+
+$$
+p(y_*\mid x_*,\mathcal D)=
+\int p(y_*\mid x_*,w)\,p(w\mid\mathcal D)\,dw
+$$
+
+<Diagram file="probabilistic-bayesian-ml-bayesian-deep-learning-1-2" label="A Bayesian neural network represents uncertainty in its weights." />
+
+<Topic id="probabilistic-bayesian-ml.bayesian-deep-learning">Compare Bayesian neural networks, Monte Carlo dropout and deep ensembles</Topic>
+
+## 3. Gaussian Processes (GP)
+
+A Gaussian process places a distribution directly over functions. The kernel determines how strongly values at two inputs vary together. Each curve below is one possible function.
+
+<Diagram file="probabilistic-bayesian-ml-gaussian-processes-gp-1-1" label="Smooth functions drawn from a Gaussian process." />
+
+<Topic id="probabilistic-bayesian-ml.gaussian-processes-gp">Explore regression, classification and kernel design</Topic>
+
+## 4. Probabilistic Graphical Models (PGMs)
+
+A graph can make the structure of a joint distribution visible. In a Bayesian network, each variable depends directly on its parents. Multiplying these local conditional probabilities gives the joint distribution.
+
+$$
+p(x_1,\ldots,x_n)=\prod_{i=1}^{n}p(x_i\mid x_{\operatorname{Pa}(i)})
+$$
+
+<Diagram file="probabilistic-bayesian-ml-probabilistic-graphical-models-pgms-1-1" label="Follow the incoming arrows to identify each variable’s parents." />
+
+<Topic id="probabilistic-bayesian-ml.probabilistic-graphical-models-pgms">Explore directed graphs, undirected graphs and belief propagation</Topic>

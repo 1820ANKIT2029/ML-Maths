@@ -51,6 +51,8 @@ Deep learning articles use `Diagram` for static illustrations and `Lab` for adju
 
 Reinforcement learning examples use `<Lab kind="rlQ" />` and other `rl` controls defined in `lib/examples.ts`. Keep calculations and plots in `components/ReinforcementLab.tsx`. Label fixed calculations as initial examples so readers can distinguish them from live slider results. Use `Diagram` for static figures.
 
+Use `<Lab kind="betaUpdate" />` for Beta-Bernoulli updating. The other Bayesian examples use the `bayes` controls in `lib/examples.ts` and plots in `components/BayesianLab.tsx`. Keep their source settings and label any fixed illustrations separately from the live results.
+
 ## Review
 
 Use `<Lab kind="quadraticDescent" />` for the six gradient descent updates on the squared loss starting at 3.5. The learning rate ranges from 0.01 to 0.95. Readers can inspect each parameter and loss in the accompanying table.

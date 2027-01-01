@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "Learning a SAT Solver from Single-Bit Supervision"
     url: https://arxiv.org/abs/1802.03685
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 7. GNN-Based Satisfiability Solving
@@ -448,3 +451,277 @@ $$
 $$
 
 This formulation connects graph optimization with quadratic programming, spectral methods, and differentiable relaxation.
+
+## Revision notes
+
+Boolean Satisfiability (SAT) asks whether there exists a Boolean variable assignment satisfying a given logical formula.
+
+SAT is a fundamental NP-complete decision problem.
+
+GNN-based approaches represent formulas as graphs and learn patterns through message passing.
+
+A foundational example is **NeuroSAT**, which learns from graph-level satisfiable/unsatisfiable labels. ([arxiv.org](https://arxiv.org/abs/1802.03685))
+
+### Boolean Satisfiability Foundations
+
+Let
+
+$$
+x_i\in\{0,1\}
+$$
+
+A literal is either
+
+$$
+x_i
+$$
+
+or
+
+$$
+\neg x_i
+$$
+
+A clause is a disjunction of literals.
+
+$$
+C_1=(x_1\lor\neg x_2)
+$$
+
+A formula in conjunctive normal form (CNF) is a conjunction of clauses.
+
+$$
+\boxed{
+F=C_1\land C_2\land\cdots\land C_m
+}
+$$
+
+#### Example
+
+$$
+F=
+(x_1\lor\neg x_2)
+\land
+(x_2\lor x_3)
+\land
+(\neg x_1\lor\neg x_3)
+$$
+
+Consider the assignment
+
+$$
+x_1=1,\qquad x_2=1,\qquad x_3=0
+$$
+
+Evaluate each clause,
+
+$$
+C_1=(1\lor0)=1
+$$
+
+$$
+C_2=(1\lor0)=1
+$$
+
+$$
+C_3=(0\lor1)=1
+$$
+
+Therefore,
+
+$$
+\boxed{F=1}
+$$
+
+The formula is satisfiable.
+
+### SAT as a Bipartite Graph
+
+Represent the formula using:
+
+- Literal nodes.
+- Clause nodes.
+- Literal-clause membership edges.
+- Complement relationships between opposite literals.
+
+For $n$ Boolean variables, there are $2n$ literal nodes.
+
+<Diagram file="graph-notes-3-14" label="Literal nodes linked to clauses and complementary literals" />
+
+[Open full-size diagram](/figures/graph-notes-3-14.svg)
+
+#### Literal-clause incidence matrix
+
+Using literal ordering
+
+$$
+[x_1,\neg x_1,x_2,\neg x_2,x_3,\neg x_3]
+$$
+
+$$
+M=
+\begin{bmatrix}
+1&0&0&1&0&0\\
+0&0&1&0&1&0\\
+0&1&0&0&0&1
+\end{bmatrix}
+$$
+
+Where
+
+$$
+M\in\{0,1\}^{m\times2n}
+$$
+
+Each row represents a clause.
+
+### NeuroSAT Architecture
+
+<Diagram file="graph-notes-3-15" label="NeuroSAT exchanges messages before voting on satisfiability" />
+
+[Open full-size diagram](/figures/graph-notes-3-15.svg)
+
+### Mathematical formulation
+
+Let
+
+$$
+L^{(t)}\in\mathbb R^{2n\times d}
+$$
+
+be literal embeddings.
+
+Let
+
+$$
+C^{(t)}\in\mathbb R^{m\times d}
+$$
+
+be clause embeddings.
+
+#### Step 1 — Literal-to-clause messages
+
+$$
+m_C^{(t)}
+=
+M f_L(L^{(t)})
+$$
+
+#### Step 2 — Clause update
+
+$$
+\boxed{
+C^{(t+1)}
+=
+U_C(C^{(t)},m_C^{(t)})
+}
+$$
+
+The update function can be implemented using an LSTM.
+
+#### Step 3 — Clause-to-literal messages
+
+$$
+m_L^{(t)}
+=
+M^Tf_C(C^{(t+1)})
+$$
+
+#### Step 4 — Complement information
+
+Define a flip operation,
+
+$$
+\operatorname{Flip}(L)
+$$
+
+which exchanges embeddings of opposite literals.
+
+$$
+x_i\leftrightarrow\neg x_i
+$$
+
+#### Step 5 — Literal update
+
+$$
+\boxed{
+L^{(t+1)}
+=
+U_L
+\left(
+L^{(t)},
+[m_L^{(t)}\Vert\operatorname{Flip}(L^{(t)})]
+\right)
+}
+$$
+
+These message-passing steps are repeated multiple times.
+
+#### Step 6 — Literal voting
+
+Each literal produces a scalar vote.
+
+$$
+v_i=f_{\text{vote}}(L_i^{(T)})
+$$
+
+Aggregate votes,
+
+$$
+s(F)=\frac{1}{2n}\sum_{i=1}^{2n}v_i
+$$
+
+Predict satisfiability,
+
+$$
+\boxed{
+p(F\text{ is SAT})=\sigma(s(F))
+}
+$$
+
+### Loss function
+
+Given the graph-level label
+
+$$
+y\in\{0,1\}
+$$
+
+$$
+\boxed{
+\mathcal L=
+-y\log p-(1-y)\log(1-p)
+}
+$$
+
+### Neural SAT Solving Approaches
+
+| Approach | Objective |
+|---|---|
+| NeuroSAT | Learn graph-level satisfiability classification |
+| Neural assignment prediction | Predict candidate variable values |
+| Learned branching | Recommend variables for classical solver decisions |
+| GNN-guided search | Prioritize promising search directions |
+| Hybrid SAT solving | Combine neural predictions with exact verification |
+
+#### Important distinction
+
+A neural SAT classifier outputs a prediction.
+
+A satisfying assignment can be verified by evaluating every clause.
+
+An UNSAT prediction requires an appropriate sound solver or independently verified proof to establish unsatisfiability.
+
+#### Advantages
+
+- Learns structural patterns in logical formulas.
+- Handles variable-sized formulas.
+- Supports permutation-equivariant message passing.
+- Can guide conventional optimization algorithms.
+
+#### Limitations
+
+- No general correctness guarantee from classification alone.
+- Difficulty generalizing to unseen formula distributions.
+- Message passing may struggle with long-range logical dependencies.
+- Does not eliminate the worst-case computational complexity of SAT.

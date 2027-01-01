@@ -6,6 +6,36 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  bayesABC: [["Tolerance ε", 0.12, 0.01, 0.4, 0.01]],
+  bayesEnsemble: [
+    ["Spread", 1, 0, 3, 0.1],
+    ["Noise", 0.7, 0.3, 2, 0.1],
+  ],
+  bayesEntropy: [["Disagreement", 0.45, 0, 0.5, 0.01]],
+  bayesGP: [
+    ["Kernel length scale", 1, 0.2, 3, 0.05],
+    ["Observation noise", 0.15, 0.01, 0.8, 0.01],
+    ["Training samples", 5, 1, 9],
+  ],
+  bayesKernel: [["Length scale", 1, 0.2, 3, 0.05], ["Kernel", 0, 0, 5]],
+  bayesPaths: [["Observe B", 0, 0, 1]],
+  bayesIsing: [
+    ["Interaction strength J", 1, -2, 2, 0.1],
+    ["External field h", 0, -2, 2, 0.1],
+  ],
+  bayesHMM: [0, 1, 1, 0, 1].map((v, i) => ["Observation " + (i + 1), v, 0, 1]),
+  bayesBP: [
+    ["Coupling J", 0.8, -2, 2, 0.1],
+    ["External field h", 0.3, -1, 1, 0.1],
+    ["Iterations", 4, 0, 30],
+    ["New-message weight η", 1, 0.1, 1, 0.1],
+  ],
+  betaUpdate: [
+    ["Prior α", 2, 1, 10],
+    ["Prior β", 2, 1, 10],
+    ["Observed successes", 7, 0, 50],
+    ["Observed failures", 3, 0, 50],
+  ],
   dlSoftmax: [
     ["Class A", 2, -5, 5, 0.1],
     ["Class B", 1, -5, 5, 0.1],
@@ -379,6 +409,13 @@ export const controls: Record<string, Control[]> = {
     ["Temperature T", 1, 0.1, 3, 0.1],
   ],
 };
+
+// Integer shape parameters from the Beta-Bernoulli sliders.
+export function betaDensity(alpha: number, beta: number) {
+  let scale = alpha;
+  for (let k = 1; k < beta; k++) scale *= (alpha + k) / k;
+  return (x: number) => scale * x ** (alpha - 1) * (1 - x) ** (beta - 1);
+}
 export function majority(p: number, n: number) {
   let total = 0,
     choose = 1;
@@ -418,15 +455,15 @@ export const observations = [
   [1.2, 0.9],
   [1.8, 0.35],
 ];
-export function posterior(scale: number, noise: number) {
+export function posterior(scale: number, noise: number, data = observations) {
   const kernel = (a: number, b: number) =>
     Math.exp(-((a - b) ** 2) / (2 * scale ** 2));
-  const L: number[][] = observations.map(() => []);
+  const L: number[][] = data.map(() => []);
   // Cholesky factor of K + (noise² + jitter) I.
   for (let i = 0; i < L.length; i++)
     for (let j = 0; j <= i; j++) {
       let s =
-        kernel(observations[i][0], observations[j][0]) +
+        kernel(data[i][0], data[j][0]) +
         (i === j ? noise ** 2 + 1e-8 : 0);
       for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
       L[i][j] = i === j ? Math.sqrt(s) : s / L[j][j];
@@ -440,9 +477,9 @@ export function posterior(scale: number, noise: number) {
     });
     return y;
   };
-  const y = forward(observations.map((p) => p[1]));
+  const y = forward(data.map((p) => p[1]));
   return (x: number) => {
-    const k = forward(observations.map((p) => kernel(x, p[0])));
+    const k = forward(data.map((p) => kernel(x, p[0])));
     return {
       mean: k.reduce((s, v, i) => s + v * y[i], 0),
       sd: Math.sqrt(Math.max(0, 1 - k.reduce((s, v) => s + v * v, 0))),

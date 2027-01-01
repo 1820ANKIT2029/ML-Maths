@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "Efficient Graph Generation with Graph Recurrent Attention Networks"
     url: https://papers.nips.cc/paper_files/paper/2019/hash/d0921d442ee91b896ad95059d13df618-Abstract.html
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 3. GRAN — Graph Recurrent Attention Network
@@ -132,3 +135,142 @@ GRAN also accounts for multiple canonical node orderings.
 | Edge correlations | Sequential edge recurrence | Mixture distribution |
 | Parallel generation | Limited | Within a block |
 | Scalability | More sequential | Better block-level parallelism |
+
+## Revision notes
+
+GRAN is an autoregressive graph generation model that generates blocks of adjacency matrix rows using attention-based graph neural networks.
+
+Its block generation strategy improves parallelism compared with edge-by-edge generation. ([arxiv.org](https://arxiv.org/abs/1910.00760))
+
+### Motivation
+
+GraphRNN generates edges sequentially.
+
+GRAN generates multiple edge decisions simultaneously, conditioned on the graph generated so far.
+
+### Architecture
+
+<Diagram file="graph-notes-3-4" label="GRAN updates the partial graph one block at a time" />
+
+[Open full-size diagram](/figures/graph-notes-3-4.svg)
+
+### Mathematical formulation
+
+Let the lower-triangular adjacency matrix be divided into blocks.
+
+$$
+L=[L_{B_1},L_{B_2},\ldots,L_{B_T}]
+$$
+
+Where each block contains up to $B$ rows.
+
+For non-overlapping blocks,
+
+$$
+T=\left\lceil\frac nB\right\rceil
+$$
+
+The probability factorization becomes
+
+$$
+\boxed{
+p(L)=
+\prod_{t=1}^{T}
+p(L_{B_t}\mid L_{B_{<t}})
+}
+$$
+
+### Attention-based message passing
+
+A simplified attention-based update is
+
+$$
+m_{ij}^{(l)}=
+f_\theta(h_i^{(l)}-h_j^{(l)})
+$$
+
+Attention weight,
+
+$$
+a_{ij}^{(l)}=
+\sigma(g_\theta(\tilde h_i^{(l)}-\tilde h_j^{(l)}))
+$$
+
+Aggregation,
+
+$$
+m_i^{(l)}=
+\sum_{j\in N(i)}
+a_{ij}^{(l)}m_{ij}^{(l)}
+$$
+
+Node update,
+
+$$
+h_i^{(l+1)}
+=
+\operatorname{GRU}(h_i^{(l)},m_i^{(l)})
+$$
+
+### Mixture of Bernoulli distributions
+
+Generating each edge independently can fail to capture dependencies.
+
+GRAN uses a mixture distribution.
+
+$$
+\boxed{
+p(L_{B_t}\mid G_{<t})
+=
+\sum_{k=1}^{K}
+\alpha_k
+\prod_{(i,j)\in B_t}
+\operatorname{Bern}(A_{ij};p_{kij})
+}
+$$
+
+Where
+
+$$
+\sum_{k=1}^{K}\alpha_k=1
+$$
+
+- $K$ — Number of mixture components.
+- $\alpha_k$ — Probability of selecting component $k$.
+- $p_{kij}$ — Edge probability under component $k$.
+
+#### Numerical intuition
+
+Suppose a new node can connect to two existing communities.
+
+| Mixture component | Probability | Connect to community A | Connect to community B |
+|---|---:|---:|---:|
+| 1 | 0.6 | 0.9 | 0.1 |
+| 2 | 0.4 | 0.1 | 0.9 |
+
+Selecting a shared mixture component creates dependencies between generated edges.
+
+### GraphRNN vs GRAN
+
+| Property | GraphRNN | GRAN |
+|---|---|---|
+| Architecture | Hierarchical RNN | Attention-based GNN |
+| Generation unit | Individual node and edges | Adjacency blocks |
+| Parallelism | Low | Higher |
+| Graph context | Recurrent hidden state | Graph message passing |
+| Edge distribution | Sequential Bernoulli | Mixture of Bernoulli |
+| Sequential generation rounds | Potentially quadratic edge steps | Approximately $n/B$ block rounds |
+
+#### Advantages
+
+- Faster sampling through block generation.
+- Captures graph dependencies through message passing.
+- Flexible speed-quality trade-off.
+- Reduced sequential generation depth.
+
+#### Limitations
+
+- Attention and message passing introduce computational overhead.
+- Block size affects generation quality.
+- Ordering dependence remains a challenge.
+- Fewer sequential rounds do not necessarily imply linear total computation.

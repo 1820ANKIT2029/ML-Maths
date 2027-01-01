@@ -1,0 +1,364 @@
+---
+id: graph-machine-learning
+title: Graph Machine Learning
+description: "Follow a six-node social network from adjacency and degree matrices to graph learning tasks, model comparisons and projects."
+status: draft
+references:
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
+---
+
+Graph Machine Learning (Graph ML) is a branch of machine learning that learns patterns from **entities, their relationships, and the underlying graph structure**.
+
+Unlike conventional tabular datasets, observations in graphs can be explicitly interconnected.
+
+## Mathematical Foundations
+
+A graph is represented as
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+- $V$ — Set of nodes (vertices).
+- $E$ — Set of edges (relationships).
+- $n=\vert V\vert $ — Number of nodes.
+- $m=\vert E\vert $ — Number of edges.
+
+### Example — Social Network
+
+<Diagram file="graph-notes-1-1" label="Two triangles connected by a single friendship between C and D" />
+
+[Open full-size diagram](/figures/graph-notes-1-1.svg)
+
+Here, nodes represent users and edges represent friendships.
+
+### Adjacency Matrix
+
+$$
+A_{ij}=
+\begin{cases}
+1 & (i,j)\in E\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+For the above graph,
+
+$$
+A=
+\begin{bmatrix}
+0&1&1&0&0&0\\
+1&0&1&0&0&0\\
+1&1&0&1&0&0\\
+0&0&1&0&1&1\\
+0&0&0&1&0&1\\
+0&0&0&1&1&0
+\end{bmatrix}
+$$
+
+### Degree Matrix
+
+A diagonal matrix containing the degree of each node.
+
+$$
+D_{ii}=\sum_j A_{ij}
+$$
+
+$$
+D=\operatorname{diag}(2,2,3,3,2,2)
+$$
+
+### Graph Laplacian
+
+$$
+L=D-A
+$$
+
+Normalized graph Laplacian,
+
+$$
+L_{\text{sym}}=I-D^{-1/2}AD^{-1/2}
+$$
+
+Used in spectral clustering, graph signal processing and spectral GNNs.
+
+### Node Feature Matrix
+
+$$
+X\in\mathbb{R}^{n\times f}
+$$
+
+Each row represents the features of one node.
+
+| Node | Age | Followers | Activity |
+|---|---:|---:|---:|
+| A | 21 | 120 | 0.8 |
+| B | 22 | 150 | 0.7 |
+| C | 25 | 500 | 0.9 |
+
+### Graph Embedding
+
+Learn a mapping
+
+$$
+f:V\rightarrow\mathbb{R}^{d}
+$$
+
+Such that
+
+$$
+v_i\rightarrow z_i
+$$
+
+Where $z_i$ is a low-dimensional vector representing node $i$.
+
+The complete embedding matrix is
+
+$$
+Z\in\mathbb{R}^{n\times d}
+$$
+
+The objective is to preserve meaningful graph relationships in vector space.
+
+## Topics
+
+<Topic id="graph-machine-learning.graph-representation-learning">1. Graph Representation Learning</Topic>
+
+<Topic id="graph-machine-learning.graph-neural-networks">2. Graph Neural Networks</Topic>
+
+<Topic id="graph-machine-learning.knowledge-graphs">3. Knowledge Graphs</Topic>
+
+<Topic id="graph-machine-learning.graph-generative-models">4. Graph Generative Models</Topic>
+
+<Topic id="graph-machine-learning.combinatorial-optimization-on-graphs">5. Combinatorial Optimization on Graphs</Topic>
+
+## Important Challenges in Graph Machine Learning
+
+| Problem | Explanation | Common solutions |
+|---|---|---|
+| Over-smoothing | Node embeddings become increasingly similar | Residual connections, PairNorm, shallow networks |
+| Over-squashing | Too much distant information compressed into fixed-size vectors | Graph rewiring, global attention |
+| Neighbor explosion | Number of sampled neighbors grows rapidly with depth | Neighbor sampling, Cluster-GCN |
+| Heterophily | Connected nodes have different labels or characteristics | H2GCN, adaptive propagation |
+| Scalability | Large graphs consume substantial memory | Mini-batching, GraphSAINT |
+| Cold start | New nodes have few interactions | Attribute-based inductive encoders |
+| Data leakage | Test information enters training | Edge masking, temporal splits |
+| Dynamic graphs | Relationships change over time | TGN, TGAT, EvolveGCN |
+| Expressiveness | Different graphs can produce identical representations | Higher-order GNNs, positional encodings |
+
+### Neighbor explosion mathematics
+
+Suppose each node samples $s$ neighbors per layer.
+
+For $K$ layers, the number of sampled positions per target node can grow as
+
+$$
+1+s+s^2+\cdots+s^K
+$$
+
+$$
+=\frac{s^{K+1}-1}{s-1}
+$$
+
+For $s=10$ and $K=4$,
+
+$$
+1+10+100+1000+10000=11111
+$$
+
+Repeated nodes can reduce the number of distinct nodes involved.
+
+## Projects in representation learning and prediction
+
+| Project | Dataset | Algorithm | Task |
+|---|---|---|---|
+| Research paper classification | Cora | GCN, GAT | Node classification |
+| Social community analysis | Karate Club | DeepWalk, Node2Vec | Node clustering |
+| Product recommendation | MovieLens | LightGCN | Link prediction |
+| Molecular classification | MUTAG | GIN | Graph classification |
+| Large-scale node classification | Reddit | GraphSAGE | Inductive learning |
+| Academic network embedding | DBLP | Metapath2Vec | Heterogeneous learning |
+| Temporal interaction prediction | Wikipedia temporal network | TGN | Temporal link prediction |
+| Graph reconstruction | CiteSeer | GAE, VGAE | Self-supervised learning |
+
+### Recommended Python libraries
+
+- NetworkX — Graph construction and analysis.
+- NumPy — Matrix operations.
+- SciPy — Sparse matrices.
+- Gensim — Skip-gram training.
+- PyTorch — Neural network implementation.
+- PyTorch Geometric — Graph neural networks.
+- DGL — Deep graph learning.
+- OGB — Graph benchmark datasets.
+
+## Embeddings and neural networks at a glance
+
+| Algorithm | Remember as |
+|---|---|
+| DeepWalk | Random walk + Skip-gram |
+| Node2Vec | Biased random walk + Skip-gram |
+| LINE | First-order + second-order proximity |
+| SDNE | Autoencoder + structural regularization |
+| Metapath2Vec | Type-constrained random walks |
+| VERSE | Similarity distribution matching |
+| GCN | Degree-normalized aggregation |
+| GraphSAGE | Sample and aggregate |
+| GAT | Attention-weighted aggregation |
+| GIN | Sum aggregation + MLP |
+| GAE | Graph reconstruction |
+| VGAE | Probabilistic graph reconstruction |
+| R-GCN | Relation-specific transformations |
+| TGN | Temporal memory |
+| Graph Transformer | Graph-aware self-attention |
+| Transductive | Learn for the known graph |
+| Inductive | Learn a transferable encoder |
+
+### Central mathematical idea
+
+Most graph representation learning methods can be understood through an encoder-decoder framework.
+
+$$
+\boxed{
+z_v=\operatorname{ENC}_\theta(v,G,X)
+}
+$$
+
+$$
+\boxed{
+\hat s(u,v)=\operatorname{DEC}_\phi(z_u,z_v)
+}
+$$
+
+$$
+\boxed{
+\min_{\theta,\phi}
+\sum_{(u,v)}
+\mathcal L\left(
+\hat s(u,v),s_G(u,v)
+\right)
+}
+$$
+
+The major differences between algorithms come from how they define graph similarity, construct embeddings, aggregate information and optimize their learning objectives.
+
+These two areas extend Graph Machine Learning beyond classification and link prediction.
+
+| Area | Objective |
+|---|---|
+| Graph Representation Learning | Learn graph embeddings |
+| Graph Neural Networks | Learn from graph structure |
+| Knowledge Graph Embeddings | Learn semantic relationships |
+| Graph Generative Models | Generate new graphs |
+| Combinatorial Optimization | Find high-quality feasible solutions to discrete problems |
+
+## Graph Generation vs Graph Optimization
+
+| Property | Graph generation | Graph optimization |
+|---|---|---|
+| Primary objective | Learn graph distribution | Minimize or maximize objective |
+| Input | Noise, latent variable or conditions | Problem instance |
+| Output | New graph | Feasible solution |
+| Learning target | $p_\theta(G)$ | $p_\theta(x\mid G)$ |
+| Loss | NLL, ELBO, GAN, score matching | Cross-entropy, policy gradient, penalties |
+| Important metric | Validity and diversity | Cost and optimality gap |
+| Example | Generate synthetic networks | Find shortest tour |
+
+Both can be combined in **generative combinatorial optimization**, where a model learns to generate high-quality solutions conditioned on a problem instance.
+
+## Projects in graph generation and optimization
+
+### Graph Generative Models
+
+| Level | Project | Dataset | Algorithm |
+|---|---|---|---|
+| Beginner | Generate random community graphs | Synthetic SBM | GraphRNN |
+| Beginner | Generate grid and tree graphs | NetworkX | GraphRNN |
+| Intermediate | Block-based graph generation | Community graphs | GRAN |
+| Intermediate | Small molecular graph generation | QM9 | MolGAN |
+| Advanced | Hierarchical molecular reconstruction | ZINC | JT-VAE |
+| Advanced | Continuous graph diffusion | Synthetic graphs | GDSS |
+| Advanced | Discrete graph diffusion | Planar and community graphs | DiGress |
+
+### Combinatorial Optimization
+
+| Level | Project | Dataset | Algorithm |
+|---|---|---|---|
+| Beginner | Learn numeric sorting | Random sequences | Pointer Networks |
+| Beginner | Solve TSP with 10 cities | Synthetic Euclidean | Pointer Networks |
+| Intermediate | Delivery route optimization | Synthetic CVRP | Attention Model |
+| Intermediate | Multi-start TSP optimization | TSP20, TSP50 | POMO |
+| Advanced | Neural candidate selection | TSPLIB | NeuroLKH |
+| Intermediate | Boolean formula classification | Small synthetic CNF | NeuroSAT |
+
+### Useful libraries
+
+- PyTorch.
+- PyTorch Geometric.
+- NetworkX.
+- SciPy.
+- NumPy.
+- Google OR-Tools.
+- RL4CO.
+- RDKit for molecular graph representation.
+- PySAT for Boolean formula verification.
+
+## Generation and optimization at a glance
+
+| Algorithm | Remember as | Core mathematics |
+|---|---|---|
+| GraphRNN | Generate edges sequentially | $\prod_i p(S_i\mid S_{<i})$ |
+| GRAN | Generate adjacency blocks | $\prod_t p(B_t\mid B_{<t})$ |
+| MolGAN | GAN + graph rewards | $\alpha L_{adv}+(1-\alpha)L_{property}$ |
+| JT-VAE | Generate substructures and assemble | Reconstruction + KL divergence |
+| GDSS | Continuous graph diffusion | $\nabla_G\log p_t(G)$ |
+| DiGress | Discrete graph diffusion | $q(x_t\mid x_0)=\operatorname{Cat}(x_0\bar Q_t)$ |
+| Pointer Networks | Attention selects input indices | $\operatorname{softmax}(u_i)$ |
+| Attention Model | Learn routing through attention | REINFORCE |
+| POMO | Multiple starting points | $A_i=R_i-\bar R$ |
+| NeuroLKH | Neural guidance + local search | $d'_{ij}=d_{ij}+\pi_i+\pi_j$ |
+| NeuroSAT | Literal-clause message passing | $M f_L(L),M^Tf_C(C)$ |
+
+## Recommended Mathematical Learning Order
+
+For developing your own graph generation and neural optimization models, follow this sequence.
+
+| Stage | Mathematical concepts | Target algorithms |
+|---|---|---|
+| 1 | Probability chain rule, Bernoulli distribution | GraphRNN |
+| 2 | Mixture models, attention, message passing | GRAN |
+| 3 | Minimax optimization, Wasserstein distance | MolGAN |
+| 4 | Bayesian inference, ELBO, KL divergence | JT-VAE |
+| 5 | Gaussian processes, stochastic calculus, score matching | GDSS |
+| 6 | Markov chains, categorical distributions, Bayes' theorem | DiGress |
+| 7 | Sequence modeling, attention, permutation spaces | Pointer Networks |
+| 8 | Policy gradients, REINFORCE, constrained optimization | Attention Model |
+| 9 | Variance reduction, symmetry, multiple optima | POMO |
+| 10 | Local search, Lagrangian relaxation, graph optimization | NeuroLKH |
+| 11 | Boolean algebra, CNF, bipartite graphs | NeuroSAT |
+
+**The unifying mathematical idea** is learning probability distributions over discrete structures.
+
+Graph generation learns
+
+$$
+\boxed{G\sim p_\theta(G)}
+$$
+
+Combinatorial optimization learns
+
+$$
+\boxed{x\sim p_\theta(x\mid G)}
+$$
+
+Property-conditioned graph generation learns
+
+$$
+\boxed{G\sim p_\theta(G\mid y)}
+$$
+
+Together, these form the foundation of learned discrete search, graph diffusion, neural algorithmic reasoning and generative optimization.

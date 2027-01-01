@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 10. KGE for Question Answering
@@ -113,3 +116,239 @@ $$
 This marginalizes over intermediate entities.
 
 However, embedding-based path composition is approximate and does not guarantee logical correctness. For exact factual retrieval, symbolic graph traversal and query languages such as SPARQL or Cypher are useful.
+
+## Revision notes
+
+Knowledge Graph Question Answering converts natural-language questions into knowledge graph queries or embedding-based retrieval problems.
+
+### Types of questions
+
+#### A. Single-hop question answering
+
+**Question:** Where is MNNIT located?
+
+Knowledge graph query,
+
+$$
+(\text{MNNIT},\text{located in},?)
+$$
+
+Answer,
+
+$$
+\boxed{\text{Prayagraj}}
+$$
+
+#### B. Multi-hop question answering
+
+**Question:** In which country is Ankit's university located?
+
+<Diagram file="graph-notes-2-6" label="Following three relations from a student to a country" />
+
+[Open full-size diagram](/figures/graph-notes-2-6.svg)
+
+Answer,
+
+$$
+\boxed{\text{India}}
+$$
+
+#### C. Conjunctive question answering
+
+**Question:** Which students study at MNNIT and know Java?
+
+$$
+Q(x)=
+\text{studiesAt}(x,\text{MNNIT})
+\land
+\text{knows}(x,\text{Java})
+$$
+
+#### D. Aggregation questions
+
+- How many students study at MNNIT?
+- Which university has the largest number of students?
+- How many programming languages does Ankit know?
+
+These typically benefit from explicit graph queries and aggregation operators.
+
+### KGQA Architecture
+
+<Diagram file="graph-notes-2-7" label="Question answering with graph evidence verification" />
+
+[Open full-size diagram](/figures/graph-notes-2-7.svg)
+
+### Step 1 — Entity Linking
+
+Question,
+
+> Where is MNNIT Allahabad located?
+
+Identify the entity mention,
+
+$$
+\text{MNNIT Allahabad}
+$$
+
+Map it to the corresponding knowledge graph identifier.
+
+$$
+h=e_{\text{MNNIT}}
+$$
+
+Entity linking resolves ambiguity between textual mentions and actual entities.
+
+### Step 2 — Question Encoding
+
+Convert the natural-language question into a vector.
+
+$$
+q=\operatorname{BERT}(\text{question})
+$$
+
+Project it into the relation embedding space.
+
+$$
+r_q=Wq+b
+$$
+
+### Step 3 — Answer Prediction using TransE
+
+For a simple translational QA model,
+
+$$
+h+r_q\approx t
+$$
+
+Candidate score,
+
+$$
+s(q,t)=-\|h+r_q-t\|_2
+$$
+
+Predicted answer,
+
+$$
+\boxed{
+\hat t=
+\arg\min_{t\in\mathcal E}
+\|h+r_q-t\|_2
+}
+$$
+
+#### Numerical example
+
+Suppose
+
+$$
+h=[1,2]
+$$
+
+$$
+r_q=[3,1]
+$$
+
+Expected answer embedding,
+
+$$
+h+r_q=[4,3]
+$$
+
+| Candidate | Embedding | Euclidean distance |
+|---|---|---:|
+| Prayagraj | $[4,3]$ | 0 |
+| Delhi | $[7,7]$ | 5 |
+| Lucknow | $[5,4]$ | 1.414 |
+| Mumbai | $[8,6]$ | 5 |
+
+Predicted answer,
+
+$$
+\boxed{\text{Prayagraj}}
+$$
+
+### Multi-hop Question Answering
+
+Using a simplified translational composition,
+
+$$
+e_0+r_1\approx e_1
+$$
+
+$$
+e_1+r_2\approx e_2
+$$
+
+$$
+e_2+r_3\approx e_3
+$$
+
+Combining,
+
+$$
+\boxed{
+e_3\approx e_0+r_1+r_2+r_3
+}
+$$
+
+Therefore,
+
+$$
+\hat t=
+\arg\min_t
+\left\|
+h+\sum_{i=1}^{K}r_i-t
+\right\|
+$$
+
+This is an approximation. Simple addition cannot distinguish different orders of the same relation vectors, and errors may accumulate across hops.
+
+### EmbedKGQA
+
+EmbedKGQA is an embedding-based model for multi-hop question answering over knowledge graphs.
+
+It uses knowledge base embeddings and a natural-language question encoder to rank possible answers. ([github.com](https://github.com/malllabiisc/EmbedKGQA))
+
+A simplified ComplEx-based formulation is
+
+$$
+q_r=W\operatorname{Encoder}(q)+b
+$$
+
+$$
+\boxed{
+s(h,q,t)=
+\operatorname{Re}
+\left(
+\sum_j h_jq_{r,j}\overline{t_j}
+\right)
+}
+$$
+
+The question representation acts as a learned relation representation.
+
+#### Advantages
+
+- Can retrieve answers from incomplete knowledge graphs.
+- Supports semantic matching.
+- Can learn multi-hop question representations.
+
+#### Limitations
+
+- Requires reliable entity linking.
+- Predicted answers may lack explicit supporting paths.
+- High embedding scores do not guarantee factual correctness.
+
+### Symbolic QA vs Embedding QA vs GraphRAG
+
+| Property | Symbolic KGQA | Embedding KGQA | GraphRAG |
+|---|---|---|---|
+| Core technique | Graph queries | Vector scoring | Graph retrieval + LLM |
+| Query representation | SPARQL/Cypher | Dense vectors | Natural language and graph context |
+| Exact aggregation | Strong | Limited | Depends on query tools |
+| Missing facts | Difficult | Can predict | Can use supporting documents |
+| Explainability | High | Lower | Depends on retrieved evidence |
+| Output | Structured results | Ranked entities | Generated answers |
+| Main risk | Incorrect query | Incorrect prediction | Unsupported generation |
+
+A practical hybrid system can use embeddings for candidate retrieval, graph queries for verification and an LLM for answer generation.

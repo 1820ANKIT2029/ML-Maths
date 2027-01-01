@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "Junction Tree Variational Autoencoder for Molecular Graph Generation"
     url: https://proceedings.mlr.press/v80/jin18a.html
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 5. JT-VAE — Junction Tree Variational Autoencoder
@@ -187,3 +190,181 @@ The model chooses among chemically compatible assemblies.
 - Requires domain-specific graph decomposition.
 - Assembly can be computationally expensive.
 - Depends on the learned substructure vocabulary.
+
+## Revision notes
+
+JT-VAE generates molecular graphs using a hierarchical representation of chemically meaningful substructures.
+
+It first generates a junction tree of molecular components and subsequently assembles the complete molecular graph. ([arxiv.org](https://arxiv.org/abs/1802.04364))
+
+### Motivation
+
+Direct atom-by-atom generation can create invalid molecular structures.
+
+JT-VAE decomposes molecules into reusable components, such as:
+
+- Rings.
+- Bonds.
+- Shared atoms.
+- Connected molecular substructures.
+
+### Junction tree representation
+
+A junction tree is a tree whose nodes represent clusters of original graph vertices.
+
+A fundamental property is that all clusters containing a particular original vertex form a connected subtree.
+
+<Diagram file="graph-notes-3-6" label="A molecular graph decomposed into clusters" />
+
+[Open full-size diagram](/figures/graph-notes-3-6.svg)
+
+### Architecture
+
+JT-VAE uses two encoders and two decoding stages.
+
+| Component | Responsibility |
+|---|---|
+| Tree encoder | Encodes the junction tree |
+| Graph encoder | Encodes the original molecular graph |
+| Tree decoder | Generates substructure arrangements |
+| Graph decoder | Assembles molecular components |
+
+<Diagram file="graph-notes-3-7" label="JT-VAE encodes a junction tree and graph before molecular assembly" />
+
+[Open full-size diagram](/figures/graph-notes-3-7.svg)
+
+### Mathematical formulation
+
+#### Step 1 — Tree encoding
+
+$$
+q_\phi(z_T\mid T)
+=
+\mathcal N(\mu_T,\operatorname{diag}(\sigma_T^2))
+$$
+
+#### Step 2 — Graph encoding
+
+$$
+q_\phi(z_G\mid G)
+=
+\mathcal N(\mu_G,\operatorname{diag}(\sigma_G^2))
+$$
+
+Combined latent representation,
+
+$$
+z=[z_T\Vert z_G]
+$$
+
+#### Step 3 — Reparameterization trick
+
+$$
+z_T=\mu_T+\sigma_T\odot\epsilon_T
+$$
+
+$$
+z_G=\mu_G+\sigma_G\odot\epsilon_G
+$$
+
+Where
+
+$$
+\epsilon_T,\epsilon_G\sim\mathcal N(0,I)
+$$
+
+#### Step 4 — Tree decoding
+
+$$
+p_\theta(T\mid z_T)
+$$
+
+The decoder predicts:
+
+- Substructure labels.
+- Tree topology.
+- Expansion decisions.
+
+#### Step 5 — Graph assembly
+
+$$
+p_\theta(G\mid T,z_G)
+$$
+
+The graph decoder selects compatible ways of assembling the generated components.
+
+### Loss function
+
+A simplified negative evidence lower bound is
+
+$$
+\mathcal L=
+-\mathbb E_q[\log p_\theta(T\mid z_T)]
+$$
+
+$$
+-\mathbb E_q[\log p_\theta(G\mid T,z_G)]
+$$
+
+$$
++D_{KL}(q_\phi(z_T\mid T)\Vert p(z_T))
+$$
+
+$$
++D_{KL}(q_\phi(z_G\mid G)\Vert p(z_G))
+$$
+
+In compact form,
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_{\text{tree}}
++
+\mathcal L_{\text{assembly}}
++
+\beta\mathcal L_{\text{KL}}
+}
+$$
+
+The standard ELBO uses $\beta=1$. Other values modify the regularization strength.
+
+#### Gaussian KL divergence
+
+$$
+D_{KL}(q(z\mid x)\Vert\mathcal N(0,I))
+$$
+
+$$
+=
+\frac12\sum_i
+\left(
+\mu_i^2+\sigma_i^2-\log\sigma_i^2-1
+\right)
+$$
+
+### Advantages
+
+- Incorporates structural domain knowledge.
+- Improves chemical validity through constrained assembly.
+- Supports continuous latent-space interpolation.
+- Learns hierarchical representations.
+
+### Limitations
+
+- Requires substructure decomposition.
+- Depends on a predefined or extracted vocabulary.
+- Graph assembly can be computationally expensive.
+- Less directly applicable to arbitrary graph domains.
+
+### MolGAN vs JT-VAE
+
+| Property | MolGAN | JT-VAE |
+|---|---|---|
+| Generative framework | GAN | VAE |
+| Representation | Atoms and bonds | Hierarchical substructures |
+| Generation | One-shot | Tree generation and assembly |
+| Latent space | Noise vector | Learned posterior distribution |
+| Structural validity | Learned and evaluated | Explicit assembly constraints |
+| Training issue | Mode collapse | Posterior collapse |
+| Maximum size | Typically predefined | More flexible |

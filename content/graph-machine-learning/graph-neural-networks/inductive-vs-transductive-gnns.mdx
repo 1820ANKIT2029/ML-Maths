@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 6. Inductive vs Transductive GNNs
@@ -118,3 +121,149 @@ Examples:
 | Typical application | Static citation networks | Dynamic networks and new molecules |
 
 **Important distinction:** GCN, GAT, and other shared-parameter architectures can support both inductive and transductive settings. The distinction is not solely determined by architecture; it also depends on the training and evaluation protocol.
+
+## Comparing learning settings
+
+### Transductive Learning
+
+The training process has access to the graph containing the nodes that will later receive predictions, while their target labels remain hidden.
+
+#### Example
+
+A citation graph contains 10,000 papers.
+
+- 2,000 labeled training nodes.
+- 1,000 validation nodes.
+- 7,000 test nodes.
+
+The entire graph structure may be available during training.
+
+The task is to predict labels for the remaining nodes.
+
+#### Mathematical representation
+
+A shallow embedding model may directly optimize
+
+$$
+Z\in\mathbb{R}^{n\times d}
+$$
+
+Each node has its own trainable embedding.
+
+$$
+z_v=Z[v]
+$$
+
+A completely new node has no existing embedding entry.
+
+#### Typical algorithms
+
+- DeepWalk.
+- Node2Vec.
+- LINE.
+- SDNE.
+- VERSE.
+- GCN trained in a transductive setting.
+
+#### Advantages
+
+- Uses available unlabeled graph structure.
+- Effective for relatively static networks.
+- Can exploit relationships involving test nodes when the protocol permits.
+
+#### Limitations
+
+- Node-specific embeddings cannot directly represent unseen nodes.
+- Updating embeddings may require additional optimization.
+- Less suitable for rapidly changing networks.
+
+### Inductive Learning
+
+The model learns a reusable function capable of generating embeddings for previously unseen nodes or graphs.
+
+$$
+\boxed{
+z_v=f_\theta(x_v,N(v))
+}
+$$
+
+The parameters $\theta$ are shared across nodes.
+
+#### Example
+
+Train a recommendation model using one million existing users.
+
+A new user joins after training.
+
+Given their features and available interactions, the trained model can generate an embedding for them.
+
+#### Typical algorithms
+
+- GraphSAGE.
+- GAT.
+- GIN.
+- MPNN.
+- Feature-based GCN.
+- Graph Transformers.
+
+#### Advantages
+
+- Supports previously unseen nodes.
+- Can generalize across different graphs.
+- Suitable for evolving production systems.
+
+#### Limitations
+
+- Requires transferable features or structural information.
+- Performance may degrade under distribution shift.
+- Isolated nodes may have limited neighborhood information.
+
+### Mathematical Difference
+
+#### Transductive embedding lookup
+
+$$
+z_v=Z[v]
+$$
+
+Trainable embedding parameter count,
+
+$$
+O(nd)
+$$
+
+#### Inductive encoder
+
+$$
+z_v=f_\theta(x_v,N(v))
+$$
+
+The encoder parameter count can be independent of the number of nodes.
+
+For a single dense feature transformation,
+
+$$
+W\in\mathbb{R}^{f\times d}
+$$
+
+Parameter count,
+
+$$
+O(fd)
+$$
+
+Graph storage and inference computation still depend on graph size.
+
+#### Comparison
+
+| Property | Transductive | Inductive |
+|---|---|---|
+| Test nodes visible during training | Typically yes | Unseen nodes permitted |
+| Learns | Predictions or representations for known graph | Transferable representation function |
+| New nodes | May require additional training | Can encode directly with suitable inputs |
+| New graphs | Limited for lookup methods | Supported by transferable encoders |
+| Node features | Optional | Commonly used |
+| Typical use | Static citation network | Dynamic recommendation system |
+| Example | DeepWalk | GraphSAGE |
+
+**Important interview point:** Inductive and transductive describe learning and evaluation settings. Several GNN architectures, including GCN and GAT, can operate in either setting.

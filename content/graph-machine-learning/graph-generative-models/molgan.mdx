@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "MolGAN: An Implicit Generative Model for Small Molecular Graphs"
     url: https://arxiv.org/abs/1805.11973
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 4. MolGAN — Molecular Generative Adversarial Network
@@ -172,3 +175,214 @@ $$
 - Reward optimization may reduce molecular diversity.
 
 **Key innovation:** One-shot graph generation combined with property-directed optimization.
+
+## Revision notes
+
+MolGAN is an implicit generative model designed for generating small molecular graphs.
+
+It combines GAN-based generation with graph neural networks and reinforcement-learning-inspired property optimization. ([arxiv.org](https://arxiv.org/abs/1805.11973))
+
+### Molecular graph representation
+
+A molecule is represented as
+
+$$
+G=(X,A)
+$$
+
+#### Node features
+
+$$
+X\in\{0,1\}^{N\times T}
+$$
+
+Where:
+
+- $N$ — Maximum number of atoms.
+- $T$ — Number of atom categories, including padding if needed.
+
+#### Bond representation
+
+$$
+A\in\{0,1\}^{N\times N\times B}
+$$
+
+Where $B$ represents bond categories.
+
+| Category | Meaning |
+|---|---|
+| 0 | No bond |
+| 1 | Single bond |
+| 2 | Double bond |
+| 3 | Triple bond |
+
+Additional categories may be used depending on preprocessing.
+
+### Architecture
+
+MolGAN contains three important networks.
+
+1. Generator.
+2. Discriminator or critic.
+3. Reward network.
+
+<Diagram file="graph-notes-3-5" label="MolGAN feeds critic and reward signals back to the generator" />
+
+[Open full-size diagram](/figures/graph-notes-3-5.svg)
+
+### Step 1 — Generator
+
+Sample a latent vector,
+
+$$
+z\sim\mathcal N(0,I)
+$$
+
+Generate node and edge distributions,
+
+$$
+(\hat X,\hat A)=G_\theta(z)
+$$
+
+Categorical probabilities,
+
+$$
+P(X_{ij})=\operatorname{softmax}(L^X_i)_j
+$$
+
+$$
+P(A_{ijk})=\operatorname{softmax}(L^A_{ij})_k
+$$
+
+MolGAN generates the graph in a single forward pass.
+
+### Step 2 — Graph critic
+
+The critic evaluates real and generated molecular graphs.
+
+$$
+D_\phi(G)\rightarrow\mathbb R
+$$
+
+Using a Wasserstein GAN objective with gradient penalty,
+
+$$
+\mathcal L_D=
+\mathbb E_{G_f}[D_\phi(G_f)]
+-
+\mathbb E_{G_r}[D_\phi(G_r)]
++\lambda_{\text{GP}}\mathcal L_{\text{GP}}
+$$
+
+Where
+
+$$
+\mathcal L_{\text{GP}}
+=
+\mathbb E_{\hat G}
+\left[
+(\|\nabla_{\hat G}D_\phi(\hat G)\|_2-1)^2
+\right]
+$$
+
+Generator adversarial loss,
+
+$$
+\mathcal L_{\text{adv}}
+=
+-\mathbb E_z[D_\phi(G_\theta(z))]
+$$
+
+### Step 3 — Reward network
+
+A reward network estimates a desired graph property.
+
+$$
+R_\psi(G)\rightarrow\mathbb R
+$$
+
+Its regression objective can be written as
+
+$$
+\mathcal L_R=
+\mathbb E_G
+\left[
+(R_\psi(G)-r(G))^2
+\right]
+$$
+
+Where $r(G)$ is the externally evaluated property.
+
+The generator's property objective is
+
+$$
+\mathcal L_{\text{property}}
+=
+-\mathbb E_z[R_\psi(G_\theta(z))]
+$$
+
+### Step 4 — Combined generator loss
+
+$$
+\boxed{
+\mathcal L_G=
+\alpha\mathcal L_{\text{adv}}
++
+(1-\alpha)\mathcal L_{\text{property}}
+}
+$$
+
+Where
+
+$$
+0\leq\alpha\leq1
+$$
+
+#### Interpretation
+
+| Value | Effect |
+|---|---|
+| $\alpha=1$ | Focus on adversarial distribution matching |
+| $\alpha=0$ | Focus on the predicted property |
+| $0<\alpha<1$ | Balance both objectives |
+
+### Handling discrete graph generation
+
+A differentiable relaxation can be constructed using Gumbel-Softmax.
+
+$$
+y_i=
+\frac{
+\exp((\log\pi_i+g_i)/\tau)
+}{
+\sum_j\exp((\log\pi_j+g_j)/\tau)
+}
+$$
+
+Where
+
+$$
+g_i=-\log(-\log u_i)
+$$
+
+$$
+u_i\sim U(0,1)
+$$
+
+- $\tau$ — Temperature.
+- Smaller $\tau$ produces sharper categorical approximations.
+
+#### Advantages
+
+- One-shot graph generation.
+- Fast inference.
+- Supports property-directed generation.
+- Avoids explicit graph likelihood computation.
+
+#### Limitations
+
+- Mode collapse.
+- Training instability.
+- Fixed maximum graph size.
+- Generated graphs can violate structural constraints.
+- Reward optimization can exploit inaccuracies in the reward model.

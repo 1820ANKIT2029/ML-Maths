@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 Combinatorial optimization finds the best feasible solution from a discrete, often exponentially large, set of possibilities.
@@ -532,3 +535,321 @@ $$
 This formulation combines neural construction with learned or classical improvement.
 
 **Fundamental insight:** The strongest application of machine learning to combinatorial optimization is not necessarily replacing classical algorithms. It is learning which decisions, representations, candidate sets, cost transformations, and search strategies make those algorithms more effective.
+
+## Problem formulation and training strategies
+
+Combinatorial Optimization involves selecting the best feasible solution from a discrete set of possibilities.
+
+Machine learning can learn heuristics, solution construction policies, search priorities and candidate representations.
+
+### Common problems
+
+| Problem | Objective |
+|---|---|
+| Traveling Salesman Problem (TSP) | Find the shortest Hamiltonian tour |
+| Vehicle Routing Problem (VRP) | Minimize total vehicle routing cost |
+| Maximum Independent Set | Select the largest set of non-adjacent vertices |
+| Maximum Cut | Maximize the weight crossing a partition |
+| Minimum Vertex Cover | Select minimum vertices covering every edge |
+| Graph Coloring | Minimize colors under adjacency constraints |
+| Knapsack Problem | Maximize value under capacity constraints |
+| SAT | Find an assignment satisfying all clauses |
+| Job Scheduling | Minimize completion time or makespan |
+
+### Mathematical Foundations
+
+Given a problem instance $G$,
+
+$$
+\boxed{
+x^*=\arg\min_{x\in\mathcal F(G)}C(x,G)
+}
+$$
+
+Where:
+
+- $x$ — Candidate solution.
+- $\mathcal F(G)$ — Feasible solution space.
+- $C(x,G)$ — Objective function.
+
+A neural model learns
+
+$$
+f_\theta:G\rightarrow x
+$$
+
+Or a probability distribution over solutions,
+
+$$
+p_\theta(x\mid G)
+$$
+
+#### Learning objective
+
+$$
+\boxed{
+J(\theta)=
+\mathbb E_{G\sim\mathcal D}
+\mathbb E_{x\sim p_\theta(\cdot\mid G)}
+[C(x,G)]
+}
+$$
+
+The goal is to minimize expected solution cost while satisfying constraints.
+
+### Traditional vs Neural Combinatorial Optimization
+
+| Traditional methods | Neural methods |
+|---|---|
+| Dynamic programming | Learned solution construction |
+| Branch and bound | Learned branching heuristics |
+| Local search | Learned neighborhood selection |
+| Greedy algorithms | Attention-based policies |
+| Integer programming | Learned solver guidance |
+| Handcrafted heuristics | Data-driven heuristics |
+
+Neural methods commonly produce approximate solutions. Exact optimality requires an appropriate verification method or exact solver.
+
+### Traveling Salesman Problem (TSP)
+
+Given $n$ cities and distances $d_{ij}$, find a minimum-cost tour visiting each city exactly once and returning to the starting city.
+
+Let
+
+$$
+\pi=(\pi_1,\pi_2,\ldots,\pi_n)
+$$
+
+be a permutation of cities.
+
+Tour length,
+
+$$
+\boxed{
+L(\pi)=
+\sum_{i=1}^{n-1}
+d_{\pi_i,\pi_{i+1}}
++
+d_{\pi_n,\pi_1}
+}
+$$
+
+Objective,
+
+$$
+\pi^*=\arg\min_{\pi\in S_n}L(\pi)
+$$
+
+For symmetric TSP, the number of distinct tours for $n\geq3$ is
+
+$$
+\frac{(n-1)!}{2}
+$$
+
+#### Complexity comparison
+
+| Algorithm | Time complexity |
+|---|---|
+| Brute force | $O(n!)$ |
+| Held-Karp bitmask DP | $O(n^22^n)$ |
+| Nearest neighbor | $O(n^2)$ with direct scanning |
+| Fixed-depth attention policy | Typically $O(n^2)$ for standard dense decoding |
+
+The last two provide heuristic solutions.
+
+### Training Paradigms for Neural Combinatorial Optimization
+
+### Supervised Learning
+
+Train using optimal or high-quality reference solutions.
+
+$$
+\boxed{
+\mathcal L_{\text{SL}}
+=
+-\log p_\theta(x^*\mid G)
+}
+$$
+
+Examples:
+
+- Original supervised Pointer Networks.
+- NeuroLKH edge prediction.
+- NeuroSAT graph classification.
+
+#### Limitation
+
+Obtaining reference labels can be computationally expensive.
+
+### Reinforcement Learning
+
+Learn directly using solution quality as a reward.
+
+$$
+R(x)=-C(x)
+$$
+
+$$
+\boxed{
+\nabla_\theta J=
+\mathbb E
+[(R-b)\nabla_\theta\log p_\theta(x\mid G)]
+}
+$$
+
+Examples:
+
+- Attention Model.
+- POMO.
+- Reinforcement-learning-based routing policies.
+
+### Unsupervised Learning
+
+Construct a differentiable objective from the original optimization problem.
+
+For a relaxed solution $x$,
+
+$$
+\boxed{
+\mathcal L=
+C(x)+\lambda P(x)
+}
+$$
+
+Where $P(x)$ penalizes constraint violations.
+
+Example,
+
+$$
+\mathcal L=
+C(x)+
+\lambda\sum_i\max(0,g_i(x))^2
+$$
+
+for constraints
+
+$$
+g_i(x)\leq0
+$$
+
+A relaxed solution may still require rounding, repair and feasibility verification.
+
+### Hybrid Neural Optimization
+
+Combine learned guidance with classical optimization.
+
+$$
+\boxed{
+x_{\text{final}}
+=
+\operatorname{Solver}(G,f_\theta(G))
+}
+$$
+
+Examples:
+
+- NeuroLKH.
+- GNN-guided branch and bound.
+- Learned local search.
+- Neural guidance for conventional constraint solvers.
+
+### Evaluation Metrics for Combinatorial Optimization
+
+### Optimality Gap
+
+For a minimization problem with positive known optimal cost,
+
+$$
+\boxed{
+\text{Gap}=
+\frac{C_{\text{model}}-C_{\text{optimal}}}
+{C_{\text{optimal}}}\times100
+}
+$$
+
+#### Example
+
+Optimal tour length,
+
+$$
+C_{\text{optimal}}=100
+$$
+
+Predicted tour length,
+
+$$
+C_{\text{model}}=105
+$$
+
+$$
+\text{Gap}=
+\frac{105-100}{100}\times100
+$$
+
+$$
+\boxed{\text{Gap}=5\%}
+$$
+
+If the exact optimum is unknown, report a gap to a named reference solution or valid lower bound.
+
+### Feasibility Rate
+
+$$
+\boxed{
+\text{Feasibility Rate}=
+\frac{\#\text{Feasible solutions}}
+{\#\text{Total solutions}}
+}
+$$
+
+### Runtime
+
+Measure:
+
+- Neural inference time.
+- Classical solver time.
+- Preprocessing time.
+- Postprocessing time.
+- End-to-end runtime.
+
+### Speedup
+
+$$
+\boxed{
+\text{Speedup}=
+\frac{T_{\text{baseline}}}
+{T_{\text{model}}}
+}
+$$
+
+Compare runtime at equivalent solution quality or report both metrics together.
+
+### Generalization
+
+Evaluate separately across:
+
+- Larger problem instances.
+- Different coordinate distributions.
+- Different graph densities.
+- Different capacity constraints.
+- Unseen instance families.
+
+### Solution success rate
+
+$$
+\text{Success Rate}=
+\frac{\#\text{Verified successful solutions}}
+{\#\text{Problem instances}}
+$$
+
+Particularly useful for constraint satisfaction problems.
+
+### Complete Algorithm Comparison
+
+| Algorithm | Architecture | Training | Main application |
+|---|---|---|---|
+| Pointer Networks | RNN + attention | Originally supervised | Permutation construction |
+| Attention Model | Attention encoder-decoder | Reinforcement learning | TSP, CVRP |
+| POMO | Multi-start policy | Reinforcement learning | Routing and discrete optimization |
+| NeuroLKH | Sparse GNN + LKH | Supervised + unsupervised | High-quality routing |
+| NeuroSAT | Recurrent bipartite GNN | Supervised | Boolean satisfiability |

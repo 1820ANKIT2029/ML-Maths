@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 7. DistMult — Diagonal Bilinear Model
@@ -89,3 +92,147 @@ DistMult cannot distinguish the directions of asymmetric relations using the sam
 <Diagram file="graph-ml-distmult-and-complex-2" label="ComplEx can distinguish edge directions" />
 
 DistMult gives identical scores to both directions of an edge. ComplEx can distinguish the directions.
+
+## Revision notes
+
+DistMult is a tensor factorization model that represents each relation using a diagonal matrix.
+
+### Mathematical formulation
+
+Entity embeddings,
+
+$$
+h,t\in\mathbb R^d
+$$
+
+Relation embedding,
+
+$$
+r\in\mathbb R^d
+$$
+
+Relation matrix,
+
+$$
+R_r=\operatorname{diag}(r)
+$$
+
+#### Scoring function
+
+$$
+\boxed{
+s(h,r,t)=h^TR_rt
+}
+$$
+
+Equivalent formulation,
+
+$$
+\boxed{
+s(h,r,t)=
+\sum_{j=1}^{d}h_jr_jt_j
+}
+$$
+
+Or
+
+$$
+s(h,r,t)=(h\odot r)^Tt
+$$
+
+### Numerical example
+
+Let
+
+$$
+h=[1,2,3]
+$$
+
+$$
+r=[2,1,4]
+$$
+
+$$
+t=[3,2,1]
+$$
+
+Then
+
+$$
+s(h,r,t)
+=
+1(2)(3)+2(1)(2)+3(4)(1)
+$$
+
+$$
+=6+4+12
+$$
+
+$$
+\boxed{s(h,r,t)=22}
+$$
+
+### Major limitation — Symmetry
+
+Because scalar multiplication is commutative,
+
+$$
+h_jr_jt_j=t_jr_jh_j
+$$
+
+Therefore,
+
+$$
+\boxed{
+s(h,r,t)=s(t,r,h)
+}
+$$
+
+This is suitable for relationships such as:
+
+- siblingOf.
+- marriedTo.
+- similarTo.
+
+It is problematic for:
+
+- parentOf.
+- bornIn.
+- manages.
+- locatedIn.
+
+### Relationship with RESCAL
+
+RESCAL uses a full relation matrix.
+
+$$
+s_{\text{RESCAL}}=h^TR_rt
+$$
+
+Where
+
+$$
+R_r\in\mathbb R^{d\times d}
+$$
+
+DistMult restricts it to a diagonal matrix.
+
+| Property | RESCAL | DistMult |
+|---|---|---|
+| Relation matrix | Full | Diagonal |
+| Relation parameters | $O(d^2)$ | $O(d)$ |
+| Scoring time | $O(d^2)$ | $O(d)$ |
+| Asymmetric relations | Supported | Unsupported |
+| Scalability | Lower | Higher |
+
+#### Advantages
+
+- Simple implementation.
+- Efficient vectorized computation.
+- Low memory requirements.
+- Strong baseline for suitable relation patterns.
+
+#### Limitations
+
+- Cannot distinguish head and tail direction for the same relation.
+- No direct cross-dimensional interactions.

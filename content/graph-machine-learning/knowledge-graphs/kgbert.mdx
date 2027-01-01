@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "KG-BERT: BERT for Knowledge Graph Completion"
     url: https://arxiv.org/abs/1909.03193
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 9. KG-BERT — Transformer-based Knowledge Graph Completion
@@ -82,3 +85,132 @@ $$
 | Unseen entities | Generally difficult | Potentially supported through descriptions |
 
 KG-BERT's main limitation is computational cost when ranking a large number of candidate entities.
+
+## Revision notes
+
+KG-BERT uses a pretrained language model to evaluate knowledge graph triples.
+
+It represents entity and relation descriptions as textual sequences and learns a plausibility scoring function. ([arxiv.org](https://arxiv.org/abs/1909.03193))
+
+### Motivation
+
+Traditional knowledge graph embeddings primarily learn from observed graph structure.
+
+However, entities can contain rich textual information.
+
+Example:
+
+| Entity | Text description |
+|---|---|
+| MNNIT | An engineering institute located in Prayagraj |
+| Java | An object-oriented programming language |
+| Python | A high-level programming language |
+
+KG-BERT uses this semantic information.
+
+### Input representation
+
+Consider
+
+$$
+(\text{MNNIT},\text{located in},\text{Prayagraj})
+$$
+
+Tokenized input,
+
+```text
+[CLS] MNNIT [SEP] located in [SEP] Prayagraj [SEP]
+```
+
+Entity descriptions can replace short entity names.
+
+### Architecture
+
+<Diagram file="graph-notes-2-5" label="KG-BERT classifies a triple from its text descriptions" />
+
+[Open full-size diagram](/figures/graph-notes-2-5.svg)
+
+### Mathematical formulation
+
+Input sequence,
+
+$$
+X=[\text{CLS},h,\text{SEP},r,\text{SEP},t,\text{SEP}]
+$$
+
+BERT representation,
+
+$$
+H=\operatorname{BERT}(X)
+$$
+
+Extract the classification token representation,
+
+$$
+z=H_{\text{CLS}}
+$$
+
+Classification layer,
+
+$$
+p=\operatorname{softmax}(Wz+b)
+$$
+
+Loss,
+
+$$
+\boxed{
+\mathcal L=
+-\sum_i\sum_c y_{ic}\log p_{ic}
+}
+$$
+
+For binary triple classification, classes represent plausible and implausible triples.
+
+### KG-BERT for Link Prediction
+
+Query,
+
+$$
+(\text{MNNIT},\text{located in},?)
+$$
+
+Illustrative candidate scores:
+
+| Candidate | Score |
+|---|---:|
+| Prayagraj | 0.98 |
+| Lucknow | 0.21 |
+| Delhi | 0.08 |
+| Bengaluru | 0.04 |
+
+Select
+
+$$
+\hat t=\arg\max_{t\in\mathcal E}s(h,r,t)
+$$
+
+### Advantages
+
+- Uses pretrained language knowledge.
+- Incorporates entity descriptions.
+- Can score previously unseen entities with available text.
+- Useful for sparse knowledge graphs.
+
+### Limitations
+
+- Expensive candidate scoring.
+- Requires meaningful textual descriptions.
+- Does not explicitly aggregate multi-hop neighborhoods in its basic form.
+- Ranking millions of candidates using a cross-encoder is computationally expensive.
+
+#### KGE vs KG-BERT
+
+| Property | Traditional KGE | KG-BERT |
+|---|---|---|
+| Representation | Learned entity vectors | Contextual text representation |
+| Main information | Graph triples | Textual descriptions |
+| Scoring | Vector operations | Transformer inference |
+| Unseen entities | Difficult for lookup models | Possible with text |
+| Inference cost | Low | High |
+| Large candidate ranking | Efficient | Expensive |

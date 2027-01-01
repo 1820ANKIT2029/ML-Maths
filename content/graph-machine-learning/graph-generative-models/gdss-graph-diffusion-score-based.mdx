@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "Score-based Generative Modeling of Graphs via the System of SDEs"
     url: https://arxiv.org/abs/2202.02514
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 6. GDSS — Graph Diffusion with a System of SDEs
@@ -213,3 +216,230 @@ After reverse diffusion, the continuous outputs are discretized into graph struc
 - Dense adjacency representations have quadratic scaling.
 
 **Key innovation:** Joint continuous-time score learning for node and edge distributions.
+
+## Revision notes
+
+GDSS is a score-based graph generative model that jointly models node features and graph adjacency using a system of stochastic differential equations.
+
+It learns the joint distribution of graph components through continuous-time diffusion. ([arxiv.org](https://arxiv.org/abs/2202.02514))
+
+### Core intuition
+
+Gradually corrupt a graph with noise, then train a neural network to reverse the corruption.
+
+<Diagram file="graph-notes-3-8" label="Forward diffusion adds noise to the graph" />
+
+[Open full-size diagram](/figures/graph-notes-3-8.svg)
+
+During generation,
+
+<Diagram file="graph-notes-3-9" label="Reverse diffusion recovers graph structure from noise" />
+
+[Open full-size diagram](/figures/graph-notes-3-9.svg)
+
+### Score-based modeling
+
+The score of a probability distribution is
+
+$$
+\boxed{s(x)=\nabla_x\log p(x)}
+$$
+
+The score points in the local direction of increasing log probability.
+
+For example,
+
+$$
+p(x)=\mathcal N(0,1)
+$$
+
+Then
+
+$$
+\log p(x)=-\frac{x^2}{2}+C
+$$
+
+Therefore,
+
+$$
+\boxed{\nabla_x\log p(x)=-x}
+$$
+
+A noisy sample with a positive value receives a score pointing toward zero, and vice versa.
+
+### Forward diffusion
+
+Represent a graph as
+
+$$
+G_t=(X_t,A_t)
+$$
+
+Node feature diffusion,
+
+$$
+\boxed{
+dX_t=f_X(t,X_t)dt+g_X(t)dW_t^X
+}
+$$
+
+Adjacency diffusion,
+
+$$
+\boxed{
+dA_t=f_A(t,A_t)dt+g_A(t)dW_t^A
+}
+$$
+
+Where:
+
+- $f_X,f_A$ — Drift functions.
+- $g_X,g_A$ — Diffusion coefficients.
+- $W_t$ — Wiener processes.
+
+As time increases,
+
+$$
+(X_0,A_0)\rightarrow(X_T,A_T)
+$$
+
+The original graph approaches a tractable noisy distribution.
+
+### Reverse diffusion
+
+The model learns two partial score functions.
+
+#### Node score
+
+$$
+s_{\theta,X}(X_t,A_t,t)
+\approx
+\nabla_{X_t}\log p_t(X_t,A_t)
+$$
+
+#### Adjacency score
+
+$$
+s_{\theta,A}(X_t,A_t,t)
+\approx
+\nabla_{A_t}\log p_t(X_t,A_t)
+$$
+
+Reverse-time SDE for node features,
+
+$$
+dX_t=
+\left[
+f_X-g_X^2s_{\theta,X}
+\right]dt
++
+g_Xd\overline W_t^X
+$$
+
+Reverse-time SDE for adjacency,
+
+$$
+dA_t=
+\left[
+f_A-g_A^2s_{\theta,A}
+\right]dt
++
+g_Ad\overline W_t^A
+$$
+
+These equations are integrated backward from $T$ to $0$.
+
+**Important:** Both score networks condition on the noisy node features and adjacency, allowing them to capture dependencies between graph components.
+
+### Denoising score matching
+
+Suppose the forward perturbation is Gaussian.
+
+$$
+X_t=\alpha_tX_0+\sigma_t\epsilon
+$$
+
+Where
+
+$$
+\epsilon\sim\mathcal N(0,I)
+$$
+
+Then
+
+$$
+p(X_t\mid X_0)=
+\mathcal N(\alpha_tX_0,\sigma_t^2I)
+$$
+
+Its conditional score is
+
+$$
+\nabla_{X_t}\log p(X_t\mid X_0)
+=
+-\frac{X_t-\alpha_tX_0}{\sigma_t^2}
+$$
+
+Therefore,
+
+$$
+\boxed{
+\nabla_{X_t}\log p(X_t\mid X_0)
+=
+-\frac{\epsilon}{\sigma_t}
+}
+$$
+
+#### Node score loss
+
+$$
+\mathcal L_X=
+\mathbb E
+\left[
+\lambda_X(t)
+\left\|
+s_{\theta,X}
++
+\frac{\epsilon_X}{\sigma_X(t)}
+\right\|_F^2
+\right]
+$$
+
+#### Adjacency score loss
+
+$$
+\mathcal L_A=
+\mathbb E
+\left[
+\lambda_A(t)
+\left\|
+s_{\theta,A}
++
+\frac{\epsilon_A}{\sigma_A(t)}
+\right\|_F^2
+\right]
+$$
+
+Total objective,
+
+$$
+\boxed{
+\mathcal L=\mathcal L_X+\mathcal L_A
+}
+$$
+
+The conditional score targets provide a trainable objective whose optimal predictor recovers the corresponding noisy marginal score.
+
+#### Advantages
+
+- Joint modeling of node and edge distributions.
+- No fixed autoregressive node ordering required.
+- Avoids adversarial training.
+- Flexible continuous-time formulation.
+
+#### Limitations
+
+- Multiple denoising steps.
+- Expensive sampling.
+- Requires continuous relaxation of discrete graph variables.
+- Final discretization can introduce structural errors.

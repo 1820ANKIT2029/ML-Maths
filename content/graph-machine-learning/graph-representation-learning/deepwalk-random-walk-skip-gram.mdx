@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 2. DeepWalk
@@ -99,3 +102,121 @@ where $P^r$ describes transitions over $r$ steps.
 - Typically transductive.
 - Primarily uses graph topology rather than node attributes.
 - Embeddings are not naturally updated for unseen nodes.
+
+## Revision notes
+
+Use the six-node network from the <Topic id="graph-machine-learning">Graph Machine Learning overview</Topic>. Nodes C and D connect the two triangles.
+
+<Diagram file="graph-notes-1-1" label="Two triangles connected by the edge from C to D" />
+
+**DeepWalk = Random Walk + Word2Vec Skip-gram**
+
+DeepWalk treats nodes as words and random walks as sentences.
+
+### Intuition
+
+In NLP, words appearing in similar contexts tend to learn similar embeddings.
+
+In graphs, nodes appearing in similar random-walk contexts tend to learn similar embeddings.
+
+| NLP | DeepWalk |
+|---|---|
+| Word | Node |
+| Sentence | Random walk |
+| Vocabulary | Set of nodes |
+| Context words | Nearby nodes in a walk |
+| Word embedding | Node embedding |
+
+### Step 1 — Generate random walks
+
+Example walks from our graph,
+
+```text
+A → B → C → D → E → F
+B → A → C → B → C → D
+E → D → F → E → D → C
+```
+
+For an unweighted graph, the transition probability is
+
+$$
+P(v_{t+1}=j\mid v_t=i)=
+\begin{cases}
+\frac{1}{\deg(i)} & j\in N(i)\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+In matrix form,
+
+$$
+P=D^{-1}A
+$$
+
+### Step 2 — Generate context pairs
+
+Consider the walk
+
+$$
+[A,B,C,D,E]
+$$
+
+With window size $w=2$, for center node $C$,
+
+$$
+\text{Context}(C)=\{A,B,D,E\}
+$$
+
+Training pairs,
+
+$$
+(C,A),(C,B),(C,D),(C,E)
+$$
+
+### Step 3 — Train Skip-gram
+
+Maximize the probability of observing context nodes given the center node.
+
+$$
+\max_\theta
+\sum_{t=1}^{T}
+\sum_{\substack{-w\leq j\leq w\\j\neq0}}
+\log P(v_{t+j}\mid v_t)
+$$
+
+Ignoring invalid boundary indices.
+
+Using softmax,
+
+$$
+P(u\mid v)=
+\frac{\exp(c_u^Tz_v)}
+{\sum_{k\in V}\exp(c_k^Tz_v)}
+$$
+
+Where:
+
+- $z_v$ — Center node embedding.
+- $c_u$ — Context node embedding.
+
+Hierarchical softmax or negative sampling can reduce computational cost.
+
+### Hyperparameters
+
+- Number of walks per node.
+- Walk length.
+- Context window size.
+- Embedding dimension.
+- Learning rate.
+
+### Advantages
+
+- Simple and scalable.
+- Captures higher-order proximity.
+- Does not require labeled data.
+
+### Limitations
+
+- Basic random walks offer limited exploration control.
+- Standard DeepWalk ignores node attributes.
+- Transductive by default.

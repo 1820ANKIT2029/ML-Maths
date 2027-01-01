@@ -5,6 +5,7 @@ import { UnsupervisedLab } from "./UnsupervisedLab";
 import { UnsupervisedExtrasLab, extraLabKinds } from "./UnsupervisedExtrasLab";
 import {
   controls,
+  betaDensity,
   majority,
   posterior,
   observations,
@@ -13,6 +14,7 @@ import {
 } from "@/lib/examples";
 import { Plot, colors } from "./LabPlot";
 import { PipelineLab } from "./PipelineLab";
+import { BayesianLab, bayesianOptions } from "./BayesianLab";
 const pct = (v: number) => (100 * v).toFixed(2) + "%";
 function Result({
   kind,
@@ -24,6 +26,25 @@ function Result({
   radius: boolean;
 }) {
   switch (kind) {
+    case "betaUpdate": {
+      const prior = betaDensity(a, b);
+      const updated = betaDensity(a + c, b + d);
+      const peak = Math.max(...Array.from({ length: 201 }, (_, i) =>
+        Math.max(prior(i / 200), updated(i / 200)),
+      ));
+      return (
+        <>
+          <Plot
+            domain={[0, 1, 0, peak * 1.12]}
+            samples={200}
+            curves={[["Prior", prior], ["Posterior", updated]]}
+          />
+          <p>
+            Posterior Beta({a + c}, {b + d}) · Mean {((a + c) / (a + b + c + d)).toFixed(4)}
+          </p>
+        </>
+      );
+    }
     case "quadraticDescent": {
       const steps = Array.from({ length: 7 }, (_, i) => {
         const w = 3.5 * (1 - 2 * a) ** i;
@@ -404,8 +425,21 @@ export function Lab({ kind }: { kind: string }) {
           <option value="radius">Radius Neighbors</option>
         </select>
       )}
-      {fields.map(([name, , min, max, step], i) =>
-        kind === "neighbors" && i === (radius ? 1 : 2) ? null : (
+      {fields.map(([name, , min, max, step], i) => {
+        const options = bayesianOptions(kind, i);
+        if (options) return (
+          <label key={name} className="row">
+            {name}
+            <select value={values[i]} onChange={(e) =>
+              update(values.map((v, j) => i === j ? +e.target.value : v))
+            }>
+              {options.map((option, index) => (
+                <option key={option} value={index}>{option}</option>
+              ))}
+            </select>
+          </label>
+        );
+        return kind === "neighbors" && i === (radius ? 1 : 2) ? null : (
           <label key={name}>
             <span className="row">
               {name}
@@ -431,8 +465,8 @@ export function Lab({ kind }: { kind: string }) {
               }}
             />
           </label>
-        ),
-      )}
+        );
+      })}
       {kind === "centroids" && (
         <button
           className="btn"
@@ -443,7 +477,9 @@ export function Lab({ kind }: { kind: string }) {
         </button>
       )}
       <div className="lab-result" aria-live="polite">
-        {kind.startsWith("dl") ? (
+        {kind.startsWith("bayes") ? (
+          <BayesianLab kind={kind} values={values} />
+        ) : kind.startsWith("dl") ? (
           <DeepLearningLab kind={kind} values={values} />
         ) : kind.startsWith("rl") ? (
           <ReinforcementLab kind={kind} values={values} />

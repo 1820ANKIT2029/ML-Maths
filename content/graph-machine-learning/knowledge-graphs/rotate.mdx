@@ -7,6 +7,9 @@ references:
   - id: notes
     label: "Graph Machine Learning — supplied notes"
     url: https://chatgpt.com/share/6b34b0b4-ce10-83e8-93f1-d5ff59acca15
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 5. RotatE — Rotation in Complex Space
@@ -139,3 +142,225 @@ $$
 $$
 
 **Key innovation:** Complex rotations naturally represent symmetry, antisymmetry, inversion, and composition, although the element-wise rotations commute and cannot express every possible relational composition.
+
+## Revision notes
+
+RotatE represents each relation as an element-wise rotation in complex vector space.
+
+### Mathematical prerequisites
+
+A complex number is represented as
+
+$$
+z=a+bi
+$$
+
+Where
+
+$$
+i^2=-1
+$$
+
+Using Euler's formula,
+
+$$
+e^{i\theta}=\cos\theta+i\sin\theta
+$$
+
+Multiplication by a unit complex number rotates a point through angle $\theta$.
+
+$$
+z'=ze^{i\theta}
+$$
+
+### Core idea
+
+$$
+\boxed{
+h\odot r\approx t
+}
+$$
+
+Where
+
+$$
+h,r,t\in\mathbb C^d
+$$
+
+And each relation component satisfies
+
+$$
+|r_j|=1
+$$
+
+Therefore,
+
+$$
+r_j=e^{i\theta_j}
+$$
+
+Here, $\odot$ represents element-wise complex multiplication.
+
+### Scoring function
+
+$$
+\boxed{
+s(h,r,t)=
+\gamma-\|h\odot r-t\|
+}
+$$
+
+### Numerical example
+
+Let
+
+$$
+h=1+0i
+$$
+
+A relation representing a $90^\circ$ rotation is
+
+$$
+r=e^{i\pi/2}=i
+$$
+
+Therefore,
+
+$$
+t=h\cdot r
+$$
+
+$$
+t=(1+0i)i=i
+$$
+
+| Rotation | Result |
+|---|---|
+| $0^\circ$ | $1$ |
+| $90^\circ$ | $i$ |
+| $180^\circ$ | $-1$ |
+| $270^\circ$ | $-i$ |
+| $360^\circ$ | $1$ |
+
+### Relationship patterns
+
+RotatE is particularly useful for representing several logical relation patterns.
+
+#### A. Symmetry
+
+Example,
+
+$$
+(A,\text{siblingOf},B)
+$$
+
+$$
+(B,\text{siblingOf},A)
+$$
+
+Required condition,
+
+$$
+h\odot r=t
+$$
+
+$$
+t\odot r=h
+$$
+
+Therefore, for nonzero coordinates,
+
+$$
+r\odot r=\mathbf 1
+$$
+
+$$
+r_j\in\{1,-1\}
+$$
+
+#### B. Asymmetry
+
+Example,
+
+$$
+(A,\text{parentOf},B)
+$$
+
+does not imply
+
+$$
+(B,\text{parentOf},A)
+$$
+
+Rotations with
+
+$$
+r_j^2\neq1
+$$
+
+can represent directional behavior.
+
+#### C. Inverse relations
+
+Example,
+
+$$
+(A,\text{parentOf},B)
+$$
+
+$$
+(B,\text{childOf},A)
+$$
+
+Then
+
+$$
+r_{\text{childOf}}
+=
+r_{\text{parentOf}}^{-1}
+$$
+
+Since relation magnitudes are one,
+
+$$
+\boxed{r_2=\overline{r_1}}
+$$
+
+#### D. Composition
+
+Suppose
+
+$$
+h\odot r_1=x
+$$
+
+$$
+x\odot r_2=t
+$$
+
+Then
+
+$$
+t=h\odot r_1\odot r_2
+$$
+
+Therefore,
+
+$$
+\boxed{r_3=r_1\odot r_2}
+$$
+
+Element-wise multiplication is commutative, which limits the modeling of order-sensitive relation compositions.
+
+#### Advantages
+
+- Models symmetry and asymmetry.
+- Models inverse relations.
+- Models relation composition.
+- Linear-time triple scoring.
+
+#### Limitations
+
+- Requires complex-valued representations.
+- Cannot naturally distinguish all order-sensitive compositions.
+- Pure rotations preserve coordinate magnitudes.

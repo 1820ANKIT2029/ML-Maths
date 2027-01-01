@@ -10,6 +10,9 @@ references:
   - id: source-1
     label: "DiGress: Discrete Denoising Diffusion for Graph Generation"
     url: https://arxiv.org/abs/2209.14734
+  - id: graph-revision
+    label: "Graph Machine Learning — revision notes and worked examples"
+    url: https://chatgpt.com/share/6b37a3b1-f374-83ec-9428-cc42e0c8f676
 ---
 
 ## 7. DiGress — Discrete Denoising Diffusion for Graph Generation
@@ -270,3 +273,224 @@ The reverse process progressively revises categorical node attributes and edges 
 - Multiple denoising steps are required.
 - Dense edge prediction has quadratic memory requirements.
 - Valid categorical graphs are not necessarily chemically or semantically valid graphs.
+
+## Revision notes
+
+DiGress performs diffusion directly over categorical node and edge states.
+
+It uses discrete corruption processes and a graph transformer to predict clean graph categories. ([arxiv.org](https://arxiv.org/abs/2209.14734))
+
+### Motivation
+
+Graph structures are naturally discrete.
+
+For example,
+
+$$
+A_{ij}\in\{0,1\}
+$$
+
+A continuous diffusion process may produce intermediate values such as
+
+$$
+A_{ij}=0.47
+$$
+
+DiGress maintains discrete categories throughout the diffusion process.
+
+### Categorical representation
+
+Node features,
+
+$$
+X\in\{0,1\}^{n\times a}
+$$
+
+Edge features,
+
+$$
+E\in\{0,1\}^{n\times n\times b}
+$$
+
+Where:
+
+- $a$ — Number of node categories.
+- $b$ — Number of edge categories, including absence of an edge.
+
+### Forward diffusion
+
+Define categorical transition matrices.
+
+$$
+Q_X^t\in\mathbb R^{a\times a}
+$$
+
+$$
+Q_E^t\in\mathbb R^{b\times b}
+$$
+
+For a one-hot node state,
+
+$$
+q(x_t\mid x_{t-1})
+=
+\operatorname{Cat}(x_{t-1}Q_X^t)
+$$
+
+Similarly,
+
+$$
+q(e_t\mid e_{t-1})
+=
+\operatorname{Cat}(e_{t-1}Q_E^t)
+$$
+
+#### Cumulative transition matrix
+
+$$
+\overline Q_t=Q_1Q_2\cdots Q_t
+$$
+
+Therefore,
+
+$$
+\boxed{
+q(x_t\mid x_0)
+=
+\operatorname{Cat}(x_0\overline Q_t)
+}
+$$
+
+This allows direct sampling at any diffusion timestep.
+
+### Numerical example
+
+Consider a graph with two edge categories.
+
+- 0 — No edge.
+- 1 — Edge exists.
+
+Let
+
+$$
+Q=
+\begin{bmatrix}
+0.9&0.1\\
+0.2&0.8
+\end{bmatrix}
+$$
+
+Suppose the original edge exists.
+
+$$
+e_0=[0,1]
+$$
+
+After one step,
+
+$$
+e_0Q=[0.2,0.8]
+$$
+
+Therefore,
+
+- Probability of removing the edge = 20%.
+- Probability of retaining the edge = 80%.
+
+After two steps,
+
+$$
+e_0Q^2=[0.34,0.66]
+$$
+
+The actual sampled edge remains a discrete category at every step.
+
+### Marginal-preserving noise
+
+Real-world graphs are often sparse.
+
+Uniform edge corruption may produce unrealistic dense graphs.
+
+DiGress can use empirical categorical marginals in its transition matrices.
+
+$$
+\boxed{
+Q_t=\alpha_tI+(1-\alpha_t)\mathbf1m^T
+}
+$$
+
+Where $m$ represents the empirical category distribution.
+
+Suppose
+
+$$
+m=[0.95,0.05]
+$$
+
+The limiting noisy graph preserves the expected marginal sparsity of approximately 5% existing edges.
+
+### Reverse diffusion
+
+A graph transformer predicts the original clean graph categories.
+
+$$
+(\hat p_X,\hat p_E)
+=
+f_\theta(G_t,t)
+$$
+
+The reverse categorical distribution can be constructed using
+
+$$
+\boxed{
+p_\theta(x_{t-1}\mid G_t)
+=
+\sum_{x_0}
+q(x_{t-1}\mid x_t,x_0)
+p_\theta(x_0\mid G_t)
+}
+$$
+
+An analogous equation applies to edges.
+
+### Loss function
+
+Node classification loss,
+
+$$
+\mathcal L_X=
+-\sum_i\sum_c
+X_{ic}\log\hat p_{ic}^X
+$$
+
+Edge classification loss,
+
+$$
+\mathcal L_E=
+-\sum_{i<j}\sum_c
+E_{ijc}\log\hat p_{ijc}^E
+$$
+
+Total loss,
+
+$$
+\boxed{
+\mathcal L=
+\mathcal L_X+\lambda\mathcal L_E
+}
+$$
+
+#### Advantages
+
+- Maintains discrete graph representations.
+- Uses categorical cross-entropy.
+- Models edge absence explicitly.
+- Supports permutation-equivariant denoising.
+- Can preserve empirical graph sparsity.
+
+#### Limitations
+
+- Iterative generation.
+- Dense pairwise edge representations can require $O(n^2)$ memory.
+- Graph transformer computation becomes expensive for large graphs.
+- Structural validity is not automatically guaranteed.
