@@ -2,7 +2,7 @@
 id: ml-pipeline-concepts.data-preprocessing.text-preprocessing.sentence-transformers
 title: "Sentence Transformers"
 description: "Sentence Transformers produce dense, fixed-dimensional representations of complete sentences, paragraphs or documents."
-status: draft
+status: complete
 references:
   - id: notes
     label: "Data Preprocessing — supplied notes"
@@ -44,7 +44,12 @@ $$
 
 ### Architecture
 
-<Diagram file="mlp-sentence-transformers-82" label="Shared trainable parameters θ" />
+| Input | Shared Transformer | Pooling output |
+|---|---|---|
+| Sentence A | $f_\theta$ | $\mathbf z_A$ |
+| Sentence B | $f_\theta$ | $\mathbf z_B$ |
+
+Both sentences pass through the same Transformer with shared trainable parameters $\theta$. Pool each sequence separately, then use the two embeddings to compute cosine similarity or the training loss.
 
 ### 11.1 Contextual token embeddings
 
@@ -163,11 +168,9 @@ $$
 
 A smaller temperature creates a sharper probability distribution and emphasizes highly similar competing observations.
 
-- Contrastive learning: similarity scores converted into probabilities
-- Temperature τ
-- **\{temp.toFixed(2)\}**
-- Contrastive loss
-- **\{(-Math.log(probs[0])).toFixed(4)\}**
+The first score is the positive example. Compare its probability with the three negatives as temperature changes.
+
+<Lab kind="demoContrast" />
 
 ### 11.4 Triplet loss
 

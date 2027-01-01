@@ -220,11 +220,12 @@ test.describe("supplied revision notes", () => {
     ).toBeLessThanOrEqual(390);
   });
   test("all supplied labs render, update and reset", async ({ page }) => {
-    test.setTimeout(150000);
+    test.setTimeout(300000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.emulateMedia({ reducedMotion: "reduce" });
     let count = 0;
+    const demos = new Set<string>();
     for (const id of Object.keys(records)) {
       if (
         !readFileSync("generated/bodies/" + id + ".html", "utf8").includes(
@@ -234,20 +235,41 @@ test.describe("supplied revision notes", () => {
         continue;
       await page.goto("./library/" + id.replaceAll(".", "/") + "/");
       for (const el of await page.locator("[data-lab]").all()) {
+        const kind = await el.getAttribute("data-lab");
+        const demo = kind?.startsWith("demo");
+        if (demo && kind) {
+          demos.add(kind);
+          await page.setViewportSize({ width: 375, height: 812 });
+        }
         await el.scrollIntoViewIfNeeded();
         const control = el.locator('input[type="range"],select').first();
         await expect(control).toBeVisible();
         const first = await control.inputValue();
+        const result = el.locator(".lab-result");
+        const original = await result.innerHTML();
         await control.press((await control.evaluate(el => el.tagName)) === "SELECT" ? "ArrowDown" : "ArrowRight");
         await expect(control).not.toHaveValue(first);
+        if (demo) {
+          await expect.poll(() => result.innerHTML()).not.toEqual(original);
+          await page.getByLabel("Toggle theme").click();
+          await expect(result).toBeVisible();
+          const input = result.getByRole("textbox").first();
+          if (await input.count()) await input.fill("");
+        }
         await el.getByRole("button", { name: "Reset" }).click();
         await expect(control).toHaveValue(first);
+        if (demo) {
+          await expect.poll(() => result.innerHTML()).toEqual(original);
+          await page.getByLabel("Toggle theme").click();
+          await page.setViewportSize({ width: 1280, height: 720 });
+        }
         await expect(el.locator(".lab-result")).not.toBeEmpty();
         expect(await el.innerHTML()).not.toMatch(/NaN|Infinity|undefined/);
         count++;
       }
     }
     expect(count).toBeGreaterThanOrEqual(35);
+    expect(demos.size).toBeGreaterThanOrEqual(48);
     expect(errors).toEqual([]);
   });
   test("topic figures, section links and revision tasks", async ({ page }) => {

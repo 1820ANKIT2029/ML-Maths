@@ -6,6 +6,190 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  demoGap: [
+    ["Solution cost", 1035, 800, 1300],
+  ],
+  demoDrift: [
+    ["Production mean shift", 0, -3, 3, 0.1],
+  ],
+  demoGeometry: [
+    ["Rotation (degrees)", 0, -180, 180, 5],
+    ["Scale", 1, 0.5, 1.5, 0.05],
+    ["Shear", 0, -0.6, 0.6, 0.05],
+    ["Flip horizontally", 0, 0, 1],
+  ],
+  demoRoute: [
+    ["Customers visited (A then B)", 1, 0, 2],
+    ["Capacity", 10, 7, 15],
+  ],
+  demoSat: [
+    ["Assignment in binary (0 to 7)", 0, 0, 7],
+  ],
+  demoPomo: [
+    ["First rollout cost", 12, 1, 25],
+  ],
+  demoDiffuse: [
+    ["Noise probability", 0.3, 0, 1, 0.05],
+    ["Edge marginal", 0.1, 0, 1, 0.05],
+  ],
+  demoLink: [
+    ["Second vector x", 2, -4, 4, 0.1],
+    ["Second vector y", 1, -4, 4, 0.1],
+  ],
+  demoWalk: [
+    ["Return parameter p", 1, 0.25, 4, 0.25],
+    ["Exploration parameter q", 2, 0.25, 4, 0.25],
+  ],
+  demoTranslate: [
+    ["Relation x", 2, -3, 4, 0.25],
+    ["Relation y", 1, -3, 4, 0.25],
+  ],
+  demoConfusion: [
+    ["True positives", 80, 0, 100],
+    ["False positives", 200, 0, 9900],
+  ],
+  demoScale: [
+    ["Largest value", 200, 40, 1000],
+  ],
+  demoText: [
+    ["N-gram size", 1, 1, 4],
+    ["Remove stop words", 0, 0, 1],
+    ["Keep punctuation", 0, 0, 1],
+    ["Preserve case", 0, 0, 1],
+  ],
+  demoStats: [
+    ["Fence multiplier", 1.5, 0.5, 3, 0.1],
+  ],
+  demoCluster: [
+    ["Separation", 6, 0, 10, 0.1],
+    ["Spread", 1.5, 0.2, 3, 0.1],
+  ],
+  demoMatch: [
+    ["Name similarity (%)", 90, 0, 100],
+    ["Email similarity (%)", 100, 0, 100],
+    ["Address similarity (%)", 60, 0, 100],
+    ["Threshold (%)", 80, 0, 100],
+  ],
+  demoEdit: [
+    ["Compare case precisely", 0, 0, 1],
+  ],
+  demoClean: [
+    ["Retain punctuation", 0, 0, 1],
+    ["Preserve case", 0, 0, 1],
+    ["Preserve spaces", 0, 0, 1],
+  ],
+  demoMissing: [
+    ["Missing per feature (%)", 5, 0, 100],
+    ["Features", 20, 1, 100],
+  ],
+  demoImpute: [
+    ["Fifth observation", 20, 1, 100],
+  ],
+  demoDistance: [
+    ["Correlation", 0.8, -0.95, 0.95, 0.05],
+    ["Point x", 1.5, -3, 3, 0.1],
+    ["Point y", -1.5, -3, 3, 0.1],
+  ],
+  demoOutlier: [
+    ["Last observation", 30, 12, 150],
+  ],
+  demoKernel: [
+    ["Standard deviation", 1.5, 0.5, 5, 0.1],
+  ],
+  demoHampel: [
+    ["Threshold", 3, 1, 6, 0.1],
+    ["Center value", 15, 4, 30],
+  ],
+  demoMoving: [
+    ["Window width", 7, 1, 31, 2],
+  ],
+  demoBinary: [
+    ["Categories", 1000, 2, 10000],
+  ],
+  demoTarget: [
+    ["Prior strength", 10, 0, 100],
+    ["Samples", 2, 1, 100],
+    ["Observed rate", 1, 0, 1, 0.05],
+  ],
+  demoCost: [
+    ["False positive cost", 1, 1, 50],
+    ["False negative cost", 10, 1, 50],
+    ["Positive probability", 0.2, 0, 1, 0.01],
+  ],
+  demoCoverage: [
+    ["Estimators", 50, 1, 200],
+    ["Majority size", 10000, 1000, 50000, 100],
+    ["Samples per estimator", 100, 1, 1000],
+  ],
+  demoSmote: [
+    ["Interpolation fraction", 0.4, 0, 1, 0.01],
+  ],
+  demoIntensity: [
+    ["Brightness", 1, 0.1, 2, 0.05],
+    ["Contrast", 1, 0.1, 2, 0.05],
+    ["Gamma", 1, 0.2, 3, 0.1],
+  ],
+  demoErase: [
+    ["Erased fraction", 0.2, 0.01, 0.75, 0.01],
+    ["Horizontal position", 0.4, 0, 1, 0.05],
+    ["Vertical position", 0.35, 0, 1, 0.05],
+  ],
+  demoSobel: [
+    ["Edge angle (degrees)", 0, -180, 180, 5],
+    ["High intensity", 200, 20, 255],
+  ],
+  demoBlur: [
+    ["Standard deviation", 1, 0.2, 4, 0.1],
+  ],
+  demoMix: [
+    ["Share of image A", 0.65, 0, 1, 0.01],
+    ["Use CutMix", 0, 0, 1],
+  ],
+  demoPatch: [
+    ["Patch width", 4, 1, 16],
+    ["Stride", 4, 1, 16],
+  ],
+  demoPixel: [
+    ["Horizontal offset", 0.4, 0, 1, 0.01],
+    ["Vertical offset", 0.6, 0, 1, 0.01],
+  ],
+  demoGrams: [
+    ["N-gram size", 2, 1, 6],
+  ],
+  demoContrast: [
+    ["Temperature", 0.2, 0.01, 2, 0.01],
+  ],
+  demoBpe: [
+    ["Merge step", 0, 0, 8],
+  ],
+  demoTfidf: [
+    ["Document frequency", 100, 1, 1000],
+    ["Term count", 5, 1, 30],
+  ],
+  demoTokens: [
+    ["Tokenization method", 0, 0, 2],
+  ],
+  demoCramer: [
+    ["Group A class 1", 30, 1, 100],
+    ["Group A class 2", 10, 1, 100],
+    ["Group B class 1", 20, 1, 100],
+    ["Group B class 2", 40, 1, 100],
+  ],
+  demoEntropy: [
+    ["Dominant proportion", 0.8, 0.25, 0.99, 0.01],
+  ],
+  demoRank: [
+    ["First relevant rank", 2, 1, 8],
+  ],
+  demoHuber: [
+    ["Transition delta", 1, 0.1, 3, 0.1],
+  ],
+  demoPool: [
+    ["Pooling method", 0, 0, 2],
+  ],
+  demoEma: [
+    ["Smoothing factor", 0.25, 0.01, 1, 0.01],
+  ],
   bayesABC: [["Tolerance ε", 0.12, 0.01, 0.4, 0.01]],
   bayesEnsemble: [
     ["Spread", 1, 0, 3, 0.1],

@@ -1,6 +1,7 @@
 import { DeepLearningLab } from "./DeepLearningLab";
 import { ReinforcementLab } from "./ReinforcementLab";
 import { useState } from "react";
+import { TopicLab } from "./TopicLab";
 import { UnsupervisedLab } from "./UnsupervisedLab";
 import { UnsupervisedExtrasLab, extraLabKinds } from "./UnsupervisedExtrasLab";
 import {
@@ -399,6 +400,7 @@ function Result({
 export function Lab({ kind }: { kind: string }) {
   const fields = controls[kind],
     initial = fields.map((f) => f[1]);
+  const [revision, reset] = useState(0);
   const [values, update] = useState(initial),
     [radius, mode] = useState(false);
   return (
@@ -409,6 +411,7 @@ export function Lab({ kind }: { kind: string }) {
           className="btn"
           onClick={() => {
             update(initial);
+            reset((n) => n + 1);
             mode(false);
           }}
         >
@@ -426,7 +429,10 @@ export function Lab({ kind }: { kind: string }) {
         </select>
       )}
       {fields.map(([name, , min, max, step], i) => {
-        const options = bayesianOptions(kind, i);
+        const options = kind === "demoTokens" ? ["Word", "Character", "Subword"]
+          : kind === "demoPool" ? ["Sum", "Mean", "Maximum"]
+          : kind.startsWith("demo") && min === 0 && max === 1 && !step ? ["Off", "On"]
+          : bayesianOptions(kind, i);
         if (options) return (
           <label key={name} className="row">
             {name}
@@ -477,7 +483,9 @@ export function Lab({ kind }: { kind: string }) {
         </button>
       )}
       <div className="lab-result" aria-live="polite">
-        {kind.startsWith("bayes") ? (
+        {kind.startsWith("demo") ? (
+          <TopicLab key={revision} kind={kind} values={values} />
+        ) : kind.startsWith("bayes") ? (
           <BayesianLab kind={kind} values={values} />
         ) : kind.startsWith("dl") ? (
           <DeepLearningLab kind={kind} values={values} />

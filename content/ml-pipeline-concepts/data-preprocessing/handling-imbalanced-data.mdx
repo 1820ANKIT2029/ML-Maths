@@ -2,7 +2,7 @@
 id: ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data
 title: "HANDLING IMBALANCED DATA"
 description: "Imbalanced data occurs when the number of observations belonging to different classes differs significantly."
-status: draft
+status: complete
 references:
   - id: notes
     label: "Data Preprocessing: Handling Imbalanced Data — supplied notes"
@@ -79,7 +79,12 @@ Handling imbalance involves modifying one or more of the following:
 
 ### Classification of techniques
 
-<Diagram file="mlp-handling-imbalanced-data-64" label="handling imbalanced data" />
+| Method | Techniques |
+|---|---|
+| Oversampling | Random Oversampling, SMOTE, ADASYN, Borderline-SMOTE, SVM-SMOTE |
+| Undersampling | Random Undersampling, Tomek Links, ENN, CNN, NearMiss, Cluster Centroids |
+| Hybrid methods | SMOTETomek, SMOTEENN |
+| Algorithm-level methods | Class Weight Adjustment, Balanced Bagging |
 
 <Topic id="ml-pipeline-concepts.data-preprocessing.handling-imbalanced-data.random-oversampling">1. Random Oversampling</Topic>
 
@@ -218,12 +223,12 @@ Average precision (AP) is a related summary using recall-weighted precision valu
 
 ### Interactive confusion matrix
 
-| Predicted + | Predicted − |
-| --- | --- |
+<Lab kind="demoConfusion" />
+
+| Actual / Predicted | Predicted + | Predicted − |
+| --- | --- | --- |
 | Actual + | TP | FN |
 | Actual − | FP | TN |
-
----
 
 ---
 
@@ -320,8 +325,6 @@ This correction is exact only under the class-prior-shift assumption and calibra
 
 ---
 
----
-
 ## 19. Which Method Should You Choose?
 
 | Situation | Recommended starting point |
@@ -343,8 +346,6 @@ This correction is exact only under the class-prior-shift assumption and calibra
 | Large dataset with diverse majority samples | Balanced Bagging / Balanced Random Forest |
 
 No method universally dominates the others. Choose based on validation performance, probability calibration, computational cost and domain constraints.
-
----
 
 ---
 
@@ -536,8 +537,6 @@ model = BalancedBaggingClassifier(
 
 model.fit(X_train, y_train)
 ```
-
----
 
 ---
 
