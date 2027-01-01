@@ -1,0 +1,35 @@
+---
+id: ml-pipeline-concepts
+title: ML pipeline concepts
+description: "Define a prediction task, prepare the data, compare models and check how well the selected model generalizes."
+status: complete
+references:
+  - id: notes
+    label: "ML Pipeline Concepts"
+    url: https://chatgpt.com/share/6b350d0d-e394-83ec-8d99-411fea87f154
+---
+
+A fraud classifier assigns a score to each transaction. Before training it, decide when the prediction must be available, which information is available at that moment and how to weigh missed fraud against false alarms. These choices determine what counts as a useful model.
+
+## From raw observations to a prediction
+
+| Pipeline decision | What to check in the fraud example |
+|---|---|
+| Define the target | Specify which outcome makes a transaction fraudulent and when that outcome becomes known. |
+| Collect and validate data | Keep a versioned snapshot. Check field types, missing values and unexpected changes in distributions. |
+| Prepare features | Use only information available at prediction time. A later fraud investigation can supply a label but would leak the answer as an input. |
+| Split the data | If the goal is to predict future transactions, evaluate on later observations. Fit preprocessing and feature selection on the training portion of each split. |
+| Compare models | Use validation results to choose the model, its hyperparameters and the decision threshold. Reserve the test set for the final evaluation. |
+
+## Interpreting the result
+
+Precision measures the fraction of flagged transactions that are fraudulent. Recall measures the fraction of fraudulent transactions that were flagged. Their harmonic mean is
+
+$$
+F_1=2\frac{\text{Precision}\cdot\text{Recall}}
+{\text{Precision}+\text{Recall}}.
+$$
+
+Two classifiers can have similar $F_1$ scores and send very different numbers of transactions for review. Inspect both components alongside the operational constraints.
+
+If training performance is strong but validation performance is weak, check the split and look for leakage or distribution changes before adjusting model complexity. The final topics cover how bias, variance and regularization affect generalization.

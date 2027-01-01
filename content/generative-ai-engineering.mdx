@@ -1,0 +1,59 @@
+---
+id: generative-ai-engineering
+title: Generative AI Engineering
+description: "Follow a ticket booking request through prompt design, retrieval, tool calls, evaluation and application architecture."
+status: complete
+references:
+  - id: notes
+    label: "Foundations, LLM APIs, prompts and embeddings"
+    url: https://chatgpt.com/share/6b35e8fa-6688-83ee-9466-aa3114f71cef
+  - id: applications
+    label: "Retrieval, agents, multimodal systems, evaluation and application architecture"
+    url: https://chatgpt.com/share/6b35e900-ebf0-83ee-bb8f-4c914a430956
+---
+
+> Find me two adjacent seats for a concert in Bengaluru this weekend under ₹3,000 each.
+
+The <Topic id="generative-ai-engineering.foundations">ticket booking assistant</Topic> illustrates a design decision that comes up throughout this section. Which parts of the request can the language model handle, and which require information or actions from another system?
+
+## Following the request
+
+1. **Interpret the request.** The model extracts the city, event type, date range, seat count, adjacency requirement and price limit. The application validates these fields before calling a service.
+2. **Find relevant information.** Embeddings and semantic search can retrieve venue rules or refund policies. The event service supplies concert listings. The booking service checks which adjacent seats are still available.
+3. **Coordinate the booking.** The assistant presents matching seats and the price per seat. The booking service manages seat locks. Payment requires authorization.
+
+<Diagram file="genai-foundations-1" label="The assistant coordinates retrieval, event search, booking and payment services." />
+
+[Open full-size diagram](/figures/genai-foundations-1.svg)
+
+## Retrieving a policy or checking a seat
+
+If the customer asks whether a ticket is refundable, the assistant can search indexed policy documents. During indexing, the system splits those documents into passages and records their embeddings and metadata. At query time, it retrieves and reranks passages before supplying evidence to the model.
+
+<Diagram file="genai-retrieval-augmented-generation-rag-1" label="Offline indexing prepares the documents. Online retrieval selects evidence for the answer." />
+
+[Open full-size retrieval diagram](/figures/genai-retrieval-augmented-generation-rag-1.svg)
+
+“Are these two seats still available?” requires a fresh lookup. Another customer could have reserved them since the last search. The booking service checks availability and manages the lock.
+
+## Evaluating the assistant
+
+Check each decision separately. Did the model interpret ₹3,000 as a limit **per seat**? Did the proposed seats meet the adjacency requirement? Did the booking service confirm availability? A fluent answer alone cannot establish any of these facts.
+
+<Diagram file="genai-generative-ai-evaluation-1" label="Evaluate response quality, retrieval quality, safety and operational performance separately." />
+
+[Open full-size evaluation diagram](/figures/genai-generative-ai-evaluation-1.svg)
+
+## Where to investigate a failure
+
+| What went wrong? | What to inspect |
+|---|---|
+| The model is too costly for the expected workload. | <Topic id="generative-ai-engineering.foundations">Foundations</Topic> covers model choice and cost constraints. |
+| A request times out or is retried repeatedly. | Check timeouts and retry policies in <Topic id="generative-ai-engineering.llm-api-engineering">LLM API Engineering</Topic>. |
+| The assistant treats the per-seat limit as the total budget. | Review the instructions and examples in <Topic id="generative-ai-engineering.prompt-engineering">Prompt Engineering</Topic>. |
+| A paraphrased question misses the relevant policy. | Examine similarity scores in <Topic id="generative-ai-engineering.embeddings-and-semantic-search">Embeddings and Semantic Search</Topic>. |
+| The correct policy exists but never reaches the model. | Trace retrieval, ranking and context selection in <Topic id="generative-ai-engineering.retrieval-augmented-generation-rag">Retrieval-Augmented Generation</Topic>. |
+| The assistant claims a booking succeeded before the service confirms it. | Check tool results and workflow state in <Topic id="generative-ai-engineering.ai-agents-and-workflows">AI Agents and Workflows</Topic>. |
+| A spoken request loses the seat count. | Inspect audio processing in <Topic id="generative-ai-engineering.multimodal-generative-ai">Multimodal Generative AI</Topic>. |
+| A new model gives better answers but responds more slowly. | Compare quality and latency in <Topic id="generative-ai-engineering.generative-ai-evaluation">Generative AI Evaluation</Topic>. |
+| Different services disagree about the reservation. | Trace state and service boundaries in <Topic id="generative-ai-engineering.generative-ai-application-architecture">Generative AI Application Architecture</Topic>. |
