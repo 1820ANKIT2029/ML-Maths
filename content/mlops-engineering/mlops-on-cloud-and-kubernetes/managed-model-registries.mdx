@@ -1,0 +1,79 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.managed-model-registries
+title: "Managed Model Registries"
+description: "A managed model registry is a centralized service for storing model metadata, managing model versions and controlling the model release lifecycle."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+A managed model registry is a centralized service for storing model metadata, managing model versions and controlling the model release lifecycle.
+
+## Model registry vs object storage vs container registry
+
+| Component | Stores |
+|---|---|
+| Object storage | Model files, datasets, artifacts |
+| Model registry | Model versions, lineage, metrics and metadata |
+| Container registry | Executable container images |
+| Experiment tracker | Training runs, parameters and results |
+| Feature store | Feature definitions and feature values |
+
+## 6.1 Model metadata
+
+```json
+{
+  "model_name": "cancellation-predictor",
+  "version": 5,
+  "framework": "XGBoost",
+  "dataset_version": "dataset-v12",
+  "feature_version": "features-v4",
+  "training_run_id": "run-501",
+  "artifact_uri": "s3://ml-models/cancellation/v5/",
+  "metrics": {
+    "accuracy": 0.94,
+    "precision": 0.91,
+    "recall": 0.89
+  },
+  "approval_status": "approved",
+  "git_commit": "82ac71f"
+}
+```
+
+## 6.2 Model promotion lifecycle
+
+<Diagram file="mlops-11-5" label="Managed Model Registries — Model promotion lifecycle" />
+
+[Open full-size diagram](/figures/mlops-11-5.svg)
+
+## 6.3 Model selection gates
+
+Suppose a candidate must satisfy
+
+$$
+Accuracy\geq0.93
+$$
+
+$$
+Recall\geq0.85
+$$
+
+$$
+P95_{\text{latency}}\leq100\text{ ms}
+$$
+
+$$
+ModelSize\leq500\text{ MB}
+$$
+
+| Model | Accuracy | Recall | P95 latency | Size | Decision |
+|---|---:|---:|---:|---:|---|
+| v1 | 0.91 | 0.82 | 50 ms | 100 MB | Reject |
+| v2 | 0.95 | 0.88 | 180 ms | 400 MB | Reject |
+| v3 | 0.94 | 0.89 | 80 ms | 300 MB | Accept |
+
+The highest-accuracy model may fail production requirements.

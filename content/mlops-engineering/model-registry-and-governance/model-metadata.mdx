@@ -1,0 +1,121 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-metadata
+title: "Model Metadata"
+description: "Model metadata is structured information describing a model, its origin, characteristics, performance, ownership and operational requirements."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 4.1 Definition
+
+Model metadata is structured information describing a model, its origin, characteristics, performance, ownership and operational requirements.
+
+## 4.2 Types of metadata
+
+| Category | Examples |
+|---|---|
+| Identity | Name, version, model ID |
+| Technical | Algorithm, framework, architecture |
+| Training | Epochs, batch size, learning rate |
+| Data | Dataset version, schema |
+| Performance | Accuracy, recall, F1-score |
+| Operational | Latency, memory, throughput |
+| Business | Use case, owner, business objective |
+| Governance | Approval status, reviewer |
+| Security | Artifact digest, signature reference |
+| Deployment | Environment, release ID |
+| Reproducibility | Seed, Git commit, image digest |
+
+## 4.3 Example metadata
+
+```json
+{
+  "model_name": "ticket-fraud-detector",
+  "version": "12",
+  "algorithm": "XGBoost",
+  "owner": "risk-engineering",
+  "run_id": "run-102",
+  "git_commit": "a83bc72",
+  "dataset_version": "v7",
+  "hyperparameters": {
+    "learning_rate": 0.05,
+    "max_depth": 8,
+    "n_estimators": 300
+  },
+  "metrics": {
+    "precision": 0.94,
+    "recall": 0.96,
+    "f1_score": 0.95,
+    "roc_auc": 0.982
+  },
+  "operational": {
+    "p95_latency_ms": 12,
+    "memory_mb": 320
+  },
+  "governance": {
+    "validation_status": "passed",
+    "approval_status": "pending"
+  }
+}
+```
+
+## 4.4 Metadata using MLflow tags
+
+[See implementation 1 (Python)](#1-python--metadata-using-mlflow-tags)
+
+## 4.5 Model signature
+
+A model signature defines the expected structure of model inputs and outputs.
+
+Example input schema
+
+| Feature | Type |
+|---|---|
+| booking_amount | Double |
+| account_age_days | Integer |
+| failed_payments | Integer |
+| bookings_last_hour | Integer |
+| is_new_device | Boolean |
+
+Output schema
+
+| Field | Type |
+|---|---|
+| fraud_probability | Double |
+
+Mathematically,
+
+$$
+f:\mathcal X\rightarrow\mathcal Y
+$$
+
+For a binary fraud probability model,
+
+$$
+f:\mathbb R^d\rightarrow[0,1]
+$$
+
+A signature helps detect incompatible input and output structures before or during inference. Separate validation is needed for semantic constraints such as valid ranges and feature freshness.
+
+## Implementation
+
+### 1. Python — Metadata using MLflow tags
+
+```python
+client.set_model_version_tag(
+    name="ticket-fraud-detector",
+    version="12",
+    key="validation_status",
+    value="passed"
+)
+
+client.set_model_version_tag(
+    name="ticket-fraud-detector",
+    version="12",
+    key="dataset_version",
+    value="v7"
+)
+```

@@ -1,0 +1,130 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-deployment-and-rollback
+title: "LLM Deployment and Rollback"
+description: "LLM deployment is the controlled release of a generative AI application configuration into a target environment."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+LLM deployment is the controlled release of a generative AI application configuration into a target environment.
+
+A production release may include multiple independently versioned components.
+
+## 19.1 LLM release manifest
+
+```yaml
+release:
+  id: ticket-assistant-v12
+
+  application:
+    image: ticket-assistant:2.1.0
+
+  generation:
+    model: model-v4
+    prompt: refund-prompt-v8
+    config: generation-config-v5
+
+  retrieval:
+    embedding: embedding-v3
+    index: policy-index-v12
+    reranker: reranker-v2
+
+  tools:
+    schema: booking-tools-v4
+    authorization_policy: tool-policy-v6
+
+  guardrails:
+    config: guardrails-v7
+
+  evaluation:
+    dataset: golden-dataset-v9
+    report: evaluation-run-501
+
+  previous_release:
+    id: ticket-assistant-v11
+```
+
+In production, use immutable artifact identifiers and provider model snapshots where available.
+
+## 19.2 Deployment strategies
+
+| Strategy | Description |
+|---|---|
+| Rolling deployment | Gradually replace application replicas |
+| Blue-green deployment | Maintain two release environments |
+| Canary deployment | Expose a small traffic percentage |
+| Shadow deployment | Evaluate candidate alongside production |
+| A/B testing | Compare outcomes across assigned groups |
+| Feature flags | Enable selected capabilities conditionally |
+| Prompt-only release | Change prompt while preserving other components |
+| Index-only release | Publish a compatible retrieval index |
+| Model routing release | Change model selection or traffic allocation |
+
+## 19.3 Deployment pipeline
+
+<Diagram file="mlops-12-15" label="LLM Deployment and Rollback — Deployment pipeline" />
+
+[Open full-size diagram](/figures/mlops-12-15.svg)
+
+Shadow deployments should suppress real side effects from candidate tool calls and respect data-processing permissions.
+
+## 19.4 Canary deployment example
+
+Suppose daily traffic is 100,000 requests.
+
+| Stage | Candidate traffic | Candidate requests/day |
+|---|---:|---:|
+| Stage 1 | 1% | 1,000 |
+| Stage 2 | 5% | 5,000 |
+| Stage 3 | 25% | 25,000 |
+| Stage 4 | 50% | 50,000 |
+| Stage 5 | 100% | 100,000 |
+
+For conversational applications, use stable user or session assignments to avoid switching configurations unpredictably during an active conversation.
+
+## 19.5 Rollback triggers
+
+Illustrative production thresholds:
+
+| Metric | Trigger |
+|---|---|
+| Error rate | Above 2% for a sustained interval |
+| P95 TTFT | Above 2 seconds |
+| Hallucination rate | Above 5% on validated samples |
+| Tool execution failures | Above 3% |
+| Unauthorized action | Confirmed occurrence |
+| Cost per successful task | Increase exceeding 30% |
+| Schema validity | Below 99% |
+| Retrieval recall | Significant regression |
+| Fallback usage | Unexpected sustained increase |
+
+## 19.6 Types of rollback
+
+| Failure | Rollback action |
+|---|---|
+| Prompt regression | Restore previous prompt |
+| Model quality regression | Restore previous model configuration |
+| Embedding incompatibility | Restore compatible embedding-index pair |
+| Incorrect retrieval results | Restore validated retrieval configuration |
+| Tool schema mismatch | Restore compatible tool integration |
+| Guardrail regression | Restore validated guardrail policy |
+| Routing failure | Restore previous routing rules |
+| Application failure | Restore previous application image |
+
+### Important rollback principle
+
+Some components must be restored together.
+
+$$
+Release_v=
+(Model_v,Prompt_v,Embedding_v,Index_v,ToolSchema_v,\ldots)
+$$
+
+A rollback should restore a compatible release while preserving current authorization, document deletion and mandatory policy requirements.
+
+Rolling back software does not reverse completed bookings, payments or cancellations. Those require separate reconciliation or approved compensating transactions.

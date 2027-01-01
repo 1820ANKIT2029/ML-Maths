@@ -1,0 +1,118 @@
+---
+id: mlops-engineering.mlops-foundations.reproducibility-and-provenance
+title: "Reproducibility and Provenance"
+description: "Reproducibility is the ability to repeat an experiment and obtain equivalent results."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+**Reproducibility** is the ability to repeat an experiment and obtain equivalent results.
+
+**Provenance** is the recorded history of how a dataset, model or artifact was created.
+
+**Lineage** represents the dependency relationships between artifacts and processing steps.
+
+## Differences
+
+| Concept | Question answered |
+|---|---|
+| Versioning | Which version is this? |
+| Experiment tracking | What happened during training? |
+| Reproducibility | Can we recreate the result? |
+| Provenance | How was this artifact created? |
+| Lineage | What does this artifact depend on? |
+| Auditability | Can we verify the history and decisions? |
+
+## ML lineage graph
+
+<Diagram file="mlops-1-8" label="Reproducibility and Provenance — ML lineage graph" />
+
+[Open full-size diagram](/figures/mlops-1-8.svg)
+
+## Mathematical representation
+
+Lineage can be represented as a directed acyclic graph:
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+- $V$ represents datasets, transformations, executions and artifacts.
+- $E$ represents dependency relationships.
+
+For a model $M$:
+
+$$
+\operatorname{Ancestors}(M)=
+\{v\in V:v\leadsto M\}
+$$
+
+This identifies upstream dependencies that contributed to the model.
+
+For a dataset $D$:
+
+$$
+\operatorname{Descendants}(D)=
+\{v\in V:D\leadsto v\}
+$$
+
+This identifies downstream artifacts potentially affected by a dataset issue.
+
+## Example provenance record
+
+```json
+{
+  "model_name": "ticket-demand",
+  "model_version": 7,
+  "run_id": "run-102",
+  "git_commit": "a73bc91",
+  "dataset_version": "v5",
+  "feature_pipeline": "v4",
+  "random_seed": 42,
+  "python_version": "3.11",
+  "algorithm": "XGBoost",
+  "hyperparameters": {
+    "learning_rate": 0.05,
+    "max_depth": 8,
+    "n_estimators": 500
+  },
+  "metrics": {
+    "mae": 11.2,
+    "rmse": 16.8
+  }
+}
+```
+
+## Practical importance
+
+Suppose a dataset contains incorrectly labelled booking records.
+
+Using lineage, we can identify:
+
+1. Which dataset versions contain the error.
+2. Which feature pipelines processed them.
+3. Which models were trained using them.
+4. Which versions reached production.
+5. Which predictions may be affected.
+6. Which models require re-evaluation or retraining.
+
+This is known as **impact analysis**.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| MLflow | Experiment and model provenance |
+| DVC | Dataset and pipeline dependencies |
+| OpenLineage | Standardized lineage events |
+| Marquez | Lineage metadata management |
+| DataHub | Metadata discovery and lineage |
+| Apache Atlas | Data governance |
+| Kubeflow Pipelines | Pipeline execution metadata |

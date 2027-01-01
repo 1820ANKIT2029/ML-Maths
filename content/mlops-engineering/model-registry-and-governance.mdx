@@ -1,0 +1,261 @@
+---
+id: mlops-engineering.model-registry-and-governance
+title: "Model Registry and Governance"
+description: "Model Registry is a centralized system for managing trained machine learning models, their versions, metadata, lineage and lifecycle."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 0. Introduction
+
+**Model Registry** is a centralized system for managing trained machine learning models, their versions, metadata, lineage and lifecycle.
+
+**Model Governance** is the collection of policies, processes, controls and responsibilities that ensure machine learning models are developed, approved, deployed and maintained responsibly.
+
+Training infrastructure produces models. Model registry and governance determine which models are trustworthy, approved and suitable for production.
+
+### Why is model governance required?
+
+Suppose your organization trains 100 fraud detection models every month.
+
+Several questions arise.
+
+- Which model is currently running in production?
+- Which dataset was used to train it?
+- Which Git commit generated it?
+- Why was this model selected?
+- Who approved its deployment?
+- Has the model artifact been modified?
+- Can we reproduce its training?
+- Can we roll back to the previous version?
+- Does it satisfy business and operational requirements?
+
+Model registry and governance provide mechanisms to answer these questions.
+
+### Overall architecture
+
+<Diagram file="mlops-6-1" label="Model Registry and Governance — Overall architecture" />
+
+[Open full-size diagram](/figures/mlops-6-1.svg)
+
+---
+
+## 12. Production Model Governance System Design
+
+### 12.1 High-level architecture
+
+<Diagram file="mlops-6-8" label="Model Registry and Governance — High-level architecture" />
+
+[Open full-size diagram](/figures/mlops-6-8.svg)
+
+### 12.2 Database design
+
+For a custom Spring Boot governance service integrated with MLflow, the following relational entities can be used.
+
+<Diagram file="mlops-6-9" label="Model Registry and Governance — Database design" />
+
+[Open full-size diagram](/figures/mlops-6-9.svg)
+
+#### Core tables
+
+| Table | Important attributes |
+|---|---|
+| `registered_models` | id, name, owner, description |
+| `model_versions` | id, model_id, version, run_id, status |
+| `training_runs` | id, git_commit, config_uri, seed |
+| `dataset_versions` | id, name, version, snapshot_uri |
+| `run_datasets` | run_id, dataset_id, role |
+| `model_artifacts` | id, version_id, uri, digest |
+| `validation_results` | id, version_id, gate, result |
+| `approvals` | id, version_id, reviewer, decision |
+| `deployments` | id, version_id, environment, status |
+| `audit_events` | id, actor, action, timestamp, details |
+
+MLflow can remain responsible for model registration and version metadata while the governance service manages organization-specific approval and release policies.
+
+### 12.3 REST API design
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/models` | Register model |
+| GET | `/models/{id}` | Retrieve model |
+| GET | `/models/{id}/versions` | List versions |
+| GET | `/versions/{id}/lineage` | Retrieve lineage |
+| POST | `/versions/{id}/validate` | Execute validation |
+| POST | `/versions/{id}/approvals` | Submit approval |
+| POST | `/versions/{id}/promote` | Request promotion |
+| GET | `/versions/{id}/artifacts` | Retrieve artifact metadata |
+| POST | `/deployments` | Initiate deployment |
+| POST | `/deployments/{id}/rollback` | Roll back deployment |
+| GET | `/versions/{id}/audit` | Retrieve audit history |
+
+### 12.4 Event-driven architecture
+
+Kafka events can decouple model governance components.
+
+| Kafka topic | Producer | Consumer |
+|---|---|---|
+| `model-registered` | Registry integration | Validation service |
+| `model-validated` | Validation service | Approval service |
+| `model-approved` | Approval service | Release controller |
+| `model-rejected` | Approval service | Notification service |
+| `model-promoted` | Release controller | Deployment service |
+| `model-deployed` | Deployment service | Monitoring service |
+| `model-degraded` | Monitoring service | Incident service |
+| `model-rollback-requested` | Incident service | Deployment service |
+
+Important distributed systems concepts include
+
+- Idempotent consumers
+- Transactional outbox
+- Optimistic locking
+- Dead-letter topics
+- Retry with exponential backoff
+- Event correlation IDs
+- State machine transitions
+- Compensating actions
+
+For example, two concurrent promotion requests should not silently overwrite each other's production selection. Use a controlled release workflow that checks the expected current version before changing it.
+
+---
+
+## 13. Practical Project — Build a Model Registry and Governance Platform
+
+This project would combine your Spring Boot, Kafka, distributed systems and ML knowledge.
+
+### Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js |
+| Governance backend | Spring Boot |
+| Training | Python, Scikit-learn, PyTorch |
+| Model registry | MLflow |
+| Metadata database | PostgreSQL |
+| Artifact storage | MinIO |
+| Dataset versioning | DVC |
+| Messaging | Apache Kafka |
+| Authentication | Keycloak |
+| Authorization | RBAC |
+| Policy evaluation | Open Policy Agent |
+| Artifact signing | Sigstore Cosign |
+| Containerization | Docker |
+| CI/CD | GitHub Actions |
+| Monitoring | Prometheus, Grafana |
+
+### Phase 1 — Model registry
+
+- Deploy MLflow, PostgreSQL and MinIO.
+- Train multiple classification models.
+- Register model versions.
+- Store metrics and artifacts.
+- Implement champion and challenger aliases.
+
+### Phase 2 — Model lineage
+
+- Connect training runs to Git commits.
+- Version datasets.
+- Record training configurations.
+- Build a lineage visualization.
+- Implement upstream and downstream dependency queries.
+
+### Phase 3 — Governance service
+
+- Build Spring Boot REST APIs.
+- Implement model lifecycle states.
+- Integrate Keycloak.
+- Implement reviewer roles.
+- Maintain approval records.
+- Record audit events.
+
+### Phase 4 — Automated validation
+
+- Implement quality gates.
+- Compare models against production baselines.
+- Validate inference schemas.
+- Execute latency benchmarks.
+- Generate model cards and dataset cards.
+
+### Phase 5 — Promotion and deployment
+
+- Implement Kafka-based release events.
+- Verify artifact integrity.
+- Deploy approved models.
+- Implement canary releases.
+- Implement automatic rollback conditions.
+
+### Phase 6 — Audit and reproducibility
+
+- Reproduce an earlier experiment.
+- Verify model artifact digests.
+- Trace predictions to deployed versions.
+- Investigate a simulated corrupted dataset.
+- Identify all affected downstream models.
+
+---
+
+## 14. Important Interview Questions
+
+#### Q1. Why do we need a model registry when Git already exists?
+
+Git manages source code. A model registry manages trained model versions, their artifacts, experiment relationships, metadata and lifecycle references.
+
+#### Q2. Can the latest model automatically become the production model?
+
+Only if the organization's release policy permits automated promotion and all required validation and approval conditions pass.
+
+#### Q3. What is the difference between a model version and an alias?
+
+A version identifies a particular registered model iteration. An alias is a mutable reference that can be reassigned to another version.
+
+#### Q4. How do you identify models affected by a corrupted dataset?
+
+Perform forward traversal of the lineage graph starting from the affected dataset version.
+
+#### Q5. Why should preprocessing be versioned alongside a model?
+
+A change in preprocessing can change model inputs and predictions even when the learned weights remain identical.
+
+#### Q6. How do you prevent unauthorized model promotion?
+
+Use role-based access control, independent approvals where appropriate, protected artifact storage, release policies and audited deployment pipelines.
+
+#### Q7. Is a checksum sufficient to establish model authenticity?
+
+A checksum establishes content consistency against a trusted expected value. Authenticity additionally requires a trusted mechanism for establishing the artifact's origin.
+
+#### Q8. Why might a model with higher accuracy be rejected?
+
+It may violate latency, memory, recall, business cost, robustness, fairness or operational requirements.
+
+#### Q9. What information is needed to reproduce a prediction?
+
+The exact model artifact, input feature values, preprocessing version, runtime configuration, decision threshold and relevant serving logic.
+
+#### Q10. What is the difference between model promotion and deployment?
+
+Promotion changes a model's approved lifecycle status or selection. Deployment makes a specific model version available to serve predictions.
+
+---
+
+## 15. Quick Revision Summary
+
+| Concept | Core purpose |
+|---|---|
+| Model registry | Centralized model lifecycle management |
+| Model versioning | Identify individual model iterations |
+| Model lineage | Trace model dependencies and origins |
+| Model metadata | Describe model characteristics |
+| Stage promotion | Control lifecycle transitions |
+| Approval workflows | Establish authorization and responsibility |
+| Release gates | Enforce acceptance conditions |
+| Model cards | Document model behavior and limitations |
+| Dataset documentation | Document dataset origin and quality |
+| Artifact integrity | Detect unauthorized content changes |
+| Reproducibility | Recreate training results |
+| Auditability | Reconstruct model history and decisions |
+
+**The fundamental objective of model governance is to ensure that every production model is identifiable, traceable, validated, authorized, reproducible, verifiable and recoverable.**

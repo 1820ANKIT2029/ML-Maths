@@ -1,0 +1,137 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-versioning
+title: "Model Versioning"
+description: "Model versioning assigns a unique identity to each registered iteration of a machine learning model."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 2.1 Definition
+
+Model versioning assigns a unique identity to each registered iteration of a machine learning model.
+
+A model depends on multiple versioned components.
+
+$$
+M_v=F(C_v,D_v,H_v,E_v,S_v)
+$$
+
+Where
+
+- $C_v$ — source code version
+- $D_v$ — dataset version
+- $H_v$ — hyperparameter configuration
+- $E_v$ — execution environment
+- $S_v$ — random state and training settings
+
+A change in any of these components may produce a different model.
+
+## 2.2 Why Git alone is insufficient
+
+Traditional software can often be reconstructed from source code and dependencies.
+
+ML systems additionally depend on data, learned parameters, randomness and training infrastructure.
+
+| Component | Versioning mechanism |
+|---|---|
+| Source code | Git |
+| Dataset | DVC, lakeFS |
+| Features | Feature definitions and snapshots |
+| Model | MLflow Model Registry |
+| Environment | Docker image digest |
+| Configuration | Git, Hydra |
+| Dependencies | Lock files |
+| Infrastructure | Terraform |
+
+## 2.3 Versioning strategies
+
+### A. Sequential versioning
+
+```text
+fraud-detector
+    v1
+    v2
+    v3
+    v4
+```
+
+MLflow uses numeric version identifiers within a registered model.
+
+### B. Semantic versioning
+
+$$
+MAJOR.MINOR.PATCH
+$$
+
+Example — `2.3.1`
+
+| Change | Example |
+|---|---|
+| Major | Breaking input schema change |
+| Minor | Compatible model improvement |
+| Patch | Compatible packaging correction |
+
+Semantic versioning can be maintained as additional application-level metadata.
+
+### C. Content-based versioning
+
+Use a digest of the model artifact.
+
+$$
+ID=SHA256(\text{artifact bytes})
+$$
+
+This provides a content identity for a particular serialized artifact.
+
+### D. Timestamp-based versioning
+
+```text
+fraud-detector-2027-01-01-120000
+```
+
+Useful for regularly scheduled retraining, provided uniqueness is ensured.
+
+## 2.4 Immutable versions and mutable aliases
+
+The recommended design is to preserve immutable model artifacts while allowing aliases to change.
+
+<Diagram file="mlops-6-3" label="Model Versioning — Immutable versions and mutable aliases" />
+
+[Open full-size diagram](/figures/mlops-6-3.svg)
+
+After approval, the `champion` alias can move from v3 to v4.
+
+| Alias | Before release | After release |
+|---|---|---|
+| Champion | v3 | v4 |
+| Previous | v2 | v3 |
+| Challenger | v4 | v5 |
+
+The underlying artifact versions remain unchanged.
+
+Artifact immutability should be enforced through storage and access policies.
+
+## 2.5 Model rollback
+
+If v4 produces unexpected behavior, restore v3.
+
+[See implementation 1 (Python)](#1-python--model-rollback)
+
+Changing an alias does not automatically replace models already loaded in running inference services. The deployment system must reload or redeploy the selected version.
+
+For reliable releases, resolve the alias to a specific version, record that version and deploy the pinned artifact.
+
+## Implementation
+
+### 1. Python — Model rollback
+
+```python
+client.set_registered_model_alias(
+    name="ticket-fraud-detector",
+    alias="champion",
+    version="3"
+)
+```

@@ -1,0 +1,156 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.kubeflow-pipelines
+title: "Kubeflow Pipelines"
+description: "Kubeflow Pipelines (KFP) is a platform for building and executing portable, containerized ML workflows, commonly on Kubernetes."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Kubeflow Pipelines (KFP) is a platform for building and executing portable, containerized ML workflows, commonly on Kubernetes.
+
+It is particularly suitable for:
+
+- Distributed training.
+- GPU workloads.
+- Containerized ML components.
+- ML experimentation.
+- Reusable training pipelines.
+- Kubernetes-based ML platforms.
+
+KFP supports reusable pipeline components and execution caching. ([kubeflow.org](https://www.kubeflow.org/docs/components/pipelines/user-guides/core-functions/caching/))
+
+## Architecture
+
+<Diagram file="mlops-4-18" label="Kubeflow Pipelines" />
+
+[Open full-size diagram](/figures/mlops-4-18.svg)
+
+## Important components
+
+| Component | Responsibility |
+|---|---|
+| Component | Reusable computation |
+| DSL | Python workflow definition |
+| Compiler | Generates pipeline specification |
+| Pipeline run | Workflow execution |
+| Artifact | Dataset, model or output |
+| Experiment | Group of pipeline runs |
+| Cache | Reuse eligible outputs |
+| Kubernetes | Container scheduling |
+
+## Example — KFP DSL
+
+This minimal example demonstrates component dependencies and compilation.
+
+[See implementation 1 (Python)](#1-python--example--kfp-dsl)
+
+The component bodies demonstrate data flow. A real implementation must write the feature dataset and model artifacts to accessible storage.
+
+## Caching
+
+[See implementation 2 (Python)](#2-python--caching)
+
+## Containerized execution
+
+Each component can have its own:
+
+- Container image.
+- Python dependencies.
+- CPU requests.
+- Memory limits.
+- Accelerator requirements.
+- Environment configuration.
+
+## Advantages
+
+- Kubernetes-native ML execution.
+- Container isolation.
+- Reusable ML components.
+- Artifact-oriented workflows.
+- GPU scheduling integration.
+- Pipeline caching.
+
+## Limitations
+
+- Requires Kubernetes knowledge.
+- More infrastructure than lightweight local workflows.
+- Container build and startup overhead.
+- Cluster administration complexity.
+
+## Implementation
+
+### 1. Python — Example — KFP DSL
+
+```python
+from kfp import dsl, compiler
+
+
+@dsl.component
+def generate_features(
+    dataset_uri: str
+) -> str:
+
+    return dataset_uri + "/features.parquet"
+
+
+@dsl.component
+def train_model(
+    feature_uri: str,
+    learning_rate: float
+) -> str:
+
+    print("Training using", feature_uri)
+    print("Learning rate", learning_rate)
+
+    return feature_uri + ".model"
+
+
+@dsl.component
+def evaluate_model(model_uri: str):
+
+    print("Evaluating", model_uri)
+
+
+@dsl.pipeline(
+    name="ticket-demand-pipeline"
+)
+def training_pipeline(
+    dataset_uri: str,
+    learning_rate: float = 0.01
+):
+
+    features = generate_features(
+        dataset_uri=dataset_uri
+    )
+
+    model = train_model(
+        feature_uri=features.output,
+        learning_rate=learning_rate
+    )
+
+    evaluate_model(
+        model_uri=model.output
+    )
+
+
+compiler.Compiler().compile(
+    pipeline_func=training_pipeline,
+    package_path="pipeline.yaml"
+)
+```
+
+### 2. Python — Caching
+
+```python
+model = train_model(
+    feature_uri=features.output,
+    learning_rate=learning_rate
+)
+
+model.set_caching_options(False)
+```

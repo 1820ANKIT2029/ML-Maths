@@ -1,0 +1,178 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.prefect
+title: "Prefect"
+description: "Prefect is a Python-native workflow orchestration framework that uses flows and tasks to coordinate execution, retries, concurrency and automation."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Prefect is a Python-native workflow orchestration framework that uses flows and tasks to coordinate execution, retries, concurrency and automation.
+
+It is useful for workflows that require dynamic Python control flow.
+
+Prefect supports task execution patterns including direct calls, submitted work and event-based automations. ([prefect.io](https://www.prefect.io/docs/v3/concepts/tasks), [prefect.io](https://www.prefect.io/docs/v3/concepts/automations))
+
+## Architecture
+
+<Diagram file="mlops-4-20" label="Prefect" />
+
+[Open full-size diagram](/figures/mlops-4-20.svg)
+
+## Core concepts
+
+| Concept | Description |
+|---|---|
+| Flow | Complete workflow |
+| Task | Tracked execution unit |
+| Deployment | Configuration for remote or scheduled runs |
+| Work pool | Infrastructure configuration |
+| Worker | Executes or provisions workflow runs |
+| Future | Reference to submitted task result |
+| State | Execution status |
+| Automation | Event-based response |
+| Cache policy | Result reuse conditions |
+
+## Basic example
+
+[See implementation 1 (Prefect)](#1-prefect--basic-example)
+
+## Dynamic workflow
+
+[See implementation 2 (Python)](#2-python--dynamic-workflow)
+
+Invocation:
+
+[See implementation 3 (Python)](#3-python--dynamic-workflow)
+
+## Advantages
+
+- Simple Python-based development.
+- Dynamic execution.
+- Built-in task state tracking.
+- Convenient retries.
+- Supports local and remote execution.
+- Suitable for incremental workflow adoption.
+
+## Limitations
+
+- Production deployment requires execution infrastructure.
+- Persistence and caching policies need configuration.
+- Large-scale ML governance requires integration with other tools.
+
+## Implementation
+
+### 1. Prefect — Basic example
+
+```python
+from prefect import flow, task
+
+
+@task(
+    retries=3,
+    retry_delay_seconds=30
+)
+def ingest():
+
+    return load_dataset()
+
+
+@task
+def validate(data):
+
+    return validate_dataset(data)
+
+
+@task
+def features(data):
+
+    return generate_features(data)
+
+
+@task
+def train(data, algorithm):
+
+    return train_model(
+        data,
+        algorithm
+    )
+
+
+@task
+def compare(results):
+
+    return min(
+        results,
+        key=lambda result: result["mae"]
+    )
+
+
+@flow(name="ticket-demand-training")
+def training_pipeline():
+
+    raw = ingest()
+
+    clean = validate(raw)
+
+    X = features(clean)
+
+    rf = train.submit(
+        X,
+        "random_forest"
+    )
+
+    xgb = train.submit(
+        X,
+        "xgboost"
+    )
+
+    best = compare([
+        rf.result(),
+        xgb.result()
+    ])
+
+    return best
+
+
+if __name__ == "__main__":
+    training_pipeline()
+```
+
+### 2. Python — Dynamic workflow
+
+```python
+@flow
+def experiment(algorithms):
+
+    data = ingest()
+
+    futures = []
+
+    for algorithm in algorithms:
+
+        result = train.submit(
+            data,
+            algorithm
+        )
+
+        futures.append(result)
+
+    return [
+        future.result()
+        for future in futures
+    ]
+```
+
+### 3. Python — Dynamic workflow
+
+```python
+experiment([
+    "random_forest",
+    "xgboost",
+    "mlp"
+])
+```

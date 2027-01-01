@@ -1,0 +1,312 @@
+---
+id: mlops-engineering.ml-experiment-management.experiment-tracking-mlflow-weights-biases
+title: "Experiment Tracking (MLflow, Weights & Biases)"
+description: "Experiment tracking is the process of recording the inputs, execution history, outputs and performance of ML experiments."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Experiment tracking is the process of recording the inputs, execution history, outputs and performance of ML experiments.
+
+It provides a centralized history of model development.
+
+## Why experiment tracking?
+
+Without experiment tracking, a developer may maintain files like:
+
+```text
+model.pkl
+model_new.pkl
+model_best.pkl
+model_best_final.pkl
+model_final_v2.pkl
+model_final_corrected.pkl
+```
+
+After several weeks, it becomes difficult to determine which model corresponds to which dataset, configuration or result.
+
+Experiment tracking associates each execution with a unique run ID and structured metadata.
+
+## Experiment tracking architecture
+
+<Diagram file="mlops-2-2" label="Experiment Tracking (MLflow, Weights &amp; Biases) — Experiment tracking architecture" />
+
+[Open full-size diagram](/figures/mlops-2-2.svg)
+
+## Information to track
+
+| Category | Examples |
+|---|---|
+| Experiment identity | Experiment name, run ID |
+| Hyperparameters | Learning rate, batch size |
+| Model architecture | Layers, activation functions |
+| Training metrics | Training loss, training accuracy |
+| Validation metrics | Validation loss, F1, RMSE |
+| Dataset | Version, fingerprint, split |
+| Source code | Git commit |
+| Environment | Python, CUDA, dependencies |
+| Artifacts | Models, plots, reports |
+| Resources | CPU, GPU, RAM |
+| Execution | Start time, duration, status |
+| Metadata | Author, hypothesis, tags |
+
+---
+
+## 2.1.1 MLflow
+
+MLflow is an open-source platform for managing ML experiments, model artifacts and model lifecycles.
+
+### Important components
+
+| Component | Responsibility |
+|---|---|
+| MLflow Tracking | Record experiments and runs |
+| MLflow Models | Package and represent models |
+| Model Registry | Manage registered model versions |
+| Tracking Server | Centralized experiment management |
+| Artifact Store | Store generated files |
+| Backend Store | Store structured metadata |
+
+MLflow supports manual logging, automatic logging, run comparison, dataset tracking and model management. ([mlflow.org](https://mlflow.org/docs/latest/ml/tracking/))
+
+### Installation
+
+[See implementation 1 (Shell)](#1-shell--installation)
+
+### Start tracking server
+
+[See implementation 2 (Shell)](#2-shell--start-tracking-server)
+
+Dashboard:
+
+```text
+http://127.0.0.1:5000
+```
+
+### Basic experiment tracking
+
+[See implementation 3 (MLflow)](#3-mlflow--basic-experiment-tracking)
+
+### Automatic logging
+
+MLflow can automatically capture parameters, metrics and models for supported frameworks.
+
+[See implementation 4 (MLflow)](#4-mlflow--automatic-logging)
+
+Automatic logging reduces repetitive code. Explicitly log business metrics and metadata that the integration cannot infer.
+
+---
+
+## 2.1.2 Weights & Biases (W&B)
+
+Weights & Biases is an experiment management platform used for tracking, visualizing and comparing ML training runs.
+
+It is particularly useful for deep learning experiments involving long training processes, large hyperparameter searches and collaborative development.
+
+### Important components
+
+| Component | Responsibility |
+|---|---|
+| Runs | Individual training executions |
+| Config | Hyperparameters |
+| History | Time-series training metrics |
+| Summary | Final or selected metrics |
+| Artifacts | Versioned files and datasets |
+| Sweeps | Hyperparameter optimization |
+| Reports | Experiment documentation |
+| Workspace | Interactive visualization |
+
+### Installation
+
+[See implementation 5 (Shell)](#5-shell--installation)
+
+Authenticate:
+
+[See implementation 6 (Shell)](#6-shell--installation)
+
+### Example
+
+[See implementation 7 (scikit-learn)](#7-scikit-learn--example)
+
+### Deep learning tracking
+
+[See implementation 8 (Weights & Biases)](#8-weights--biases--deep-learning-tracking)
+
+W&B runs can associate logged metrics with configuration and output artifacts, while Sweeps manages hyperparameter searches. ([docs.coreweave.com](https://docs.coreweave.com/products/wandb/ref/python/public-api/run), [docs.coreweave.com](https://docs.coreweave.com/products/wandb/sweeps))
+
+---
+
+## 2.1.3 MLflow vs Weights & Biases
+
+| Property | MLflow | Weights & Biases |
+|---|---|---|
+| Experiment tracking | Yes | Yes |
+| Model management | Model Registry | Registry and Artifacts |
+| Hyperparameter search | Integrates with tuning frameworks | Built-in Sweeps |
+| Visualization | Tracking dashboard | Interactive workspaces |
+| Self-hosting | Common deployment option | Available under applicable offerings |
+| Hosted platform | Available | Available |
+| Resource monitoring | Supported | Supported |
+| Collaboration | Tracking server | Projects and reports |
+| Typical use | End-to-end ML lifecycle | Experimentation and visualization |
+
+### Recommendation for learning
+
+For your MLOps project:
+
+- Start with MLflow.
+- Use PostgreSQL as the metadata database.
+- Use MinIO for artifact storage.
+- Integrate Optuna for hyperparameter optimization.
+- Explore W&B for deep learning experiment visualization.
+
+## Implementation
+
+### 1. Shell — Installation
+
+```bash
+pip install mlflow scikit-learn pandas
+```
+
+### 2. Shell — Start tracking server
+
+```bash
+mlflow server \
+    --backend-store-uri sqlite:///mlflow.db \
+    --artifacts-destination ./mlartifacts \
+    --host 127.0.0.1 \
+    --port 5000
+```
+
+### 3. MLflow — Basic experiment tracking
+
+```python
+import mlflow
+import mlflow.sklearn
+
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+
+mlflow.set_experiment("ticket-demand-prediction")
+
+with mlflow.start_run(run_name="random-forest-v1"):
+
+    params = {
+        "n_estimators": 200,
+        "max_depth": 10,
+        "random_state": 42
+    }
+
+    mlflow.log_params(params)
+
+    model = RandomForestRegressor(**params)
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_val)
+
+    mae = mean_absolute_error(y_val, predictions)
+
+    mlflow.log_metric("val_mae", mae)
+
+    mlflow.set_tag("dataset_version", "v3")
+
+    mlflow.sklearn.log_model(
+        model,
+        name="model"
+    )
+```
+
+### 4. MLflow — Automatic logging
+
+```python
+import mlflow
+
+mlflow.sklearn.autolog()
+
+with mlflow.start_run():
+
+    model = RandomForestRegressor(
+        n_estimators=200,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    model.score(X_val, y_val)
+```
+
+### 5. Shell — Installation
+
+```bash
+pip install wandb
+```
+
+### 6. Shell — Installation
+
+```bash
+wandb login
+```
+
+### 7. scikit-learn — Example
+
+```python
+import wandb
+
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+
+config = {
+    "n_estimators": 200,
+    "max_depth": 10,
+    "random_state": 42
+}
+
+with wandb.init(
+    project="ticket-demand",
+    name="random-forest-v1",
+    config=config
+) as run:
+
+    model = RandomForestRegressor(**config)
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_val)
+
+    mae = mean_absolute_error(
+        y_val,
+        predictions
+    )
+
+    run.log({
+        "val_mae": mae
+    })
+```
+
+### 8. Weights & Biases — Deep learning tracking
+
+```python
+with wandb.init(
+    project="ticket-demand"
+) as run:
+
+    for epoch in range(100):
+
+        train_loss = train_one_epoch()
+
+        val_loss = validate()
+
+        run.log({
+            "epoch": epoch,
+            "train_loss": train_loss,
+            "val_loss": val_loss
+        })
+```

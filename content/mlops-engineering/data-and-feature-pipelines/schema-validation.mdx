@@ -1,0 +1,213 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.schema-validation
+title: "Schema Validation"
+description: "Schema validation checks whether data conforms to an expected structure, data type and set of constraints."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Schema validation checks whether data conforms to an expected structure, data type and set of constraints.
+
+A schema can be represented as:
+
+$$
+S=\{(c_i,T_i,C_i)\}_{i=1}^{d}
+$$
+
+Where:
+
+- $c_i$ is the column name.
+- $T_i$ is the expected data type.
+- $C_i$ is the set of constraints.
+
+## Example booking schema
+
+| Field | Type | Constraint |
+|---|---|---|
+| `event_id` | String | Required, unique per event message |
+| `booking_id` | String | Required |
+| `session_id` | String | Required |
+| `quantity` | Integer | Greater than zero |
+| `price` | Decimal | Non-negative |
+| `status` | String | Allowed category |
+| `event_time` | Timestamp | Valid timezone-aware timestamp |
+| `currency` | String | Supported currency |
+
+## Types of schema validation
+
+### 1. Column validation
+
+Verify required columns exist.
+
+$$
+C_{\text{required}}\subseteq C_{\text{received}}
+$$
+
+### 2. Data type validation
+
+$$
+x_i\in T_i
+$$
+
+Example:
+
+```text
+quantity = 5       Valid
+quantity = "five"  Invalid
+```
+
+### 3. Range validation
+
+$$
+a\leq x_i\leq b
+$$
+
+Example:
+
+$$
+0\leq\text{occupancy ratio}\leq1
+$$
+
+### 4. Nullability validation
+
+$$
+x_i\neq\text{NULL}
+$$
+
+### 5. Categorical validation
+
+$$
+x_i\in\mathcal C
+$$
+
+Example:
+
+$$
+\mathcal C=
+\{\text{PENDING},\text{CONFIRMED},\text{CANCELLED}\}
+$$
+
+### 6. Cross-column validation
+
+$$
+\text{booked seats}\leq\text{venue capacity}
+$$
+
+$$
+\text{booking time}<\text{event start time}
+$$
+
+These rules depend on business semantics.
+
+---
+
+## Python implementation — Pydantic
+
+[See implementation 1 (Python)](#1-python--python-implementation--pydantic)
+
+Validation:
+
+[See implementation 2 (Python)](#2-python--python-implementation--pydantic)
+
+Invalid data:
+
+[See implementation 3 (Python)](#3-python--python-implementation--pydantic)
+
+The record fails validation.
+
+## Schema evolution
+
+Schemas evolve as application requirements change.
+
+| Change | Typical compatibility |
+|---|---|
+| Add optional field | Often compatible |
+| Add required field without default | Potentially breaking |
+| Remove required field | Breaking for dependent consumers |
+| Rename column | Potentially breaking |
+| Change integer to string | Potentially breaking |
+| Add enum category | May break strict consumers |
+
+### Compatibility types
+
+| Type | Meaning |
+|---|---|
+| Backward compatibility | New readers can consume old data |
+| Forward compatibility | Old readers can consume new data |
+| Full compatibility | Both directions work |
+
+Actual compatibility depends on the serialization format, schema rules and consumer implementation.
+
+## Tools
+
+- Pydantic
+- Pandera
+- Great Expectations
+- JSON Schema
+- Apache Avro
+- Protocol Buffers
+- Kafka Schema Registry
+
+## Implementation
+
+### 1. Python — Python implementation — Pydantic
+
+```python
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, Field, AwareDatetime
+
+
+class BookingEvent(BaseModel):
+
+    event_id: str = Field(min_length=1)
+
+    booking_id: str = Field(min_length=1)
+
+    session_id: str = Field(min_length=1)
+
+    quantity: int = Field(gt=0, strict=True)
+
+    price: Decimal = Field(ge=0)
+
+    currency: Literal["INR"]
+
+    status: Literal[
+        "PENDING",
+        "CONFIRMED",
+        "CANCELLED"
+    ]
+
+    event_time: AwareDatetime
+```
+
+### 2. Python — Python implementation — Pydantic
+
+```python
+event = BookingEvent.model_validate({
+    "event_id": "evt-101",
+    "booking_id": "B101",
+    "session_id": "S501",
+    "quantity": 3,
+    "price": "1500.00",
+    "currency": "INR",
+    "status": "CONFIRMED",
+    "event_time": "2027-01-01T10:00:00+05:30"
+})
+```
+
+### 3. Python — Python implementation — Pydantic
+
+```python
+{
+    "quantity": -3,
+    "price": -500,
+    "status": "UNKNOWN"
+}
+```

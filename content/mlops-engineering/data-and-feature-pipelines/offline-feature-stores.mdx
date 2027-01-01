@@ -1,0 +1,171 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.offline-feature-stores
+title: "Offline Feature Stores"
+description: "An offline feature store maintains historical feature values for model training, batch inference, experimentation and backtesting."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An offline feature store maintains historical feature values for model training, batch inference, experimentation and backtesting.
+
+It is optimized for retrieving large datasets and historical feature representations.
+
+## Why historical features?
+
+Suppose we want to reproduce a prediction made on January 1 at 10:00 AM.
+
+We need the features that were available at that time.
+
+The current feature values may include transactions occurring after the prediction.
+
+## Offline feature store architecture
+
+<Diagram file="mlops-3-12" label="Offline Feature Stores — Offline feature store architecture" />
+
+[Open full-size diagram](/figures/mlops-3-12.svg)
+
+## Example historical feature table
+
+| Session ID | Feature time | Tickets sold 1h | Occupancy |
+|---|---|---:|---:|
+| S101 | 09:00 | 25 | 0.20 |
+| S101 | 10:00 | 40 | 0.24 |
+| S101 | 11:00 | 60 | 0.30 |
+| S101 | 12:00 | 85 | 0.385 |
+| S102 | 10:00 | 10 | 0.10 |
+
+## Important feature store concepts
+
+| Concept | Definition |
+|---|---|
+| Entity | Object identified by a key |
+| Feature | Individual predictive variable |
+| Feature view | Logical collection of related features |
+| Feature service | Feature set consumed by a model or service |
+| Feature registry | Metadata describing feature definitions |
+| Event timestamp | Time represented by a record |
+| Availability timestamp | Time the record became usable |
+| Materialization | Publishing feature values into serving storage |
+| TTL | Time-to-live or feature age constraint |
+
+Feast separates historical retrieval through offline stores from low-latency access through online stores and supports point-in-time feature joins. ([docs.feast.dev](https://docs.feast.dev/getting-started/components/offline-store), [docs.feast.dev](https://docs.feast.dev/getting-started/components/online-store), [docs.feast.dev](https://docs.feast.dev/getting-started/concepts/point-in-time-joins))
+
+---
+
+## 3.8.1 Point-in-time correct joins
+
+**Point-in-time correctness** means retrieving feature values that were legitimately available when a historical prediction would have been made.
+
+Suppose we have:
+
+### Historical predictions
+
+| Session | Prediction timestamp |
+|---|---|
+| S101 | 09:30 |
+| S101 | 10:30 |
+| S101 | 11:45 |
+
+### Historical features
+
+| Session | Feature timestamp | Tickets sold |
+|---|---|---:|
+| S101 | 09:00 | 25 |
+| S101 | 10:00 | 40 |
+| S101 | 11:00 | 60 |
+| S101 | 12:00 | 85 |
+
+Assuming immediate availability, correct joins are:
+
+| Prediction time | Selected feature time | Feature value |
+|---|---|---:|
+| 09:30 | 09:00 | 25 |
+| 10:30 | 10:00 | 40 |
+| 11:45 | 11:00 | 60 |
+
+### Mathematical formulation
+
+For entity $e$ and prediction time $t$:
+
+$$
+t^*=
+\max\{\tau:\tau\leq t\}
+$$
+
+$$
+F(e,t)=F(e,t^*)
+$$
+
+When availability delays matter, restrict eligible records further:
+
+$$
+\mathcal F_t=
+\{r:r.entity=e,\;
+r.feature\_time\leq t,\;
+r.available\_at\leq t\}
+$$
+
+Select the newest eligible record using a deterministic tie-breaking rule.
+
+## SQL implementation
+
+[See implementation 1 (SQL)](#1-sql--sql-implementation)
+
+A missing historical value should follow a documented missing-feature policy.
+
+## Offline storage technologies
+
+| Technology | Use |
+|---|---|
+| Parquet | Columnar dataset storage |
+| Amazon S3 | Object storage |
+| MinIO | Self-hosted object storage |
+| PostgreSQL | Small and moderate historical datasets |
+| BigQuery | Analytical queries |
+| Snowflake | Data warehousing |
+| Delta Lake | Versioned analytical tables |
+| Apache Iceberg | Large historical datasets |
+| Apache Spark | Distributed feature computation |
+| Feast | Feature management and retrieval |
+
+## Implementation
+
+### 1. SQL — SQL implementation
+
+```sql
+SELECT
+    p.session_id,
+    p.prediction_time,
+    f.tickets_sold_1h,
+    f.occupancy_ratio
+
+FROM prediction_points p
+
+LEFT JOIN LATERAL (
+
+    SELECT
+        tickets_sold_1h,
+        occupancy_ratio
+
+    FROM feature_history f
+
+    WHERE f.session_id = p.session_id
+
+      AND f.feature_time <= p.prediction_time
+
+      AND f.available_at <= p.prediction_time
+
+    ORDER BY
+        f.feature_time DESC,
+        f.available_at DESC,
+        f.revision_id DESC
+
+    LIMIT 1
+
+) f ON TRUE;
+```

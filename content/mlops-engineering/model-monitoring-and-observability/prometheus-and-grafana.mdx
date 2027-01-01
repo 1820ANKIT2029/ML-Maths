@@ -1,0 +1,192 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.prometheus-and-grafana
+title: "Prometheus and Grafana"
+description: "A time series is identified by its metric name and label set."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 14.1 Prometheus
+
+Prometheus is a monitoring and alerting system that stores numerical time-series data and provides a query language called PromQL. ([prometheus.io](https://prometheus.io/docs/introduction/overview/))
+
+A time series is identified by its metric name and label set.
+
+Example,
+
+```text
+ml_predictions_total{
+    model="cancellation",
+    version="v3"
+} 10500
+```
+
+## Prometheus metric types
+
+| Type | Description | ML example |
+|---|---|---|
+| Counter | Cumulative value that increases or resets | Total predictions |
+| Gauge | Value that increases or decreases | GPU memory usage |
+| Histogram | Distribution recorded using buckets or native histograms | Inference latency |
+| Summary | Observation count, sum and optional client-side quantiles | Request duration |
+
+## Python instrumentation example
+
+[See implementation 1 (Python)](#1-python--python-instrumentation-example)
+
+## Important PromQL queries
+
+### Requests per second
+
+[See implementation 2 (PromQL)](#2-promql--requests-per-second)
+
+### Error percentage
+
+[See implementation 3 (PromQL)](#3-promql--error-percentage)
+
+### P95 inference latency
+
+[See implementation 4 (PromQL)](#4-promql--p95-inference-latency)
+
+### Average inference latency
+
+[See implementation 5 (PromQL)](#5-promql--average-inference-latency)
+
+### Features with high drift
+
+[See implementation 6 (PromQL)](#6-promql--features-with-high-drift)
+
+### Important design consideration
+
+Avoid using high-cardinality values as metric labels.
+
+| Good labels | Avoid as metric labels |
+|---|---|
+| Model name | User ID |
+| Model version | Prediction ID |
+| Environment | Booking ID |
+| Region | Trace ID |
+| Status | Request timestamp |
+
+High-cardinality labels can create an excessive number of time series. Store identifiers in logs or traces.
+
+## 14.2 Grafana
+
+Grafana provides dashboards and visualizations for monitoring data across different data sources. ([grafana.com](https://grafana.com/docs/grafana/latest/visualizations/dashboards/))
+
+### Common visualization types
+
+| Visualization | Use case |
+|---|---|
+| Time series | Latency and accuracy trends |
+| Gauge | GPU utilization |
+| Stat panel | Current error rate |
+| Heatmap | Latency distribution |
+| Bar chart | Prediction class distribution |
+| Table | Feature drift scores |
+| Histogram | Prediction probabilities |
+
+## Monitoring stack
+
+| Tool | Responsibility |
+|---|---|
+| OpenTelemetry | Instrumentation and telemetry transport |
+| Prometheus | Metrics storage and querying |
+| Grafana | Visualization |
+| Alertmanager | Alert routing and grouping |
+| Loki | Centralized logs |
+| Tempo | Distributed traces |
+| Jaeger | Distributed tracing |
+| Evidently | ML data and model evaluation |
+| MLflow | Experiment tracking and model lifecycle |
+
+## Implementation
+
+### 1. Python — Python instrumentation example
+
+```python
+from prometheus_client import (
+    Counter,
+    Histogram,
+    Gauge,
+    start_http_server
+)
+
+REQUESTS = Counter(
+    "ml_predictions_total",
+    "Total prediction attempts",
+    ["model", "version"]
+)
+
+ERRORS = Counter(
+    "ml_prediction_errors_total",
+    "Failed predictions",
+    ["model", "version"]
+)
+
+LATENCY = Histogram(
+    "ml_inference_duration_seconds",
+    "Inference duration"
+)
+
+DRIFT = Gauge(
+    "ml_feature_psi",
+    "Feature drift PSI",
+    ["feature"]
+)
+
+start_http_server(8001)
+
+@LATENCY.time()
+def predict(features):
+    REQUESTS.labels("cancellation", "v3").inc()
+
+    try:
+        return model.predict(features)
+    except Exception:
+        ERRORS.labels("cancellation", "v3").inc()
+        raise
+```
+
+### 2. PromQL — Requests per second
+
+```promql
+sum(rate(ml_predictions_total[5m]))
+```
+
+### 3. PromQL — Error percentage
+
+```promql
+100 *
+sum(rate(ml_prediction_errors_total[5m]))
+/
+sum(rate(ml_predictions_total[5m]))
+```
+
+### 4. PromQL — P95 inference latency
+
+```promql
+histogram_quantile(
+  0.95,
+  sum by (le) (
+    rate(ml_inference_duration_seconds_bucket[5m])
+  )
+)
+```
+
+### 5. PromQL — Average inference latency
+
+```promql
+sum(rate(ml_inference_duration_seconds_sum[5m]))
+/
+sum(rate(ml_inference_duration_seconds_count[5m]))
+```
+
+### 6. PromQL — Features with high drift
+
+```promql
+ml_feature_psi > 0.25
+```

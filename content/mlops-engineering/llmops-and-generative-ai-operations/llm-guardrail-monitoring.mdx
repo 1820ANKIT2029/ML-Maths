@@ -1,0 +1,106 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-guardrail-monitoring
+title: "LLM Guardrail Monitoring"
+description: "Guardrails are mechanisms that constrain, validate or filter LLM application inputs, retrieved information, outputs and actions."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Guardrails are mechanisms that constrain, validate or filter LLM application inputs, retrieved information, outputs and actions.
+
+## 14.1 Types of guardrails
+
+| Guardrail | Purpose |
+|---|---|
+| Input guardrail | Validate incoming requests |
+| Content guardrail | Enforce application content policies |
+| PII guardrail | Identify sensitive personal information |
+| Retrieval guardrail | Enforce document permissions and relevance |
+| Grounding guardrail | Check evidence support |
+| Output guardrail | Validate final response |
+| Schema guardrail | Enforce structured output format |
+| Tool guardrail | Validate tool arguments and permissions |
+| Business guardrail | Enforce business constraints |
+| Cost guardrail | Restrict excessive resource consumption |
+
+## 14.2 Guardrail architecture
+
+<Diagram file="mlops-12-10" label="LLM Guardrail Monitoring — Guardrail architecture" />
+
+[Open full-size diagram](/figures/mlops-12-10.svg)
+
+## 14.3 Guardrail metrics
+
+Treat a policy-violating request as the positive class.
+
+| Actual condition | Blocked | Allowed |
+|---|---|---|
+| Violating | True Positive | False Negative |
+| Permitted | False Positive | True Negative |
+
+### Guardrail precision
+
+$$
+Precision=\frac{TP}{TP+FP}
+$$
+
+### Guardrail recall
+
+$$
+Recall=\frac{TP}{TP+FN}
+$$
+
+### False positive rate
+
+$$
+FPR=\frac{FP}{FP+TN}
+$$
+
+### False negative rate
+
+$$
+FNR=\frac{FN}{FN+TP}
+$$
+
+### Block rate
+
+$$
+BlockRate=\frac{TP+FP}{N}
+$$
+
+### Numerical example
+
+Suppose,
+
+$$
+TP=950,\quad FN=50
+$$
+
+$$
+FP=180,\quad TN=8820
+$$
+
+Then,
+
+$$
+Recall=\frac{950}{1000}=95\%
+$$
+
+$$
+Precision=\frac{950}{1130}\approx84.07\%
+$$
+
+$$
+FPR=\frac{180}{9000}=2\%
+$$
+
+$$
+FNR=\frac{50}{1000}=5\%
+$$
+
+A high block rate alone does not establish effective protection. Labeled review samples are required to estimate false positives and false negatives.

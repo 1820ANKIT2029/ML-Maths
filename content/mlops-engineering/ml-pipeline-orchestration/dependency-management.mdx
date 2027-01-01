@@ -1,0 +1,154 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.dependency-management
+title: "Dependency Management"
+description: "Dependency management determines the conditions, resources and upstream outputs required before a task can execute."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Dependency management determines the conditions, resources and upstream outputs required before a task can execute.
+
+## 4.4.1 Types of dependencies
+
+| Dependency | Description | Example |
+|---|---|---|
+| Data dependency | Requires an upstream output | Training requires features |
+| Control dependency | Requires an execution condition | Deploy after approval |
+| Resource dependency | Requires available hardware | Training requires GPU |
+| Temporal dependency | Requires a time condition | Run after midnight |
+| External dependency | Requires external system readiness | Wait for payment data |
+| Software dependency | Requires libraries and runtime | PyTorch and CUDA |
+| Cross-pipeline dependency | Depends on another workflow | Training waits for feature pipeline |
+| Historical dependency | Requires previous partition | Rolling calculations |
+
+## Data dependency
+
+$$
+Y_A=f_A(X)
+$$
+
+$$
+Y_B=f_B(Y_A)
+$$
+
+Therefore:
+
+$$
+A\rightarrow B
+$$
+
+## Control dependency
+
+Suppose deployment requires:
+
+$$
+MAE\leq15
+$$
+
+$$
+P_{95}(\text{Latency})\leq30\text{ ms}
+$$
+
+Then:
+
+$$
+Deploy=
+\mathbf1[
+MAE\leq15\land Latency_{95}\leq30
+]
+$$
+
+A model can complete training successfully and still be rejected for deployment.
+
+---
+
+## 4.4.2 Task trigger rules
+
+Common conceptual trigger rules include:
+
+| Rule | Execution condition |
+|---|---|
+| All success | Every upstream task succeeded |
+| All done | Every upstream task reached a terminal state |
+| One success | At least one upstream task succeeded |
+| All failed | Every upstream task failed |
+| None failed | No upstream task failed |
+| None failed, minimum one success | No failure and at least one success |
+| Always | Execute independently of ordinary upstream success checks |
+
+### Example
+
+<Diagram file="mlops-4-11" label="Dependency Management" />
+
+[Open full-size diagram](/figures/mlops-4-11.svg)
+
+If Model C fails, comparing Models A and B may still be acceptable when the experiment policy permits partial results.
+
+Log collection should generally execute regardless of training success.
+
+---
+
+## 4.4.3 Resource-constrained scheduling
+
+Suppose machine $m$ provides:
+
+$$
+R_m=(CPU_m,RAM_m,GPU_m)
+$$
+
+Task $i$ requires:
+
+$$
+r_i=(cpu_i,ram_i,gpu_i)
+$$
+
+A valid allocation must satisfy:
+
+$$
+\sum_{i\in Running}cpu_i\leq CPU_m
+$$
+
+$$
+\sum_{i\in Running}ram_i\leq RAM_m
+$$
+
+$$
+\sum_{i\in Running}gpu_i\leq GPU_m
+$$
+
+### Example
+
+Available resources:
+
+- 8 CPU cores.
+- 16 GB RAM.
+- 1 GPU.
+
+| Task | CPU | RAM | GPU |
+|---|---:|---:|---:|
+| Feature engineering | 4 | 6 GB | 0 |
+| Random Forest | 4 | 8 GB | 0 |
+| MLP | 2 | 6 GB | 1 |
+| CNN | 2 | 8 GB | 1 |
+
+MLP and CNN cannot execute simultaneously if each requires exclusive access to one GPU.
+
+The dependency graph describes potential parallelism. Resource constraints determine achievable parallelism.
+
+## Scheduling lower bound
+
+For total computational work $W$, $P$ identical workers and critical path length $L$:
+
+$$
+\boxed{
+T_{\min}\geq
+\max\left(\frac{W}{P},L\right)
+}
+$$
+
+This simplified bound assumes tasks are compatible with the available workers.

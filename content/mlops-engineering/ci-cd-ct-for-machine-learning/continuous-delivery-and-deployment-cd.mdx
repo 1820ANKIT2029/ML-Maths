@@ -1,0 +1,84 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.continuous-delivery-and-deployment-cd
+title: "Continuous Delivery and Deployment (CD)"
+description: "Continuous Delivery automatically prepares a tested model or application for production release."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 2.1 Continuous Delivery
+
+Continuous Delivery automatically prepares a tested model or application for production release.
+
+The final production release generally requires an explicit authorization step.
+
+## 2.2 Continuous Deployment
+
+Continuous Deployment automatically releases eligible changes into production after all required automated checks and policies pass.
+
+## 2.3 Comparison
+
+| Property | Continuous Delivery | Continuous Deployment |
+|---|---|---|
+| Automated build | Yes | Yes |
+| Automated testing | Yes | Yes |
+| Automated staging deployment | Usually | Usually |
+| Production authorization | Explicit release decision | Automated policy decision |
+| Release frequency | Controlled | Every eligible change |
+| Suitable workloads | Higher-risk model releases | Mature, well-monitored systems |
+
+## 2.4 CD architecture
+
+<Diagram file="mlops-8-3" label="Continuous Delivery and Deployment (CD) — CD architecture" />
+
+[Open full-size diagram](/figures/mlops-8-3.svg)
+
+## 2.5 What gets deployed in ML systems?
+
+An ML release may include several independently versioned components.
+
+| Artifact | Example |
+|---|---|
+| Model weights | `model.safetensors` |
+| Preprocessing pipeline | `preprocessor.joblib` |
+| Model configuration | `config.yaml` |
+| Inference application | FastAPI application |
+| Serving container | Docker image |
+| Feature definitions | Feature schema v7 |
+| Decision threshold | 0.65 |
+| Infrastructure configuration | Kubernetes manifests |
+| Training pipeline | Versioned workflow definition |
+
+A complete release can be represented as
+
+$$
+R=(M,P,C,I,F,T)
+$$
+
+Where
+
+- $M$ — model
+- $P$ — preprocessing
+- $C$ — serving code
+- $I$ — infrastructure and runtime
+- $F$ — feature definitions
+- $T$ — decision thresholds
+
+## 2.6 Two different CD pipelines in MLOps
+
+### A. Training pipeline deployment
+
+Deploys a new version of the workflow responsible for training models.
+
+### B. Model deployment
+
+Deploys a trained model to an inference environment.
+
+<Diagram file="mlops-8-4" label="Continuous Delivery and Deployment (CD) — B. Model deployment" />
+
+[Open full-size diagram](/figures/mlops-8-4.svg)
+
+The training pipeline may be deployed once and subsequently produce many model versions.

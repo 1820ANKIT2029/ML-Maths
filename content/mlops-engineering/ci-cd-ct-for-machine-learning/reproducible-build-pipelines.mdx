@@ -1,0 +1,237 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.reproducible-build-pipelines
+title: "Reproducible Build Pipelines"
+description: "A reproducible build pipeline consistently generates equivalent or identical artifacts when executed using the same declared inputs and environment."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 13.1 Definition
+
+A reproducible build pipeline consistently generates equivalent or identical artifacts when executed using the same declared inputs and environment.
+
+## 13.2 Mathematical representation
+
+Let
+
+$$
+A=Build(C,D,H,E,S,B)
+$$
+
+Where
+
+- $C$ — source code
+- $D$ — dataset snapshot
+- $H$ — hyperparameters
+- $E$ — runtime environment
+- $S$ — random states
+- $B$ — build configuration and tooling
+
+For a bitwise reproducible build,
+
+$$
+Build(I)=A_1
+$$
+
+$$
+Build(I)=A_2
+$$
+
+$$
+SHA256(A_1)=SHA256(A_2)
+$$
+
+where $I$ represents the complete set of fixed build inputs.
+
+ML training can still introduce nondeterministic behavior, so statistical reproducibility may be a more appropriate requirement for some models.
+
+## 13.3 Reproducibility architecture
+
+<Diagram file="mlops-8-13" label="Reproducible Build Pipelines — Reproducibility architecture" />
+
+[Open full-size diagram](/figures/mlops-8-13.svg)
+
+## 13.4 Sources of non-reproducibility
+
+| Source | Solution |
+|---|---|
+| Mutable Git branch | Pin commit |
+| Mutable dataset | Use immutable snapshot |
+| Unpinned packages | Dependency lock file |
+| Changing Docker base image | Pin image by digest |
+| Random initialization | Record seeds and random states |
+| Parallel computation | Configure deterministic operations where available |
+| Changing hardware | Record execution hardware |
+| Build timestamps | Normalize build metadata |
+| Changing file order | Deterministic file ordering |
+| External API responses | Version or snapshot allowed inputs |
+| Changing training configuration | Version configuration |
+| Mutable CI actions | Pin reviewed action commits |
+
+## 13.5 Dependency locking
+
+An unpinned dependency file
+
+```text
+numpy
+pandas
+scikit-learn
+```
+
+can resolve differently across executions.
+
+A pinned dependency file could contain
+
+```text
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+```
+
+These are illustrative versions. For stronger reproducibility, lock transitive dependencies and package hashes as well.
+
+Example installation using a fully populated hash-locked requirements file
+
+[See implementation 1 (Shell)](#1-shell--dependency-locking)
+
+## 13.6 Docker base image pinning
+
+A mutable reference
+
+[See implementation 2 (Docker)](#2-docker--docker-base-image-pinning)
+
+A digest-pinned reference follows the format
+
+[See implementation 3 (Docker)](#3-docker--docker-base-image-pinning)
+
+Replace the placeholder with the exact verified digest.
+
+## 13.7 Random seed management
+
+[See implementation 4 (PyTorch)](#4-pytorch--random-seed-management)
+
+Deterministic execution can introduce performance overhead and may raise errors when deterministic implementations are unavailable.
+
+## 13.8 Build provenance
+
+Build provenance records the origin and execution history of an artifact.
+
+```json
+{
+  "build_id": "BUILD-102",
+  "git_commit": "a83bc72",
+  "dataset_version": "v7",
+  "training_config": "config-v4",
+  "dependency_lock": "<lock-file-digest>",
+  "base_image": "<base-image-digest>",
+  "training_image": "<training-image-digest>",
+  "model_version": "12",
+  "random_seed": 42,
+  "artifact_digest": "<artifact-digest>",
+  "evaluation_report": "eval-102"
+}
+```
+
+## 13.9 Reproducibility levels
+
+| Level | Verification |
+|---|---|
+| Build reproducibility | Identical build artifacts |
+| Numerical reproducibility | Values within numerical tolerance |
+| Functional reproducibility | Equivalent prediction behavior |
+| Statistical reproducibility | Consistent performance distributions |
+| Operational reproducibility | Consistent deployment behavior |
+
+## 13.10 Statistical reproducibility
+
+Suppose five independent training executions produce the following F1-scores.
+
+| Run | F1-score |
+|---|---:|
+| 1 | 0.931 |
+| 2 | 0.935 |
+| 3 | 0.929 |
+| 4 | 0.933 |
+| 5 | 0.932 |
+
+Mean
+
+$$
+\bar x=\frac{1}{n}\sum_{i=1}^{n}x_i
+$$
+
+$$
+\bar x=0.932
+$$
+
+Sample standard deviation
+
+$$
+s=
+\sqrt{
+\frac{1}{n-1}
+\sum_{i=1}^{n}(x_i-\bar x)^2
+}
+$$
+
+$$
+s\approx0.002236
+$$
+
+Report
+
+$$
+\boxed{F1=0.932\pm0.00224}
+$$
+
+Here the uncertainty is the sample standard deviation across training runs.
+
+## Implementation
+
+### 1. Shell — Dependency locking
+
+```bash
+python -m pip install \
+    --require-hashes \
+    -r requirements.lock
+```
+
+### 2. Docker — Docker base image pinning
+
+```dockerfile
+FROM python:3.11-slim
+```
+
+### 3. Docker — Docker base image pinning
+
+```dockerfile
+FROM python:3.11-slim@sha256:<verified-image-digest>
+```
+
+### 4. PyTorch — Random seed management
+
+```python
+import random
+import numpy as np
+import torch
+
+
+def configure_reproducibility(seed=42):
+
+    random.seed(seed)
+
+    np.random.seed(seed)
+
+    torch.manual_seed(seed)
+
+    torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.benchmark = False
+
+    torch.backends.cudnn.deterministic = True
+
+    torch.use_deterministic_algorithms(True)
+```

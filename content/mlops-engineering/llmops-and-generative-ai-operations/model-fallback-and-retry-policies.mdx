@@ -1,0 +1,116 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.model-fallback-and-retry-policies
+title: "Model Fallback and Retry Policies"
+description: "A fallback strategy selects an alternative model or behavior when the primary model cannot complete a request."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 16.1 Model fallback
+
+A fallback strategy selects an alternative model or behavior when the primary model cannot complete a request.
+
+<Diagram file="mlops-12-12" label="Model Fallback and Retry Policies — Model fallback" />
+
+[Open full-size diagram](/figures/mlops-12-12.svg)
+
+## 16.2 Failure-specific handling
+
+| Failure | Recommended behavior |
+|---|---|
+| Provider timeout | Retry within deadline or use fallback |
+| HTTP 429 | Respect retry delay and quota |
+| HTTP 503 | Bounded retry or failover |
+| Invalid API configuration | Correct configuration |
+| Context length exceeded | Reduce context safely |
+| Invalid JSON output | Validate and attempt bounded repair |
+| Unsupported tool calling | Select compatible model |
+| Missing retrieval evidence | Abstain or request clarification |
+| Policy refusal | Preserve the applicable policy decision |
+| Tool timeout after a write | Verify operation status before retry |
+
+## 16.3 Exponential backoff
+
+$$
+d_k=\min(d_{\max},d_02^k)
+$$
+
+With full jitter,
+
+$$
+d_k\sim U(0,\min(d_{\max},d_02^k))
+$$
+
+## 16.4 Expected number of attempts
+
+Assume independent failure probability $p$ and at most $n$ attempts.
+
+$$
+E[A]=\sum_{i=0}^{n-1}p^i
+$$
+
+$$
+\boxed{
+E[A]=\frac{1-p^n}{1-p}
+}
+$$
+
+For
+
+$$
+p=0.2,\quad n=3
+$$
+
+$$
+E[A]=1+0.2+0.04
+$$
+
+$$
+\boxed{E[A]=1.24}
+$$
+
+The system generates 24% more attempts on average.
+
+Actual additional cost depends on how providers bill unsuccessful requests.
+
+## 16.5 Fallback availability
+
+Assuming independent failures, a compatible fallback and successful routing,
+
+$$
+A_{\text{combined}}=
+1-(1-A_1)(1-A_2)
+$$
+
+Suppose,
+
+$$
+A_1=0.99,\quad A_2=0.98
+$$
+
+$$
+A=1-(0.01)(0.02)
+$$
+
+$$
+\boxed{A=99.98\%}
+$$
+
+Shared infrastructure, common provider dependencies and incompatible capabilities may reduce the actual improvement.
+
+## 16.6 Fallback compatibility checklist
+
+- Context window size
+- Tool calling support
+- Structured output support
+- Task-specific quality
+- Required language support
+- Data-handling requirements
+- Latency budget
+- Cost constraints
+- Guardrail compatibility
+
+Once an answer has been partially streamed, automatically switching models can produce contradictory or duplicated content. Use an explicit recovery strategy for interrupted streams.

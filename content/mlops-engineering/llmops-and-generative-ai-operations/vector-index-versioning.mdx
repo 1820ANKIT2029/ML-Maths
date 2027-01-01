@@ -1,0 +1,120 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.vector-index-versioning
+title: "Vector Index Versioning"
+description: "Vector index versioning manages different searchable representations of a document corpus throughout their lifecycle."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Vector index versioning manages different searchable representations of a document corpus throughout their lifecycle.
+
+An index version depends on
+
+$$
+I=f(D,E,C,A,M)
+$$
+
+Where,
+
+- $D$ = document snapshot
+- $E$ = embedding model
+- $C$ = chunking configuration
+- $A$ = indexing algorithm
+- $M$ = metadata and access rules
+
+## 6.1 Vector index algorithms
+
+| Algorithm | Core idea |
+|---|---|
+| Flat | Exact similarity search |
+| HNSW | Hierarchical graph-based approximate search |
+| IVF | Partition vectors into clusters |
+| PQ | Compress vector representations |
+| IVF-PQ | Combine partitioning and compression |
+| DiskANN | Disk-oriented approximate nearest-neighbor search |
+
+## 6.2 Index metadata
+
+```yaml
+index:
+  name: cancellation-policy-index
+  version: v7
+
+  dataset_snapshot: policy-data-v15
+  embedding_version: embedding-v3
+  dimensions: 768
+
+  chunking:
+    size: 500
+    overlap: 100
+
+  algorithm: HNSW
+
+  parameters:
+    M: 16
+    efConstruction: 200
+    efSearch: 64
+
+  similarity: cosine
+  metadata_schema: v4
+```
+
+## 6.3 Vector index evaluation
+
+### Precision@K
+
+$$
+Precision@K=
+\frac{|\text{Relevant}\cap\text{Retrieved@K}|}{K}
+$$
+
+### Recall@K
+
+$$
+Recall@K=
+\frac{|\text{Relevant}\cap\text{Retrieved@K}|}
+{|\text{Relevant}|}
+$$
+
+### Mean Reciprocal Rank
+
+$$
+MRR=\frac1N\sum_{i=1}^{N}\frac1{rank_i}
+$$
+
+A query without a relevant result receives reciprocal rank zero.
+
+### ANN Recall@K
+
+Measures agreement between approximate search results and exact nearest-neighbor results.
+
+$$
+ANNRecall@K=
+\frac{|ANN_K(Q)\cap Exact_K(Q)|}{K}
+$$
+
+ANN recall and semantic retrieval recall measure different properties. A highly accurate approximate index can still retrieve semantically irrelevant documents if the embedding model is unsuitable.
+
+## 6.4 Blue-green index deployment
+
+<Diagram file="mlops-12-5" label="Vector Index Versioning — Blue-green index deployment" />
+
+[Open full-size diagram](/figures/mlops-12-5.svg)
+
+When embedding models change, switch the query encoder and corresponding index together.
+
+## Popular vector storage technologies
+
+- PostgreSQL with pgvector
+- Qdrant
+- Milvus
+- Weaviate
+- Pinecone
+- Elasticsearch
+- OpenSearch
+- FAISS for application-managed vector search

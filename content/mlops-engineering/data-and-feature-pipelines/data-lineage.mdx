@@ -1,0 +1,134 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.data-lineage
+title: "Data Lineage"
+description: "Data lineage describes the origin, movement, transformation and dependencies of data throughout its lifecycle."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Data lineage describes the origin, movement, transformation and dependencies of data throughout its lifecycle.
+
+It answers:
+
+- Where did this data originate?
+- Which transformations were applied?
+- Which datasets depend on it?
+- Which models used it?
+- What is affected if the source changes?
+
+## Example lineage
+
+<Diagram file="mlops-3-9" label="Data Lineage — Example lineage" />
+
+[Open full-size diagram](/figures/mlops-3-9.svg)
+
+## Mathematical representation
+
+Data lineage can be represented using a directed graph:
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+- $V$ represents datasets, jobs, executions and models.
+- $E$ represents dependency relationships.
+
+For versioned pipeline executions, the graph is typically represented as a DAG.
+
+### Upstream lineage
+
+$$
+Ancestors(v)=
+\{u\in V:u\leadsto v,\;u\neq v\}
+$$
+
+Identifies dependencies contributing to an artifact.
+
+### Downstream lineage
+
+$$
+Descendants(v)=
+\{u\in V:v\leadsto u,\;u\neq v\}
+$$
+
+Identifies artifacts affected by a change.
+
+### Impact analysis
+
+Suppose a source dataset $D$ contains corrupted data.
+
+The potentially affected models are:
+
+$$
+\mathcal M_{\text{affected}}
+=
+Descendants(D)\cap\mathcal M
+$$
+
+This is a graph traversal problem that can be solved using BFS or DFS.
+
+Time complexity:
+
+$$
+O(|V|+|E|)
+$$
+
+---
+
+## Types of data lineage
+
+| Type | Description |
+|---|---|
+| Dataset-level lineage | Relationships between datasets |
+| Table-level lineage | Relationships between database tables |
+| Column-level lineage | Individual column transformations |
+| Row-level lineage | Origin of individual records |
+| Feature-level lineage | Source of ML features |
+| Model lineage | Training dependencies of model versions |
+| Execution lineage | Specific pipeline run dependencies |
+
+### Column-level example
+
+$$
+\text{occupancy ratio}
+=
+\frac{\text{booked seats}}{\text{capacity}}
+$$
+
+The feature depends on:
+
+```text
+bookings.quantity
+event_sessions.capacity
+bookings.status
+```
+
+A change to any of these source definitions may affect the feature.
+
+## OpenLineage
+
+OpenLineage provides a standardized model for recording lineage information through entities such as jobs, runs and datasets, along with associated metadata called facets. ([openlineage.io](https://openlineage.io/docs/spec/object-model/))
+
+## Tools
+
+- OpenLineage
+- Marquez
+- DataHub
+- Apache Atlas
+- OpenMetadata
+- DVC
+
+## Data lineage vs data provenance
+
+| Data lineage | Data provenance |
+|---|---|
+| Tracks dependencies and movement | Broader creation and historical context |
+| Focuses on transformation relationships | Includes who, when, how and why |
+| Used for impact analysis | Used for reproducibility and auditing |

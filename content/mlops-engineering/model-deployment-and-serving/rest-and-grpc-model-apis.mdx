@@ -1,0 +1,160 @@
+---
+id: mlops-engineering.model-deployment-and-serving.rest-and-grpc-model-apis
+title: "REST and gRPC Model APIs"
+description: "REST-based inference services commonly use HTTP and JSON to exchange prediction requests and responses."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 5.1 REST API
+
+REST-based inference services commonly use HTTP and JSON to exchange prediction requests and responses.
+
+### Common endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/v1/predict` | Single prediction |
+| POST | `/v1/predict/batch` | Multiple predictions |
+| POST | `/v1/jobs` | Submit asynchronous job |
+| GET | `/v1/jobs/{id}` | Get inference result |
+| GET | `/health/live` | Liveness check |
+| GET | `/health/ready` | Readiness check |
+| GET | `/v1/model/info` | Model metadata |
+| GET | `/metrics` | Monitoring metrics |
+
+### Advantages
+
+- Simple integration
+- Human-readable payloads
+- Browser compatibility
+- Easy debugging
+- Broad ecosystem support
+
+### Disadvantages
+
+- JSON serialization overhead
+- Larger payloads for numerical arrays
+- Runtime validation requirements
+- Less efficient for some high-throughput workloads
+
+## 5.2 gRPC
+
+gRPC is a remote procedure call framework commonly using HTTP/2 and Protocol Buffers.
+
+It is useful for internal microservice communication and strongly typed inference contracts.
+
+### Protocol Buffer definition
+
+[See implementation 1 (Protocol Buffers)](#1-protocol-buffers--protocol-buffer-definition)
+
+## 5.3 gRPC communication patterns
+
+| Pattern | Request | Response |
+|---|---|---|
+| Unary | Single | Single |
+| Server streaming | Single | Stream |
+| Client streaming | Stream | Single |
+| Bidirectional streaming | Stream | Stream |
+
+## 5.4 REST vs gRPC
+
+| Property | REST with JSON | gRPC |
+|---|---|---|
+| Data format | JSON | Usually Protocol Buffers |
+| Transport | HTTP | Usually HTTP/2 |
+| Serialization | Text-based | Binary |
+| Contract | OpenAPI commonly used | Protobuf |
+| Browser support | Native | Usually requires gRPC-Web or proxy |
+| Streaming | SSE, streamed responses | Built-in RPC streaming |
+| Debugging | Easy | Specialized tools useful |
+| Internal microservices | Good | Excellent |
+| Numerical payload efficiency | Generally lower | Generally higher |
+
+## 5.5 Serialization cost
+
+Total request latency includes serialization and network transfer.
+
+$$
+T=
+T_{\text{serialize}}+
+T_{\text{network}}+
+T_{\text{deserialize}}+
+T_{\text{inference}}
+$$
+
+Approximate payload transmission time
+
+$$
+T_{\text{transfer}}=\frac{S}{B}
+$$
+
+Where $S$ is payload size and $B$ is available bandwidth in compatible units.
+
+For large embedding vectors, efficient binary serialization can significantly reduce transfer overhead.
+
+## 5.6 Recommended microservice architecture
+
+For your Spring Boot ticket booking project,
+
+<Diagram file="mlops-7-7" label="REST and gRPC Model APIs — Recommended microservice architecture" />
+
+[Open full-size diagram](/figures/mlops-7-7.svg)
+
+This allows business logic to remain in Spring Boot while Python handles model inference.
+
+## 5.7 API version vs model version
+
+These represent different concepts.
+
+| Identifier | Meaning |
+|---|---|
+| `/v1/predict` | API contract version |
+| Model v12 | Trained model version |
+| Image v3.2 | Serving application version |
+| Feature schema v7 | Input feature definition |
+| Release v18 | Production deployment version |
+
+A model can be upgraded from v12 to v13 without changing the API contract.
+
+## Implementation
+
+### 1. Protocol Buffers — Protocol Buffer definition
+
+```protobuf
+syntax = "proto3";
+
+package inference;
+
+service FraudDetectionService {
+  rpc Predict(PredictionRequest)
+      returns (PredictionResponse);
+
+  rpc PredictBatch(BatchRequest)
+      returns (BatchResponse);
+}
+
+message PredictionRequest {
+  double booking_amount = 1;
+  int32 account_age_days = 2;
+  int32 failed_payments = 3;
+  int32 bookings_last_hour = 4;
+}
+
+message PredictionResponse {
+  double fraud_probability = 1;
+  string decision = 2;
+  string model_version = 3;
+}
+
+message BatchRequest {
+  repeated PredictionRequest requests = 1;
+}
+
+message BatchResponse {
+  repeated PredictionResponse predictions = 1;
+}
+```

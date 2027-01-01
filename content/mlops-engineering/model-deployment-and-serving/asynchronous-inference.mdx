@@ -1,0 +1,189 @@
+---
+id: mlops-engineering.model-deployment-and-serving.asynchronous-inference
+title: "Asynchronous Inference"
+description: "Asynchronous inference accepts a prediction request, schedules its execution and returns the result later."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 4.1 Definition
+
+Asynchronous inference accepts a prediction request, schedules its execution and returns the result later.
+
+The client receives a job identifier or acknowledgement without waiting for model execution to complete.
+
+## 4.2 Architecture
+
+<Diagram file="mlops-7-5" label="Asynchronous Inference" />
+
+[Open full-size diagram](/figures/mlops-7-5.svg)
+
+## 4.3 API design
+
+### Submit inference job
+
+```http
+POST /v1/inference/jobs
+```
+
+```json
+{
+  "document_uri": "s3://documents/invoice-102.pdf"
+}
+```
+
+Response
+
+```http
+HTTP/1.1 202 Accepted
+```
+
+```json
+{
+  "job_id": "JOB-1024",
+  "status": "QUEUED"
+}
+```
+
+### Retrieve result
+
+```http
+GET /v1/inference/jobs/JOB-1024
+```
+
+```json
+{
+  "job_id": "JOB-1024",
+  "status": "COMPLETED",
+  "result": {
+    "category": "INVOICE",
+    "confidence": 0.98
+  }
+}
+```
+
+## 4.4 Job lifecycle
+
+<Diagram file="mlops-7-6" label="Asynchronous Inference — Job lifecycle" />
+
+[Open full-size diagram](/figures/mlops-7-6.svg)
+
+## 4.5 Queueing theory
+
+Let
+
+- $\lambda$ — incoming jobs per second
+- $\mu$ — processing capacity per worker
+- $c$ — number of workers
+
+Total processing capacity
+
+$$
+C=c\mu
+$$
+
+Utilization
+
+$$
+\boxed{\rho=\frac{\lambda}{c\mu}}
+$$
+
+For a stable conventional queue,
+
+$$
+\lambda<c\mu
+$$
+
+### Example
+
+Suppose
+
+$$
+\lambda=100\text{ jobs/sec}
+$$
+
+$$
+\mu=15\text{ jobs/sec}
+$$
+
+Minimum worker count satisfying strict stability
+
+$$
+c>\frac{100}{15}
+$$
+
+$$
+\boxed{c_{\min}=7}
+$$
+
+However, seven workers operate at approximately 95.2% utilization.
+
+For a target utilization of 70%,
+
+$$
+c=
+\left\lceil
+\frac{100}{15\times0.7}
+\right\rceil
+$$
+
+$$
+\boxed{c=10}
+$$
+
+## 4.6 Little's Law
+
+For a stable system,
+
+$$
+\boxed{L=\lambda W}
+$$
+
+Where
+
+- $L$ — average number of jobs in the system
+- $\lambda$ — effective arrival rate
+- $W$ — average time spent in the system
+
+If 100 jobs arrive per second and average completion time is five seconds,
+
+$$
+L=100\times5=500
+$$
+
+The system contains an average of 500 jobs, including queued and executing jobs.
+
+## 4.7 Synchronous vs asynchronous inference
+
+| Property | Synchronous | Asynchronous |
+|---|---|---|
+| Client waits for inference | Yes | No |
+| Result | Immediate response | Deferred |
+| Traffic spikes | Harder to absorb | Queue buffers demand |
+| Long-running jobs | Less suitable | Highly suitable |
+| State management | Simpler | Requires job tracking |
+| Failure recovery | Request retries | Worker and queue retries |
+
+## Tools
+
+- Apache Kafka
+- RabbitMQ
+- Celery
+- Redis Streams
+- AWS SQS
+- Kubernetes Jobs
+- Ray Serve
+
+## Production considerations
+
+- Idempotent job execution
+- Duplicate message handling
+- Dead-letter queues
+- Retry policies
+- Job expiration
+- Backpressure
+- Result retention
+- Durable job submission

@@ -1,0 +1,396 @@
+---
+id: mlops-engineering.mlops-foundations.ml-project-structure-and-packaging
+title: "ML Project Structure and Packaging"
+description: "ML project structure defines how source code, configurations, datasets, tests, experiments and deployment components are organized."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+ML project structure defines how source code, configurations, datasets, tests, experiments and deployment components are organized.
+
+Packaging makes reusable ML code installable and executable consistently across environments.
+
+## Recommended production-oriented project structure
+
+```text
+ticket-demand-ml/
+│
+├── configs/
+│   ├── base.yaml
+│   ├── development.yaml
+│   ├── staging.yaml
+│   ├── production.yaml
+│   └── models/
+│       ├── random_forest.yaml
+│       └── xgboost.yaml
+│
+├── data/
+│   ├── raw/
+│   ├── interim/
+│   ├── processed/
+│   └── external/
+│
+├── notebooks/
+│   ├── 01_eda.ipynb
+│   ├── 02_features.ipynb
+│   └── 03_experiments.ipynb
+│
+├── src/
+│   └── ticket_ml/
+│       ├── __init__.py
+│       ├── config.py
+│       │
+│       ├── data/
+│       │   ├── ingestion.py
+│       │   ├── validation.py
+│       │   └── preprocessing.py
+│       │
+│       ├── features/
+│       │   ├── engineering.py
+│       │   └── selection.py
+│       │
+│       ├── models/
+│       │   ├── train.py
+│       │   ├── evaluate.py
+│       │   ├── predict.py
+│       │   └── registry.py
+│       │
+│       ├── pipelines/
+│       │   ├── training.py
+│       │   └── inference.py
+│       │
+│       ├── serving/
+│       │   ├── main.py
+│       │   └── schemas.py
+│       │
+│       ├── monitoring/
+│       │   ├── drift.py
+│       │   └── metrics.py
+│       │
+│       └── utils/
+│           ├── logging.py
+│           └── seed.py
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── data/
+│   └── model/
+│
+├── artifacts/
+├── reports/
+├── deployment/
+│   ├── docker/
+│   └── kubernetes/
+│
+├── scripts/
+├── .github/
+│   └── workflows/
+│       ├── ci.yaml
+│       └── cd.yaml
+│
+├── .gitignore
+├── .dockerignore
+├── .env.example
+├── pyproject.toml
+├── requirements.txt
+├── dvc.yaml
+├── dvc.lock
+├── Dockerfile
+├── docker-compose.yaml
+├── Makefile
+└── README.md
+```
+
+Create `__init__.py` files in the Python subpackages as well when using regular packages.
+
+## Directory responsibilities
+
+| Directory | Responsibility |
+|---|---|
+| `configs/` | Configuration management |
+| `data/` | Dataset organization |
+| `notebooks/` | Exploration and experimentation |
+| `src/` | Reusable production code |
+| `features/` | Feature transformations |
+| `models/` | Training and prediction |
+| `pipelines/` | Workflow composition |
+| `serving/` | Inference API |
+| `monitoring/` | Performance and drift monitoring |
+| `tests/` | Automated validation |
+| `artifacts/` | Generated outputs |
+| `reports/` | Evaluation reports |
+| `deployment/` | Infrastructure configuration |
+| `.github/workflows/` | CI/CD automation |
+
+## A. Python packaging
+
+### `pyproject.toml`
+
+```toml
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ticket-demand-ml"
+version = "0.1.0"
+description = "Ticket demand prediction system"
+requires-python = ">=3.11"
+
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "xgboost",
+    "mlflow",
+    "fastapi",
+    "uvicorn",
+    "pyyaml",
+    "joblib"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "build"
+]
+
+[project.scripts]
+train-model = "ticket_ml.models.train:main"
+evaluate-model = "ticket_ml.models.evaluate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+```
+
+### Install in editable mode
+
+[See implementation 1 (Shell)](#1-shell--install-in-editable-mode)
+
+### Execute training
+
+[See implementation 2 (Shell)](#2-shell--execute-training)
+
+Or:
+
+[See implementation 3 (Shell)](#3-shell--execute-training)
+
+### Build package
+
+[See implementation 4 (Shell)](#4-shell--build-package)
+
+Generated distributions:
+
+```text
+dist/
+├── ticket_demand_ml-0.1.0-py3-none-any.whl
+└── ticket_demand_ml-0.1.0.tar.gz
+```
+
+## B. Dependency management
+
+| Tool | Purpose |
+|---|---|
+| pip | Package installation |
+| venv | Environment isolation |
+| Conda | Environment and dependency management |
+| Poetry | Packaging and dependency resolution |
+| uv | Python environment and dependency management |
+| pip-tools | Dependency locking |
+| Docker | Runtime environment packaging |
+
+## C. Containerization
+
+### Dockerfile
+
+[See implementation 5 (Docker)](#5-docker--dockerfile)
+
+Build:
+
+[See implementation 6 (Shell)](#6-shell--dockerfile)
+
+Run:
+
+[See implementation 7 (Shell)](#7-shell--dockerfile)
+
+This example assumes the application retrieves its approved model from a registry or mounted storage and that `requirements.txt` contains all runtime dependencies.
+
+## D. Testing strategy
+
+| Test type | What to verify |
+|---|---|
+| Unit testing | Individual functions |
+| Data testing | Missing values, schema, ranges |
+| Feature testing | Transformation correctness |
+| Model testing | Performance thresholds |
+| Integration testing | Pipeline components |
+| API testing | Request and response contracts |
+| Regression testing | Performance compared with baseline |
+| Load testing | Throughput and latency |
+| Reproducibility testing | Consistent experiment results |
+
+### Data test
+
+[See implementation 8 (Python)](#8-python--data-test)
+
+### Model quality test
+
+[See implementation 9 (scikit-learn)](#9-scikit-learn--model-quality-test)
+
+### Prediction contract test
+
+[See implementation 10 (Python)](#10-python--prediction-contract-test)
+
+Run tests:
+
+[See implementation 11 (Shell)](#11-shell--prediction-contract-test)
+
+## E. Git management
+
+### `.gitignore`
+
+```gitignore
+.venv/
+.env
+__pycache__/
+*.pyc
+
+.ipynb_checkpoints/
+.pytest_cache/
+
+data/raw/*
+data/processed/*
+artifacts/
+mlruns/
+
+*.joblib
+*.pkl
+*.pt
+
+dist/
+build/
+*.egg-info/
+
+!*.dvc
+```
+
+Large datasets and generated model artifacts should be managed through appropriate data versioning and artifact storage systems.
+
+## Implementation
+
+### 1. Shell — Install in editable mode
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+### 2. Shell — Execute training
+
+```bash
+train-model
+```
+
+### 3. Shell — Execute training
+
+```bash
+python -m ticket_ml.models.train
+```
+
+### 4. Shell — Build package
+
+```bash
+python -m build
+```
+
+### 5. Docker — Dockerfile
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN python -m pip install \
+    --no-cache-dir -r requirements.txt
+
+COPY pyproject.toml .
+COPY src/ ./src/
+COPY configs/ ./configs/
+
+RUN python -m pip install \
+    --no-cache-dir --no-deps .
+
+RUN useradd --create-home appuser
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "ticket_ml.serving.main:app", \
+     "--host", "0.0.0.0", "--port", "8000"]
+```
+
+### 6. Shell — Dockerfile
+
+```bash
+docker build -t ticket-demand-ml:1.0 .
+```
+
+### 7. Shell — Dockerfile
+
+```bash
+docker run -p 8000:8000 ticket-demand-ml:1.0
+```
+
+### 8. Python — Data test
+
+```python
+def test_ticket_price(data):
+    assert data["price"].notna().all()
+    assert (data["price"] >= 0).all()
+```
+
+### 9. scikit-learn — Model quality test
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+def test_model_quality(model, X_val, y_val):
+
+    predictions = model.predict(X_val)
+
+    mae = mean_absolute_error(
+        y_val,
+        predictions
+    )
+
+    assert mae <= 15
+```
+
+### 10. Python — Prediction contract test
+
+```python
+import numpy as np
+
+def test_predictions(model, X_val):
+
+    predictions = model.predict(X_val)
+
+    assert len(predictions) == len(X_val)
+    assert np.isfinite(predictions).all()
+```
+
+### 11. Shell — Prediction contract test
+
+```bash
+python -m pytest tests/
+```

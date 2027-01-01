@@ -1,0 +1,118 @@
+---
+id: mlops-engineering.model-deployment-and-serving.shadow-deployment
+title: "Shadow Deployment"
+description: "Shadow deployment sends a copy of production requests to a candidate model while continuing to return predictions from the existing production model."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 11.1 Definition
+
+Shadow deployment sends a copy of production requests to a candidate model while continuing to return predictions from the existing production model.
+
+Candidate predictions are recorded for comparison.
+
+## 11.2 Architecture
+
+<Diagram file="mlops-7-14" label="Shadow Deployment" />
+
+[Open full-size diagram](/figures/mlops-7-14.svg)
+
+The shadow model must be isolated from externally visible side effects.
+
+## 11.3 Mathematical comparison
+
+For request $x_i$,
+
+$$
+\hat y_i^{old}=f_{old}(x_i)
+$$
+
+$$
+\hat y_i^{new}=f_{new}(x_i)
+$$
+
+### Classification disagreement rate
+
+$$
+\boxed{
+D=\frac{1}{N}
+\sum_{i=1}^{N}
+\mathbb I(
+\hat y_i^{old}\neq\hat y_i^{new}
+)
+}
+$$
+
+### Prediction probability difference
+
+$$
+D_p=
+\frac{1}{N}
+\sum_{i=1}^{N}
+|p_i^{old}-p_i^{new}|
+$$
+
+### Regression prediction difference
+
+$$
+RMSE_{\text{difference}}=
+\sqrt{
+\frac{1}{N}
+\sum_{i=1}^{N}
+(\hat y_i^{old}-\hat y_i^{new})^2
+}
+$$
+
+These metrics measure behavioral differences. Ground-truth labels are needed to establish which model is more accurate.
+
+## 11.4 Example
+
+| Request | Production model | Shadow model |
+|---|---:|---:|
+| 1 | 0 | 0 |
+| 2 | 1 | 1 |
+| 3 | 0 | 1 |
+| 4 | 1 | 1 |
+| 5 | 0 | 0 |
+
+$$
+D=\frac{1}{5}=20\%
+$$
+
+The models disagree on 20% of requests.
+
+## 11.5 Applications
+
+- Evaluating a replacement model
+- Comparing inference runtimes
+- Testing model quantization
+- Detecting feature incompatibilities
+- Measuring production latency
+- Evaluating new model architectures
+
+## 11.6 Important precautions
+
+- Prevent shadow output from changing user-facing decisions.
+- Avoid duplicate payments, notifications or database mutations.
+- Use separate result storage.
+- Limit resource contention with production.
+- Apply appropriate data access and retention controls.
+- Make mirroring non-blocking where possible.
+
+## Advantages
+
+- Real production input distribution
+- No direct candidate decisions affecting users
+- Easy prediction comparison
+- Useful before canary deployment
+
+## Disadvantages
+
+- Additional inference cost
+- Complex traffic mirroring
+- Cannot directly measure user reactions to candidate decisions
+- Potential resource contention

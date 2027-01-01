@@ -1,0 +1,277 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.retries-and-failure-recovery
+title: "Retries and Failure Recovery"
+description: "Failure recovery enables pipelines to handle unsuccessful executions and resume processing without unnecessary recomputation or duplicate side effects."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Failure recovery enables pipelines to handle unsuccessful executions and resume processing without unnecessary recomputation or duplicate side effects.
+
+## Types of failures
+
+| Failure | Example | Recommended action |
+|---|---|---|
+| Transient | Network timeout | Retry |
+| Resource failure | GPU unavailable | Reschedule |
+| Infrastructure failure | Worker terminated | Restart or resume |
+| Data failure | Missing required column | Quarantine or stop |
+| Code failure | Invalid function implementation | Fix code |
+| Numerical failure | NaN loss | Investigate configuration |
+| Dependency failure | Upstream service unavailable | Wait or retry appropriately |
+| Permission failure | Missing storage access | Correct authorization |
+| Quality failure | MAE exceeds threshold | Reject candidate |
+
+Blind retries are unsuitable for permanent or deterministic failures.
+
+---
+
+## 4.5.1 Retry strategies
+
+### A. Immediate retry
+
+$$
+d_k=0
+$$
+
+Useful for specific short-lived failures.
+
+### B. Fixed delay
+
+$$
+d_k=d
+$$
+
+Example:
+
+```text
+10s, 10s, 10s, 10s
+```
+
+### C. Linear backoff
+
+$$
+d_k=kd
+$$
+
+Example:
+
+```text
+10s, 20s, 30s, 40s
+```
+
+### D. Exponential backoff
+
+$$
+\boxed{d_k=d_0\,2^k}
+$$
+
+For $k=0,1,2,\ldots$:
+
+```text
+5s, 10s, 20s, 40s, 80s
+```
+
+### E. Capped exponential backoff
+
+$$
+d_k=\min(d_{\max},d_0\,2^k)
+$$
+
+### F. Exponential backoff with jitter
+
+$$
+d_k\sim U(0,\min(d_{\max},d_0\,2^k))
+$$
+
+Jitter helps prevent many failed tasks from retrying simultaneously.
+
+---
+
+## 4.5.2 Retry probability
+
+Suppose each attempt independently fails with probability $p$.
+
+With $n$ total attempts:
+
+$$
+P(\text{all attempts fail})=p^n
+$$
+
+Therefore:
+
+$$
+\boxed{
+P(\text{eventual success})=1-p^n
+}
+$$
+
+Example:
+
+$$
+p=0.2
+$$
+
+Three retries mean four total attempts.
+
+$$
+P(\text{success})=1-0.2^4
+$$
+
+$$
+=1-0.0016
+$$
+
+$$
+\boxed{99.84\%}
+$$
+
+This calculation assumes independent failures with a constant failure probability. Persistent infrastructure failures often violate that assumption.
+
+### Expected number of attempts
+
+$$
+\mathbb E[N]=
+\sum_{k=1}^{n}p^{k-1}
+$$
+
+$$
+\boxed{
+\mathbb E[N]=\frac{1-p^n}{1-p}
+}
+$$
+
+For $p=0.2,n=4$:
+
+$$
+\mathbb E[N]=1.248
+$$
+
+---
+
+## 4.5.3 Idempotency
+
+A retry-safe operation should ideally be idempotent.
+
+$$
+f(f(x))=f(x)
+$$
+
+### Incorrect approach
+
+[See implementation 1 (SQL)](#1-sql--incorrect-approach)
+
+A retry can create duplicate records.
+
+### Idempotent approach
+
+[See implementation 2 (SQL)](#2-sql--idempotent-approach)
+
+This requires a corresponding unique constraint.
+
+For immutable historical predictions, preserving the original record and recording revisions separately may be preferable.
+
+## Idempotency key
+
+A logical output can be identified using:
+
+$$
+K=
+H(
+pipeline,
+task,
+partition,
+input\_version,
+config\_version
+)
+$$
+
+Multiple attempts for the same logical output should share the intended identity.
+
+---
+
+## 4.5.4 Failure recovery strategies
+
+### Task-level recovery
+
+<Diagram file="mlops-4-12" label="Retries and Failure Recovery — Task-level recovery" />
+
+[Open full-size diagram](/figures/mlops-4-12.svg)
+
+Reuse successful upstream outputs.
+
+### Checkpoint-based recovery
+
+Suppose training fails after epoch 78.
+
+Latest checkpoint:
+
+$$
+t_c=75
+$$
+
+Training resumes from epoch 76 if checkpoints represent completed epochs.
+
+### Other strategies
+
+| Strategy | Description |
+|---|---|
+| Retry | Repeat the failed task |
+| Resume | Continue from a checkpoint |
+| Recompute | Regenerate invalid output |
+| Rollback | Restore previously approved state |
+| Compensation | Reverse an external side effect |
+| Quarantine | Isolate invalid data |
+| Dead-letter queue | Preserve failed events |
+| Fail-fast | Stop when a critical error occurs |
+| Partial recovery | Continue independent branches |
+
+## Atomic artifact publication
+
+For a dataset generation task:
+
+1. Write data to a temporary or uniquely versioned location.
+2. Validate completeness and schema.
+3. Generate an artifact manifest.
+4. Publish the completed output through a committed reference.
+5. Allow downstream consumers to read only committed references.
+
+This prevents downstream tasks from reading incomplete outputs after worker failures.
+
+## Implementation
+
+### 1. SQL — Incorrect approach
+
+```sql
+INSERT INTO predictions
+VALUES ('S101', 145);
+```
+
+### 2. SQL — Idempotent approach
+
+```sql
+INSERT INTO predictions (
+    session_id,
+    prediction_time,
+    model_version,
+    prediction
+)
+VALUES (
+    'S101',
+    '2027-01-01 10:00:00+00',
+    'v7',
+    145
+)
+ON CONFLICT (
+    session_id,
+    prediction_time,
+    model_version
+)
+DO UPDATE SET
+    prediction = EXCLUDED.prediction;
+```

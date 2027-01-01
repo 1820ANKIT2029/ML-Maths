@@ -1,0 +1,88 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.delayed-ground-truth-evaluation
+title: "Delayed Ground-truth Evaluation"
+description: "In many ML systems, the actual outcome becomes available much later than the prediction."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Problem
+
+In many ML systems, the actual outcome becomes available much later than the prediction.
+
+| Application | Ground-truth delay |
+|---|---|
+| Advertisement click | Seconds to hours |
+| Ticket cancellation | Days to event completion |
+| Product return | Days or weeks |
+| Loan default | Months |
+| Customer churn | Weeks or months |
+
+For ticket cancellation, a booking may be predicted today, while its final cancellation status becomes known after 30 days.
+
+## Architecture
+
+<Diagram file="mlops-9-2" label="Delayed Ground-truth Evaluation" />
+
+[Open full-size diagram](/figures/mlops-9-2.svg)
+
+### Example
+
+| Prediction ID | Predicted | Actual | Status |
+|---|---:|---:|---|
+| P101 | 1 | 1 | Correct |
+| P102 | 0 | 1 | Incorrect |
+| P103 | 1 | — | Pending |
+| P104 | 0 | 0 | Correct |
+| P105 | 1 | — | Pending |
+
+Observed accuracy among currently labeled predictions,
+
+$$
+\text{Accuracy}=\frac23=66.67\%
+$$
+
+### Label coverage
+
+$$
+\text{Label Coverage}=
+\frac{N_{\text{labeled}}}{N_{\text{predictions}}}
+$$
+
+$$
+=\frac35=60\%
+$$
+
+The observed accuracy may be biased because some outcomes are still pending.
+
+## Important concepts
+
+### Evaluation maturity window
+
+Evaluate predictions after sufficient time has passed for their outcomes to become available.
+
+### Cohort-based evaluation
+
+Group predictions by prediction date and compare cohorts at equivalent maturity.
+
+### Right censoring
+
+An outcome has not yet been observed because the observation period is incomplete.
+
+### Selection bias
+
+Ground truth may only become available for certain decisions.
+
+For example, loan repayment history is usually only observed for approved loans.
+
+### Best practices
+
+- Maintain immutable prediction records.
+- Store outcome timestamps separately.
+- Handle duplicate and late events.
+- Monitor label coverage.
+- Recompute metrics when late labels arrive.
+- Avoid treating missing labels as negative outcomes.

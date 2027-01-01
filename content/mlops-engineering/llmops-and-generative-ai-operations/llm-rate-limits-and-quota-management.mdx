@@ -1,0 +1,128 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-rate-limits-and-quota-management
+title: "LLM Rate Limits and Quota Management"
+description: "Rate limiting controls how quickly resources can be consumed."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Rate limiting controls how quickly resources can be consumed.
+
+Quota management controls total resource usage over a specified allocation period.
+
+## 17.1 Common LLM limits
+
+| Limit | Meaning |
+|---|---|
+| RPM | Requests per minute |
+| RPD | Requests per day |
+| TPM | Tokens per minute |
+| TPD | Tokens per day |
+| Input TPM | Input token throughput |
+| Output TPM | Output token throughput |
+| Concurrency limit | Simultaneous requests |
+| Model quota | Usage allocation for a model |
+| Tenant quota | Usage allocation for a customer |
+| Cost budget | Maximum permitted expenditure |
+
+## 17.2 Effective request capacity
+
+Suppose a provider permits
+
+- 1,000 RPM
+- 200,000 TPM
+- Average request consumption = 500 tokens
+
+The token-based request capacity is
+
+$$
+R_{\text{tokens}}=
+\frac{200000}{500}=400
+$$
+
+Effective average capacity,
+
+$$
+\boxed{
+R_{\text{effective}}=
+\min\left(RPM,\frac{TPM}{T_{\text{average}}}\right)
+}
+$$
+
+$$
+\boxed{R_{\text{effective}}=400\ RPM}
+$$
+
+Although the request quota permits 1,000 RPM, the token quota becomes limiting at approximately 400 RPM.
+
+Actual admission capacity depends on provider accounting rules and request-length variability.
+
+## 17.3 Token bucket algorithm
+
+Let,
+
+- $B$ = maximum bucket capacity
+- $r$ = refill rate
+- $T(t)$ = current available tokens
+- $c$ = estimated request cost
+
+$$
+T(t)=\min(B,T(t_0)+r(t-t_0))
+$$
+
+Allow request if
+
+$$
+T(t)\geq c
+$$
+
+After acceptance,
+
+$$
+T(t)\leftarrow T(t)-c
+$$
+
+## 17.4 Token reservation
+
+The exact output length is unknown before generation.
+
+Reserve an estimated maximum budget.
+
+$$
+T_{\text{reserved}}=
+T_{\text{input}}+
+T_{\text{max output}}
+$$
+
+After generation,
+
+$$
+T_{\text{unused}}=
+T_{\text{reserved}}-
+T_{\text{actual}}
+$$
+
+Release unused internal reservations according to the accounting policy.
+
+## 17.5 Multi-tenant quota architecture
+
+<Diagram file="mlops-12-13" label="LLM Rate Limits and Quota Management — Multi-tenant quota architecture" />
+
+[Open full-size diagram](/figures/mlops-12-13.svg)
+
+## 17.6 Quota policies
+
+| Tenant | Requests/min | Tokens/min | Monthly budget |
+|---|---:|---:|---:|
+| Free | 10 | 5,000 | &#36;2 |
+| Standard | 100 | 50,000 | &#36;50 |
+| Enterprise | 1,000 | 500,000 | &#36;500 |
+
+These are hypothetical service tiers.
+
+For your Spring Cloud Gateway architecture, Redis can maintain distributed counters and token buckets. Atomic operations can coordinate reservations across multiple gateway replicas.

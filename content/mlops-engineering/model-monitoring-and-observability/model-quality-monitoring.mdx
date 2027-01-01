@@ -1,0 +1,95 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.model-quality-monitoring
+title: "Model Quality Monitoring"
+description: "Model quality monitoring measures how accurately a deployed model performs its intended task."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+Model quality monitoring measures how accurately a deployed model performs its intended task.
+
+Let
+
+$$
+R_t(f)=\mathbb E_{(X,Y)\sim P_t}
+[\mathcal L(Y,f(X))]
+$$
+
+This represents the expected production loss at time $t$.
+
+Because the true production distribution is unknown, estimate it using observed labeled examples.
+
+$$
+\hat R_t(f)=\frac1n\sum_{i=1}^{n}
+\mathcal L(y_i,\hat y_i)
+$$
+
+## 8.1 Classification monitoring
+
+| Metric | Formula |
+|---|---|
+| Accuracy | $\frac{TP+TN}{TP+TN+FP+FN}$ |
+| Precision | $\frac{TP}{TP+FP}$ |
+| Recall | $\frac{TP}{TP+FN}$ |
+| F1 Score | $\frac{2TP}{2TP+FP+FN}$ |
+| Specificity | $\frac{TN}{TN+FP}$ |
+| False Positive Rate | $\frac{FP}{FP+TN}$ |
+
+Additional metrics include ROC-AUC, PR-AUC, log loss and calibration error.
+
+## 8.2 Regression monitoring
+
+### Mean Absolute Error
+
+$$
+MAE=\frac1n\sum_{i=1}^{n}|y_i-\hat y_i|
+$$
+
+### Mean Squared Error
+
+$$
+MSE=\frac1n\sum_{i=1}^{n}(y_i-\hat y_i)^2
+$$
+
+### Root Mean Squared Error
+
+$$
+RMSE=\sqrt{MSE}
+$$
+
+## 8.3 Probability calibration
+
+A perfectly calibrated model satisfies
+
+$$
+P(Y=1\mid \hat p=p)=p
+$$
+
+Among bookings receiving a cancellation probability of approximately 0.8, approximately 80% should actually cancel.
+
+### Brier score
+
+$$
+BS=\frac1n\sum_{i=1}^{n}(p_i-y_i)^2
+$$
+
+Lower values indicate better probability predictions.
+
+## 8.4 Slice-based monitoring
+
+Evaluate model quality across meaningful subgroups.
+
+| Customer segment | Accuracy |
+|---|---:|
+| Overall | 94% |
+| New customers | 72% |
+| Existing customers | 97% |
+| Premium customers | 91% |
+| Mobile users | 93% |
+
+Overall performance can conceal serious failures in individual segments.
+
+Monitor sample sizes and confidence intervals alongside each metric.

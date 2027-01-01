@@ -1,0 +1,368 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.github-actions-gitlab-ci
+title: "GitHub Actions / GitLab CI"
+description: "GitHub Actions and GitLab CI/CD are automation platforms that execute workflows in response to repository events, schedules and manual triggers."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 11.1 Definition
+
+GitHub Actions and GitLab CI/CD are automation platforms that execute workflows in response to repository events, schedules and manual triggers.
+
+## 11.2 Core concepts
+
+| GitHub Actions | GitLab CI/CD | Meaning |
+|---|---|---|
+| Workflow | Pipeline | Complete automation process |
+| Job | Job | Group of commands |
+| Step | Script command | Individual operation |
+| Runner | Runner | Execution machine |
+| Action | Component or script | Reusable automation |
+| Environment | Environment | Deployment destination |
+| Artifact | Artifact | Generated workflow output |
+| Secret | Protected or masked variable | Sensitive configuration |
+
+## 11.3 Recommended repository structure
+
+```text
+ml-platform/
+    .github/
+        workflows/
+            ci.yml
+            train.yml
+            deploy.yml
+            infrastructure.yml
+
+    .gitlab-ci.yml
+
+    src/
+        ingestion/
+        preprocessing/
+        training/
+        evaluation/
+        serving/
+
+    tests/
+        unit/
+        integration/
+        model/
+        data/
+        e2e/
+
+    configs/
+        training.yaml
+        quality-gates.yaml
+
+    infrastructure/
+        terraform/
+        kubernetes/
+
+    scripts/
+        train.py
+        evaluate.py
+        validate_release.py
+
+    Dockerfile
+    requirements.lock
+    pyproject.toml
+```
+
+---
+
+## 11.4 GitHub Actions — Continuous Integration
+
+File — `.github/workflows/ci.yml`
+
+```yaml
+name: ML Continuous Integration
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install \
+            -r requirements.lock
+
+      - name: Validate dependencies
+        run: python -m pip check
+
+      - name: Run linting
+        run: ruff check .
+
+      - name: Run unit tests
+        run: python -m pytest tests/unit
+
+      - name: Run data tests
+        run: python -m pytest tests/data
+
+      - name: Run integration tests
+        run: python -m pytest tests/integration
+
+      - name: Run model tests
+        run: python -m pytest tests/model
+
+      - name: Build inference image
+        run: |
+          docker build \
+            -t fraud-inference:${{ github.sha }} .
+```
+
+GitHub Actions supports Python setup, dependency installation and automated testing through repository workflows. ([docs.github.com](https://docs.github.com/en/actions/tutorials/build-and-test-code/python))
+
+The example assumes the repository contains the referenced tests, Dockerfile and locked development dependencies.
+
+---
+
+## 11.5 GitHub Actions — Continuous Training
+
+File — `.github/workflows/train.yml`
+
+```yaml
+name: Continuous Training
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 2 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fraud-model-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install \
+            -r requirements.lock
+
+      - name: Validate dataset
+        run: python scripts/validate_data.py
+
+      - name: Train model
+        run: python scripts/train.py
+
+      - name: Evaluate model
+        run: python scripts/evaluate.py
+
+      - name: Check quality gates
+        run: python scripts/validate_release.py
+
+      - name: Register candidate
+        run: python scripts/register_model.py
+```
+
+The schedule represents Sunday at 02:00 UTC, equivalent to 07:30 AM IST.
+
+For GPU-intensive training, use the CI workflow to submit a job to a dedicated training cluster and monitor its completion.
+
+## 11.6 GitHub Actions — Continuous Delivery
+
+File — `.github/workflows/deploy.yml`
+
+```yaml
+name: Model Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Approved release identifier
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fraud-production-deployment
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    environment: staging
+
+    env:
+      RELEASE_ID: ${{ inputs.release_id }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verify release
+        run: ./scripts/verify-release.sh "$RELEASE_ID"
+
+      - name: Deploy to staging
+        run: ./scripts/deploy-staging.sh "$RELEASE_ID"
+
+      - name: Run smoke tests
+        run: ./scripts/smoke-test.sh
+
+  production:
+    needs: staging
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      RELEASE_ID: ${{ inputs.release_id }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Reverify release
+        run: ./scripts/verify-release.sh "$RELEASE_ID"
+
+      - name: Start controlled rollout
+        run: ./scripts/deploy-production.sh "$RELEASE_ID"
+```
+
+Configure required reviewers and deployment restrictions for the `production` environment in repository settings. The YAML declaration alone does not establish reviewer requirements.
+
+The referenced deployment scripts represent project-specific implementations.
+
+---
+
+## 11.7 GitLab CI/CD example
+
+File — `.gitlab-ci.yml`
+
+```yaml
+stages:
+  - validate
+  - test
+  - train
+  - evaluate
+  - deploy
+
+default:
+  image: python:3.11-slim
+
+  before_script:
+    - python -m pip install -r requirements.lock
+
+validate_code:
+  stage: validate
+
+  script:
+    - ruff check .
+    - python -m pip check
+
+unit_tests:
+  stage: test
+
+  script:
+    - python -m pytest tests/unit
+
+integration_tests:
+  stage: test
+
+  script:
+    - python -m pytest tests/integration
+
+train_model:
+  stage: train
+
+  script:
+    - python scripts/validate_data.py
+    - python scripts/train.py
+
+  artifacts:
+    paths:
+      - artifacts/
+    expire_in: 7 days
+
+evaluate_model:
+  stage: evaluate
+
+  script:
+    - python scripts/evaluate.py
+    - python scripts/validate_release.py
+    - python scripts/register_model.py
+
+  artifacts:
+    paths:
+      - release.json
+
+deploy_production:
+  stage: deploy
+
+  environment:
+    name: production
+
+  resource_group: production
+
+  script:
+    - python scripts/deploy.py release.json
+
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: false
+```
+
+This is an illustrative pipeline skeleton. A production implementation should separate pull-request tests from expensive training, configure protected environments and use runners with the necessary deployment permissions.
+
+---
+
+## 11.8 GitHub Actions vs GitLab CI
+
+| Property | GitHub Actions | GitLab CI/CD |
+|---|---|---|
+| Configuration | `.github/workflows/*.yml` | `.gitlab-ci.yml` |
+| Workflow organization | Multiple workflow files | Pipeline configuration and includes |
+| Execution | Hosted or self-hosted runners | Hosted or self-managed runners |
+| Reusable automation | Actions and reusable workflows | Components, templates and includes |
+| Deployment controls | Environments | Protected environments |
+| Manual execution | `workflow_dispatch` | Manual jobs and pipeline triggers |
+| Parallel jobs | Supported | Supported |
+| Scheduled training | Supported | Supported |
+
+## 11.9 CI/CD optimization techniques
+
+- Cache downloaded dependencies.
+- Parallelize independent tests.
+- Reuse immutable build outputs.
+- Execute only affected pipeline components when safe.
+- Use small representative CI datasets.
+- Run expensive training on dedicated infrastructure.
+- Avoid duplicate retraining jobs.
+- Cancel obsolete development builds.
+- Serialize conflicting production deployments.

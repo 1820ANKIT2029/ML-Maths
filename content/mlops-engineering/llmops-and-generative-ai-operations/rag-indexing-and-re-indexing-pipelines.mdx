@@ -1,0 +1,147 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.rag-indexing-and-re-indexing-pipelines
+title: "RAG Indexing and Re-indexing Pipelines"
+description: "RAG indexing is the process of converting source documents into searchable representations that an LLM application can retrieve during inference."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+RAG indexing is the process of converting source documents into searchable representations that an LLM application can retrieve during inference.
+
+## 4.1 Indexing architecture
+
+<Diagram file="mlops-12-3" label="RAG Indexing and Re-indexing Pipelines — Indexing architecture" />
+
+[Open full-size diagram](/figures/mlops-12-3.svg)
+
+## 4.2 Indexing stages
+
+| Stage | Responsibility |
+|---|---|
+| Ingestion | Collect documents from approved sources |
+| Parsing | Extract text, tables and structure |
+| Cleaning | Remove unwanted formatting and noise |
+| Deduplication | Avoid duplicate documents |
+| Chunking | Divide documents into retrievable units |
+| Metadata enrichment | Add source, version and access information |
+| Embedding | Convert chunks into vectors |
+| Index construction | Build searchable data structures |
+| Validation | Verify retrieval correctness |
+| Publication | Make the validated index available |
+
+## 4.3 Chunking mathematics
+
+Let,
+
+- $L$ = document length
+- $C$ = chunk size
+- $O$ = overlap
+- $S=C-O$ = stride
+
+For a nonempty document and $0\leq O<C$, an approximate fixed-window chunk count is
+
+$$
+\boxed{
+N=1+\max\left(0,
+\left\lceil\frac{L-C}{C-O}\right\rceil
+\right)
+}
+$$
+
+Example,
+
+$$
+L=10000,\quad C=500,\quad O=100
+$$
+
+$$
+N=1+\left\lceil\frac{9500}{400}\right\rceil
+$$
+
+$$
+\boxed{N=25}
+$$
+
+### Chunk size trade-offs
+
+| Small chunks | Large chunks |
+|---|---|
+| Fine-grained retrieval | More surrounding context |
+| More vectors | Fewer vectors |
+| Higher indexing overhead | Higher context consumption per result |
+| Risk of missing context | Risk of irrelevant information |
+
+## 4.4 Re-indexing triggers
+
+| Change | Required operation |
+|---|---|
+| New document | Incremental indexing |
+| Modified document | Replace affected chunks |
+| Deleted document | Remove affected searchable entries |
+| Permission change | Update access metadata and invalidate caches |
+| Chunking strategy change | Rebuild affected corpus |
+| Embedding model change | Re-embed affected corpus unless compatibility is established |
+| Vector dimension change | Build compatible new index |
+| ANN algorithm change | Rebuild index structures |
+| Reranker change | Usually rerun retrieval evaluation |
+
+## 4.5 Types of re-indexing
+
+### Full re-indexing
+
+Reprocess the complete document collection.
+
+Useful for major changes in embedding models, parsing or chunking.
+
+### Incremental re-indexing
+
+Process only added, modified or deleted documents.
+
+$$
+D_{\text{changed}}=
+D_{\text{new}}\cup
+D_{\text{modified}}\cup
+D_{\text{deleted}}
+$$
+
+### Event-driven indexing
+
+Document updates generate events that trigger indexing workers.
+
+<Diagram file="mlops-12-4" label="RAG Indexing and Re-indexing Pipelines — Event-driven indexing" />
+
+[Open full-size diagram](/figures/mlops-12-4.svg)
+
+Workers should handle duplicate and out-of-order events without restoring outdated content.
+
+## 4.6 Index freshness
+
+$$
+FreshnessLag=
+t_{\text{searchable}}-t_{\text{source update}}
+$$
+
+If a refund policy changes at 10:00 AM and becomes searchable at 10:07 AM,
+
+$$
+\boxed{FreshnessLag=7\text{ minutes}}
+$$
+
+During this interval, the assistant may retrieve outdated policies.
+
+## Important indexing metrics
+
+- Documents processed per second
+- Embeddings generated per second
+- Indexing failure rate
+- Duplicate chunk rate
+- Index freshness
+- Missing document rate
+- Deleted-document propagation delay
+- Retrieval recall
+- Cost per indexed document

@@ -1,0 +1,393 @@
+---
+id: mlops-engineering.model-deployment-and-serving.autoscaling-and-load-balancing
+title: "Autoscaling and Load Balancing"
+description: "Autoscaling dynamically adjusts computational resources according to workload demand."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 15.1 Definition
+
+Autoscaling dynamically adjusts computational resources according to workload demand.
+
+Load balancing distributes incoming requests among available serving instances.
+
+## 15.2 Types of scaling
+
+| Type | Description |
+|---|---|
+| Horizontal scaling | Increase or decrease replicas |
+| Vertical scaling | Increase or decrease resources per instance |
+| Cluster scaling | Increase or decrease worker nodes |
+| Reactive scaling | Respond to observed demand |
+| Predictive scaling | Forecast future demand |
+| Scheduled scaling | Adjust capacity at predefined times |
+| Event-driven scaling | Scale according to queue or event metrics |
+| Scale-to-zero | Remove idle serving replicas |
+
+## 15.3 Horizontal vs vertical scaling
+
+<Diagram file="mlops-7-18" label="Autoscaling and Load Balancing — Horizontal vs vertical scaling" />
+
+[Open full-size diagram](/figures/mlops-7-18.svg)
+
+| Property | Horizontal | Vertical |
+|---|---|---|
+| Approach | More replicas | More powerful instance |
+| Availability | Can improve redundancy | Remains instance-dependent |
+| Upper limit | Cluster capacity | Hardware capacity |
+| Load balancing | Required across replicas | Less complex |
+| Large model support | Requires replication or sharding | Larger device memory helps |
+
+---
+
+## 15.4 Capacity planning
+
+Let
+
+- $\lambda$ — incoming requests per second
+- $\mu$ — maximum sustainable throughput per replica
+- $u$ — desired utilization
+- $R$ — required replicas
+
+$$
+\boxed{
+R=
+\left\lceil
+\frac{\lambda}{\mu u}
+\right\rceil
+}
+$$
+
+### Example
+
+Suppose
+
+- Incoming requests = 10,000 requests/sec
+- Per-replica throughput = 500 requests/sec
+- Target utilization = 70%
+
+$$
+R=
+\left\lceil
+\frac{10000}{500\times0.7}
+\right\rceil
+$$
+
+$$
+R=\lceil28.57\rceil
+$$
+
+$$
+\boxed{R=29}
+$$
+
+This is an initial estimate. Load testing should confirm that the replica count satisfies tail-latency and failure-tolerance requirements.
+
+---
+
+## 15.5 Kubernetes Horizontal Pod Autoscaler
+
+The simplified Kubernetes HPA scaling formula is
+
+$$
+\boxed{
+R_{\text{desired}}=
+\left\lceil
+R_{\text{current}}
+\frac{M_{\text{current}}}
+{M_{\text{target}}}
+\right\rceil
+}
+$$
+
+Kubernetes also considers tolerance, stabilization, readiness and missing metrics when making scaling decisions. CPU utilization targets depend on configured resource requests. ([kubernetes.io](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/))
+
+### Example
+
+Current replicas
+
+$$
+R_{\text{current}}=5
+$$
+
+Current CPU utilization
+
+$$
+M_{\text{current}}=90\%
+$$
+
+Target CPU utilization
+
+$$
+M_{\text{target}}=60\%
+$$
+
+$$
+R_{\text{desired}}
+=
+\left\lceil5\times\frac{90}{60}\right\rceil
+$$
+
+$$
+\boxed{R_{\text{desired}}=8}
+$$
+
+### HPA configuration
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: fraud-inference-hpa
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: fraud-inference
+
+  minReplicas: 3
+  maxReplicas: 30
+
+  metrics:
+    - type: Resource
+
+      resource:
+        name: cpu
+
+        target:
+          type: Utilization
+          averageUtilization: 60
+
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+
+    scaleUp:
+      stabilizationWindowSeconds: 0
+```
+
+This requires an available resource metrics provider such as Metrics Server.
+
+---
+
+## 15.6 Autoscaling metrics for ML systems
+
+| Metric | Suitable workload |
+|---|---|
+| CPU utilization | CPU-based inference |
+| Memory utilization | Memory-sensitive workloads |
+| GPU utilization | GPU-based inference |
+| GPU memory | Large model serving |
+| Requests per second | Online prediction APIs |
+| Concurrent requests | Long-running requests |
+| Queue length | Asynchronous inference |
+| Kafka consumer lag | Streaming inference |
+| Queue waiting time | Latency-sensitive inference |
+| Tokens per second | LLM serving |
+| Pending tokens | Generative inference workloads |
+| p95/p99 latency | Service health and scaling guardrails |
+
+For GPU inference, CPU-based autoscaling alone may be misleading because the GPU can be saturated while CPU utilization remains low.
+
+## 15.7 Queue-based autoscaling
+
+Suppose
+
+- $Q$ — pending jobs
+- $\mu$ — processing rate per worker
+- $\lambda$ — incoming job rate
+- $D$ — desired backlog clearance time
+
+To clear the backlog within $D$,
+
+$$
+R\mu D\geq Q+\lambda D
+$$
+
+Therefore,
+
+$$
+\boxed{
+R\geq
+\left\lceil
+\frac{\lambda+Q/D}{\mu}
+\right\rceil
+}
+$$
+
+### Example
+
+$$
+Q=10000
+$$
+
+$$
+\lambda=100\text{ jobs/sec}
+$$
+
+$$
+\mu=20\text{ jobs/sec}
+$$
+
+$$
+D=100s
+$$
+
+$$
+R=
+\left\lceil
+\frac{100+10000/100}{20}
+\right\rceil
+$$
+
+$$
+\boxed{R=10}
+$$
+
+This simplified estimate assumes workers become available immediately and maintain constant throughput.
+
+---
+
+## 15.8 Load balancing algorithms
+
+| Algorithm | Working principle | Suitable scenario |
+|---|---|---|
+| Round Robin | Cycle through replicas | Similar replicas |
+| Weighted Round Robin | Assign according to capacity | Heterogeneous hardware |
+| Least Connections | Choose fewest active connections | Variable connection durations |
+| Least Requests | Choose fewest active requests | Variable inference times |
+| Random | Random backend selection | Simple large pools |
+| Power of Two Choices | Compare two random backends | Scalable distributed balancing |
+| Consistent Hashing | Stable key-based assignment | Cache locality |
+| Least Latency | Prefer faster backends | Dynamic service performance |
+| Queue-aware routing | Prefer smaller pending workloads | GPU inference |
+| Token-aware routing | Consider token workload | LLM inference |
+
+### Weighted load balancing
+
+Suppose there are three inference servers.
+
+| Server | Capacity |
+|---|---:|
+| A | 100 RPS |
+| B | 200 RPS |
+| C | 300 RPS |
+
+Routing weight
+
+$$
+p_i=\frac{C_i}{\sum_jC_j}
+$$
+
+Thus,
+
+$$
+p_A=\frac{100}{600}=16.67\%
+$$
+
+$$
+p_B=\frac{200}{600}=33.33\%
+$$
+
+$$
+p_C=\frac{300}{600}=50\%
+$$
+
+---
+
+## 15.9 Queueing theory and inference latency
+
+For an idealized M/M/1 queue,
+
+$$
+\rho=\frac{\lambda}{\mu}
+$$
+
+Average time in the system
+
+$$
+\boxed{W=\frac{1}{\mu-\lambda}}
+$$
+
+Average queue waiting time
+
+$$
+W_q=\frac{\lambda}{\mu(\mu-\lambda)}
+$$
+
+Assume
+
+$$
+\mu=100\text{ requests/sec}
+$$
+
+| Arrival rate | Utilization | Average response time |
+|---:|---:|---:|
+| 20 RPS | 20% | 12.5 ms |
+| 50 RPS | 50% | 20 ms |
+| 70 RPS | 70% | 33.3 ms |
+| 80 RPS | 80% | 50 ms |
+| 90 RPS | 90% | 100 ms |
+| 95 RPS | 95% | 200 ms |
+| 99 RPS | 99% | 1,000 ms |
+
+As utilization approaches 100%, queueing latency increases dramatically.
+
+This model assumes Poisson arrivals, exponential service times and a single server. Actual inference systems with batching and multiple workers require more detailed modeling or measurements.
+
+---
+
+## 15.10 Cold start problem
+
+A newly created inference replica may require time for
+
+- Pod scheduling
+- Image downloading
+- Container initialization
+- Model downloading
+- Model deserialization
+- GPU initialization
+- Model warm-up
+
+$$
+T_{\text{cold}}=
+T_{\text{schedule}}+
+T_{\text{image}}+
+T_{\text{startup}}+
+T_{\text{model}}+
+T_{\text{warmup}}
+$$
+
+Example
+
+| Operation | Time |
+|---|---:|
+| Scheduling | 5 s |
+| Image pull | 15 s |
+| Container startup | 3 s |
+| Model loading | 30 s |
+| Warm-up | 7 s |
+| **Total** | **60 s** |
+
+If traffic suddenly exceeds existing capacity, reactive autoscaling may take one minute to provide additional capacity.
+
+### Solutions
+
+- Maintain minimum warm replicas.
+- Pre-pull container images.
+- Cache model artifacts.
+- Use predictive scaling.
+- Schedule scaling before known demand spikes.
+- Reduce model size.
+- Perform warm-up before readiness.
+- Maintain spare node capacity.
+
+### Ticket booking example
+
+Before a popular concert's ticket sale begins at 10 AM, scale inference services at 9:50 AM and verify their readiness before opening bookings.

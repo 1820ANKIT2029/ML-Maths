@@ -1,0 +1,107 @@
+---
+id: mlops-engineering.model-deployment-and-serving.dockerized-model-serving
+title: "Dockerized Model Serving"
+description: "Dockerized model serving packages the inference application, dependencies and runtime into a container image."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 7.1 Definition
+
+Dockerized model serving packages the inference application, dependencies and runtime into a container image.
+
+## 7.2 Dockerfile
+
+[See implementation 1 (Docker)](#1-docker--dockerfile)
+
+## 7.3 Build image
+
+[See implementation 2 (Shell)](#2-shell--build-image)
+
+## 7.4 Run container
+
+[See implementation 3 (Shell)](#3-shell--run-container)
+
+## 7.5 Model packaging strategies
+
+### A. Model bundled inside image
+
+<Diagram file="mlops-7-9" label="Dockerized Model Serving — A. Model bundled inside image" />
+
+[Open full-size diagram](/figures/mlops-7-9.svg)
+
+### B. Model downloaded during startup
+
+<Diagram file="mlops-7-10" label="Dockerized Model Serving — B. Model downloaded during startup" />
+
+[Open full-size diagram](/figures/mlops-7-10.svg)
+
+### Comparison
+
+| Property | Bundled model | Startup download |
+|---|---|---|
+| Image size | Larger | Smaller |
+| Startup download | No separate model download | Required unless cached |
+| Model update | Rebuild image | Update artifact reference |
+| Reproducibility | Straightforward with image digest | Requires pinned artifact |
+| Large models | Can be inconvenient | Often preferable |
+| Storage dependency during startup | Lower | Higher |
+
+## 7.6 Docker best practices
+
+- Use minimal base images.
+- Pin dependency versions.
+- Run as a non-root user.
+- Keep credentials outside images.
+- Use immutable image digests for production.
+- Verify model artifacts before loading.
+- Implement health endpoints.
+- Apply CPU and memory constraints.
+- Separate training and inference images.
+
+## Implementation
+
+### 1. Docker — Dockerfile
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN useradd --create-home --uid 10001 appuser
+
+COPY app/ ./app/
+COPY artifacts/ ./artifacts/
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8000"]
+```
+
+### 2. Shell — Build image
+
+```bash
+docker build -t fraud-inference:v1 .
+```
+
+### 3. Shell — Run container
+
+```bash
+docker run --rm \
+    --name fraud-service \
+    -p 8000:8000 \
+    --memory=2g \
+    --cpus=2 \
+    fraud-inference:v1
+```

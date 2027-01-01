@@ -1,0 +1,104 @@
+---
+id: mlops-engineering.model-training-infrastructure.training-job-scheduling
+title: "Training Job Scheduling"
+description: "Training job scheduling determines when, where and with which resources training workloads execute."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Training job scheduling determines when, where and with which resources training workloads execute.
+
+A scheduler manages competition between multiple users and jobs for limited computing resources.
+
+## Scheduling architecture
+
+<Diagram file="mlops-5-5" label="Training Job Scheduling — Scheduling architecture" />
+
+[Open full-size diagram](/figures/mlops-5-5.svg)
+
+## Scheduling algorithms
+
+| Algorithm | Working principle | Limitation |
+|---|---|---|
+| FIFO | First submitted runs first | Long waiting time |
+| Priority scheduling | Highest priority runs first | Starvation |
+| Round Robin | Allocate time slices | Context-switching overhead |
+| Fair-share | Distribute resources among users | More complex policies |
+| Shortest Job First | Shortest estimated job first | Duration estimation |
+| Backfilling | Fill idle capacity with smaller jobs | Requires planning |
+| Gang scheduling | Allocate all required workers together | Resource fragmentation |
+| Bin packing | Consolidate jobs onto fewer nodes | Resource contention |
+| Preemptive scheduling | Interrupt lower-priority workloads | Lost computation |
+
+## Gang scheduling
+
+Suppose a distributed training job requires eight GPUs.
+
+Currently available GPUs are six.
+
+Starting only six workers may cause the job to wait indefinitely for the remaining workers. Gang scheduling waits until the required group can be admitted together.
+
+## Mathematical formulation
+
+Let
+
+- $x_{ij}\in\{0,1\}$ indicate whether single-node job $i$ is assigned to node $j$.
+- $r_{ik}$ represent resource $k$ required by job $i$.
+- $C_{jk}$ represent resource $k$ available on node $j$.
+- $p_i$ represent job priority.
+
+A simplified scheduling objective is
+
+$$
+\max \sum_i\sum_j p_i x_{ij}
+$$
+
+Subject to resource constraints,
+
+$$
+\sum_i r_{ik}x_{ij}\leq C_{jk}
+\quad\forall j,k
+$$
+
+Each job is assigned at most once.
+
+$$
+\sum_jx_{ij}\leq1
+$$
+
+This is a combinatorial resource allocation problem.
+
+## Important scheduling metrics
+
+$$
+\text{Waiting Time}
+=T_{\text{start}}-T_{\text{submission}}
+$$
+
+$$
+\text{Turnaround Time}
+=T_{\text{completion}}-T_{\text{submission}}
+$$
+
+$$
+\text{Allocation Utilization}
+=\frac{\text{Allocated GPU-hours}}
+{\text{Available GPU-hours}}
+$$
+
+Allocated GPUs may still be computationally idle, so actual device utilization must also be monitored.
+
+## Tools
+
+- Kubernetes
+- Slurm
+- Kueue
+- Volcano
+- Ray
+- Kubeflow Trainer
+- AWS Batch

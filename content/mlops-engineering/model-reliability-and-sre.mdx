@@ -1,0 +1,241 @@
+---
+id: mlops-engineering.model-reliability-and-sre
+title: "Model Reliability and SRE"
+description: "Site Reliability Engineering (SRE) is an engineering discipline that applies software engineering principles to operating reliable, scalable and maintainable production systems."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Introduction
+
+**Site Reliability Engineering (SRE)** is an engineering discipline that applies software engineering principles to operating reliable, scalable and maintainable production systems.
+
+**Model reliability** refers to the ability of an ML system to consistently deliver correct, timely and useful predictions under expected and unexpected operating conditions.
+
+Production ML reliability involves multiple dimensions.
+
+| Dimension | Reliability requirement |
+|---|---|
+| Infrastructure reliability | Sufficient computing resources |
+| Application reliability | Successful API responses |
+| Data reliability | Correct, complete and fresh features |
+| Model reliability | Acceptable predictive performance |
+| Pipeline reliability | Successful training and processing jobs |
+| Operational reliability | Rapid detection and recovery |
+| Business reliability | Acceptable business outcomes |
+
+## Running example
+
+Consider the **Event Ticket Booking System**, which uses an ML model to predict booking cancellation probability.
+
+$$
+\hat p=f_\theta(X)
+$$
+
+The production system must handle situations such as:
+
+- Normal traffic of 1,000 requests per second.
+- Flash-sale traffic of 20,000 requests per second.
+- Redis feature store failures.
+- Model server crashes.
+- Incorrect model deployments.
+- Feature pipeline failures.
+- Model performance degradation.
+- Regional infrastructure outages.
+
+## High-level reliability architecture
+
+<Diagram file="mlops-10-1" label="Model Reliability and SRE — High-level reliability architecture" />
+
+[Open full-size diagram](/figures/mlops-10-1.svg)
+
+---
+
+## 15. End-to-End Production SRE Architecture
+
+For your Spring Boot, Kafka, Redis and ML-based ticket booking system, the following architecture integrates the reliability patterns discussed above.
+
+<Diagram file="mlops-10-7" label="Model Reliability and SRE — End-to-End Production SRE Architecture" />
+
+[Open full-size diagram](/figures/mlops-10-7.svg)
+
+### Technology mapping
+
+| Reliability component | Technology |
+|---|---|
+| API Gateway | Spring Cloud Gateway |
+| Rate limiting | Redis Token Bucket |
+| Circuit breaker | Resilience4j |
+| Retry | Resilience4j Retry |
+| Timeout | Resilience4j TimeLimiter / HTTP client |
+| Bulkhead | Resilience4j Bulkhead |
+| Model serving | FastAPI / KServe / Triton |
+| Load balancing | Kubernetes Service / NGINX |
+| Autoscaling | Kubernetes HPA / KEDA |
+| Queueing | Apache Kafka |
+| Feature caching | Redis |
+| Model registry | MLflow |
+| Artifact storage | S3 / MinIO |
+| Infrastructure provisioning | Terraform |
+| Deployment | Kubernetes / Argo CD |
+| Progressive deployment | Argo Rollouts |
+| Load testing | k6 / Locust |
+| Fault injection | Chaos Mesh |
+| Monitoring | Prometheus |
+| Visualization | Grafana |
+| Distributed tracing | OpenTelemetry / Tempo |
+| Centralized logging | Loki |
+| Alerting | Alertmanager |
+
+---
+
+## 16. Practice with Mathematics
+
+### Problem 1 — Error budget
+
+A model inference service has a 99.95% availability SLO and receives 20 million requests monthly.
+
+Find the permitted number of failures.
+
+$$
+B=20000000(1-0.9995)
+$$
+
+$$
+\boxed{B=10000\text{ failures}}
+$$
+
+### Problem 2 — Burn rate
+
+A service has a 99.9% SLO. Its observed error rate is 2%.
+
+$$
+BR=\frac{0.02}{0.001}
+$$
+
+$$
+\boxed{BR=20}
+$$
+
+At a sustained 20× burn rate, a fresh 30-day budget would be exhausted in approximately 36 hours under steady traffic.
+
+### Problem 3 — Capacity planning
+
+An inference service must handle 50,000 RPS. Each replica can serve 800 RPS. Target utilization is 65%.
+
+$$
+N=\left\lceil
+\frac{50000}{800\times0.65}
+\right\rceil
+$$
+
+$$
+\boxed{N=97\text{ replicas}}
+$$
+
+### Problem 4 — Parallel availability
+
+Three independent model replicas each have 98% availability. Any one can serve the full workload.
+
+$$
+A=1-(1-0.98)^3
+$$
+
+$$
+A=1-0.000008
+$$
+
+$$
+\boxed{A=99.9992\%}
+$$
+
+### Problem 5 — Retry probability
+
+Each inference request has a 10% independent failure probability. The client permits two retries after the original attempt.
+
+$$
+P(\text{success})=1-(0.1)^3
+$$
+
+$$
+\boxed{P(\text{success})=99.9\%}
+$$
+
+### Problem 6 — Queue backlog
+
+An asynchronous inference system receives 8,000 events/sec and processes 6,500 events/sec.
+
+Find the accumulated backlog after 10 minutes, starting from zero.
+
+$$
+Q=(8000-6500)\times600
+$$
+
+$$
+\boxed{Q=900000\text{ events}}
+$$
+
+If additional consumers increase processing capacity to 10,000 events/sec while arrivals remain unchanged,
+
+$$
+T_{\text{drain}}=
+\frac{900000}{10000-8000}
+$$
+
+$$
+\boxed{T_{\text{drain}}=450\text{ seconds}=7.5\text{ minutes}}
+$$
+
+---
+
+## 17. Quick Revision Cheat Sheet
+
+| Concept | Formula / Key idea |
+|---|---|
+| SLI | Measured reliability |
+| SLO | Target reliability |
+| SLA | Formal service commitment |
+| Availability | $\frac{Uptime}{Total\ Time}$ |
+| Error budget | $1-SLO$ |
+| Allowed failures | $N(1-SLO)$ |
+| Burn rate | $\frac{Observed\ Error\ Rate}{1-SLO}$ |
+| Series availability | $\prod_i A_i$ |
+| Parallel availability | $1-\prod_i(1-A_i)$ |
+| Replica estimation | $\left\lceil\frac{\lambda}{\mu u}\right\rceil$ |
+| Little's Law | $L=\lambda W$ |
+| Utilization | $\rho=\lambda/\mu$ |
+| M/M/1 response time | $1/(\mu-\lambda)$ |
+| Retry success | $1-p^n$ |
+| Exponential backoff | $d_02^k$ |
+| Circuit breaker | CLOSED → OPEN → HALF-OPEN |
+| Bulkhead | Resource isolation |
+| Rate limiting | Restrict admitted requests |
+| Backpressure | Match demand to capacity |
+| Load shedding | Reject excess work |
+| Graceful degradation | Preserve essential functionality |
+| RTO | Maximum acceptable recovery duration |
+| RPO | Maximum acceptable data loss in time |
+| MTTD | Mean time to detect |
+| MTTR | Mean time to recover |
+| Postmortem | Incident analysis and prevention |
+| PRR | Production readiness assessment |
+
+### Most important interview takeaways
+
+1. A successful HTTP response does not guarantee a correct ML prediction.
+2. Define separate SLOs for service availability, data quality and model performance.
+3. Error budgets help balance feature development and reliability engineering.
+4. Redundancy improves availability when failures are sufficiently independent.
+5. Capacity planning must account for tail latency, cold starts and failure headroom.
+6. Unbounded retries can create cascading failures.
+7. Timeouts, circuit breakers, bulkheads and rate limiting solve different reliability problems.
+8. Graceful degradation must preserve essential business correctness.
+9. RTO determines recovery speed, while RPO determines permissible data loss.
+10. Backups must be validated through actual restoration exercises.
+11. Model rollback may require restoring preprocessing, feature definitions and thresholds together.
+12. Production readiness extends beyond offline model accuracy.
+
+**Core principle:** A reliable ML system must serve useful predictions within defined performance limits, detect when those predictions become unreliable, and recover safely when components fail.

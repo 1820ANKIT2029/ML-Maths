@@ -1,0 +1,154 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.data-drift
+title: "Data Drift"
+description: "Data drift occurs when the statistical distribution of input features changes over time."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Data drift occurs when the statistical distribution of input features changes over time.
+
+It is also called **covariate drift** when discussing changes in $P(X)$, particularly under an unchanged conditional relationship.
+
+$$
+\boxed{P_{\text{train}}(X)\neq P_{\text{production}}(X)}
+$$
+
+For pure covariate shift,
+
+$$
+P_{\text{train}}(Y|X)=P_{\text{production}}(Y|X)
+$$
+
+### Example
+
+| Feature | Training | Production |
+|---|---:|---:|
+| Average ticket price | ₹500 | ₹1,500 |
+| Average customer age | 25 | 35 |
+| Mobile bookings | 40% | 85% |
+| Premium bookings | 10% | 45% |
+
+The model encounters a different customer population.
+
+## Data drift detection techniques
+
+### 4.1 Population Stability Index (PSI)
+
+Measures distribution differences across predefined bins.
+
+$$
+\boxed{
+PSI=\sum_{i=1}^{k}(q_i-p_i)
+\ln\left(\frac{q_i}{p_i}\right)
+}
+$$
+
+Where,
+
+- $p_i$ = reference proportion
+- $q_i$ = production proportion
+- $k$ = number of bins
+
+### Numerical example
+
+| Ticket price | Reference | Production |
+|---|---:|---:|
+| Low | 0.5 | 0.2 |
+| Medium | 0.3 | 0.3 |
+| High | 0.2 | 0.5 |
+
+$$
+PSI=(-0.3)\ln(0.4)+(0.3)\ln(2.5)
+$$
+
+$$
+\boxed{PSI\approx0.55}
+$$
+
+Common heuristic interpretation,
+
+| PSI | Interpretation |
+|---|---|
+| Below 0.1 | Small change |
+| 0.1–0.25 | Moderate change |
+| Above 0.25 | Large change |
+
+These thresholds are heuristics. Calibrate them using historical production behavior, binning and sample size. Apply smoothing when bins contain zero observations.
+
+### 4.2 Kolmogorov–Smirnov Test (KS Test)
+
+Compares two empirical cumulative distribution functions.
+
+$$
+D=\sup_x|F_{\text{reference}}(x)-F_{\text{current}}(x)|
+$$
+
+A larger value indicates greater separation between distributions.
+
+Useful primarily for continuous numerical features.
+
+### 4.3 KL Divergence
+
+$$
+D_{KL}(P\parallel Q)=
+\sum_iP(i)\ln\frac{P(i)}{Q(i)}
+$$
+
+Properties,
+
+- Non-negative.
+- Zero for identical distributions.
+- Asymmetric.
+- Can become infinite when $Q(i)=0$ and $P(i)>0$.
+
+### 4.4 Jensen–Shannon Divergence
+
+$$
+M=\frac{P+Q}{2}
+$$
+
+$$
+JSD(P,Q)=
+\frac12D_{KL}(P\parallel M)
++\frac12D_{KL}(Q\parallel M)
+$$
+
+Properties,
+
+- Symmetric.
+- Bounded.
+- Between 0 and 1 when using base-2 logarithms.
+
+### 4.5 Wasserstein Distance
+
+Also known as Earth Mover's Distance in the first-order case.
+
+For one-dimensional distributions,
+
+$$
+W_1(P,Q)=
+\int_{-\infty}^{\infty}|F_P(x)-F_Q(x)|dx
+$$
+
+Represents the minimum average transportation distance required to transform one distribution into another.
+
+### Drift detection methods comparison
+
+| Method | Suitable data |
+|---|---|
+| PSI | Binned numerical, categorical |
+| KS Test | Continuous numerical |
+| Chi-square Test | Categorical |
+| KL Divergence | Probability distributions |
+| JS Divergence | Probability distributions |
+| Wasserstein Distance | Numerical |
+| MMD | Multivariate distributions |
+| Domain classifier | High-dimensional data |
+
+**Important:** Data drift is evidence of distribution change. Model performance may remain stable despite that change.

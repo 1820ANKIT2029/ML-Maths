@@ -1,0 +1,212 @@
+---
+id: mlops-engineering.mlops-foundations.dataset-versioning
+title: "Dataset Versioning"
+description: "Dataset versioning tracks changes to datasets over time so that previous versions can be identified, retrieved and reused."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Dataset versioning tracks changes to datasets over time so that previous versions can be identified, retrieved and reused.
+
+## Why dataset versioning is necessary
+
+Consider the same training code executed at two different times.
+
+$$
+\theta_1=\mathcal A(D_1,H)
+$$
+
+$$
+\theta_2=\mathcal A(D_2,H)
+$$
+
+Even when the algorithm and hyperparameters remain unchanged:
+
+$$
+D_1\neq D_2
+$$
+
+The resulting models may differ:
+
+$$
+\theta_1\neq\theta_2
+$$
+
+Without dataset versioning, identifying the cause of a performance change becomes difficult.
+
+## Types of dataset changes
+
+- Addition of new samples.
+- Removal of samples.
+- Correction of labels.
+- Schema changes.
+- Feature additions.
+- Missing-value treatment.
+- Duplicate removal.
+- Changes in data collection logic.
+- Changes in train-validation-test splits.
+
+## Example
+
+| Version | Records | Changes |
+|---|---:|---|
+| v1 | 100,000 | Initial dataset |
+| v2 | 120,000 | Added recent bookings |
+| v3 | 118,000 | Removed duplicates |
+| v4 | 118,000 | Corrected labels |
+| v5 | 130,000 | Added new events |
+
+## Dataset fingerprinting
+
+A dataset can be assigned a content-based identifier:
+
+$$
+ID(D)=\operatorname{Hash}(\operatorname{Serialize}(D))
+$$
+
+A change in serialized content will generally produce a different fingerprint.
+
+[See implementation 1 (Python)](#1-python--dataset-fingerprinting)
+
+A fingerprint identifies content. The underlying dataset must also be preserved to reproduce it.
+
+## Dataset versioning strategies
+
+| Strategy | Description | Trade-off |
+|---|---|---|
+| Snapshot | Store complete dataset copies | Simple but storage-intensive |
+| Incremental | Store changes between versions | More reconstruction work |
+| Content-addressed | Identify objects by content | Enables deduplication |
+| Table versioning | Maintain transactional table history | Requires suitable storage infrastructure |
+| Metadata versioning | Store references to immutable data | Depends on external data retention |
+
+## DVC — Data Version Control
+
+DVC allows large datasets and ML artifacts to be versioned alongside Git-managed source code.
+
+### Architecture
+
+<Diagram file="mlops-1-6" label="Dataset Versioning" />
+
+[Open full-size diagram](/figures/mlops-1-6.svg)
+
+### Initialize
+
+[See implementation 2 (Shell)](#2-shell--initialize)
+
+### Track dataset
+
+[See implementation 3 (Shell)](#3-shell--track-dataset)
+
+DVC generates metadata:
+
+```text
+data/train.csv.dvc
+```
+
+Commit metadata:
+
+[See implementation 4 (Shell)](#4-shell--track-dataset)
+
+### Configure remote storage
+
+[See implementation 5 (Shell)](#5-shell--configure-remote-storage)
+
+### Upload dataset
+
+[See implementation 6 (Shell)](#6-shell--upload-dataset)
+
+### Retrieve dataset
+
+[See implementation 7 (Shell)](#7-shell--retrieve-dataset)
+
+### Restore a previous dataset
+
+[See implementation 8 (Shell)](#8-shell--restore-a-previous-dataset)
+
+## Dataset versioning tools
+
+| Tool | Primary use |
+|---|---|
+| DVC | File-based ML datasets |
+| lakeFS | Git-like data lake versioning |
+| Delta Lake | Transactional tables and time travel |
+| Apache Iceberg | Table snapshots |
+| Apache Hudi | Incremental data processing |
+| Object storage versioning | Object-level history |
+| Git LFS | Large binary files |
+
+## Implementation
+
+### 1. Python — Dataset fingerprinting
+
+```python
+import hashlib
+
+def dataset_hash(path):
+    digest = hashlib.sha256()
+
+    with open(path, "rb") as file:
+        for chunk in iter(
+            lambda: file.read(1024 * 1024),
+            b""
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+
+print(dataset_hash("data.csv"))
+```
+
+### 2. Shell — Initialize
+
+```bash
+git init
+
+dvc init
+```
+
+### 3. Shell — Track dataset
+
+```bash
+dvc add data/train.csv
+```
+
+### 4. Shell — Track dataset
+
+```bash
+git add data/train.csv.dvc data/.gitignore
+
+git commit -m "Track training dataset v1"
+```
+
+### 5. Shell — Configure remote storage
+
+```bash
+dvc remote add -d storage s3://my-ml-bucket/data
+```
+
+### 6. Shell — Upload dataset
+
+```bash
+dvc push
+```
+
+### 7. Shell — Retrieve dataset
+
+```bash
+dvc pull
+```
+
+### 8. Shell — Restore a previous dataset
+
+```bash
+git checkout <commit-id> -- data/train.csv.dvc
+
+dvc pull
+```

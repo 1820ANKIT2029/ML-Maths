@@ -1,0 +1,87 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.concept-drift
+title: "Concept Drift"
+description: "Concept drift occurs when the relationship between input features and the target variable changes."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Concept drift occurs when the relationship between input features and the target variable changes.
+
+$$
+\boxed{
+P_t(Y|X)\neq P_{t+1}(Y|X)
+}
+$$
+
+### Example
+
+Previously, customers purchasing expensive tickets rarely cancelled their bookings.
+
+After the company introduces a fully refundable cancellation policy, those customers begin cancelling more frequently.
+
+| Ticket price | Previous cancellation probability | Current probability |
+|---|---:|---:|
+| ₹500 | 0.20 | 0.20 |
+| ₹1,000 | 0.10 | 0.35 |
+| ₹2,000 | 0.05 | 0.50 |
+
+The predictive relationship has changed.
+
+## Types of concept drift
+
+| Type | Description | Example |
+|---|---|---|
+| Sudden | Immediate change | New refund policy |
+| Gradual | Old and new behavior coexist during transition | Adoption of a new payment method |
+| Incremental | Relationship evolves continuously | Changing customer preferences |
+| Recurring | Previous patterns reappear | Seasonal booking behavior |
+| Local | Change affects specific regions of feature space | Premium customers only |
+
+## Detection algorithms
+
+| Algorithm | Working principle |
+|---|---|
+| DDM | Monitors classification error rate |
+| EDDM | Monitors distance between errors |
+| ADWIN | Compares adaptive sliding windows |
+| Page-Hinkley | Detects changes in the mean |
+| CUSUM | Accumulates deviations from a baseline |
+
+### CUSUM example
+
+A one-sided CUSUM statistic can be written as
+
+$$
+S_t=\max(0,S_{t-1}+e_t-\mu_0-k)
+$$
+
+Where,
+
+- $e_t$ = observed error or loss
+- $\mu_0$ = expected baseline error
+- $k$ = tolerated deviation
+- $S_t$ = accumulated deviation
+
+Trigger an alert when
+
+$$
+S_t>h
+$$
+
+These algorithms detect changes in monitored signals. Further investigation is required to establish concept drift as the cause.
+
+## Handling concept drift
+
+- Retraining on recent representative data
+- Sliding-window training
+- Online learning
+- Time-weighted training
+- Adaptive ensembles
+- Feature redesign
+- Threshold recalibration

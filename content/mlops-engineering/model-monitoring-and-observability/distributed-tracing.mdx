@@ -1,0 +1,54 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.distributed-tracing
+title: "Distributed Tracing"
+description: "Distributed tracing follows a single request across multiple services to understand its complete execution path."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Distributed tracing follows a single request across multiple services to understand its complete execution path.
+
+It is particularly useful for microservices-based ML applications.
+
+## Core terminology
+
+| Term | Meaning |
+|---|---|
+| Trace | Complete request journey |
+| Span | Individual operation within a trace |
+| Trace ID | Identifier shared across the request |
+| Span ID | Identifier for an operation |
+| Parent Span | Operation that initiated a child operation |
+| Context propagation | Passing tracing information between components |
+| Sampling | Selecting which traces to retain |
+
+## Example
+
+<Diagram file="mlops-9-4" label="Distributed Tracing" />
+
+[Open full-size diagram](/figures/mlops-9-4.svg)
+
+### Trace breakdown
+
+| Operation | Duration |
+|---|---:|
+| Gateway overhead | 5 ms |
+| Booking service processing | 10 ms |
+| Feature retrieval | 180 ms |
+| Preprocessing | 8 ms |
+| Model inference | 20 ms |
+| Response processing | 7 ms |
+| **Total sequential duration** | **230 ms** |
+
+Feature retrieval consumes
+
+$$
+\frac{180}{230}\times100=78.26\%
+$$
+
+Optimizing Redis access would potentially provide a larger improvement than optimizing model inference in this example.

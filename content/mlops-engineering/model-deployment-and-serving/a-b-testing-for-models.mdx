@@ -1,0 +1,189 @@
+---
+id: mlops-engineering.model-deployment-and-serving.a-b-testing-for-models
+title: "A/B Testing for Models"
+description: "A/B testing is a controlled experiment in which eligible users or other experimental units are randomly assigned to different model variants to measure their causal impact on business outcomes."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 12.1 Definition
+
+A/B testing is a controlled experiment in which eligible users or other experimental units are randomly assigned to different model variants to measure their causal impact on business outcomes.
+
+## 12.2 Architecture
+
+<Diagram file="mlops-7-15" label="A/B Testing for Models" />
+
+[Open full-size diagram](/figures/mlops-7-15.svg)
+
+## 12.3 Example
+
+Testing two event recommendation models.
+
+| Metric | Model A | Model B |
+|---|---:|---:|
+| Users | 10,000 | 10,000 |
+| Users who purchased | 800 | 900 |
+| Conversion rate | 8% | 9% |
+
+### Absolute improvement
+
+$$
+\Delta=p_B-p_A
+$$
+
+$$
+=0.09-0.08=0.01
+$$
+
+$$
+\boxed{1\text{ percentage point}}
+$$
+
+### Relative improvement
+
+$$
+Lift=\frac{p_B-p_A}{p_A}\times100
+$$
+
+$$
+=\frac{0.09-0.08}{0.08}\times100
+$$
+
+$$
+\boxed{12.5\%}
+$$
+
+## 12.4 Hypothesis testing
+
+Null hypothesis
+
+$$
+H_0:p_A=p_B
+$$
+
+Alternative hypothesis
+
+$$
+H_1:p_A\neq p_B
+$$
+
+For independent user-level binary outcomes, a two-proportion Z-test can be used when sample sizes are sufficiently large.
+
+Pooled conversion rate
+
+$$
+\hat p=
+\frac{x_A+x_B}{n_A+n_B}
+$$
+
+$$
+\hat p=\frac{800+900}{20000}=0.085
+$$
+
+Standard error under the null hypothesis
+
+$$
+SE_0=
+\sqrt{
+\hat p(1-\hat p)
+\left(
+\frac{1}{n_A}+\frac{1}{n_B}
+\right)
+}
+$$
+
+$$
+SE_0\approx0.003944
+$$
+
+Z-statistic
+
+$$
+Z=\frac{p_B-p_A}{SE_0}
+$$
+
+$$
+Z=\frac{0.01}{0.003944}
+$$
+
+$$
+\boxed{Z\approx2.54}
+$$
+
+Two-sided p-value
+
+$$
+p\approx0.0112
+$$
+
+At a preselected significance level of 0.05, reject the null hypothesis under the stated assumptions and a fixed analysis plan.
+
+## 12.5 Confidence interval
+
+An approximate 95% confidence interval for the conversion difference is
+
+$$
+\Delta\pm1.96
+\sqrt{
+\frac{p_A(1-p_A)}{n_A}
++
+\frac{p_B(1-p_B)}{n_B}
+}
+$$
+
+$$
+\boxed{CI_{95\%}\approx[0.00227,0.01773]}
+$$
+
+The estimated improvement is between approximately 0.23 and 1.77 percentage points.
+
+## 12.6 Sample size estimation
+
+An approximate balanced design for detecting an absolute improvement $\delta$ uses
+
+$$
+n\approx
+\frac{
+2\bar p(1-\bar p)
+(Z_{1-\alpha/2}+Z_{1-\beta})^2
+}{
+\delta^2
+}
+$$
+
+Where
+
+- $\alpha$ — Type I error probability
+- $1-\beta$ — statistical power
+- $\delta$ — minimum detectable effect
+- $\bar p$ — anticipated average conversion rate
+
+The quantity $n$ is the approximate required sample size per group.
+
+## 12.7 A/B testing best practices
+
+- Define a primary metric before starting.
+- Randomize eligible experimental units.
+- Maintain stable user assignments.
+- Define minimum detectable effect.
+- Calculate sample size.
+- Monitor sample ratio mismatch.
+- Track guardrail metrics.
+- Account for repeated observations.
+- Avoid unplanned repeated significance testing.
+- Investigate novelty and seasonality effects.
+
+## 12.8 A/B testing vs canary deployment
+
+| Property | A/B testing | Canary deployment |
+|---|---|---|
+| Objective | Measure business impact | Reduce release risk |
+| Assignment | Randomized experimental units | Controlled traffic exposure |
+| Main metrics | Conversion, engagement, revenue | Errors, latency, reliability |
+| Duration | Determined by experimental design | Determined by rollout evidence |
+| Statistical analysis | Central requirement | Depends on release gates |
+| Outcome | Select better treatment | Promote or roll back |

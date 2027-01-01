@@ -1,0 +1,188 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.argo-workflows
+title: "Argo Workflows"
+description: "Argo Workflows is a Kubernetes-native workflow engine that executes containerized tasks using Kubernetes custom resources."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Argo Workflows is a Kubernetes-native workflow engine that executes containerized tasks using Kubernetes custom resources.
+
+It allows workflows to be defined using YAML and supports both sequential and DAG-based execution.
+
+Argo's DAG templates express explicit dependencies between tasks and permit independent branches to execute concurrently. ([argo-workflows.readthedocs.io](https://argo-workflows.readthedocs.io/en/latest/walk-through/dag/))
+
+## Architecture
+
+<Diagram file="mlops-4-21" label="Argo Workflows" />
+
+[Open full-size diagram](/figures/mlops-4-21.svg)
+
+## Important concepts
+
+| Concept | Responsibility |
+|---|---|
+| Workflow | Executable workflow resource |
+| WorkflowTemplate | Reusable workflow definition |
+| CronWorkflow | Scheduled workflow |
+| Template | Individual execution definition |
+| DAG | Dependency graph |
+| Steps | Ordered execution groups |
+| Parameters | Lightweight values |
+| Artifacts | Files and datasets |
+| Retry strategy | Failure recovery |
+| Controller | Reconciles workflow state |
+| Pod | Container execution environment |
+
+## Example workflow
+
+The following YAML demonstrates task ordering using placeholder commands.
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+
+metadata:
+  generateName: ticket-demand-
+
+spec:
+
+  entrypoint: pipeline
+
+  templates:
+
+    - name: pipeline
+
+      dag:
+        tasks:
+
+          - name: ingest
+            template: ingest-data
+
+          - name: features
+            dependencies:
+              - ingest
+            template: generate-features
+
+          - name: train-rf
+            dependencies:
+              - features
+            template: train-random-forest
+
+          - name: train-xgb
+            dependencies:
+              - features
+            template: train-xgboost
+
+          - name: evaluate
+            dependencies:
+              - train-rf
+              - train-xgb
+            template: evaluate-models
+
+    - name: ingest-data
+
+      container:
+        image: python:3.11-slim
+        command: [python, -c]
+        args:
+          - "print('Ingesting data')"
+
+    - name: generate-features
+
+      container:
+        image: python:3.11-slim
+        command: [python, -c]
+        args:
+          - "print('Generating features')"
+
+    - name: train-random-forest
+
+      container:
+        image: python:3.11-slim
+        command: [python, -c]
+        args:
+          - "print('Training Random Forest')"
+
+    - name: train-xgboost
+
+      container:
+        image: python:3.11-slim
+        command: [python, -c]
+        args:
+          - "print('Training XGBoost')"
+
+    - name: evaluate-models
+
+      container:
+        image: python:3.11-slim
+        command: [python, -c]
+        args:
+          - "print('Comparing models')"
+```
+
+Submit:
+
+[See implementation 1 (Shell)](#1-shell--example-workflow)
+
+List workflows:
+
+[See implementation 2 (Shell)](#2-shell--example-workflow)
+
+Inspect workflow:
+
+[See implementation 3 (Shell)](#3-shell--example-workflow)
+
+A production version would use application-specific images and explicit artifact or storage references between tasks.
+
+## Advantages
+
+- Kubernetes-native execution.
+- Language-independent containers.
+- Explicit dependency graphs.
+- Strong resource isolation.
+- Suitable for distributed workloads.
+- Infrastructure-as-code compatibility.
+
+## Limitations
+
+- Requires Kubernetes.
+- YAML complexity increases with workflow size.
+- ML-specific concepts require additional components.
+- Pod startup and artifact transfer introduce overhead.
+
+## Argo Workflows vs Argo CD vs Argo Events
+
+| Tool | Responsibility |
+|---|---|
+| Argo Workflows | Execute containerized workflows |
+| Argo CD | GitOps-based continuous delivery |
+| Argo Events | Trigger actions from external events |
+| Argo Rollouts | Progressive delivery and rollout management |
+
+They can work together within an ML platform.
+
+## Implementation
+
+### 1. Shell — Example workflow
+
+```bash
+argo submit workflow.yaml --watch
+```
+
+### 2. Shell — Example workflow
+
+```bash
+argo list
+```
+
+### 3. Shell — Example workflow
+
+```bash
+argo get <workflow-name>
+```

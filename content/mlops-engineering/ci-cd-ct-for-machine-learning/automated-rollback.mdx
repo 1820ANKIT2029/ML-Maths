@@ -1,0 +1,238 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.automated-rollback
+title: "Automated Rollback"
+description: "Automated rollback is the process of automatically restoring a previously healthy release when a new deployment violates predefined operational or model quality requirements."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 12.1 Definition
+
+Automated rollback is the process of automatically restoring a previously healthy release when a new deployment violates predefined operational or model quality requirements.
+
+## 12.2 Rollback architecture
+
+<Diagram file="mlops-8-12" label="Automated Rollback — Rollback architecture" />
+
+[Open full-size diagram](/figures/mlops-8-12.svg)
+
+## 12.3 Rollback triggers
+
+| Metric | Illustrative trigger |
+|---|---|
+| Error rate | Greater than 2% |
+| p99 latency | Greater than 150 ms |
+| Invalid predictions | Greater than 0.1% |
+| Memory usage | Repeated memory exhaustion |
+| Model loading | Startup failure |
+| Prediction distribution | Severe unexpected change |
+| Business KPI | Confirmed unacceptable regression |
+| Model accuracy | Below defined threshold |
+| Feature availability | Mandatory features unavailable |
+
+## 12.4 Absolute rollback condition
+
+$$
+Rollback=
+\mathbb I(e_t>e_{\max})
+$$
+
+Where $e_t$ is the error rate during the current observation window.
+
+## 12.5 Relative rollback condition
+
+Suppose
+
+$$
+e_{\text{candidate}}>e_{\text{stable}}+\epsilon
+$$
+
+For example,
+
+$$
+e_{\text{stable}}=0.005
+$$
+
+$$
+e_{\text{candidate}}=0.025
+$$
+
+$$
+\epsilon=0.01
+$$
+
+Since
+
+$$
+0.025>0.005+0.01
+$$
+
+the candidate violates the relative error gate.
+
+## 12.6 Window-based rollback
+
+Brief metric fluctuations can cause unnecessary rollbacks.
+
+Define the failure indicator
+
+$$
+b_t=\mathbb I(m_t>\tau)
+$$
+
+Declare a sustained violation when
+
+$$
+\sum_{i=t-W+1}^{t}b_i\geq K
+$$
+
+For example, roll back when at least three of the last five valid monitoring windows violate the threshold.
+
+### Python implementation
+
+[See implementation 1 (Python)](#1-python--python-implementation)
+
+`HOLD` prevents further exposure while evidence is insufficient. Critical failures such as model startup failure may require immediate rollback without waiting for multiple windows.
+
+## 12.7 Rollback risk calculation
+
+Expected affected requests during a defective canary release
+
+$$
+N_{\text{affected}}=
+\lambda pT
+$$
+
+Where
+
+- $\lambda$ — total requests per second
+- $p$ — candidate traffic fraction
+- $T$ — time until recovery
+
+Example
+
+$$
+\lambda=10000
+$$
+
+$$
+p=0.05
+$$
+
+$$
+T=120s
+$$
+
+$$
+N_{\text{affected}}=10000(0.05)(120)
+$$
+
+$$
+\boxed{60000\text{ candidate requests}}
+$$
+
+If the candidate causes an additional 4% failure probability,
+
+$$
+N_{\text{excess failures}}=60000(0.04)
+$$
+
+$$
+\boxed{2400}
+$$
+
+This illustrates why detection time and initial traffic exposure matter.
+
+## 12.8 Rollback strategies
+
+| Strategy | Recovery mechanism |
+|---|---|
+| Registry rollback | Restore previous approved model reference |
+| Kubernetes rollback | Restore previous deployment revision |
+| Traffic rollback | Route traffic to stable replicas |
+| Blue-green rollback | Switch to previous environment |
+| GitOps rollback | Revert desired release configuration |
+| Feature rollback | Restore compatible feature definitions |
+| Threshold rollback | Restore approved decision threshold |
+
+## 12.9 Recovery time
+
+$$
+\boxed{
+T_{\text{recovery}}=
+T_{\text{detection}}+
+T_{\text{decision}}+
+T_{\text{execution}}+
+T_{\text{verification}}
+}
+$$
+
+Example
+
+| Component | Time |
+|---|---:|
+| Detection | 60 seconds |
+| Decision | 5 seconds |
+| Traffic switch | 10 seconds |
+| Verification | 30 seconds |
+| **Total** | **105 seconds** |
+
+## 12.10 Rollback best practices
+
+- Maintain a last-known-good release.
+- Preserve previous model artifacts.
+- Keep stable replicas warm during rollout.
+- Monitor candidate and stable versions separately.
+- Prevent repeated deployment and rollback loops.
+- Record the cause of every rollback.
+- Verify recovery after switching traffic.
+- Account for irreversible business operations.
+
+## Implementation
+
+### 1. Python — Python implementation
+
+```python
+import math
+
+
+def rollout_decision(windows):
+
+    if len(windows) < 5:
+        return "HOLD"
+
+    failures = 0
+
+    for window in windows[-5:]:
+
+        required = [
+            "requests",
+            "error_rate",
+            "p99_latency_ms"
+        ]
+
+        if any(key not in window for key in required):
+            return "HOLD"
+
+        if not all(
+            math.isfinite(window[key])
+            for key in required
+        ):
+            return "HOLD"
+
+        if window["requests"] < 1000:
+            return "HOLD"
+
+        if (
+            window["error_rate"] > 0.02
+            or window["p99_latency_ms"] > 150
+        ):
+            failures += 1
+
+    if failures >= 3:
+        return "ROLLBACK"
+
+    return "CONTINUE"
+```

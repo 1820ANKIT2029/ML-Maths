@@ -1,0 +1,119 @@
+---
+id: mlops-engineering.mlops-foundations.development-staging-and-production-environments
+title: "Development, Staging and Production Environments"
+description: "An environment is an isolated execution context containing infrastructure, dependencies, configuration, data access and deployed services."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An environment is an isolated execution context containing infrastructure, dependencies, configuration, data access and deployed services.
+
+Separating environments reduces the risk of experimental changes affecting real users.
+
+## Three primary environments
+
+<Diagram file="mlops-1-3" label="Development, Staging and Production Environments — Three primary environments" />
+
+[Open full-size diagram](/figures/mlops-1-3.svg)
+
+| Property | Development | Staging | Production |
+|---|---|---|---|
+| Purpose | Experimentation | Release validation | Real predictions |
+| Users | Developers | Internal testers | Actual users |
+| Data | Sample or synthetic | Representative, protected data | Live data |
+| Infrastructure | Local or small-scale | Production-like | Production-scale |
+| Stability | Flexible | Controlled | High |
+| Monitoring | Basic | Detailed | Continuous |
+| Changes | Frequent | Controlled | Approved releases |
+| Model | Experimental | Candidate | Approved |
+
+## A. Development environment
+
+Used for:
+
+- Exploratory data analysis.
+- Feature engineering.
+- Model experimentation.
+- Hyperparameter tuning.
+- Unit testing.
+- Debugging.
+
+Typical tools:
+
+- Jupyter Notebook
+- VS Code
+- Python virtual environments
+- Docker
+- MLflow
+
+## B. Staging environment
+
+A production-like environment used to validate a release candidate.
+
+Tests include:
+
+- Model loading.
+- API compatibility.
+- Feature consistency.
+- Load testing.
+- Prediction quality.
+- Memory consumption.
+- Integration testing.
+- Training-serving skew detection.
+
+## C. Production environment
+
+The environment serving real application traffic.
+
+Requirements include:
+
+- High availability.
+- Low latency.
+- Scalability.
+- Access control.
+- Monitoring.
+- Rollback capability.
+- Data quality validation.
+
+## Model promotion criteria
+
+Suppose the release requirements are:
+
+$$
+F_1 \geq 0.90
+$$
+
+$$
+P_{95}(\text{Latency})\leq100\text{ ms}
+$$
+
+$$
+\text{Memory}\leq2\text{ GB}
+$$
+
+A candidate can be promoted when all mandatory conditions hold.
+
+$$
+\text{Accept}(M)=
+\bigwedge_{i=1}^{k}C_i(M)
+$$
+
+Where $C_i$ represents an individual release condition.
+
+## Environment parity
+
+Training and serving environments should use compatible:
+
+- Python versions.
+- Library versions.
+- Feature definitions.
+- Serialization formats.
+- Data schemas.
+- Hardware requirements.
+
+**Best practice:** Promote the same validated model artifact across environments without retraining it during promotion.

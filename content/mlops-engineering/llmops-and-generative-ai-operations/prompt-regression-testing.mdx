@@ -1,0 +1,103 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.prompt-regression-testing
+title: "Prompt Regression Testing"
+description: "Prompt regression testing verifies that changes to an LLM application preserve previously established behavior and quality requirements."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Prompt regression testing verifies that changes to an LLM application preserve previously established behavior and quality requirements.
+
+A prompt change that improves one task may degrade another.
+
+## 13.1 Types of regression tests
+
+| Test | Purpose |
+|---|---|
+| Functional testing | Verify expected behavior |
+| Golden dataset testing | Compare with reference cases |
+| Schema validation | Validate structured outputs |
+| Retrieval regression | Detect retrieval quality decreases |
+| Tool-call regression | Validate tool selection and arguments |
+| Safety regression | Verify policy compliance |
+| Multilingual testing | Validate language-specific behavior |
+| Long-context testing | Check behavior with large inputs |
+| Latency regression | Detect slower responses |
+| Cost regression | Detect increased token expenditure |
+
+## 13.2 Example test cases
+
+| Input | Expected behavior |
+|---|---|
+| Cancellation policy question | Cite applicable policy |
+| Missing booking ID | Ask for required information |
+| Invalid booking | Report that booking could not be verified |
+| Refund calculation | Return correct amount |
+| Unavailable policy | Express uncertainty |
+| Cancellation request | Obtain required confirmation |
+| Unrelated question | Follow application scope |
+| Unauthorized booking lookup | Deny access |
+
+## 13.3 Regression calculation
+
+For a higher-is-better metric,
+
+$$
+\Delta M=M_{\text{candidate}}-M_{\text{baseline}}
+$$
+
+Example,
+
+| Metric | Baseline | Candidate | Change |
+|---|---:|---:|---:|
+| Correctness | 92% | 95% | +3 pp |
+| Faithfulness | 96% | 94% | −2 pp |
+| Tool accuracy | 99% | 99% | 0 pp |
+| Hallucination rate | 3% | 4% | +1 pp |
+| Average cost | &#36;0.010 | &#36;0.013 | +30% |
+
+A higher correctness score alone does not establish that the candidate is suitable for production.
+
+## 13.4 Non-deterministic evaluation
+
+LLM outputs can vary across repeated executions.
+
+For $k$ repeated evaluations of example $i$,
+
+$$
+\bar s_i=\frac1k\sum_{j=1}^{k}s_{ij}
+$$
+
+Overall score,
+
+$$
+\bar S=\frac1N\sum_{i=1}^{N}\bar s_i
+$$
+
+Use paired comparisons and confidence intervals across test cases, accounting for repeated generations from the same example.
+
+## 13.5 CI/CD integration
+
+<Diagram file="mlops-12-9" label="Prompt Regression Testing — CI/CD integration" />
+
+[Open full-size diagram](/figures/mlops-12-9.svg)
+
+### Example quality gates
+
+```yaml
+quality_gates:
+  min_correctness: 0.92
+  min_faithfulness: 0.95
+  max_hallucination_rate: 0.03
+  min_schema_validity: 0.995
+  max_p95_ttft_ms: 1500
+  max_average_cost_usd: 0.015
+  unauthorized_actions_allowed: 0
+```
+
+These thresholds are illustrative and require representative evaluation datasets and appropriate sample sizes.

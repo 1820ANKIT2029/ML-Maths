@@ -1,0 +1,192 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.multi-environment-infrastructure
+title: "Multi-environment Infrastructure"
+description: "Multi-environment infrastructure separates different phases of the ML development lifecycle to provide isolation, independent configuration and controlled releases."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Multi-environment infrastructure separates different phases of the ML development lifecycle to provide isolation, independent configuration and controlled releases.
+
+## 15.1 Common environments
+
+| Environment | Purpose |
+|---|---|
+| Local | Individual development |
+| Development | Shared experimentation |
+| Testing | Automated validation |
+| Staging | Production-like evaluation |
+| Production | Live inference |
+| Disaster recovery | Recovery infrastructure |
+
+## 15.2 Environment architecture
+
+<Diagram file="mlops-11-11" label="Multi-environment Infrastructure — Environment architecture" />
+
+[Open full-size diagram](/figures/mlops-11-11.svg)
+
+## 15.3 Environment-specific configuration
+
+| Parameter | Development | Staging | Production |
+|---|---|---|---|
+| Model version | Candidate | Release candidate | Approved |
+| Replicas | 1 | 2 | 3–30 |
+| Dataset | Sample | Representative | Authorized live data |
+| GPU | Optional | As required | Workload-dependent |
+| Autoscaling | Optional | Enabled for tests | Enabled where needed |
+| Logging | Debug | Info/debug | Controlled |
+| Availability | Best effort | Test objectives | Defined SLO |
+| Access | Developers | Restricted | Strictly controlled |
+| Backup | Limited | Recovery testing | Defined RPO/RTO |
+
+## 15.4 Kubernetes namespaces
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ml-development
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ml-staging
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ml-production
+```
+
+Deploy resources into the relevant namespace.
+
+[See implementation 1 (Shell)](#1-shell--kubernetes-namespaces)
+
+Namespaces provide logical separation. Stronger isolation may require additional RBAC, network policies, quotas, dedicated clusters or separate cloud accounts.
+
+## 15.5 Resource quotas
+
+Prevent development workloads from consuming unrestricted shared resources.
+
+```yaml
+apiVersion: v1
+kind: ResourceQuota
+
+metadata:
+  name: development-quota
+  namespace: ml-development
+
+spec:
+  hard:
+    requests.cpu: "16"
+    requests.memory: "64Gi"
+    limits.cpu: "32"
+    limits.memory: "128Gi"
+    requests.nvidia.com/gpu: "2"
+    pods: "30"
+```
+
+## 15.6 Infrastructure as Code (IaC)
+
+Infrastructure as Code defines cloud infrastructure through reproducible, version-controlled configuration.
+
+### Common tools
+
+| Tool | Purpose |
+|---|---|
+| Terraform | Cloud infrastructure provisioning |
+| OpenTofu | Infrastructure provisioning |
+| Pulumi | Infrastructure using programming languages |
+| AWS CloudFormation | AWS infrastructure |
+| Bicep | Azure infrastructure |
+| Helm | Kubernetes application packaging |
+| Kustomize | Kubernetes configuration overlays |
+| Ansible | System configuration |
+| Argo CD | GitOps-based deployment |
+| Flux | GitOps reconciliation |
+
+## 15.7 Recommended project structure
+
+```text
+ml-platform/
+├── infrastructure/
+│   ├── modules/
+│   │   ├── network/
+│   │   ├── kubernetes/
+│   │   ├── storage/
+│   │   ├── iam/
+│   │   └── monitoring/
+│   └── environments/
+│       ├── development/
+│       ├── staging/
+│       └── production/
+├── kubernetes/
+│   ├── base/
+│   │   ├── deployment.yaml
+│   │   ├── service.yaml
+│   │   └── hpa.yaml
+│   └── overlays/
+│       ├── development/
+│       ├── staging/
+│       └── production/
+├── training/
+├── inference/
+├── pipelines/
+├── monitoring/
+├── tests/
+└── .github/
+    └── workflows/
+```
+
+## 15.8 GitOps
+
+GitOps uses a Git repository as the source of desired infrastructure and application configuration.
+
+A controller continuously compares the actual cluster state with the declared state.
+
+$$
+\text{Configuration Drift}=
+\text{Actual State}\neq\text{Desired State}
+$$
+
+<Diagram file="mlops-11-12" label="Multi-environment Infrastructure — GitOps" />
+
+[Open full-size diagram](/figures/mlops-11-12.svg)
+
+Benefits include
+
+- Reproducible deployments
+- Configuration history
+- Approval workflows
+- Automated reconciliation
+- Simplified rollback
+- Environment consistency
+
+## Important principle — Build once, promote the same artifact
+
+An approved model release should preserve the evaluated combination of:
+
+- Model artifact version
+- Container image digest
+- Feature transformation version
+- Runtime dependencies
+- Model configuration
+- Decision threshold
+
+Environment-specific infrastructure settings can change independently.
+
+Rebuilding or retraining during production promotion can introduce differences from the candidate evaluated in staging.
+
+## Implementation
+
+### 1. Shell — Kubernetes namespaces
+
+```bash
+kubectl apply -f deployment.yaml \
+  --namespace=ml-development
+```

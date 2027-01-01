@@ -1,0 +1,356 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.feature-store-monitoring
+title: "Feature Store Monitoring"
+description: "Feature store monitoring continuously evaluates feature availability, quality, freshness, consistency, distribution and retrieval performance."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Feature store monitoring continuously evaluates feature availability, quality, freshness, consistency, distribution and retrieval performance.
+
+## Monitoring architecture
+
+<Diagram file="mlops-3-17" label="Feature Store Monitoring — Monitoring architecture" />
+
+[Open full-size diagram](/figures/mlops-3-17.svg)
+
+---
+
+## 3.13.1 Feature availability
+
+$$
+Availability=
+\frac{N_{\text{successful requests}}}
+{N_{\text{total requests}}}
+$$
+
+Example:
+
+$$
+Availability=
+\frac{99950}{100000}
+$$
+
+$$
+\boxed{99.95\%}
+$$
+
+## 3.13.2 Feature coverage
+
+Feature coverage measures the proportion of expected entities for which feature values exist.
+
+$$
+Coverage=
+\frac{N_{\text{entities with features}}}
+{N_{\text{expected entities}}}
+$$
+
+Suppose:
+
+- Active sessions = 10,000.
+- Sessions with features = 9,700.
+
+$$
+Coverage=97\%
+$$
+
+A successfully responding feature store can still have poor coverage.
+
+---
+
+## 3.13.3 Feature null rate
+
+$$
+NullRate_j=
+\frac{
+\sum_{i=1}^{n}
+\mathbf 1[x_{ij}=\text{NULL}]
+}{n}
+$$
+
+Monitor separately for each feature.
+
+Potential causes:
+
+- Upstream schema changes.
+- Failed joins.
+- Missing source records.
+- Delayed ingestion.
+- Transformation errors.
+
+---
+
+## 3.13.4 Feature freshness monitoring
+
+Monitor:
+
+- Mean feature age.
+- P50 feature age.
+- P95 feature age.
+- P99 feature age.
+- Maximum feature age.
+- Freshness violation rate.
+- Source watermark lag.
+
+Example:
+
+| Percentile | Feature age |
+|---|---:|
+| P50 | 5 seconds |
+| P95 | 20 seconds |
+| P99 | 90 seconds |
+| Maximum | 600 seconds |
+
+If the feature freshness objective is P99 below 60 seconds, this feature violates the objective.
+
+---
+
+## 3.13.5 Feature retrieval latency
+
+$$
+L_i=t_{\text{response},i}-t_{\text{request},i}
+$$
+
+Monitor:
+
+$$
+P_{50}(L),P_{95}(L),P_{99}(L)
+$$
+
+Suppose model serving consists of sequential operations:
+
+| Component | Example latency |
+|---|---:|
+| Request handling | 5 ms |
+| Feature retrieval | 15 ms |
+| Preprocessing | 5 ms |
+| Model inference | 20 ms |
+| Response serialization | 5 ms |
+
+Total latency for this request:
+
+$$
+L_{\text{total}}
+=5+15+5+20+5
+$$
+
+$$
+\boxed{50\text{ ms}}
+$$
+
+For sequential execution, individual request durations add. Component P99 values generally cannot be added to calculate the exact end-to-end P99.
+
+---
+
+## 3.13.6 Feature distribution monitoring
+
+Monitor whether feature distributions change over time.
+
+$$
+P_{\text{reference}}(X_j)
+\neq
+P_{\text{current}}(X_j)
+$$
+
+### Common statistical methods
+
+| Method | Suitable data |
+|---|---|
+| Kolmogorov–Smirnov test | Continuous numerical |
+| Chi-square test | Categorical counts |
+| PSI | Binned distributions |
+| Jensen–Shannon divergence | Probability distributions |
+| Wasserstein distance | Numerical distributions |
+| Mean and variance shift | Basic numerical diagnostics |
+
+### Kolmogorov–Smirnov statistic
+
+$$
+D_{KS}=
+\sup_x|F_{\text{reference}}(x)-F_{\text{current}}(x)|
+$$
+
+### Jensen–Shannon divergence
+
+Let:
+
+$$
+M=\frac{P+Q}{2}
+$$
+
+Then:
+
+$$
+JSD(P,Q)=
+\frac12D_{KL}(P\|M)
++
+\frac12D_{KL}(Q\|M)
+$$
+
+### Wasserstein-1 distance
+
+For one-dimensional distributions with finite first moments:
+
+$$
+W_1(P,Q)=
+\int_{-\infty}^{\infty}
+|F_P(x)-F_Q(x)|dx
+$$
+
+Distribution changes should be investigated alongside business events, seasonality, data quality and model performance.
+
+---
+
+## 3.13.7 Online-offline feature parity
+
+For each logged production prediction:
+
+1. Retrieve the entity ID.
+2. Retrieve the prediction timestamp.
+3. Identify its feature definition version.
+4. Recompute historical features using the corresponding availability policy.
+5. Compare the replayed and served feature vectors.
+6. Record differences.
+
+### Parity score
+
+$$
+Parity=
+1-
+\frac{N_{\text{mismatched values}}}
+{N_{\text{compared values}}}
+$$
+
+Example:
+
+$$
+Parity=
+1-\frac{25}{10000}
+$$
+
+$$
+\boxed{99.75\%}
+$$
+
+Numerical features should use justified tolerances. Categorical features often require exact equality.
+
+---
+
+## 3.13.8 Pipeline lag monitoring
+
+For Kafka-based ingestion, consumer lag helps identify processing backlog.
+
+For partition $p$:
+
+$$
+Lag_p=
+Offset_{\text{end},p}
+-
+Offset_{\text{consumer},p}
+$$
+
+Total lag:
+
+$$
+Lag_{\text{total}}=
+\sum_{p=1}^{P}Lag_p
+$$
+
+Example:
+
+| Partition | End offset | Consumer offset | Lag |
+|---|---:|---:|---:|
+| 0 | 10,000 | 9,900 | 100 |
+| 1 | 15,000 | 14,500 | 500 |
+| 2 | 8,000 | 7,950 | 50 |
+
+$$
+Lag_{\text{total}}=100+500+50
+$$
+
+$$
+\boxed{650}
+$$
+
+Offset lag measures backlog in offset units. Also monitor time-based lag and actual feature age.
+
+### Queue stability
+
+Let:
+
+- $\lambda$ = incoming event rate.
+- $\mu$ = effective processing rate.
+
+For a stable pipeline under sustained load:
+
+$$
+\boxed{\lambda<\mu}
+$$
+
+Suppose:
+
+$$
+\lambda=1000\text{ events/s}
+$$
+
+$$
+\mu=800\text{ events/s}
+$$
+
+Backlog growth:
+
+$$
+\lambda-\mu=200\text{ events/s}
+$$
+
+After one minute:
+
+$$
+B=200\times60
+$$
+
+$$
+\boxed{12000\text{ events}}
+$$
+
+The increasing backlog can cause stale features and inaccurate predictions.
+
+---
+
+## 3.13.9 Example monitoring dashboard
+
+Illustrative production objectives:
+
+| Metric | Target | Alert condition |
+|---|---:|---|
+| Feature store availability | ≥ 99.95% | Below target |
+| P99 retrieval latency | ≤ 20 ms | Above threshold |
+| Critical feature completeness | 100% | Any missing value |
+| Entity coverage | ≥ 99.5% | Below target |
+| P99 feature age | ≤ 60 s | Above threshold |
+| Online-offline parity | ≥ 99.9% | Below target |
+| Schema violations | 0 | Any incompatible event |
+| Duplicate events after deduplication | 0 | Any duplicate effect |
+| Pipeline processing capacity | Above incoming rate | Sustained backlog growth |
+
+Operational alerts should use appropriate observation windows and account for expected traffic patterns.
+
+## Monitoring tools
+
+| Tool | Responsibility |
+|---|---|
+| Prometheus | Time-series metrics |
+| Grafana | Monitoring dashboards |
+| Alertmanager | Alert routing |
+| Evidently | Data distribution and ML monitoring |
+| Great Expectations | Data quality validation |
+| Pandera | DataFrame validation |
+| OpenTelemetry | Metrics, traces and logs |
+| Kafka monitoring | Consumer lag and throughput |
+| OpenLineage | Pipeline execution lineage |
+| Feast | Feature definitions and retrieval |

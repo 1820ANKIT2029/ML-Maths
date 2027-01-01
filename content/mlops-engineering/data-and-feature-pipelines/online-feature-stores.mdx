@@ -1,0 +1,165 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.online-feature-stores
+title: "Online Feature Stores"
+description: "An online feature store provides feature values for real-time inference through low-latency entity-based lookups."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An online feature store provides feature values for real-time inference through low-latency entity-based lookups.
+
+It commonly maintains the latest materialized feature values for each entity.
+
+## Architecture
+
+<Diagram file="mlops-3-13" label="Online Feature Stores" />
+
+[Open full-size diagram](/figures/mlops-3-13.svg)
+
+## Example Redis representation
+
+Key:
+
+```text
+features:v1:session:S101
+```
+
+Value:
+
+```json
+{
+  "tickets_sold_1h": 60,
+  "tickets_sold_24h": 350,
+  "occupancy_ratio": 0.30,
+  "booking_velocity": 60,
+  "feature_time": "2027-01-01T11:00:00Z",
+  "available_at": "2027-01-01T11:00:03Z",
+  "feature_version": 1
+}
+```
+
+## Redis implementation
+
+[See implementation 1 (Python)](#1-python--redis-implementation)
+
+### Store features
+
+[See implementation 2 (Python)](#2-python--store-features)
+
+### Retrieve features
+
+[See implementation 3 (Python)](#3-python--retrieve-features)
+
+This illustrates a basic lookup. A production implementation should also validate feature age, schema version and update ordering.
+
+---
+
+## 3.9.1 Feature materialization
+
+Materialization is the process of computing or transferring feature values into storage optimized for retrieval.
+
+<Diagram file="mlops-3-14" label="Online Feature Stores — Feature materialization" />
+
+[Open full-size diagram](/figures/mlops-3-14.svg)
+
+### Full materialization
+
+Compute or publish all required entity values.
+
+Useful for:
+
+- Initial feature store population.
+- Disaster recovery.
+- Feature definition migration.
+
+### Incremental materialization
+
+Process only relevant changes since a previous successful boundary.
+
+A simplified computation is:
+
+$$
+F_t=Update(F_{t-1},\Delta D_t)
+$$
+
+Useful for reducing repeated computation.
+
+Incremental pipelines must account for late data, deletions, corrections and expired rolling-window contributions.
+
+---
+
+## 3.9.2 Offline vs online feature stores
+
+| Property | Offline feature store | Online feature store |
+|---|---|---|
+| Primary use | Training and batch inference | Real-time inference |
+| Data | Historical values | Usually latest values |
+| Query pattern | Large scans and joins | Entity-key lookup |
+| Latency | Seconds to minutes | Often milliseconds |
+| Throughput | Bulk data processing | High request throughput |
+| Storage | Columnar files, warehouse | Key-value or low-latency database |
+| Retrieval | Point-in-time | Current serving state |
+| Example | Parquet, BigQuery | Redis, DynamoDB |
+
+## Feature store vs cache
+
+| Feature store | General-purpose cache |
+|---|---|
+| Manages ML feature definitions | Stores arbitrary application values |
+| Supports feature metadata | Metadata is application-defined |
+| Can coordinate historical and online retrieval | Usually focused on fast retrieval |
+| Supports feature lifecycle management | Primarily manages cached content |
+
+Redis can serve as the storage backend of an online feature store.
+
+## Implementation
+
+### 1. Python — Redis implementation
+
+```python
+import json
+import redis
+
+client = redis.Redis(
+    host="localhost",
+    port=6379,
+    decode_responses=True
+)
+```
+
+### 2. Python — Store features
+
+```python
+features = {
+    "tickets_sold_1h": 60,
+    "tickets_sold_24h": 350,
+    "occupancy_ratio": 0.30,
+    "booking_velocity": 60,
+    "feature_time": "2027-01-01T11:00:00Z",
+    "feature_version": 1
+}
+
+client.set(
+    "features:v1:session:S101",
+    json.dumps(features),
+    ex=300
+)
+```
+
+### 3. Python — Retrieve features
+
+```python
+value = client.get(
+    "features:v1:session:S101"
+)
+
+if value is None:
+    raise ValueError("Features unavailable")
+
+features = json.loads(value)
+```

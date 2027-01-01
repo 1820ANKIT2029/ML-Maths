@@ -1,0 +1,161 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.data-contracts
+title: "Data Contracts"
+description: "A data contract is an explicit agreement between data producers and data consumers describing the structure, meaning, quality, ownership and delivery expectations of data."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A data contract is an explicit agreement between data producers and data consumers describing the structure, meaning, quality, ownership and delivery expectations of data.
+
+In distributed systems, it serves a role similar to an API contract.
+
+## Example
+
+Your Booking Service publishes Kafka events.
+
+Consumers include:
+
+- Notification Service.
+- Analytics Service.
+- Fraud Detection Service.
+- ML Feature Pipeline.
+
+If the producer changes:
+
+```json
+{
+  "quantity": 5
+}
+```
+
+To:
+
+```json
+{
+  "ticket_count": 5
+}
+```
+
+Consumers expecting `quantity` may fail.
+
+A data contract makes these expectations explicit.
+
+## Data contract components
+
+| Component | Description |
+|---|---|
+| Schema | Required fields and types |
+| Semantics | Business meaning |
+| Quality | Expected completeness and validity |
+| Freshness | Maximum acceptable delay |
+| Ownership | Responsible team |
+| Delivery | Topic, table or storage destination |
+| Versioning | Compatibility and migration rules |
+| Privacy | Permitted usage and sensitive fields |
+| Reliability | Delivery guarantees and recovery |
+| Retention | Historical availability |
+
+## Example contract
+
+The following YAML is an illustrative contract format.
+
+```yaml
+contract:
+  name: booking-confirmed
+  version: 1.0.0
+
+owner:
+  team: booking-service
+
+delivery:
+  type: kafka
+  topic: booking-confirmed-v1
+
+  semantics: at-least-once
+
+schema:
+
+  event_id:
+    type: string
+    required: true
+
+  booking_id:
+    type: string
+    required: true
+
+  session_id:
+    type: string
+    required: true
+
+  quantity:
+    type: integer
+    minimum: 1
+
+  amount:
+    type: decimal
+    minimum: 0
+    unit: INR
+
+  event_time:
+    type: timestamp
+    timezone: UTC
+
+quality:
+  required_field_completeness: 1.0
+  valid_quantity_ratio: 1.0
+
+freshness:
+  p99_max_delay_seconds: 60
+
+deduplication:
+  key: event_id
+
+compatibility:
+  mode: backward
+```
+
+## Data contract enforcement
+
+<Diagram file="mlops-3-10" label="Data Contracts — Data contract enforcement" />
+
+[Open full-size diagram](/figures/mlops-3-10.svg)
+
+## Schema vs data contract
+
+| Schema | Data contract |
+|---|---|
+| Defines data structure | Defines producer-consumer agreement |
+| Specifies types | Includes types and business meaning |
+| May define constraints | Includes quality expectations |
+| Usually excludes operational targets | Includes freshness and delivery |
+| Structural compatibility | Structural and semantic compatibility |
+
+### Semantic breaking change
+
+Suppose the producer keeps the same field:
+
+```json
+{
+  "amount": 1500
+}
+```
+
+But changes the unit from rupees to paise.
+
+The schema may remain valid.
+
+However:
+
+$$
+\mathrm{INR}\,1500\neq\mathrm{INR}\,15
+$$
+
+The feature interpretation changes by a factor of 100.
+
+This is why data contracts must include units and semantics.

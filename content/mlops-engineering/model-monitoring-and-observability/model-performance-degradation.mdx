@@ -1,0 +1,94 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.model-performance-degradation
+title: "Model Performance Degradation"
+description: "Model performance degradation occurs when production model quality deteriorates relative to an appropriate baseline."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Model performance degradation occurs when production model quality deteriorates relative to an appropriate baseline.
+
+For a higher-is-better metric,
+
+$$
+\Delta M=M_{\text{baseline}}-M_{\text{current}}
+$$
+
+### Relative degradation
+
+$$
+D=
+\frac{M_{\text{baseline}}-M_{\text{current}}}
+{M_{\text{baseline}}}\times100
+$$
+
+Example,
+
+$$
+M_{\text{baseline}}=0.95
+$$
+
+$$
+M_{\text{current}}=0.80
+$$
+
+$$
+D=\frac{0.95-0.80}{0.95}\times100
+$$
+
+$$
+\boxed{D=15.79\%}
+$$
+
+The absolute decrease is 15 percentage points.
+
+## Causes and remedies
+
+| Cause | Possible solution |
+|---|---|
+| Data drift | Update representative training data |
+| Concept drift | Retrain or adapt model |
+| Feature pipeline failure | Repair transformations |
+| Training-serving skew | Unify feature computation |
+| Incorrect deployment | Roll back model |
+| Stale features | Restore data freshness |
+| Label corruption | Repair labeling pipeline |
+| Threshold mismatch | Recalibrate decision threshold |
+| Class imbalance change | Reassess metrics and decision rules |
+| Feedback loops | Redesign data collection and evaluation |
+
+## Statistical significance of degradation
+
+For an independently sampled accuracy estimate,
+
+$$
+SE=\sqrt{\frac{\hat p(1-\hat p)}{n}}
+$$
+
+Approximate 95% confidence interval,
+
+$$
+CI=\hat p\pm1.96SE
+$$
+
+Suppose,
+
+$$
+\hat p=0.90,\quad n=1000
+$$
+
+$$
+SE=\sqrt{\frac{0.9(0.1)}{1000}}
+\approx0.00949
+$$
+
+$$
+CI\approx[0.8814,0.9186]
+$$
+
+Small fluctuations may be caused by sampling noise. Comparing two models or time windows requires accounting for uncertainty in both estimates and any dependence between observations.

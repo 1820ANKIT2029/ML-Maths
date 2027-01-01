@@ -1,0 +1,61 @@
+---
+id: mlops-engineering.model-reliability-and-sre.graceful-degradation
+title: "Graceful Degradation"
+description: "Graceful degradation allows a system to continue providing essential functionality with reduced capabilities when failures or overload occur."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Graceful degradation allows a system to continue providing essential functionality with reduced capabilities when failures or overload occur.
+
+## Example fallback hierarchy
+
+<Diagram file="mlops-10-4" label="Graceful Degradation — Example fallback hierarchy" />
+
+[Open full-size diagram](/figures/mlops-10-4.svg)
+
+## Common strategies
+
+| Strategy | Example |
+|---|---|
+| Smaller model | Replace a large neural network with logistic regression |
+| Previous model | Route traffic to a stable version |
+| Cached prediction | Reuse a sufficiently fresh valid result |
+| Rule-based fallback | Apply predefined business rules |
+| Feature fallback | Use a model trained for missing features |
+| Reduced functionality | Disable optional personalization |
+| Asynchronous inference | Process non-urgent predictions later |
+| Human review | Escalate uncertain high-impact decisions |
+| Abstention | Return prediction unavailable |
+
+### Ticket booking example
+
+| Failure | Degraded behavior |
+|---|---|
+| Recommendation model unavailable | Display popular events |
+| Cancellation model unavailable | Continue booking without optional risk scoring |
+| Search ranking model unavailable | Use deterministic ranking |
+| Personalization feature unavailable | Display generic results |
+| Dynamic pricing model unavailable | Use approved base prices |
+| Inventory database unavailable | Pause affected seat reservations |
+
+Essential correctness guarantees such as preventing double booking must remain intact during degradation.
+
+## Monitoring degradation
+
+$$
+Fallback\ Rate=
+\frac{N_{\text{fallback}}}{N_{\text{total}}}
+$$
+
+$$
+Primary\ Model\ Coverage=
+\frac{N_{\text{primary predictions}}}{N_{\text{eligible}}}
+$$
+
+Track fallback quality independently. A service may maintain HTTP availability while silently serving inferior results.

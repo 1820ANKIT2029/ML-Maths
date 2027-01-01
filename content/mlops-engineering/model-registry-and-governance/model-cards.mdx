@@ -1,0 +1,122 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-cards
+title: "Model Cards"
+description: "A model card is a structured document describing a machine learning model's intended purpose, performance, training data, limitations and appropriate usage."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 8.1 Definition
+
+A model card is a structured document describing a machine learning model's intended purpose, performance, training data, limitations and appropriate usage.
+
+It acts as technical and operational documentation for model consumers.
+
+## 8.2 Model card structure
+
+| Section | Information |
+|---|---|
+| Model details | Name, version, owner |
+| Model architecture | Algorithm and framework |
+| Intended use | Supported applications |
+| Out-of-scope use | Unsupported applications |
+| Training data | Sources and preprocessing |
+| Evaluation data | Evaluation methodology |
+| Metrics | Performance measurements |
+| Subgroup evaluation | Performance across important groups |
+| Limitations | Known weaknesses |
+| Ethical considerations | Bias and potential harm |
+| Deployment requirements | CPU, GPU, memory |
+| Monitoring | Metrics and alerts |
+| Maintenance | Retraining and retirement |
+| Contact | Responsible team |
+
+## 8.3 Example model card
+
+### Ticket Fraud Detection Model
+
+**Model details**
+
+| Attribute | Value |
+|---|---|
+| Model name | Ticket Fraud Detector |
+| Version | 12 |
+| Algorithm | XGBoost |
+| Owner | Risk Engineering Team |
+| Task | Binary classification |
+
+**Intended use**
+
+- Identify suspicious ticket booking transactions.
+- Prioritize transactions for manual review.
+- Support fraud prevention decisions.
+
+**Out-of-scope use**
+
+- Permanent account suspension without review.
+- Creditworthiness assessment.
+- Identity verification.
+
+**Training data**
+
+- Historical booking transactions.
+- Payment success and failure records.
+- Account activity features.
+- Confirmed fraud labels.
+
+**Evaluation results**
+
+| Metric | Value |
+|---|---:|
+| Precision | 94% |
+| Recall | 96% |
+| F1-score | 95% |
+| ROC-AUC | 0.982 |
+| p95 latency | 12 ms |
+
+**Known limitations**
+
+- May perform poorly on newly emerging fraud patterns.
+- Limited history exists for newly registered users.
+- Sudden demand spikes may resemble abnormal activity.
+- Delayed fraud labels can affect evaluation.
+
+**Monitoring requirements**
+
+- False positive rate
+- Fraud recall
+- Feature drift
+- Prediction distribution
+- Inference latency
+
+All values in this example are hypothetical.
+
+## 8.4 Subgroup performance
+
+Overall accuracy can conceal poor performance for specific groups.
+
+| User group | Precision | Recall |
+|---|---:|---:|
+| Existing users | 0.97 | 0.98 |
+| New users | 0.83 | 0.85 |
+| High-frequency users | 0.90 | 0.93 |
+
+Recall disparity
+
+$$
+\Delta_{\text{recall}}
+=\max_g Recall_g-\min_g Recall_g
+$$
+
+$$
+=0.98-0.85
+$$
+
+$$
+\boxed{\Delta_{\text{recall}}=0.13}
+$$
+
+The model card should document this 13-percentage-point disparity, sample sizes and uncertainty.

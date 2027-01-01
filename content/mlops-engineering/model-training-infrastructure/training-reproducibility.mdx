@@ -1,0 +1,180 @@
+---
+id: mlops-engineering.model-training-infrastructure.training-reproducibility
+title: "Training Reproducibility"
+description: "Training reproducibility is the ability to recreate an experiment and obtain identical or sufficiently consistent results under specified conditions."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Training reproducibility is the ability to recreate an experiment and obtain identical or sufficiently consistent results under specified conditions.
+
+A trained model can be expressed as
+
+$$
+M=F(D,C,H,S,E,R)
+$$
+
+Where
+
+- $D$ — dataset version
+- $C$ — code version
+- $H$ — hyperparameters
+- $S$ — random seeds
+- $E$ — software environment
+- $R$ — hardware and runtime configuration
+
+## Sources of randomness
+
+- Weight initialization
+- Data shuffling
+- Dropout
+- Data augmentation
+- Random sampling
+- GPU kernels
+- Parallel execution ordering
+- Floating-point reductions
+
+## Levels of reproducibility
+
+| Level | Meaning |
+|---|---|
+| Bitwise | Identical output bytes |
+| Numerical | Results within numerical tolerance |
+| Statistical | Similar distributions across repeated runs |
+| Functional | Comparable behavior on target tasks |
+
+## Random seed configuration
+
+[See implementation 1 (PyTorch)](#1-pytorch--random-seed-configuration)
+
+Deterministic algorithms may reduce performance or raise errors when deterministic implementations are unavailable.
+
+Setting seeds alone cannot guarantee identical results across different hardware, framework versions or distributed configurations.
+
+## Experiment configuration
+
+```yaml
+experiment:
+  name: fraud-detection
+  run_id: run-001
+  seed: 42
+
+dataset:
+  version: v3
+  split_seed: 42
+
+model:
+  architecture: mlp
+  hidden_layers: [256, 128, 64]
+  dropout: 0.2
+
+training:
+  epochs: 50
+  batch_size: 64
+  learning_rate: 0.001
+  optimizer: adam
+  precision: fp32
+
+infrastructure:
+  gpu_count: 1
+  workers: 4
+  deterministic: true
+```
+
+## Experiment tracking metadata
+
+| Component | Tool |
+|---|---|
+| Source code | Git |
+| Dataset | DVC, lakeFS |
+| Dependencies | Lock files |
+| Environment | Docker |
+| Hyperparameters | Hydra, YAML |
+| Experiments | MLflow, Weights & Biases |
+| Model versions | MLflow Model Registry |
+| Artifacts | S3, MinIO |
+
+## Statistical reproducibility
+
+Run the experiment with multiple independent seeds.
+
+Mean performance
+
+$$
+\bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i
+$$
+
+Sample standard deviation
+
+$$
+s=\sqrt{\frac{1}{n-1}
+\sum_{i=1}^{n}(x_i-\bar{x})^2}
+$$
+
+### Example
+
+| Seed | Accuracy |
+|---:|---:|
+| 42 | 92.1% |
+| 43 | 92.5% |
+| 44 | 91.9% |
+| 45 | 92.3% |
+| 46 | 92.2% |
+
+$$
+\bar{x}=92.2\%
+$$
+
+$$
+s\approx0.224\text{ percentage points}
+$$
+
+Report the result as
+
+$$
+\boxed{92.2\%\pm0.22\text{ percentage points}}
+$$
+
+Here the uncertainty represents sample standard deviation across seeds.
+
+## Reproducibility checklist
+
+- [ ] Git commit recorded
+- [ ] Dataset snapshot recorded
+- [ ] Data split recorded
+- [ ] Random seeds recorded
+- [ ] Dependencies locked
+- [ ] Container image digest recorded
+- [ ] Hardware configuration recorded
+- [ ] Hyperparameters recorded
+- [ ] Preprocessing pipeline saved
+- [ ] Evaluation procedure versioned
+- [ ] Model artifacts preserved
+
+## Implementation
+
+### 1. PyTorch — Random seed configuration
+
+```python
+import random
+import numpy as np
+import torch
+
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
+
+torch.use_deterministic_algorithms(True)
+```

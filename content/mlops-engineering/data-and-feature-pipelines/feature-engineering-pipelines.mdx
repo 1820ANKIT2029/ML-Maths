@@ -1,0 +1,351 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.feature-engineering-pipelines
+title: "Feature Engineering Pipelines"
+description: "A feature engineering pipeline is a sequence of transformations that converts raw or validated data into representations suitable for machine learning."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A feature engineering pipeline is a sequence of transformations that converts raw or validated data into representations suitable for machine learning.
+
+## Mathematical representation
+
+$$
+X_{\text{features}}=\phi(X_{\text{raw}})
+$$
+
+Where:
+
+$$
+\phi=
+\phi_k\circ\phi_{k-1}\circ\cdots\circ\phi_1
+$$
+
+Thus:
+
+$$
+X_k=
+\phi_k(
+\phi_{k-1}(
+\cdots\phi_1(X)
+))
+$$
+
+## Feature pipeline architecture
+
+<Diagram file="mlops-3-11" label="Feature Engineering Pipelines — Feature pipeline architecture" />
+
+[Open full-size diagram](/figures/mlops-3-11.svg)
+
+---
+
+## 3.7.1 Stateless transformations
+
+The transformation does not require statistics learned from a training dataset.
+
+Examples:
+
+- Log transformation.
+- Unit conversion.
+- Calendar feature extraction.
+- Deterministic mathematical operations.
+
+### Log transformation
+
+$$
+x'=\log(1+x)
+$$
+
+For non-negative ticket counts:
+
+[See implementation 1 (Python)](#1-python--log-transformation)
+
+### Cyclical time encoding
+
+For hour $h$:
+
+$$
+x_{\sin}=
+\sin\left(\frac{2\pi h}{24}\right)
+$$
+
+$$
+x_{\cos}=
+\cos\left(\frac{2\pi h}{24}\right)
+$$
+
+This preserves the cyclical relationship between hour 23 and hour 0.
+
+---
+
+## 3.7.2 Stateful transformations
+
+These transformations require fitted parameters or historical state.
+
+Examples:
+
+- Standard scaling.
+- Median imputation.
+- Target encoding.
+- PCA.
+- Vocabulary generation.
+- Rolling aggregations.
+
+### Standardization
+
+$$
+z=\frac{x-\mu_{\text{train}}}
+{\sigma_{\text{train}}}
+$$
+
+Training:
+
+$$
+\mu_{\text{train}}
+=
+\frac{1}{n}\sum_{i=1}^{n}x_i
+$$
+
+Serving must use the corresponding fitted statistics.
+
+---
+
+## 3.7.3 Aggregation features
+
+### Rolling ticket sales
+
+Let:
+
+- $q_i$ be the number of tickets purchased.
+- $t_i$ be the event timestamp.
+- $a_i$ be the availability timestamp.
+- $W$ be the window size.
+
+At prediction time $t$:
+
+$$
+\boxed{
+F_W(t)=
+\sum_i q_i
+\mathbf 1[t-W\leq t_i<t]
+\mathbf 1[a_i\leq t]
+}
+$$
+
+This assumes deduplicated eligible booking events and an explicit availability policy.
+
+### Booking velocity
+
+$$
+V_W(t)=\frac{F_W(t)}{W}
+$$
+
+Example:
+
+120 tickets sold in 4 hours.
+
+$$
+V=\frac{120}{4}
+$$
+
+$$
+\boxed{30\text{ tickets/hour}}
+$$
+
+### Occupancy ratio
+
+$$
+O(t)=
+\frac{\text{Occupied seats at }t}
+{\text{Total capacity at }t}
+$$
+
+If:
+
+$$
+O=\frac{750}{1000}
+$$
+
+$$
+\boxed{O=0.75}
+$$
+
+### Payment success rate
+
+$$
+P_s(t)=
+\frac{N_{\text{successful payments}}}
+{N_{\text{eligible payment attempts}}}
+$$
+
+Define an explicit missing-value or smoothing policy when the denominator is zero.
+
+### Exponential moving average
+
+$$
+EMA_t=\alpha x_t+(1-\alpha)EMA_{t-1}
+$$
+
+Where:
+
+$$
+0<\alpha\leq1
+$$
+
+Used for recent demand trends.
+
+---
+
+## 3.7.4 Scikit-learn feature pipeline
+
+[See implementation 2 (scikit-learn)](#2-scikit-learn--scikit-learn-feature-pipeline)
+
+Numerical features:
+
+[See implementation 3 (Python)](#3-python--scikit-learn-feature-pipeline)
+
+Categorical features:
+
+[See implementation 4 (Python)](#4-python--scikit-learn-feature-pipeline)
+
+Combine transformations:
+
+[See implementation 5 (Python)](#5-python--scikit-learn-feature-pipeline)
+
+Complete pipeline:
+
+[See implementation 6 (Python)](#6-python--scikit-learn-feature-pipeline)
+
+Save model and preprocessing together:
+
+[See implementation 7 (Python)](#7-python--scikit-learn-feature-pipeline)
+
+## Benefits
+
+- Consistent preprocessing.
+- Reduced training-serving skew.
+- Reusable transformations.
+- Easier cross-validation.
+- Simplified deployment.
+- Reduced preprocessing leakage.
+
+Historical aggregates still need point-in-time-correct construction before entering this pipeline.
+
+## Implementation
+
+### 1. Python — Log transformation
+
+```python
+df["log_bookings"] = np.log1p(
+    df["bookings"]
+)
+```
+
+### 2. scikit-learn — Scikit-learn feature pipeline
+
+```python
+from sklearn.compose import ColumnTransformer
+
+from sklearn.pipeline import Pipeline
+
+from sklearn.preprocessing import (
+    StandardScaler,
+    OneHotEncoder
+)
+
+from sklearn.impute import SimpleImputer
+
+from sklearn.linear_model import Ridge
+```
+
+### 3. Python — Scikit-learn feature pipeline
+
+```python
+numerical_features = [
+    "price",
+    "hours_to_event",
+    "tickets_sold_1h",
+    "occupancy_ratio"
+]
+
+numerical_pipeline = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(strategy="median")
+    ),
+    (
+        "scaler",
+        StandardScaler()
+    )
+])
+```
+
+### 4. Python — Scikit-learn feature pipeline
+
+```python
+categorical_features = [
+    "event_category",
+    "city"
+]
+
+categorical_pipeline = Pipeline([
+    (
+        "imputer",
+        SimpleImputer(
+            strategy="most_frequent"
+        )
+    ),
+    (
+        "encoder",
+        OneHotEncoder(
+            handle_unknown="ignore"
+        )
+    )
+])
+```
+
+### 5. Python — Scikit-learn feature pipeline
+
+```python
+preprocessor = ColumnTransformer([
+    (
+        "numerical",
+        numerical_pipeline,
+        numerical_features
+    ),
+    (
+        "categorical",
+        categorical_pipeline,
+        categorical_features
+    )
+])
+```
+
+### 6. Python — Scikit-learn feature pipeline
+
+```python
+pipeline = Pipeline([
+    ("preprocessor", preprocessor),
+    ("model", Ridge(alpha=1.0))
+])
+
+pipeline.fit(X_train, y_train)
+
+predictions = pipeline.predict(X_val)
+```
+
+### 7. Python — Scikit-learn feature pipeline
+
+```python
+import joblib
+
+joblib.dump(
+    pipeline,
+    "ticket_demand_pipeline.joblib"
+)
+```

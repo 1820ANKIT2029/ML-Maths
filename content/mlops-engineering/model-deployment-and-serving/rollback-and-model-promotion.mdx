@@ -1,0 +1,193 @@
+---
+id: mlops-engineering.model-deployment-and-serving.rollback-and-model-promotion
+title: "Rollback and Model Promotion"
+description: "Model promotion is the controlled selection of a validated candidate for a more advanced environment or production role."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 14.1 Model promotion
+
+Model promotion is the controlled selection of a validated candidate for a more advanced environment or production role.
+
+## 14.2 Model rollback
+
+Rollback restores a previously approved and compatible model release when a new release causes unacceptable behavior.
+
+## 14.3 Lifecycle
+
+<Diagram file="mlops-7-17" label="Rollback and Model Promotion — Lifecycle" />
+
+[Open full-size diagram](/figures/mlops-7-17.svg)
+
+## 14.4 Promotion criteria
+
+A simplified promotion rule is
+
+$$
+Promote(M)=
+G_q\land G_l\land G_e\land G_b\land G_a
+$$
+
+Where
+
+- $G_q$ — quality gate
+- $G_l$ — latency gate
+- $G_e$ — error rate gate
+- $G_b$ — business gate
+- $G_a$ — approval gate
+
+## 14.5 MLflow promotion
+
+[See implementation 1 (MLflow)](#1-mlflow--mlflow-promotion)
+
+## 14.6 MLflow rollback
+
+[See implementation 2 (Python)](#2-python--mlflow-rollback)
+
+The deployment controller must also update the serving application to load the selected artifact.
+
+## 14.7 Kubernetes rollback
+
+[See implementation 3 (Shell)](#3-shell--kubernetes-rollback)
+
+[See implementation 4 (Shell)](#4-shell--kubernetes-rollback)
+
+Rollback to a specific revision
+
+[See implementation 5 (Shell)](#5-shell--kubernetes-rollback)
+
+Kubernetes revision rollback restores the deployment's previous Pod template. Artifacts referenced by mutable external locations may require separate recovery.
+
+## 14.8 Complete model release manifest
+
+A reliable release should identify every component required to reconstruct the serving behavior.
+
+```yaml
+release_id: release-18
+
+model:
+  name: ticket-fraud-detector
+  version: "13"
+  digest: "<model-digest>"
+
+serving:
+  image: "<immutable-image-reference>"
+  api_version: v1
+
+features:
+  schema_version: v7
+  preprocessing_version: v4
+
+decision:
+  threshold: 0.65
+
+deployment:
+  strategy: canary
+  initial_traffic: 5
+
+rollback:
+  previous_release: release-17
+```
+
+## 14.9 What should be rolled back?
+
+| Component | Reason |
+|---|---|
+| Model weights | Restore learned behavior |
+| Preprocessing | Restore feature compatibility |
+| Feature definitions | Restore expected semantics |
+| Decision threshold | Restore business decisions |
+| Serving image | Restore execution environment |
+| Configuration | Restore runtime behavior |
+| Traffic routing | Restore serving selection |
+
+## 14.10 Automatic rollback conditions
+
+Example policy
+
+[See implementation 6 (Python)](#6-python--automatic-rollback-conditions)
+
+A production controller should additionally require suitable sample counts, observation windows and explicit handling of missing or stale monitoring data.
+
+## 14.11 Rollback time
+
+$$
+T_{\text{recovery}}=
+T_{\text{detection}}+
+T_{\text{decision}}+
+T_{\text{switch}}+
+T_{\text{verification}}
+$$
+
+Example
+
+| Component | Time |
+|---|---:|
+| Detection | 60 sec |
+| Decision | 10 sec |
+| Traffic switch | 15 sec |
+| Verification | 30 sec |
+| **Total** | **115 sec** |
+
+Maintaining a warm previous model can reduce switching time.
+
+## Implementation
+
+### 1. MLflow — MLflow promotion
+
+```python
+from mlflow import MlflowClient
+
+client = MlflowClient()
+
+client.set_registered_model_alias(
+    name="ticket-fraud-detector",
+    alias="champion",
+    version="13"
+)
+```
+
+### 2. Python — MLflow rollback
+
+```python
+client.set_registered_model_alias(
+    name="ticket-fraud-detector",
+    alias="champion",
+    version="12"
+)
+```
+
+### 3. Shell — Kubernetes rollback
+
+```bash
+kubectl rollout history deployment/fraud-inference
+```
+
+### 4. Shell — Kubernetes rollback
+
+```bash
+kubectl rollout undo deployment/fraud-inference
+```
+
+### 5. Shell — Kubernetes rollback
+
+```bash
+kubectl rollout undo deployment/fraud-inference \
+    --to-revision=3
+```
+
+### 6. Python — Automatic rollback conditions
+
+```python
+def should_rollback(metrics):
+
+    return (
+        metrics["error_rate"] > 0.02
+        or metrics["p99_latency_ms"] > 150
+        or metrics["invalid_output_rate"] > 0.001
+    )
+```

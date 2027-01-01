@@ -1,0 +1,109 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.latency-and-throughput-metrics
+title: "Latency and Throughput Metrics"
+description: "Latency is the time required to process a request and return a response."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 2.1 Latency
+
+Latency is the time required to process a request and return a response.
+
+$$
+L=t_{\text{response}}-t_{\text{request}}
+$$
+
+For a sequential ML inference pipeline,
+
+$$
+L_{\text{total}}=
+L_{\text{network}}+
+L_{\text{queue}}+
+L_{\text{features}}+
+L_{\text{preprocessing}}+
+L_{\text{inference}}+
+L_{\text{postprocessing}}
+$$
+
+Parallel operations require considering the critical execution path.
+
+### Latency percentiles
+
+| Metric | Meaning |
+|---|---|
+| P50 | Median latency |
+| P90 | 90% of requests complete within this time |
+| P95 | 95% of requests complete within this time |
+| P99 | 99% of requests complete within this time |
+| P99.9 | Extreme tail latency |
+
+### Example
+
+| Metric | Latency |
+|---|---:|
+| P50 | 20 ms |
+| P90 | 45 ms |
+| P95 | 80 ms |
+| P99 | 350 ms |
+| Maximum | 2,000 ms |
+
+Average latency may appear healthy while some customers experience significant delays.
+
+**Tail latency** describes the slowest portion of the request distribution.
+
+## 2.2 Throughput
+
+Throughput measures the number of requests or predictions processed per unit time.
+
+$$
+\text{Throughput}=\frac{N}{T}
+$$
+
+Example,
+
+$$
+\frac{120000}{60}=2000\text{ requests/sec}
+$$
+
+### Little's Law
+
+For a stable system,
+
+$$
+\boxed{N=\lambda W}
+$$
+
+Where,
+
+- $N$ = average number of requests in the system
+- $\lambda$ = average arrival rate
+- $W$ = average time spent in the system
+
+If,
+
+$$
+\lambda=2000,\qquad W=0.05
+$$
+
+Then,
+
+$$
+N=2000\times0.05=100
+$$
+
+On average, 100 requests are in the system simultaneously.
+
+### Optimization techniques
+
+- Dynamic batching
+- Model quantization
+- Horizontal scaling
+- Feature caching
+- GPU acceleration
+- Asynchronous processing
+- Model compilation
+- Connection pooling

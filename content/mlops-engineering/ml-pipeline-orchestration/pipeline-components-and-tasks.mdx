@@ -1,0 +1,157 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.pipeline-components-and-tasks
+title: "Pipeline Components and Tasks"
+description: "A pipeline component is a reusable unit of computation with defined inputs, outputs and execution requirements."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A pipeline component is a reusable unit of computation with defined inputs, outputs and execution requirements.
+
+A task is an executable invocation of a component within a workflow.
+
+| Concept | Example |
+|---|---|
+| Component | `train_model()` |
+| Task | Train XGBoost using dataset v3 |
+| Task instance | Execution during a particular pipeline run |
+| Attempt | Individual execution or retry |
+| Pipeline run | Complete execution of the workflow |
+
+## Component anatomy
+
+<Diagram file="mlops-4-7" label="Pipeline Components and Tasks — Component anatomy" />
+
+[Open full-size diagram](/figures/mlops-4-7.svg)
+
+Mathematically:
+
+$$
+C_i:(X_i,P_i,E_i)\rightarrow Y_i
+$$
+
+Where:
+
+- $X_i$ represents input artifacts.
+- $P_i$ represents configuration parameters.
+- $E_i$ represents the execution environment.
+- $Y_i$ represents generated outputs.
+
+## Example components
+
+| Component | Input | Output |
+|---|---|---|
+| Ingestion | Source reference | Raw dataset |
+| Validation | Raw dataset | Validated dataset |
+| Preprocessing | Validated dataset | Processed dataset |
+| Feature engineering | Processed dataset | Feature matrix |
+| Training | Features, parameters | Model |
+| Evaluation | Model, validation data | Metrics |
+| Registration | Model, metadata | Model version |
+| Deployment | Model version | Serving endpoint |
+
+## Component implementation
+
+[See implementation 1 (scikit-learn)](#1-scikit-learn--component-implementation)
+
+This example assumes a prepared numerical training dataset and accessible shared storage.
+
+## Good component design principles
+
+- Single responsibility.
+- Explicit inputs and outputs.
+- Reusable implementation.
+- Versioned dependencies.
+- Idempotent execution.
+- Independent testing.
+- Structured logging.
+- Resource requirements.
+- Clear failure conditions.
+
+## Pass references instead of large datasets
+
+Prefer passing:
+
+```json
+{
+  "dataset_uri": "s3://ml-data/features/v3/data.parquet",
+  "dataset_version": "v3",
+  "row_count": 1000000
+}
+```
+
+Large datasets should generally remain in shared storage. The orchestrator can coordinate tasks through lightweight metadata and artifact references.
+
+---
+
+## 4.2.1 Task lifecycle
+
+<Diagram file="mlops-4-8" label="Pipeline Components and Tasks — Task lifecycle" />
+
+[Open full-size diagram](/figures/mlops-4-8.svg)
+
+| State | Meaning |
+|---|---|
+| Pending | Waiting for dependencies |
+| Scheduled | Eligible for execution |
+| Queued | Waiting for worker resources |
+| Running | Currently executing |
+| Success | Completed successfully |
+| Failed | Attempt failed |
+| Retrying | Waiting for another attempt |
+| Skipped | Execution intentionally omitted |
+| Terminal failure | Retry policy exhausted or permanent failure |
+| Cancelled | Execution stopped |
+
+Exact state names vary between orchestration frameworks.
+
+## Implementation
+
+### 1. scikit-learn — Component implementation
+
+```python
+from pathlib import Path
+
+import joblib
+import pandas as pd
+
+from sklearn.ensemble import RandomForestRegressor
+
+
+def train_model(
+    dataset_path: str,
+    output_path: str,
+    n_estimators: int,
+    max_depth: int,
+    seed: int
+) -> str:
+
+    df = pd.read_parquet(dataset_path)
+
+    X = df.drop(columns=["target"])
+    y = df["target"]
+
+    model = RandomForestRegressor(
+        n_estimators=n_estimators,
+        max_depth=max_depth,
+        random_state=seed
+    )
+
+    model.fit(X, y)
+
+    destination = Path(output_path)
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    joblib.dump(model, destination)
+
+    return str(destination)
+```

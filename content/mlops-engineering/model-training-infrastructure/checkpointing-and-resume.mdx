@@ -1,0 +1,167 @@
+---
+id: mlops-engineering.model-training-infrastructure.checkpointing-and-resume
+title: "Checkpointing and Resume"
+description: "Checkpointing periodically saves the training state so that interrupted training can resume from a previously completed step."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Checkpointing periodically saves the training state so that interrupted training can resume from a previously completed step.
+
+## Why checkpointing?
+
+Training may fail because of
+
+- Hardware failures
+- Network interruptions
+- GPU memory errors
+- Spot instance termination
+- Software crashes
+- Cluster maintenance
+
+## Checkpoint components
+
+| Component | Purpose |
+|---|---|
+| Model state | Learned parameters and buffers |
+| Optimizer state | Momentum and adaptive statistics |
+| Scheduler state | Current learning rate schedule |
+| Epoch | Training progress |
+| Global step | Number of updates |
+| Random states | Reproduce stochastic operations |
+| AMP scaler | Mixed-precision scaling state |
+| Data loader state | Resume sample ordering and position |
+| Best metric | Track best-performing model |
+| Configuration | Recover training settings |
+
+## PyTorch implementation
+
+### Saving a checkpoint
+
+[See implementation 1 (PyTorch)](#1-pytorch--saving-a-checkpoint)
+
+### Resuming training
+
+[See implementation 2 (PyTorch)](#2-pytorch--resuming-training)
+
+This simplified example assumes epoch-boundary checkpointing. Exact continuation may also require CUDA, Python, NumPy, sampler and mixed-precision states.
+
+## Checkpointing strategies
+
+| Strategy | Description |
+|---|---|
+| Periodic | Save every fixed time interval |
+| Epoch-based | Save after each epoch |
+| Step-based | Save every $N$ updates |
+| Best checkpoint | Save when validation improves |
+| Latest checkpoint | Retain the latest recoverable state |
+| Top-K | Retain the best $K$ checkpoints |
+| Asynchronous | Save in the background |
+| Sharded | Each worker stores a portion |
+
+## Optimal checkpoint interval
+
+Let
+
+- $C$ — time required to save a checkpoint
+- $T$ — checkpoint interval
+- $M$ — mean time between failures
+
+An approximate expected overhead fraction is
+
+$$
+W(T)\approx\frac{C}{T}+\frac{T}{2M}
+$$
+
+Differentiate with respect to $T$.
+
+$$
+\frac{dW}{dT}
+=-\frac{C}{T^2}+\frac{1}{2M}
+$$
+
+Setting the derivative to zero,
+
+$$
+\boxed{T^*=\sqrt{2CM}}
+$$
+
+This is Young's approximate checkpoint interval under simplifying failure and recovery assumptions.
+
+### Example
+
+Checkpoint saving time is two minutes. Mean time between failures is 12 hours.
+
+$$
+C=2,\qquad M=720
+$$
+
+$$
+T^*=\sqrt{2\times2\times720}
+$$
+
+$$
+\boxed{T^*\approx53.67\text{ minutes}}
+$$
+
+## Production best practices
+
+- Store checkpoints on persistent storage.
+- Publish completed checkpoints atomically.
+- Verify checkpoint integrity.
+- Maintain separate best and latest checkpoints.
+- Test recovery periodically.
+- Apply retention policies.
+
+> **Important distinction:** Training-state checkpointing supports failure recovery. Activation checkpointing reduces GPU memory consumption through recomputation.
+
+## Implementation
+
+### 1. PyTorch — Saving a checkpoint
+
+```python
+import torch
+
+checkpoint = {
+    "epoch": epoch,
+    "global_step": global_step,
+    "model_state": model.state_dict(),
+    "optimizer_state": optimizer.state_dict(),
+    "scheduler_state": scheduler.state_dict(),
+    "best_loss": best_loss,
+    "rng_state": torch.get_rng_state(),
+}
+
+torch.save(checkpoint, "checkpoint.pt")
+```
+
+### 2. PyTorch — Resuming training
+
+```python
+checkpoint = torch.load(
+    "checkpoint.pt",
+    map_location="cpu",
+    weights_only=True
+)
+
+model.load_state_dict(checkpoint["model_state"])
+
+optimizer.load_state_dict(
+    checkpoint["optimizer_state"]
+)
+
+scheduler.load_state_dict(
+    checkpoint["scheduler_state"]
+)
+
+torch.set_rng_state(checkpoint["rng_state"])
+
+start_epoch = checkpoint["epoch"] + 1
+global_step = checkpoint["global_step"]
+best_loss = checkpoint["best_loss"]
+```

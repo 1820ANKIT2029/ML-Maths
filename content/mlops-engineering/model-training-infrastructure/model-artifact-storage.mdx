@@ -1,0 +1,153 @@
+---
+id: mlops-engineering.model-training-infrastructure.model-artifact-storage
+title: "Model Artifact Storage"
+description: "A model artifact is any persistent output generated during an ML experiment that is required for evaluation, deployment, recovery or reproducibility."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+A model artifact is any persistent output generated during an ML experiment that is required for evaluation, deployment, recovery or reproducibility.
+
+## Types of artifacts
+
+| Artifact | Example |
+|---|---|
+| Model weights | `model.safetensors` |
+| Training checkpoint | `checkpoint.pt` |
+| Serialized model | `model.onnx` |
+| Preprocessing pipeline | `preprocessor.joblib` |
+| Tokenizer | `tokenizer.json` |
+| Configuration | `config.yaml` |
+| Metrics | `metrics.json` |
+| Feature schema | `schema.json` |
+| Evaluation plots | `confusion_matrix.png` |
+| Environment | `requirements.lock` |
+| Model documentation | `model_card.md` |
+| Provenance | `metadata.json` |
+
+## Artifact storage architecture
+
+<Diagram file="mlops-5-8" label="Model Artifact Storage — Artifact storage architecture" />
+
+[Open full-size diagram](/figures/mlops-5-8.svg)
+
+## Artifact organization
+
+A recommended object storage structure is
+
+```text
+s3://ml-artifacts/
+    fraud-detection/
+        experiment-001/
+            run-001/
+                checkpoints/
+                    epoch-10.pt
+                    epoch-20.pt
+                    latest.pt
+                    best.pt
+
+                model/
+                    model.safetensors
+                    config.json
+
+                preprocessing/
+                    scaler.joblib
+                    encoder.joblib
+                    schema.json
+
+                evaluation/
+                    metrics.json
+                    confusion_matrix.png
+                    roc_curve.png
+
+                metadata/
+                    config.yaml
+                    provenance.json
+                    requirements.lock
+```
+
+## Artifact storage vs model registry
+
+| Property | Artifact store | Model registry |
+|---|---|---|
+| Primary purpose | Store files | Manage model lifecycle |
+| Contents | Binary files, reports, logs | Versions, metadata, references |
+| Organization | Paths and object keys | Registered model names |
+| Version management | Object or path versions | Logical model versions |
+| Approval workflow | Limited by implementation | Common feature |
+| Examples | S3, MinIO, GCS | MLflow Model Registry |
+
+## Artifact versioning
+
+Each model version should be traceable to its original training inputs.
+
+```json
+{
+  "model_name": "fraud-detection",
+  "model_version": "12",
+  "run_id": "run-001",
+  "git_commit": "a83bc72",
+  "dataset_version": "v3",
+  "seed": 42,
+  "metrics": {
+    "accuracy": 0.962,
+    "f1_score": 0.931,
+    "roc_auc": 0.981
+  },
+  "artifact_uri": "s3://ml-artifacts/fraud/v12/"
+}
+```
+
+## Model serialization formats
+
+| Format | Use case |
+|---|---|
+| `.pt`, `.pth` | PyTorch weights and checkpoints |
+| `.safetensors` | Tensor storage without arbitrary code deserialization |
+| `.onnx` | Cross-framework inference |
+| `.keras` | Keras model storage |
+| SavedModel | TensorFlow deployment |
+| `.joblib` | Scikit-learn objects |
+| `.pkl` | Python object serialization |
+| `.gguf` | Local LLM inference |
+| `.tflite` | Mobile and edge inference |
+
+## Storage optimization
+
+Suppose a model checkpoint is 8 GB.
+
+Training generates 100 checkpoints.
+
+$$
+Storage=8\times100=800\text{ GB}
+$$
+
+Retaining the best three and latest two distinct checkpoints,
+
+$$
+Storage=8\times5=40\text{ GB}
+$$
+
+Storage reduction
+
+$$
+\frac{800-40}{800}\times100
+=\boxed{95\%}
+$$
+
+## Best practices
+
+- Use immutable artifact versions.
+- Store checksums and provenance.
+- Configure access control.
+- Encrypt data in transit and at rest.
+- Maintain backup and recovery policies.
+- Configure lifecycle and retention policies.
+- Load serialized Python objects only from trusted sources.
+- Preserve artifacts referenced by deployed models.
+- Store preprocessing components alongside the model.

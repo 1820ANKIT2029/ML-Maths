@@ -1,0 +1,149 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.metaflow
+title: "Metaflow"
+description: "Metaflow is a Python-oriented workflow framework designed to simplify the development and execution of data science and machine learning workflows."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Metaflow is a Python-oriented workflow framework designed to simplify the development and execution of data science and machine learning workflows.
+
+It provides step-based workflows, persisted artifacts, branching and parallel execution. ([docs.metaflow.org](https://docs.metaflow.org/metaflow/basics))
+
+## Architecture
+
+<Diagram file="mlops-4-19" label="Metaflow" />
+
+[Open full-size diagram](/figures/mlops-4-19.svg)
+
+## Core concepts
+
+| Concept | Description |
+|---|---|
+| FlowSpec | Workflow definition |
+| Step | Individual computation |
+| Run | Flow execution |
+| Task | Execution of a step |
+| Artifact | Persisted step data |
+| Parameter | Runtime input |
+| Foreach | Dynamic parallelization |
+| Join | Merge branches |
+| Resume | Recover from previous execution |
+
+## Example
+
+[See implementation 1 (Metaflow)](#1-metaflow--example)
+
+Execute:
+
+[See implementation 2 (Shell)](#2-shell--example)
+
+Resume:
+
+[See implementation 3 (Shell)](#3-shell--example)
+
+## Advantages
+
+- Natural Python programming model.
+- Convenient experiment development.
+- Persisted intermediate artifacts.
+- Branching and parallelism.
+- Useful recovery capabilities.
+- Supports scaling selected computation steps.
+
+## Limitations
+
+- Shared deployment requires infrastructure configuration.
+- Artifact storage can become expensive for large intermediate objects.
+- Enterprise-wide data dependency management may require additional tooling.
+
+## Implementation
+
+### 1. Metaflow — Example
+
+```python
+from metaflow import FlowSpec, step, Parameter
+
+
+class TicketDemandFlow(FlowSpec):
+
+    seed = Parameter(
+        "seed",
+        default=42
+    )
+
+    @step
+    def start(self):
+
+        self.data = load_dataset()
+
+        self.next(self.features)
+
+    @step
+    def features(self):
+
+        self.X = generate_features(
+            self.data
+        )
+
+        self.next(
+            self.random_forest,
+            self.xgboost
+        )
+
+    @step
+    def random_forest(self):
+
+        self.result = train_rf(
+            self.X,
+            self.seed
+        )
+
+        self.next(self.join)
+
+    @step
+    def xgboost(self):
+
+        self.result = train_xgb(
+            self.X,
+            self.seed
+        )
+
+        self.next(self.join)
+
+    @step
+    def join(self, inputs):
+
+        self.best = min(
+            [branch.result for branch in inputs],
+            key=lambda result: result["mae"]
+        )
+
+        self.next(self.end)
+
+    @step
+    def end(self):
+
+        print(self.best)
+
+
+if __name__ == "__main__":
+    TicketDemandFlow()
+```
+
+### 2. Shell — Example
+
+```bash
+python flow.py run
+```
+
+### 3. Shell — Example
+
+```bash
+python flow.py resume
+```

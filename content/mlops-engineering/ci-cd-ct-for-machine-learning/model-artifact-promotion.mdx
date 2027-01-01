@@ -1,0 +1,132 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.model-artifact-promotion
+title: "Model Artifact Promotion"
+description: "Model artifact promotion is the controlled movement or selection of a validated model artifact from one environment or lifecycle state to another."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 8.1 Definition
+
+Model artifact promotion is the controlled movement or selection of a validated model artifact from one environment or lifecycle state to another.
+
+A central principle is **build once, promote the same verified artifact across environments**.
+
+Retraining separately during production promotion can create a different model from the one originally evaluated.
+
+## 8.2 Promotion architecture
+
+<Diagram file="mlops-8-8" label="Model Artifact Promotion — Promotion architecture" />
+
+[Open full-size diagram](/figures/mlops-8-8.svg)
+
+## 8.3 Artifact identity
+
+Let
+
+$$
+A_d=\text{Development artifact}
+$$
+
+$$
+A_s=\text{Staging artifact}
+$$
+
+$$
+A_p=\text{Production artifact}
+$$
+
+For an unchanged serialized artifact,
+
+$$
+SHA256(A_d)=SHA256(A_s)=SHA256(A_p)
+$$
+
+Compare against a trusted expected digest and verify authorization before deployment.
+
+If the model is converted to ONNX, quantized or compiled during promotion, the transformed output becomes a new artifact requiring appropriate validation and provenance.
+
+## 8.4 Promotion approaches
+
+| Strategy | Description |
+|---|---|
+| Alias promotion | Reassign a registry alias |
+| Registry promotion | Register a candidate in another environment |
+| Artifact promotion | Promote verified immutable artifacts |
+| Container promotion | Deploy the same image digest |
+| GitOps promotion | Update the desired production version in Git |
+
+## 8.5 MLflow promotion
+
+[See implementation 1 (MLflow)](#1-mlflow--mlflow-promotion)
+
+This operation should be executed by an authorized release pipeline after all relevant checks and approvals.
+
+## 8.6 Release manifest
+
+```yaml
+release_id: release-102
+
+model:
+  name: ticket-fraud-detector
+  source_version: "12"
+  artifact_digest: "<sha256-digest>"
+
+training:
+  run_id: run-203
+  dataset_version: v7
+  git_commit: a83bc72
+
+serving:
+  image_digest: "<container-image-digest>"
+  feature_schema: v4
+
+validation:
+  evaluation_dataset: eval-v5
+  report_id: evaluation-102
+  status: passed
+
+approval:
+  approval_id: APR-102
+  status: approved
+
+rollback:
+  previous_release: release-101
+```
+
+## 8.7 Model promotion best practices
+
+- Preserve immutable artifacts.
+- Pin exact model and image versions.
+- Verify integrity before deployment.
+- Preserve training and evaluation lineage.
+- Record promotion history.
+- Maintain previous production releases.
+- Restrict production write access.
+- Prevent concurrent conflicting promotions.
+
+## Implementation
+
+### 1. MLflow — MLflow promotion
+
+```python
+from mlflow import MlflowClient
+
+client = MlflowClient()
+
+candidate = client.copy_model_version(
+    src_model_uri=(
+        "models:/staging.ticket-fraud-detector/12"
+    ),
+    dst_name="prod.ticket-fraud-detector"
+)
+
+client.set_registered_model_alias(
+    name="prod.ticket-fraud-detector",
+    alias="champion",
+    version=candidate.version
+)
+```

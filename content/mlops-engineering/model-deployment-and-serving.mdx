@@ -1,0 +1,377 @@
+---
+id: mlops-engineering.model-deployment-and-serving
+title: "Model Deployment and Serving"
+description: "Model deployment is the process of moving a trained and approved machine learning model into an environment where applications can use it."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 0. Introduction
+
+**Model deployment** is the process of moving a trained and approved machine learning model into an environment where applications can use it.
+
+**Model serving** is the process of accepting input data, executing model inference and returning predictions to consumers.
+
+Mathematically, a trained model represents a function
+
+$$
+f_{\theta^*}:\mathcal X\rightarrow\mathcal Y
+$$
+
+For an incoming request $x$,
+
+$$
+\hat y=f_{\theta^*}(x)
+$$
+
+However, a production inference system usually contains additional transformations.
+
+$$
+\boxed{
+\hat y=Q(f_{\theta^*}(P(x)))
+}
+$$
+
+Where
+
+- $P(x)$ — preprocessing and feature transformation
+- $f_{\theta^*}$ — trained model
+- $Q(\cdot)$ — postprocessing and decision logic
+- $\hat y$ — final prediction or decision
+
+The primary engineering challenge is executing this function reliably under production latency, throughput, availability and cost constraints.
+
+## Overall architecture
+
+<Diagram file="mlops-7-1" label="Model Deployment and Serving — Overall architecture" />
+
+[Open full-size diagram](/figures/mlops-7-1.svg)
+
+## Types of model inference
+
+| Inference type | Processing pattern | Typical use case |
+|---|---|---|
+| Batch | Scheduled bulk processing | Customer segmentation |
+| Online | On-demand prediction | Product recommendation |
+| Real-time | Deadline-sensitive prediction | Transaction fraud detection |
+| Asynchronous | Deferred prediction | Document processing |
+| Streaming | Continuous event processing | Live anomaly detection |
+
+These categories can overlap. For example, an online prediction API can also satisfy real-time requirements.
+
+---
+
+## 16. Advanced Model Serving Optimization
+
+### 16.1 Static batching
+
+Process a predetermined number of requests together.
+
+$$
+Throughput(B)=\frac{B}{T(B)}
+$$
+
+Larger batches can improve throughput through better hardware utilization.
+
+### 16.2 Dynamic batching
+
+Collect requests arriving within a short time window and execute them together.
+
+<Diagram file="mlops-7-19" label="Model Deployment and Serving — Dynamic batching" />
+
+[Open full-size diagram](/figures/mlops-7-19.svg)
+
+Total latency
+
+$$
+T_{\text{total}}=
+T_{\text{batch-wait}}+
+T_{\text{execution}}+
+T_{\text{overhead}}
+$$
+
+#### Example
+
+| Batch size | Execution time | Throughput |
+|---:|---:|---:|
+| 1 | 10 ms | 100 samples/sec |
+| 4 | 18 ms | 222 samples/sec |
+| 8 | 25 ms | 320 samples/sec |
+| 16 | 40 ms | 400 samples/sec |
+| 32 | 70 ms | 457 samples/sec |
+
+The optimal batch size depends on the latency budget and request arrival distribution.
+
+### 16.3 Continuous batching
+
+Commonly used in autoregressive LLM serving.
+
+Completed sequences leave the execution batch, allowing newly queued sequences to join at later decoding iterations.
+
+Benefits include
+
+- Better GPU utilization
+- Reduced waiting for long sequences
+- Higher token throughput
+- More efficient handling of variable output lengths
+
+### 16.4 Prediction caching
+
+Store previously computed predictions for reusable inputs.
+
+A suitable cache key includes the effective model and preprocessing versions.
+
+$$
+Key=H(x,M_v,P_v,C_v)
+$$
+
+Where $C_v$ includes relevant decision settings and context.
+
+Expected latency
+
+$$
+E[T]=hT_{\text{hit}}+(1-h)T_{\text{miss}}
+$$
+
+For
+
+$$
+h=0.8,\quad T_{\text{hit}}=2ms,\quad
+T_{\text{miss}}=50ms
+$$
+
+$$
+E[T]=0.8(2)+0.2(50)
+$$
+
+$$
+\boxed{E[T]=11.6ms}
+$$
+
+Caching is appropriate only when input context, freshness and isolation requirements are preserved.
+
+---
+
+## 17. Model Serving Frameworks
+
+| Framework | Primary application |
+|---|---|
+| FastAPI | Custom Python inference APIs |
+| Flask | Lightweight HTTP serving |
+| BentoML | Packaging and model serving |
+| KServe | Kubernetes-native inference |
+| Seldon Core | ML deployment and routing |
+| Ray Serve | Distributed Python inference |
+| NVIDIA Triton | Optimized multi-framework inference |
+| TensorFlow Serving | TensorFlow model serving |
+| ONNX Runtime | Optimized cross-framework inference |
+| TensorRT | NVIDIA GPU inference optimization |
+| vLLM | High-throughput LLM serving |
+| Hugging Face TGI | Text generation inference |
+| llama.cpp | Local and resource-constrained LLM inference |
+
+#### Selection guide
+
+| Requirement | Suitable starting point |
+|---|---|
+| Scikit-learn model API | FastAPI |
+| Spring Boot integration | REST or gRPC |
+| Scheduled predictions | Airflow and Kubernetes Jobs |
+| Event-driven inference | Kafka and inference workers |
+| Distributed model composition | Ray Serve |
+| Kubernetes-native ML platform | KServe |
+| High-throughput GPU serving | Triton |
+| LLM serving | vLLM |
+| Local CPU inference | ONNX Runtime or llama.cpp |
+
+---
+
+## 18. Deployment Strategy Comparison
+
+| Property | Rolling | Canary | Blue-green | Shadow | A/B testing |
+|---|---|---|---|---|---|
+| Main objective | Gradual replacement | Risk reduction | Rapid environment switch | Behavioral comparison | Business evaluation |
+| Candidate serves users | Yes | Limited initially | After switch | No | Yes |
+| Traffic control | Replica replacement | Progressive weights | Environment switch | Mirroring | Experimental assignment |
+| Extra resources | Low–moderate | Moderate | High | Potentially high | Workload-dependent |
+| Rollback speed | Depends on rollout | Fast with warm stable version | Fast with warm Blue | Disable mirroring | Reassign traffic |
+| Business impact evaluation | Limited | Possible | Possible | Indirect | Strong |
+| Implementation complexity | Low | Medium | Medium | Medium–high | High |
+
+A common production sequence is
+
+<Diagram file="mlops-7-20" label="Model Deployment and Serving — Deployment Strategy Comparison" />
+
+[Open full-size diagram](/figures/mlops-7-20.svg)
+
+---
+
+## 19. End-to-End Production System Design
+
+### Use case — Ticket Booking Fraud Detection
+
+#### Functional requirements
+
+- Generate fraud probabilities.
+- Support synchronous and asynchronous predictions.
+- Maintain multiple model versions.
+- Support canary and shadow deployment.
+- Record predictions for monitoring.
+- Support rollback.
+
+#### Non-functional requirements
+
+Illustrative targets
+
+| Requirement | Target |
+|---|---:|
+| Peak throughput | 10,000 RPS |
+| p99 latency | 100 ms |
+| Availability | 99.95% |
+| Canary traffic | 5% |
+| Target utilization | 70% |
+| Rollback time | Under 2 minutes |
+
+### Architecture
+
+<Diagram file="mlops-7-21" label="Model Deployment and Serving" />
+
+[Open full-size diagram](/figures/mlops-7-21.svg)
+
+### Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js |
+| API Gateway | Spring Cloud Gateway |
+| Business services | Spring Boot |
+| Inference API | FastAPI / gRPC |
+| Model framework | Scikit-learn or PyTorch |
+| Model registry | MLflow |
+| Artifact storage | MinIO |
+| Online feature store | Redis |
+| Messaging | Kafka |
+| Containerization | Docker |
+| Orchestration | Kubernetes |
+| Traffic management | Gateway API, Istio |
+| Progressive delivery | Argo Rollouts |
+| Autoscaling | HPA, KEDA |
+| Monitoring | Prometheus, Grafana |
+| Tracing | OpenTelemetry |
+
+---
+
+## 20. Practical Project — Build a Production ML Serving Platform
+
+This project would integrate your Spring Boot microservices, Kafka, Redis and Linux infrastructure knowledge with MLOps.
+
+### Phase 1 — Basic serving
+
+- Train a fraud detection classifier.
+- Save preprocessing and model together.
+- Implement FastAPI inference.
+- Add request validation.
+- Implement readiness and liveness endpoints.
+- Integrate with Spring Boot.
+
+### Phase 2 — Containerization
+
+- Create a Docker image.
+- Configure Docker Compose.
+- Add Redis feature retrieval.
+- Add PostgreSQL prediction metadata.
+- Integrate MLflow.
+- Load a pinned model version.
+
+### Phase 3 — Asynchronous inference
+
+- Create a Kafka inference request topic.
+- Implement Python inference consumers.
+- Publish prediction results.
+- Implement idempotency.
+- Add retry and dead-letter topics.
+- Monitor consumer lag.
+
+### Phase 4 — Kubernetes
+
+- Create inference Deployments.
+- Configure Services.
+- Configure resource requests and limits.
+- Implement startup and readiness probes.
+- Configure HPA.
+- Test Pod failure recovery.
+
+### Phase 5 — Deployment strategies
+
+- Deploy model v1 and v2.
+- Implement blue-green switching.
+- Configure 95/5 canary routing.
+- Mirror traffic to a shadow model.
+- Implement deterministic A/B assignments.
+- Implement rollback.
+
+### Phase 6 — Performance engineering
+
+- Generate load using Locust or k6.
+- Measure p50, p95 and p99 latency.
+- Measure maximum sustainable throughput.
+- Compare batch sizes.
+- Measure cold start time.
+- Test queue-based autoscaling.
+- Simulate traffic spikes.
+
+For your 16 GB RAM environment, begin with a small CPU-based model and Docker Compose. Introduce a single-node Kubernetes cluster using Minikube, kind or K3s after verifying the basic serving workflow.
+
+---
+
+## 21. Important Mathematical Formulas
+
+| Concept | Formula |
+|---|---|
+| Inference | $\hat y=f_\theta(x)$ |
+| Batch count | $\lceil N/B\rceil$ |
+| Throughput | $N/T$ |
+| Deadline satisfaction | $P(T\leq D)\geq q$ |
+| Worker utilization | $\lambda/(c\mu)$ |
+| Little's Law | $L=\lambda W$ |
+| M/M/1 response time | $1/(\mu-\lambda)$ |
+| Required replicas | $\lceil\lambda/(\mu u)\rceil$ |
+| HPA replicas | $\lceil R_cM_c/M_t\rceil$ |
+| Weighted routing | $w_i/\sum_jw_j$ |
+| Expected canary requests | $Np$ |
+| Canary error rate | $(1-p)e_o+pe_n$ |
+| Shadow disagreement | $\frac1N\sum_i\mathbb I(\hat y_i^o\neq\hat y_i^n)$ |
+| A/B absolute improvement | $p_B-p_A$ |
+| A/B relative lift | $(p_B-p_A)/p_A$ |
+| Batch throughput | $B/T(B)$ |
+| Expected cache latency | $hT_h+(1-h)T_m$ |
+
+---
+
+## 22. Quick Revision Summary
+
+| Concept | Core purpose |
+|---|---|
+| Batch inference | Generate bulk predictions |
+| Online inference | Generate on-demand predictions |
+| Real-time inference | Meet prediction deadlines |
+| Asynchronous inference | Defer expensive prediction workloads |
+| REST | Simple HTTP-based inference |
+| gRPC | Efficient typed service communication |
+| FastAPI | Expose Python models through APIs |
+| Docker | Package inference environments |
+| Kubernetes | Orchestrate serving workloads |
+| Canary deployment | Gradually expose new models |
+| Blue-green deployment | Switch between complete environments |
+| Shadow deployment | Evaluate candidates on mirrored traffic |
+| A/B testing | Measure causal business impact |
+| Traffic splitting | Control model exposure |
+| Model promotion | Select approved production models |
+| Rollback | Restore previous working releases |
+| Autoscaling | Adjust capacity dynamically |
+| Load balancing | Distribute inference workloads |
+
+**The fundamental objective of model deployment and serving is to deliver correct predictions with predictable latency, sufficient throughput, high availability, controlled release risk and acceptable infrastructure cost.**

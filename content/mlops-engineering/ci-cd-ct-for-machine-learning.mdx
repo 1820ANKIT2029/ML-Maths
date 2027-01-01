@@ -1,0 +1,583 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning
+title: "CI/CD/CT for Machine Learning"
+description: "CI/CD/CT for Machine Learning is a collection of automation practices that enables machine learning systems to be continuously developed, tested, trained, validated, deployed and maintained."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 0. Introduction
+
+CI/CD/CT for Machine Learning is a collection of automation practices that enables machine learning systems to be continuously developed, tested, trained, validated, deployed and maintained.
+
+- **CI — Continuous Integration:** Automatically integrate and test code, data contracts and pipeline changes.
+- **CD — Continuous Delivery/Deployment:** Automatically prepare and release validated models and applications.
+- **CT — Continuous Training:** Automatically retrain models when new data, schedules or performance conditions require it.
+
+Traditional software primarily depends on source code and configuration. Machine learning systems additionally depend on datasets, feature definitions, learned parameters and training environments.
+
+Mathematically,
+
+$$
+M=Train(C,D,H,E,S)
+$$
+
+Where
+
+- $C$ — training source code
+- $D$ — training dataset
+- $H$ — hyperparameters
+- $E$ — execution environment
+- $S$ — random states
+
+A change in any of these components can change model behavior.
+
+## CI vs CD vs CT
+
+| Property | CI | CD | CT |
+|---|---|---|---|
+| Full form | Continuous Integration | Continuous Delivery/Deployment | Continuous Training |
+| Primary objective | Validate changes | Release validated artifacts | Update learned models |
+| Trigger | Code commit, pull request | Approved release candidate | New data, drift, schedule |
+| Input | Code and configuration | Versioned artifacts | Data and training pipeline |
+| Output | Tested code and builds | Deployed or deployable system | New model candidate |
+| Frequency | Every relevant change | Every eligible release | According to retraining policy |
+| Tools | GitHub Actions, GitLab CI | Argo CD, GitHub Actions | Airflow, Kubeflow, Prefect |
+
+---
+
+## Overall architecture
+
+<Diagram file="mlops-8-1" label="CI/CD/CT for Machine Learning — Overall architecture" />
+
+[Open full-size diagram](/figures/mlops-8-1.svg)
+
+---
+
+## 14. CI/CD/CT Pipeline Optimization
+
+### 14.1 Parallel execution
+
+Independent CI tasks can execute concurrently.
+
+<Diagram file="mlops-8-14" label="CI/CD/CT for Machine Learning — Parallel execution" />
+
+[Open full-size diagram](/figures/mlops-8-14.svg)
+
+Suppose
+
+| Task | Duration |
+|---|---:|
+| Unit tests | 4 min |
+| Linting | 2 min |
+| Data tests | 5 min |
+| Dependency checks | 3 min |
+| Integration tests | 6 min |
+| Container build | 5 min |
+
+Sequential execution
+
+$$
+T_{seq}=4+2+5+3+6+5=25min
+$$
+
+With sufficient parallel runners,
+
+$$
+T_{parallel}=\max(4,2,5,3)+6+5
+$$
+
+$$
+T_{parallel}=16min
+$$
+
+Speedup
+
+$$
+S=\frac{25}{16}=1.5625
+$$
+
+Time reduction
+
+$$
+\frac{25-16}{25}\times100
+$$
+
+$$
+\boxed{36\%}
+$$
+
+### 14.2 Pipeline caching
+
+Cache reusable outputs when their dependencies remain unchanged.
+
+A conceptual cache key
+
+$$
+K=H(C,D,P,E)
+$$
+
+Where
+
+- $C$ — relevant source code
+- $D$ — input dataset
+- $P$ — parameters
+- $E$ — execution environment
+
+| Pipeline stage | Cache invalidation condition |
+|---|---|
+| Dependency installation | Lock file or runtime changes |
+| Preprocessing | Dataset or preprocessing logic changes |
+| Feature engineering | Data or feature definition changes |
+| Training | Training inputs or configuration change |
+| Evaluation | Model, evaluation dataset or evaluation logic changes |
+| Docker build | Relevant layer inputs change |
+
+Poorly designed cache keys can return stale model artifacts and invalidate evaluation results.
+
+### 14.3 Conditional pipeline execution
+
+| Change | Recommended execution |
+|---|---|
+| Documentation | Documentation checks |
+| Serving API | API tests and serving image build |
+| Feature engineering | Data, feature and training tests |
+| Training algorithm | Training and evaluation |
+| Dataset snapshot | Data validation and relevant retraining |
+| Terraform configuration | Infrastructure validation and plan |
+| Decision threshold | Decision and business evaluation |
+| Dependency lock | Relevant integration and compatibility tests |
+
+---
+
+## 15. Production CI/CD/CT System Design
+
+### Use case — Ticket Booking Fraud Detection
+
+#### Functional requirements
+
+1. Automatically validate code changes.
+2. Validate incoming datasets.
+3. Retrain fraud detection models.
+4. Compare candidate and production models.
+5. Register approved artifacts.
+6. Support deployment approval.
+7. Perform progressive deployment.
+8. Detect regressions and roll back.
+9. Preserve complete release history.
+
+#### Non-functional requirements
+
+| Requirement | Illustrative target |
+|---|---|
+| CI execution time | Below 10 minutes |
+| Training frequency | Weekly or event-driven |
+| Inference p99 latency | Below 100 ms |
+| Model recall | At least 95% |
+| Availability | 99.95% |
+| Initial canary traffic | 5% |
+| Rollback time | Below 2 minutes |
+| Artifact traceability | All production releases |
+
+### 15.1 High-level architecture
+
+<Diagram file="mlops-8-15" label="CI/CD/CT for Machine Learning — High-level architecture" />
+
+[Open full-size diagram](/figures/mlops-8-15.svg)
+
+### 15.2 Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Source control | Git, GitHub |
+| CI/CD | GitHub Actions |
+| Training orchestration | Apache Airflow |
+| Training framework | Scikit-learn, PyTorch |
+| Dataset versioning | DVC |
+| Data validation | Pandera, Great Expectations |
+| Experiment tracking | MLflow |
+| Model registry | MLflow Model Registry |
+| Artifact storage | MinIO |
+| Metadata database | PostgreSQL |
+| Messaging | Apache Kafka |
+| Containerization | Docker |
+| Infrastructure provisioning | Terraform |
+| Orchestration | Kubernetes |
+| GitOps | Argo CD |
+| Progressive delivery | Argo Rollouts |
+| Model serving | FastAPI |
+| Monitoring | Prometheus and Grafana |
+| Drift monitoring | Evidently |
+| Authentication | Keycloak |
+
+---
+
+### 15.3 Event-driven CI/CD/CT
+
+Since you are already working with Kafka and Spring Boot microservices, you can implement an event-driven release orchestration system.
+
+| Kafka topic | Producer | Consumer |
+|---|---|---|
+| `dataset-created` | Dataset service | Validation service |
+| `dataset-validated` | Validation service | Training controller |
+| `training-requested` | Retraining controller | Training workers |
+| `training-completed` | Training worker | Evaluation service |
+| `model-evaluated` | Evaluation service | Quality gate service |
+| `model-registered` | Registry integration | Governance service |
+| `model-approved` | Approval service | Deployment controller |
+| `model-deployed` | Deployment controller | Monitoring service |
+| `model-degraded` | Monitoring service | Retraining controller |
+| `rollback-requested` | Release controller | Deployment service |
+
+#### Example event
+
+```json
+{
+  "event_id": "EVT-102",
+  "event_type": "MODEL_EVALUATED",
+  "model_name": "ticket-fraud-detector",
+  "model_version": "12",
+  "training_run_id": "RUN-102",
+  "dataset_version": "v7",
+  "metrics": {
+    "f1_score": 0.94,
+    "recall": 0.96,
+    "p95_latency_ms": 18
+  },
+  "quality_gate_passed": true,
+  "correlation_id": "PIPELINE-202"
+}
+```
+
+### 15.4 Distributed systems concepts involved
+
+| Concept | Application in MLOps |
+|---|---|
+| Idempotency | Prevent duplicate training and deployment |
+| Distributed locking | Avoid conflicting model promotions |
+| Optimistic concurrency | Verify expected production version |
+| Event-driven architecture | Trigger independent pipeline components |
+| Transactional outbox | Reliably publish lifecycle events |
+| Saga pattern | Coordinate multi-stage release recovery |
+| Dead-letter queues | Isolate failed pipeline events |
+| Retry with backoff | Recover transient infrastructure failures |
+| State machines | Enforce valid model lifecycle transitions |
+| Backpressure | Prevent excessive training requests |
+| Circuit breaker | Protect dependent services |
+| Distributed tracing | Trace training and release executions |
+
+### 15.5 Model release state machine
+
+<Diagram file="mlops-8-16" label="CI/CD/CT for Machine Learning — Model release state machine" />
+
+[Open full-size diagram](/figures/mlops-8-16.svg)
+
+State transitions should be validated against the current release state to prevent duplicate or out-of-order events from producing an invalid deployment.
+
+---
+
+## 16. CI/CD/CT Monitoring Metrics
+
+### 16.1 Continuous Integration metrics
+
+#### Build success rate
+
+$$
+BuildSuccessRate=
+\frac{N_{\text{successful builds}}}
+{N_{\text{total builds}}}\times100
+$$
+
+#### Test pass rate
+
+$$
+TestPassRate=
+\frac{N_{\text{passed tests}}}
+{N_{\text{executed tests}}}\times100
+$$
+
+#### Average build duration
+
+$$
+T_{\text{build}}=
+\frac{1}{N}\sum_{i=1}^{N}T_i
+$$
+
+### 16.2 Continuous Delivery metrics
+
+#### Deployment frequency
+
+$$
+DF=\frac{N_{\text{deployments}}}{T}
+$$
+
+#### Change failure rate
+
+$$
+CFR=
+\frac{N_{\text{failed production changes}}}
+{N_{\text{production changes}}}
+$$
+
+#### Mean recovery time
+
+$$
+MTTR=
+\frac{\sum_iT_{\text{recovery},i}}
+{N_{\text{incidents}}}
+$$
+
+#### Lead time for changes
+
+$$
+LeadTime=
+T_{\text{production}}-T_{\text{commit}}
+$$
+
+### 16.3 Continuous Training metrics
+
+#### Training success rate
+
+$$
+TSR=
+\frac{N_{\text{successful training jobs}}}
+{N_{\text{training jobs}}}
+$$
+
+#### Model acceptance rate
+
+$$
+MAR=
+\frac{N_{\text{accepted candidates}}}
+{N_{\text{evaluated candidates}}}
+$$
+
+#### Model freshness
+
+$$
+FreshnessAge=
+T_{\text{current}}-T_{\text{training data cutoff}}
+$$
+
+#### Cost per accepted model
+
+$$
+C_{\text{accepted}}=
+\frac{C_{\text{total training}}}
+{N_{\text{accepted models}}}
+$$
+
+#### Time to model update
+
+$$
+T_{\text{update}}=
+T_{\text{production release}}-
+T_{\text{retraining trigger}}
+$$
+
+---
+
+## 17. Common Failure Scenarios
+
+| Failure | Consequence | Solution |
+|---|---|---|
+| Missing dataset columns | Training failure | Schema validation |
+| Incorrect labels | Poor model quality | Label auditing |
+| Data leakage | Misleading evaluation | Temporal and lineage checks |
+| Dependency mismatch | Model loading failure | Dependency locking |
+| Training-serving skew | Incorrect production predictions | Shared preprocessing |
+| Duplicate training events | Wasted compute | Idempotency |
+| Registry unavailable | Release blocked | Retry and recovery |
+| Artifact corruption | Invalid deployment | Integrity verification |
+| Poor candidate model | Performance degradation | Quality gates |
+| Excessive inference latency | SLO violation | Load testing and canary |
+| Failed rollout | Production incident | Automated rollback |
+| Mutable artifact reference | Unreproducible release | Pin immutable versions |
+| Delayed labels | Premature evaluation | Label maturity checks |
+| Repeated retraining triggers | Resource exhaustion | Debouncing and cooldown |
+| Concurrent deployments | Conflicting production state | Deployment serialization |
+
+---
+
+## 18. Practical Project — Build a Complete CI/CD/CT Platform
+
+This project would combine Spring Boot microservices, Kafka, Linux infrastructure and ML knowledge.
+
+### Phase 1 — Machine learning application
+
+- Train a fraud detection classifier.
+- Implement reusable preprocessing.
+- Separate training and inference code.
+- Store model configuration in YAML.
+- Implement FastAPI inference.
+- Create model evaluation scripts.
+
+### Phase 2 — Continuous Integration
+
+- Configure GitHub Actions.
+- Add Ruff and pytest.
+- Implement preprocessing tests.
+- Implement model behavior tests.
+- Implement dataset contract tests.
+- Build Docker images.
+- Block merges on failed checks.
+
+### Phase 3 — Continuous Training
+
+- Deploy Airflow.
+- Integrate dataset versioning.
+- Implement scheduled retraining.
+- Add data validation.
+- Track experiments with MLflow.
+- Store artifacts in MinIO.
+- Compare candidate and production models.
+
+### Phase 4 — Model Governance
+
+- Implement automated quality gates.
+- Configure model registration.
+- Generate evaluation reports.
+- Implement reviewer approval.
+- Record model lineage.
+- Preserve immutable release manifests.
+
+### Phase 5 — Continuous Delivery
+
+- Deploy inference applications through Kubernetes.
+- Configure staging and production environments.
+- Implement smoke tests.
+- Configure GitOps deployment.
+- Implement canary release.
+- Add automated rollback.
+
+### Phase 6 — Infrastructure as Code
+
+- Write Terraform modules.
+- Provision development infrastructure.
+- Configure remote state.
+- Automate Terraform validation.
+- Introduce reviewed execution plans.
+- Detect infrastructure drift.
+
+### Phase 7 — Monitoring and retraining
+
+- Deploy Prometheus and Grafana.
+- Collect inference metrics.
+- Monitor data drift.
+- Track delayed ground-truth labels.
+- Publish retraining events through Kafka.
+- Implement retraining cooldown.
+- Test the complete recovery workflow.
+
+For your 16 GB RAM Windows and Ubuntu lab environment, implement the first four phases using lightweight Docker Compose services and small CPU-based models. Run heavier orchestration and Kubernetes experiments in separate phases to control memory consumption.
+
+---
+
+## 19. Important Interview Questions
+
+#### Q1. What is the difference between CI/CD and CI/CD/CT?
+
+CI/CD automates integration and release processes. CT adds automatic model retraining when data or performance conditions change.
+
+#### Q2. Can a model change without changing its source code?
+
+Yes. Changes in datasets, labels, random states, dependencies, hardware or hyperparameters can change the trained model.
+
+#### Q3. Should we train the complete model on every Git commit?
+
+Usually, fast CI tests should use representative datasets and reduced training workloads. Execute expensive full training when relevant changes or retraining conditions justify it.
+
+#### Q4. Does data drift always require retraining?
+
+No. Distribution changes may leave model performance unaffected. Investigate the drift, data validity and business impact before selecting a response.
+
+#### Q5. Why should we promote the same model artifact across environments?
+
+It preserves the identity of the evaluated model and reduces the risk of introducing an unvalidated model through retraining.
+
+#### Q6. How do you prevent a poor model from reaching production?
+
+Use automated data validation, regression tests, statistical quality gates, operational tests, release approvals and progressive deployment.
+
+#### Q7. What happens when CT produces a worse model?
+
+Retain the existing production model, record the rejected candidate and investigate the causes of degradation.
+
+#### Q8. How do you handle delayed ground truth?
+
+Separate immediate operational monitoring from delayed model evaluation. Join predictions with mature labels using prediction identifiers and evaluate the appropriate historical cohort.
+
+#### Q9. How do you prevent duplicate retraining jobs?
+
+Use idempotency keys derived from relevant dataset, code and configuration versions, together with controlled job concurrency and durable execution records.
+
+#### Q10. Why is model rollback more complicated than application rollback?
+
+Model behavior also depends on preprocessing, feature definitions, data dependencies, thresholds and serving configuration. These components must remain compatible during recovery.
+
+#### Q11. What is the difference between Terraform and GitHub Actions?
+
+Terraform defines and provisions infrastructure. GitHub Actions orchestrates workflows that can validate, review and execute Terraform configurations.
+
+#### Q12. How can you make ML pipelines reproducible?
+
+Version datasets, source code, dependencies, training configuration, execution environments, random states, model artifacts and evaluation procedures.
+
+---
+
+## 20. Quick Revision Summary
+
+| Concept | Core purpose |
+|---|---|
+| Continuous Integration | Automatically validate code and pipeline changes |
+| Continuous Delivery | Prepare production-ready releases |
+| Continuous Deployment | Automatically release eligible changes |
+| Continuous Training | Maintain models through automated retraining |
+| Automated data validation | Prevent invalid data from entering pipelines |
+| Automated model testing | Verify model correctness and behavior |
+| Pipeline integration tests | Verify end-to-end component compatibility |
+| Model quality gates | Prevent unacceptable models from being promoted |
+| Artifact promotion | Release the same verified model artifact |
+| Deployment approval gates | Enforce release authorization |
+| Infrastructure as Code | Reproduce and manage infrastructure |
+| Terraform | Provision declarative infrastructure |
+| GitHub Actions / GitLab CI | Automate development and release workflows |
+| Automated rollback | Recover from defective releases |
+| Reproducible builds | Preserve consistent and traceable outputs |
+
+### Final mental model
+
+$$
+\boxed{
+CI=\text{Can we trust the implementation?}
+}
+$$
+
+$$
+\boxed{
+CT=\text{Can we produce an updated model?}
+}
+$$
+
+$$
+\boxed{
+Quality\ Gates=\text{Is the candidate acceptable?}
+}
+$$
+
+$$
+\boxed{
+CD=\text{Can we release the candidate reliably?}
+}
+$$
+
+$$
+\boxed{
+Monitoring=\text{Does the deployed model remain effective?}
+}
+$$
+
+**The fundamental objective of CI/CD/CT is to create a closed-loop ML engineering system that continuously integrates changes, validates data, trains models, evaluates candidates, controls production releases and recovers from failures with minimal manual intervention.**

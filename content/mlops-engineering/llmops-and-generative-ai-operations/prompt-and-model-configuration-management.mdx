@@ -1,0 +1,177 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.prompt-and-model-configuration-management
+title: "Prompt and Model Configuration Management"
+description: "Configuration management controls the parameters that determine how an LLM application behaves during inference."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Configuration management controls the parameters that determine how an LLM application behaves during inference.
+
+A complete application configuration may be represented as
+
+$$
+\mathcal C=
+(M,P,T,K,R,E,I,G)
+$$
+
+Where,
+
+- $M$ = model version
+- $P$ = prompt version
+- $T$ = generation parameters
+- $K$ = retrieval parameters
+- $R$ = routing configuration
+- $E$ = embedding version
+- $I$ = vector index version
+- $G$ = guardrail configuration
+
+## 2.1 Important generation parameters
+
+| Parameter | Purpose |
+|---|---|
+| Model | Selects the LLM |
+| Temperature | Controls sampling randomness |
+| Top-p | Restricts sampling to cumulative probability mass |
+| Top-k | Restricts sampling to the highest-probability tokens |
+| Maximum output tokens | Limits generation length |
+| Stop sequences | Defines generation stopping conditions |
+| Frequency penalty | Discourages frequent token repetition |
+| Presence penalty | Discourages reuse of previously generated tokens |
+| Seed | Supports reproducibility where available |
+| Response format | Defines text or structured output |
+| Tool configuration | Defines available tools |
+| Context limit | Restricts supplied conversation and documents |
+
+Parameter availability depends on the selected provider and model.
+
+## 2.2 Temperature scaling
+
+Given model logits $z_i$,
+
+$$
+\boxed{
+P_i(T)=
+\frac{e^{z_i/T}}
+{\sum_{j=1}^{V}e^{z_j/T}}
+}
+$$
+
+Where,
+
+- $T>0$ = temperature
+- $V$ = vocabulary size
+
+Suppose,
+
+$$
+z=[2,1,0]
+$$
+
+| Temperature | Token A | Token B | Token C |
+|---|---:|---:|---:|
+| 0.5 | 0.867 | 0.117 | 0.016 |
+| 1.0 | 0.665 | 0.245 | 0.090 |
+| 2.0 | 0.506 | 0.307 | 0.186 |
+
+Lower temperatures concentrate the probability distribution. Higher temperatures produce a flatter distribution.
+
+Temperature zero is usually implemented through greedy or equivalent provider-specific decoding behavior. It does not guarantee complete reproducibility.
+
+## 2.3 Top-p sampling
+
+Let the sorted token probabilities be
+
+$$
+P=[0.40,0.30,0.15,0.10,0.05]
+$$
+
+For
+
+$$
+p=0.85
+$$
+
+Select the smallest prefix whose cumulative probability reaches 0.85.
+
+$$
+0.40+0.30+0.15=0.85
+$$
+
+The first three tokens are retained and their probabilities are renormalized.
+
+## 2.4 Configuration example
+
+```yaml
+application:
+  name: ticket-assistant
+  version: "2.1.0"
+
+llm:
+  provider: primary-provider
+  model: model-v3
+  temperature: 0.2
+  max_output_tokens: 500
+
+prompt:
+  name: refund-assistant
+  version: "3.0.0"
+
+retrieval:
+  embedding_model: embedding-v2
+  index: policy-index-v7
+  top_k: 10
+  rerank_top_k: 4
+
+guardrails:
+  version: guardrails-v3
+
+routing:
+  fallback_model: model-v2
+  timeout_ms: 10000
+  max_retries: 2
+```
+
+This is a provider-independent configuration example.
+
+## 2.5 Context window management
+
+The context budget must accommodate all model inputs and reserved generation capacity.
+
+$$
+T_{\text{system}}+
+T_{\text{history}}+
+T_{\text{query}}+
+T_{\text{retrieval}}+
+T_{\text{tools}}+
+T_{\text{reserved output}}
+\leq W
+$$
+
+Suppose,
+
+| Component | Tokens |
+|---|---:|
+| Context window | 16,384 |
+| System prompt | 1,000 |
+| Conversation history | 4,000 |
+| User query | 500 |
+| Tool definitions | 1,500 |
+| Reserved output | 2,000 |
+
+Available retrieval budget,
+
+$$
+16384-1000-4000-500-1500-2000
+$$
+
+$$
+\boxed{7384\text{ tokens}}
+$$
+
+This budget may also need to accommodate provider-specific formatting and other token overhead.

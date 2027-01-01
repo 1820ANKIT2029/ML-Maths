@@ -1,0 +1,150 @@
+---
+id: mlops-engineering.model-reliability-and-sre.incident-response-and-postmortems
+title: "Incident Response and Postmortems"
+description: "Incident response is a structured process for detecting, investigating, mitigating and resolving production failures."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 13.1 Incident response
+
+Incident response is a structured process for detecting, investigating, mitigating and resolving production failures.
+
+## Incident lifecycle
+
+<Diagram file="mlops-10-6" label="Incident Response and Postmortems — Incident lifecycle" />
+
+[Open full-size diagram](/figures/mlops-10-6.svg)
+
+## 13.2 Incident severity levels
+
+| Severity | Impact | Example |
+|---|---|---|
+| SEV-1 | Critical system-wide impact | All booking requests failing |
+| SEV-2 | Major functionality affected | Model serving unavailable for many users |
+| SEV-3 | Partial degradation | High inference latency |
+| SEV-4 | Minor issue | Missing dashboard panel |
+
+Severity definitions vary across organizations.
+
+## 13.3 Incident management roles
+
+| Role | Responsibility |
+|---|---|
+| Incident commander | Coordinates the incident |
+| Technical lead | Directs investigation and mitigation |
+| Operations engineer | Handles infrastructure recovery |
+| ML engineer | Investigates model behavior |
+| Data engineer | Investigates data pipelines |
+| Communications lead | Provides stakeholder updates |
+| Scribe | Records events and actions |
+
+## 13.4 Reliability metrics
+
+### Mean Time to Detect
+
+$$
+MTTD=
+\frac1n\sum_{i=1}^{n}
+(t_{\text{detected},i}-t_{\text{start},i})
+$$
+
+### Mean Time to Acknowledge
+
+$$
+MTTA=
+\frac1n\sum_{i=1}^{n}
+(t_{\text{ack},i}-t_{\text{detected},i})
+$$
+
+### Mean Time to Recovery
+
+$$
+MTTR=
+\frac1n\sum_{i=1}^{n}
+(t_{\text{restored},i}-t_{\text{start},i})
+$$
+
+### Mean Time Between Failures
+
+$$
+MTBF=
+\frac{\text{Total operating time}}
+{\text{Number of failures}}
+$$
+
+### Change failure rate
+
+$$
+CFR=
+\frac{\text{Deployments requiring remediation}}
+{\text{Total deployments}}\times100
+$$
+
+---
+
+## 13.5 Postmortem
+
+A postmortem is a structured document explaining an incident, its impact, contributing causes, recovery actions and preventive measures.
+
+A **blameless postmortem** focuses on understanding why the system allowed a failure to occur.
+
+## Example ML production incident
+
+### Incident summary
+
+A newly deployed cancellation prediction model produced incorrect predictions for 35% of customer bookings.
+
+### Impact
+
+| Metric | Value |
+|---|---:|
+| Affected requests | 150,000 |
+| Incident duration | 25 minutes |
+| API availability | 100% |
+| Invalid prediction rate | 35% |
+| MTTD for this incident | 10 minutes |
+| Recovery time | 25 minutes |
+
+### Timeline
+
+| Time | Event |
+|---|---|
+| 10:00 | Model v4 deployed |
+| 10:05 | Prediction distribution changes |
+| 10:10 | Drift alert triggered |
+| 10:12 | Incident acknowledged |
+| 10:17 | Feature mismatch identified |
+| 10:20 | Rollback initiated |
+| 10:25 | Model v3 restored and verified |
+
+### Root cause
+
+Model v4 expected standardized ticket prices, while the production feature pipeline supplied raw prices.
+
+### Five Whys analysis
+
+| Question | Answer |
+|---|---|
+| Why were predictions incorrect? | Model received incompatible feature values |
+| Why were values incompatible? | Standardization was missing |
+| Why was standardization missing? | Preprocessing artifact was not deployed |
+| Why was deployment allowed? | Artifact compatibility was not validated |
+| Why was validation missing? | Release pipeline lacked an integration test |
+
+### Corrective actions
+
+| Action | Priority |
+|---|---|
+| Package model and preprocessing artifacts together | High |
+| Add feature contract tests | High |
+| Add golden dataset inference tests | High |
+| Introduce canary deployment | High |
+| Automate rollback on validated failure signals | High |
+| Improve production dashboards | Medium |
+| Update incident runbook | Medium |
+
+Each corrective action should have an owner, deadline and verification criteria.

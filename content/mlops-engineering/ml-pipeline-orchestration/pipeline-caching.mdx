@@ -1,0 +1,204 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.pipeline-caching
+title: "Pipeline Caching"
+description: "Pipeline caching is the reuse of previously computed task outputs when the relevant inputs and execution conditions remain equivalent."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Pipeline caching is the reuse of previously computed task outputs when the relevant inputs and execution conditions remain equivalent.
+
+It is conceptually similar to memoization in dynamic programming.
+
+## Mathematical formulation
+
+Suppose:
+
+$$
+Y=f(X,P,C,E,S)
+$$
+
+Where:
+
+- $X$ = input dataset.
+- $P$ = parameters.
+- $C$ = source code.
+- $E$ = environment.
+- $S$ = randomness configuration.
+
+A conceptual cache key is:
+
+$$
+K=H(X,P,C,E,S)
+$$
+
+If a valid cached output exists:
+
+$$
+Y=Cache[K]
+$$
+
+Otherwise:
+
+$$
+Y=f(X,P,C,E,S)
+$$
+
+$$
+Cache[K]\leftarrow Y
+$$
+
+## Caching workflow
+
+<Diagram file="mlops-4-9" label="Pipeline Caching — Caching workflow" />
+
+[Open full-size diagram](/figures/mlops-4-9.svg)
+
+## Example
+
+<Diagram file="mlops-4-10" label="Pipeline Caching" />
+
+[Open full-size diagram](/figures/mlops-4-10.svg)
+
+Suppose only the model learning rate changes.
+
+| Task | Re-execution required? |
+|---|---|
+| Data ingestion | No, for the same immutable snapshot |
+| Cleaning | No |
+| Feature engineering | No |
+| Training | Yes |
+| Evaluation | Yes |
+
+## Cache invalidation
+
+| Change | Tasks affected |
+|---|---|
+| Raw dataset | All dependent tasks |
+| Cleaning logic | Cleaning and downstream tasks |
+| Feature definition | Features and downstream tasks |
+| Hyperparameter | Training and downstream tasks |
+| Evaluation metric | Evaluation |
+| Deployment configuration | Deployment |
+| Random seed | Stochastic tasks and affected outputs |
+| Dependency version | Components affected by the change |
+
+## Numerical example
+
+| Task | Duration |
+|---|---:|
+| Ingestion | 20 min |
+| Cleaning | 30 min |
+| Feature engineering | 60 min |
+| Training | 15 min |
+| Evaluation | 5 min |
+
+Without caching:
+
+$$
+T=130\text{ minutes}
+$$
+
+With cached preprocessing:
+
+$$
+T_{\text{cached}}=15+5=20
+$$
+
+Speedup:
+
+$$
+\boxed{
+S=\frac{130}{20}=6.5\times
+}
+$$
+
+Time saved:
+
+$$
+\boxed{84.62\%}
+$$
+
+Ignoring cache lookup and artifact retrieval costs.
+
+## Expected execution time with caching
+
+Let:
+
+- $p$ = cache hit probability.
+- $T_h$ = cache hit duration.
+- $T_m$ = cache miss duration.
+
+$$
+\mathbb E[T]=pT_h+(1-p)T_m
+$$
+
+Suppose:
+
+$$
+p=0.8,\quad T_h=2,\quad T_m=100
+$$
+
+$$
+\mathbb E[T]=0.8(2)+0.2(100)
+$$
+
+$$
+\boxed{21.6\text{ minutes}}
+$$
+
+## When to avoid caching
+
+- Fetching live production data without a snapshot identifier.
+- Sending notifications.
+- Triggering deployments.
+- Executing database mutations.
+- Registering new model versions.
+- Running intentionally independent stochastic experiments.
+- Checking current production health.
+
+## Simple cache key implementation
+
+[See implementation 1 (Python)](#1-python--simple-cache-key-implementation)
+
+Actual cache implementations must account for every relevant dependency, including data partitions and referenced external state.
+
+Kubeflow Pipelines provides task execution caching to reuse eligible previous component results. ([kubeflow.org](https://www.kubeflow.org/docs/components/pipelines/user-guides/core-functions/caching/))
+
+## Implementation
+
+### 1. Python — Simple cache key implementation
+
+```python
+import hashlib
+import json
+
+
+def generate_cache_key(
+    dataset_version,
+    code_version,
+    parameters,
+    image_digest,
+    seed
+):
+
+    metadata = {
+        "dataset": dataset_version,
+        "code": code_version,
+        "parameters": parameters,
+        "image": image_digest,
+        "seed": seed
+    }
+
+    serialized = json.dumps(
+        metadata,
+        sort_keys=True
+    ).encode()
+
+    return hashlib.sha256(serialized).hexdigest()
+```

@@ -1,0 +1,192 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.ray-and-ray-serve
+title: "Ray and Ray Serve"
+description: "Ray is a distributed computing framework for scaling Python applications across multiple CPU and GPU resources."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 11.1 Ray
+
+Ray is a distributed computing framework for scaling Python applications across multiple CPU and GPU resources.
+
+### Ray ecosystem
+
+| Component | Purpose |
+|---|---|
+| Ray Core | Distributed tasks and actors |
+| Ray Data | Distributed data processing |
+| Ray Train | Distributed model training |
+| Ray Tune | Hyperparameter optimization |
+| Ray Serve | Distributed model serving |
+| KubeRay | Kubernetes integration |
+
+## 11.2 Ray tasks
+
+A Ray task is a remotely executed function.
+
+[See implementation 1 (Python)](#1-python--ray-tasks)
+
+Output,
+
+[See implementation 2 (Python)](#2-python--ray-tasks)
+
+Tasks can execute concurrently when resources are available.
+
+## 11.3 Ray actors
+
+An actor is a stateful distributed worker.
+
+[See implementation 3 (Python)](#3-python--ray-actors)
+
+Output,
+
+```text
+1
+2
+```
+
+Actors are useful for
+
+- Loaded ML models
+- Stateful inference workers
+- Shared computation state
+- Distributed simulation
+- Repeated inference operations
+
+## 11.4 Ray Serve
+
+Ray Serve is a distributed serving framework for deploying scalable Python and ML applications.
+
+### Architecture
+
+<Diagram file="mlops-11-8" label="Ray and Ray Serve" />
+
+[Open full-size diagram](/figures/mlops-11-8.svg)
+
+### Example Ray Serve deployment
+
+[See implementation 4 (Python)](#4-python--example-ray-serve-deployment)
+
+This assumes a trusted model artifact packaged with the runtime and an input schema compatible with the trained model.
+
+## 11.5 KubeRay
+
+KubeRay manages Ray workloads on Kubernetes. ([docs.ray.io](https://docs.ray.io/en/latest/kuberay/))
+
+| Resource | Responsibility |
+|---|---|
+| RayCluster | Manages a Ray cluster |
+| RayJob | Executes a Ray workload |
+| RayService | Manages Ray Serve applications and clusters |
+
+## 11.6 Ray Serve autoscaling
+
+Ray Serve can adjust deployment replica counts according to demand, including the number of ongoing requests per replica. Ray cluster scaling can separately supply additional worker resources. ([docs.ray.io](https://docs.ray.io/en/latest/serve/autoscaling-guide.html))
+
+## Kubernetes vs KServe vs Seldon vs Ray
+
+| Technology | Primary responsibility |
+|---|---|
+| Kubernetes | Container orchestration |
+| KServe | Kubernetes-native model serving |
+| Seldon Core | Model serving and inference composition |
+| Ray Core | Distributed Python computation |
+| Ray Train | Distributed ML training |
+| Ray Serve | Programmable distributed inference |
+| KubeRay | Ray cluster and workload management |
+
+### When to use which?
+
+| Requirement | Suitable choice |
+|---|---|
+| Simple prediction API | FastAPI + Kubernetes |
+| Standardized model deployment | KServe |
+| Multi-model inference pipelines | Seldon Core or KServe |
+| Custom distributed Python application | Ray |
+| Distributed hyperparameter search | Ray Tune |
+| Complex Python model composition | Ray Serve |
+| Managed infrastructure with minimal operations | Cloud-managed endpoints |
+
+## Implementation
+
+### 1. Python — Ray tasks
+
+```python
+import ray
+
+ray.init()
+
+@ray.remote
+def square(x):
+    return x * x
+
+references = [
+    square.remote(i)
+    for i in range(5)
+]
+
+results = ray.get(references)
+
+print(results)
+```
+
+### 2. Python — Ray tasks
+
+```python
+[0, 1, 4, 9, 16]
+```
+
+### 3. Python — Ray actors
+
+```python
+import ray
+
+@ray.remote
+class PredictionCounter:
+
+    def __init__(self):
+        self.count = 0
+
+    def increment(self):
+        self.count += 1
+        return self.count
+
+counter = PredictionCounter.remote()
+
+print(ray.get(counter.increment.remote()))
+print(ray.get(counter.increment.remote()))
+```
+
+### 4. Python — Example Ray Serve deployment
+
+```python
+from ray import serve
+from starlette.requests import Request
+import joblib
+
+@serve.deployment(
+    num_replicas=2,
+    ray_actor_options={"num_cpus": 1}
+)
+class CancellationModel:
+
+    def __init__(self):
+        self.model = joblib.load("model.joblib")
+
+    async def __call__(self, request: Request):
+        data = await request.json()
+
+        probability = self.model.predict_proba(
+            [data["features"]]
+        )[0][1]
+
+        return {
+            "cancellation_probability": float(probability)
+        }
+
+app = CancellationModel.bind()
+```

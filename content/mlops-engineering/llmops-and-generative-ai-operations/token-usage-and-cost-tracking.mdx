@@ -1,0 +1,176 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.token-usage-and-cost-tracking
+title: "Token Usage and Cost Tracking"
+description: "LLM providers commonly charge based on token usage and associated services."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 9.1 Token accounting
+
+LLM providers commonly charge based on token usage and associated services.
+
+| Token category | Meaning |
+|---|---|
+| Input tokens | Prompt and context |
+| Output tokens | Generated response |
+| Cached input tokens | Reused prompt content |
+| Reasoning tokens | Internal computation where separately reported |
+| Embedding tokens | Text processed by embedding models |
+| Tool-related tokens | Tool definitions, arguments and results |
+
+Billing categories vary across providers. Avoid counting a token twice when a category is already included in another total.
+
+## 9.2 Basic cost formula
+
+Suppose prices are quoted per million tokens.
+
+$$
+\boxed{
+C=
+\frac{T_{\text{in}}P_{\text{in}}+
+T_{\text{out}}P_{\text{out}}}{10^6}
+}
+$$
+
+Where,
+
+- $T_{\text{in}}$ = input tokens
+- $T_{\text{out}}$ = output tokens
+- $P_{\text{in}}$ = input price per million tokens
+- $P_{\text{out}}$ = output price per million tokens
+
+### Numerical example
+
+Assume hypothetical prices.
+
+| Parameter | Value |
+|---|---:|
+| Input tokens | 3,000 |
+| Output tokens | 500 |
+| Input price | &#36;2/million |
+| Output price | &#36;8/million |
+
+$$
+C=\frac{3000(2)+500(8)}{10^6}
+$$
+
+$$
+\boxed{C=\$0.01}
+$$
+
+For 100,000 requests per day,
+
+$$
+C_{\text{daily}}=100000(0.01)
+$$
+
+$$
+\boxed{C_{\text{daily}}=\$1000}
+$$
+
+For 30 days,
+
+$$
+\boxed{C_{\text{monthly}}=\$30000}
+$$
+
+## 9.3 Cached input cost
+
+When cached input is a subset of total input,
+
+$$
+C=
+\frac{
+(T_i-T_c)P_i+
+T_cP_c+
+T_oP_o
+}{10^6}
+$$
+
+Where,
+
+- $T_c$ = cached input tokens
+- $P_c$ = cached input price
+
+## 9.4 Complete RAG application cost
+
+$$
+C_{\text{RAG}}=
+C_{\text{embedding}}+
+C_{\text{retrieval}}+
+C_{\text{reranking}}+
+C_{\text{LLM}}+
+C_{\text{infrastructure}}
+$$
+
+## 9.5 Agent execution cost
+
+An agent may execute multiple model calls and tools.
+
+$$
+C_{\text{agent}}=
+\sum_{i=1}^{n}C_{\text{LLM},i}
++
+\sum_{j=1}^{m}C_{\text{tool},j}
++
+C_{\text{infrastructure}}
+$$
+
+### Context growth problem
+
+Suppose each conversation turn adds $d$ tokens, and the previous conversation is repeatedly submitted.
+
+$$
+T_{\text{total input}}=
+d\sum_{i=1}^{n}i
+$$
+
+$$
+\boxed{
+T_{\text{total input}}=
+d\frac{n(n+1)}2
+}
+$$
+
+Therefore,
+
+$$
+T_{\text{total input}}=O(n^2)
+$$
+
+This simplified model assumes full-history resubmission without truncation or summarization. Caching may change billed cost and processing overhead.
+
+## 9.6 Cost per successful task
+
+$$
+\boxed{
+C_{\text{success}}=
+\frac{C_{\text{total}}}{N_{\text{successful tasks}}}
+}
+$$
+
+| Model | Cost per request | Task success | Cost per successful task |
+|---|---:|---:|---:|
+| A | &#36;0.010 | 50% | &#36;0.020 |
+| B | &#36;0.015 | 90% | &#36;0.0167 |
+
+Model B is more expensive per request but cheaper per successful task.
+
+## Cost optimization techniques
+
+- Prompt compression
+- Context pruning
+- Conversation summarization
+- Prompt caching
+- Semantic caching with proper access boundaries
+- Smaller model routing
+- Retrieval optimization
+- Output token limits
+- Batch processing
+- Model quantization
+- Tool-call limits
+- Agent step budgets

@@ -1,0 +1,185 @@
+---
+id: mlops-engineering.ml-experiment-management.artifact-logging
+title: "Artifact Logging"
+description: "Artifact logging is the process of storing files generated during an experiment and associating them with the corresponding run."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Artifact logging is the process of storing files generated during an experiment and associating them with the corresponding run.
+
+## Types of artifacts
+
+| Category | Examples |
+|---|---|
+| Models | `model.joblib`, `model.onnx` |
+| Weights | `weights.safetensors` |
+| Checkpoints | `epoch_10.pt` |
+| Preprocessing | `scaler.joblib` |
+| Configuration | `config.yaml` |
+| Evaluation | `metrics.json` |
+| Visualization | `loss_curve.png` |
+| Predictions | `predictions.parquet` |
+| Explainability | `shap_summary.png` |
+| Environment | `requirements.txt` |
+| Documentation | `model_card.md` |
+
+## Recommended artifact organization
+
+```text
+run_001/
+├── model/
+│   └── model.joblib
+├── checkpoints/
+│   ├── best.pt
+│   └── latest.pt
+├── preprocessing/
+│   └── scaler.joblib
+├── evaluation/
+│   ├── metrics.json
+│   ├── residuals.png
+│   └── predictions.parquet
+├── configuration/
+│   └── config.yaml
+└── environment/
+    └── requirements.txt
+```
+
+## 2.5.1 MLflow artifact logging
+
+### Log a file
+
+[See implementation 1 (MLflow)](#1-mlflow--log-a-file)
+
+### Log a directory
+
+[See implementation 2 (MLflow)](#2-mlflow--log-a-directory)
+
+### Log a dictionary
+
+[See implementation 3 (MLflow)](#3-mlflow--log-a-dictionary)
+
+### Log a visualization
+
+[See implementation 4 (MLflow)](#4-mlflow--log-a-visualization)
+
+### Log a model
+
+[See implementation 5 (MLflow)](#5-mlflow--log-a-model)
+
+Use a sanitized input example if the data contains sensitive information.
+
+---
+
+## 2.5.2 W&B artifact logging
+
+[See implementation 6 (Weights & Biases)](#6-weights--biases--wb-artifact-logging)
+
+In a production training script, log the artifact inside the same training run that produced it.
+
+## Artifact logging vs model registration
+
+| Artifact logging | Model registration |
+|---|---|
+| Stores generated outputs | Manages model lifecycle |
+| Associated with a run | Associated with a registered model |
+| Includes arbitrary files | Focuses on model versions |
+| Used during experimentation | Used for controlled model management |
+| Can include failed experiments | Can track deployment candidates |
+
+## Artifact lineage
+
+<Diagram file="mlops-2-5" label="Artifact Logging — Artifact lineage" />
+
+[Open full-size diagram](/figures/mlops-2-5.svg)
+
+## Implementation
+
+### 1. MLflow — Log a file
+
+```python
+mlflow.log_artifact(
+    "config.yaml",
+    artifact_path="configuration"
+)
+```
+
+### 2. MLflow — Log a directory
+
+```python
+mlflow.log_artifacts(
+    "reports/",
+    artifact_path="evaluation"
+)
+```
+
+### 3. MLflow — Log a dictionary
+
+```python
+mlflow.log_dict(
+    {
+        "mae": 11.2,
+        "rmse": 16.8
+    },
+    "evaluation/metrics.json"
+)
+```
+
+### 4. MLflow — Log a visualization
+
+```python
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+
+ax.scatter(y_val, predictions)
+
+ax.set_xlabel("Actual Demand")
+ax.set_ylabel("Predicted Demand")
+
+ax.set_title("Actual vs Predicted")
+
+mlflow.log_figure(
+    fig,
+    "evaluation/predictions.png"
+)
+
+plt.close(fig)
+```
+
+### 5. MLflow — Log a model
+
+```python
+mlflow.sklearn.log_model(
+    model,
+    name="ticket-demand-model",
+    input_example=X_train.iloc[:5]
+)
+```
+
+### 6. Weights & Biases — W&B artifact logging
+
+```python
+import wandb
+import joblib
+
+joblib.dump(model, "model.joblib")
+
+with wandb.init(
+    project="ticket-demand"
+) as run:
+
+    artifact = wandb.Artifact(
+        name="ticket-demand-model",
+        type="model"
+    )
+
+    artifact.add_file("model.joblib")
+
+    run.log_artifact(artifact)
+```

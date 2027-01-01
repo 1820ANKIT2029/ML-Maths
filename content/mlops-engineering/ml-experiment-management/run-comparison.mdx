@@ -1,0 +1,231 @@
+---
+id: mlops-engineering.ml-experiment-management.run-comparison
+title: "Run Comparison"
+description: "Run comparison is the process of evaluating multiple experiments against consistent performance, reliability and computational criteria."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Run comparison is the process of evaluating multiple experiments against consistent performance, reliability and computational criteria.
+
+## Example
+
+Illustrative ticket-demand experiment results:
+
+| Run | Model | MAE ↓ | RMSE ↓ | Training time | P95 latency |
+|---|---|---:|---:|---:|---:|
+| R1 | Linear Regression | 24 | 32 | 5 s | 2 ms |
+| R2 | Random Forest | 15 | 22 | 120 s | 25 ms |
+| R3 | XGBoost | 11 | 17 | 90 s | 12 ms |
+| R4 | MLP | 10 | 16 | 600 s | 45 ms |
+| R5 | Deep MLP | 9 | 15 | 1,800 s | 110 ms |
+
+Which model should be selected?
+
+The answer depends on the deployment requirements.
+
+---
+
+## 2.4.1 Single-objective comparison
+
+Select the model with minimum MAE:
+
+$$
+M^*=\arg\min_{M_i}MAE(M_i)
+$$
+
+Result:
+
+$$
+\boxed{M^*=R5}
+$$
+
+---
+
+## 2.4.2 Constraint-based comparison
+
+Suppose production requirements are:
+
+$$
+P_{95}(\text{Latency})\leq30\text{ ms}
+$$
+
+$$
+T_{\text{train}}\leq300\text{ s}
+$$
+
+The feasible models are:
+
+$$
+\mathcal F=\{R1,R2,R3\}
+$$
+
+Therefore:
+
+$$
+M^*=
+\arg\min_{M_i\in\mathcal F}
+MAE(M_i)
+$$
+
+$$
+\boxed{M^*=R3}
+$$
+
+XGBoost provides the lowest MAE among models satisfying the requirements.
+
+---
+
+## 2.4.3 Relative performance improvement
+
+For lower-is-better metrics:
+
+$$
+I=
+\frac{M_{\text{baseline}}-M_{\text{new}}}
+{M_{\text{baseline}}}\times100
+$$
+
+Comparing Linear Regression with XGBoost:
+
+$$
+I=\frac{24-11}{24}\times100
+$$
+
+$$
+\boxed{I=54.17\%}
+$$
+
+The XGBoost model reduces validation MAE by approximately 54.17% relative to the baseline.
+
+---
+
+## 2.4.4 Multi-objective optimization
+
+Real-world model selection may require minimizing several objectives simultaneously:
+
+$$
+\min_M
+\begin{bmatrix}
+\text{Validation Error}\\
+\text{Inference Latency}\\
+\text{Memory Usage}\\
+\text{Training Cost}
+\end{bmatrix}
+$$
+
+### Weighted scoring
+
+Normalize the individual metrics and calculate:
+
+$$
+J(M)=
+w_1E(M)+w_2L(M)+w_3C(M)
+$$
+
+Where:
+
+$$
+w_1+w_2+w_3=1
+$$
+
+Example:
+
+$$
+J(M)=0.6E(M)+0.3L(M)+0.1C(M)
+$$
+
+Select:
+
+$$
+M^*=\arg\min_M J(M)
+$$
+
+Weights should reflect business priorities.
+
+### Pareto optimality
+
+Model $A$ dominates model $B$ when:
+
+$$
+f_i(A)\leq f_i(B)
+\quad\forall i
+$$
+
+And:
+
+$$
+f_j(A)<f_j(B)
+\quad\text{for at least one }j
+$$
+
+The Pareto frontier contains models that are not dominated by any other candidate.
+
+In the previous example, XGBoost dominates Random Forest across all four reported measurements.
+
+---
+
+## 2.4.5 Statistical comparison across seeds
+
+Suppose two configurations produce the following validation accuracies.
+
+| Seed | Model A | Model B |
+|---|---:|---:|
+| 1 | 92% | 93% |
+| 2 | 91% | 89% |
+| 3 | 93% | 95% |
+| 4 | 92% | 90% |
+| 5 | 92% | 93% |
+| **Mean** | **92%** | **92%** |
+
+Both have identical mean performance.
+
+### Sample variance
+
+$$
+s^2=
+\frac{1}{n-1}
+\sum_{i=1}^{n}(x_i-\bar x)^2
+$$
+
+Model A:
+
+$$
+s_A=\sqrt{\frac{2}{4}}
+\approx0.707
+$$
+
+Model B:
+
+$$
+s_B=\sqrt{\frac{24}{4}}
+\approx2.449
+$$
+
+| Model | Mean accuracy | Sample standard deviation |
+|---|---:|---:|
+| A | 92% | 0.71 pp |
+| B | 92% | 2.45 pp |
+
+Model A demonstrates greater observed stability across these seeds.
+
+Multiple seeds quantify training randomness. They do not, by themselves, quantify uncertainty from collecting a different dataset.
+
+## Fair comparison checklist
+
+Keep the following consistent unless they are the experimental variable:
+
+- Dataset version.
+- Train-validation split.
+- Feature availability.
+- Evaluation implementation.
+- Preprocessing.
+- Hardware used for benchmarking.
+- Training resource budget.
+- Random seed set.
+- Inference batch size.

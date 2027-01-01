@@ -1,0 +1,171 @@
+---
+id: mlops-engineering.model-deployment-and-serving.traffic-splitting
+title: "Traffic Splitting"
+description: "Traffic splitting distributes incoming prediction requests across multiple model versions according to predefined routing rules."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 13.1 Definition
+
+Traffic splitting distributes incoming prediction requests across multiple model versions according to predefined routing rules.
+
+## 13.2 Weighted traffic splitting
+
+Suppose there are $K$ model versions.
+
+Each model receives weight $w_i$.
+
+The routing probability is
+
+$$
+\boxed{
+p_i=\frac{w_i}{\sum_{j=1}^{K}w_j}
+}
+$$
+
+Expected requests
+
+$$
+E[N_i]=Np_i
+$$
+
+### Example
+
+| Model | Weight | Expected traffic |
+|---|---:|---:|
+| Model A | 70 | 70% |
+| Model B | 20 | 20% |
+| Model C | 10 | 10% |
+
+For one million requests,
+
+$$
+N_A=700000
+$$
+
+$$
+N_B=200000
+$$
+
+$$
+N_C=100000
+$$
+
+These are expected counts under weighted random routing.
+
+## 13.3 Routing strategies
+
+| Strategy | Description |
+|---|---|
+| Random | Randomly select a model |
+| Weighted random | Select according to configured weights |
+| Round robin | Cycle through available backends |
+| Consistent hashing | Route similar keys consistently |
+| Header-based | Route using request headers |
+| User-based | Assign users to stable versions |
+| Geographic | Route based on region |
+| Tenant-based | Route by customer organization |
+| Feature-based | Route by request characteristics |
+| Latency-aware | Prefer responsive backends |
+
+## 13.4 Deterministic user assignment
+
+For A/B testing, a user should generally remain in the same experimental group.
+
+Calculate a bucket
+
+$$
+b=H(experimentID,userID)\bmod10000
+$$
+
+Assign the user to the candidate model when
+
+$$
+b<10000p
+$$
+
+For a 10% candidate allocation,
+
+$$
+b<1000
+$$
+
+### Python implementation
+
+[See implementation 1 (Python)](#1-python--python-implementation)
+
+Using a stable function avoids changing assignments across application restarts. Include the experiment identifier to support independent experiment allocations.
+
+## 13.5 Kubernetes Gateway API traffic splitting
+
+Gateway API supports proportional traffic splitting through weighted backend references. ([gateway-api.sigs.k8s.io](https://gateway-api.sigs.k8s.io/guides/user-guides/traffic-splitting/?h=weight))
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+
+metadata:
+  name: fraud-model-route
+
+spec:
+  parentRefs:
+    - name: inference-gateway
+
+  rules:
+    - backendRefs:
+        - name: fraud-model-v1
+          port: 80
+          weight: 95
+
+        - name: fraud-model-v2
+          port: 80
+          weight: 5
+```
+
+This example assumes an installed, compatible Gateway API controller, an existing Gateway and two backend Services.
+
+Weighted request routing alone does not guarantee persistent user-level experiment assignment.
+
+## 13.6 Traffic splitting vs load balancing
+
+| Traffic splitting | Load balancing |
+|---|---|
+| Selects model variants | Selects serving replicas |
+| Controls release exposure | Distributes computational load |
+| Example 95% v1, 5% v2 | Example three replicas of v1 |
+| Supports A/B and canary | Supports scalability and availability |
+
+<Diagram file="mlops-7-16" label="Traffic Splitting — Traffic splitting vs load balancing" />
+
+[Open full-size diagram](/figures/mlops-7-16.svg)
+
+## Implementation
+
+### 1. Python — Python implementation
+
+```python
+import hashlib
+
+
+def assign_model(user_id, experiment_id):
+
+    key = f"{experiment_id}:{user_id}"
+
+    digest = hashlib.sha256(
+        key.encode("utf-8")
+    ).digest()
+
+    bucket = int.from_bytes(
+        digest[:8],
+        byteorder="big"
+    ) % 10000
+
+    if bucket < 1000:
+        return "model-v2"
+
+    return "model-v1"
+```

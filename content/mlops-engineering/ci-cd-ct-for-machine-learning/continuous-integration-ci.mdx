@@ -1,0 +1,159 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.continuous-integration-ci
+title: "Continuous Integration (CI)"
+description: "Continuous Integration is the practice of frequently integrating changes into a shared repository and automatically verifying those changes through builds and tests."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 1.1 Definition
+
+Continuous Integration is the practice of frequently integrating changes into a shared repository and automatically verifying those changes through builds and tests.
+
+In ML systems, CI validates the implementation of the entire ML lifecycle.
+
+## 1.2 Why CI is important in ML
+
+A small code change can introduce several problems.
+
+- Incorrect feature transformations
+- Data leakage
+- Broken training pipelines
+- Incompatible model serialization
+- Incorrect loss calculations
+- Dependency conflicts
+- Training-serving skew
+- Incorrect evaluation metrics
+- Incompatible inference APIs
+
+## 1.3 CI pipeline architecture
+
+<Diagram file="mlops-8-2" label="Continuous Integration (CI) — CI pipeline architecture" />
+
+[Open full-size diagram](/figures/mlops-8-2.svg)
+
+## 1.4 Types of CI checks
+
+| Check | Purpose | Tools |
+|---|---|---|
+| Code formatting | Consistent formatting | Black, Ruff |
+| Linting | Detect programming issues | Ruff, Pylint |
+| Type checking | Validate type compatibility | mypy, Pyright |
+| Unit testing | Verify individual functions | pytest |
+| Data validation | Validate data contracts | Pandera, Great Expectations |
+| Pipeline testing | Verify component interactions | pytest, test containers |
+| Dependency checks | Identify dependency problems | pip check, dependency scanners |
+| Training smoke test | Verify training execution | Small representative dataset |
+| Inference smoke test | Verify prediction execution | pytest, HTTP clients |
+| Build validation | Verify application packaging | Docker |
+
+## 1.5 Unit testing ML preprocessing
+
+Consider standardization.
+
+$$
+z_i=\frac{x_i-\mu}{\sigma}
+$$
+
+For nonconstant input data, the transformed feature should approximately satisfy
+
+$$
+E[Z]=0
+$$
+
+$$
+Var(Z)=1
+$$
+
+### Implementation
+
+[See implementation 1 (Python)](#1-python--implementation)
+
+### Unit test
+
+[See implementation 2 (Python)](#2-python--unit-test)
+
+## 1.6 Training smoke tests
+
+Training a large model on every commit may be prohibitively expensive.
+
+A practical CI pipeline uses a small representative dataset and limited training iterations.
+
+[See implementation 3 (scikit-learn)](#3-scikit-learn--training-smoke-tests)
+
+This verifies basic training functionality. Full model evaluation belongs in the training and release pipeline.
+
+## 1.7 Traditional CI vs ML CI
+
+| Traditional CI | ML CI |
+|---|---|
+| Source code validation | Source code and pipeline validation |
+| Application unit tests | Feature and model tests |
+| Dependency validation | Framework and model compatibility |
+| API integration tests | Training-to-serving integration tests |
+| Application build | Training and serving image builds |
+| Deterministic expected outputs | Numerical and statistical assertions |
+
+## Implementation
+
+### 1. Python — Implementation
+
+```python
+import numpy as np
+
+
+def standardize(x):
+    mean = np.mean(x)
+    std = np.std(x)
+
+    if std == 0:
+        return np.zeros_like(x, dtype=float)
+
+    return (x - mean) / std
+```
+
+### 2. Python — Unit test
+
+```python
+def test_standardization():
+
+    x = np.array([10, 20, 30, 40, 50])
+
+    result = standardize(x)
+
+    assert np.isclose(result.mean(), 0)
+    assert np.isclose(result.std(), 1)
+
+
+def test_constant_feature():
+
+    x = np.array([5, 5, 5])
+
+    result = standardize(x)
+
+    assert np.all(result == 0)
+```
+
+### 3. scikit-learn — Training smoke tests
+
+```python
+from sklearn.ensemble import RandomForestClassifier
+
+
+def test_training_pipeline(X_train, y_train):
+
+    model = RandomForestClassifier(
+        n_estimators=5,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_train)
+
+    assert len(predictions) == len(y_train)
+    assert model.n_features_in_ == X_train.shape[1]
+```

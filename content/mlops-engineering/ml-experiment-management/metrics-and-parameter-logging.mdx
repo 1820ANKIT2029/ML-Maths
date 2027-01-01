@@ -1,0 +1,251 @@
+---
+id: mlops-engineering.ml-experiment-management.metrics-and-parameter-logging
+title: "Metrics and Parameter Logging"
+description: "Parameter logging records experiment inputs, while metric logging records measured outcomes during or after execution."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Parameter logging records experiment inputs, while metric logging records measured outcomes during or after execution.
+
+## Types of logged values
+
+| Type | Example | Behaviour |
+|---|---|---|
+| Parameter | `batch_size=32` | Usually fixed |
+| Metric | `val_loss=0.24` | Changes during training |
+| Tag | `team=forecasting` | Descriptive metadata |
+| Artifact | `model.pt` | Persistent file |
+| System metric | `gpu_usage=85%` | Resource time series |
+
+## 2.3.1 Parameter logging
+
+[See implementation 1 (MLflow)](#1-mlflow--parameter-logging)
+
+For learning rate scheduling, record the initial learning rate as a parameter and the actual learning rate at each epoch as a metric.
+
+## 2.3.2 Metric logging
+
+### Regression
+
+#### Mean Absolute Error
+
+$$
+MAE=\frac{1}{n}
+\sum_{i=1}^{n}|y_i-\hat y_i|
+$$
+
+#### Root Mean Squared Error
+
+$$
+RMSE=
+\sqrt{
+\frac{1}{n}
+\sum_{i=1}^{n}(y_i-\hat y_i)^2
+}
+$$
+
+#### Coefficient of Determination
+
+$$
+R^2=
+1-
+\frac{\sum_i(y_i-\hat y_i)^2}
+{\sum_i(y_i-\bar y)^2}
+$$
+
+### Classification
+
+| Metric | Formula |
+|---|---|
+| Accuracy | $\frac{TP+TN}{TP+TN+FP+FN}$ |
+| Precision | $\frac{TP}{TP+FP}$ |
+| Recall | $\frac{TP}{TP+FN}$ |
+| F1-score | $\frac{2PR}{P+R}$ |
+
+### Logging multiple metrics
+
+[See implementation 2 (scikit-learn)](#2-scikit-learn--logging-multiple-metrics)
+
+---
+
+## 2.3.3 Time-series metric logging
+
+A training metric is a function of the optimization step:
+
+$$
+M:\mathbb N\rightarrow\mathbb R
+$$
+
+For example:
+
+$$
+\mathcal L_t=
+\frac{1}{n}
+\sum_{i=1}^{n}
+\mathcal L(f_{\theta_t}(x_i),y_i)
+$$
+
+Where $\theta_t$ represents parameters at training step $t$.
+
+[See implementation 3 (MLflow)](#3-mlflow--time-series-metric-logging)
+
+### Example training history
+
+| Epoch | Training loss | Validation loss | Generalization gap |
+|---:|---:|---:|---:|
+| 1 | 0.90 | 0.95 | 0.05 |
+| 2 | 0.65 | 0.72 | 0.07 |
+| 3 | 0.45 | 0.52 | 0.07 |
+| 4 | 0.30 | 0.40 | 0.10 |
+| 5 | 0.20 | 0.35 | 0.15 |
+| 6 | 0.14 | 0.38 | 0.24 |
+| 7 | 0.09 | 0.46 | 0.37 |
+| 8 | 0.05 | 0.58 | 0.53 |
+
+<Diagram file="mlops-2-4" label="Metrics and Parameter Logging — Example training history" />
+
+[Open full-size diagram](/figures/mlops-2-4.svg)
+
+The continuously decreasing curve represents training loss. The curve that rises after epoch 5 represents validation loss.
+
+### Generalization gap
+
+$$
+G_t=
+\mathcal L_{\text{val}}^{(t)}
+-\mathcal L_{\text{train}}^{(t)}
+$$
+
+At epoch 8:
+
+$$
+G_8=0.58-0.05=0.53
+$$
+
+The best observed validation checkpoint occurs at:
+
+$$
+t^*=\arg\min_t
+\mathcal L_{\text{val}}^{(t)}
+$$
+
+$$
+\boxed{t^*=5}
+$$
+
+The subsequent increase in validation loss suggests overfitting.
+
+Training and validation losses should be measured under comparable conditions when interpreting this gap.
+
+---
+
+## 2.3.4 Advanced metrics to log
+
+| Category | Metrics |
+|---|---|
+| Optimization | Gradient norm, learning rate |
+| Model | Weight norm, parameter count |
+| Training | Epoch duration, throughput |
+| Generalization | Validation gap, subgroup error |
+| Resources | GPU utilization, peak memory |
+| Stability | NaN count, gradient overflow |
+| Deployment | Model size, inference latency |
+| Business | Revenue impact, forecast error |
+
+### Gradient norm
+
+$$
+\|\nabla_\theta\mathcal L\|_2
+=
+\sqrt{
+\sum_{j=1}^{p}
+\left(
+\frac{\partial\mathcal L}{\partial\theta_j}
+\right)^2
+}
+$$
+
+Useful for detecting:
+
+- Exploding gradients.
+- Vanishing gradients.
+- Optimization instability.
+
+### Weight norm
+
+$$
+\|\theta\|_2=
+\sqrt{\sum_{j=1}^{p}\theta_j^2}
+$$
+
+Useful for analyzing parameter growth and regularization.
+
+## Implementation
+
+### 1. MLflow — Parameter logging
+
+```python
+mlflow.log_param("learning_rate", 0.001)
+
+mlflow.log_params({
+    "batch_size": 64,
+    "epochs": 100,
+    "optimizer": "Adam",
+    "dropout": 0.2
+})
+```
+
+### 2. scikit-learn — Logging multiple metrics
+
+```python
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
+import numpy as np
+
+metrics = {
+    "val_mae": mean_absolute_error(
+        y_val, predictions
+    ),
+
+    "val_rmse": np.sqrt(
+        mean_squared_error(y_val, predictions)
+    ),
+
+    "val_r2": r2_score(
+        y_val, predictions
+    )
+}
+
+mlflow.log_metrics(metrics)
+```
+
+### 3. MLflow — Time-series metric logging
+
+```python
+for epoch in range(epochs):
+
+    train_loss = train_one_epoch()
+
+    val_loss = validate()
+
+    learning_rate = optimizer.param_groups[0]["lr"]
+
+    mlflow.log_metrics(
+        {
+            "train_loss": train_loss,
+            "val_loss": val_loss,
+            "learning_rate": learning_rate
+        },
+        step=epoch
+    )
+```

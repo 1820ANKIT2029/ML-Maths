@@ -1,0 +1,284 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.automated-model-testing
+title: "Automated Model Testing"
+description: "Automated model testing verifies that a trained model satisfies functional, statistical, behavioral and operational requirements."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 5.1 Definition
+
+Automated model testing verifies that a trained model satisfies functional, statistical, behavioral and operational requirements.
+
+ML testing is more complex than traditional software testing because many model outputs are probabilistic.
+
+## 5.2 Model testing categories
+
+| Test | Purpose |
+|---|---|
+| Training test | Verify model can train |
+| Prediction test | Verify inference executes |
+| Output shape test | Validate output dimensions |
+| Numerical test | Detect NaN and infinity |
+| Probability test | Validate probability constraints |
+| Performance test | Validate model quality |
+| Regression test | Compare with previous version |
+| Robustness test | Evaluate input perturbations |
+| Fairness test | Compare important subgroups |
+| Calibration test | Validate probability reliability |
+| Serialization test | Verify save and reload |
+| Latency test | Validate response times |
+| Memory test | Validate resource usage |
+| Compatibility test | Validate serving runtime |
+
+---
+
+## 5.3 Output shape testing
+
+For $N$ samples and $K$ classes,
+
+$$
+X\in\mathbb R^{N\times d}
+$$
+
+Expected probability output
+
+$$
+P\in[0,1]^{N\times K}
+$$
+
+[See implementation 1 (Python)](#1-python--output-shape-testing)
+
+## 5.4 Probability validity testing
+
+For each sample,
+
+$$
+0\leq p_{ij}\leq1
+$$
+
+For mutually exclusive and exhaustive classes,
+
+$$
+\sum_{j=1}^{K}p_{ij}=1
+$$
+
+[See implementation 2 (Python)](#2-python--probability-validity-testing)
+
+## 5.5 Performance testing
+
+Suppose the minimum required F1-score is 0.90.
+
+$$
+F1=\frac{2PR}{P+R}
+$$
+
+Acceptance condition
+
+$$
+F1_{\text{candidate}}\geq0.90
+$$
+
+[See implementation 3 (scikit-learn)](#3-scikit-learn--performance-testing)
+
+Evaluate using an appropriate release evaluation dataset and the intended production decision threshold.
+
+## 5.6 Model regression testing
+
+Compare a candidate model against a reference model on the same dataset.
+
+$$
+\Delta=M_{\text{candidate}}-M_{\text{reference}}
+$$
+
+For a higher-is-better metric,
+
+$$
+\Delta\geq-\epsilon
+$$
+
+Where $\epsilon$ represents the maximum acceptable degradation.
+
+### Example
+
+$$
+F1_{\text{reference}}=0.94
+$$
+
+$$
+F1_{\text{candidate}}=0.935
+$$
+
+$$
+\Delta=-0.005
+$$
+
+If
+
+$$
+\epsilon=0.01
+$$
+
+the candidate passes this point-estimate regression gate.
+
+A statistical gate can additionally account for sampling uncertainty.
+
+## 5.7 Model serialization testing
+
+A saved model should preserve its prediction behavior after loading.
+
+$$
+f_{\text{before}}(x)
+\approx
+f_{\text{after}}(x)
+$$
+
+[See implementation 4 (Python)](#4-python--model-serialization-testing)
+
+## 5.8 Behavioral testing
+
+Behavioral tests verify domain-specific expectations.
+
+For a model with an explicitly required monotonic relationship,
+
+$$
+x'_j>x_j
+\implies
+f(x')\geq f(x)
+$$
+
+with other features held constant.
+
+### Example
+
+If a fraud model is designed to be monotonically increasing with a specific risk feature, increasing that feature should not reduce the predicted risk.
+
+Such tests should reflect validated domain requirements.
+
+## 5.9 Robustness testing
+
+Consider a small valid perturbation $\delta$.
+
+$$
+x'=x+\delta
+$$
+
+Measure output sensitivity.
+
+$$
+S(x,\delta)=
+\frac{|f(x+\delta)-f(x)|}
+{\|\delta\|+\epsilon}
+$$
+
+Tests can evaluate
+
+- Slight numerical variations
+- Missing optional features
+- Unseen categories
+- Boundary values
+- Valid changes in input formatting
+- Noisy measurements
+
+## 5.10 Calibration testing
+
+For predicted probabilities close to $p$, the observed positive rate should also be close to $p$.
+
+$$
+P(Y=1\mid \hat P=p)\approx p
+$$
+
+Expected Calibration Error
+
+$$
+ECE=
+\sum_{m=1}^{M}
+\frac{|B_m|}{N}
+\left|
+acc(B_m)-conf(B_m)
+\right|
+$$
+
+This formulation uses confidence and accuracy within prediction bins. For binary positive-class calibration, compare mean predicted probability with the observed positive fraction in each bin.
+
+## Implementation
+
+### 1. Python — Output shape testing
+
+```python
+def test_prediction_shape(model, X_test):
+
+    probabilities = model.predict_proba(X_test)
+
+    assert probabilities.shape == (
+        len(X_test),
+        2
+    )
+```
+
+### 2. Python — Probability validity testing
+
+```python
+import numpy as np
+
+
+def test_probability_validity(model, X_test):
+
+    probabilities = model.predict_proba(X_test)
+
+    assert np.isfinite(probabilities).all()
+
+    assert np.all(probabilities >= 0)
+    assert np.all(probabilities <= 1)
+
+    assert np.allclose(
+        probabilities.sum(axis=1),
+        1.0,
+        atol=1e-6
+    )
+```
+
+### 3. scikit-learn — Performance testing
+
+```python
+from sklearn.metrics import f1_score
+
+
+def test_model_quality(model, X_eval, y_eval):
+
+    predictions = model.predict(X_eval)
+
+    score = f1_score(y_eval, predictions)
+
+    assert score >= 0.90
+```
+
+### 4. Python — Model serialization testing
+
+```python
+import joblib
+import numpy as np
+
+
+def test_serialization(model, X_test, tmp_path):
+
+    path = tmp_path / "model.joblib"
+
+    original = model.predict_proba(X_test)
+
+    joblib.dump(model, path)
+
+    restored_model = joblib.load(path)
+
+    restored = restored_model.predict_proba(X_test)
+
+    np.testing.assert_allclose(
+        original,
+        restored,
+        rtol=1e-6,
+        atol=1e-8
+    )
+```

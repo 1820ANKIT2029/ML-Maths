@@ -1,0 +1,130 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-prompt-versioning
+title: "LLM Prompt Versioning"
+description: "Prompt versioning is the process of tracking, storing and managing changes to prompts throughout the application lifecycle."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Prompt versioning is the process of tracking, storing and managing changes to prompts throughout the application lifecycle.
+
+A prompt is a production artifact that influences model behavior.
+
+Mathematically, an LLM application can be represented as
+
+$$
+Y\sim P_\theta(Y\mid P,X,C)
+$$
+
+Where,
+
+- $\theta$ = model parameters
+- $P$ = prompt
+- $X$ = user input
+- $C$ = additional context
+- $Y$ = generated output
+
+Even when model parameters remain unchanged,
+
+$$
+P_1\neq P_2
+$$
+
+can produce different output distributions.
+
+$$
+P_\theta(Y\mid P_1,X,C)
+\neq
+P_\theta(Y\mid P_2,X,C)
+$$
+
+## 1.1 Example prompt evolution
+
+### Version 1
+
+```text
+Answer the user's question about ticket cancellations.
+```
+
+### Version 2
+
+```text
+Answer the user's cancellation question using
+the provided cancellation policy.
+
+If the policy does not contain sufficient information,
+state that the answer cannot be determined.
+```
+
+### Version 3
+
+```text
+You are a ticket booking support assistant.
+
+Use the authorized booking details and applicable
+cancellation policy to answer the question.
+
+Requirements:
+- Cite the relevant policy section.
+- Do not invent refund amounts.
+- Explain uncertainty when information is missing.
+- Request confirmation before initiating cancellation.
+- Return the response using the required schema.
+```
+
+## 1.2 Prompt metadata
+
+```json
+{
+  "prompt_id": "refund-assistant",
+  "version": "3.0.0",
+  "status": "production",
+  "template_file": "refund-v3.txt",
+  "input_variables": [
+    "user_query",
+    "booking_details",
+    "retrieved_policy"
+  ],
+  "evaluation_dataset": "refund-eval-v4",
+  "model_config": "config-v8",
+  "git_commit": "8ac21fd"
+}
+```
+
+## 1.3 Prompt version comparison
+
+| Metric | v1 | v2 | v3 |
+|---|---:|---:|---:|
+| Answer correctness | 78% | 88% | 94% |
+| Groundedness | 70% | 90% | 96% |
+| Hallucination rate | 18% | 7% | 2% |
+| Average input tokens | 150 | 350 | 550 |
+| Average latency | 1.2 s | 1.5 s | 1.8 s |
+
+These are illustrative evaluation results.
+
+Prompt improvements may increase token consumption and latency.
+
+## 1.4 Prompt versioning tools
+
+- Git
+- MLflow Prompt Registry
+- Langfuse
+- LangSmith
+- Weights & Biases Weave
+- Custom database-backed prompt registries
+
+## Best practices
+
+- Store immutable prompt versions.
+- Maintain change history.
+- Record evaluation results.
+- Include prompt versions in inference traces.
+- Separate prompt templates from application logic.
+- Test prompts before promotion.
+- Maintain rollback support.

@@ -1,0 +1,183 @@
+---
+id: mlops-engineering.model-deployment-and-serving.batch-inference
+title: "Batch Inference"
+description: "Batch inference processes a collection of input samples together, usually through a scheduled or manually triggered job."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 1.1 Definition
+
+Batch inference processes a collection of input samples together, usually through a scheduled or manually triggered job.
+
+Predictions are stored for future consumption.
+
+## 1.2 Architecture
+
+<Diagram file="mlops-7-2" label="Batch Inference" />
+
+[Open full-size diagram](/figures/mlops-7-2.svg)
+
+## 1.3 Mathematical representation
+
+Given a dataset containing $N$ samples,
+
+$$
+X=
+\begin{bmatrix}
+x_1^T\\
+x_2^T\\
+\vdots\\
+x_N^T
+\end{bmatrix}
+\in\mathbb R^{N\times d}
+$$
+
+Batch inference computes
+
+$$
+\hat Y=f_\theta(X)
+$$
+
+For linear regression,
+
+$$
+\hat Y=XW+b
+$$
+
+For logistic regression,
+
+$$
+\hat Y=\sigma(XW+b)
+$$
+
+Where
+
+$$
+\sigma(z)=\frac{1}{1+e^{-z}}
+$$
+
+## 1.4 Batch processing time
+
+Let
+
+- $N$ — total samples
+- $B$ — batch size
+- $T_B$ — processing time per batch
+
+Number of batches
+
+$$
+K=\left\lceil\frac{N}{B}\right\rceil
+$$
+
+Approximate sequential inference time
+
+$$
+T_{\text{total}}\approx K T_B
+$$
+
+Throughput
+
+$$
+\boxed{
+Throughput=\frac{N}{T_{\text{total}}}
+}
+$$
+
+### Example
+
+Suppose
+
+$$
+N=1,000,000
+$$
+
+$$
+B=1000
+$$
+
+$$
+T_B=0.05\text{ seconds}
+$$
+
+Then
+
+$$
+K=1000
+$$
+
+$$
+T_{\text{total}}=1000\times0.05=50s
+$$
+
+$$
+Throughput=\frac{1,000,000}{50}
+$$
+
+$$
+\boxed{20,000\text{ samples/sec}}
+$$
+
+This excludes data loading, preprocessing and storage overhead.
+
+## 1.5 Python implementation
+
+[See implementation 1 (pandas)](#1-pandas--python-implementation)
+
+## 1.6 Applications
+
+- Customer churn prediction
+- Credit risk scoring
+- Daily product recommendations
+- Demand forecasting
+- Customer segmentation
+- Inventory optimization
+
+### Ticket booking example
+
+Every night, generate personalized event recommendations for all users and store the results in Redis.
+
+When a user opens the application, the recommendation service retrieves the precomputed results.
+
+## 1.7 Advantages and disadvantages
+
+| Advantages | Disadvantages |
+|---|---|
+| High throughput | Predictions can become stale |
+| Lower cost per prediction | Unsuitable for immediate decisions |
+| Efficient GPU utilization | Large job failures require recovery |
+| Simple scheduling | Requires prediction storage |
+| Easy parallelization | Delayed response to new information |
+
+## Tools
+
+- Apache Spark
+- Apache Airflow
+- Ray Data
+- Kubernetes Jobs
+- Kubernetes CronJobs
+- AWS SageMaker Batch Transform
+
+## Implementation
+
+### 1. pandas — Python implementation
+
+```python
+import pandas as pd
+
+for batch in pd.read_csv(
+    "customers.csv",
+    chunksize=1000
+):
+    features = batch[feature_columns]
+
+    predictions = model.predict(features)
+
+    batch["prediction"] = predictions
+
+    save_predictions(batch)
+```

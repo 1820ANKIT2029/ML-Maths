@@ -1,0 +1,156 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.parameterization
+title: "Parameterization"
+description: "Parameterization makes a pipeline reusable by allowing execution-specific configuration to be supplied externally."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Parameterization makes a pipeline reusable by allowing execution-specific configuration to be supplied externally.
+
+Instead of maintaining separate pipelines for every algorithm, dataset and environment, define one configurable workflow.
+
+## Mathematical representation
+
+$$
+Y=\mathcal P(D;\lambda)
+$$
+
+Where:
+
+$$
+\lambda=
+(\text{model},\text{date},\text{seed},
+\text{environment},\text{hyperparameters})
+$$
+
+## Types of parameters
+
+| Category | Examples |
+|---|---|
+| Data | Dataset URI, partition date |
+| Model | Algorithm, architecture |
+| Training | Learning rate, epochs |
+| Evaluation | Metric, threshold |
+| Resources | CPU, memory, GPU |
+| Environment | Development, staging |
+| Execution | Backfill, retraining |
+| Monitoring | Notification thresholds |
+| Randomness | Random seed |
+
+## Example configuration
+
+```yaml
+pipeline:
+  name: ticket-demand-training
+  version: 3
+
+execution:
+  environment: staging
+  mode: scheduled
+
+data:
+  interval_start: "2027-01-01T00:00:00Z"
+  interval_end: "2027-01-02T00:00:00Z"
+  dataset_version: v12
+
+features:
+  version: v4
+  window_hours: 24
+
+model:
+  algorithm: xgboost
+  max_depth: 8
+  learning_rate: 0.05
+  n_estimators: 500
+
+training:
+  seed: 42
+
+evaluation:
+  max_mae: 15
+  max_rmse: 22
+
+resources:
+  cpu: 4
+  memory_gb: 8
+
+deployment:
+  enabled: false
+```
+
+## Parameter validation
+
+[See implementation 1 (Python)](#1-python--parameter-validation)
+
+## Example invocations
+
+[See implementation 2 (Shell)](#2-shell--example-invocations)
+
+[See implementation 3 (Shell)](#3-shell--example-invocations)
+
+## Parameterization vs hyperparameter tuning
+
+| Parameterization | Hyperparameter tuning |
+|---|---|
+| Makes execution configurable | Searches for optimal configuration |
+| Covers infrastructure and data | Primarily modeling parameters |
+| May use a single configuration | Evaluates multiple configurations |
+| Provides workflow flexibility | Improves validation performance |
+
+The resolved configuration should be saved with the corresponding pipeline run.
+
+## Implementation
+
+### 1. Python — Parameter validation
+
+```python
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class TrainingConfig(BaseModel):
+
+    algorithm: Literal[
+        "random_forest",
+        "xgboost"
+    ]
+
+    max_depth: int = Field(
+        ge=1,
+        le=50
+    )
+
+    n_estimators: int = Field(
+        ge=10,
+        le=2000
+    )
+
+    seed: int = Field(ge=0)
+
+    max_mae: float = Field(gt=0)
+```
+
+### 2. Shell — Example invocations
+
+```bash
+python train.py \
+    --model random_forest \
+    --max-depth 10 \
+    --seed 42
+```
+
+### 3. Shell — Example invocations
+
+```bash
+python train.py \
+    --model xgboost \
+    --max-depth 8 \
+    --seed 42
+```

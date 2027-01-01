@@ -1,0 +1,330 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.pipeline-dags
+title: "Pipeline DAGs"
+description: "A Directed Acyclic Graph (DAG) is a directed graph containing no directed cycles."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A **Directed Acyclic Graph (DAG)** is a directed graph containing no directed cycles.
+
+In ML orchestration:
+
+- Vertices represent tasks.
+- Directed edges represent dependencies.
+- Acyclicity ensures that dependencies can be resolved in a valid execution order.
+
+## Mathematical representation
+
+$$
+G=(V,E)
+$$
+
+Where:
+
+$$
+V=\{v_1,v_2,\ldots,v_n\}
+$$
+
+is the set of tasks.
+
+$$
+E\subseteq V\times V
+$$
+
+is the set of directed dependencies.
+
+An edge:
+
+$$
+(u,v)\in E
+$$
+
+means that task $v$ depends on task $u$.
+
+For a DAG:
+
+$$
+\nexists v\in V:v\leadsto v
+$$
+
+where the path must contain at least one edge.
+
+---
+
+## 4.1.1 Example DAG
+
+<Diagram file="mlops-4-3" label="Pipeline DAGs — Example DAG" />
+
+[Open full-size diagram](/figures/mlops-4-3.svg)
+
+Task set:
+
+$$
+V=\{A,B,C,D,E,F,G,H\}
+$$
+
+Dependency set:
+
+$$
+E=
+\{
+(A,B),(B,C),(C,D),(C,E),
+(C,F),(D,G),(E,G),(F,G),(G,H)
+\}
+$$
+
+## 4.1.2 Topological sorting
+
+A topological ordering is a linear ordering of vertices such that:
+
+$$
+(u,v)\in E
+\implies
+order(u)<order(v)
+$$
+
+Possible execution orders:
+
+$$
+A,B,C,D,E,F,G,H
+$$
+
+$$
+A,B,C,F,E,D,G,H
+$$
+
+$$
+A,B,C,E,D,F,G,H
+$$
+
+All are valid because $D,E,F$ are independent.
+
+### Kahn's algorithm
+
+1. Calculate the indegree of every vertex.
+2. Insert all zero-indegree vertices into a queue.
+3. Remove a vertex from the queue.
+4. Reduce the indegree of its neighbouring vertices.
+5. Add newly eligible vertices.
+6. Repeat until the queue becomes empty.
+
+If fewer than $\vert V\vert $ vertices are processed, a cycle exists.
+
+### Python implementation
+
+[See implementation 1 (Python)](#1-python--python-implementation)
+
+Time complexity:
+
+$$
+\boxed{O(|V|+|E|)}
+$$
+
+Space complexity:
+
+$$
+\boxed{O(|V|+|E|)}
+$$
+
+A runtime scheduler additionally considers task completion, retries, resource availability and trigger conditions.
+
+---
+
+## 4.1.3 Parallel execution
+
+Two tasks can potentially execute in parallel when neither depends on the other.
+
+$$
+u\not\leadsto v
+\quad\land\quad
+v\not\leadsto u
+$$
+
+This assumes sufficient resources and no conflicting side effects.
+
+### Sequential pipeline
+
+<Diagram file="mlops-4-4" label="Pipeline DAGs — Sequential pipeline" />
+
+[Open full-size diagram](/figures/mlops-4-4.svg)
+
+### Parallel pipeline
+
+<Diagram file="mlops-4-5" label="Pipeline DAGs — Parallel pipeline" />
+
+[Open full-size diagram](/figures/mlops-4-5.svg)
+
+---
+
+## 4.1.4 Critical path
+
+The critical path is the longest execution-time path through a dependency graph.
+
+It determines a lower bound on total pipeline execution time.
+
+For task $v$, let:
+
+- $d(v)$ be its execution duration.
+- $Pred(v)$ be its predecessor set.
+
+Earliest completion time:
+
+$$
+EF(v)=d(v)+
+\max_{u\in Pred(v)}EF(u)
+$$
+
+For source vertices:
+
+$$
+EF(v)=d(v)
+$$
+
+Critical path duration:
+
+$$
+\boxed{
+T_{\text{critical}}=\max_{v\in V}EF(v)
+}
+$$
+
+### Numerical example
+
+| Task | Duration |
+|---|---:|
+| Data ingestion | 10 min |
+| Validation | 5 min |
+| Feature engineering | 15 min |
+| Random Forest | 20 min |
+| XGBoost | 30 min |
+| MLP | 45 min |
+| Evaluation | 5 min |
+| Registration | 2 min |
+
+Sequential execution:
+
+$$
+T_s=10+5+15+20+30+45+5+2
+$$
+
+$$
+T_s=132\text{ minutes}
+$$
+
+Parallel training:
+
+$$
+T_p=10+5+15+\max(20,30,45)+5+2
+$$
+
+$$
+T_p=82\text{ minutes}
+$$
+
+Speedup:
+
+$$
+S=\frac{T_s}{T_p}
+$$
+
+$$
+S=\frac{132}{82}
+$$
+
+$$
+\boxed{S\approx1.61\times}
+$$
+
+Time reduction:
+
+$$
+\frac{132-82}{132}\times100
+$$
+
+$$
+\boxed{37.88\%}
+$$
+
+This assumes sufficient resources and negligible orchestration overhead.
+
+---
+
+## 4.1.5 Common DAG patterns
+
+| Pattern | Description | ML example |
+|---|---|---|
+| Linear | Sequential dependencies | Cleaning → training |
+| Fan-out | One task creates multiple branches | Train several models |
+| Fan-in | Multiple branches converge | Model comparison |
+| Diamond | Split followed by convergence | Parallel feature generation |
+| Conditional branching | Execute based on conditions | Accept or reject model |
+| Map-reduce | Apply operations and aggregate results | Cross-validation |
+| Dynamic task generation | Create tasks at runtime | Train per customer |
+| Subworkflow | Reuse a group of tasks | Shared preprocessing |
+| Scatter-gather | Distribute work and gather outputs | Hyperparameter search |
+
+### Dynamic fan-out example
+
+<Diagram file="mlops-4-6" label="Pipeline DAGs — Dynamic fan-out example" />
+
+[Open full-size diagram](/figures/mlops-4-6.svg)
+
+### How can retraining happen if a DAG cannot contain cycles?
+
+Each retraining operation creates a new pipeline run.
+
+$$
+G_1\rightarrow G_2\rightarrow G_3
+$$
+
+A monitoring event can trigger a new DAG execution without creating a cycle inside an individual DAG.
+
+## Implementation
+
+### 1. Python — Python implementation
+
+```python
+from collections import defaultdict, deque
+
+
+def topological_sort(vertices, edges):
+
+    graph = defaultdict(list)
+
+    indegree = {v: 0 for v in vertices}
+
+    for u, v in edges:
+        graph[u].append(v)
+        indegree[v] += 1
+
+    queue = deque(
+        v for v in vertices
+        if indegree[v] == 0
+    )
+
+    order = []
+
+    while queue:
+
+        node = queue.popleft()
+
+        order.append(node)
+
+        for neighbour in graph[node]:
+
+            indegree[neighbour] -= 1
+
+            if indegree[neighbour] == 0:
+                queue.append(neighbour)
+
+    if len(order) != len(vertices):
+        raise ValueError("Cycle detected")
+
+    return order
+```

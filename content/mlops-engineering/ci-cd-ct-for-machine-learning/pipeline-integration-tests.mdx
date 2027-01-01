@@ -1,0 +1,161 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.pipeline-integration-tests
+title: "Pipeline Integration Tests"
+description: "Pipeline integration tests verify that multiple ML components interact correctly across the training, evaluation, registration and serving lifecycle."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 6.1 Definition
+
+Pipeline integration tests verify that multiple ML components interact correctly across the training, evaluation, registration and serving lifecycle.
+
+A component can pass all its unit tests while the complete pipeline still fails.
+
+## 6.2 Testing hierarchy
+
+| Test level | Scope | Relative cost |
+|---|---|---|
+| Unit test | Individual function | Low |
+| Component test | Single pipeline stage | Low–medium |
+| Integration test | Multiple interacting stages | Medium |
+| End-to-end test | Complete workflow | High |
+| Production smoke test | Deployed service | Variable |
+| Load test | System under traffic | High |
+
+## 6.3 Integration test architecture
+
+<Diagram file="mlops-8-7" label="Pipeline Integration Tests — Integration test architecture" />
+
+[Open full-size diagram](/figures/mlops-8-7.svg)
+
+## 6.4 Important integration tests
+
+| Integration | Validation |
+|---|---|
+| Data ingestion → preprocessing | Schema compatibility |
+| Preprocessing → training | Feature dimensions and types |
+| Training → evaluation | Model output compatibility |
+| Training → registry | Successful artifact registration |
+| Registry → serving | Correct model loading |
+| Feature store → inference | Feature consistency |
+| Inference → API | Response contract |
+| API → monitoring | Metrics and logs generated |
+| Deployment → rollback | Previous release recoverable |
+
+## 6.5 End-to-end pipeline test
+
+[See implementation 1 (scikit-learn)](#1-scikit-learn--end-to-end-pipeline-test)
+
+This test verifies dataset generation, splitting, preprocessing, training, serialization and inference. Registry, network and deployment integrations require additional tests.
+
+## 6.6 Training-serving skew testing
+
+Training-serving skew occurs when the same raw input produces different features during training and inference.
+
+$$
+P_{\text{train}}(x)\neq P_{\text{serve}}(x)
+$$
+
+A consistency requirement is
+
+$$
+\|P_{\text{train}}(x)-P_{\text{serve}}(x)\|_\infty
+\leq\epsilon
+$$
+
+[See implementation 2 (Python)](#2-python--training-serving-skew-testing)
+
+## 6.7 Failure recovery testing
+
+Integration tests should also cover
+
+- Missing datasets
+- Unavailable model registry
+- Failed artifact downloads
+- Training worker interruption
+- Invalid model files
+- Duplicate training events
+- Deployment timeouts
+- Failed readiness probes
+- Rollback failures
+
+## Implementation
+
+### 1. scikit-learn — End-to-end pipeline test
+
+```python
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+import joblib
+import numpy as np
+
+
+def test_end_to_end_pipeline(tmp_path):
+
+    X, y = make_classification(
+        n_samples=1000,
+        n_features=10,
+        n_informative=7,
+        random_state=42
+    )
+
+    X_train, X_test, y_train, y_test = (
+        train_test_split(
+            X,
+            y,
+            test_size=0.2,
+            random_state=42,
+            stratify=y
+        )
+    )
+
+    pipeline = Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", LogisticRegression(max_iter=1000))
+    ])
+
+    pipeline.fit(X_train, y_train)
+
+    predictions = pipeline.predict_proba(X_test)
+
+    path = tmp_path / "pipeline.joblib"
+
+    joblib.dump(pipeline, path)
+
+    restored = joblib.load(path)
+
+    restored_predictions = restored.predict_proba(X_test)
+
+    assert predictions.shape == (200, 2)
+
+    assert np.isfinite(predictions).all()
+
+    np.testing.assert_allclose(
+        predictions,
+        restored_predictions
+    )
+```
+
+### 2. Python — Training-serving skew testing
+
+```python
+def test_feature_consistency(raw_input):
+
+    training_features = training_transform(raw_input)
+
+    serving_features = serving_transform(raw_input)
+
+    np.testing.assert_allclose(
+        training_features,
+        serving_features,
+        atol=1e-6
+    )
+```

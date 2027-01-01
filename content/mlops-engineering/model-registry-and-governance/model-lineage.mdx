@@ -1,0 +1,108 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-lineage
+title: "Model Lineage"
+description: "Model lineage describes the complete history and dependencies involved in producing a model."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 3.1 Definition
+
+Model lineage describes the complete history and dependencies involved in producing a model.
+
+It answers the question **How was this model created?**
+
+## 3.2 Lineage graph
+
+<Diagram file="mlops-6-4" label="Model Lineage — Lineage graph" />
+
+[Open full-size diagram](/figures/mlops-6-4.svg)
+
+## 3.3 Mathematical representation
+
+Lineage can be represented as a directed graph.
+
+$$
+G=(V,E)
+$$
+
+Where
+
+$$
+V=D\cup C\cup R\cup M\cup A
+$$
+
+- $D$ — datasets
+- $C$ — code and configurations
+- $R$ — training runs
+- $M$ — models
+- $A$ — artifacts and reports
+
+An edge
+
+$$
+(u,v)\in E
+$$
+
+indicates that $v$ depends on or was derived from $u$.
+
+## 3.4 Backward lineage
+
+Find all upstream dependencies of a model.
+
+$$
+Ancestors(M)=\{v\mid v\rightsquigarrow M\}
+$$
+
+Useful for investigating
+
+- Which dataset produced the model?
+- Which preprocessing pipeline was used?
+- Which code introduced a performance regression?
+
+## 3.5 Forward lineage
+
+Find all downstream dependencies of an artifact.
+
+$$
+Descendants(D)=\{v\mid D\rightsquigarrow v\}
+$$
+
+Suppose dataset v3 contains incorrectly labeled transactions.
+
+Forward lineage identifies every affected model, evaluation report and deployment.
+
+Graph traversal using BFS or DFS requires
+
+$$
+O(|V|+|E|)
+$$
+
+in the worst case.
+
+## 3.6 Types of lineage
+
+| Type | Tracks |
+|---|---|
+| Data lineage | Data sources and transformations |
+| Feature lineage | Feature derivation |
+| Code lineage | Source code dependencies |
+| Experiment lineage | Training runs and configurations |
+| Model lineage | Model origins and relationships |
+| Deployment lineage | Releases and serving environments |
+| Prediction lineage | Model and feature versions used for predictions |
+
+## 3.7 Lineage tools
+
+- MLflow
+- OpenLineage
+- Marquez
+- DataHub
+- OpenMetadata
+- DVC
+- lakeFS
+
+MLflow can automatically connect registered models to originating runs. Complete enterprise lineage requires additional instrumentation for datasets, features and deployments.

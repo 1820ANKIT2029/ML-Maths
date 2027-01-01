@@ -1,0 +1,106 @@
+---
+id: mlops-engineering.model-deployment-and-serving.blue-green-model-deployment
+title: "Blue-green Model Deployment"
+description: "Blue-green deployment maintains two independently deployable production environments."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 10.1 Definition
+
+Blue-green deployment maintains two independently deployable production environments.
+
+- **Blue** — currently active environment.
+- **Green** — new candidate environment.
+
+After validation, production traffic switches from Blue to Green.
+
+## 10.2 Architecture
+
+<Diagram file="mlops-7-13" label="Blue-green Model Deployment" />
+
+[Open full-size diagram](/figures/mlops-7-13.svg)
+
+## 10.3 Deployment procedure
+
+1. Keep Blue serving production traffic.
+2. Deploy the new model in Green.
+3. Load and warm up the model.
+4. Run integration and performance tests.
+5. Verify feature and schema compatibility.
+6. Switch production routing to Green.
+7. Monitor the release.
+8. Retain Blue during the rollback window.
+
+## 10.4 Resource requirement
+
+If one environment requires $R$ resources,
+
+$$
+R_{\text{total}}\approx2R
+$$
+
+Suppose one environment requires
+
+- 8 GPUs
+- 64 CPU cores
+- 256 GB RAM
+
+During a fully duplicated rollout,
+
+| Resource | Total requirement |
+|---|---:|
+| GPUs | 16 |
+| CPU cores | 128 |
+| RAM | 512 GB |
+
+## 10.5 Kubernetes implementation concept
+
+Create two deployments with different labels.
+
+```yaml
+labels:
+  app: fraud-inference
+  color: blue
+```
+
+```yaml
+labels:
+  app: fraud-inference
+  color: green
+```
+
+Initially, the Service selects Blue.
+
+```yaml
+selector:
+  app: fraud-inference
+  color: blue
+```
+
+After validation, switch the selector to Green.
+
+```yaml
+selector:
+  app: fraud-inference
+  color: green
+```
+
+Existing connections and endpoint propagation can temporarily delay the complete traffic transition.
+
+## Advantages
+
+- Fast traffic switch
+- Straightforward rollback
+- Isolated candidate testing
+- Minimal planned downtime
+
+## Disadvantages
+
+- Higher infrastructure cost
+- Duplicate resource requirements
+- Shared database compatibility requirements
+- Full traffic exposure immediately after switching

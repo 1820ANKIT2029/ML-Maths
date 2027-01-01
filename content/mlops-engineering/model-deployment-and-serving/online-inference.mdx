@@ -1,0 +1,94 @@
+---
+id: mlops-engineering.model-deployment-and-serving.online-inference
+title: "Online Inference"
+description: "Online inference generates predictions on demand when an application submits an inference request."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 2.1 Definition
+
+Online inference generates predictions on demand when an application submits an inference request.
+
+The requesting application typically waits for the prediction.
+
+## 2.2 Architecture
+
+<Diagram file="mlops-7-3" label="Online Inference" />
+
+[Open full-size diagram](/figures/mlops-7-3.svg)
+
+## 2.3 End-to-end latency
+
+$$
+T_{\text{total}}=
+T_{\text{network}}+
+T_{\text{queue}}+
+T_{\text{features}}+
+T_{\text{pre}}+
+T_{\text{model}}+
+T_{\text{post}}
+$$
+
+### Example
+
+| Component | Latency |
+|---|---:|
+| Network | 5 ms |
+| Queue waiting | 3 ms |
+| Feature retrieval | 10 ms |
+| Preprocessing | 2 ms |
+| Model execution | 15 ms |
+| Postprocessing | 2 ms |
+| **Total** | **37 ms** |
+
+Optimizing only model execution may have limited impact when feature retrieval or networking dominates latency.
+
+## 2.4 Request example
+
+```http
+POST /v1/predict
+Content-Type: application/json
+```
+
+```json
+{
+  "booking_amount": 4500,
+  "account_age_days": 12,
+  "failed_payments": 3,
+  "bookings_last_hour": 8
+}
+```
+
+Response
+
+```json
+{
+  "fraud_probability": 0.89,
+  "decision": "MANUAL_REVIEW",
+  "model_version": "12"
+}
+```
+
+## 2.5 Applications
+
+- Search ranking
+- Dynamic pricing
+- Recommendation systems
+- Fraud detection
+- Personalized advertisements
+- Chatbots
+
+## 2.6 Challenges
+
+- Low-latency feature retrieval
+- Traffic spikes
+- Concurrent requests
+- Network failures
+- Cold starts
+- Training-serving skew
+- Model loading time
+- Dependency availability

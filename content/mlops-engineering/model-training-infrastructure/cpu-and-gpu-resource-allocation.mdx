@@ -1,0 +1,134 @@
+---
+id: mlops-engineering.model-training-infrastructure.cpu-and-gpu-resource-allocation
+title: "CPU and GPU Resource Allocation"
+description: "Resource allocation determines how much computational capacity, memory, storage and network bandwidth a training job receives."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Resource allocation determines how much computational capacity, memory, storage and network bandwidth a training job receives.
+
+## CPU vs GPU
+
+| Property | CPU | GPU |
+|---|---|---|
+| Architecture | Few powerful cores | Many parallel processing units |
+| Execution | General-purpose | Massively parallel |
+| Control flow | Strong | Less efficient with divergent branches |
+| Matrix multiplication | Moderate | High throughput |
+| Data preprocessing | Excellent | Useful for supported operations |
+| Deep learning | Suitable for smaller workloads | Generally preferred |
+| Memory | System RAM | Device VRAM for discrete GPUs |
+| Cost | Generally lower per instance | Generally higher per accelerator |
+
+## Why GPUs accelerate deep learning
+
+Consider a fully connected layer.
+
+$$
+Y=XW+b
+$$
+
+Where
+
+$$
+X\in\mathbb R^{B\times d}
+$$
+
+$$
+W\in\mathbb R^{d\times h}
+$$
+
+$$
+Y\in\mathbb R^{B\times h}
+$$
+
+The approximate number of floating-point operations is
+
+$$
+FLOPs\approx 2Bdh
+$$
+
+Each output element can be computed independently.
+
+$$
+Y_{ij}=\sum_{k=1}^{d}X_{ik}W_{kj}+b_j
+$$
+
+GPUs exploit this parallelism.
+
+## GPU memory estimation
+
+Training memory consists of
+
+$$
+M_{\text{total}}=
+M_{\text{parameters}}+
+M_{\text{gradients}}+
+M_{\text{optimizer}}+
+M_{\text{activations}}+
+M_{\text{overhead}}
+$$
+
+### FP32 training with Adam
+
+| Component | Bytes per parameter |
+|---|---:|
+| Model weights | 4 |
+| Gradients | 4 |
+| First moment | 4 |
+| Second moment | 4 |
+| Total | 16 |
+
+For a model containing one billion parameters,
+
+$$
+M=10^9\times16
+$$
+
+$$
+\boxed{M=16\text{ GB}}
+$$
+
+This excludes activations, temporary buffers and framework overhead.
+
+## Resource allocation in Kubernetes
+
+```yaml
+resources:
+  requests:
+    cpu: "4"
+    memory: "16Gi"
+    nvidia.com/gpu: "1"
+  limits:
+    cpu: "8"
+    memory: "32Gi"
+    nvidia.com/gpu: "1"
+```
+
+This configuration requests one NVIDIA GPU, four CPU cores and 16 GiB of RAM, with higher CPU and memory limits.
+
+## Common bottlenecks
+
+| Problem | Possible solution |
+|---|---|
+| GPU out of memory | Smaller batches, sharding, activation checkpointing |
+| Low GPU utilization | Optimize data loading |
+| CPU saturation | Parallel preprocessing, additional CPU resources |
+| Slow disk reads | Local SSD caching |
+| Slow GPU communication | Faster interconnects |
+| Memory fragmentation | Improve allocation patterns |
+
+## Resource monitoring
+
+- `nvidia-smi`
+- NVIDIA DCGM
+- Prometheus
+- Grafana
+- PyTorch Profiler
+- TensorBoard Profiler

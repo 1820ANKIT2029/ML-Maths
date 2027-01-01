@@ -1,0 +1,145 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.agent-trace-and-tool-call-monitoring
+title: "Agent Trace and Tool-call Monitoring"
+description: "An AI agent can perform multiple model calls, retrieve external information, invoke tools and maintain workflow state to accomplish a task."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+An AI agent can perform multiple model calls, retrieve external information, invoke tools and maintain workflow state to accomplish a task.
+
+Agent monitoring evaluates the observable execution sequence and the correctness of its actions.
+
+## 15.1 Agent execution lifecycle
+
+<Diagram file="mlops-12-11" label="Agent Trace and Tool-call Monitoring — Agent execution lifecycle" />
+
+[Open full-size diagram](/figures/mlops-12-11.svg)
+
+## 15.2 Example agent trace
+
+| Step | Operation | Result |
+|---|---|---|
+| 1 | Receive cancellation request | Success |
+| 2 | Retrieve authorized booking | Success |
+| 3 | Retrieve applicable policy | Success |
+| 4 | Calculate refund using business service | ₹750 |
+| 5 | Request confirmation | Approved |
+| 6 | Execute cancellation | Success |
+| 7 | Verify final booking state | Cancelled |
+| 8 | Generate response | Success |
+
+## 15.3 Tool-call log
+
+```json
+{
+  "trace_id": "agent-1005",
+  "step": 6,
+  "tool_name": "cancel_booking",
+  "tool_version": "v2",
+  "booking_reference": "tokenized-reference",
+  "authorization": "approved",
+  "confirmation": "verified",
+  "idempotency_key": "operation-501",
+  "execution_time_ms": 180,
+  "status": "success"
+}
+```
+
+Record tool requests, execution outcomes, validation decisions and externally observable workflow state. Private model reasoning is unnecessary for operational tracing.
+
+## 15.4 Agent evaluation metrics
+
+### Task success rate
+
+$$
+TSR=\frac{N_{\text{successful tasks}}}
+{N_{\text{attempted tasks}}}
+$$
+
+### Tool selection accuracy
+
+$$
+TSA=\frac{N_{\text{correct tool selections}}}
+{N_{\text{evaluated selections}}}
+$$
+
+### Argument correctness
+
+$$
+AC=\frac{N_{\text{correct argument sets}}}
+{N_{\text{evaluated argument sets}}}
+$$
+
+### Tool execution success rate
+
+$$
+TESR=\frac{N_{\text{successful tool executions}}}
+{N_{\text{attempted tool executions}}}
+$$
+
+### Average steps per task
+
+$$
+AverageSteps=\frac1N\sum_{i=1}^{N}S_i
+$$
+
+### Loop rate
+
+$$
+LoopRate=
+\frac{N_{\text{tasks with unwanted loops}}}
+{N_{\text{tasks}}}
+$$
+
+## 15.5 Compound reliability of agents
+
+Suppose a task requires $n$ successful sequential steps, each independently succeeding with probability $p$.
+
+$$
+P_{\text{success}}=p^n
+$$
+
+For
+
+$$
+p=0.98,\quad n=10
+$$
+
+$$
+P_{\text{success}}=0.98^{10}
+$$
+
+$$
+\boxed{P_{\text{success}}\approx81.71\%}
+$$
+
+| Steps | Task success at 98% per-step success |
+|---:|---:|
+| 1 | 98.00% |
+| 5 | 90.39% |
+| 10 | 81.71% |
+| 20 | 66.76% |
+| 50 | 36.42% |
+
+Real workflows contain dependent failures, retries and recovery paths, but this example illustrates how unnecessary steps can reduce reliability.
+
+## 15.6 Agent execution budgets
+
+```yaml
+agent:
+  max_steps: 10
+  max_tool_calls: 8
+  max_total_tokens: 20000
+  max_execution_time_seconds: 60
+  max_cost_usd: 0.10
+  repeated_action_limit: 2
+  require_confirmation_for_writes: true
+```
+
+These controls help prevent uncontrolled execution, repeated side effects and excessive expenditure.

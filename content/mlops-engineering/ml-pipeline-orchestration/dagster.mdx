@@ -1,0 +1,136 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.dagster
+title: "Dagster"
+description: "Dagster is a data orchestrator centered around software-defined assets."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Dagster is a data orchestrator centered around **software-defined assets**.
+
+An asset represents a persistent data product such as:
+
+- Database table.
+- Dataset.
+- Feature table.
+- Trained model.
+- Evaluation report.
+
+Dagster models the computations that produce these assets and their dependencies. ([dagster.io](https://dagster.io/docs/guides/build/assets))
+
+## Asset-oriented architecture
+
+<Diagram file="mlops-4-17" label="Dagster — Asset-oriented architecture" />
+
+[Open full-size diagram](/figures/mlops-4-17.svg)
+
+## Core concepts
+
+| Concept | Meaning |
+|---|---|
+| Asset | Persistent data product |
+| Materialization | Execution that produces an asset |
+| Op | Computational operation |
+| Job | Executable workflow |
+| Resource | External service or dependency |
+| IO Manager | Input-output persistence |
+| Partition | Logical subset of an asset |
+| Schedule | Time-based automation |
+| Sensor | Condition-driven automation |
+| Asset check | Data quality verification |
+| Asset lineage | Dependency relationships |
+
+## Example
+
+[See implementation 1 (Dagster)](#1-dagster--example)
+
+### Asset dependency representation
+
+$$
+A_1=\operatorname{Extract}(D)
+$$
+
+$$
+A_2=\operatorname{Validate}(A_1)
+$$
+
+$$
+A_3=\operatorname{Features}(A_2)
+$$
+
+$$
+A_4=\operatorname{Train}(A_3)
+$$
+
+The dependency relationships naturally describe asset lineage.
+
+## Advantages
+
+- Strong asset-centric design.
+- Useful data lineage.
+- Partition management.
+- Asset-level quality checks.
+- Suitable for feature engineering platforms.
+
+## Limitations
+
+- Requires familiarity with asset-based modeling.
+- Operational setup for shared deployments.
+- Advanced resource and storage configuration adds complexity.
+
+## When to choose Dagster
+
+Choose Dagster when the central concern is maintaining dependable datasets, features and other versioned data products across multiple workflows.
+
+## Implementation
+
+### 1. Dagster — Example
+
+```python
+from dagster import asset, Definitions
+
+
+@asset
+def raw_bookings():
+    return extract_bookings()
+
+
+@asset
+def validated_bookings(raw_bookings):
+    return validate_dataset(raw_bookings)
+
+
+@asset
+def training_features(validated_bookings):
+    return generate_features(
+        validated_bookings
+    )
+
+
+@asset
+def demand_model(training_features):
+    return train_model(
+        training_features
+    )
+
+
+@asset
+def evaluation_report(demand_model):
+    return evaluate_model(demand_model)
+
+
+defs = Definitions(
+    assets=[
+        raw_bookings,
+        validated_bookings,
+        training_features,
+        demand_model,
+        evaluation_report
+    ]
+)
+```

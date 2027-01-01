@@ -1,0 +1,82 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.opentelemetry
+title: "OpenTelemetry"
+description: "OpenTelemetry (OTel) is an open-source, vendor-neutral observability framework for instrumenting applications and collecting, processing and exporting telemetry data."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+OpenTelemetry (OTel) is an open-source, vendor-neutral observability framework for instrumenting applications and collecting, processing and exporting telemetry data. ([opentelemetry.io](https://opentelemetry.io/docs/what-is-opentelemetry/))
+
+## Three major observability signals
+
+| Signal | Answers |
+|---|---|
+| Metrics | How much or how often? |
+| Logs | What happened? |
+| Traces | Where and how did it happen? |
+
+## OpenTelemetry components
+
+| Component | Responsibility |
+|---|---|
+| API | Interfaces for instrumentation |
+| SDK | Implements telemetry generation |
+| Instrumentation | Captures application operations |
+| Collector | Receives, processes and exports telemetry |
+| Exporter | Sends telemetry to a destination |
+| OTLP | OpenTelemetry communication protocol |
+| Context propagation | Maintains relationships across services |
+| Semantic conventions | Standardizes telemetry attributes |
+
+## Architecture
+
+<Diagram file="mlops-9-5" label="OpenTelemetry" />
+
+[Open full-size diagram](/figures/mlops-9-5.svg)
+
+## Example custom instrumentation in Python
+
+[See implementation 1 (Python)](#1-python--example-custom-instrumentation-in-python)
+
+This example assumes the OpenTelemetry SDK and exporter have already been configured.
+
+Useful custom spans include
+
+- `feature.fetch`
+- `feature.validate`
+- `model.load`
+- `model.predict`
+- `model.postprocess`
+- `prediction.publish`
+
+## Implementation
+
+### 1. Python — Example custom instrumentation in Python
+
+```python
+from opentelemetry import trace
+
+tracer = trace.get_tracer("ml-inference")
+
+def predict(features):
+    with tracer.start_as_current_span(
+        "model.predict"
+    ) as span:
+
+        span.set_attribute("model.name", "cancellation")
+        span.set_attribute("model.version", "v3")
+
+        with tracer.start_as_current_span("preprocessing"):
+            processed = preprocess(features)
+
+        with tracer.start_as_current_span("inference"):
+            result = model.predict(processed)
+
+        return result
+```

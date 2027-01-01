@@ -1,0 +1,132 @@
+---
+id: mlops-engineering.model-reliability-and-sre.service-level-indicators-slis
+title: "Service Level Indicators (SLIs)"
+description: "A Service Level Indicator is a quantitative measurement of a particular aspect of service performance or reliability."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+A **Service Level Indicator** is a quantitative measurement of a particular aspect of service performance or reliability.
+
+An SLI tells us how well a system is actually performing.
+
+## General mathematical formulation
+
+$$
+\boxed{
+SLI=\frac{\text{Good Events}}{\text{Valid Events}}\times100
+}
+$$
+
+A good event satisfies a predefined reliability condition.
+
+## 1.1 Availability SLI
+
+Measures the proportion of successfully served requests.
+
+$$
+SLI_{\text{availability}}=
+\frac{N_{\text{successful}}}{N_{\text{eligible}}}
+$$
+
+Example,
+
+- Eligible requests = 1,000,000
+- Successful requests = 999,500
+
+$$
+SLI=\frac{999500}{1000000}
+$$
+
+$$
+\boxed{SLI=99.95\%}
+$$
+
+The definition of eligible requests must specify how invalid client inputs, timeouts, rate-limited requests and fallback responses are handled.
+
+## 1.2 Latency SLI
+
+Measures the proportion of requests completed within an acceptable latency threshold.
+
+$$
+SLI_{\text{latency}}=
+\frac{\sum_{i=1}^{N}\mathbb{1}(L_i\leq T)}{N}
+$$
+
+Where,
+
+- $L_i$ = latency of request $i$
+- $T$ = acceptable latency threshold
+- $\mathbb{1}$ = indicator function
+
+Example,
+
+$$
+SLI_{\text{latency}}=
+\frac{98000}{100000}=98\%
+$$
+
+Therefore, 98% of requests completed within the specified threshold.
+
+## 1.3 Model quality SLI
+
+Measures the predictive quality of a deployed model.
+
+For classification,
+
+$$
+SLI_{\text{accuracy}}=
+\frac{\sum_{i=1}^{N}\mathbb{1}(y_i=\hat y_i)}{N}
+$$
+
+For regression, an acceptable-error SLI could be
+
+$$
+SLI_{\text{quality}}=
+\frac{\sum_{i=1}^{N}
+\mathbb{1}(|y_i-\hat y_i|\leq\epsilon)}{N}
+$$
+
+Where $\epsilon$ is the maximum acceptable prediction error.
+
+## 1.4 Data freshness SLI
+
+$$
+\text{Data Age}=t_{\text{current}}-t_{\text{data}}
+$$
+
+$$
+SLI_{\text{freshness}}=
+\frac{N_{\text{fresh records}}}{N_{\text{eligible records}}}
+$$
+
+## 1.5 Pipeline reliability SLI
+
+$$
+SLI_{\text{pipeline}}=
+\frac{N_{\text{successful on-time jobs}}}
+{N_{\text{scheduled jobs}}}
+$$
+
+## Important SLIs for ML systems
+
+| SLI | Measurement |
+|---|---|
+| Availability | Successful request percentage |
+| Latency | Requests completed within threshold |
+| Correctness | Valid and correct responses |
+| Model quality | Accuracy, F1, MAE, recall |
+| Feature freshness | Features within freshness limit |
+| Data completeness | Required features available |
+| Pipeline success | Successful scheduled executions |
+| Throughput | Predictions per second |
+| Prediction validity | Finite, schema-valid predictions |
+| Fallback rate | Requests served through fallback |
+| Label coverage | Mature predictions with ground truth |
+
+A model can have excellent availability while producing poor predictions. Both service health and model quality require independent SLIs.

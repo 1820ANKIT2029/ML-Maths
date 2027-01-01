@@ -1,0 +1,206 @@
+---
+id: mlops-engineering.mlops-foundations.model-versioning
+title: "Model Versioning"
+description: "Model versioning assigns unique identities to trained models and maintains their history, metadata, performance and deployment status."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Model versioning assigns unique identities to trained models and maintains their history, metadata, performance and deployment status.
+
+## Model version representation
+
+A deployable model version can be represented as:
+
+$$
+M_v=(\theta_v,T_v,S_v,C_v,D_v,H_v,E_v)
+$$
+
+Where:
+
+| Symbol | Meaning |
+|---|---|
+| $\theta_v$ | Model parameters |
+| $T_v$ | Preprocessing pipeline |
+| $S_v$ | Input-output schema |
+| $C_v$ | Code version |
+| $D_v$ | Dataset version |
+| $H_v$ | Hyperparameters |
+| $E_v$ | Runtime environment |
+
+## Example model history
+
+| Version | Algorithm | Dataset | MAE | Status |
+|---|---|---|---:|---|
+| v1 | Linear Regression | D1 | 24 | Archived |
+| v2 | Random Forest | D2 | 17 | Archived |
+| v3 | XGBoost | D3 | 13 | Champion |
+| v4 | XGBoost | D4 | 11 | Challenger |
+| v5 | Neural Network | D4 | 15 | Rejected |
+
+## Model registry
+
+A model registry is a centralized system for managing model versions and their lifecycle.
+
+It stores or references:
+
+- Model artifacts.
+- Version numbers.
+- Training runs.
+- Performance metrics.
+- Input-output signatures.
+- Approval information.
+- Deployment aliases.
+- Ownership information.
+- Lineage.
+
+## Model lifecycle
+
+<Diagram file="mlops-1-7" label="Model Versioning — Model lifecycle" />
+
+[Open full-size diagram](/figures/mlops-1-7.svg)
+
+## Versioning strategies
+
+### A. Sequential versioning
+
+```text
+model-v1
+model-v2
+model-v3
+```
+
+Simple and suitable for model registries.
+
+### B. Semantic versioning
+
+```text
+MAJOR.MINOR.PATCH
+```
+
+Example convention:
+
+| Version | Meaning |
+|---|---|
+| 1.0.0 | Initial production release |
+| 1.1.0 | Compatible model improvement |
+| 1.1.1 | Packaging correction |
+| 2.0.0 | Breaking input schema change |
+
+Semantic versioning conventions must be defined by the team.
+
+### C. Content-based versioning
+
+```text
+model-a73bc91
+```
+
+Derived from artifact content or associated metadata.
+
+## Champion-challenger model
+
+- **Champion:** Currently approved production model.
+- **Challenger:** New candidate competing against the champion.
+
+For a loss metric:
+
+$$
+\Delta=
+L_{\text{champion}}
+-L_{\text{challenger}}
+$$
+
+If:
+
+$$
+\Delta>0
+$$
+
+The challenger has lower measured loss.
+
+Relative improvement:
+
+$$
+I=
+\frac{
+L_{\text{champion}}-L_{\text{challenger}}
+}{
+L_{\text{champion}}
+}\times100
+$$
+
+Example:
+
+$$
+L_{\text{champion}}=13
+$$
+
+$$
+L_{\text{challenger}}=11
+$$
+
+$$
+I=\frac{13-11}{13}\times100
+$$
+
+$$
+\boxed{I=15.38\%}
+$$
+
+Promotion should also consider uncertainty, subgroup performance, latency and operational constraints.
+
+## MLflow model registration
+
+[See implementation 1 (MLflow)](#1-mlflow--mlflow-model-registration)
+
+Assign an alias:
+
+[See implementation 2 (MLflow)](#2-mlflow--mlflow-model-registration)
+
+Load the champion:
+
+[See implementation 3 (MLflow)](#3-mlflow--mlflow-model-registration)
+
+The alias can change while individual model versions retain their identities. Record the resolved version for each deployment.
+
+## Implementation
+
+### 1. MLflow — MLflow model registration
+
+```python
+import mlflow
+
+model_uri = f"runs:/{run_id}/model"
+
+version = mlflow.register_model(
+    model_uri=model_uri,
+    name="TicketDemandModel"
+)
+```
+
+### 2. MLflow — MLflow model registration
+
+```python
+from mlflow import MlflowClient
+
+client = MlflowClient()
+
+client.set_registered_model_alias(
+    "TicketDemandModel",
+    "champion",
+    version.version
+)
+```
+
+### 3. MLflow — MLflow model registration
+
+```python
+model = mlflow.pyfunc.load_model(
+    "models:/TicketDemandModel@champion"
+)
+```

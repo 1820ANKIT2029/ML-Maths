@@ -1,0 +1,65 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.prediction-and-inference-logs
+title: "Prediction and Inference Logs"
+description: "Prediction logging records information associated with each model inference request and its corresponding output."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Prediction logging records information associated with each model inference request and its corresponding output.
+
+It enables debugging, auditing, model evaluation, drift detection and reproducibility.
+
+## Information to record
+
+| Field | Purpose |
+|---|---|
+| Prediction ID | Uniquely identifies a prediction |
+| Timestamp | Identifies prediction time |
+| Model name | Identifies the model |
+| Model version | Tracks deployed model |
+| Feature version | Identifies preprocessing logic |
+| Input features | Supports debugging and drift analysis |
+| Prediction | Model output |
+| Probability | Estimated class probability |
+| Decision threshold | Reconstructs classification decision |
+| Inference latency | Measures execution time |
+| Trace ID | Correlates distributed operations |
+| Ground truth | Supports subsequent evaluation |
+
+### Example inference log
+
+```json
+{
+  "prediction_id": "pred_1001",
+  "timestamp": "2027-01-01T10:30:00Z",
+  "model_name": "cancellation-predictor",
+  "model_version": "v3",
+  "feature_version": "v2",
+  "features": {
+    "ticket_price": 1500,
+    "days_before_event": 12,
+    "previous_cancellations": 3
+  },
+  "prediction": 1,
+  "probability": 0.87,
+  "threshold": 0.5,
+  "latency_ms": 24,
+  "trace_id": "abc123"
+}
+```
+
+### Best practices
+
+- Use structured JSON logs.
+- Generate unique prediction IDs.
+- Record model and feature versions.
+- Remove or mask sensitive information.
+- Apply retention and access-control policies.
+- Use asynchronous logging for high-throughput systems.
+- Preserve evaluation data separately when operational logs are sampled.

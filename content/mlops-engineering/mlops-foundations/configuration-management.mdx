@@ -1,0 +1,157 @@
+---
+id: mlops-engineering.mlops-foundations.configuration-management
+title: "Configuration Management"
+description: "Configuration management is the practice of separating configurable parameters from application logic and managing them systematically."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Configuration management is the practice of separating configurable parameters from application logic and managing them systematically.
+
+## Problem with hardcoding
+
+[See implementation 1 (Python)](#1-python--problem-with-hardcoding)
+
+Changing experimental parameters requires modifying the source code.
+
+This becomes difficult when managing hundreds of experiments.
+
+## External configuration
+
+### `config.yaml`
+
+```yaml
+project:
+  name: ticket-demand-prediction
+
+data:
+  version: v3
+  test_size: 0.2
+
+model:
+  name: random_forest
+  n_estimators: 200
+  max_depth: 10
+
+training:
+  random_seed: 42
+
+evaluation:
+  max_mae: 15
+
+inference:
+  port: 8000
+  batch_size: 32
+```
+
+### Loading configuration
+
+[See implementation 2 (scikit-learn)](#2-scikit-learn--loading-configuration)
+
+## Types of configuration
+
+| Type | Examples |
+|---|---|
+| Data | Dataset path, version, split ratio |
+| Model | Architecture, number of layers |
+| Training | Learning rate, epochs, batch size |
+| Evaluation | Metrics, acceptance thresholds |
+| Infrastructure | CPU, GPU, memory |
+| Deployment | Port, replicas, timeout |
+| Monitoring | Drift thresholds, alert intervals |
+| Environment | Database host, storage endpoint |
+
+## Configuration hierarchy
+
+A common precedence order, from lowest to highest, is:
+
+1. Default configuration.
+2. Model-specific configuration.
+3. Environment-specific configuration.
+4. Environment variables.
+5. Command-line overrides.
+
+## Hyperparameter search space
+
+A configuration defines a point in a hyperparameter space.
+
+$$
+H=(h_1,h_2,\ldots,h_k)
+$$
+
+The optimization objective is:
+
+$$
+H^*=\arg\min_{H\in\mathcal H}
+\mathcal L_{\text{val}}(\theta^*(H))
+$$
+
+Suppose:
+
+$$
+\eta\in\{0.001,0.01,0.1\}
+$$
+
+$$
+B\in\{32,64,128\}
+$$
+
+$$
+E\in\{10,20\}
+$$
+
+Total configurations:
+
+$$
+|\mathcal H|=3\times3\times2=18
+$$
+
+Each configuration should be independently identifiable and reproducible.
+
+## Tools
+
+| Tool | Purpose |
+|---|---|
+| YAML | Human-readable configuration |
+| JSON | Structured configuration |
+| TOML | Project and application configuration |
+| Hydra | Hierarchical configuration and experiment sweeps |
+| OmegaConf | Configuration composition |
+| Pydantic | Configuration validation |
+| Environment variables | Runtime configuration |
+| Vault | Secret management |
+
+Never commit credentials, API keys or production secrets into configuration files stored in Git.
+
+## Implementation
+
+### 1. Python — Problem with hardcoding
+
+```python
+model = RandomForestClassifier(
+    n_estimators=200,
+    max_depth=10,
+    random_state=42
+)
+```
+
+### 2. scikit-learn — Loading configuration
+
+```python
+import yaml
+from sklearn.ensemble import RandomForestRegressor
+
+with open("config.yaml") as file:
+    config = yaml.safe_load(file)
+
+model = RandomForestRegressor(
+    n_estimators=config["model"]["n_estimators"],
+    max_depth=config["model"]["max_depth"],
+    random_state=config["training"]["random_seed"]
+)
+```

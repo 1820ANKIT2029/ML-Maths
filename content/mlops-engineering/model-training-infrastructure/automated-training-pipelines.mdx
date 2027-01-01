@@ -1,0 +1,102 @@
+---
+id: mlops-engineering.model-training-infrastructure.automated-training-pipelines
+title: "Automated Training Pipelines"
+description: "An automated training pipeline is a sequence of interconnected tasks that executes the model training lifecycle with minimal manual intervention."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+An automated training pipeline is a sequence of interconnected tasks that executes the model training lifecycle with minimal manual intervention.
+
+## Why is it required?
+
+Manual training introduces several problems.
+
+- Human errors
+- Inconsistent preprocessing
+- Difficulty reproducing experiments
+- Untracked dependencies
+- Slow retraining
+- Poor scalability
+
+## Pipeline stages
+
+| Stage | Responsibility |
+|---|---|
+| Data ingestion | Load training data |
+| Data validation | Check schema, quality and distributions |
+| Data splitting | Create training, validation and test sets |
+| Preprocessing | Fit transformations on training data |
+| Feature engineering | Generate useful features |
+| Model training | Optimize model parameters |
+| Hyperparameter tuning | Search for better configurations |
+| Evaluation | Calculate performance metrics |
+| Model validation | Compare against acceptance criteria |
+| Registration | Store approved model versions |
+
+## Directed Acyclic Graph (DAG)
+
+Training pipelines are commonly represented as DAGs.
+
+$$
+G=(V,E)
+$$
+
+- $V$ — set of tasks
+- $E$ — dependencies between tasks
+
+<Diagram file="mlops-5-2" label="Automated Training Pipelines — Directed Acyclic Graph (DAG)" />
+
+[Open full-size diagram](/figures/mlops-5-2.svg)
+
+Independent tasks can execute in parallel.
+
+### Pipeline execution time
+
+For sequential execution,
+
+$$
+T_{\text{sequential}}=\sum_{i=1}^{n}T_i
+$$
+
+For parallel execution with sufficient resources, the minimum execution time is bounded by the critical path.
+
+$$
+T_{\text{parallel}}\geq
+\max_{p\in Paths(G)}\sum_{i\in p}T_i
+$$
+
+## Pipeline triggers
+
+| Trigger | Example |
+|---|---|
+| Time-based | Retrain every Sunday |
+| Data-based | 10,000 new labeled samples |
+| Performance-based | F1-score falls below 0.90 |
+| Drift-based | Significant distribution change |
+| Code-based | New training code merged |
+| Manual | Data scientist initiates training |
+
+## Important properties
+
+- **Idempotency** — rerunning a task safely produces the intended state.
+- **Caching** — reuse valid outputs from previous executions.
+- **Retry** — automatically recover from transient failures.
+- **Lineage** — track relationships between inputs and outputs.
+- **Modularity** — independently maintain pipeline components.
+
+## Tools
+
+- Apache Airflow
+- Kubeflow Pipelines
+- Prefect
+- Dagster
+- Metaflow
+- Flyte
+- AWS SageMaker Pipelines
+- Google Vertex AI Pipelines

@@ -1,0 +1,297 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.data-versioning-dvc
+title: "Data Versioning (DVC)"
+description: "Data versioning maintains identifiable historical versions of datasets, enabling reproducibility, comparison, rollback and auditing."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Data versioning maintains identifiable historical versions of datasets, enabling reproducibility, comparison, rollback and auditing.
+
+## Why data versioning?
+
+Suppose:
+
+$$
+M_1=\mathcal A(D_1,H)
+$$
+
+$$
+M_2=\mathcal A(D_2,H)
+$$
+
+The model performance changes from:
+
+$$
+MAE_1=15
+$$
+
+To:
+
+$$
+MAE_2=11
+$$
+
+Without information about $D_1$ and $D_2$, it becomes difficult to explain the improvement.
+
+## DVC — Data Version Control
+
+DVC allows large datasets and generated artifacts to be tracked alongside Git-managed source code.
+
+Git manages lightweight metadata, while DVC manages the corresponding data content through its cache and remote storage. ([doc.dvc.org](https://doc.dvc.org/command-reference/add), [doc.dvc.org](https://doc.dvc.org/command-reference/pull))
+
+## Architecture
+
+<Diagram file="mlops-3-8" label="Data Versioning (DVC)" />
+
+[Open full-size diagram](/figures/mlops-3-8.svg)
+
+## Practical implementation
+
+### Step 1 — Installation
+
+[See implementation 1 (Shell)](#1-shell--step-1--installation)
+
+### Step 2 — Initialization
+
+[See implementation 2 (Shell)](#2-shell--step-2--initialization)
+
+### Step 3 — Track dataset
+
+[See implementation 3 (Shell)](#3-shell--step-3--track-dataset)
+
+Generated metadata:
+
+```text
+data/raw/bookings.csv.dvc
+```
+
+Commit metadata:
+
+[See implementation 4 (Shell)](#4-shell--step-3--track-dataset)
+
+### Step 4 — Configure remote storage
+
+[See implementation 5 (Shell)](#5-shell--step-4--configure-remote-storage)
+
+Commit the remote configuration:
+
+[See implementation 6 (Shell)](#6-shell--step-4--configure-remote-storage)
+
+Upload data:
+
+[See implementation 7 (Shell)](#7-shell--step-4--configure-remote-storage)
+
+### Step 5 — Create a new dataset version
+
+After updating the dataset:
+
+[See implementation 8 (Shell)](#8-shell--step-5--create-a-new-dataset-version)
+
+### Step 6 — Restore previous version
+
+[See implementation 9 (Shell)](#9-shell--step-6--restore-previous-version)
+
+DVC retrieves the content corresponding to the selected metadata, provided it remains available in storage.
+
+---
+
+## 3.4.1 DVC pipelines
+
+DVC can also describe dependencies between pipeline stages.
+
+### `dvc.yaml`
+
+```yaml
+stages:
+
+  validate:
+    cmd: python src/validate.py
+
+    deps:
+      - src/validate.py
+      - data/raw/bookings.csv
+
+    outs:
+      - data/validated/bookings.parquet
+
+  features:
+    cmd: python src/features.py
+
+    deps:
+      - src/features.py
+      - data/validated/bookings.parquet
+
+    outs:
+      - data/features/features.parquet
+
+  train:
+    cmd: python src/train.py
+
+    deps:
+      - src/train.py
+      - data/features/features.parquet
+
+    params:
+      - train.max_depth
+      - train.n_estimators
+
+    outs:
+      - models/model.joblib
+
+    metrics:
+      - reports/metrics.json:
+          cache: false
+```
+
+### `params.yaml`
+
+```yaml
+train:
+  max_depth: 10
+  n_estimators: 200
+```
+
+Execute:
+
+[See implementation 10 (Shell)](#10-shell--paramsyaml)
+
+View pipeline:
+
+[See implementation 11 (Shell)](#11-shell--paramsyaml)
+
+View metrics:
+
+[See implementation 12 (Shell)](#12-shell--paramsyaml)
+
+Commit the pipeline definition and generated lockfile.
+
+[See implementation 13 (Shell)](#13-shell--paramsyaml)
+
+## Important DVC files
+
+| File | Purpose |
+|---|---|
+| `.dvc/` | DVC project metadata |
+| `*.dvc` | Data tracking metadata |
+| `dvc.yaml` | Pipeline definition |
+| `dvc.lock` | Resolved pipeline dependency state |
+| `params.yaml` | Pipeline parameters |
+| `.dvc/config` | Shared configuration |
+
+## DVC vs Git vs MLflow
+
+| Capability | Git | DVC | MLflow |
+|---|---|---|---|
+| Source code versioning | Primary | Integrates with Git | Records references |
+| Large dataset versioning | Limited | Primary | Dataset tracking |
+| Pipeline dependencies | Limited | Yes | Run metadata |
+| Experiment tracking | Limited | Supported | Primary |
+| Model registry | No | Different model management workflow | Yes |
+| Artifact storage | Limited | Yes | Yes |
+
+## Implementation
+
+### 1. Shell — Step 1 — Installation
+
+```bash
+pip install "dvc[s3]"
+```
+
+### 2. Shell — Step 2 — Initialization
+
+```bash
+git init
+
+dvc init
+
+git add .
+
+git commit -m "Initialize DVC"
+```
+
+### 3. Shell — Step 3 — Track dataset
+
+```bash
+dvc add data/raw/bookings.csv
+```
+
+### 4. Shell — Step 3 — Track dataset
+
+```bash
+git add data/raw/bookings.csv.dvc data/raw/.gitignore
+
+git commit -m "Track booking dataset v1"
+```
+
+### 5. Shell — Step 4 — Configure remote storage
+
+```bash
+dvc remote add -d storage \
+    s3://ticket-ml-data/dvc
+```
+
+### 6. Shell — Step 4 — Configure remote storage
+
+```bash
+git add .dvc/config
+
+git commit -m "Configure DVC storage"
+```
+
+### 7. Shell — Step 4 — Configure remote storage
+
+```bash
+dvc push
+```
+
+### 8. Shell — Step 5 — Create a new dataset version
+
+```bash
+dvc add data/raw/bookings.csv
+
+git add data/raw/bookings.csv.dvc
+
+git commit -m "Add booking dataset v2"
+
+dvc push
+```
+
+### 9. Shell — Step 6 — Restore previous version
+
+```bash
+git checkout <commit-id> -- data/raw/bookings.csv.dvc
+
+dvc pull
+```
+
+### 10. Shell — params.yaml
+
+```bash
+dvc repro
+```
+
+### 11. Shell — params.yaml
+
+```bash
+dvc dag
+```
+
+### 12. Shell — params.yaml
+
+```bash
+dvc metrics show
+```
+
+### 13. Shell — params.yaml
+
+```bash
+git add dvc.yaml dvc.lock params.yaml
+
+git commit -m "Add reproducible training pipeline"
+```

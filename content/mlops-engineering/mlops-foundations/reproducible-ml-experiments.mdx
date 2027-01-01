@@ -1,0 +1,202 @@
+---
+id: mlops-engineering.mlops-foundations.reproducible-ml-experiments
+title: "Reproducible ML Experiments"
+description: "An ML experiment is reproducible when its results can be obtained again under specified conditions within an acceptable tolerance."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An ML experiment is reproducible when its results can be obtained again under specified conditions within an acceptable tolerance.
+
+## Why reproducibility is difficult
+
+Sources of randomness include:
+
+- Random weight initialization.
+- Random train-test splitting.
+- Mini-batch shuffling.
+- Dropout.
+- Random data augmentation.
+- Parallel computation.
+- GPU nondeterminism.
+- Floating-point arithmetic.
+- Changing datasets.
+- Dependency updates.
+
+## Mathematical formulation
+
+Consider two executions:
+
+$$
+\theta_1=\mathcal A(D,H,C,E,S)
+$$
+
+$$
+\theta_2=\mathcal A(D,H,C,E,S)
+$$
+
+Under deterministic execution:
+
+$$
+\theta_1=\theta_2
+$$
+
+Under approximate numerical reproducibility:
+
+$$
+\|\theta_1-\theta_2\|_2\leq\epsilon
+$$
+
+Alternatively, compare evaluation metrics:
+
+$$
+|M(\theta_1)-M(\theta_2)|\leq\delta
+$$
+
+Parameter similarity is not always necessary, especially for neural networks with equivalent parameterizations.
+
+## Levels of reproducibility
+
+| Level | Requirement |
+|---|---|
+| Bitwise | Identical output bytes |
+| Numerical | Values agree within tolerance |
+| Statistical | Results have comparable distributions |
+| Scientific | Independent experiments support the same conclusion |
+
+## A. Fix random seeds
+
+[See implementation 1 (PyTorch)](#1-pytorch--a-fix-random-seeds)
+
+Deterministic execution may reduce performance or raise errors for unsupported operations. Fixed seeds alone cannot guarantee identical results across hardware and library versions.
+
+## B. Fix dataset splitting
+
+[See implementation 2 (scikit-learn)](#2-scikit-learn--b-fix-dataset-splitting)
+
+For forecasting problems, use chronological splitting to prevent future information leakage.
+
+## C. Freeze dependencies
+
+[See implementation 3 (Shell)](#3-shell--c-freeze-dependencies)
+
+Restore dependencies:
+
+[See implementation 4 (Shell)](#4-shell--c-freeze-dependencies)
+
+A lockfile and versioned container image provide stronger environment reproducibility.
+
+## D. Evaluate across multiple seeds
+
+Suppose an experiment is executed $k$ times.
+
+$$
+M_1,M_2,\ldots,M_k
+$$
+
+Mean performance:
+
+$$
+\bar M=\frac{1}{k}\sum_{i=1}^{k}M_i
+$$
+
+Sample standard deviation:
+
+$$
+s=\sqrt{
+\frac{1}{k-1}
+\sum_{i=1}^{k}(M_i-\bar M)^2
+}
+$$
+
+### Example
+
+| Seed | Accuracy |
+|---|---:|
+| 10 | 91% |
+| 20 | 93% |
+| 30 | 92% |
+| 40 | 90% |
+| 50 | 94% |
+
+$$
+\bar M=92\%
+$$
+
+$$
+s\approx1.58\text{ percentage points}
+$$
+
+Report:
+
+$$
+\boxed{92.00\%\pm1.58\text{ pp}}
+$$
+
+Here, the variation represents sample standard deviation across seeds.
+
+## Reproducibility checklist
+
+- [ ] Git commit recorded.
+- [ ] Dataset version recorded.
+- [ ] Random seeds recorded.
+- [ ] Hyperparameters recorded.
+- [ ] Dependencies locked.
+- [ ] Hardware information recorded.
+- [ ] Data splits preserved.
+- [ ] Preprocessing pipeline versioned.
+- [ ] Evaluation procedure recorded.
+- [ ] Execution command preserved.
+
+## Implementation
+
+### 1. PyTorch — A. Fix random seeds
+
+```python
+import random
+import numpy as np
+import torch
+
+SEED = 42
+
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+torch.cuda.manual_seed_all(SEED)
+
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
+
+torch.use_deterministic_algorithms(True)
+```
+
+### 2. scikit-learn — B. Fix dataset splitting
+
+```python
+from sklearn.model_selection import train_test_split
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+```
+
+### 3. Shell — C. Freeze dependencies
+
+```bash
+python -m pip freeze > requirements.txt
+```
+
+### 4. Shell — C. Freeze dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```

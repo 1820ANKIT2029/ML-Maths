@@ -1,0 +1,102 @@
+---
+id: mlops-engineering.model-reliability-and-sre.backup-and-restore
+title: "Backup and Restore"
+description: "Backup creates recoverable copies of data and artifacts. Restore reconstructs the operational system using those copies."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Backup creates recoverable copies of data and artifacts. Restore reconstructs the operational system using those copies.
+
+## 12.1 Backup types
+
+| Type | Description | Backup speed | Restore complexity |
+|---|---|---|---|
+| Full | Copies all data | Slow | Low |
+| Incremental | Changes since previous backup | Fast | Higher |
+| Differential | Changes since last full backup | Moderate | Moderate |
+| Snapshot | Point-in-time storage state | Usually fast | Platform-dependent |
+| Continuous | Captures ongoing changes | Continuous | System-dependent |
+
+## 12.2 3-2-1 backup rule
+
+- **3** copies of important data, including the original.
+- **2** different storage media or independent storage types.
+- **1** copy stored off-site.
+
+Additional protection can include immutable backups and isolated recovery accounts.
+
+## 12.3 ML artifact backup strategy
+
+| Artifact | Backup approach |
+|---|---|
+| Model weights | Versioned object storage |
+| Model registry | Database backups and artifact replication |
+| Training datasets | Immutable dataset versions |
+| Feature definitions | Git version control |
+| Online feature store | Snapshots or reconstruction from durable sources |
+| Prediction logs | Durable event or object storage |
+| Source code | Redundant Git repositories |
+| Container images | Replicated image registry |
+| Infrastructure | Infrastructure as Code |
+| Training checkpoints | Periodic durable snapshots |
+| Database | Full backups and transaction logs |
+
+## 12.4 Checkpointing
+
+During training, a checkpoint may contain
+
+$$
+C_t=\{\theta_t,O_t,S_t,R_t,E_t,D_t\}
+$$
+
+Where,
+
+- $\theta_t$ = model parameters
+- $O_t$ = optimizer state
+- $S_t$ = learning-rate scheduler state
+- $R_t$ = random number generator state
+- $E_t$ = epoch and training step
+- $D_t$ = data sampler or data-loading state
+
+Additional states may be required for distributed or mixed-precision training.
+
+### Expected lost computation
+
+If checkpoints are taken every $T$ minutes and failures occur uniformly between checkpoints,
+
+$$
+E[\text{Lost Work}]\approx\frac{T}{2}
+$$
+
+For a checkpoint interval of 20 minutes,
+
+$$
+E[\text{Lost Work}]\approx10\text{ minutes}
+$$
+
+Frequent checkpoints reduce wasted computation but increase storage and I/O overhead.
+
+## 12.5 Restore validation
+
+A successful storage restore is only the first step.
+
+Validate
+
+1. Artifact integrity.
+2. Model and runtime compatibility.
+3. Feature schema compatibility.
+4. Database consistency.
+5. Model loading.
+6. Golden dataset predictions.
+7. Inference latency.
+8. End-to-end API behavior.
+9. Recovery time.
+10. Recovery point.
+
+**Replication alone is insufficient as a backup strategy.** Accidental deletion and logical corruption can propagate to replicas.

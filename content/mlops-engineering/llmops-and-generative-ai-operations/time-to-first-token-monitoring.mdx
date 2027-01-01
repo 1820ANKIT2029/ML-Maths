@@ -1,0 +1,94 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.time-to-first-token-monitoring
+title: "Time to First Token Monitoring"
+description: "Time to First Token (TTFT) measures the elapsed time between submitting a request and receiving the first generated token."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+**Time to First Token (TTFT)** measures the elapsed time between submitting a request and receiving the first generated token.
+
+$$
+\boxed{
+TTFT=t_{\text{first token}}-t_{\text{request}}
+}
+$$
+
+For user-facing applications, it is useful to measure the first visible content separately from initial metadata, tool-call events or empty streaming chunks.
+
+## 10.1 TTFT components
+
+For a sequential RAG application,
+
+$$
+\begin{aligned}
+TTFT_{\text{application}}={}&
+T_{\text{network}}+
+T_{\text{gateway}}+
+T_{\text{retrieval}}\\
+&+T_{\text{queue}}+
+T_{\text{prefill}}+
+T_{\text{first decode}}
+\end{aligned}
+$$
+
+### Prefill
+
+Processes the input prompt and constructs the internal states needed for generation.
+
+### Decode
+
+Generates output tokens autoregressively.
+
+<Diagram file="mlops-12-8" label="Time to First Token Monitoring — Decode" />
+
+[Open full-size diagram](/figures/mlops-12-8.svg)
+
+## 10.2 Numerical example
+
+| Component | Duration |
+|---|---:|
+| Network and gateway | 80 ms |
+| Retrieval | 120 ms |
+| Queueing | 100 ms |
+| Prefill | 300 ms |
+| First token generation | 50 ms |
+
+$$
+TTFT=80+120+100+300+50
+$$
+
+$$
+\boxed{TTFT=650\text{ ms}}
+$$
+
+## 10.3 Factors affecting TTFT
+
+- Input prompt length
+- Retrieved context size
+- GPU availability
+- Request queue length
+- Batch scheduling
+- Network latency
+- Model cold starts
+- Provider congestion
+- Tool execution before generation
+- Prompt-cache effectiveness
+
+## 10.4 TTFT optimization
+
+- Reduce unnecessary context.
+- Cache common prompt prefixes.
+- Keep sufficient warm replicas.
+- Optimize retrieval latency.
+- Use smaller eligible models.
+- Improve GPU scheduling.
+- Apply chunked prefill where supported.
+- Parallelize independent preprocessing operations.
+
+Streaming improves perceived responsiveness by exposing generated content earlier. It does not inherently reduce model computation time.

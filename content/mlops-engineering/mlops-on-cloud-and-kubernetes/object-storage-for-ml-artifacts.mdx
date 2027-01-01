@@ -1,0 +1,109 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.object-storage-for-ml-artifacts
+title: "Object Storage for ML Artifacts"
+description: "Object storage gives each ML artifact a key, metadata and an optional version identifier."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Object storage stores data as independently addressable objects containing:
+
+- Object data
+- Object key
+- Metadata
+- Optional version identifier
+
+Examples include Amazon S3, Google Cloud Storage, Azure Blob Storage and MinIO.
+
+## 5.1 What should be stored?
+
+| Artifact | Example |
+|---|---|
+| Raw datasets | CSV, JSON, Parquet |
+| Processed datasets | Cleaned Parquet files |
+| Model weights | `.pt`, `.safetensors` |
+| Serialized models | `.joblib`, `.onnx` |
+| Checkpoints | Optimizer and training states |
+| Tokenizers | Vocabulary and configuration |
+| Feature transformers | Scalers, encoders |
+| Evaluation reports | JSON, HTML |
+| Experiment artifacts | Plots and confusion matrices |
+| Embeddings | Vector files |
+| Model documentation | Model cards |
+
+## 5.2 Recommended storage organization
+
+```text
+s3://event-ml-platform/
+├── datasets/
+│   ├── raw/
+│   ├── processed/
+│   └── snapshots/
+├── features/
+│   ├── customer/
+│   └── event/
+├── experiments/
+│   └── run-1001/
+├── checkpoints/
+│   └── training-job-501/
+├── models/
+│   └── cancellation-predictor/
+│       ├── v1/
+│       ├── v2/
+│       └── v3/
+├── evaluation/
+└── monitoring/
+```
+
+Object storage usually represents this hierarchy through key prefixes.
+
+## 5.3 Object storage vs block storage vs file storage
+
+| Property | Object storage | Block storage | File storage |
+|---|---|---|---|
+| Data representation | Objects | Blocks | Files and directories |
+| Access | API | Attached volume | Filesystem |
+| AWS example | S3 | EBS | EFS |
+| Typical use | Datasets and artifacts | Local training disk | Shared files |
+| Random modification | Limited | Efficient | Supported |
+| Scalability | Very high | Volume-dependent | Service-dependent |
+| ML suitability | Durable artifact storage | High-performance workspace | Shared workspace |
+
+## 5.4 Storage lifecycle management
+
+| Data age | Possible storage tier |
+|---|---|
+| 0–30 days | Frequent access |
+| 31–90 days | Infrequent access |
+| 91–365 days | Archive |
+| Beyond retention period | Delete if permitted |
+
+Consider retrieval latency, minimum storage periods and recovery objectives before moving models into archival tiers.
+
+## 5.5 Storage cost
+
+$$
+C_{\text{storage}}=
+S\times P_s+
+N_{\text{requests}}P_r+
+D_{\text{retrieved}}P_d+
+C_{\text{transfer}}
+$$
+
+A low storage price may be offset by frequent retrieval and network transfer charges.
+
+## Best practices
+
+- Enable versioning where appropriate.
+- Use immutable model artifact paths.
+- Record artifact checksums.
+- Maintain dataset snapshots.
+- Configure retention rules.
+- Restrict write access.
+- Separate development and production artifacts.
+- Preserve artifacts needed for rollback and reproducibility.

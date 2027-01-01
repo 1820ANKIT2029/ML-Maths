@@ -1,0 +1,103 @@
+---
+id: mlops-engineering.model-training-infrastructure.spot-and-preemptible-instances
+title: "Spot and Preemptible Instances"
+description: "Spot and preemptible instances provide discounted computing resources that the cloud provider may reclaim."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Spot and preemptible instances provide discounted computing resources that the cloud provider may reclaim.
+
+They are particularly useful for fault-tolerant training workloads.
+
+## Comparison
+
+| Property | On-demand | Spot / Preemptible |
+|---|---|---|
+| Cost | Higher | Lower |
+| Capacity availability | Generally more predictable | Variable |
+| Provider reclamation risk | Lower | Higher |
+| Recovery requirement | Recommended | Particularly important |
+| Suitable workloads | Deadline-sensitive training | Restartable training |
+
+## Fault-tolerant architecture
+
+<Diagram file="mlops-5-7" label="Spot and Preemptible Instances — Fault-tolerant architecture" />
+
+[Open full-size diagram](/figures/mlops-5-7.svg)
+
+## Expected training cost
+
+Let
+
+- $P_s$ — spot price per hour
+- $P_o$ — on-demand price per hour
+- $T$ — useful training time
+- $T_r$ — additional billed recovery and recomputation time
+
+$$
+C_{\text{spot}}=P_s(T+T_r)
+$$
+
+$$
+C_{\text{on-demand}}=P_oT
+$$
+
+Spot training is cheaper when
+
+$$
+P_s(T+T_r)<P_oT
+$$
+
+Therefore,
+
+$$
+\boxed{\frac{T_r}{T}<\frac{P_o}{P_s}-1}
+$$
+
+### Example
+
+Assume hypothetical prices.
+
+| Parameter | Value |
+|---|---:|
+| On-demand price | ₹300/hour |
+| Spot price | ₹90/hour |
+| Training duration | 20 hours |
+| Additional billed recovery time | 4 hours |
+
+$$
+C_{\text{on-demand}}=300\times20=\mathrm{INR}\,6000
+$$
+
+$$
+C_{\text{spot}}=90\times24=\mathrm{INR}\,2160
+$$
+
+Savings
+
+$$
+\frac{6000-2160}{6000}\times100
+=\boxed{64\%}
+$$
+
+## Optimization strategies
+
+- Frequent checkpointing
+- Automatic job resubmission
+- Multiple instance types
+- Multiple availability zones
+- On-demand fallback
+- Elastic distributed training
+- Interruption notification handling
+
+## Cloud examples
+
+- AWS EC2 Spot Instances
+- Google Cloud Spot VMs
+- Azure Spot Virtual Machines

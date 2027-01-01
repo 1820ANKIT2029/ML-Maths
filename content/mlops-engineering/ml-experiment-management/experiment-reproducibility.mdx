@@ -1,0 +1,141 @@
+---
+id: mlops-engineering.ml-experiment-management.experiment-reproducibility
+title: "Experiment Reproducibility"
+description: "Experiment reproducibility is the ability to recreate an experiment and obtain equivalent results under documented execution conditions."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Experiment reproducibility is the ability to recreate an experiment and obtain equivalent results under documented execution conditions.
+
+A reproducible experiment preserves the necessary inputs, transformations, dependencies and execution instructions.
+
+## Reproducibility equation
+
+$$
+\theta=
+\mathcal A(D,H,C,E,S)
+$$
+
+Given two executions:
+
+$$
+\theta_1=\mathcal A(D,H,C,E,S)
+$$
+
+$$
+\theta_2=\mathcal A(D,H,C,E,S)
+$$
+
+Exact reproducibility requires:
+
+$$
+\theta_1=\theta_2
+$$
+
+Approximate metric reproducibility requires:
+
+$$
+|M(\theta_1)-M(\theta_2)|\leq\epsilon
+$$
+
+## Reproducibility dimensions
+
+| Dimension | What to preserve |
+|---|---|
+| Code | Git commit and uncommitted changes |
+| Data | Dataset snapshot and fingerprint |
+| Configuration | Resolved hyperparameters |
+| Environment | Dependencies and operating system |
+| Hardware | CPU, GPU, accelerator information |
+| Randomness | Seeds and RNG states |
+| Pipeline | Processing order and transformations |
+| Evaluation | Split IDs and metric implementation |
+| Artifacts | Model and preprocessing objects |
+
+## Example experiment manifest
+
+```yaml
+experiment:
+  name: ticket-demand
+  run_id: run-102
+
+source:
+  git_commit: a73bc91
+
+dataset:
+  version: v3
+  split_strategy: chronological
+  split_id: split-02
+
+model:
+  algorithm: xgboost
+  n_estimators: 500
+  max_depth: 8
+  learning_rate: 0.05
+
+training:
+  seed: 42
+
+environment:
+  python_version: "3.11"
+  dependency_lock: requirements.lock
+
+evaluation:
+  primary_metric: mae
+  secondary_metric: rmse
+
+artifacts:
+  model: model.json
+  preprocessing: pipeline.joblib
+```
+
+The values are illustrative. A production manifest should contain actual immutable identifiers.
+
+## Reproducibility workflow
+
+<Diagram file="mlops-2-6" label="Experiment Reproducibility — Reproducibility workflow" />
+
+[Open full-size diagram](/figures/mlops-2-6.svg)
+
+## Reproducibility testing
+
+[See implementation 1 (Python)](#1-python--reproducibility-testing)
+
+The tolerance should be selected before evaluating the reproduced result.
+
+## Tools
+
+| Tool | Responsibility |
+|---|---|
+| Git | Source code reproducibility |
+| DVC | Dataset reproducibility |
+| MLflow | Experiment history |
+| Docker | Runtime environment |
+| Hydra | Configuration composition |
+| Dependency lockfiles | Package versions |
+| Pytest | Automated reproducibility testing |
+
+## Implementation
+
+### 1. Python — Reproducibility testing
+
+```python
+import numpy as np
+
+original_mae = 11.20
+
+reproduced_mae = 11.23
+
+assert np.isclose(
+    original_mae,
+    reproduced_mae,
+    atol=0.05,
+    rtol=0
+)
+```

@@ -1,0 +1,460 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration
+title: "ML Pipeline Orchestration"
+description: "ML Pipeline Orchestration is the automated coordination, scheduling, execution, monitoring and recovery of tasks involved in a machine learning workflow."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+**ML Pipeline Orchestration** is the automated coordination, scheduling, execution, monitoring and recovery of tasks involved in a machine learning workflow.
+
+It determines:
+
+- What tasks should execute?
+- In which order should they execute?
+- Which tasks can execute in parallel?
+- When should the pipeline execute?
+- What happens when a task fails?
+- Which previous results can be reused?
+- How are resources allocated?
+- When should a model be retrained?
+
+An orchestrator manages the execution lifecycle of an ML pipeline.
+
+---
+
+## 4.0 Fundamentals of ML Pipeline Orchestration
+
+Consider a typical machine learning workflow:
+
+1. Collect data.
+2. Validate data.
+3. Perform preprocessing.
+4. Generate features.
+5. Train multiple models.
+6. Evaluate models.
+7. Select the best model.
+8. Register the model.
+9. Deploy the approved model.
+10. Monitor production performance.
+
+Executing these steps manually becomes difficult as the system grows.
+
+### Orchestrated ML pipeline
+
+<Diagram file="mlops-4-1" label="ML Pipeline Orchestration — Orchestrated ML pipeline" />
+
+[Open full-size diagram](/figures/mlops-4-1.svg)
+
+An orchestration system manages these dependencies and execution states automatically.
+
+### Pipeline vs orchestration vs execution
+
+| Concept | Responsibility |
+|---|---|
+| Pipeline | Defines the sequence of computations |
+| Orchestrator | Coordinates when and how tasks execute |
+| Scheduler | Determines when tasks become eligible |
+| Executor | Dispatches tasks for execution |
+| Worker | Performs the actual computation |
+| Metadata database | Maintains execution history |
+| Artifact store | Stores datasets, models and outputs |
+| Monitoring system | Detects failures and performance issues |
+
+### Orchestration architecture
+
+<Diagram file="mlops-4-2" label="ML Pipeline Orchestration — Orchestration architecture" />
+
+[Open full-size diagram](/figures/mlops-4-2.svg)
+
+### Running example — Ticket Demand Prediction
+
+We will orchestrate a pipeline for the Event Ticket Booking System.
+
+| Task | Implementation |
+|---|---|
+| Data ingestion | PostgreSQL, Kafka |
+| Data validation | Pandera |
+| Historical storage | MinIO |
+| Feature engineering | Python, Pandas |
+| Dataset versioning | DVC |
+| Training | Scikit-learn, XGBoost, PyTorch |
+| Experiment tracking | MLflow |
+| Model evaluation | MAE, RMSE |
+| Model registry | MLflow |
+| Deployment | Docker, Kubernetes |
+| Orchestration | Airflow, Prefect or another orchestrator |
+
+---
+
+## 5. Orchestration Framework Comparison
+
+### Airflow vs Dagster vs Kubeflow vs Metaflow vs Prefect vs Argo
+
+| Feature | Airflow | Dagster | Kubeflow Pipelines | Metaflow | Prefect | Argo |
+|---|---|---|---|---|---|---|
+| Primary abstraction | DAG | Asset | ML component | Flow step | Flow and task | Container workflow |
+| Definition | Python | Python | Python DSL | Python | Python | YAML |
+| Kubernetes required | No | No | Typical standalone deployment | No | No | Yes |
+| Local development | Good | Excellent | More setup | Excellent | Excellent | Requires cluster |
+| Scheduling | Strong | Strong | Supported | Integration-based | Strong | CronWorkflow |
+| Backfills | Strong | Strong | Workflow-specific | Workflow-specific | Workflow-specific | Workflow-specific |
+| Dynamic execution | Supported | Supported | Supported through DSL | Strong | Strong | Supported |
+| Data lineage | Task-oriented | Asset-oriented | Artifact-oriented | Artifact-oriented | Task-oriented | Workflow-oriented |
+| ML specialization | General-purpose | Data-centric | High | High | General-purpose | General-purpose |
+| Result reuse | Usually explicit | Asset-aware policies | Execution cache | Resume and artifact reuse | Cache policies | Memoization |
+| GPU workloads | External execution | External execution | Native integration | Supported | Infrastructure-dependent | Kubernetes resources |
+| Learning difficulty | Moderate | Moderate | High | Low–moderate | Low | High |
+
+These are qualitative comparisons. Exact capabilities depend on the deployment and integrations.
+
+### Which tool should you learn?
+
+| Requirement | Recommended starting tool |
+|---|---|
+| Scheduled data engineering | Airflow |
+| Reusable data assets | Dagster |
+| Kubernetes-based ML platform | Kubeflow Pipelines |
+| Data science experimentation | Metaflow |
+| Simple Python automation | Prefect |
+| Kubernetes container workflows | Argo Workflows |
+| Large historical backfills | Airflow or Dagster |
+| Dynamic Python execution | Prefect or Metaflow |
+| ML-specific container pipelines | Kubeflow Pipelines |
+
+#### Recommended learning order for you
+
+1. **Prefect** — understand orchestration through ordinary Python.
+2. **Airflow** — understand production scheduling, dependencies and backfills.
+3. **Dagster** — understand data assets and lineage.
+4. **Metaflow** — understand ML-focused experiment workflows.
+5. **Argo Workflows** — understand Kubernetes workflow execution.
+6. **Kubeflow Pipelines** — understand Kubernetes-based ML platforms.
+
+You can develop practical proficiency with Airflow and one additional framework before exploring the others.
+
+---
+
+## 6. Orchestration vs Other MLOps Tools
+
+| Tool | Primary responsibility |
+|---|---|
+| Kafka | Event transport |
+| Airflow | Workflow scheduling and orchestration |
+| Prefect | Python workflow orchestration |
+| Dagster | Data asset orchestration |
+| Spark | Distributed data processing |
+| Flink | Stateful stream processing |
+| DVC | Dataset and pipeline versioning |
+| MLflow | Experiment tracking and model registry |
+| Optuna | Hyperparameter optimization |
+| Feast | Feature management |
+| Docker | Container packaging |
+| Kubernetes | Container scheduling and management |
+| Argo Workflows | Kubernetes workflow orchestration |
+| Prometheus | Metrics collection |
+| Grafana | Visualization |
+
+### Airflow vs Kafka vs Kubernetes
+
+<Diagram file="mlops-4-24" label="ML Pipeline Orchestration — Airflow vs Kafka vs Kubernetes" />
+
+[Open full-size diagram](/figures/mlops-4-24.svg)
+
+- Kafka communicates that new data is available.
+- Airflow coordinates the training workflow.
+- Kubernetes schedules the computational workload.
+- Docker packages execution dependencies.
+- MLflow tracks the experiment.
+- MinIO stores the resulting artifacts.
+
+---
+
+## 7. Complete Production ML Orchestration Architecture
+
+Using the Event Ticket Booking System:
+
+<Diagram file="mlops-4-25" label="ML Pipeline Orchestration — Complete Production ML Orchestration Architecture" />
+
+[Open full-size diagram](/figures/mlops-4-25.svg)
+
+Production monitoring can publish a fresh retraining event for the next pipeline run.
+
+---
+
+## 8. Practical Project — Automated ML Training Pipeline
+
+### Project objective
+
+Build an automated, recoverable, parameterized and event-driven ML training pipeline.
+
+### Recommended project structure
+
+```text
+ticket-demand-ml/
+├── dags/
+│   ├── ingestion_dag.py
+│   ├── feature_dag.py
+│   ├── training_dag.py
+│   ├── evaluation_dag.py
+│   └── backfill_dag.py
+│
+├── src/
+│   ├── ingestion/
+│   ├── validation/
+│   ├── features/
+│   ├── training/
+│   ├── evaluation/
+│   ├── registry/
+│   └── triggers/
+│
+├── configs/
+│   ├── pipeline.yaml
+│   ├── training.yaml
+│   └── quality_gates.yaml
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── pipeline/
+│   └── recovery/
+│
+├── deployment/
+│   ├── airflow/
+│   └── kubernetes/
+│
+├── docker-compose.yaml
+├── requirements.txt
+├── dvc.yaml
+└── README.md
+```
+
+### Phase 1 — Basic pipeline
+
+Implement:
+
+<Diagram file="mlops-4-26" label="ML Pipeline Orchestration — Phase 1 — Basic pipeline" />
+
+[Open full-size diagram](/figures/mlops-4-26.svg)
+
+Learn:
+
+- Tasks.
+- Dependencies.
+- Scheduling.
+- Artifact references.
+- Execution states.
+
+### Phase 2 — Parallel training
+
+Train:
+
+- Random Forest.
+- XGBoost.
+- MLP.
+
+Implement:
+
+- Fan-out.
+- Fan-in.
+- Parallel execution.
+- Resource limits.
+- Candidate comparison.
+
+### Phase 3 — Experiment management
+
+Integrate:
+
+- MLflow tracking.
+- DVC dataset versioning.
+- MinIO artifact storage.
+- Parameterized training.
+- Feature version tracking.
+- Model registry.
+
+### Phase 4 — Reliability
+
+Implement:
+
+- Bounded retries.
+- Exponential backoff.
+- Task timeouts.
+- Idempotent writes.
+- Training checkpoint recovery.
+- Atomic artifact publication.
+- Failure notifications.
+
+### Phase 5 — Scheduling and backfills
+
+Implement the following illustrative schedules.
+
+| Pipeline | Schedule |
+|---|---|
+| Historical ingestion | Hourly |
+| Feature refresh | Every 15 minutes |
+| Data quality evaluation | Hourly |
+| Candidate training | Weekly |
+| Performance evaluation | Daily |
+| Historical backfill | On demand |
+
+### Phase 6 — Event-driven automation
+
+Create Kafka topics:
+
+```text
+ml-dataset-ready-v1
+ml-features-ready-v1
+ml-drift-detected-v1
+ml-retraining-requested-v1
+ml-training-completed-v1
+ml-training-failed-v1
+ml-model-approved-v1
+```
+
+Implement:
+
+- Event deduplication.
+- Trigger coordination.
+- Training cooldown.
+- Active run checks.
+- Data readiness checks.
+- Compute budget validation.
+
+### Phase 7 — Quality gates
+
+Illustrative promotion criteria:
+
+$$
+MAE\leq15
+$$
+
+$$
+RMSE\leq22
+$$
+
+$$
+P_{95}(\text{Latency})\leq30\text{ ms}
+$$
+
+$$
+\text{Feature Parity}\geq99.9\%
+$$
+
+$$
+\text{Model Size}\leq100\text{ MB}
+$$
+
+A candidate satisfying these conditions proceeds to the defined approval workflow.
+
+---
+
+## 9. Important Mathematical Formulas
+
+| Concept | Formula |
+|---|---|
+| DAG | $G=(V,E)$ |
+| Topological sorting complexity | $O(V+E)$ |
+| Earliest finish time | $\displaystyle EF(v)=d(v)+\max_{u\in Pred(v)}EF(u)$ |
+| Critical path | $\displaystyle L=\max_v EF(v)$ |
+| Parallel speedup | $\displaystyle S=T_s/T_p$ |
+| Scheduling lower bound | $\displaystyle T\geq\max(W/P,L)$ |
+| Cache key | $K=H(X,P,C,E,S)$ |
+| Expected cached execution time | $\displaystyle pT_h+(1-p)T_m$ |
+| Idempotency | $f(f(x))=f(x)$ |
+| Exponential backoff | $\displaystyle d_k=d_0 2^k$ |
+| Eventual retry success | $\displaystyle 1-p^n$ |
+| Expected attempts | $\displaystyle \frac{1-p^n}{1-p}$ |
+| Number of backfill partitions | $\displaystyle \left\lceil\frac{t_e-t_s}{\Delta}\right\rceil$ |
+| Relative error degradation | $\displaystyle \frac{E_t-E_0}{E_0}\times100$ |
+
+---
+
+## 10. Quick Revision Sheet
+
+| Concept | Key idea |
+|---|---|
+| Orchestration | Coordinate workflow execution |
+| DAG | Directed dependency graph without cycles |
+| Component | Reusable computation |
+| Task | Invocation of a component |
+| Worker | Executes computation |
+| Scheduler | Determines task eligibility |
+| Executor | Dispatches execution |
+| Fan-out | Parallel branches |
+| Fan-in | Merge branch results |
+| Critical path | Longest dependency path |
+| Caching | Reuse valid previous outputs |
+| Dependency management | Enforce execution prerequisites |
+| Retry | Repeat failed attempts |
+| Checkpoint | Preserve intermediate execution state |
+| Idempotency | Make repeated execution safe |
+| Scheduling | Time-based execution |
+| Backfill | Process historical intervals |
+| Parameterization | Configurable pipeline execution |
+| Airflow | DAG-oriented orchestration |
+| Dagster | Asset-oriented orchestration |
+| Kubeflow Pipelines | Containerized ML workflows |
+| Metaflow | Python-based ML workflows |
+| Prefect | Dynamic Python orchestration |
+| Argo Workflows | Kubernetes-native workflows |
+| Event-driven pipeline | Execution triggered by events |
+
+---
+
+## 11. Important Interview Questions
+
+#### Q1. Why are DAGs used in ML orchestration?
+
+DAGs explicitly model task dependencies, identify parallel execution opportunities, support topological ordering and enable selective recovery from failures.
+
+#### Q2. What is the difference between pipeline caching and checkpointing?
+
+Caching reuses outputs from completed computations. Checkpointing saves intermediate execution state so that an interrupted computation can resume.
+
+#### Q3. How would you prevent duplicate model training?
+
+Use a logical execution identifier based on dataset version, feature version, training configuration and trigger window. Combine it with atomic deduplication and run reconciliation.
+
+#### Q4. How would you handle a failed training task after successful feature engineering?
+
+Preserve the validated feature artifacts and retry the training task. Resume from a valid training checkpoint if available.
+
+#### Q5. Why should pipeline tasks avoid unnecessary use of the current system time?
+
+Current system time can cause retries and historical backfills to process different data. Explicit logical intervals and versioned inputs make execution reproducible.
+
+#### Q6. Why should large datasets be stored outside orchestration metadata?
+
+Large objects increase serialization overhead, metadata database load, network transfer and memory consumption. Shared artifact storage allows workers to exchange lightweight references.
+
+#### Q7. Can Kafka replace Airflow?
+
+Kafka provides event transport and durable event streams. Airflow manages workflow dependencies, scheduling, execution history and recovery. They commonly operate together.
+
+#### Q8. Can Kubernetes replace an ML pipeline orchestrator?
+
+Kubernetes manages container workloads and infrastructure resources. An ML orchestrator adds workflow dependencies, artifact relationships, scheduling policies and pipeline-level execution state. Kubernetes also supports workflow engines such as Argo.
+
+#### Q9. How do you decide whether to retry a task?
+
+Determine whether the failure is transient, whether the operation is idempotent, whether the retry budget permits another attempt and whether another execution can reasonably succeed.
+
+#### Q10. What properties should a production ML pipeline satisfy?
+
+A production ML pipeline should be:
+
+- **Reproducible**
+- **Idempotent**
+- **Versioned**
+- **Observable**
+- **Recoverable**
+- **Testable**
+- **Scalable**
+- **Parameterized**
+- **Resource-efficient**
+- **Auditable**
+
+The central engineering objective is to make the complete ML workflow dependable enough to execute repeatedly, recover safely from failures and produce traceable model artifacts with minimal manual intervention.

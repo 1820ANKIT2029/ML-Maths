@@ -1,0 +1,244 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.model-quality-gates
+title: "Model Quality Gates"
+description: "A model quality gate is an automated decision rule that determines whether a candidate model satisfies predefined release requirements."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 7.1 Definition
+
+A model quality gate is an automated decision rule that determines whether a candidate model satisfies predefined release requirements.
+
+## 7.2 Quality gate categories
+
+| Gate | Illustrative requirement |
+|---|---|
+| F1-score | ≥ 0.92 |
+| Recall | ≥ 0.95 |
+| Precision | ≥ 0.90 |
+| ROC-AUC | ≥ 0.97 |
+| Calibration error | ≤ 0.05 |
+| p95 latency | ≤ 50 ms |
+| Memory consumption | ≤ 1 GB |
+| API error rate | ≤ 0.5% |
+| Data validation | Passed |
+| Model serialization | Passed |
+| Artifact verification | Passed |
+| Subgroup performance | Within approved tolerance |
+
+## 7.3 Mathematical formulation
+
+For $n$ mandatory gates,
+
+$$
+g_i(M)=
+\begin{cases}
+1 & \text{if gate }i\text{ passes}\\
+0 & \text{otherwise}
+\end{cases}
+$$
+
+The overall acceptance function is
+
+$$
+\boxed{
+G(M)=\prod_{i=1}^{n}g_i(M)
+}
+$$
+
+A candidate is eligible for release when
+
+$$
+G(M)=1
+$$
+
+## 7.4 Absolute quality gates
+
+$$
+F1_{\text{candidate}}\geq\tau
+$$
+
+Example
+
+$$
+F1_{\text{candidate}}\geq0.92
+$$
+
+## 7.5 Relative quality gates
+
+$$
+F1_{\text{candidate}}
+\geq
+F1_{\text{production}}-\epsilon
+$$
+
+For a lower-is-better metric such as RMSE,
+
+$$
+RMSE_{\text{candidate}}
+\leq
+RMSE_{\text{production}}+\epsilon
+$$
+
+## 7.6 Statistical quality gates
+
+Let
+
+$$
+\Delta=F1_{\text{candidate}}-F1_{\text{production}}
+$$
+
+Estimate a paired bootstrap confidence interval.
+
+$$
+CI_{95\%}(\Delta)=[L,U]
+$$
+
+### Superiority gate
+
+$$
+L>\epsilon
+$$
+
+### Non-inferiority gate
+
+$$
+L>-\epsilon
+$$
+
+The first requires sufficient evidence of improvement. The second allows a bounded performance reduction when other benefits justify it.
+
+## 7.7 Business quality gates
+
+For fraud detection,
+
+$$
+C_{\text{business}}=
+C_{FP}FP+C_{FN}FN
+$$
+
+Suppose
+
+$$
+C_{FP}=\mathrm{INR}\,50
+$$
+
+$$
+C_{FN}=\mathrm{INR}\,2000
+$$
+
+| Model | FP | FN | Business cost |
+|---|---:|---:|---:|
+| Production | 200 | 40 | ₹90,000 |
+| Candidate A | 300 | 20 | ₹55,000 |
+| Candidate B | 100 | 50 | ₹105,000 |
+
+Candidate A reduces estimated cost by
+
+$$
+90000-55000=\mathrm{INR}\,35000
+$$
+
+$$
+\text{Reduction}
+=
+\frac{35000}{90000}\times100
+$$
+
+$$
+\boxed{38.89\%}
+$$
+
+## 7.8 Policy configuration
+
+```yaml
+quality_gates:
+
+  f1_score:
+    minimum: 0.92
+
+  recall:
+    minimum: 0.95
+
+  precision:
+    minimum: 0.90
+
+  p95_latency_ms:
+    maximum: 50
+
+  memory_mb:
+    maximum: 1024
+
+  calibration_error:
+    maximum: 0.05
+```
+
+## 7.9 Generic quality gate implementation
+
+[See implementation 1 (Python)](#1-python--generic-quality-gate-implementation)
+
+Missing or invalid mandatory measurements should prevent automatic promotion.
+
+## 7.10 Evaluation dataset leakage
+
+Repeatedly selecting candidates based on the same test dataset can gradually overfit model development to that dataset.
+
+A better evaluation structure is
+
+| Dataset | Purpose |
+|---|---|
+| Training dataset | Learn model parameters |
+| Validation dataset | Hyperparameter selection |
+| Release evaluation dataset | Candidate acceptance |
+| Independent audit dataset | Periodic unbiased assessment |
+| Production observations | Real-world evaluation |
+
+Version evaluation datasets and refresh them under a controlled policy.
+
+## Implementation
+
+### 1. Python — Generic quality gate implementation
+
+```python
+import math
+
+
+def evaluate_quality_gates(metrics, policy):
+
+    failures = []
+
+    for metric, rule in policy.items():
+
+        value = metrics.get(metric)
+
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            failures.append(
+                f"{metric}: missing or invalid"
+            )
+            continue
+
+        if "minimum" in rule:
+            if value < rule["minimum"]:
+                failures.append(
+                    f"{metric}: below minimum"
+                )
+
+        if "maximum" in rule:
+            if value > rule["maximum"]:
+                failures.append(
+                    f"{metric}: above maximum"
+                )
+
+    return {
+        "passed": len(failures) == 0,
+        "failures": failures
+    }
+```

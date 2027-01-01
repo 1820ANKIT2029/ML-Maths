@@ -1,0 +1,324 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.data-leakage-prevention
+title: "Data Leakage Prevention"
+description: "Data leakage occurs when information unavailable during legitimate prediction influences model training, feature generation or evaluation."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Data leakage occurs when information unavailable during legitimate prediction influences model training, feature generation or evaluation.
+
+It produces overly optimistic estimates of model performance.
+
+## Mathematical formulation
+
+For a prediction made at time $t$, let:
+
+$$
+\mathcal I_t=
+\{\text{Information available at time }t\}
+$$
+
+A valid feature satisfies:
+
+$$
+x_t=\phi(\mathcal I_t)
+$$
+
+Leakage occurs if a feature depends on additional information:
+
+$$
+x_t=\phi(\mathcal I_t,Z)
+$$
+
+Where:
+
+$$
+Z\notin\mathcal I_t
+$$
+
+---
+
+## 3.11.1 Types of data leakage
+
+| Type | Example |
+|---|---|
+| Target leakage | Feature directly reveals target |
+| Temporal leakage | Future bookings included in features |
+| Train-test contamination | Same observations appear in both sets |
+| Preprocessing leakage | Scaling before dataset splitting |
+| Feature selection leakage | Selecting features using test labels |
+| Group leakage | Related entities across incompatible splits |
+| Aggregation leakage | Future data included in historical averages |
+| Label leakage | Using post-outcome information |
+| Hyperparameter leakage | Repeated tuning on test set |
+| Availability leakage | Using late-arriving records retrospectively |
+
+---
+
+## 3.11.2 Target leakage
+
+Suppose we predict whether a booking will be cancelled.
+
+Invalid features may include:
+
+- Cancellation timestamp.
+- Refund amount recorded after cancellation.
+- Cancellation reason.
+- Final booking status.
+
+These features become available after the outcome.
+
+---
+
+## 3.11.3 Temporal leakage
+
+Suppose prediction time is:
+
+```text
+January 1, 10:00 AM
+```
+
+Target:
+
+```text
+Tickets sold between January 1, 10:00 AM
+and January 2, 10:00 AM
+```
+
+Correct feature window:
+
+$$
+[t-24h,t)
+$$
+
+Target window:
+
+$$
+[t,t+24h)
+$$
+
+<Diagram file="mlops-3-15" label="Data Leakage Prevention — Temporal leakage" />
+
+[Open full-size diagram](/figures/mlops-3-15.svg)
+
+The model may use historical ticket sales.
+
+It cannot use the final number of tickets sold during the target period.
+
+### Correct SQL
+
+[See implementation 1 (SQL)](#1-sql--correct-sql)
+
+This assumes a deduplicated event table with the chosen confirmation semantics.
+
+---
+
+## 3.11.4 Availability leakage — Late-arriving events
+
+This is a particularly important production ML problem.
+
+Suppose:
+
+| Booking | Event time | Available at | Quantity |
+|---|---|---|---:|
+| B1 | 09:30 | 09:31 | 5 |
+| B2 | 09:45 | 09:46 | 8 |
+| B3 | 09:55 | 10:05 | 10 |
+
+Prediction time:
+
+$$
+t=10{:}00
+$$
+
+### Incorrect historical calculation
+
+Using only event timestamps:
+
+$$
+F_{\text{offline}}=5+8+10=23
+$$
+
+### Actual online calculation
+
+At 10:00, booking B3 has not yet arrived.
+
+$$
+F_{\text{online}}=5+8=13
+$$
+
+Difference:
+
+$$
+\boxed{23-13=10}
+$$
+
+The historical calculation includes information that production could not have accessed.
+
+This creates both:
+
+- Availability leakage.
+- Training-serving skew.
+
+The solution is to preserve event timestamps and availability history.
+
+---
+
+## 3.11.5 Preprocessing leakage
+
+### Incorrect
+
+[See implementation 2 (Python)](#2-python--incorrect)
+
+Test-set statistics influence training transformations.
+
+### Correct
+
+[See implementation 3 (Python)](#3-python--correct)
+
+For forecasting, use chronological splitting instead of random splitting.
+
+---
+
+## 3.11.6 Target encoding leakage
+
+Suppose categories are encoded using average target values.
+
+$$
+TE(c)=
+\frac{
+\sum_{i:x_i=c}y_i
+}{
+N_c
+}
+$$
+
+If each training sample contributes to its own encoding, its feature may partially reveal its target.
+
+### Leave-one-out encoding
+
+$$
+TE_i(c)=
+\frac{
+\sum_{j:x_j=c}y_j-y_i
+}{
+N_c-1
+}
+$$
+
+For $N_c>1$.
+
+### Out-of-fold encoding
+
+For sample $i$ belonging to fold $k$:
+
+$$
+TE_i(c)=
+\frac{
+\sum_{j\notin F_k}
+\mathbf 1[x_j=c]y_j
+}{
+\sum_{j\notin F_k}
+\mathbf 1[x_j=c]
+}
+$$
+
+Use fallback values for unseen categories.
+
+For temporal data, ensure encoding uses only labels already available at the historical prediction time.
+
+---
+
+## 3.11.7 Overlapping label windows
+
+For a 24-hour forecasting horizon, a training prediction at 11 PM on January 1 needs labels extending until 11 PM on January 2.
+
+If validation begins at midnight on January 2, that training label window overlaps the validation period.
+
+Training examples should satisfy:
+
+$$
+t_i+H\leq T_{\text{validation start}}
+$$
+
+Where:
+
+- $t_i$ is the training prediction time.
+- $H$ is the target horizon.
+
+If labels arrive with delay $\delta$:
+
+$$
+t_i+H+\delta
+\leq T_{\text{validation start}}
+$$
+
+Use the actual label availability timestamp whenever possible.
+
+## Leakage prevention checklist
+
+- [ ] Split data before fitting learned transformations.
+- [ ] Preserve prediction timestamps.
+- [ ] Track data availability timestamps.
+- [ ] Use point-in-time joins.
+- [ ] Respect label maturity.
+- [ ] Prevent overlapping evaluation windows where necessary.
+- [ ] Use group-aware splitting when appropriate.
+- [ ] Perform feature selection inside training folds.
+- [ ] Avoid tuning on the final test set.
+- [ ] Review feature business semantics.
+
+## Implementation
+
+### 1. SQL — Correct SQL
+
+```sql
+SELECT
+    session_id,
+    SUM(quantity) AS tickets_sold_24h
+
+FROM booking_events
+
+WHERE event_time >= :prediction_time
+                     - INTERVAL '24 hours'
+
+  AND event_time < :prediction_time
+
+  AND available_at <= :prediction_time
+
+  AND status = 'CONFIRMED'
+
+GROUP BY session_id;
+```
+
+### 2. Python — Incorrect
+
+```python
+scaler.fit(X)
+
+X_scaled = scaler.transform(X)
+
+X_train, X_test = train_test_split(X_scaled)
+```
+
+### 3. Python — Correct
+
+```python
+X_train, X_test = train_test_split(
+    X,
+    test_size=0.2,
+    random_state=42
+)
+
+scaler.fit(X_train)
+
+X_train = scaler.transform(X_train)
+
+X_test = scaler.transform(X_test)
+```

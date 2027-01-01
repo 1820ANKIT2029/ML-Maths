@@ -1,0 +1,253 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.kubernetes-jobs-and-deployments
+title: "Kubernetes Jobs and Deployments"
+description: "Kubernetes is a container orchestration platform that manages the desired state of containerized workloads."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 7.1 Kubernetes fundamentals
+
+Kubernetes is a container orchestration platform that manages the desired state of containerized workloads.
+
+### Important Kubernetes resources
+
+| Resource | Responsibility |
+|---|---|
+| Cluster | Collection of managed nodes |
+| Node | Machine running workloads |
+| Pod | Smallest deployable execution unit |
+| Deployment | Maintains application replicas |
+| ReplicaSet | Maintains a specified number of Pods |
+| Job | Runs a workload to completion |
+| CronJob | Schedules recurring Jobs |
+| Service | Stable network endpoint |
+| Ingress | HTTP routing into a cluster |
+| ConfigMap | Non-sensitive configuration |
+| Secret | Sensitive configuration |
+| PersistentVolume | Persistent storage resource |
+| PersistentVolumeClaim | Storage request |
+| Namespace | Logical resource separation |
+| ServiceAccount | Workload identity inside Kubernetes |
+| HPA | Horizontal Pod Autoscaler |
+
+## 7.2 Kubernetes Job
+
+A Job executes a finite workload until its completion conditions are satisfied.
+
+### ML use cases
+
+- Model training
+- Dataset preprocessing
+- Batch inference
+- Feature generation
+- Model evaluation
+- Data validation
+
+### Example training Job
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cancellation-training
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: ml-training
+
+      containers:
+        - name: trainer
+          image: registry.example.com/ml/trainer:v5
+
+          command:
+            - python
+            - train.py
+
+          args:
+            - "--epochs"
+            - "50"
+            - "--batch-size"
+            - "128"
+
+          resources:
+            requests:
+              cpu: "2"
+              memory: "4Gi"
+
+            limits:
+              cpu: "4"
+              memory: "8Gi"
+```
+
+### Important fields
+
+| Field | Meaning |
+|---|---|
+| `backoffLimit` | Permitted retry limit |
+| `restartPolicy` | Container restart behavior |
+| `completions` | Required successful completions |
+| `parallelism` | Desired concurrent Pods |
+| `activeDeadlineSeconds` | Maximum active Job duration |
+| `ttlSecondsAfterFinished` | Cleanup delay after completion |
+
+A training Job should write checkpoints and final artifacts to durable storage.
+
+Increasing `parallelism` alone does not create coordinated distributed training. Framework-level coordination is also required.
+
+---
+
+## 7.3 Kubernetes CronJob
+
+A CronJob executes Jobs according to a schedule.
+
+### Example daily model retraining
+
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-model-training
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Forbid
+
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+
+          containers:
+            - name: trainer
+              image: registry.example.com/ml/trainer:v5
+              command: ["python", "train.py"]
+```
+
+This schedules training every day at 2 AM IST and prevents overlapping executions of this CronJob.
+
+Training and model promotion should remain separate operations so that an unsuccessful candidate cannot automatically replace a stable production model.
+
+---
+
+## 7.4 Kubernetes Deployment
+
+A Deployment manages long-running application workloads.
+
+### ML use cases
+
+- Real-time inference APIs
+- Feature retrieval services
+- Embedding services
+- Model monitoring consumers
+- Recommendation services
+
+### Example inference Deployment
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cancellation-model
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: cancellation-model
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  template:
+    metadata:
+      labels:
+        app: cancellation-model
+
+    spec:
+      serviceAccountName: ml-inference
+
+      containers:
+        - name: inference
+          image: registry.example.com/ml/inference:v5
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 60
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 15
+```
+
+## 7.5 Kubernetes Service
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: cancellation-model-service
+
+spec:
+  selector:
+    app: cancellation-model
+
+  ports:
+    - port: 80
+      targetPort: 8000
+
+  type: ClusterIP
+```
+
+A Spring Boot service in the same namespace can access the inference service through its Kubernetes DNS name.
+
+```text
+http://cancellation-model-service/predict
+```
+
+These manifests are illustrative. They assume the container images, service accounts, model access permissions and health endpoints already exist.
+
+## Job vs Deployment vs CronJob
+
+| Property | Job | Deployment | CronJob |
+|---|---|---|---|
+| Workload | Finite | Continuous | Scheduled |
+| Termination | Completion | Runs indefinitely | Per execution |
+| Example | Training | Inference | Daily retraining |
+| Scaling | Parallelism | Replica count | Scheduled Jobs |
+| Failure handling | Job retries | Replica replacement | Job retries and schedule policies |

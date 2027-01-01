@@ -1,0 +1,159 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.managed-training-and-inference
+title: "Managed Training and Inference"
+description: "Managed training allows developers to submit training workloads while the cloud provider handles infrastructure provisioning and job execution."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 4.1 Managed training
+
+Managed training allows developers to submit training workloads while the cloud provider handles infrastructure provisioning and job execution.
+
+### Training job specification
+
+A training job can be represented as
+
+$$
+J=(D,C,H,R,E,O)
+$$
+
+Where,
+
+- $D$ = dataset
+- $C$ = training code or container
+- $H$ = hyperparameters
+- $R$ = resource requirements
+- $E$ = execution environment
+- $O$ = output artifact location
+
+### Example conceptual configuration
+
+```yaml
+job_name: cancellation-training-v5
+
+image: registry.example.com/ml/trainer:v5
+
+dataset:
+  train: s3://ml-data/train/
+  validation: s3://ml-data/validation/
+
+resources:
+  instances: 2
+  cpu_per_instance: 8
+  memory_per_instance: 32Gi
+  gpu_per_instance: 1
+
+hyperparameters:
+  learning_rate: 0.001
+  batch_size: 128
+  epochs: 50
+
+output:
+  model: s3://ml-models/cancellation/v5/
+```
+
+This is a provider-independent illustration of a training job specification.
+
+## 4.2 Managed inference
+
+Managed inference provides an endpoint or execution service for running trained models.
+
+The provider manages much of the underlying serving infrastructure, including instance provisioning, health management and configurable scaling.
+
+## Types of inference
+
+| Type | Latency requirement | Example |
+|---|---|---|
+| Online | Milliseconds to seconds | Fraud detection |
+| Batch | Minutes to hours | Daily predictions |
+| Asynchronous | Seconds to hours | Video analysis |
+| Streaming | Near real-time | Sensor anomaly detection |
+| Serverless | Variable, including cold starts | Intermittent classification |
+
+## Managed vs self-managed infrastructure
+
+| Property | Managed ML | Kubernetes-based ML |
+|---|---|---|
+| Infrastructure control | Moderate | High |
+| Operational complexity | Lower | Higher |
+| Setup effort | Lower | Higher |
+| Customization | Provider-dependent | Extensive |
+| Portability | Lower | Generally higher |
+| Scaling | Managed configuration | HPA, KEDA, custom controllers |
+| Maintenance | Shared with provider | Greater team responsibility |
+| Cost | Usage and service dependent | Infrastructure and operational cost |
+
+## 4.3 Training cost calculation
+
+Let,
+
+- $n$ = number of training instances
+- $p$ = price per instance-hour
+- $t$ = training duration in hours
+
+$$
+\boxed{C_{\text{compute}}=npt}
+$$
+
+Example,
+
+- 4 GPU instances
+- ₹250 per instance-hour
+- 10 hours
+
+$$
+C=4\times250\times10
+$$
+
+$$
+\boxed{C=\mathrm{INR}\,10,000}
+$$
+
+All prices in the numerical examples are hypothetical.
+
+## 4.4 Distributed training efficiency
+
+### Speedup
+
+$$
+S(n)=\frac{T_1}{T_n}
+$$
+
+### Scaling efficiency
+
+$$
+E(n)=\frac{S(n)}{n}
+$$
+
+Suppose,
+
+$$
+T_1=20\text{ hours}
+$$
+
+$$
+T_4=6\text{ hours}
+$$
+
+Then,
+
+$$
+S(4)=\frac{20}{6}=3.333
+$$
+
+$$
+E(4)=\frac{3.333}{4}=83.33\%
+$$
+
+### Cost comparison
+
+| Configuration | Duration | Compute cost |
+|---|---:|---:|
+| 1 GPU | 20 hours | ₹5,000 |
+| 4 GPUs | 6 hours | ₹6,000 |
+
+Distributed training reduces completion time by 70% while increasing compute expenditure by 20%.

@@ -1,0 +1,401 @@
+---
+id: mlops-engineering.ml-experiment-management.compute-resource-tracking
+title: "Compute Resource Tracking"
+description: "Compute resource tracking measures the hardware consumption, execution efficiency and computational cost of ML experiments."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Compute resource tracking measures the hardware consumption, execution efficiency and computational cost of ML experiments.
+
+A model with excellent accuracy may still be unsuitable because of excessive training time, memory consumption or inference cost.
+
+## Resources to monitor
+
+| Resource | Metric | Unit |
+|---|---|---|
+| CPU | Utilization | % |
+| RAM | Memory consumption | GB |
+| GPU | Utilization | % |
+| GPU memory | VRAM consumption | GB |
+| Disk | Read/write throughput | MB/s |
+| Network | Transfer rate | Mbps |
+| Training | Execution duration | Seconds |
+| Throughput | Processed examples | Samples/s |
+| Energy | Electricity consumption | kWh |
+| Financial | Compute cost | ₹ or &#36; |
+
+---
+
+## 2.9.1 Training time
+
+$$
+T_{\text{train}}=
+T_{\text{end}}-T_{\text{start}}
+$$
+
+[See implementation 1 (MLflow)](#1-mlflow--training-time)
+
+For asynchronous GPU workloads, synchronize the device before starting and stopping a wall-clock benchmark.
+
+---
+
+## 2.9.2 Training throughput
+
+$$
+\text{Throughput}
+=
+\frac{\text{Total samples processed}}
+{\text{Training time}}
+$$
+
+Suppose:
+
+- Dataset size = 100,000.
+- Epochs = 20.
+- Training time = 400 seconds.
+
+$$
+\text{Throughput}
+=
+\frac{100000\times20}{400}
+$$
+
+$$
+\boxed{5000\text{ samples/s}}
+$$
+
+Assuming every sample is processed exactly once per epoch.
+
+---
+
+## 2.9.3 GPU memory estimation
+
+Let an FP32 neural network contain $P$ trainable parameters.
+
+### Model parameters
+
+$$
+M_{\text{weights}}=4P
+$$
+
+### Gradients
+
+$$
+M_{\text{gradients}}=4P
+$$
+
+### Adam optimizer states
+
+Adam maintains first and second moments.
+
+$$
+M_{\text{Adam}}=8P
+$$
+
+### Total persistent training memory
+
+$$
+M_{\text{persistent}}
+\approx4P+4P+8P
+$$
+
+$$
+\boxed{M_{\text{persistent}}\approx16P\text{ bytes}}
+$$
+
+For a model with 100 million parameters:
+
+$$
+P=10^8
+$$
+
+$$
+M=16\times10^8
+$$
+
+$$
+\boxed{M\approx1.6\text{ GB}}
+$$
+
+This excludes:
+
+- Activations.
+- Temporary tensors.
+- CUDA workspaces.
+- Memory fragmentation.
+- Input batches.
+- Additional optimizer buffers.
+
+The actual peak memory requirement can be considerably higher.
+
+---
+
+## 2.9.4 CPU and RAM tracking
+
+[See implementation 2 (MLflow)](#2-mlflow--cpu-and-ram-tracking)
+
+Here, CPU utilization is machine-wide, while RAM consumption is specific to the current process.
+
+## 2.9.5 GPU memory tracking
+
+[See implementation 3 (PyTorch)](#3-pytorch--gpu-memory-tracking)
+
+| Metric | Meaning |
+|---|---|
+| Allocated | Memory occupied by live tensors |
+| Reserved | Memory managed by PyTorch's caching allocator |
+| Peak allocated | Maximum allocated tensor memory since reset |
+
+These measurements do not include every source of device memory consumption.
+
+---
+
+## 2.9.6 MLflow automatic system monitoring
+
+MLflow provides system metric logging for CPU, memory, disk, network and supported GPU metrics, subject to available monitoring dependencies. ([mlflow.org](https://mlflow.org/docs/latest/ml/tracking/system-metrics/))
+
+[See implementation 4 (MLflow)](#4-mlflow--mlflow-automatic-system-monitoring)
+
+Alternatively, enable monitoring for an individual run.
+
+[See implementation 5 (MLflow)](#5-mlflow--mlflow-automatic-system-monitoring)
+
+Short experiments may finish before a periodic resource measurement is collected.
+
+---
+
+## 2.9.7 Training cost estimation
+
+Suppose:
+
+- $N$ = number of accelerators.
+- $T$ = training duration in hours.
+- $P$ = price per accelerator-hour.
+
+$$
+\boxed{C=NTP}
+$$
+
+### Example
+
+Assume an illustrative GPU price of ₹150 per GPU-hour.
+
+Number of GPUs:
+
+$$
+N=4
+$$
+
+Training duration:
+
+$$
+T=10\text{ hours}
+$$
+
+Cost:
+
+$$
+C=4\times10\times150
+$$
+
+$$
+\boxed{C=\mathrm{INR}\,6000}
+$$
+
+For 50 identical trials:
+
+$$
+C_{\text{total}}=50\times6000
+$$
+
+$$
+\boxed{\mathrm{INR}\,3,00,000}
+$$
+
+This excludes storage, networking, orchestration and other infrastructure charges.
+
+---
+
+## 2.9.8 Cost-performance comparison
+
+| Model | Accuracy | Training cost | Training time |
+|---|---:|---:|---:|
+| A | 90% | ₹100 | 1 hour |
+| B | 93% | ₹300 | 3 hours |
+| C | 94% | ₹1,000 | 10 hours |
+| D | 94.2% | ₹3,000 | 30 hours |
+
+### Marginal improvement per unit cost
+
+$$
+E=
+\frac{M_{\text{new}}-M_{\text{old}}}
+{C_{\text{new}}-C_{\text{old}}}
+$$
+
+For A → B:
+
+$$
+E=\frac{93-90}{300-100}
+$$
+
+$$
+=0.015\text{ pp/INR}
+$$
+
+For C → D:
+
+$$
+E=\frac{94.2-94}{3000-1000}
+$$
+
+$$
+=0.0001\text{ pp/INR}
+$$
+
+This illustrates diminishing returns from additional compute.
+
+---
+
+## 2.9.9 Distributed training efficiency
+
+### Speedup
+
+$$
+S_N=\frac{T_1}{T_N}
+$$
+
+Where:
+
+- $T_1$ is training time using one GPU.
+- $T_N$ is training time using $N$ GPUs.
+
+### Parallel efficiency
+
+$$
+\boxed{
+E_N=\frac{T_1}{NT_N}
+}
+$$
+
+Example:
+
+| GPUs | Training time | Speedup | Efficiency |
+|---:|---:|---:|---:|
+| 1 | 100 min | 1.00× | 100% |
+| 2 | 55 min | 1.82× | 90.91% |
+| 4 | 30 min | 3.33× | 83.33% |
+| 8 | 20 min | 5.00× | 62.50% |
+
+Efficiency can decrease because of:
+
+- Gradient synchronization.
+- Communication overhead.
+- Data loading bottlenecks.
+- Load imbalance.
+- Sequential operations.
+
+Compare equivalent workloads and convergence targets when measuring distributed training efficiency.
+
+## Implementation
+
+### 1. MLflow — Training time
+
+```python
+import time
+
+start = time.perf_counter()
+
+model.fit(X_train, y_train)
+
+duration = time.perf_counter() - start
+
+mlflow.log_metric(
+    "training_time_seconds",
+    duration
+)
+```
+
+### 2. MLflow — CPU and RAM tracking
+
+```python
+import os
+import psutil
+import mlflow
+
+process = psutil.Process(os.getpid())
+
+cpu_usage = psutil.cpu_percent(
+    interval=1
+)
+
+memory_gb = (
+    process.memory_info().rss / 1024**3
+)
+
+mlflow.log_metrics({
+    "system_cpu_percent": cpu_usage,
+    "process_ram_gib": memory_gb
+})
+```
+
+### 3. PyTorch — GPU memory tracking
+
+```python
+import torch
+
+if torch.cuda.is_available():
+
+    torch.cuda.reset_peak_memory_stats()
+
+    train_one_epoch()
+
+    allocated = (
+        torch.cuda.memory_allocated()
+        / 1024**3
+    )
+
+    reserved = (
+        torch.cuda.memory_reserved()
+        / 1024**3
+    )
+
+    peak = (
+        torch.cuda.max_memory_allocated()
+        / 1024**3
+    )
+
+    mlflow.log_metrics({
+        "gpu_allocated_gib": allocated,
+        "gpu_reserved_gib": reserved,
+        "gpu_peak_gib": peak
+    })
+```
+
+### 4. MLflow — MLflow automatic system monitoring
+
+```python
+import mlflow
+
+mlflow.enable_system_metrics_logging()
+
+with mlflow.start_run():
+
+    model.fit(X_train, y_train)
+```
+
+### 5. MLflow — MLflow automatic system monitoring
+
+```python
+with mlflow.start_run(
+    log_system_metrics=True
+):
+
+    model.fit(X_train, y_train)
+```

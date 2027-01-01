@@ -1,0 +1,361 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.event-driven-ml-pipelines
+title: "Event-driven ML Pipelines"
+description: "An event-driven ML pipeline begins execution in response to an event or a detected condition."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An event-driven ML pipeline begins execution in response to an event or a detected condition.
+
+Examples:
+
+- New training dataset available.
+- Sufficient new labels collected.
+- Data drift detected.
+- Model performance degradation.
+- Feature pipeline completed.
+- New model version approved.
+- Training configuration updated.
+
+## Architecture
+
+<Diagram file="mlops-4-22" label="Event-driven ML Pipelines" />
+
+[Open full-size diagram](/figures/mlops-4-22.svg)
+
+---
+
+## 4.15.1 Types of events
+
+| Event type | Example | Action |
+|---|---|---|
+| Data event | 100,000 new records | Generate training snapshot |
+| Feature event | Feature materialization completed | Start training |
+| Drift event | Distribution shift detected | Investigate and evaluate |
+| Performance event | MAE increases | Start candidate retraining |
+| Model event | Model approved | Begin deployment |
+| Infrastructure event | GPU worker terminated | Resume training |
+| Code event | Training code merged | Execute CI pipeline |
+| Business event | New event category | Re-evaluate model coverage |
+
+---
+
+## 4.15.2 Event-driven retraining
+
+Suppose:
+
+- $N_t$ = number of new eligible training samples.
+- $D_t$ = measured distribution drift.
+- $E_t$ = current prediction error.
+- $T_t$ = time since previous training.
+
+A simplified retraining policy:
+
+$$
+R_t=
+\mathbf1[
+N_t\geq N_{\min}
+\lor D_t>\tau_D
+\lor E_t>\tau_E
+]
+$$
+
+Introduce minimum data requirements and a cooldown:
+
+$$
+\boxed{
+R_t=
+\mathbf1[
+N_t\geq N_{\min}
+\land T_t\geq T_{\min}
+\land
+(D_t>\tau_D\lor E_t>\tau_E)
+]
+}
+$$
+
+### Example
+
+| Condition | Value |
+|---|---:|
+| New mature labels | 150,000 |
+| Required labels | 100,000 |
+| PSI | 0.28 |
+| Illustrative PSI threshold | 0.20 |
+| Days since retraining | 10 |
+| Minimum cooldown | 7 days |
+
+The conditions trigger a candidate training pipeline.
+
+Drift alone does not establish that retraining will improve the model. The candidate must still pass evaluation.
+
+---
+
+## 4.15.3 Performance degradation trigger
+
+Let:
+
+$$
+E_{\text{reference}}=10
+$$
+
+Current MAE:
+
+$$
+E_t=13
+$$
+
+Relative degradation:
+
+$$
+D=
+\frac{E_t-E_{\text{reference}}}
+{E_{\text{reference}}}\times100
+$$
+
+$$
+D=\frac{13-10}{10}\times100
+$$
+
+$$
+\boxed{30\%}
+$$
+
+If the configured threshold is 20%, the pipeline may trigger an investigation or retraining workflow.
+
+To reduce false alarms, require sustained degradation over multiple sufficiently large evaluation windows with mature labels.
+
+---
+
+## 4.15.4 Sample event structure
+
+Kafka topic:
+
+```text
+ml-retraining-requested-v1
+```
+
+Event:
+
+```json
+{
+  "event_id": "evt-9851",
+  "event_type": "MODEL_RETRAINING_REQUESTED",
+  "model_name": "ticket-demand",
+  "model_version": "v7",
+  "dataset_version": "v14",
+  "feature_version": "v4",
+  "reason": "PERFORMANCE_DEGRADATION",
+  "reference_mae": 10.0,
+  "current_mae": 13.0,
+  "new_samples": 150000,
+  "timestamp": "2027-01-01T10:00:00Z"
+}
+```
+
+## Spring Boot integration
+
+Your monitoring service can publish retraining requests using Spring Cloud Stream.
+
+[See implementation 1 (Java)](#1-java--spring-boot-integration)
+
+Configuration:
+
+```yaml
+spring:
+  cloud:
+    stream:
+      bindings:
+        retrainingRequested-out-0:
+          destination: ml-retraining-requested-v1
+          content-type: application/json
+```
+
+For reliable event delivery across database updates and Kafka publication, consider a transactional outbox and downstream deduplication.
+
+---
+
+## 4.15.5 Event deduplication
+
+Kafka-based pipelines may receive repeated trigger events.
+
+Suppose the same retraining request is delivered three times.
+
+Without deduplication:
+
+$$
+1\text{ logical request}
+\rightarrow3\text{ training runs}
+$$
+
+If each training run costs ₹1,000:
+
+$$
+C_{\text{waste}}=2\times1000
+$$
+
+$$
+\boxed{\mathrm{INR}\,2000}
+$$
+
+### Deduplication key
+
+$$
+K=
+H(
+model\_name,
+dataset\_version,
+feature\_version,
+training\_config,
+trigger\_window
+)
+$$
+
+Example trigger table:
+
+[See implementation 2 (SQL)](#2-sql--deduplication-key)
+
+The consumer atomically records the request using the unique key.
+
+A dispatcher submits pending requests to the orchestrator using a stable execution ID and reconciles submission failures.
+
+This prevents a crash between request persistence and workflow submission from permanently losing the intended execution.
+
+---
+
+## 4.15.6 Debouncing and batching
+
+Suppose 10,000 booking events arrive within one minute.
+
+Triggering a full retraining pipeline for each event would be inefficient.
+
+### Threshold-based triggering
+
+$$
+Trigger=
+\mathbf1[N_{\text{new}}\geq100000]
+$$
+
+### Time-based cooldown
+
+$$
+Trigger=
+\mathbf1[t-t_{\text{last}}\geq T]
+$$
+
+### Combined policy
+
+[See implementation 3 (Python)](#3-python--combined-policy)
+
+The thresholds are illustrative. Production implementations should also validate label maturity, data quality, metric reliability and concurrent trigger races.
+
+---
+
+## 4.15.7 Scheduled vs event-driven pipelines
+
+| Property | Scheduled | Event-driven |
+|---|---|---|
+| Trigger | Time | Event or condition |
+| Execution | Periodic | On demand |
+| Predictability | High | Depends on event arrival |
+| Resource planning | Easier | More variable |
+| Response to changes | Waits for schedule | Potentially immediate |
+| Duplicate handling | Run identity | Event deduplication |
+| Complexity | Lower | Higher |
+| Example | Weekly training | Drift-triggered training |
+
+### Hybrid strategy
+
+A practical production design combines both.
+
+<Diagram file="mlops-4-23" label="Event-driven ML Pipelines — Hybrid strategy" />
+
+[Open full-size diagram](/figures/mlops-4-23.svg)
+
+The scheduled workflow provides periodic evaluation, while event-driven triggers allow faster responses to important changes.
+
+## Implementation
+
+### 1. Java — Spring Boot integration
+
+```java
+@Service
+@RequiredArgsConstructor
+public class RetrainingPublisher {
+
+    private final StreamBridge streamBridge;
+
+    public void publish(
+            RetrainingRequestedEvent event
+    ) {
+
+        boolean sent = streamBridge.send(
+            "retrainingRequested-out-0",
+            event
+        );
+
+        if (!sent) {
+            throw new IllegalStateException(
+                "Retraining event was not accepted"
+            );
+        }
+    }
+}
+```
+
+### 2. SQL — Deduplication key
+
+```sql
+CREATE TABLE pipeline_requests (
+
+    request_id UUID PRIMARY KEY,
+
+    deduplication_key VARCHAR(255)
+        NOT NULL UNIQUE,
+
+    model_name VARCHAR(100) NOT NULL,
+
+    dataset_version VARCHAR(100) NOT NULL,
+
+    status VARCHAR(30) NOT NULL,
+
+    created_at TIMESTAMPTZ
+        NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### 3. Python — Combined policy
+
+```python
+def should_retrain(
+    new_samples,
+    drift_score,
+    current_mae,
+    baseline_mae,
+    days_since_training,
+    training_running
+):
+
+    if training_running:
+        return False
+
+    if days_since_training < 7:
+        return False
+
+    if new_samples < 100000:
+        return False
+
+    degraded = (
+        current_mae > 1.2 * baseline_mae
+    )
+
+    drifted = drift_score > 0.20
+
+    return degraded or drifted
+```

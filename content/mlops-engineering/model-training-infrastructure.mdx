@@ -1,0 +1,165 @@
+---
+id: mlops-engineering.model-training-infrastructure
+title: "Model Training Infrastructure"
+description: "Model training infrastructure is the collection of computing resources, software, automation, storage and orchestration systems required to train machine learning models efficiently, reliably and reproducibly."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 0. Introduction
+
+Model training infrastructure is the collection of computing resources, software, automation, storage and orchestration systems required to train machine learning models efficiently, reliably and reproducibly.
+
+Mathematically, model training solves an optimization problem.
+
+$$
+\theta^*=\arg\min_{\theta}
+\frac{1}{N}\sum_{i=1}^{N}
+\mathcal L(f_\theta(x_i),y_i)
++\lambda R(\theta)
+$$
+
+Where
+
+- $\theta$ — model parameters
+- $N$ — number of training samples
+- $\mathcal L$ — loss function
+- $R(\theta)$ — regularization function
+- $\lambda$ — regularization strength
+
+Training infrastructure determines **how efficiently and reliably this optimization problem is executed at scale.**
+
+### Overall architecture
+
+<Diagram file="mlops-5-1" label="Model Training Infrastructure — Overall architecture" />
+
+[Open full-size diagram](/figures/mlops-5-1.svg)
+
+---
+
+## 11. End-to-End Production Training Infrastructure
+
+Consider a fraud detection model that requires regular retraining.
+
+### Production architecture
+
+<Diagram file="mlops-5-9" label="Model Training Infrastructure — Production architecture" />
+
+[Open full-size diagram](/figures/mlops-5-9.svg)
+
+### Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Source control | Git, GitHub |
+| Training framework | PyTorch |
+| Configuration | Hydra, YAML |
+| Dataset versioning | DVC |
+| Containerization | Docker |
+| Pipeline orchestration | Airflow or Kubeflow Pipelines |
+| Cluster orchestration | Kubernetes |
+| Job scheduling | Kueue or Volcano |
+| Distributed training | DDP, FSDP, DeepSpeed |
+| Experiment tracking | MLflow |
+| Metadata database | PostgreSQL |
+| Artifact storage | MinIO or S3 |
+| Monitoring | Prometheus and Grafana |
+| CI/CD | GitHub Actions |
+| Infrastructure provisioning | Terraform |
+
+---
+
+## 12. Important Infrastructure Metrics
+
+| Metric | Formula |
+|---|---|
+| Training throughput | $\frac{N_{\text{samples}}}{T}$ |
+| Global batch size | $B_{\text{local}}KA$ |
+| Distributed speedup | $\frac{T_1}{T_K}$ |
+| Scaling efficiency | $\frac{T_1}{KT_K}$ |
+| GPU-hours | $K\times T$ |
+| GPU cost | $K\times T\times P$ |
+| Cost per sample | $\frac{C}{N}$ |
+| Checkpoint overhead | $\frac{C_{\text{save}}}{T_{\text{interval}}}$ |
+| Approximate optimal checkpoint interval | $\sqrt{2CM}$ |
+| Queue waiting time | $T_{\text{start}}-T_{\text{submit}}$ |
+| Job failure rate | $\frac{N_{\text{failed}}}{N_{\text{total}}}$ |
+| Mean time to recovery | $\frac{\sum T_{\text{recovery}}}{N_{\text{failures}}}$ |
+
+---
+
+## 13. Practical Project — Build Your Own ML Training Platform
+
+Build a small self-hosted training platform on Linux.
+
+### Phase 1 — Local training
+
+- Train a classification model using PyTorch.
+- Implement configuration-based training.
+- Implement checkpointing and resume.
+- Record loss and evaluation metrics.
+- Implement deterministic training options.
+
+### Phase 2 — Experiment management
+
+- Deploy MLflow.
+- Configure PostgreSQL.
+- Configure MinIO.
+- Version datasets using DVC.
+- Register trained model versions.
+
+### Phase 3 — Containerization
+
+- Create a Dockerfile.
+- Mount datasets and checkpoint storage.
+- Execute training inside containers.
+- Verify reproducibility across runs.
+
+### Phase 4 — Pipeline automation
+
+- Configure Airflow.
+- Automate data validation.
+- Automate training and evaluation.
+- Implement model acceptance criteria.
+- Schedule periodic retraining.
+
+### Phase 5 — Distributed training
+
+- Configure Kubernetes.
+- Submit training jobs.
+- Configure resource requests and limits.
+- Implement multi-process PyTorch DDP.
+- Simulate worker failures.
+- Recover training from checkpoints.
+
+### Phase 6 — Observability and optimization
+
+- Configure Prometheus and Grafana.
+- Monitor CPU, memory and training throughput.
+- Compare checkpoint intervals.
+- Compare training configurations.
+- Calculate cost-to-quality.
+
+With your 16 GB RAM Windows host and Ubuntu VM setup, start with a lightweight, CPU-based Docker Compose environment. You can practice distributed training using multiple CPU processes with the Gloo backend before moving to a GPU cluster.
+
+---
+
+## 14. Quick Revision Summary
+
+| Concept | Core purpose |
+|---|---|
+| Automated training pipelines | Automate repeatable training workflows |
+| CPU and GPU allocation | Match workloads to computing resources |
+| Distributed training | Scale computation and model capacity |
+| Checkpointing | Recover interrupted training |
+| Job scheduling | Efficiently share cluster resources |
+| Containerized training | Standardize execution environments |
+| Spot instances | Reduce infrastructure expenditure |
+| Cost optimization | Minimize cost-to-quality |
+| Reproducibility | Recreate experiments reliably |
+| Artifact storage | Preserve and manage training outputs |
+
+**The fundamental objective of model training infrastructure is to make ML training automated, scalable, fault-tolerant, reproducible, observable and cost-efficient.**

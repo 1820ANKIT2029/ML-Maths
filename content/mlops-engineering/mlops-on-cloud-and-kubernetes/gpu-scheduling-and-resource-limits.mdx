@@ -1,0 +1,180 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.gpu-scheduling-and-resource-limits
+title: "GPU Scheduling and Resource Limits"
+description: "Resources used by Kubernetes when deciding whether a Pod can be scheduled onto a node."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 8.1 Kubernetes resource requests and limits
+
+### Requests
+
+Resources used by Kubernetes when deciding whether a Pod can be scheduled onto a node.
+
+### Limits
+
+Resource usage constraints applied to containers.
+
+```yaml
+resources:
+  requests:
+    cpu: "2"
+    memory: "4Gi"
+
+  limits:
+    cpu: "4"
+    memory: "8Gi"
+```
+
+| Resource | Request | Limit |
+|---|---:|---:|
+| CPU | 2 cores | 4 cores |
+| Memory | 4 GiB | 8 GiB |
+
+### CPU units
+
+$$
+1000m=1\text{ CPU}
+$$
+
+| Value | CPU |
+|---|---:|
+| 100m | 0.1 |
+| 250m | 0.25 |
+| 500m | 0.5 |
+| 1000m | 1 |
+| 2000m | 2 |
+
+### What happens when limits are exceeded?
+
+| Resource | Possible behavior |
+|---|---|
+| CPU | CPU throttling |
+| Memory | OOM termination |
+| Ephemeral storage | Eviction |
+| GPU memory | Framework-level GPU out-of-memory failure |
+
+## 8.2 GPU scheduling
+
+GPU scheduling typically requires:
+
+1. GPU-equipped worker nodes.
+2. Compatible GPU drivers.
+3. Container runtime integration.
+4. Vendor device plugin or GPU operator.
+5. GPU resource requests in the workload.
+
+Kubernetes exposes GPU devices through extended resources. When specifying both GPU requests and limits, their values must match. A GPU limit can be specified alone because Kubernetes uses it as the request. ([kubernetes.io](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/?trk=article-ssr-frontend-pulse_little-text-block))
+
+### GPU Pod configuration
+
+```yaml
+resources:
+  requests:
+    cpu: "4"
+    memory: "16Gi"
+
+  limits:
+    cpu: "8"
+    memory: "32Gi"
+    nvidia.com/gpu: 1
+```
+
+This requests one GPU device under the standard NVIDIA resource configuration.
+
+## 8.3 Node selectors
+
+Schedule workloads onto nodes with specific labels.
+
+```yaml
+nodeSelector:
+  accelerator: nvidia-a100
+```
+
+This requires matching labels to be configured on the GPU nodes.
+
+## 8.4 Taints and tolerations
+
+GPU nodes are expensive. Taints can prevent unrelated workloads from occupying GPU nodes.
+
+```yaml
+tolerations:
+  - key: "dedicated"
+    operator: "Equal"
+    value: "gpu"
+    effect: "NoSchedule"
+```
+
+A toleration permits placement on matching tainted nodes. Node selectors or affinity rules can direct workloads towards those nodes.
+
+## 8.5 GPU sharing techniques
+
+| Technique | Description |
+|---|---|
+| Exclusive GPU allocation | One workload receives an entire GPU |
+| Time slicing | Workloads share GPU execution time |
+| MIG | Hardware-supported GPU partitioning |
+| MPS | Concurrent CUDA workload execution |
+| Dynamic batching | Multiple requests share inference execution |
+| Multi-model serving | Multiple models share serving infrastructure |
+
+GPU sharing requires appropriate runtime and device-plugin configuration. Ordinary Kubernetes GPU resource requests do not provide arbitrary fractional GPU allocation.
+
+## 8.6 GPU capacity planning
+
+Suppose a cluster has
+
+- 8 nodes
+- 4 GPUs per node
+- Each training Pod requires 2 GPUs
+
+$$
+GPU_{\text{total}}=8\times4=32
+$$
+
+$$
+N_{\text{pods}}=
+\left\lfloor\frac{32}{2}\right\rfloor
+$$
+
+$$
+\boxed{N_{\text{pods}}=16}
+$$
+
+This assumes sufficient CPU, memory and per-node GPU availability.
+
+### Multi-resource scheduling bound
+
+For identical Pods on one node,
+
+$$
+N_{\max}=
+\min\left(
+\left\lfloor\frac{C}{c}\right\rfloor,
+\left\lfloor\frac{M}{m}\right\rfloor,
+\left\lfloor\frac{G}{g}\right\rfloor
+\right)
+$$
+
+Where,
+
+- $C,M,G$ = allocatable CPU, memory and GPU
+- $c,m,g$ = corresponding Pod requests
+
+Example,
+
+| Resource | Node capacity | Pod request | Maximum Pods |
+|---|---:|---:|---:|
+| CPU | 32 | 4 | 8 |
+| Memory | 128 GiB | 16 GiB | 8 |
+| GPU | 4 | 1 | 4 |
+
+$$
+\boxed{N_{\max}=\min(8,8,4)=4}
+$$
+
+GPU availability is the limiting resource.

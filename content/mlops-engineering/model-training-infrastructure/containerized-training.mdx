@@ -1,0 +1,123 @@
+---
+id: mlops-engineering.model-training-infrastructure.containerized-training
+title: "Containerized Training"
+description: "Containerized training packages training code, runtime libraries and dependencies into a portable container image."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Containerized training packages training code, runtime libraries and dependencies into a portable container image.
+
+The same image can be executed across compatible local machines, cloud instances and GPU clusters.
+
+## Container architecture
+
+<Diagram file="mlops-5-6" label="Containerized Training — Container architecture" />
+
+[Open full-size diagram](/figures/mlops-5-6.svg)
+
+## Example Dockerfile
+
+[See implementation 1 (Docker)](#1-docker--example-dockerfile)
+
+## Build and execute
+
+[See implementation 2 (Shell)](#2-shell--build-and-execute)
+
+[See implementation 3 (Shell)](#3-shell--build-and-execute)
+
+GPU execution requires compatible host drivers and a configured GPU container runtime.
+
+## Kubernetes training job
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: model-training
+
+spec:
+  backoffLimit: 3
+
+  template:
+    spec:
+      restartPolicy: Never
+
+      containers:
+        - name: trainer
+          image: registry.example.com/ml-training:v1
+
+          resources:
+            requests:
+              cpu: "4"
+              memory: "16Gi"
+              nvidia.com/gpu: "1"
+
+            limits:
+              cpu: "8"
+              memory: "32Gi"
+              nvidia.com/gpu: "1"
+```
+
+A production deployment would additionally configure dataset access, persistent checkpoint storage, credentials and recovery logic.
+
+## Best practices
+
+- Pin dependency versions.
+- Pin production images by digest.
+- Keep datasets outside container images.
+- Store artifacts externally.
+- Use environment-specific configurations.
+- Avoid embedding credentials.
+- Run containers with minimum required privileges.
+- Maintain CUDA and driver compatibility.
+
+## Docker vs Kubernetes
+
+| Docker | Kubernetes |
+|---|---|
+| Packages and runs containers | Orchestrates container workloads |
+| Defines execution environment | Manages cluster resources |
+| Builds images | Schedules training jobs |
+| Suitable for local experiments | Suitable for multi-node infrastructure |
+
+## Implementation
+
+### 1. Docker — Example Dockerfile
+
+```dockerfile
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+WORKDIR /app
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY src/ ./src/
+COPY configs/ ./configs/
+
+ENTRYPOINT ["python", "src/train.py"]
+```
+
+### 2. Shell — Build and execute
+
+```bash
+docker build -t ml-training:v1 .
+```
+
+### 3. Shell — Build and execute
+
+```bash
+docker run --rm \
+  --gpus all \
+  -v "$PWD/data:/data:ro" \
+  -v "$PWD/artifacts:/artifacts" \
+  ml-training:v1
+```

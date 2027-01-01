@@ -1,0 +1,86 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.seldon-core
+title: "Seldon Core"
+description: "Seldon Core is a Kubernetes-based platform for deploying, managing and composing machine learning inference workloads."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+**Seldon Core** is a Kubernetes-based platform for deploying, managing and composing machine learning inference workloads.
+
+Seldon Core 2 provides abstractions for models, inference servers and model pipelines. ([docs.seldon.ai](https://docs.seldon.ai/seldon-core-2/about/core-features))
+
+## 10.1 Major concepts
+
+| Component | Purpose |
+|---|---|
+| Model | Deployable model definition |
+| Server | Model-serving infrastructure |
+| Server configuration | Runtime configuration |
+| Pipeline | Connected inference operations |
+| Experiment | Controlled traffic assignment |
+| Scheduler | Model placement and management |
+| Inference protocol | Standardized request and response format |
+
+## 10.2 Multi-model inference pipeline
+
+<Diagram file="mlops-11-7" label="Seldon Core — Multi-model inference pipeline" />
+
+[Open full-size diagram](/figures/mlops-11-7.svg)
+
+## 10.3 Use cases
+
+- Multi-model inference
+- Model ensembles
+- Sequential prediction pipelines
+- A/B testing
+- Canary deployments
+- Shared inference servers
+- Model lifecycle management
+
+## 10.4 Ensemble prediction example
+
+Suppose three models output cancellation probabilities.
+
+$$
+p_1=0.7,\quad p_2=0.8,\quad p_3=0.6
+$$
+
+With weights,
+
+$$
+w_1=0.5,\quad w_2=0.3,\quad w_3=0.2
+$$
+
+Weighted ensemble,
+
+$$
+\hat p=\sum_{i=1}^{3}w_ip_i
+$$
+
+$$
+\hat p=0.5(0.7)+0.3(0.8)+0.2(0.6)
+$$
+
+$$
+\boxed{\hat p=0.71}
+$$
+
+A serving pipeline can route requests to the individual models and combine their predictions using this rule.
+
+## KServe vs Seldon Core
+
+| Property | KServe | Seldon Core 2 |
+|---|---|---|
+| Primary abstraction | InferenceService | Model and Server |
+| Kubernetes integration | Native | Native |
+| Model serving | Supported | Supported |
+| Pipeline composition | InferenceGraph | Pipeline |
+| Multi-model serving | Supported through applicable runtimes | Shared model servers |
+| Autoscaling | Kubernetes or Knative integration | Deployment-dependent scaling |
+| Suitable use | Standardized model endpoints | Model serving and composed inference workflows |

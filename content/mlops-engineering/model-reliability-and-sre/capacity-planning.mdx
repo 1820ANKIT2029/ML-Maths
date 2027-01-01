@@ -1,0 +1,187 @@
+---
+id: mlops-engineering.model-reliability-and-sre.capacity-planning
+title: "Capacity Planning"
+description: "Capacity planning determines the computing, memory, storage and networking resources required to handle expected production workloads while satisfying reliability objectives."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Capacity planning determines the computing, memory, storage and networking resources required to handle expected production workloads while satisfying reliability objectives.
+
+## 5.1 Important capacity metrics
+
+- Requests per second (RPS)
+- Queries per second (QPS)
+- Predictions per second
+- Concurrent requests
+- CPU and GPU utilization
+- Memory consumption
+- Batch size
+- Queue depth
+- Model loading time
+- Autoscaling delay
+- Network bandwidth
+
+## 5.2 Replica estimation
+
+Let,
+
+- $\lambda_{\text{peak}}$ = peak arrival rate
+- $\mu$ = maximum measured throughput per replica under the latency requirement
+- $u$ = target utilization fraction
+
+Then,
+
+$$
+\boxed{
+N=
+\left\lceil
+\frac{\lambda_{\text{peak}}}{\mu u}
+\right\rceil
+}
+$$
+
+### Numerical example
+
+Suppose your ticket booking system receives
+
+- Peak traffic = 20,000 RPS
+- Each model replica supports 500 RPS
+- Target utilization = 70%
+
+$$
+N=\left\lceil
+\frac{20000}{500\times0.7}
+\right\rceil
+$$
+
+$$
+N=\lceil57.14\rceil
+$$
+
+$$
+\boxed{N=58\text{ replicas}}
+$$
+
+For tolerance against one replica failure while maintaining the target utilization, provision 59 replicas.
+
+## 5.3 Little's Law
+
+$$
+\boxed{L=\lambda W}
+$$
+
+Where,
+
+- $L$ = average requests in the system
+- $\lambda$ = average arrival rate
+- $W$ = average response time
+
+For 20,000 requests/sec and average latency of 50 ms,
+
+$$
+L=20000\times0.05
+$$
+
+$$
+\boxed{L=1000}
+$$
+
+On average, 1,000 requests are being processed or waiting.
+
+## 5.4 Queueing theory
+
+For an idealized M/M/1 queue,
+
+$$
+\rho=\frac{\lambda}{\mu}
+$$
+
+Where $\rho$ is utilization.
+
+The stability condition is
+
+$$
+\lambda<\mu
+$$
+
+Expected time in the system,
+
+$$
+\boxed{W=\frac1{\mu-\lambda}}
+$$
+
+Expected queue waiting time,
+
+$$
+W_q=\frac{\lambda}{\mu(\mu-\lambda)}
+$$
+
+Suppose service capacity is 100 requests/sec.
+
+| Arrival rate | Utilization | Average response time |
+|---:|---:|---:|
+| 50 | 50% | 20 ms |
+| 70 | 70% | 33.3 ms |
+| 80 | 80% | 50 ms |
+| 90 | 90% | 100 ms |
+| 95 | 95% | 200 ms |
+| 99 | 99% | 1,000 ms |
+
+**Key intuition:** As utilization approaches 100%, queueing latency can increase dramatically.
+
+Real ML serving systems involve batching, multiple workers and variable inference times, so validate capacity with load tests.
+
+## 5.5 GPU memory planning
+
+Approximate model weight memory,
+
+$$
+M_{\text{weights}}=P\times B
+$$
+
+Where,
+
+- $P$ = number of parameters
+- $B$ = bytes per parameter
+
+For a 7-billion-parameter model,
+
+| Precision | Approximate raw weight memory |
+|---|---:|
+| FP32 | 28 GB |
+| FP16 | 14 GB |
+| BF16 | 14 GB |
+| INT8 | 7 GB |
+| INT4 | 3.5 GB |
+
+Actual inference memory includes additional allocations.
+
+$$
+M_{\text{total}}=
+M_{\text{weights}}+
+M_{\text{activations}}+
+M_{\text{cache}}+
+M_{\text{workspace}}+
+M_{\text{overhead}}
+$$
+
+## 5.6 Scaling strategies
+
+| Strategy | Description |
+|---|---|
+| Vertical scaling | Increase CPU, GPU or memory |
+| Horizontal scaling | Increase replicas |
+| Reactive autoscaling | Scale based on current workload |
+| Predictive autoscaling | Forecast future demand |
+| Scheduled scaling | Scale before known traffic events |
+| Queue-based scaling | Scale according to backlog |
+| Dynamic batching | Process multiple requests together |
+| Model optimization | Reduce compute cost per prediction |
+
+For ticket flash sales, scheduled scaling is especially useful because the expected traffic spike is known in advance.

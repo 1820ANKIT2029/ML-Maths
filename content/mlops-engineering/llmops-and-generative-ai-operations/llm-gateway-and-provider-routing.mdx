@@ -1,0 +1,106 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-gateway-and-provider-routing
+title: "LLM Gateway and Provider Routing"
+description: "An LLM gateway is a centralized layer between AI applications and model providers."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+An LLM gateway is a centralized layer between AI applications and model providers.
+
+It provides a common interface for managing model requests, credentials, routing, quotas, retries, observability and cost.
+
+## Architecture
+
+<Diagram file="mlops-12-6" label="LLM Gateway and Provider Routing" />
+
+[Open full-size diagram](/figures/mlops-12-6.svg)
+
+## 7.1 Gateway responsibilities
+
+- Unified model API
+- Provider credential management
+- Request validation
+- Model routing
+- Load balancing
+- Rate limiting
+- Token accounting
+- Cost budgets
+- Timeouts and retries
+- Model fallbacks
+- Logging and tracing
+- Response caching
+- Tenant isolation
+
+## 7.2 Routing strategies
+
+| Strategy | Description |
+|---|---|
+| Round robin | Distribute requests sequentially |
+| Weighted routing | Allocate traffic using predefined weights |
+| Least-loaded routing | Select the least-loaded endpoint |
+| Latency-based routing | Prefer lower-latency endpoints |
+| Cost-based routing | Prefer lower-cost eligible models |
+| Quality-based routing | Select models according to quality requirements |
+| Capability-based routing | Select models supporting required capabilities |
+| Complexity-based routing | Route simple and complex tasks differently |
+| Failover routing | Switch when the primary model fails |
+| Privacy-aware routing | Restrict requests to approved processing locations |
+
+## 7.3 Mathematical formulation of routing
+
+Suppose there are $n$ candidate models.
+
+Choose
+
+$$
+m^*=\arg\min_m
+\left[
+\alpha\tilde C_m+
+\beta\tilde L_m+
+\gamma(1-Q_m)
+\right]
+$$
+
+Where,
+
+- $\tilde C_m$ = normalized expected cost
+- $\tilde L_m$ = normalized expected latency
+- $Q_m$ = normalized quality score
+- $\alpha,\beta,\gamma$ = importance weights
+
+Subject to
+
+$$
+Q_m\geq Q_{\min}
+$$
+
+$$
+L_m\leq L_{\max}
+$$
+
+and all required security and capability constraints.
+
+### Example routing table
+
+| Task | Selected model |
+|---|---|
+| Intent classification | Small model |
+| FAQ response | Small model with RAG |
+| Complex policy reasoning | Strong reasoning model |
+| Image-based ticket analysis | Vision-language model |
+| Sensitive internal summarization | Approved private model |
+| External provider outage | Compatible fallback model |
+
+## Popular gateway technologies
+
+- LiteLLM Proxy
+- Portkey
+- Kong AI Gateway
+- Envoy-based AI gateways
+- Custom Spring Boot or FastAPI gateways

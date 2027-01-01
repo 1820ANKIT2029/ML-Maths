@@ -1,0 +1,208 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.scheduling-and-backfills
+title: "Scheduling and Backfills"
+description: "Scheduling determines when a pipeline should execute."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Scheduling determines when a pipeline should execute.
+
+Backfilling executes a workflow for historical time intervals that require processing or recomputation.
+
+## 4.6.1 Scheduling strategies
+
+| Strategy | Example |
+|---|---|
+| Time-based | Every day at midnight |
+| Interval-based | Every six hours |
+| Event-based | New dataset available |
+| Data-aware | Required partitions have arrived |
+| Manual | Developer triggers retraining |
+| Conditional | Model performance falls |
+| Hybrid | Daily schedule plus drift-triggered execution |
+
+---
+
+## 4.6.2 Cron scheduling
+
+Cron expressions commonly use five fields.
+
+| Position | Field | Typical range |
+|---|---|---|
+| 1 | Minute | 0–59 |
+| 2 | Hour | 0–23 |
+| 3 | Day of month | 1–31 |
+| 4 | Month | 1–12 |
+| 5 | Day of week | 0–6, with implementation variations |
+
+### Examples
+
+| Cron expression | Meaning |
+|---|---|
+| `0 0 * * *` | Every day at midnight |
+| `0 2 * * *` | Every day at 2 AM |
+| `0 */6 * * *` | Every six hours |
+| `*/15 * * * *` | Every 15 minutes |
+| `0 0 * * 1` | Every Monday |
+| `0 0 1 * *` | First day of every month |
+| `0 9 * * 1-5` | Weekdays at 9 AM |
+
+Always define the scheduling timezone.
+
+For India:
+
+```text
+Asia/Kolkata
+```
+
+---
+
+## 4.6.3 Logical date and data interval
+
+A pipeline run should distinguish its execution time from the data interval it represents.
+
+Suppose a daily pipeline processes January 1 data.
+
+| Property | Value |
+|---|---|
+| Interval start | January 1, 00:00 |
+| Interval end | January 2, 00:00 |
+| Execution time | January 2, 02:00 |
+
+The processing interval is:
+
+$$
+D_t=
+\{x:t_{\text{start}}\leq t_x<t_{\text{end}}\}
+$$
+
+### Incorrect
+
+[See implementation 1 (SQL)](#1-sql--incorrect)
+
+A retry or backfill may process a different dataset.
+
+### Correct
+
+[See implementation 2 (SQL)](#2-sql--correct)
+
+Half-open intervals prevent boundary records from being included in adjacent partitions.
+
+Reproducibility also requires a stable source snapshot or recorded availability boundary.
+
+---
+
+## 4.6.4 Backfills
+
+Suppose a feature engineering bug affected historical datasets for January 1–7.
+
+After correcting the transformation, we need to recompute the seven affected partitions.
+
+<Diagram file="mlops-4-13" label="Scheduling and Backfills — Backfills" />
+
+[Open full-size diagram](/figures/mlops-4-13.svg)
+
+### Number of partitions
+
+For interval length $\Delta$:
+
+$$
+N=
+\left\lceil
+\frac{t_{\text{end}}-t_{\text{start}}}{\Delta}
+\right\rceil
+$$
+
+For 30 days of daily partitions:
+
+$$
+N=30
+$$
+
+If each partition requires 20 minutes:
+
+$$
+T_s=30\times20=600\text{ minutes}
+$$
+
+With five concurrent workers and independent partitions:
+
+$$
+T_p\approx
+\left\lceil\frac{30}{5}\right\rceil20
+$$
+
+$$
+\boxed{120\text{ minutes}}
+$$
+
+---
+
+## 4.6.5 Backfilling rolling-window features
+
+Suppose:
+
+$$
+F_t=\sum_{i=t-7}^{t-1}x_i
+$$
+
+Today's feature depends on the previous seven days.
+
+To recompute January 10 features, data from January 3–9 is required.
+
+Similarly, correcting January 10 source data affects subsequent features from January 11–17.
+
+This creates a dependency beyond individual daily partitions.
+
+### General rule
+
+For a historical feature window of length $W$:
+
+$$
+\text{Required input range}
+=
+[t_{\text{start}}-W,t_{\text{end}})
+$$
+
+When correcting a source event at time $t$, inspect downstream feature windows that contain that event.
+
+## Backfill best practices
+
+- Parameterize historical intervals.
+- Preserve original prediction-time availability semantics.
+- Use immutable or versioned outputs.
+- Limit concurrent backfill execution.
+- Avoid sending duplicate notifications.
+- Prevent accidental historical model promotion.
+- Validate corrected outputs.
+- Maintain original and corrected dataset lineage.
+- Check whether older source corrections affect later partitions.
+
+Airflow supports historical DAG runs through backfill operations, including controls over reprocessing and concurrent execution. ([airflow.apache.org](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html))
+
+## Implementation
+
+### 1. SQL — Incorrect
+
+```sql
+SELECT *
+FROM bookings
+WHERE created_at >= NOW() - INTERVAL '1 day';
+```
+
+### 2. SQL — Correct
+
+```sql
+SELECT *
+FROM bookings
+
+WHERE created_at >= :interval_start
+
+  AND created_at < :interval_end;
+```

@@ -1,0 +1,387 @@
+---
+id: mlops-engineering.data-and-feature-pipelines
+title: "Data and Feature Pipelines"
+description: "Data and Feature Pipelines are automated workflows responsible for collecting, validating, transforming, versioning, storing and delivering data and features for machine learning training and production inference."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+**Data and Feature Pipelines** are automated workflows responsible for collecting, validating, transforming, versioning, storing and delivering data and features for machine learning training and production inference.
+
+The primary objective is to ensure that models receive **correct, consistent, reproducible and sufficiently fresh features** throughout their lifecycle.
+
+A production ML model can be mathematically represented as:
+
+$$
+\hat y_t=f_\theta(\phi(D_{\leq t}))
+$$
+
+Where:
+
+| Symbol | Meaning |
+|---|---|
+| $D_{\leq t}$ | Data available by prediction time $t$ |
+| $\phi$ | Feature transformation pipeline |
+| $\theta$ | Learned model parameters |
+| $f_\theta$ | Trained prediction function |
+| $\hat y_t$ | Prediction at time $t$ |
+
+Even when model parameters remain unchanged, incorrect input data or feature transformations can degrade predictions.
+
+---
+
+## 3.0 Data Pipeline vs Feature Pipeline
+
+### Data pipeline
+
+A data pipeline transports and processes data from source systems into reliable, usable datasets.
+
+### Feature pipeline
+
+A feature pipeline transforms validated data into ML-ready numerical, categorical or structured representations.
+
+| Property | Data pipeline | Feature pipeline |
+|---|---|---|
+| Input | Raw source data | Validated data |
+| Output | Clean datasets | ML features |
+| Objective | Data reliability | Predictive representation |
+| Operations | Ingestion, cleaning, deduplication | Aggregation, encoding, transformation |
+| Storage | Data lake, warehouse | Feature store |
+| Consumers | Analytics, BI, ML | Training and inference |
+| Example | Collect booking transactions | Calculate booking velocity |
+
+### Complete architecture
+
+<Diagram file="mlops-3-1" label="Data and Feature Pipelines — Complete architecture" />
+
+[Open full-size diagram](/figures/mlops-3-1.svg)
+
+---
+
+### Running example — Ticket Demand Prediction
+
+Consider your Spring Boot microservices-based Event Ticket Booking System.
+
+We want to predict how many tickets will be sold during the next 24 hours.
+
+#### Source systems
+
+| Microservice | Available data |
+|---|---|
+| User Service | User registration and profile attributes |
+| Event Service | Event category, price, venue, capacity |
+| Booking Service | Booking timestamps and quantities |
+| Payment Service | Payment status and transaction amount |
+| Search Service | Event views and search frequency |
+| Notification Service | Campaign engagement |
+
+#### Generated features
+
+| Feature | Description |
+|---|---|
+| `tickets_sold_1h` | Confirmed tickets during the previous hour |
+| `tickets_sold_24h` | Confirmed tickets during the previous 24 hours |
+| `booking_velocity` | Tickets sold per unit time |
+| `occupancy_ratio` | Occupied seats divided by capacity |
+| `hours_to_event` | Remaining time before the event |
+| `avg_ticket_price` | Historical average ticket price |
+| `payment_success_rate` | Successful payment proportion |
+| `event_views_1h` | Recent event page views |
+
+Target:
+
+$$
+y_t=\text{Tickets sold during }[t,t+24h)
+$$
+
+Feature vector:
+
+$$
+x_t=
+\begin{bmatrix}
+\text{tickets\_sold\_1h}\\
+\text{tickets\_sold\_24h}\\
+\text{occupancy\_ratio}\\
+\text{hours\_to\_event}\\
+\text{avg\_ticket\_price}
+\end{bmatrix}
+$$
+
+---
+
+## 4. Complete Production Architecture
+
+### Ticket Demand Prediction Feature Platform
+
+<Diagram file="mlops-3-18" label="Data and Feature Pipelines — Ticket Demand Prediction Feature Platform" />
+
+[Open full-size diagram](/figures/mlops-3-18.svg)
+
+### Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Application backend | Spring Boot |
+| Transaction database | PostgreSQL |
+| Event streaming | Apache Kafka |
+| CDC | Debezium |
+| Serialization | Avro or Protobuf |
+| Schema management | Schema Registry |
+| Stream processing | Apache Flink or Kafka Streams |
+| Batch processing | Pandas, Polars or Spark |
+| Object storage | MinIO |
+| File format | Parquet |
+| Dataset versioning | DVC |
+| Data validation | Pandera, Great Expectations |
+| Pipeline orchestration | Airflow or Prefect |
+| Feature management | Feast |
+| Online feature storage | Redis |
+| Offline feature storage | Parquet or analytical warehouse |
+| Model tracking | MLflow |
+| Model serving | FastAPI |
+| Monitoring | Prometheus and Grafana |
+| Data lineage | OpenLineage and Marquez |
+| Containerization | Docker Compose |
+
+For a student project, start with PostgreSQL, Kafka, Python, MinIO, Redis and MLflow. Introduce Feast, orchestration and distributed processing as the project grows.
+
+---
+
+## 5. Practical Project — Build a Feature Pipeline
+
+### Project objective
+
+Build a production-oriented data and feature pipeline for predicting event ticket demand.
+
+#### Phase 1 — Data ingestion
+
+Create Kafka topics:
+
+```text
+booking-confirmed-v1
+booking-cancelled-v1
+payment-success-v1
+payment-failed-v1
+event-viewed-v1
+event-updated-v1
+```
+
+Implement:
+
+- Unique event identifiers.
+- Event timestamps.
+- Ingestion timestamps.
+- Schema validation.
+- Deduplication.
+- Invalid-event quarantine.
+
+#### Phase 2 — Historical storage
+
+Create three logical storage layers.
+
+| Layer | Content |
+|---|---|
+| Bronze | Raw immutable events |
+| Silver | Validated, cleaned and deduplicated records |
+| Gold | ML-ready features and aggregates |
+
+```text
+data-lake/
+├── bronze/
+│   ├── bookings/
+│   ├── payments/
+│   └── events/
+├── silver/
+│   ├── validated_bookings/
+│   └── validated_payments/
+└── gold/
+    ├── session_features/
+    ├── event_features/
+    └── training_datasets/
+```
+
+Use DVC to track reproducible training snapshots.
+
+#### Phase 3 — Feature engineering
+
+Implement the following features.
+
+| Feature | Formula |
+|---|---|
+| Tickets sold 1h | $\sum_{i\in W_{1h}}q_i$ |
+| Tickets sold 24h | $\sum_{i\in W_{24h}}q_i$ |
+| Booking velocity | $N/W$ |
+| Occupancy ratio | $\text{occupied}/\text{capacity}$ |
+| Remaining seats | $\text{capacity}-\text{occupied}$ |
+| Payment success rate | $\text{successes}/\text{attempts}$ |
+| Hours to event | $t_{\text{event}}-t_{\text{prediction}}$, in hours |
+| Recent demand EMA | $\alpha x_t+(1-\alpha)EMA_{t-1}$ |
+
+#### Phase 4 — Feature stores
+
+Implement:
+
+- Offline historical feature storage using Parquet.
+- Online feature storage using Redis.
+- Feature definition versioning.
+- Point-in-time joins.
+- Incremental materialization.
+- Feature freshness checks.
+
+#### Phase 5 — Model training
+
+Train:
+
+- Linear Regression.
+- Random Forest.
+- XGBoost.
+
+Use chronological evaluation with mature labels.
+
+Track:
+
+- Dataset version.
+- Feature definition version.
+- Feature list.
+- Git commit.
+- MAE.
+- RMSE.
+- Model artifact.
+
+#### Phase 6 — Production inference
+
+Example request:
+
+```json
+{
+  "session_id": "S101"
+}
+```
+
+Example response:
+
+```json
+{
+  "session_id": "S101",
+  "predicted_tickets_next_24h": 145,
+  "model_version": "v7",
+  "feature_version": "v3",
+  "feature_age_seconds": 12,
+  "fallback_used": false
+}
+```
+
+#### Phase 7 — Failure testing
+
+| Injected failure | Expected behaviour |
+|---|---|
+| Duplicate booking event | Aggregate remains correct |
+| Invalid quantity | Event quarantined |
+| Missing required field | Contract violation identified |
+| Delayed booking | Availability-time policy applied |
+| Out-of-order update | Older state cannot overwrite newer state |
+| Redis unavailable | Approved fallback or controlled error |
+| Stale features | Refresh, fallback or reject |
+| Changed price units | Semantic contract violation detected |
+| Different offline aggregation | Parity alert |
+| Kafka backlog | Processing lag alert |
+
+---
+
+## 6. Quick Revision Sheet
+
+### Core concepts
+
+| Concept | Main purpose |
+|---|---|
+| Data ingestion | Collect source data |
+| Data validation | Verify incoming data |
+| Schema validation | Check structure and types |
+| Data quality | Verify usability and reliability |
+| Data versioning | Preserve historical datasets |
+| Data lineage | Track dependencies |
+| Data contracts | Define producer-consumer guarantees |
+| Feature engineering | Create predictive representations |
+| Offline feature store | Historical feature retrieval |
+| Online feature store | Low-latency inference features |
+| Materialization | Publish features for serving |
+| Point-in-time join | Retrieve historically eligible features |
+| Training-serving skew | Inconsistent feature generation |
+| Data leakage | Use of unavailable information |
+| Feature freshness | Age of represented information |
+| Feature monitoring | Detect pipeline and feature failures |
+
+### Important mathematical formulas
+
+| Concept | Formula |
+|---|---|
+| Completeness | $\displaystyle 1-\frac{N_{\text{missing}}}{N}$ |
+| Uniqueness | $\displaystyle \frac{N_{\text{distinct}}}{N}$ |
+| Validity | $\displaystyle \frac{N_{\text{valid}}}{N}$ |
+| Feature transformation | $\displaystyle X'=\phi(X)$ |
+| Booking velocity | $\displaystyle V=\frac{N}{W}$ |
+| Occupancy ratio | $\displaystyle O=\frac{B}{C}$ |
+| Feature age | $\displaystyle A_f=t_p-t_f$ |
+| Feature freshness | $\displaystyle A_f\leq TTL_f$ |
+| Feature mismatch rate | $\displaystyle \frac1n\sum_i\mathbf1[\vert \Delta x_i\vert >\epsilon]$ |
+| Feature coverage | $\displaystyle \frac{N_{\text{available entities}}}{N_{\text{expected entities}}}$ |
+| Point-in-time eligibility | $\displaystyle t_f\leq t_p,\quad t_a\leq t_p$ |
+| Consumer lag | $\displaystyle O_{\text{end}}-O_{\text{consumer}}$ |
+| Queue stability | $\displaystyle \lambda<\mu$ |
+
+---
+
+## 7. Important Interview Questions
+
+#### Q1. Why do we need both offline and online feature stores?
+
+Offline stores support historical training datasets and large analytical queries. Online stores support low-latency entity-based retrieval during inference.
+
+#### Q2. Why can't we simply use Redis for all ML features?
+
+Redis is suitable for low-latency serving. Long-term historical storage, large analytical joins and reproducible training datasets generally benefit from a separate historical storage system.
+
+#### Q3. What is the difference between data leakage and training-serving skew?
+
+Leakage introduces information unavailable at legitimate prediction time. Skew creates inconsistency between training and production feature computation.
+
+#### Q4. Does using the same feature engineering code guarantee training-serving consistency?
+
+No. Source data, timestamps, aggregation windows, fitted statistics, feature versions and late-event handling must also be consistent.
+
+#### Q5. Why is an event timestamp insufficient for historical training?
+
+An event may have occurred before prediction time but arrived afterward. Reconstructing the actual information available requires availability history.
+
+#### Q6. How would you prevent duplicate Kafka messages from corrupting ML features?
+
+Use unique event IDs, idempotent consumers, appropriate deduplication retention and atomic coordination between deduplication and feature updates.
+
+#### Q7. How do you detect a broken feature pipeline?
+
+Monitor schema violations, missing values, feature age, consumer lag, entity coverage, distribution changes and online-offline parity.
+
+#### Q8. What is the most important invariant of a production feature pipeline?
+
+For equivalent information, entity, prediction time and feature definition version:
+
+$$
+\boxed{
+F_{\text{training replay}}(e,t,v)
+\approx
+F_{\text{serving}}(e,t,v)
+}
+$$
+
+Every feature must additionally satisfy:
+
+$$
+\boxed{
+t_{\text{available}}\leq t_{\text{prediction}}
+}
+$$
+
+Together, these two conditions form the foundation of reliable, leakage-free feature engineering in production ML systems.

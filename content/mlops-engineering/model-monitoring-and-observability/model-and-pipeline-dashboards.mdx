@@ -1,0 +1,111 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.model-and-pipeline-dashboards
+title: "Model and Pipeline Dashboards"
+description: "A production ML system should provide separate dashboards for operational health, data quality, model quality and business outcomes."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+A production ML system should provide separate dashboards for operational health, data quality, model quality and business outcomes.
+
+## 16.1 Infrastructure dashboard
+
+| Metric | Purpose |
+|---|---|
+| CPU utilization | Compute saturation |
+| GPU utilization | Accelerator usage |
+| GPU memory | Memory pressure |
+| RAM usage | Memory consumption |
+| Disk usage | Storage health |
+| Network throughput | Communication bottlenecks |
+| Container restarts | Deployment instability |
+| Replica count | Scaling behavior |
+
+## 16.2 Inference service dashboard
+
+| Metric | Example value |
+|---|---:|
+| Requests/sec | 2,500 |
+| P50 latency | 20 ms |
+| P95 latency | 85 ms |
+| P99 latency | 180 ms |
+| Error rate | 0.15% |
+| Availability | 99.95% |
+| Queue length | 24 |
+| Average batch size | 32 |
+
+## 16.3 Data quality dashboard
+
+| Metric | Example value |
+|---|---:|
+| Missing value rate | 1.2% |
+| Duplicate rate | 0.3% |
+| Invalid record rate | 0.1% |
+| Unknown category rate | 2.5% |
+| Feature freshness | 4 min |
+| Drifted features | 3/50 |
+| Schema violations | 12 |
+
+## 16.4 Model performance dashboard
+
+| Metric | Baseline | Current |
+|---|---:|---:|
+| Accuracy | 95% | 88% |
+| Precision | 92% | 85% |
+| Recall | 90% | 75% |
+| F1 score | 90.99% | 79.69% |
+| ROC-AUC | 0.96 | 0.89 |
+| Log loss | 0.18 | 0.35 |
+| Label coverage | 100% | 92% |
+
+## 16.5 Pipeline dashboard
+
+| Metric | Purpose |
+|---|---|
+| Pipeline success rate | Execution reliability |
+| Job duration | Processing performance |
+| Last successful run | Pipeline freshness |
+| Records processed | Data volume |
+| Records rejected | Data quality |
+| Kafka consumer lag | Streaming delay |
+| Training duration | Training efficiency |
+| Model registration status | Artifact lifecycle |
+| Deployment status | Release health |
+| Retry count | Operational instability |
+
+## 16.6 Business dashboard
+
+For the ticket booking example, monitor
+
+- Booking conversion rate
+- Actual cancellation rate
+- Revenue per booking
+- Refund costs
+- Customer retention
+- False-positive intervention costs
+- Revenue impact of model decisions
+
+### Business cost function
+
+Suppose,
+
+- False positive cost = ₹50
+- False negative cost = ₹500
+
+Then,
+
+$$
+C=50FP+500FN
+$$
+
+| Model | FP | FN | Total cost |
+|---|---:|---:|---:|
+| Model A | 100 | 30 | ₹20,000 |
+| Model B | 200 | 10 | ₹15,000 |
+
+Model B has more false positives but reduces total cost.
+
+**The best production model depends on the business objective and the consequences of its decisions.**

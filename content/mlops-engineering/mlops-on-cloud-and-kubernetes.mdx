@@ -1,0 +1,205 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes
+title: "MLOps on Cloud and Kubernetes"
+description: "Cloud MLOps is the practice of developing, training, deploying, monitoring and managing machine learning models using cloud infrastructure and managed services."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Introduction
+
+**Cloud MLOps** is the practice of developing, training, deploying, monitoring and managing machine learning models using cloud infrastructure and managed services.
+
+**Kubernetes-based MLOps** uses container orchestration to automate resource allocation, workload scheduling, model deployment, scaling and recovery.
+
+The primary objectives are:
+
+- Scalable model training and inference
+- Automated ML lifecycle management
+- Efficient CPU and GPU utilization
+- Reproducible infrastructure
+- High availability and fault tolerance
+- Infrastructure cost optimization
+- Secure access to ML resources
+- Consistency across environments
+
+## Running example
+
+Consider the **Event Ticket Booking System** with three ML models.
+
+| Model | Purpose | Workload |
+|---|---|---|
+| Cancellation predictor | Predict booking cancellations | Real-time inference |
+| Recommendation model | Recommend relevant events | Real-time and batch inference |
+| Demand forecasting model | Predict ticket demand | Scheduled batch inference |
+
+Each model has different requirements for computation, latency, availability and scaling.
+
+## High-level cloud MLOps architecture
+
+<Diagram file="mlops-11-1" label="MLOps on Cloud and Kubernetes — High-level cloud MLOps architecture" />
+
+[Open full-size diagram](/figures/mlops-11-1.svg)
+
+---
+
+## AWS vs Google Cloud vs Azure
+
+| Capability | AWS | Google Cloud | Azure |
+|---|---|---|---|
+| ML platform | SageMaker AI | Vertex AI | Azure ML |
+| Object storage | S3 | Cloud Storage | Blob Storage |
+| Kubernetes | EKS | GKE | AKS |
+| Container registry | ECR | Artifact Registry | ACR |
+| Training | Training Jobs | Custom Training | ML Jobs |
+| Workflow | SageMaker Pipelines | Vertex AI Pipelines | Azure ML Pipelines |
+| Model registry | Model Registry | Model Registry | Azure ML Registries |
+| Online inference | Real-time Endpoint | Endpoint | Managed Online Endpoint |
+| Batch inference | Batch Transform | Batch Prediction | Batch Endpoint |
+| Monitoring | CloudWatch | Cloud Monitoring | Azure Monitor |
+| Secret management | Secrets Manager | Secret Manager | Key Vault |
+| Identity | IAM | Cloud IAM | Entra ID and Azure RBAC |
+| Data warehouse | Redshift | BigQuery | Synapse Analytics |
+| Cost monitoring | Cost Explorer | Cloud Billing | Cost Management |
+
+The underlying MLOps concepts transfer across providers. Learning one platform deeply makes the others easier to understand.
+
+---
+
+## 16. End-to-End Production Project Architecture
+
+For the Event Ticket Booking System, the following AWS and Kubernetes stack would provide practical experience across most of this module.
+
+<Diagram file="mlops-11-13" label="MLOps on Cloud and Kubernetes — End-to-End Production Project Architecture" />
+
+[Open full-size diagram](/figures/mlops-11-13.svg)
+
+### Recommended technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js |
+| Backend | Spring Boot |
+| API Gateway | Spring Cloud Gateway |
+| ML development | Python, scikit-learn, XGBoost |
+| Training | Kubernetes Jobs |
+| Scheduled training | Kubernetes CronJobs |
+| Experiment tracking | MLflow |
+| Model registry | MLflow Model Registry |
+| Object storage | MinIO locally, S3 on AWS |
+| Containerization | Docker |
+| Local Kubernetes | kind / Minikube |
+| Cloud Kubernetes | Amazon EKS |
+| Model serving | FastAPI, later KServe |
+| Messaging | Kafka |
+| Online features | Redis |
+| Database | PostgreSQL |
+| Autoscaling | HPA, KEDA |
+| Monitoring | Prometheus, Grafana |
+| Tracing | OpenTelemetry, Tempo |
+| Logging | Loki |
+| Infrastructure | Terraform |
+| CI | GitHub Actions |
+| CD | Argo CD |
+| Secrets | AWS Secrets Manager |
+| Cost monitoring | OpenCost, AWS Cost Explorer |
+
+### Practical learning roadmap
+
+The following sequence uses Spring Boot, Kafka, Redis, AWS EC2 and Ubuntu Server.
+
+| Phase | Implementation |
+|---|---|
+| 1 | Train a cancellation prediction model locally |
+| 2 | Expose predictions through FastAPI |
+| 3 | Containerize the model using Docker |
+| 4 | Store model artifacts in MinIO |
+| 5 | Track experiments and register models with MLflow |
+| 6 | Deploy the inference API into local Kubernetes |
+| 7 | Execute training through Kubernetes Jobs |
+| 8 | Configure Services, Secrets and ConfigMaps |
+| 9 | Implement HPA and load testing |
+| 10 | Add Kafka-based asynchronous inference |
+| 11 | Configure KEDA using Kafka consumer lag |
+| 12 | Add Prometheus, Grafana and model monitoring |
+| 13 | Replace manual serving configuration with KServe |
+| 14 | Implement GitOps using Argo CD |
+| 15 | Provision AWS infrastructure using Terraform |
+| 16 | Deploy selected workloads to EKS or SageMaker AI |
+| 17 | Compare reliability, performance and cost |
+
+With a 16 GB development machine, begin with CPU-based models and a lightweight local Kubernetes cluster. Run resource-intensive components in stages to avoid unnecessary memory pressure.
+
+---
+
+## 17. Quick Revision Cheat Sheet
+
+| Concept | Core idea |
+|---|---|
+| SageMaker AI | AWS managed ML platform |
+| Vertex AI | Google Cloud managed ML platform |
+| Azure ML | Microsoft managed ML platform |
+| Managed training | Provider manages training infrastructure |
+| Managed inference | Provider operates serving infrastructure |
+| Object storage | Durable dataset and artifact storage |
+| Model registry | Model versioning, lineage and lifecycle |
+| Container registry | Executable container image storage |
+| Kubernetes Job | Finite workload |
+| Kubernetes CronJob | Scheduled finite workload |
+| Kubernetes Deployment | Long-running replicated workload |
+| Kubernetes Service | Stable network access |
+| Resource request | Scheduling requirement |
+| Resource limit | Container resource constraint |
+| GPU device plugin | Exposes GPU devices to Kubernetes |
+| KServe | Kubernetes-native inference |
+| Seldon Core | Model serving and inference pipelines |
+| Ray | Distributed Python computation |
+| Ray Serve | Distributed inference applications |
+| KubeRay | Ray on Kubernetes |
+| HPA | Scale Pod replicas |
+| VPA | Adjust Pod resource requests |
+| Cluster Autoscaler | Scale worker nodes |
+| KEDA | Event-driven scaling |
+| IAM | Cloud identity and permissions |
+| RBAC | Role-based authorization |
+| Workload identity | Short-lived workload credentials |
+| FinOps | Cloud financial management |
+| Terraform | Infrastructure as Code |
+| Helm | Kubernetes application packaging |
+| GitOps | Desired-state deployment through Git |
+| Argo CD | Kubernetes GitOps reconciliation |
+
+### Important mathematical formulas
+
+| Concept | Formula |
+|---|---|
+| Training cost | $C=npt$ |
+| Distributed speedup | $S(n)=T_1/T_n$ |
+| Scaling efficiency | $E(n)=S(n)/n$ |
+| Model weight memory | $M=P\times B$ |
+| GPU Pod capacity | $\lfloor G/g\rfloor$ |
+| HPA desired replicas | $\left\lceil N_cM_c/M_t\right\rceil$ |
+| Queue-based scaling | $\lceil Q/Q_{\text{target}}\rceil$ |
+| Deadline-aware workers | $\left\lceil(\lambda+Q/T)/\mu\right\rceil$ |
+| Cost per prediction | $C_{\text{total}}/N$ |
+| Cost savings | $(C_{\text{old}}-C_{\text{new}})/C_{\text{old}}$ |
+| GPU time utilization | $T_{\text{active}}/T_{\text{allocated}}$ |
+
+### Most important interview takeaways
+
+1. Managed ML platforms reduce infrastructure management responsibilities.
+2. Training generally runs as a finite workload, while online inference runs continuously.
+3. Kubernetes Jobs are suitable for training, and Deployments are suitable for inference.
+4. Kubernetes GPU scheduling requires compatible drivers and device integration.
+5. Object storage, model registries and container registries serve different responsibilities.
+6. HPA scales Pods, while node autoscaling supplies additional infrastructure.
+7. KEDA is useful for queue-driven and Kafka-based ML workloads.
+8. CPU utilization alone may be a poor scaling metric for GPU inference.
+9. Scale-to-zero reduces idle cost but introduces cold-start latency.
+10. Workload identity reduces dependence on long-lived cloud credentials.
+11. Autoscaling only produces direct infrastructure savings when unused capacity is released or reused.
+12. Production promotion should preserve the evaluated model and runtime artifacts.
+13. Cloud ML architecture must balance **model quality, latency, availability, scalability and cost**.

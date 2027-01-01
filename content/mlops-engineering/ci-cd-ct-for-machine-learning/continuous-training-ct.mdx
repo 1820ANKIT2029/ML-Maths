@@ -1,0 +1,241 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.continuous-training-ct
+title: "Continuous Training (CT)"
+description: "Continuous Training is the automated execution of model retraining workflows in response to predefined conditions."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 3.1 Definition
+
+Continuous Training is the automated execution of model retraining workflows in response to predefined conditions.
+
+The objective is to maintain model performance as data distributions and real-world relationships evolve.
+
+## 3.2 Why CT is required
+
+Suppose a model was trained using data sampled from distribution
+
+$$
+P_{train}(X,Y)
+$$
+
+After deployment, production data follows
+
+$$
+P_t(X,Y)
+$$
+
+Over time,
+
+$$
+P_{train}(X,Y)\neq P_t(X,Y)
+$$
+
+The previously trained model may become less effective.
+
+The expected production risk is
+
+$$
+R_t(\theta)=
+\mathbb E_{(X,Y)\sim P_t}
+[\mathcal L(f_\theta(X),Y)]
+$$
+
+Continuous training attempts to obtain updated parameters that perform well on the relevant current distribution.
+
+$$
+\theta_t^*=
+\arg\min_{\theta}
+\frac{1}{N_t}
+\sum_{i=1}^{N_t}
+\mathcal L(f_\theta(x_i),y_i)
++\lambda R(\theta)
+$$
+
+## 3.3 CT architecture
+
+<Diagram file="mlops-8-5" label="Continuous Training (CT) — CT architecture" />
+
+[Open full-size diagram](/figures/mlops-8-5.svg)
+
+## 3.4 Retraining triggers
+
+### A. Time-based retraining
+
+Retrain periodically.
+
+$$
+t_{next}=t_{last}+\Delta t
+$$
+
+Examples
+
+- Every midnight
+- Every Sunday
+- Every month
+
+### B. Data-volume-based retraining
+
+Retrain when enough new labeled samples are available.
+
+$$
+N_{\text{new}}\geq N_{\min}
+$$
+
+Example
+
+$$
+N_{\text{new}}\geq10000
+$$
+
+### C. Performance-based retraining
+
+Trigger when production performance falls below an acceptable threshold.
+
+$$
+F1_t<F1_{\min}
+$$
+
+Alternatively,
+
+$$
+F1_{\text{reference}}-F1_t>\epsilon
+$$
+
+Example
+
+$$
+0.94-0.87=0.07
+$$
+
+If the maximum permitted degradation is 0.05, initiate investigation and potentially retraining.
+
+### D. Drift-based retraining
+
+Trigger when a distribution difference exceeds a configured threshold.
+
+$$
+D(P_{train},P_t)>\delta
+$$
+
+Possible drift measurements include
+
+- Population Stability Index
+- KL divergence
+- Jensen–Shannon divergence
+- Wasserstein distance
+- Kolmogorov–Smirnov statistic
+- Maximum Mean Discrepancy
+
+Distribution drift does not necessarily imply model degradation. A drift signal should initiate validation before automatic promotion.
+
+### E. Code-based retraining
+
+Retrain when changes affect
+
+- Feature engineering
+- Training logic
+- Model architecture
+- Loss function
+- Hyperparameters
+- Label generation
+
+### F. Business-event-based retraining
+
+Examples
+
+- New product categories
+- Festival demand changes
+- Introduction of new payment methods
+- Changes in booking policies
+
+## 3.5 Retraining trigger implementation
+
+[See implementation 1 (Python)](#1-python--retraining-trigger-implementation)
+
+These illustrative conditions should be combined with label availability, sufficient sample size, data-quality checks, retraining cooldowns and compute budgets.
+
+## 3.6 Retraining strategies
+
+| Strategy | Description |
+|---|---|
+| Full retraining | Train a new model from the beginning |
+| Incremental learning | Update parameters using new data |
+| Fine-tuning | Adapt an existing model |
+| Sliding window | Train using a recent fixed time range |
+| Expanding window | Train using all accumulated historical data |
+| Weighted retraining | Assign greater importance to recent samples |
+| Warm-start training | Initialize from previous learned parameters |
+
+### Sliding window
+
+$$
+D_t=\{(x_i,y_i):t-W<t_i\leq t\}
+$$
+
+### Expanding window
+
+$$
+D_t=\{(x_i,y_i):t_i\leq t\}
+$$
+
+### Recency-weighted learning
+
+$$
+w_i=e^{-\lambda(t-t_i)}
+$$
+
+$$
+\mathcal L(\theta)=
+\frac{\sum_iw_i\mathcal L_i(\theta)}
+{\sum_iw_i}
+$$
+
+Recent observations receive greater weight.
+
+## 3.7 CT vs online learning
+
+| Continuous Training | Online Learning |
+|---|---|
+| Automated retraining workflow | Learning algorithm updated incrementally |
+| Usually operates on accumulated datasets | Usually operates on individual samples or mini-batches |
+| Produces model candidates | Updates model parameters over time |
+| Can support complete retraining | Designed for incremental updates |
+| Requires release validation | Requires controlled update policies |
+
+**Important:** Automatic retraining and automatic production deployment are separate decisions.
+
+## Implementation
+
+### 1. Python — Retraining trigger implementation
+
+```python
+def retraining_required(
+    new_labeled_samples,
+    current_f1,
+    reference_f1,
+    drift_score,
+    days_since_training
+):
+
+    data_trigger = new_labeled_samples >= 10000
+
+    performance_trigger = (
+        reference_f1 - current_f1 > 0.05
+    )
+
+    drift_trigger = drift_score > 0.20
+
+    schedule_trigger = days_since_training >= 30
+
+    return any([
+        data_trigger,
+        performance_trigger,
+        drift_trigger,
+        schedule_trigger
+    ])
+```

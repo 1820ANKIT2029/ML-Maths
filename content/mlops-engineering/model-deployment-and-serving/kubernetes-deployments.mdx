@@ -1,0 +1,174 @@
+---
+id: mlops-engineering.model-deployment-and-serving.kubernetes-deployments
+title: "Kubernetes Deployments"
+description: "Kubernetes provides orchestration for containerized model serving workloads, including replica management, service discovery, rolling updates and autoscaling."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 8.1 Definition
+
+Kubernetes provides orchestration for containerized model serving workloads, including replica management, service discovery, rolling updates and autoscaling.
+
+## 8.2 Architecture
+
+<Diagram file="mlops-7-11" label="Kubernetes Deployments" />
+
+[Open full-size diagram](/figures/mlops-7-11.svg)
+
+## 8.3 Important Kubernetes resources
+
+| Resource | Responsibility |
+|---|---|
+| Pod | Runs inference containers |
+| Deployment | Manages replicas and updates |
+| ReplicaSet | Maintains desired Pod count |
+| Service | Stable network endpoint |
+| Gateway / Ingress | External traffic routing |
+| ConfigMap | Non-sensitive configuration |
+| Secret | Sensitive configuration |
+| HPA | Horizontal replica scaling |
+| PersistentVolume | Persistent storage |
+| Job | One-time batch inference |
+| CronJob | Scheduled batch inference |
+
+## 8.4 Deployment manifest
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: fraud-inference
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: fraud-inference
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  template:
+    metadata:
+      labels:
+        app: fraud-inference
+
+    spec:
+      containers:
+        - name: inference
+          image: registry.example.com/fraud-inference:v1
+
+          ports:
+            - containerPort: 8000
+
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+
+          startupProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            periodSeconds: 5
+            failureThreshold: 60
+
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            periodSeconds: 5
+
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            periodSeconds: 10
+```
+
+The image reference is a placeholder for your published container image.
+
+## 8.5 Kubernetes Service
+
+```yaml
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: fraud-inference
+
+spec:
+  selector:
+    app: fraud-inference
+
+  ports:
+    - port: 80
+      targetPort: 8000
+
+  type: ClusterIP
+```
+
+## 8.6 Health probes
+
+| Probe | Question | Failure behavior |
+|---|---|---|
+| Startup | Has initialization completed? | Container restart after threshold |
+| Readiness | Can the Pod accept traffic? | Removed from ready service endpoints |
+| Liveness | Is the process healthy? | Container restart after threshold |
+
+For large ML models, startup probes are particularly useful because loading weights may take considerable time.
+
+## 8.7 Rolling updates
+
+A rolling update gradually replaces existing Pods with new Pods.
+
+Kubernetes Deployments support rolling updates and revision rollback. ([kubernetes.io](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/))
+
+Illustrative rollout with four desired replicas
+
+| Step | Old Pods | New Pods |
+|---|---:|---:|
+| Initial | 4 | 0 |
+| 1 | 4 | 1 |
+| 2 | 3 | 1 |
+| 3 | 3 | 2 |
+| 4 | 2 | 2 |
+| 5 | 2 | 3 |
+| 6 | 1 | 3 |
+| 7 | 1 | 4 |
+| Final | 0 | 4 |
+
+### Important commands
+
+[See implementation 1 (Shell)](#1-shell--important-commands)
+
+A standard rolling update controls Pod replacement. Model-specific release decisions require additional monitoring and traffic management.
+
+## Implementation
+
+### 1. Shell — Important commands
+
+```bash
+kubectl apply -f deployment.yaml
+
+kubectl apply -f service.yaml
+
+kubectl get pods
+
+kubectl rollout status deployment/fraud-inference
+
+kubectl rollout history deployment/fraud-inference
+```

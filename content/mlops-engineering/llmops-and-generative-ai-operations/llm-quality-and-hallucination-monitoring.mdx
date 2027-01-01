@@ -1,0 +1,143 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-quality-and-hallucination-monitoring
+title: "LLM Quality and Hallucination Monitoring"
+description: "A hallucination occurs when an LLM generates factual content that is incorrect, fabricated or unsupported by the relevant evidence."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+A hallucination occurs when an LLM generates factual content that is incorrect, fabricated or unsupported by the relevant evidence.
+
+## 12.1 Types of hallucinations
+
+| Type | Example |
+|---|---|
+| Factual hallucination | Incorrect refund percentage |
+| Citation hallucination | Inventing a policy section |
+| Numerical hallucination | Incorrect refund calculation |
+| Entity hallucination | Inventing an event |
+| Temporal hallucination | Applying an outdated policy |
+| Context contradiction | Contradicting provided booking details |
+| Tool-result hallucination | Claiming a cancellation succeeded without confirmation |
+| Fabricated capability | Claiming access to an unavailable service |
+
+## 12.2 Claim-level faithfulness
+
+Suppose a generated answer contains $N$ verifiable claims.
+
+$$
+\boxed{
+Faithfulness=
+\frac{N_{\text{supported claims}}}
+{N_{\text{verifiable claims}}}
+}
+$$
+
+Example,
+
+- Total claims = 10
+- Supported claims = 8
+- Unsupported claims = 2
+
+$$
+Faithfulness=\frac8{10}=80\%
+$$
+
+### Unsupported claim rate
+
+$$
+UCR=
+\frac{N_{\text{unsupported claims}}}
+{N_{\text{verifiable claims}}}
+$$
+
+$$
+\boxed{UCR=20\%}
+$$
+
+Unsupported claims may be factually true but lack evidence in the retrieved context. Track factual correctness separately.
+
+## 12.3 Response-level hallucination rate
+
+$$
+HR=
+\frac{N_{\text{responses with hallucinations}}}
+{N_{\text{evaluated responses}}}
+$$
+
+## 12.4 Citation precision
+
+$$
+CitationPrecision=
+\frac{N_{\text{valid supporting citations}}}
+{N_{\text{provided citations}}}
+$$
+
+## 12.5 Citation coverage
+
+$$
+CitationCoverage=
+\frac{N_{\text{claims with valid citations}}}
+{N_{\text{claims requiring citations}}}
+$$
+
+## 12.6 RAG failure diagnosis
+
+| Observation | Likely area to investigate |
+|---|---|
+| Required document missing | Ingestion or indexing |
+| Relevant document exists but is not retrieved | Embedding or retrieval |
+| Relevant document retrieved but ranked poorly | Reranking |
+| Correct context supplied but wrong answer generated | Prompt or generation |
+| Correct answer with invalid citation | Citation mapping |
+| Answer based on expired policy | Index freshness |
+| Unsupported tool success claim | Agent workflow |
+| Excessive refusal | Guardrails or prompt configuration |
+
+## 12.7 Production quality monitoring approaches
+
+- Sample production responses.
+- Apply deterministic checks to structured fields.
+- Evaluate answer relevance.
+- Verify citations.
+- Compare claims with retrieved evidence.
+- Collect user feedback.
+- Review difficult cases manually.
+- Monitor evaluation results by task category.
+- Compare quality across application versions.
+- Track unresolved and escalated conversations.
+
+### Statistical uncertainty
+
+Suppose 20 hallucinations are observed among 1,000 independently sampled responses.
+
+$$
+\hat p=\frac{20}{1000}=0.02
+$$
+
+Approximate standard error,
+
+$$
+SE=\sqrt{\frac{0.02(0.98)}{1000}}
+$$
+
+$$
+SE\approx0.00443
+$$
+
+Approximate 95% confidence interval,
+
+$$
+0.02\pm1.96(0.00443)
+$$
+
+$$
+\boxed{HR\approx[1.13\%,2.87\%]}
+$$
+
+For small counts, Wilson or exact intervals are preferable. Automated evaluator errors can introduce additional uncertainty.

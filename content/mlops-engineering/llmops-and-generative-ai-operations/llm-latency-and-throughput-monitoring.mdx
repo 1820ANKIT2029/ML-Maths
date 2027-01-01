@@ -1,0 +1,155 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-latency-and-throughput-monitoring
+title: "LLM Latency and Throughput Monitoring"
+description: "Defined when the output contains more than one token."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 11.1 End-to-end latency
+
+$$
+L_{\text{total}}=
+t_{\text{last response}}-t_{\text{request}}
+$$
+
+For a single streaming generation,
+
+$$
+L_{\text{total}}\approx
+TTFT+(N_{\text{out}}-1)TPOT
+$$
+
+Where $TPOT$ is the average time per output token after the first token.
+
+## 11.2 Time per Output Token (TPOT)
+
+$$
+\boxed{
+TPOT=
+\frac{t_{\text{last token}}-t_{\text{first token}}}
+{N_{\text{out}}-1}
+}
+$$
+
+Defined when the output contains more than one token.
+
+## 11.3 Inter-token latency (ITL)
+
+$$
+ITL_i=t_i-t_{i-1}
+$$
+
+Monitor P50, P95 and P99 inter-token latency to identify pauses during generation.
+
+Streaming APIs may deliver multiple tokens per chunk. Client-side chunk timing is therefore an approximation of actual token timing.
+
+## 11.4 Output tokens per second
+
+$$
+TPS_{\text{decode}}=
+\frac{N_{\text{out}}-1}
+{t_{\text{last token}}-t_{\text{first token}}}
+$$
+
+Equivalently,
+
+$$
+TPS_{\text{decode}}=\frac1{TPOT}
+$$
+
+when TPOT is measured in seconds.
+
+## 11.5 Numerical example
+
+Suppose,
+
+- TTFT = 0.8 seconds
+- Output tokens = 201
+- TPOT = 25 ms
+
+$$
+L=0.8+(201-1)(0.025)
+$$
+
+$$
+\boxed{L=5.8\text{ seconds}}
+$$
+
+$$
+TPS=\frac1{0.025}=40
+$$
+
+$$
+\boxed{TPS=40\text{ tokens/second}}
+$$
+
+## 11.6 Throughput metrics
+
+| Metric | Definition |
+|---|---|
+| RPS | Requests per second |
+| RPM | Requests per minute |
+| TPM | Tokens per minute |
+| Output TPS | Generated tokens per second |
+| Input TPS | Prompt tokens processed per second |
+| Concurrent requests | Requests currently in progress |
+| Queue depth | Requests waiting for execution |
+| KV cache utilization | Memory used by cached attention states |
+| Batch utilization | Effective serving batch occupancy |
+| Goodput | Requests satisfying specified quality and performance requirements per second |
+
+## 11.7 KV cache memory
+
+For a standard decoder-only Transformer, approximate KV cache memory is
+
+$$
+\boxed{
+M_{KV}=2BLTH_{KV}d_hb
+}
+$$
+
+Where,
+
+- $B$ = concurrent sequences of equal length
+- $L$ = number of Transformer layers
+- $T$ = cached tokens per sequence
+- $H_{KV}$ = number of key-value heads
+- $d_h$ = head dimension
+- $b$ = bytes per element
+- $2$ = key and value tensors
+
+Example,
+
+$$
+B=8,\quad L=32,\quad T=4096
+$$
+
+$$
+H_{KV}=8,\quad d_h=128,\quad b=2
+$$
+
+$$
+M_{KV}=2(8)(32)(4096)(8)(128)(2)
+$$
+
+$$
+\boxed{M_{KV}=4\text{ GiB}}
+$$
+
+This excludes model weights, activations, allocator overhead and serving-specific memory optimizations.
+
+## Serving optimization techniques
+
+- Continuous batching
+- Paged attention
+- Prefix caching
+- Speculative decoding
+- Tensor parallelism
+- Pipeline parallelism
+- KV cache quantization
+- Weight quantization
+- Dynamic request scheduling

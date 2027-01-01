@@ -1,0 +1,136 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-security-and-audit-logging
+title: "LLM Security and Audit Logging"
+description: "The model can propose an operation. The business service remains the authority for executing it."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 18.1 Major LLM security risks
+
+| Risk | Description |
+|---|---|
+| Prompt injection | Untrusted instructions influence model behavior |
+| Indirect prompt injection | Untrusted content enters through documents or tools |
+| Sensitive information disclosure | Private information appears in responses |
+| Excessive agency | Agent receives unnecessary capabilities |
+| Unsafe tool execution | Model-generated actions execute without sufficient checks |
+| Cross-tenant retrieval | Documents from another tenant are exposed |
+| Insecure output handling | Generated output is used without validation |
+| Model supply-chain risk | Untrusted models or dependencies enter production |
+| Unbounded consumption | Excessive token, compute or tool usage |
+| Knowledge-base contamination | Unreliable content influences generated answers |
+
+OWASP identifies prompt injection and excessive agency as important generative AI application risks. Recommended controls include limiting tool privileges, separating untrusted content and validating consequential actions independently. ([genai.owasp.org](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [genai.owasp.org](https://genai.owasp.org/llmrisk/llm062025-excessive-agency/))
+
+## 18.2 Defense-in-depth architecture
+
+<Diagram file="mlops-12-14" label="LLM Security and Audit Logging — Defense-in-depth architecture" />
+
+[Open full-size diagram](/figures/mlops-12-14.svg)
+
+## 18.3 Authorization for AI agents
+
+Suppose the LLM requests
+
+```json
+{
+  "tool": "cancel_booking",
+  "arguments": {
+    "booking_id": "B101"
+  }
+}
+```
+
+The booking service independently verifies:
+
+1. The authenticated user's identity.
+2. Booking ownership or delegated permission.
+3. Current booking status.
+4. Applicable cancellation policy.
+5. Required confirmation.
+6. Idempotency of the operation.
+7. Refund calculation.
+8. Final transaction status.
+
+The model can propose an operation. The business service remains the authority for executing it.
+
+## 18.4 RAG access control
+
+If $D$ represents all indexed documents and $u$ represents the authenticated user, define
+
+$$
+D_u=\{d\in D\mid Authorized(u,d)=1\}
+$$
+
+Retrieval operates over the authorized document set.
+
+$$
+\boxed{
+R_k(q,u)=
+TopK_{d\in D_u}
+Similarity(E(q),E(d))
+}
+$$
+
+Apply authorization before exposing document content to the model, and account for permissions in caches, reranking and subsequent tool calls.
+
+## 18.5 Audit logging
+
+Audit logs record security-relevant operations so that authorized reviewers can establish what happened.
+
+### Example audit record
+
+```json
+{
+  "timestamp": "2027-01-01T12:00:00Z",
+  "event_id": "audit-5001",
+  "trace_id": "trace-301",
+  "tenant_id": "tenant-12",
+  "actor_reference": "user-token-58",
+  "application_version": "v5",
+  "model_version": "model-v3",
+  "prompt_version": "prompt-v8",
+  "tool": "cancel_booking",
+  "authorization_result": "allowed",
+  "confirmation_verified": true,
+  "policy_version": "policy-v4",
+  "operation_result": "success"
+}
+```
+
+## 18.6 Logging classification
+
+| Information | Logging approach |
+|---|---|
+| Trace ID | Record |
+| Model version | Record |
+| Prompt version | Record |
+| Token counts | Record |
+| Latency | Record |
+| Authorization decision | Record |
+| Tool execution status | Record |
+| Passwords | Exclude |
+| API keys | Exclude |
+| Access tokens | Exclude |
+| Payment credentials | Exclude |
+| Personal information | Minimize or redact |
+| Raw prompts and responses | Restricted, purpose-specific collection |
+| Private model reasoning | Exclude |
+
+OWASP's logging guidance recommends excluding sensitive credentials and protecting logs against unauthorized access and modification. ([cheatsheetseries.owasp.org](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html))
+
+## 18.7 Audit log requirements
+
+- Controlled access
+- Tamper-resistant storage
+- Consistent timestamps
+- Trace correlation
+- Defined retention periods
+- Data minimization
+- Protected transport and storage
+- Monitoring of audit-log access
+- Reliable recording of consequential actions

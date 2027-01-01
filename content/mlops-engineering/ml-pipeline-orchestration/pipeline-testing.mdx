@@ -1,0 +1,195 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.pipeline-testing
+title: "Pipeline Testing"
+description: "Pipeline testing verifies the correctness, reliability, reproducibility and failure-handling behaviour of an orchestrated ML workflow."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Pipeline testing verifies the correctness, reliability, reproducibility and failure-handling behaviour of an orchestrated ML workflow.
+
+## Testing pyramid
+
+<Diagram file="mlops-4-14" label="Pipeline Testing — Testing pyramid" />
+
+[Open full-size diagram](/figures/mlops-4-14.svg)
+
+## Types of pipeline testing
+
+| Test | Responsibility |
+|---|---|
+| Unit test | Individual transformation correctness |
+| Component test | Task input-output behaviour |
+| DAG validation | Dependency correctness |
+| Integration test | Communication between tasks |
+| Data test | Data quality and schema |
+| Model test | Predictive quality |
+| Contract test | Producer-consumer compatibility |
+| Reproducibility test | Repeatability |
+| Idempotency test | Safe re-execution |
+| Cache test | Correct result reuse |
+| Backfill test | Historical correctness |
+| Failure recovery test | Retry and resume |
+| End-to-end test | Complete workflow |
+| Performance test | Runtime and resource usage |
+
+---
+
+## 4.8.1 Unit testing
+
+[See implementation 1 (Python)](#1-python--unit-testing)
+
+[See implementation 2 (Python)](#2-python--unit-testing)
+
+[See implementation 3 (Python)](#3-python--unit-testing)
+
+---
+
+## 4.8.2 DAG validation
+
+[See implementation 4 (Python)](#4-python--dag-validation)
+
+In an actual project, construct the test graph from the production workflow definition so that the test detects changes to that workflow.
+
+## 4.8.3 Data quality testing
+
+[See implementation 5 (Python)](#5-python--data-quality-testing)
+
+## 4.8.4 Model quality testing
+
+[See implementation 6 (scikit-learn)](#6-scikit-learn--model-quality-testing)
+
+Use a separate held-out test set for final model assessment.
+
+## 4.8.5 Idempotency testing
+
+Run the same partition twice.
+
+[See implementation 7 (Python)](#7-python--idempotency-testing)
+
+Compare records under stable ordering and the same source snapshot. Also verify uniqueness and external side effects.
+
+## 4.8.6 Failure injection testing
+
+| Injected failure | Expected behaviour |
+|---|---|
+| Kafka unavailable | Bounded retry |
+| Dataset missing | Wait or fail clearly |
+| Invalid schema | Stop affected branch |
+| GPU worker terminated | Resume checkpoint |
+| Artifact upload interrupted | Prevent partial publication |
+| Duplicate event | Avoid duplicate logical execution |
+| Model quality failure | Reject registration or promotion |
+| Backfill interruption | Resume incomplete partitions |
+| Cache artifact missing | Recompute affected task |
+| Deployment failure | Restore previous approved release |
+
+## Implementation
+
+### 1. Python — Unit testing
+
+```python
+def occupancy_ratio(booked, capacity):
+
+    if capacity <= 0:
+        raise ValueError("Invalid capacity")
+
+    return booked / capacity
+```
+
+### 2. Python — Unit testing
+
+```python
+def test_occupancy_ratio():
+
+    assert occupancy_ratio(750, 1000) == 0.75
+```
+
+### 3. Python — Unit testing
+
+```python
+import pytest
+
+
+def test_invalid_capacity():
+
+    with pytest.raises(ValueError):
+
+        occupancy_ratio(100, 0)
+```
+
+### 4. Python — DAG validation
+
+```python
+import networkx as nx
+
+
+def test_pipeline_is_acyclic():
+
+    graph = nx.DiGraph()
+
+    graph.add_edges_from([
+        ("ingest", "validate"),
+        ("validate", "features"),
+        ("features", "train"),
+        ("train", "evaluate"),
+        ("evaluate", "register")
+    ])
+
+    assert nx.is_directed_acyclic_graph(graph)
+```
+
+### 5. Python — Data quality testing
+
+```python
+def test_training_data(df):
+
+    assert not df.empty
+
+    assert df["price"].notna().all()
+
+    assert (df["price"] >= 0).all()
+
+    assert df["occupancy_ratio"].between(
+        0, 1
+    ).all()
+```
+
+### 6. scikit-learn — Model quality testing
+
+```python
+from sklearn.metrics import mean_absolute_error
+
+
+def test_model_quality(model, X_val, y_val):
+
+    predictions = model.predict(X_val)
+
+    mae = mean_absolute_error(
+        y_val,
+        predictions
+    )
+
+    assert mae <= 15
+```
+
+### 7. Python — Idempotency testing
+
+```python
+def test_idempotent_pipeline():
+
+    run_pipeline(partition="2027-01-01")
+
+    first = read_partition("2027-01-01")
+
+    run_pipeline(partition="2027-01-01")
+
+    second = read_partition("2027-01-01")
+
+    assert first.equals(second)
+```

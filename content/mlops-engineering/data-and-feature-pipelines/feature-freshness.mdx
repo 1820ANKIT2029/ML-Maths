@@ -1,0 +1,215 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.feature-freshness
+title: "Feature Freshness"
+description: "Feature freshness measures how recently a feature represents the state of its underlying data relative to prediction time."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Feature freshness measures how recently a feature represents the state of its underlying data relative to prediction time.
+
+A feature may be structurally valid and mathematically correct while being too old for its intended use.
+
+## Mathematical formulation
+
+Let:
+
+- $t_p$ be prediction time.
+- $t_f$ be the feature's as-of timestamp.
+
+Feature age:
+
+$$
+\boxed{A_f=t_p-t_f}
+$$
+
+A feature satisfies its age requirement when:
+
+$$
+A_f\leq TTL_f
+$$
+
+Where $TTL_f$ represents the maximum acceptable age under the chosen policy.
+
+## Example
+
+Prediction time:
+
+$$
+t_p=10{:}30
+$$
+
+Feature represents data as of:
+
+$$
+t_f=10{:}15
+$$
+
+Feature age:
+
+$$
+A_f=15\text{ minutes}
+$$
+
+Allowed age:
+
+$$
+TTL_f=5\text{ minutes}
+$$
+
+Therefore:
+
+$$
+15>5
+$$
+
+The feature is stale.
+
+---
+
+## 3.12.1 Feature freshness requirements
+
+Different features change at different rates.
+
+Illustrative requirements:
+
+| Feature | Maximum acceptable age |
+|---|---:|
+| Available seats | 2 seconds |
+| Booking velocity | 30 seconds |
+| Event views | 1 minute |
+| Recent payment success rate | 5 minutes |
+| Average ticket price | 15 minutes |
+| Historical user preferences | 24 hours |
+| Venue capacity | Until changed |
+| Event category | Until changed |
+
+These thresholds must be chosen according to the model and business requirements.
+
+For transaction correctness, seat availability should still be checked against the authoritative booking system.
+
+---
+
+## 3.12.2 Freshness vs update latency
+
+| Metric | Formula | Meaning |
+|---|---|---|
+| Feature age | $t_p-t_f$ | Age of represented state |
+| Ingestion latency | $t_i-t_e$ | Delay receiving source event |
+| Processing latency | $t_c-t_i$ | Computation delay |
+| Publication latency | $t_a-t_c$ | Delay publishing result |
+| End-to-end update latency | $t_a-t_e$ | Source-to-availability delay |
+
+Refreshing the storage timestamp alone does not make old feature values fresh.
+
+A rolling count must also expire old events as the calculation window moves, even when no new events arrive.
+
+---
+
+## 3.12.3 Freshness compliance
+
+For $N$ feature lookups:
+
+$$
+FC=
+\frac{1}{N}
+\sum_{i=1}^{N}
+\mathbf 1[A_i\leq TTL]
+$$
+
+Example:
+
+- Total lookups = 100,000.
+- Fresh lookups = 99,500.
+
+$$
+FC=\frac{99500}{100000}
+$$
+
+$$
+\boxed{FC=99.5\%}
+$$
+
+Stale lookup rate among these available lookups:
+
+$$
+SR=1-FC=0.5\%
+$$
+
+Missing lookups should also be reported separately or counted as failures in an overall usability metric.
+
+---
+
+## 3.12.4 Freshness implementation
+
+[See implementation 1 (Python)](#1-python--freshness-implementation)
+
+Usage:
+
+[See implementation 2 (Python)](#2-python--freshness-implementation)
+
+## Handling stale features
+
+<Diagram file="mlops-3-16" label="Feature Freshness — Handling stale features" />
+
+[Open full-size diagram](/figures/mlops-3-16.svg)
+
+| Strategy | Appropriate use |
+|---|---|
+| Refresh on demand | Low-cost recomputation |
+| Last known value | Acceptable bounded staleness |
+| Default value | Model trained to handle that default |
+| Historical average | Suitable fallback baseline |
+| Fallback model | Model supports fewer features |
+| Reject request | Incorrect predictions carry excessive risk |
+
+## TTL vs freshness
+
+A Redis TTL controls how long a key stays in storage.
+
+Feature freshness describes whether the underlying information is current enough.
+
+For example, an application may write a one-hour-old feature into Redis with a five-minute TTL. The key exists, but the feature may already be stale.
+
+## Implementation
+
+### 1. Python — Freshness implementation
+
+```python
+from datetime import datetime, timezone
+
+
+def is_feature_fresh(feature_time, ttl_seconds):
+
+    now = datetime.now(timezone.utc)
+
+    timestamp = datetime.fromisoformat(
+        feature_time
+    )
+
+    if timestamp.tzinfo is None:
+        raise ValueError(
+            "Timezone-aware timestamp required"
+        )
+
+    age = (now - timestamp).total_seconds()
+
+    return 0 <= age <= ttl_seconds
+```
+
+### 2. Python — Freshness implementation
+
+```python
+fresh = is_feature_fresh(
+    features["feature_time"],
+    ttl_seconds=300
+)
+
+if not fresh:
+    print("Feature is stale")
+```

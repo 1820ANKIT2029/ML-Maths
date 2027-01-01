@@ -1,0 +1,229 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.cloud-cost-monitoring
+title: "Cloud Cost Monitoring"
+description: "Cloud cost monitoring tracks, analyzes and optimizes infrastructure expenditure associated with the ML lifecycle."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Cloud cost monitoring tracks, analyzes and optimizes infrastructure expenditure associated with the ML lifecycle.
+
+This is an important part of **FinOps**, especially for GPU-intensive applications.
+
+## 14.1 Major cost components
+
+$$
+\boxed{
+C_{\text{total}}=
+C_{\text{compute}}+
+C_{\text{storage}}+
+C_{\text{network}}+
+C_{\text{managed services}}+
+C_{\text{observability}}
+}
+$$
+
+| Component | Cost drivers |
+|---|---|
+| Training | GPU count, duration, experiments |
+| Inference | Replicas, instance type, uptime |
+| Storage | Dataset size, checkpoints, versions |
+| Network | Cross-region transfer, internet egress |
+| Monitoring | Log ingestion, metrics, retention |
+| Kubernetes | Nodes, control plane, load balancers |
+| Data processing | ETL compute and query volume |
+| Model APIs | Input and output tokens |
+
+## 14.2 Cost per prediction
+
+$$
+\boxed{
+C_{\text{prediction}}=
+\frac{C_{\text{inference}}}{N_{\text{predictions}}}
+}
+$$
+
+Suppose monthly inference expenditure is ₹60,000 for 12 million predictions.
+
+$$
+C_{\text{prediction}}=
+\frac{60000}{12000000}
+$$
+
+$$
+\boxed{C_{\text{prediction}}=\mathrm{INR}\,0.005}
+$$
+
+Cost per thousand predictions,
+
+$$
+C_{1000}=\mathrm{INR}\,5
+$$
+
+## 14.3 Cost per successful prediction
+
+$$
+C_{\text{successful}}=
+\frac{C_{\text{total}}}{N_{\text{successful predictions}}}
+$$
+
+This metric accounts for failed inference requests consuming infrastructure resources.
+
+## 14.4 GPU utilization
+
+$$
+U_{\text{GPU}}=
+\frac{T_{\text{active}}}{T_{\text{allocated}}}\times100
+$$
+
+For an allocated GPU active for 6 out of 24 hours,
+
+$$
+U_{\text{GPU}}=\frac6{24}\times100=25\%
+$$
+
+This is a time-based utilization estimate. Hardware-level GPU utilization metrics provide additional information about actual execution efficiency.
+
+## 14.5 Fixed vs autoscaling cost
+
+Assume a model replica costs ₹100 per hour.
+
+### Fixed deployment
+
+- 10 replicas
+- 24 hours/day
+- 30 days
+
+$$
+C_{\text{fixed}}=10\times24\times30\times100
+$$
+
+$$
+\boxed{C_{\text{fixed}}=\mathrm{INR}\,720000}
+$$
+
+### Autoscaled deployment
+
+| Period | Replicas | Hours/day |
+|---|---:|---:|
+| Peak | 10 | 4 |
+| Normal | 5 | 8 |
+| Low traffic | 2 | 12 |
+
+$$
+C_{\text{auto}}=
+(10\times4+5\times8+2\times12)
+\times30\times100
+$$
+
+$$
+\boxed{C_{\text{auto}}=\mathrm{INR}\,312000}
+$$
+
+### Savings
+
+$$
+Savings=
+\frac{720000-312000}{720000}\times100
+$$
+
+$$
+\boxed{Savings=56.67\%}
+$$
+
+This assumes that reduced replicas translate directly into reduced billed compute. In Kubernetes, node capacity must also be released or reused to realize those savings.
+
+## 14.6 Spot and preemptible instances
+
+Discounted interruptible compute is particularly useful for recoverable workloads.
+
+| Workload | Suitability |
+|---|---|
+| Checkpointed training | High |
+| Hyperparameter search | High |
+| Batch inference | High |
+| Data preprocessing | High |
+| Critical single-replica inference | Low |
+| Redundant inference with stable baseline capacity | Conditional |
+
+### Expected training cost with interruptions
+
+$$
+C_{\text{spot}}=
+P_{\text{spot}}
+(T_{\text{useful}}+
+T_{\text{recomputation}}+
+T_{\text{checkpoint}})
+$$
+
+Account for interruption recovery, checkpoint overhead and delayed completion when evaluating savings.
+
+## 14.7 Cost optimization techniques
+
+### Compute optimization
+
+- Right-size CPU and GPU instances.
+- Use interruptible training resources.
+- Enable autoscaling.
+- Use mixed precision.
+- Increase effective batch size where appropriate.
+- Shut down idle notebooks.
+- Schedule development workloads.
+
+### Model optimization
+
+- Quantization
+- Pruning
+- Knowledge distillation
+- ONNX Runtime
+- TensorRT
+- Dynamic batching
+- Smaller model architectures
+- Prediction caching
+
+### Storage optimization
+
+- Artifact retention policies
+- Dataset compression
+- Parquet file formats
+- Checkpoint cleanup
+- Archival storage
+- Avoid unnecessary dataset copies
+
+### Network optimization
+
+- Keep compute close to datasets.
+- Reduce unnecessary cross-region communication.
+- Cache frequently accessed artifacts.
+- Compress large transfers.
+
+## 14.8 Cost monitoring tools
+
+| Tool | Purpose |
+|---|---|
+| AWS Cost Explorer | AWS cost analysis |
+| AWS Budgets | Budget tracking and alerts |
+| Google Cloud Billing | GCP expenditure analysis |
+| Azure Cost Management | Azure expenditure analysis |
+| OpenCost | Kubernetes cost allocation |
+| Kubecost | Kubernetes cost analysis |
+| Prometheus | Resource usage metrics |
+| Grafana | Cost and utilization dashboards |
+
+### Recommended cost labels
+
+```yaml
+labels:
+  project: event-ticketing
+  environment: production
+  team: ml-engineering
+  model: cancellation-predictor
+  workload: inference
+```
+
+Cloud billing labels and Kubernetes labels must be connected through the appropriate cost allocation mechanism.

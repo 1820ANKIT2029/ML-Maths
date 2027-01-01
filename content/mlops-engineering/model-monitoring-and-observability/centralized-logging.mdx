@@ -1,0 +1,71 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.centralized-logging
+title: "Centralized Logging"
+description: "Centralized logging collects logs from multiple applications, services and infrastructure components into a common searchable platform."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Centralized logging collects logs from multiple applications, services and infrastructure components into a common searchable platform.
+
+## Architecture
+
+<Diagram file="mlops-9-6" label="Centralized Logging" />
+
+[Open full-size diagram](/figures/mlops-9-6.svg)
+
+## Popular logging stacks
+
+| Stack | Components |
+|---|---|
+| ELK | Elasticsearch, Logstash, Kibana |
+| EFK | Elasticsearch, Fluentd, Kibana |
+| Grafana logging stack | Grafana, Loki, Alloy |
+| OpenSearch stack | OpenSearch, Data Prepper, OpenSearch Dashboards |
+
+## Log levels
+
+| Level | Purpose |
+|---|---|
+| TRACE | Detailed execution information |
+| DEBUG | Development and troubleshooting |
+| INFO | Normal application events |
+| WARN | Potential problems |
+| ERROR | Failed operations |
+| FATAL | Unrecoverable failures, where supported |
+
+### Example structured error log
+
+```json
+{
+  "timestamp": "2027-01-01T12:00:00Z",
+  "level": "ERROR",
+  "service": "ml-inference-service",
+  "environment": "production",
+  "model_version": "v3",
+  "prediction_id": "P102",
+  "trace_id": "abc123",
+  "error_type": "FeatureStoreTimeout",
+  "latency_ms": 520,
+  "message": "Feature retrieval timed out"
+}
+```
+
+## Log correlation
+
+Suppose a booking request fails.
+
+Using the same trace ID, an engineer can retrieve related logs from
+
+- API Gateway
+- Booking Service
+- ML Inference Service
+- Feature Store Client
+- Kafka Producer
+
+This allows the engineer to reconstruct the request journey and identify the failure.

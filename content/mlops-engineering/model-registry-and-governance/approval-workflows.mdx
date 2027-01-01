@@ -1,0 +1,95 @@
+---
+id: mlops-engineering.model-registry-and-governance.approval-workflows
+title: "Approval Workflows"
+description: "An approval workflow defines who evaluates a model, what evidence they inspect and who has authority to release it."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 6.1 Definition
+
+An approval workflow defines who evaluates a model, what evidence they inspect and who has authority to release it.
+
+## 6.2 Actors
+
+| Actor | Responsibility |
+|---|---|
+| Data scientist | Train and document the model |
+| ML engineer | Validate packaging and integration |
+| Data engineer | Verify dataset quality and lineage |
+| Model reviewer | Independently evaluate model quality |
+| Business owner | Verify business requirements |
+| Security reviewer | Verify security controls |
+| MLOps engineer | Manage release infrastructure |
+| Release manager | Authorize production release |
+
+## 6.3 Approval workflow architecture
+
+<Diagram file="mlops-6-6" label="Approval Workflows — Approval workflow architecture" />
+
+[Open full-size diagram](/figures/mlops-6-6.svg)
+
+## 6.4 Types of approval workflows
+
+### Manual approval
+
+A human reviewer inspects the candidate and approves or rejects it.
+
+### Automated approval
+
+A predefined policy approves candidates that satisfy all required conditions.
+
+### Hybrid approval
+
+Automated validation followed by human review.
+
+### Multi-level approval
+
+Multiple reviewers must approve the release.
+
+$$
+Approval=A_1\land A_2\land A_3
+$$
+
+### K-of-N approval
+
+At least $K$ out of $N$ authorized reviewers must approve.
+
+$$
+Approval=
+\mathbb I\left(\sum_{i=1}^{N}a_i\geq K\right)
+$$
+
+Where
+
+$$
+a_i\in\{0,1\}
+$$
+
+## 6.5 Separation of duties
+
+A model developer may submit a candidate while an independent reviewer authorizes production deployment.
+
+This reduces conflicts of interest and accidental releases.
+
+## 6.6 Approval record
+
+```json
+{
+  "approval_id": "APR-1024",
+  "model_name": "ticket-fraud-detector",
+  "model_version": "12",
+  "release_id": "REL-008",
+  "reviewer": "reviewer-07",
+  "role": "model-reviewer",
+  "decision": "approved",
+  "timestamp": "2027-01-01T06:30:00Z",
+  "evidence": "evaluation-report-102",
+  "policy_version": "v3"
+}
+```
+
+Approval should be bound to the exact artifact digest, evaluation evidence and release configuration. A mutable registry tag alone is insufficient as authoritative approval evidence.

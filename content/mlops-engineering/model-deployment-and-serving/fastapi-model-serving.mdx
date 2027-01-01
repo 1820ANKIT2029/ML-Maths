@@ -1,0 +1,254 @@
+---
+id: mlops-engineering.model-deployment-and-serving.fastapi-model-serving
+title: "FastAPI Model Serving"
+description: "FastAPI is a Python web framework commonly used to expose ML models through HTTP APIs."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 6.1 Definition
+
+FastAPI is a Python web framework commonly used to expose ML models through HTTP APIs.
+
+It provides request validation, response schemas, asynchronous I/O support and automatic API documentation.
+
+## 6.2 Serving architecture
+
+<Diagram file="mlops-7-8" label="FastAPI Model Serving — Serving architecture" />
+
+[Open full-size diagram](/figures/mlops-7-8.svg)
+
+## 6.3 Project structure
+
+```text
+fraud-inference/
+    app/
+        main.py
+        schemas.py
+        model.py
+        config.py
+    artifacts/
+        model.joblib
+    tests/
+        test_inference.py
+    requirements.txt
+    Dockerfile
+```
+
+## 6.4 FastAPI implementation
+
+The following illustrative service assumes a trusted, previously trained Scikit-learn pipeline whose positive class is labeled `1`.
+
+### `main.py`
+
+[See implementation 1 (pandas)](#1-pandas--mainpy)
+
+The lifespan pattern initializes shared resources during application startup and releases them during shutdown. ([fastapi.tiangolo.com](https://fastapi.tiangolo.com/advanced/events/))
+
+In production, derive the model version from a verified artifact manifest and validate compatibility during startup.
+
+## 6.5 Dependencies
+
+```text
+fastapi
+uvicorn[standard]
+scikit-learn
+pandas
+joblib
+```
+
+Pin these dependencies to compatible versions before deployment.
+
+## 6.6 Running the server
+
+[See implementation 2 (Shell)](#2-shell--running-the-server)
+
+## 6.7 Testing inference
+
+[See implementation 3 (Shell)](#3-shell--testing-inference)
+
+Interactive API documentation is available at `http://localhost:8000/docs` with the default configuration.
+
+## 6.8 Why load the model during startup?
+
+Suppose model loading requires two seconds and prediction requires 20 ms.
+
+Loading on every request gives
+
+$$
+T_{\text{request}}=2000+20=2020ms
+$$
+
+Keeping the model in memory gives approximately
+
+$$
+T_{\text{request}}=20ms
+$$
+
+Excluding other overhead,
+
+$$
+Speedup=\frac{2020}{20}
+$$
+
+$$
+\boxed{101\times}
+$$
+
+## 6.9 Synchronous vs asynchronous FastAPI endpoints
+
+| Operation | Suitable approach |
+|---|---|
+| Asynchronous database query | `async def` |
+| Asynchronous HTTP request | `async def` |
+| Blocking model inference | Synchronous handler or dedicated executor |
+| CPU-intensive Python computation | Separate processes or workers |
+| GPU inference | Dedicated inference workers and batching |
+| Long-running inference | Background job queue |
+
+Using `async def` does not automatically parallelize CPU-intensive model computation.
+
+## 6.10 Multiple workers and memory
+
+If each worker independently loads a model of size $M$,
+
+$$
+M_{\text{total}}\approx W(M+O)
+$$
+
+Where
+
+- $W$ — worker count
+- $O$ — additional memory per worker
+
+For four independent workers loading a 2 GB model,
+
+$$
+M_{\text{models}}\approx4\times2=8GB
+$$
+
+Consider memory sharing, runtime overhead and GPU allocation before increasing worker count.
+
+## Implementation
+
+### 1. pandas — main.py
+
+```python
+from contextlib import asynccontextmanager
+
+import joblib
+import pandas as pd
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+
+class PredictionRequest(BaseModel):
+    booking_amount: float = Field(
+        ge=0, allow_inf_nan=False
+    )
+    account_age_days: int = Field(ge=0)
+    failed_payments: int = Field(ge=0)
+    bookings_last_hour: int = Field(ge=0)
+
+
+class PredictionResponse(BaseModel):
+    fraud_probability: float
+    decision: str
+    model_version: str
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    app.state.model = joblib.load(
+        "artifacts/model.joblib"
+    )
+
+    app.state.positive_index = list(
+        app.state.model.classes_
+    ).index(1)
+
+    yield
+
+    app.state.model = None
+
+
+app = FastAPI(
+    title="Fraud Detection API",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+
+@app.get("/health/live")
+def live():
+    return {"status": "alive"}
+
+
+@app.get("/health/ready")
+def ready():
+
+    if getattr(app.state, "model", None) is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Model unavailable"
+        )
+
+    return {"status": "ready"}
+
+
+@app.post(
+    "/v1/predict",
+    response_model=PredictionResponse
+)
+def predict(request: PredictionRequest):
+
+    features = pd.DataFrame([
+        request.model_dump()
+    ])
+
+    probabilities = app.state.model.predict_proba(
+        features
+    )
+
+    probability = float(
+        probabilities[0, app.state.positive_index]
+    )
+
+    decision = (
+        "MANUAL_REVIEW"
+        if probability >= 0.65
+        else "ALLOW"
+    )
+
+    return PredictionResponse(
+        fraud_probability=probability,
+        decision=decision,
+        model_version="12"
+    )
+```
+
+### 2. Shell — Running the server
+
+```bash
+uvicorn app.main:app \
+    --host 0.0.0.0 \
+    --port 8000
+```
+
+### 3. Shell — Testing inference
+
+```bash
+curl -X POST http://localhost:8000/v1/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "booking_amount": 4500,
+    "account_age_days": 12,
+    "failed_payments": 3,
+    "bookings_last_hour": 8
+  }'
+```

@@ -1,0 +1,82 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.error-rates-and-availability
+title: "Error Rates and Availability"
+description: "The proportion of requests that fail according to the service's failure definition."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 3.1 Error rate
+
+The proportion of requests that fail according to the service's failure definition.
+
+$$
+\text{Error Rate}=
+\frac{N_{\text{failed}}}{N_{\text{total}}}\times100
+$$
+
+Example,
+
+$$
+\frac{250}{100000}\times100=0.25\%
+$$
+
+### Common ML serving errors
+
+| Error | Possible cause |
+|---|---|
+| HTTP 400 | Invalid input |
+| HTTP 500 | Inference exception |
+| HTTP 503 | Service overload |
+| HTTP 504 | Upstream timeout |
+| NaN prediction | Numerical instability |
+| Schema mismatch | Incorrect feature format |
+| Model loading failure | Missing or incompatible artifact |
+| Out-of-memory error | Insufficient resources |
+| Feature retrieval failure | Feature store unavailable |
+
+## 3.2 Availability
+
+Time-based availability is defined as
+
+$$
+A=\frac{\text{Uptime}}{\text{Total Time}}\times100
+$$
+
+### Availability targets
+
+| Availability | Allowed downtime per 30 days |
+|---|---:|
+| 99% | 7 hours 12 minutes |
+| 99.9% | 43 minutes 12 seconds |
+| 99.99% | 4 minutes 19 seconds |
+| 99.999% | 25.92 seconds |
+
+## 3.3 SLI, SLO and SLA
+
+| Term | Meaning | Example |
+|---|---|---|
+| SLI | Service Level Indicator | Measured P99 latency |
+| SLO | Service Level Objective | P99 latency below 200 ms |
+| SLA | Service Level Agreement | Contractual availability commitment |
+
+### Error budget
+
+$$
+\text{Error Budget}=1-\text{SLO}
+$$
+
+For a 99.9% request-success SLO,
+
+$$
+\text{Error Budget}=0.001
+$$
+
+For one million eligible requests, the allowed failure budget is
+
+$$
+1000000\times0.001=1000
+$$

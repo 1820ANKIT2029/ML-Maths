@@ -1,0 +1,320 @@
+---
+id: mlops-engineering.ml-experiment-management.random-seeds-and-determinism
+title: "Random Seeds and Determinism"
+description: "A random seed initializes a pseudorandom number generator."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A random seed initializes a pseudorandom number generator.
+
+Determinism means that an operation produces the same result when executed with identical inputs and relevant execution states.
+
+## 2.8.1 Pseudorandom number generation
+
+A pseudorandom number generator can be represented as:
+
+$$
+s_{t+1}=F(s_t)
+$$
+
+$$
+r_t=G(s_t)
+$$
+
+Where:
+
+- $s_t$ is the generator state.
+- $s_0$ is determined by the seed.
+- $r_t$ is the generated value.
+
+Identical initial states and identical sequences of generator operations produce the same pseudorandom sequence for a fixed generator implementation.
+
+## Sources of randomness in ML
+
+| Source | Effect |
+|---|---|
+| Weight initialization | Different starting parameters |
+| Train-test splitting | Different evaluation samples |
+| Data shuffling | Different SGD update order |
+| Dropout | Different active neurons |
+| Data augmentation | Different training examples |
+| Random Forest | Different trees and bootstrap samples |
+| Hyperparameter sampling | Different search trajectories |
+| Parallel execution | Different operation ordering |
+| GPU kernels | Potential numerical variation |
+
+---
+
+## 2.8.2 Why random seeds affect training
+
+Consider stochastic gradient descent:
+
+$$
+\theta_{t+1}
+=
+\theta_t-
+\eta
+\frac{1}{|B_t|}
+\sum_{i\in B_t}
+\nabla_\theta\mathcal L_i(\theta_t)
+$$
+
+The mini-batch $B_t$ depends on the data sampling process.
+
+With different seeds:
+
+$$
+B_t^{(1)}\neq B_t^{(2)}
+$$
+
+Therefore, the gradient updates can differ.
+
+$$
+\theta_{t+1}^{(1)}
+\neq
+\theta_{t+1}^{(2)}
+$$
+
+For non-convex neural network objectives, different initialization and update sequences can lead to different solutions.
+
+---
+
+## 2.8.3 Setting random seeds
+
+### Python
+
+[See implementation 1 (Python)](#1-python--python)
+
+### NumPy
+
+[See implementation 2 (Python)](#2-python--numpy)
+
+Explicit NumPy generator objects maintain their own state.
+
+### Scikit-learn
+
+[See implementation 3 (Python)](#3-python--scikit-learn)
+
+### PyTorch
+
+[See implementation 4 (PyTorch)](#4-pytorch--pytorch)
+
+Deterministic algorithms can reduce performance, and unsupported deterministic operations may raise errors. PyTorch also cautions that identical results cannot be guaranteed across releases, platforms or CPU and GPU execution. ([docs.pytorch.org](https://docs.pytorch.org/docs/2.16/notes/randomness.html))
+
+---
+
+## 2.8.4 DataLoader reproducibility
+
+Multiple data-loading workers introduce additional random states.
+
+[See implementation 5 (PyTorch)](#5-pytorch--dataloader-reproducibility)
+
+For resumable training, preserve the generator state and any required sampler position.
+
+---
+
+## 2.8.5 Floating-point nondeterminism
+
+Mathematical addition is associative:
+
+$$
+(a+b)+c=a+(b+c)
+$$
+
+Floating-point arithmetic may violate this property due to rounding.
+
+For example:
+
+$$
+a=10^{20},\quad
+b=-10^{20},\quad
+c=3.14
+$$
+
+Under typical floating-point arithmetic:
+
+$$
+(a+b)+c\approx3.14
+$$
+
+But:
+
+$$
+a+(b+c)\approx0
+$$
+
+Parallel reductions can execute additions in different orders, producing slightly different results.
+
+Small numerical differences can accumulate over thousands of optimization steps.
+
+---
+
+## 2.8.6 Single seed vs multiple seeds
+
+| Single seed | Multiple seeds |
+|---|---|
+| Easier debugging | Better stability assessment |
+| Lower compute cost | Higher compute cost |
+| One training trajectory | Multiple training trajectories |
+| May produce a lucky result | Helps estimate seed sensitivity |
+
+### Recommended experiment design
+
+[See implementation 6 (Python)](#6-python--recommended-experiment-design)
+
+### Confidence interval for mean seed performance
+
+Under appropriate independence and distribution assumptions:
+
+$$
+CI=
+\bar x\pm
+t_{1-\alpha/2,n-1}
+\frac{s}{\sqrt n}
+$$
+
+Suppose:
+
+$$
+\bar x=92
+$$
+
+$$
+s=1.58
+$$
+
+$$
+n=5
+$$
+
+For a 95% confidence interval:
+
+$$
+t_{0.975,4}\approx2.776
+$$
+
+$$
+CI=92\pm2.776
+\frac{1.58}{\sqrt5}
+$$
+
+$$
+\boxed{CI\approx[90.04,93.96]\%}
+$$
+
+This interval concerns mean performance over training randomness under the fixed experimental setup.
+
+## Implementation
+
+### 1. Python — Python
+
+```python
+import random
+
+random.seed(42)
+```
+
+### 2. Python — NumPy
+
+```python
+import numpy as np
+
+np.random.seed(42)
+
+rng = np.random.default_rng(42)
+```
+
+### 3. Python — Scikit-learn
+
+```python
+model = RandomForestRegressor(
+    n_estimators=200,
+    random_state=42
+)
+```
+
+### 4. PyTorch — PyTorch
+
+```python
+import random
+import numpy as np
+import torch
+
+
+def set_seed(seed=42):
+
+    random.seed(seed)
+
+    np.random.seed(seed)
+
+    torch.manual_seed(seed)
+
+    torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.deterministic = True
+
+    torch.backends.cudnn.benchmark = False
+
+    torch.use_deterministic_algorithms(True)
+```
+
+### 5. PyTorch — DataLoader reproducibility
+
+```python
+from torch.utils.data import DataLoader
+
+import random
+import numpy as np
+import torch
+
+
+def seed_worker(worker_id):
+
+    worker_seed = torch.initial_seed() % 2**32
+
+    np.random.seed(worker_seed)
+
+    random.seed(worker_seed)
+
+
+generator = torch.Generator()
+
+generator.manual_seed(42)
+
+loader = DataLoader(
+    dataset,
+    batch_size=64,
+    shuffle=True,
+    num_workers=4,
+    worker_init_fn=seed_worker,
+    generator=generator
+)
+```
+
+### 6. Python — Recommended experiment design
+
+```python
+seeds = [10, 20, 30, 40, 50]
+
+scores = []
+
+for seed in seeds:
+
+    set_seed(seed)
+
+    model = train_model(seed)
+
+    score = evaluate_model(model)
+
+    scores.append(score)
+
+mean_score = np.mean(scores)
+
+std_score = np.std(scores, ddof=1)
+```

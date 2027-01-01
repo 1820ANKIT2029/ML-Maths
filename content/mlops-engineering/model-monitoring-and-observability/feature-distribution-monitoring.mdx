@@ -1,0 +1,102 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.feature-distribution-monitoring
+title: "Feature Distribution Monitoring"
+description: "Feature monitoring continuously validates the quality and statistical behavior of individual features and their relationships."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+Feature monitoring continuously validates the quality and statistical behavior of individual features and their relationships.
+
+## 7.1 Numerical features
+
+Monitor the following statistics.
+
+### Mean
+
+$$
+\mu=\frac1n\sum_{i=1}^{n}x_i
+$$
+
+### Population variance
+
+$$
+\sigma^2=\frac1n\sum_{i=1}^{n}(x_i-\mu)^2
+$$
+
+### Standard deviation
+
+$$
+\sigma=\sqrt{\sigma^2}
+$$
+
+Additional measurements include
+
+- Minimum and maximum
+- Median
+- Percentiles
+- Skewness
+- Kurtosis
+- Outlier rate
+- Missing value rate
+
+## 7.2 Categorical features
+
+Monitor
+
+- Category frequencies
+- New categories
+- Missing categories
+- Cardinality
+- Unknown category rate
+- Category entropy
+
+## 7.3 Data quality metrics
+
+$$
+\text{Missing Rate}=
+\frac{N_{\text{missing}}}{N_{\text{total}}}
+$$
+
+$$
+\text{Invalid Rate}=
+\frac{N_{\text{invalid}}}{N_{\text{total}}}
+$$
+
+$$
+\text{Freshness Lag}=
+t_{\text{current}}-t_{\text{latest data}}
+$$
+
+### Example monitoring table
+
+| Feature | Baseline | Current | Status |
+|---|---:|---:|---|
+| Ticket price mean | ₹500 | ₹520 | Normal |
+| Age missing rate | 1% | 25% | Critical |
+| Category cardinality | 12 | 13 | Review |
+| Invalid timestamps | 0% | 8% | Critical |
+| Feature freshness | 2 min | 90 min | Critical |
+
+## Training-serving skew
+
+Training-serving skew occurs when features are computed differently during training and production.
+
+Example,
+
+- Training uses the average ticket price over 30 days.
+- Production uses the average ticket price over 7 days.
+
+### Prevention
+
+- Shared feature transformation code
+- Feature stores
+- Schema validation
+- Feature versioning
+- Point-in-time correct joins
+- Offline-online feature comparison
+
+Individual feature monitoring can miss changes in feature correlations. Use multivariate monitoring where relationships between features matter.

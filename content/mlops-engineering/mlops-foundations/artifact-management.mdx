@@ -1,0 +1,131 @@
+---
+id: mlops-engineering.mlops-foundations.artifact-management
+title: "Artifact Management"
+description: "An artifact is a persistent output produced during an ML pipeline or experiment."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+An artifact is a persistent output produced during an ML pipeline or experiment.
+
+A trained model is one type of artifact.
+
+## Types of artifacts
+
+| Artifact | Example |
+|---|---|
+| Trained model | `model.joblib` |
+| Model weights | `weights.safetensors` |
+| Checkpoint | `epoch_20.pt` |
+| Preprocessor | `scaler.joblib` |
+| Encoder | `encoder.joblib` |
+| Tokenizer | `tokenizer.json` |
+| Feature schema | `schema.json` |
+| Configuration | `config.yaml` |
+| Evaluation metrics | `metrics.json` |
+| Visualization | `confusion_matrix.png` |
+| Evaluation report | `report.html` |
+| Exported model | `model.onnx` |
+| Deployment image | Container image |
+
+## Artifact lifecycle
+
+<Diagram file="mlops-1-4" label="Artifact Management — Artifact lifecycle" />
+
+[Open full-size diagram](/figures/mlops-1-4.svg)
+
+## Artifact bundle
+
+A complete prediction system may require:
+
+$$
+\hat y=g^{-1}(f_\theta(T(x)))
+$$
+
+Where:
+
+- $T$ is input preprocessing.
+- $f_\theta$ is the trained model.
+- $g^{-1}$ is an optional inverse target transformation.
+
+Therefore, storing only $\theta$ may be insufficient.
+
+### Example structure
+
+```text
+artifacts/
+└── run_001/
+    ├── model.joblib
+    ├── preprocessor.joblib
+    ├── config.yaml
+    ├── metrics.json
+    ├── schema.json
+    └── feature_importance.png
+```
+
+## Saving an entire pipeline
+
+[See implementation 1 (scikit-learn)](#1-scikit-learn--saving-an-entire-pipeline)
+
+Loading:
+
+[See implementation 2 (Python)](#2-python--saving-an-entire-pipeline)
+
+Only load trusted serialized artifacts because pickle-based formats can execute code during deserialization.
+
+## Artifact storage
+
+| Tool | Purpose |
+|---|---|
+| Amazon S3 | Object storage |
+| MinIO | Self-hosted object storage |
+| Google Cloud Storage | Cloud artifact storage |
+| Azure Blob Storage | Cloud object storage |
+| MLflow | Experiment artifact management |
+| DVC | Data and artifact versioning |
+| JFrog Artifactory | Artifact repository |
+| OCI registry | Container image storage |
+
+## Best practices
+
+- Use immutable artifact versions.
+- Record checksums.
+- Store artifact metadata.
+- Implement access controls.
+- Maintain retention policies.
+- Preserve compatibility information.
+- Validate artifacts before deployment.
+
+## Implementation
+
+### 1. scikit-learn — Saving an entire pipeline
+
+```python
+import joblib
+
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import Ridge
+
+pipeline = Pipeline([
+    ("scaler", StandardScaler()),
+    ("model", Ridge(alpha=1.0))
+])
+
+pipeline.fit(X_train, y_train)
+
+joblib.dump(pipeline, "pipeline.joblib")
+```
+
+### 2. Python — Saving an entire pipeline
+
+```python
+pipeline = joblib.load("pipeline.joblib")
+
+predictions = pipeline.predict(X_test)
+```

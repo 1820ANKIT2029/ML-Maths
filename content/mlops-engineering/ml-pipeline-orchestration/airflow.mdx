@@ -1,0 +1,157 @@
+---
+id: mlops-engineering.ml-pipeline-orchestration.airflow
+title: "Airflow"
+description: "Apache Airflow is a workflow orchestration platform that defines and manages workflows as DAGs using Python."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Apache Airflow is a workflow orchestration platform that defines and manages workflows as DAGs using Python.
+
+It is particularly suitable for:
+
+- Data engineering.
+- Scheduled ETL pipelines.
+- Historical data processing.
+- Batch ML training.
+- Cross-system orchestration.
+- Backfills.
+
+Airflow provides Python-based workflow definitions and operational mechanisms for scheduled and historical DAG execution. ([airflow.apache.org](https://airflow.apache.org/docs/apache-airflow/stable/tutorial/fundamentals.html), [airflow.apache.org](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/backfill.html))
+
+## Architecture
+
+<Diagram file="mlops-4-15" label="Airflow" />
+
+[Open full-size diagram](/figures/mlops-4-15.svg)
+
+## Core components
+
+| Component | Responsibility |
+|---|---|
+| DAG | Workflow definition |
+| Task | Individual unit of execution |
+| Operator | Task implementation abstraction |
+| Sensor | Wait for an external condition |
+| Scheduler | Schedule eligible tasks |
+| Executor | Determine how tasks execute |
+| Worker | Execute tasks |
+| Metadata database | Execution state |
+| XCom | Small inter-task messages |
+| Pool | Control task concurrency |
+| TaskGroup | Organize related tasks |
+| Connection | External system connection configuration |
+
+## Airflow example — TaskFlow API
+
+The following illustrates an Airflow 3-style DAG. The application-specific ML functions are assumed to exist.
+
+[See implementation 1 (Airflow)](#1-airflow--airflow-example--taskflow-api)
+
+### Resulting DAG
+
+<Diagram file="mlops-4-16" label="Airflow — Resulting DAG" />
+
+[Open full-size diagram](/figures/mlops-4-16.svg)
+
+## Advantages
+
+- Mature scheduling concepts.
+- Strong support for historical processing.
+- Explicit dependency management.
+- Extensive external system integrations.
+- Suitable for centralized data platforms.
+
+## Limitations
+
+- Infrastructure and operational overhead.
+- Large artifacts require external storage.
+- Continuous per-message stream processing belongs in dedicated stream processors.
+- Complex dynamic workflows require careful design.
+
+## Implementation
+
+### 1. Airflow — Airflow example — TaskFlow API
+
+```python
+from datetime import timedelta
+
+import pendulum
+
+from airflow.sdk import dag, task
+
+
+@dag(
+    dag_id="ticket_demand_training",
+
+    schedule="@daily",
+
+    start_date=pendulum.datetime(
+        2027, 1, 1, tz="UTC"
+    ),
+
+    catchup=False,
+
+    default_args={
+        "retries": 2,
+        "retry_delay": timedelta(minutes=5)
+    }
+)
+def ticket_demand_pipeline():
+
+    @task
+    def ingest():
+        from airflow.sdk import get_current_context
+
+        context = get_current_context()
+
+        return extract_bookings(
+            context["data_interval_start"],
+            context["data_interval_end"]
+        )
+
+    @task
+    def validate(dataset_uri: str):
+        return validate_dataset(dataset_uri)
+
+    @task
+    def features(dataset_uri: str):
+        return generate_features(dataset_uri)
+
+    @task
+    def train(feature_uri: str, algorithm: str):
+        return train_model_artifact(
+            feature_uri,
+            algorithm
+        )
+
+    @task
+    def compare(models: list):
+        return select_best_model(models)
+
+    raw = ingest()
+
+    validated = validate(raw)
+
+    feature_data = features(validated)
+
+    rf = train(
+        feature_data,
+        "random_forest"
+    )
+
+    xgb = train(
+        feature_data,
+        "xgboost"
+    )
+
+    compare([rf, xgb])
+
+
+ticket_demand_pipeline()
+```

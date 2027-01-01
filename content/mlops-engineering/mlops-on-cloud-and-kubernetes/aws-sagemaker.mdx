@@ -1,0 +1,105 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.aws-sagemaker
+title: "AWS SageMaker"
+description: "Amazon SageMaker AI is AWS's managed machine learning service for building, training, deploying and managing ML models."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+**Amazon SageMaker AI** is AWS's managed machine learning service for building, training, deploying and managing ML models.
+
+It provides managed infrastructure for multiple stages of the ML lifecycle. ([docs.aws.amazon.com](https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html))
+
+## 1.1 Major components
+
+| Component | Purpose |
+|---|---|
+| SageMaker Studio | Integrated ML development environment |
+| SageMaker Processing | Data processing and preprocessing |
+| Training Jobs | Managed model training |
+| Automatic Model Tuning | Hyperparameter optimization |
+| SageMaker Pipelines | ML workflow orchestration |
+| Model Registry | Model versioning and approval |
+| Feature Store | Feature storage and retrieval |
+| Real-time Endpoints | Online inference |
+| Batch Transform | Offline batch inference |
+| Asynchronous Inference | Queued inference workloads |
+| Serverless Inference | On-demand inference |
+| Model Monitor | Production model monitoring |
+| Clarify | Explainability and bias analysis |
+
+## 1.2 AWS services commonly used with SageMaker AI
+
+| AWS service | MLOps responsibility |
+|---|---|
+| Amazon S3 | Dataset and model artifact storage |
+| Amazon ECR | Container image registry |
+| Amazon EC2 | Compute infrastructure |
+| Amazon EKS | Managed Kubernetes |
+| AWS IAM | Identity and access management |
+| Amazon CloudWatch | Metrics, logs and alarms |
+| AWS Lambda | Event-driven processing |
+| AWS Step Functions | Workflow orchestration |
+| AWS Glue | Data integration and ETL |
+| Amazon EventBridge | Event-driven scheduling |
+| AWS Secrets Manager | Secret management |
+| AWS KMS | Encryption key management |
+
+## 1.3 SageMaker training architecture
+
+<Diagram file="mlops-11-2" label="AWS SageMaker — SageMaker training architecture" />
+
+[Open full-size diagram](/figures/mlops-11-2.svg)
+
+### Training workflow
+
+1. Upload the training dataset to S3.
+2. Package training code into a container or use an available framework container.
+3. Configure compute resources and hyperparameters.
+4. Submit a training job.
+5. SageMaker provisions the requested infrastructure.
+6. Training code executes.
+7. Model artifacts are stored in S3.
+8. Evaluate and register the model.
+9. Deploy the approved model.
+10. Monitor production behavior.
+
+## 1.4 SageMaker inference options
+
+| Inference type | Suitable workload |
+|---|---|
+| Real-time inference | Low-latency continuous requests |
+| Serverless inference | Intermittent CPU-based inference |
+| Asynchronous inference | Long-running or large requests |
+| Batch Transform | Offline predictions over datasets |
+
+### Example selection
+
+| Application | Inference option |
+|---|---|
+| Booking cancellation prediction | Real-time |
+| Nightly demand forecasting | Batch Transform |
+| Large document processing | Asynchronous |
+| Infrequently accessed small classifier | Serverless |
+
+## 1.5 Advantages and limitations
+
+**Advantages**
+
+- Reduced infrastructure management.
+- Integration with AWS services.
+- Managed training and deployment.
+- Support for distributed training.
+- Managed monitoring and model registration.
+
+**Limitations**
+
+- Cloud-provider dependency.
+- Potentially expensive continuously running endpoints.
+- Service-specific configuration and quotas.
+- Reduced infrastructure control compared with self-managed systems.

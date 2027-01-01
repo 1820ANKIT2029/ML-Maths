@@ -1,0 +1,86 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.alerting-and-incident-management
+title: "Alerting and Incident Management"
+description: "Alerting automatically notifies responsible teams when monitored conditions indicate a problem."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 11.1 Alerting
+
+Alerting automatically notifies responsible teams when monitored conditions indicate a problem.
+
+### Types of alerts
+
+| Type | Example |
+|---|---|
+| Static threshold | P99 latency exceeds 200 ms |
+| Dynamic threshold | Latency exceeds historical baseline |
+| Statistical | Significant distribution change |
+| Rate of change | Error rate doubles within 10 minutes |
+| Anomaly detection | Unusual prediction volume |
+| SLO-based | Error budget consumed too quickly |
+| Missing data | Feature pipeline stops producing events |
+
+### Example alert configuration
+
+The following thresholds are illustrative and should be calibrated for the application.
+
+| Metric | Condition | Severity |
+|---|---|---|
+| Error rate | Above 5% for 5 minutes | Critical |
+| P99 latency | Above 500 ms for 10 minutes | High |
+| Feature missing rate | Above 10% | High |
+| PSI | Above 0.25 with sufficient samples | Warning |
+| F1 score | Below 0.80 on mature cohorts | High |
+| Pipeline failure | Scheduled execution fails | High |
+| Model unavailable | Health checks continuously fail | Critical |
+
+## 11.2 Incident management lifecycle
+
+<Diagram file="mlops-9-3" label="Alerting and Incident Management — Incident management lifecycle" />
+
+[Open full-size diagram](/figures/mlops-9-3.svg)
+
+## 11.3 Incident management metrics
+
+| Metric | Meaning |
+|---|---|
+| MTTD | Mean Time to Detect |
+| MTTA | Mean Time to Acknowledge |
+| MTTR | Mean Time to Recover |
+| MTBF | Mean Time Between Failures |
+
+$$
+MTTD=\frac1n\sum_{i=1}^{n}
+(t_{\text{detected},i}-t_{\text{start},i})
+$$
+
+$$
+MTTR=\frac1n\sum_{i=1}^{n}
+(t_{\text{recovered},i}-t_{\text{start},i})
+$$
+
+Here, recovery time is measured from incident onset.
+
+### Mitigation strategies
+
+- Roll back to a previous model.
+- Switch to a fallback model.
+- Use rule-based predictions temporarily.
+- Disable a broken feature.
+- Restore the feature pipeline.
+- Redirect traffic.
+- Retrain and validate the model when appropriate.
+
+### Alert fatigue prevention
+
+- Deduplicate related alerts.
+- Require sustained violations where appropriate.
+- Apply minimum sample-size requirements.
+- Define severity and ownership.
+- Attach investigation runbooks.
+- Separate actionable incidents from informational warnings.

@@ -1,0 +1,164 @@
+---
+id: mlops-engineering.model-monitoring-and-observability
+title: "Model Monitoring and Observability"
+description: "Model monitoring is the continuous process of measuring the health, reliability, accuracy and behavior of machine learning models deployed in production."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Introduction
+
+**Model monitoring** is the continuous process of measuring the health, reliability, accuracy and behavior of machine learning models deployed in production.
+
+**Observability** is the ability to understand the internal state of an ML system using externally available information such as metrics, logs and traces.
+
+A deployed ML model can become unreliable even when its application code remains unchanged because real-world data and relationships evolve over time.
+
+### Running example
+
+Consider the **Event Ticket Booking System**, where an ML model predicts the probability that a customer will cancel a booking.
+
+$$
+\hat{y}=f_\theta(X)
+$$
+
+Where,
+
+- $X$ = ticket price, booking time, event category, customer history
+- $\theta$ = trained model parameters
+- $\hat{y}$ = predicted cancellation probability
+- $y$ = actual cancellation outcome
+
+Suppose the model achieved 95% accuracy during testing. After three months, its production accuracy falls to 78%, although the API continues returning successful responses.
+
+Traditional application monitoring alone may miss this problem.
+
+## Monitoring Architecture
+
+<Diagram file="mlops-9-1" label="Model Monitoring and Observability — Monitoring Architecture" />
+
+[Open full-size diagram](/figures/mlops-9-1.svg)
+
+### Major dimensions of ML monitoring
+
+| Dimension | What is monitored? |
+|---|---|
+| Infrastructure | CPU, GPU, memory, disk |
+| Application | Latency, throughput, errors |
+| Data | Schema, missing values, distributions |
+| Model | Accuracy, precision, recall, loss |
+| Predictions | Output distribution, confidence |
+| Pipeline | Job failures, freshness, execution time |
+| Business | Revenue, conversion, cancellation rate |
+
+---
+
+## 17. End-to-End Production Architecture
+
+For your Spring Boot microservices and Kafka-based ticket booking system, a suitable monitoring architecture would be:
+
+<Diagram file="mlops-9-7" label="Model Monitoring and Observability — End-to-End Production Architecture" />
+
+[Open full-size diagram](/figures/mlops-9-7.svg)
+
+#### Technology mapping
+
+| Component | Technology |
+|---|---|
+| API Gateway | Spring Cloud Gateway |
+| Business services | Spring Boot |
+| Model serving | FastAPI |
+| Online features | Redis |
+| Event streaming | Apache Kafka |
+| Prediction storage | PostgreSQL |
+| Model registry | MLflow |
+| Drift evaluation | Evidently / SciPy |
+| Java instrumentation | Micrometer / OpenTelemetry |
+| Python instrumentation | OpenTelemetry / prometheus-client |
+| Metrics | Prometheus |
+| Visualization | Grafana |
+| Logging | Loki |
+| Tracing | Tempo |
+| Alerting | Alertmanager |
+| Deployment | Docker / Kubernetes |
+
+---
+
+## 18. Practical Incident Case Study
+
+Suppose the following changes occur in production.
+
+| Metric | Yesterday | Today |
+|---|---:|---:|
+| API availability | 99.99% | 99.99% |
+| P95 latency | 80 ms | 82 ms |
+| Error rate | 0.1% | 0.1% |
+| Prediction positive rate | 12% | 65% |
+| Missing customer history | 1% | 75% |
+| Feature PSI | 0.04 | 0.85 |
+| Model accuracy | 94% | Pending |
+
+#### Investigation
+
+1. Infrastructure metrics indicate healthy serving.
+2. Prediction monitoring detects a large output change.
+3. Feature monitoring identifies missing customer history.
+4. Distributed tracing identifies feature retrieval problems.
+5. Centralized logs reveal a Redis key-format change.
+6. The inference service is replacing missing features with zero.
+7. The model is consequently producing unreliable predictions.
+
+#### Resolution
+
+- Restore the correct Redis key format.
+- Validate feature retrieval.
+- Replay representative affected requests.
+- Verify feature and prediction distributions.
+- Evaluate actual model quality when labels arrive.
+- Add feature contract tests and missing-feature alerts.
+
+Retraining the model would be inappropriate for this incident because the underlying failure is in feature retrieval.
+
+---
+
+## 19. Quick Revision Cheat Sheet
+
+| Concept | Mathematical representation / core idea |
+|---|---|
+| Latency | $t_{\text{end}}-t_{\text{start}}$ |
+| Throughput | $N/T$ |
+| Little's Law | $N=\lambda W$ |
+| Error rate | Failed requests / Total requests |
+| Availability | Uptime / Total time |
+| Error budget | $1-SLO$ |
+| Data drift | $P_t(X)\neq P_{t+1}(X)$ |
+| Concept drift | $P_t(Y\mid X)\neq P_{t+1}(Y\mid X)$ |
+| Prediction drift | $P_t(\hat Y)\neq P_{t+1}(\hat Y)$ |
+| Label drift | $P_t(Y)\neq P_{t+1}(Y)$ |
+| Model risk | $\mathbb E[\mathcal L(Y,f(X))]$ |
+| Label coverage | Labeled predictions / Total predictions |
+| Metrics | Numerical measurements |
+| Logs | Individual events |
+| Traces | Distributed request execution |
+| OpenTelemetry | Telemetry instrumentation |
+| Prometheus | Time-series metrics |
+| Grafana | Dashboards |
+| Loki | Logs |
+| Tempo | Traces |
+| Alertmanager | Alert routing |
+
+### Most important interview takeaways
+
+1. A healthy inference API can serve incorrect predictions.
+2. Data drift does not necessarily imply model degradation.
+3. Concept drift can occur without any input distribution change.
+4. Prediction drift can be detected without ground truth.
+5. Delayed labels require maturity-aware evaluation.
+6. Monitor individual customer segments alongside aggregate metrics.
+7. Preserve model versions, feature versions and prediction IDs.
+8. Investigate drift before triggering automatic retraining.
+9. Combine metrics, logs and traces for root-cause analysis.
+10. Monitor the business impact of model decisions alongside statistical performance.

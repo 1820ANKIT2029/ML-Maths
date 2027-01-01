@@ -1,0 +1,228 @@
+---
+id: mlops-engineering.model-reliability-and-sre.retries-timeouts-and-circuit-breakers
+title: "Retries, Timeouts and Circuit Breakers"
+description: "These are fundamental patterns for reliable distributed ML inference."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+These are fundamental patterns for reliable distributed ML inference.
+
+## 8.1 Timeouts
+
+A timeout limits how long a client waits for an operation.
+
+Without timeouts, slow dependencies can exhaust threads, connections and memory.
+
+### Types of timeouts
+
+| Timeout | Purpose |
+|---|---|
+| Connection timeout | Establish a connection |
+| Read timeout | Wait for response data |
+| Write timeout | Send request data |
+| Request timeout | Complete an individual request |
+| Inference timeout | Complete model execution |
+| Queue timeout | Wait for available processing capacity |
+| End-to-end deadline | Complete the entire operation |
+
+### Timeout budgeting
+
+Suppose the complete API deadline is 500 ms.
+
+| Component | Allocated budget |
+|---|---:|
+| Gateway | 30 ms |
+| Booking logic | 70 ms |
+| Feature retrieval | 100 ms |
+| Model inference | 200 ms |
+| Response processing | 50 ms |
+| Safety margin | 50 ms |
+| **Total** | **500 ms** |
+
+Downstream services should receive the remaining deadline so that expired requests do not continue consuming resources unnecessarily.
+
+---
+
+## 8.2 Retries
+
+Retries repeat operations that fail because of transient conditions.
+
+### Appropriate retry scenarios
+
+- Temporary network failure
+- Transient service unavailability
+- Temporary connection failure
+- Rate limiting when the retry delay is respected
+- Recoverable infrastructure errors
+
+### Avoid automatic retries for
+
+- Invalid model inputs
+- Schema validation failures
+- Incompatible model artifacts
+- Permanent configuration errors
+- Non-idempotent operations without deduplication
+- Requests whose deadline has expired
+
+### Exponential backoff
+
+$$
+\boxed{
+d_k=\min(d_{\max},d_0 2^k)
+}
+$$
+
+Where,
+
+- $d_0$ = initial delay
+- $k$ = retry index starting at zero
+- $d_{\max}$ = maximum allowed delay
+
+For $d_0=100$ ms,
+
+| Retry | Delay |
+|---|---:|
+| 1 | 100 ms |
+| 2 | 200 ms |
+| 3 | 400 ms |
+| 4 | 800 ms |
+| 5 | 1,600 ms |
+
+### Exponential backoff with full jitter
+
+$$
+d_k\sim U(0,\min(d_{\max},d_0 2^k))
+$$
+
+Jitter reduces synchronized retries from multiple clients.
+
+### Retry success probability
+
+Assume independent attempts with a constant failure probability $p$.
+
+For $n$ total attempts,
+
+$$
+P(\text{success})=1-p^n
+$$
+
+If,
+
+$$
+p=0.2,\quad n=3
+$$
+
+$$
+P(\text{success})=1-0.2^3
+$$
+
+$$
+\boxed{P(\text{success})=99.2\%}
+$$
+
+This improvement depends on failures being sufficiently independent. Persistent outages and overload violate that assumption.
+
+### Retry amplification
+
+Suppose five service layers each allow three total attempts.
+
+$$
+\text{Maximum downstream attempts}=3^5
+$$
+
+$$
+\boxed{243}
+$$
+
+A single original request can generate up to 243 attempts at the deepest dependency.
+
+This is known as **retry amplification**.
+
+### Prevention
+
+- Retry at one appropriate layer.
+- Maintain retry budgets.
+- Use exponential backoff and jitter.
+- Respect deadlines.
+- Limit total attempts.
+- Apply circuit breakers.
+
+---
+
+## 8.3 Circuit breaker
+
+A circuit breaker temporarily stops requests to a dependency experiencing excessive failures or slow responses.
+
+### States
+
+| State | Behavior |
+|---|---|
+| CLOSED | Requests are permitted |
+| OPEN | Requests fail immediately or use fallback |
+| HALF-OPEN | Limited trial requests determine recovery |
+
+<Diagram file="mlops-10-3" label="Retries, Timeouts and Circuit Breakers — States" />
+
+[Open full-size diagram](/figures/mlops-10-3.svg)
+
+### Failure rate calculation
+
+$$
+Failure\ Rate=
+\frac{N_{\text{failed}}}{N_{\text{total}}}\times100
+$$
+
+Example configuration,
+
+| Parameter | Value |
+|---|---:|
+| Sliding window | 100 calls |
+| Minimum calls | 20 |
+| Failure threshold | 50% |
+| Slow-call threshold | 500 ms |
+| Open duration | 30 seconds |
+| Half-open trial calls | 5 |
+
+### Spring Boot with Resilience4j
+
+[See implementation 1 (Java)](#1-java--spring-boot-with-resilience4j)
+
+The fallback explicitly communicates that a prediction is unavailable. The booking service can then apply an approved business fallback.
+
+## Comparison
+
+| Pattern | Problem solved |
+|---|---|
+| Timeout | Excessive waiting |
+| Retry | Transient failures |
+| Circuit breaker | Repeated dependency failures |
+| Bulkhead | Resource exhaustion across components |
+| Fallback | Continued operation during failure |
+| Idempotency | Duplicate side effects |
+
+## Implementation
+
+### 1. Java — Spring Boot with Resilience4j
+
+```java
+@CircuitBreaker(
+    name = "predictionService",
+    fallbackMethod = "predictionFallback"
+)
+public PredictionResponse predict(
+        PredictionRequest request) {
+
+    return predictionClient.predict(request);
+}
+
+public PredictionResponse predictionFallback(
+        PredictionRequest request,
+        Throwable exception) {
+
+    return PredictionResponse.unavailable();
+}
+```

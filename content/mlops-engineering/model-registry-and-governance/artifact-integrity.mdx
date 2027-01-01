@@ -1,0 +1,154 @@
+---
+id: mlops-engineering.model-registry-and-governance.artifact-integrity
+title: "Artifact Integrity"
+description: "Artifact integrity ensures that model files, configurations and associated artifacts have not been altered unexpectedly between creation, storage and deployment."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 10.1 Definition
+
+Artifact integrity ensures that model files, configurations and associated artifacts have not been altered unexpectedly between creation, storage and deployment.
+
+## 10.2 Threats to artifact integrity
+
+- Corrupted downloads
+- Accidental file modification
+- Unauthorized artifact replacement
+- Incorrect model version deployment
+- Compromised training pipelines
+- Dependency manipulation
+- Incomplete checkpoint uploads
+
+## 10.3 Checksums and cryptographic hashes
+
+Let $A$ represent a model artifact.
+
+Compute its SHA-256 digest.
+
+$$
+h=SHA256(A)
+$$
+
+After downloading the artifact $A'$, calculate
+
+$$
+h'=SHA256(A')
+$$
+
+Accept the artifact only when its digest matches the trusted expected value.
+
+$$
+h'=h
+$$
+
+### Python implementation
+
+[See implementation 1 (Python)](#1-python--python-implementation)
+
+[See implementation 2 (Python)](#2-python--python-implementation)
+
+The expected digest must come from a trusted source.
+
+## 10.4 Digital signatures
+
+A digital signature allows a deployment system to verify that an artifact was signed by an authorized identity and has retained its signed contents.
+
+<Diagram file="mlops-6-7" label="Artifact Integrity — Digital signatures" />
+
+[Open full-size diagram](/figures/mlops-6-7.svg)
+
+Sigstore Cosign supports signing files and verifying their associated signing identities and verification bundles. ([docs.sigstore.dev](https://docs.sigstore.dev/quickstart/quickstart-cosign/), [docs.sigstore.dev](https://docs.sigstore.dev/cosign/signing/signing_with_blobs/))
+
+## 10.5 Artifact manifest
+
+A model package frequently contains multiple files.
+
+```json
+{
+  "model_name": "ticket-fraud-detector",
+  "version": "12",
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "model.safetensors",
+      "digest": "<model-digest>"
+    },
+    {
+      "path": "config.json",
+      "digest": "<configuration-digest>"
+    },
+    {
+      "path": "preprocessor.json",
+      "digest": "<preprocessor-digest>"
+    }
+  ]
+}
+```
+
+The manifest can be signed and verified before loading any component.
+
+## 10.6 Integrity controls
+
+| Mechanism | Purpose |
+|---|---|
+| SHA-256 | Detect content changes against trusted digests |
+| Digital signatures | Verify signed content and signer identity |
+| Object versioning | Preserve previous artifact generations |
+| Immutable storage | Prevent unauthorized overwrites |
+| Access control | Restrict artifact operations |
+| Encryption | Protect confidentiality |
+| Audit logging | Record artifact access and modification |
+| Provenance attestations | Record build origin |
+| Dependency scanning | Identify known dependency issues |
+
+## 10.7 Secure artifact loading
+
+- Verify artifact identity before loading.
+- Verify all package contents against a trusted manifest.
+- Restrict write access to artifact storage.
+- Use trusted model serialization formats.
+- Avoid loading untrusted pickle and joblib files.
+- Pin dependencies and container images.
+- Prevent unauthorized production alias changes.
+- Reject unsigned artifacts when signing is mandatory.
+
+Artifact integrity establishes confidence in artifact identity. Model quality still requires independent evaluation.
+
+## Implementation
+
+### 1. Python — Python implementation
+
+```python
+import hashlib
+
+def calculate_sha256(file_path):
+
+    digest = hashlib.sha256()
+
+    with open(file_path, "rb") as file:
+
+        for chunk in iter(
+            lambda: file.read(1024 * 1024),
+            b""
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
+```
+
+### 2. Python — Python implementation
+
+```python
+actual_digest = calculate_sha256(
+    "model.safetensors"
+)
+
+if actual_digest != expected_digest:
+    raise ValueError(
+        "Artifact integrity verification failed"
+    )
+```

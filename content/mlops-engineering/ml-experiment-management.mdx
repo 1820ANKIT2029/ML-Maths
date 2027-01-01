@@ -1,0 +1,255 @@
+---
+id: mlops-engineering.ml-experiment-management
+title: "ML Experiment Management"
+description: "ML Experiment Management is the systematic process of organizing, tracking, comparing, reproducing and optimizing machine learning experiments throughout the model development lifecycle."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+**ML Experiment Management** is the systematic process of organizing, tracking, comparing, reproducing and optimizing machine learning experiments throughout the model development lifecycle.
+
+The primary objective is to answer:
+
+- Which model performed best?
+- Why did it perform better?
+- Which hyperparameters were responsible?
+- Which dataset and code versions were used?
+- Can we reproduce the results?
+- How much computational cost was required?
+- Can we resume an interrupted experiment?
+
+---
+
+## 2.0 Fundamentals of ML Experiments
+
+### What is an experiment?
+
+An experiment is an organized investigation into how different modeling decisions affect model performance.
+
+An experiment contains multiple **runs**, where each run represents an individual execution of a training or evaluation procedure.
+
+### Mathematical representation
+
+An individual training run can be represented as:
+
+$$
+R_i=(A_i,D_i,H_i,C_i,E_i,S_i)
+$$
+
+Where:
+
+| Symbol | Description |
+|---|---|
+| $A_i$ | Learning algorithm |
+| $D_i$ | Dataset version |
+| $H_i$ | Hyperparameter configuration |
+| $C_i$ | Source code version |
+| $E_i$ | Execution environment |
+| $S_i$ | Random seed configuration |
+
+The training process produces:
+
+$$
+R_i\longrightarrow(\theta_i,M_i,F_i,K_i)
+$$
+
+Where:
+
+- $\theta_i$ — learned parameters.
+- $M_i$ — evaluation metrics.
+- $F_i$ — generated artifacts.
+- $K_i$ — computational resource consumption.
+
+The experiment management system maintains this relationship.
+
+### Experiment hierarchy
+
+<Diagram file="mlops-2-1" label="ML Experiment Management — Experiment hierarchy" />
+
+[Open full-size diagram](/figures/mlops-2-1.svg)
+
+### Running example — Ticket Demand Prediction
+
+Suppose we want to predict the number of tickets that will be sold during the next 24 hours.
+
+$$
+\hat y=f_\theta(x)
+$$
+
+Input features:
+
+$$
+x=
+\begin{bmatrix}
+\text{Ticket Price}\\
+\text{Remaining Seats}\\
+\text{Booking Velocity}\\
+\text{Days Remaining}\\
+\text{Event Popularity}
+\end{bmatrix}
+$$
+
+We experiment with:
+
+- Linear Regression
+- Random Forest
+- XGBoost
+- Multi-layer Perceptron
+
+We need to determine which model provides the best combination of predictive quality, generalization, latency and training cost.
+
+---
+
+## 3. Complete Experiment Management Architecture
+
+<Diagram file="mlops-2-7" label="ML Experiment Management — Complete Experiment Management Architecture" />
+
+[Open full-size diagram](/figures/mlops-2-7.svg)
+
+### Component mapping
+
+| Responsibility | Technology |
+|---|---|
+| Source versioning | Git |
+| Dataset versioning | DVC |
+| Configuration | Hydra, YAML |
+| Experiment tracking | MLflow or W&B |
+| Hyperparameter optimization | Optuna |
+| Training | PyTorch, Scikit-learn |
+| Metadata database | PostgreSQL |
+| Artifact storage | MinIO |
+| Checkpointing | PyTorch |
+| System metrics | psutil, GPU monitoring libraries |
+| Visualization | MLflow, W&B, Grafana |
+| Containerization | Docker |
+| Model registry | MLflow |
+
+---
+
+## 4. Practical Project — Experiment Management System
+
+### Project objective
+
+Extend the Ticket Demand Prediction project with a complete experiment management workflow.
+
+#### Phase 1 — Establish baseline
+
+Train:
+
+- Linear Regression.
+- Ridge Regression.
+- Random Forest.
+- XGBoost.
+- MLP.
+
+Record baseline metrics under a shared chronological validation protocol.
+
+#### Phase 2 — Hyperparameter search
+
+Perform:
+
+- Random Search.
+- Bayesian Optimization using Optuna.
+- Early stopping.
+- Trial pruning.
+- Nested experiment tracking.
+
+#### Phase 3 — Reproducibility
+
+Implement:
+
+- Five random seeds per shortlisted configuration.
+- DVC dataset tracking.
+- Git commit tracking.
+- Dependency locking.
+- Configuration snapshots.
+- Automated reproduction tests.
+
+#### Phase 4 — Artifact and checkpoint management
+
+Store:
+
+- Best checkpoint.
+- Latest checkpoint.
+- Model artifacts.
+- Feature preprocessing pipeline.
+- Residual plots.
+- Evaluation reports.
+
+#### Phase 5 — Compute tracking
+
+Measure:
+
+- Training time.
+- CPU utilization.
+- GPU utilization.
+- Peak memory.
+- Throughput.
+- Estimated training cost.
+
+#### Phase 6 — Model selection
+
+Example acceptance criteria:
+
+$$
+MAE\leq15
+$$
+
+$$
+P_{95}(\text{Latency})\leq30\text{ ms}
+$$
+
+$$
+\text{Model Size}\leq100\text{ MB}
+$$
+
+$$
+\text{Training Cost}\leq\mathrm{INR}\,500
+$$
+
+Select the strongest eligible candidate using validation results, evaluate it on the held-out test set and register the approved model.
+
+---
+
+## 5. Quick Revision Sheet
+
+| Concept | Key idea |
+|---|---|
+| Experiment | Group of related runs |
+| Run | Individual execution |
+| Trial | Evaluation of a hyperparameter configuration |
+| Parameter | Recorded experiment setting |
+| Metric | Measured performance |
+| Tag | Descriptive metadata |
+| Artifact | Persistent experiment output |
+| Checkpoint | Saved intermediate training state |
+| Experiment tracking | Record execution history |
+| Hyperparameter optimization | Search for suitable configurations |
+| Run comparison | Evaluate candidates consistently |
+| Reproducibility | Recreate experiment results |
+| Determinism | Repeat identical computation |
+| Random seed | Initialize pseudorandom generation |
+| Compute tracking | Measure hardware consumption |
+| Model registry | Manage model versions |
+
+### Important mathematical formulas
+
+| Concept | Formula |
+|---|---|
+| Hyperparameter optimization | $\displaystyle h^*=\arg\min_h\mathcal L_{\text{val}}(\theta^*(h))$ |
+| Grid search size | $\displaystyle \prod_i\vert H_i\vert $ |
+| Mean experiment performance | $\displaystyle \bar M=\frac1n\sum_i M_i$ |
+| Sample variance | $\displaystyle s^2=\frac{\sum_i(M_i-\bar M)^2}{n-1}$ |
+| Generalization gap | $\displaystyle L_{\text{val}}-L_{\text{train}}$ |
+| Best checkpoint | $\displaystyle t^*=\arg\min_t L_{\text{val}}^{(t)}$ |
+| Approximate checkpoint interval | $\displaystyle \sqrt{2CM}$ |
+| Throughput | $\displaystyle N/T$ |
+| FP32 Adam persistent memory estimate | $\displaystyle 16P\text{ bytes}$ |
+| Training cost | $\displaystyle NTP$ |
+| Distributed speedup | $\displaystyle T_1/T_N$ |
+| Parallel efficiency | $\displaystyle T_1/(NT_N)$ |
+
+**Core engineering principle:** Every ML experiment should be identifiable, measurable, comparable, reproducible and recoverable, with its computational cost recorded.

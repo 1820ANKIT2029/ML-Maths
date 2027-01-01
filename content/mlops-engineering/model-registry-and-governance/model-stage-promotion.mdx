@@ -1,0 +1,132 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-stage-promotion
+title: "Model Stage Promotion"
+description: "Model promotion is the controlled movement of a model from one lifecycle state or environment to another after satisfying predefined conditions."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 5.1 Definition
+
+Model promotion is the controlled movement of a model from one lifecycle state or environment to another after satisfying predefined conditions.
+
+## 5.2 Typical model lifecycle
+
+<Diagram file="mlops-6-5" label="Model Stage Promotion — Typical model lifecycle" />
+
+[Open full-size diagram](/figures/mlops-6-5.svg)
+
+| State | Purpose |
+|---|---|
+| Development | Experimentation |
+| Registered | Candidate available |
+| Validation | Automated evaluation |
+| Staging | Integration and load testing |
+| Approved | Authorized for release |
+| Canary | Limited production traffic |
+| Production | Active serving |
+| Retired | Removed from active use |
+| Rejected | Failed acceptance criteria |
+
+## 5.3 Modern MLflow promotion strategy
+
+MLflow deprecated its built-in Model Stages beginning with version 2.9.0. Current workflows use aliases, tags and separate registered models for environment isolation. ([mlflow.org](https://mlflow.org/docs/latest/ml/model-registry/workflow), [mlflow.org](https://www.mlflow.org/docs/latest/ml/model-registry/workflow/))
+
+| Requirement | Recommended mechanism |
+|---|---|
+| Current production model | `champion` alias |
+| Model under comparison | `challenger` alias |
+| Validation status | Model version tag |
+| Approval status | Tag backed by approval records |
+| Environment isolation | Separate registered models |
+| Production promotion | Controlled CI/CD pipeline |
+
+### Environment-specific registered models
+
+```text
+dev.ticket-fraud-detector
+staging.ticket-fraud-detector
+prod.ticket-fraud-detector
+```
+
+### Promotion example
+
+[See implementation 1 (MLflow)](#1-mlflow--promotion-example)
+
+Execute this operation only after the required release gates and approvals have passed.
+
+The destination registry may assign a different version number, so preserve the source-to-destination relationship.
+
+## 5.4 Champion–challenger strategy
+
+The champion is the current accepted model.
+
+The challenger is a candidate attempting to outperform it.
+
+Let
+
+$$
+M_c=\text{Champion model}
+$$
+
+$$
+M_n=\text{New model}
+$$
+
+For a higher-is-better metric,
+
+$$
+\Delta=M(M_n)-M(M_c)
+$$
+
+A possible promotion condition is
+
+$$
+\Delta\geq\epsilon
+$$
+
+Where $\epsilon$ represents the minimum practically meaningful improvement.
+
+### Example
+
+$$
+F1_{\text{champion}}=0.91
+$$
+
+$$
+F1_{\text{challenger}}=0.93
+$$
+
+$$
+\Delta=0.02
+$$
+
+If the required improvement is 0.01, the candidate passes this individual gate.
+
+Other quality and operational gates must also pass.
+
+## Implementation
+
+### 1. MLflow — Promotion example
+
+```python
+from mlflow import MlflowClient
+
+client = MlflowClient()
+
+promoted_model = client.copy_model_version(
+    src_model_uri=(
+        "models:/staging.ticket-fraud-detector/12"
+    ),
+    dst_name="prod.ticket-fraud-detector"
+)
+
+client.set_registered_model_alias(
+    name="prod.ticket-fraud-detector",
+    alias="champion",
+    version=promoted_model.version
+)
+```

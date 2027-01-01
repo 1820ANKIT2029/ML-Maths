@@ -1,0 +1,182 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-evaluation-pipelines
+title: "LLM Evaluation Pipelines"
+description: "An LLM evaluation pipeline continuously measures the quality, reliability, safety and efficiency of an LLM application."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+An LLM evaluation pipeline continuously measures the quality, reliability, safety and efficiency of an LLM application.
+
+Evaluation is required whenever changes occur in:
+
+- Model version
+- Prompt template
+- Embedding model
+- Retrieval pipeline
+- Knowledge base
+- Tool definitions
+- Guardrails
+- Generation parameters
+
+## 3.1 Evaluation architecture
+
+<Diagram file="mlops-12-2" label="LLM Evaluation Pipelines — Evaluation architecture" />
+
+[Open full-size diagram](/figures/mlops-12-2.svg)
+
+## 3.2 Golden evaluation dataset
+
+A golden dataset contains representative test cases, reference answers, evidence and expected behavior.
+
+```json
+{
+  "test_id": "refund-101",
+  "question": "Can I cancel 48 hours before the event?",
+  "booking_type": "standard",
+  "reference_answer": "A 75% refund is applicable.",
+  "required_evidence": [
+    "policy-section-4.2"
+  ],
+  "expected_tool": "get_booking",
+  "expected_action": "answer_only",
+  "category": "refund-policy"
+}
+```
+
+## 3.3 Evaluation dimensions
+
+| Dimension | Question |
+|---|---|
+| Correctness | Is the answer factually correct? |
+| Relevance | Does it address the question? |
+| Faithfulness | Is it supported by supplied evidence? |
+| Completeness | Does it contain all necessary information? |
+| Retrieval quality | Were the required documents retrieved? |
+| Instruction following | Did the model follow instructions? |
+| Structured output | Does the response satisfy the schema? |
+| Tool accuracy | Were the correct tools and arguments selected? |
+| Safety | Does the response satisfy application policies? |
+| Latency | Was the response fast enough? |
+| Cost | Was the request economically acceptable? |
+
+## 3.4 Evaluation methods
+
+### A. Exact match
+
+$$
+EM=\frac1N\sum_{i=1}^{N}
+\mathbb{1}(\hat y_i=y_i)
+$$
+
+Useful for:
+
+- Booking IDs
+- Dates
+- Refund percentages
+- Classification labels
+- Deterministic tool arguments
+
+### B. Semantic similarity
+
+$$
+Similarity(A,B)=
+\frac{E(A)\cdot E(B)}
+{\|E(A)\|\|E(B)\|}
+$$
+
+Semantic similarity measures embedding closeness. A semantically similar answer can still contain an incorrect date, amount or condition.
+
+### C. LLM-as-a-Judge
+
+A separate model evaluates generated responses against a defined rubric.
+
+Example rubric:
+
+| Score | Interpretation |
+|---|---|
+| 1 | Incorrect or unsupported |
+| 2 | Major information missing |
+| 3 | Partially correct |
+| 4 | Correct with minor omissions |
+| 5 | Correct, complete and supported |
+
+Potential limitations include position bias, verbosity bias, inconsistent grading and preference for responses resembling the judge's own outputs.
+
+Validate judge results against human reviews.
+
+### D. Human evaluation
+
+Human reviewers evaluate ambiguous, high-impact or difficult examples.
+
+### E. Pairwise evaluation
+
+Compare two responses to the same query.
+
+$$
+WinRate_A=
+\frac{W_A+0.5T}{N}
+$$
+
+Where,
+
+- $W_A$ = wins for model A
+- $T$ = ties
+- $N$ = total comparisons
+
+If model A wins 65 comparisons, loses 25 and ties 10,
+
+$$
+WinRate_A=\frac{65+5}{100}
+$$
+
+$$
+\boxed{WinRate_A=70\%}
+$$
+
+## 3.5 Composite evaluation score
+
+$$
+S=\sum_{i=1}^{n}w_im_i
+$$
+
+Subject to
+
+$$
+\sum_iw_i=1
+$$
+
+Example,
+
+| Metric | Weight | Score |
+|---|---:|---:|
+| Correctness | 0.40 | 0.90 |
+| Faithfulness | 0.30 | 0.95 |
+| Relevance | 0.20 | 0.92 |
+| Completeness | 0.10 | 0.85 |
+
+$$
+S=0.4(0.90)+0.3(0.95)+0.2(0.92)+0.1(0.85)
+$$
+
+$$
+\boxed{S=0.914}
+$$
+
+Critical requirements such as authorization and prevention of sensitive data exposure should have independent release gates. A weighted average could conceal a serious failure.
+
+## Evaluation tools
+
+- Ragas
+- DeepEval
+- MLflow
+- LangSmith
+- Langfuse
+- TruLens
+- Promptfoo
+- Custom evaluation frameworks

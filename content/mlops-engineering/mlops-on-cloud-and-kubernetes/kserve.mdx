@@ -1,0 +1,95 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.kserve
+title: "KServe"
+description: "KServe is a Kubernetes-native model serving platform that provides abstractions for deploying and operating machine learning inference workloads."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+**KServe** is a Kubernetes-native model serving platform that provides abstractions for deploying and operating machine learning inference workloads.
+
+It extends Kubernetes using Custom Resource Definitions (CRDs).
+
+## 9.1 Core components
+
+| Component | Purpose |
+|---|---|
+| InferenceService | Defines a model inference service |
+| Predictor | Performs model inference |
+| Transformer | Preprocessing and postprocessing |
+| Explainer | Produces model explanations |
+| ServingRuntime | Defines a supported model server |
+| ClusterServingRuntime | Cluster-wide runtime definition |
+| InferenceGraph | Composes inference operations |
+| Storage initializer | Retrieves model artifacts |
+
+## 9.2 Architecture
+
+<Diagram file="mlops-11-6" label="KServe" />
+
+[Open full-size diagram](/figures/mlops-11-6.svg)
+
+## 9.3 Example InferenceService
+
+```yaml
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+
+metadata:
+  name: cancellation-predictor
+
+spec:
+  predictor:
+    minReplicas: 2
+    maxReplicas: 10
+
+    model:
+      modelFormat:
+        name: sklearn
+
+      storageUri: s3://ml-models/cancellation/v5/
+
+      resources:
+        requests:
+          cpu: "500m"
+          memory: "1Gi"
+
+        limits:
+          cpu: "2"
+          memory: "4Gi"
+```
+
+This illustrative manifest assumes an installed compatible KServe release, a matching serving runtime, correctly formatted model artifacts and authorized S3 access.
+
+## 9.4 KServe capabilities
+
+- Standardized inference deployment
+- Model retrieval from object storage
+- Custom model servers
+- Kubernetes-native resource management
+- Autoscaling
+- Canary deployment support in applicable modes
+- Multi-model serving options
+- Inference pipelines
+- Scale-to-zero with appropriate serverless infrastructure
+
+KServe's Knative-based deployment supports concurrency-driven autoscaling and scale-to-zero configurations. Available behavior depends on the deployment mode. ([kserve.github.io](https://kserve.github.io/website/docs/model-serving/predictive-inference/autoscaling/kpa-autoscaler))
+
+## Advantages
+
+- Reduces repetitive serving configuration.
+- Standardizes deployments across model frameworks.
+- Integrates with Kubernetes infrastructure.
+- Supports independently scalable inference services.
+
+## Limitations
+
+- Requires Kubernetes operational knowledge.
+- Additional controllers and networking dependencies.
+- Cold starts can be expensive for large models.
+- Model format and runtime compatibility must be managed.

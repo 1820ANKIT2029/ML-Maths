@@ -1,0 +1,87 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.llm-request-tracing
+title: "LLM Request Tracing"
+description: "LLM request tracing captures the complete execution journey of a generative AI request."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+LLM request tracing captures the complete execution journey of a generative AI request.
+
+Unlike a single model API call, an AI application may perform many dependent operations.
+
+## Trace architecture
+
+<Diagram file="mlops-12-7" label="LLM Request Tracing — Trace architecture" />
+
+[Open full-size diagram](/figures/mlops-12-7.svg)
+
+## 8.1 Trace hierarchy
+
+| Span | Purpose |
+|---|---|
+| `ai.request` | Complete application request |
+| `auth.validate` | Authenticate user |
+| `prompt.render` | Construct prompt |
+| `embedding.generate` | Embed query |
+| `vector.search` | Retrieve documents |
+| `reranker.score` | Rank retrieved documents |
+| `llm.generate` | Generate model output |
+| `tool.execute` | Execute approved tool |
+| `guardrail.validate` | Check output |
+| `response.stream` | Deliver response |
+
+## 8.2 Important trace attributes
+
+```json
+{
+  "trace_id": "trace-10051",
+  "application_version": "v5",
+  "prompt_version": "v3",
+  "model": "model-a",
+  "embedding_version": "embedding-v2",
+  "index_version": "index-v7",
+  "input_tokens": 2400,
+  "output_tokens": 450,
+  "retrieval_latency_ms": 75,
+  "ttft_ms": 650,
+  "total_latency_ms": 4250,
+  "tool_calls": 1,
+  "fallback_used": false,
+  "status": "success"
+}
+```
+
+OpenTelemetry's GenAI conventions include attributes for model identification, token usage and streaming response timing. Implementations should pin the convention version they use. ([opentelemetry.io](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/))
+
+## 8.3 Why tracing matters
+
+Suppose total response latency increases from 2 seconds to 8 seconds.
+
+Tracing reveals:
+
+| Component | Previous | Current |
+|---|---:|---:|
+| Embedding | 50 ms | 50 ms |
+| Retrieval | 100 ms | 120 ms |
+| Reranking | 150 ms | 180 ms |
+| LLM generation | 1,500 ms | 1,550 ms |
+| Tool execution | 200 ms | 6,100 ms |
+| Total | 2,000 ms | 8,000 ms |
+
+The bottleneck is the tool execution service.
+
+## Tracing tools
+
+- OpenTelemetry
+- Langfuse
+- LangSmith
+- Arize Phoenix
+- MLflow Tracing
+- Grafana Tempo
+- Jaeger

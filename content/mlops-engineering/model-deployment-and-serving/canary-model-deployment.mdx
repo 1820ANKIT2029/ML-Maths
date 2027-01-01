@@ -1,0 +1,135 @@
+---
+id: mlops-engineering.model-deployment-and-serving.canary-model-deployment
+title: "Canary Model Deployment"
+description: "Canary deployment releases a new model to a small percentage of production traffic before gradually increasing its exposure."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 9.1 Definition
+
+Canary deployment releases a new model to a small percentage of production traffic before gradually increasing its exposure.
+
+The objective is to limit the impact of a defective release.
+
+## 9.2 Architecture
+
+<Diagram file="mlops-7-12" label="Canary Model Deployment" />
+
+[Open full-size diagram](/figures/mlops-7-12.svg)
+
+## 9.3 Progressive rollout
+
+| Phase | Stable model | Canary model |
+|---|---:|---:|
+| Initial | 100% | 0% |
+| Phase 1 | 99% | 1% |
+| Phase 2 | 95% | 5% |
+| Phase 3 | 90% | 10% |
+| Phase 4 | 75% | 25% |
+| Phase 5 | 50% | 50% |
+| Final | 0% | 100% |
+
+Each phase should have sufficient observation time and evidence before promotion.
+
+## 9.4 Mathematical formulation
+
+Let $p$ be the fraction of traffic routed to the new model.
+
+$$
+P(M_{\text{new}})=p
+$$
+
+$$
+P(M_{\text{old}})=1-p
+$$
+
+Expected number of requests reaching the new model
+
+$$
+E[N_{\text{new}}]=Np
+$$
+
+Assuming independent request routing,
+
+$$
+N_{\text{new}}\sim Binomial(N,p)
+$$
+
+$$
+Var(N_{\text{new}})=Np(1-p)
+$$
+
+### Example
+
+For 100,000 requests with 5% canary traffic,
+
+$$
+E[N_{\text{new}}]=100000\times0.05
+$$
+
+$$
+\boxed{5000}
+$$
+
+## 9.5 Expected error rate
+
+Let
+
+- $e_o$ — old model error rate
+- $e_n$ — new model error rate
+
+Overall expected error rate
+
+$$
+e=(1-p)e_o+pe_n
+$$
+
+Suppose
+
+$$
+e_o=0.01,\quad e_n=0.05,\quad p=0.05
+$$
+
+Then
+
+$$
+e=0.95(0.01)+0.05(0.05)
+$$
+
+$$
+\boxed{e=0.012=1.2\%}
+$$
+
+The aggregate error rate increases from 1% to 1.2%, even though the canary itself has a 5% error rate.
+
+**Monitor metrics separately for each model version.** Aggregate metrics can hide severe canary failures.
+
+## 9.6 Canary release gates
+
+| Metric | Illustrative condition |
+|---|---|
+| HTTP error rate | Below 1% |
+| p99 latency | Below 100 ms |
+| Memory | Below configured limit |
+| Prediction errors | No invalid outputs |
+| Feature availability | Above 99.9% |
+| Business metrics | Within acceptable regression margin |
+| Model quality | Pass when ground truth becomes available |
+
+## Advantages
+
+- Limited initial exposure
+- Production testing
+- Gradual migration
+- Rapid rollback
+
+## Disadvantages
+
+- Additional routing complexity
+- Requires version-specific monitoring
+- Delayed labels complicate evaluation
+- Low traffic may provide insufficient evidence

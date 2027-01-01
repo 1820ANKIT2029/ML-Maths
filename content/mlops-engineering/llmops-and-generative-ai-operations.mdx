@@ -1,0 +1,314 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations
+title: "LLMOps and Generative AI Operations"
+description: "LLMOps (Large Language Model Operations) is the practice of developing, deploying, evaluating, monitoring, securing and maintaining large language model applications throughout their production lifecycle."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Introduction
+
+**LLMOps (Large Language Model Operations)** is the practice of developing, deploying, evaluating, monitoring, securing and maintaining large language model applications throughout their production lifecycle.
+
+**Generative AI Operations** extends these practices to applications involving text, images, audio, video, multimodal models, retrieval-augmented generation (RAG) and AI agents.
+
+Traditional MLOps primarily manages datasets, features, model parameters and inference infrastructure. LLMOps introduces additional operational dependencies such as prompts, context windows, embedding models, vector databases, external model providers and tool execution.
+
+## MLOps vs LLMOps
+
+| Dimension | Traditional MLOps | LLMOps |
+|---|---|---|
+| Primary artifacts | Models, datasets, features | Models, prompts, indexes, tools |
+| Input | Structured features | Natural language and multimodal data |
+| Output | Classes, probabilities, numerical values | Generated content, structured outputs, actions |
+| Versioning | Model and dataset versions | Prompt, model, embedding and index versions |
+| Evaluation | Accuracy, F1, RMSE | Correctness, faithfulness, relevance, safety |
+| Latency | Inference latency | TTFT, inter-token latency, total latency |
+| Cost | Compute per prediction | Tokens, retrieval, tools, compute |
+| Monitoring | Data and concept drift | Quality drift, hallucinations, retrieval failures |
+| Security | Data and model protection | Prompt injection, tool misuse, information disclosure |
+| Deployment | Model endpoint | Complete generative AI application |
+
+---
+
+## Running example — AI Ticket Booking Assistant
+
+Consider adding an AI assistant to the **Event Ticket Booking System**.
+
+The assistant supports:
+
+- Searching for events.
+- Explaining cancellation policies.
+- Recommending events.
+- Checking booking status.
+- Explaining refund eligibility.
+- Initiating authorized cancellation requests.
+- Answering questions using company documentation.
+
+Example user query:
+
+> I booked two tickets for a concert tomorrow. Can I cancel them and receive a full refund?
+
+The assistant must retrieve the applicable policy, check the customer's booking details, generate a grounded answer and request confirmation before performing any consequential action.
+
+## High-level LLMOps architecture
+
+<Diagram file="mlops-12-1" label="LLMOps and Generative AI Operations — High-level LLMOps architecture" />
+
+[Open full-size diagram](/figures/mlops-12-1.svg)
+
+---
+
+## 20. End-to-End LLMOps Production Architecture
+
+For Spring Boot microservices, Kafka, Redis, Next.js and Kubernetes architecture, the following system would provide practical exposure to LLMOps.
+
+<Diagram file="mlops-12-16" label="LLMOps and Generative AI Operations — End-to-End LLMOps Production Architecture" />
+
+[Open full-size diagram](/figures/mlops-12-16.svg)
+
+### Recommended technology stack
+
+| Component | Technology |
+|---|---|
+| Frontend | Next.js |
+| Streaming | Server-Sent Events |
+| API Gateway | Spring Cloud Gateway |
+| Authentication | Keycloak |
+| AI application backend | FastAPI / Spring AI |
+| LLM gateway | LiteLLM Proxy |
+| Prompt management | Langfuse / MLflow |
+| Agent orchestration | LangGraph or explicit workflow engine |
+| Vector database | PostgreSQL + pgvector |
+| Alternative vector database | Qdrant |
+| Keyword retrieval | Elasticsearch / OpenSearch |
+| Embeddings | Sentence Transformers or managed embeddings |
+| Reranking | Cross-encoder |
+| Conversation history | PostgreSQL |
+| Caching | Redis |
+| Event streaming | Kafka |
+| Evaluation | Ragas / DeepEval |
+| Request tracing | OpenTelemetry + Langfuse |
+| Infrastructure metrics | Prometheus |
+| Dashboards | Grafana |
+| Object storage | MinIO / S3 |
+| Local model serving | Ollama / llama.cpp |
+| GPU model serving | vLLM |
+| Deployment | Docker + Kubernetes |
+| GitOps | Argo CD |
+| Infrastructure | Terraform |
+
+---
+
+## 21. Production LLMOps Dashboard
+
+A production generative AI platform should maintain separate dashboards for performance, quality, retrieval, safety, agents and cost.
+
+### 21.1 Performance dashboard
+
+| Metric | Illustrative value |
+|---|---:|
+| Requests per second | 150 |
+| P50 TTFT | 450 ms |
+| P95 TTFT | 1,200 ms |
+| P99 TTFT | 2,100 ms |
+| Average TPOT | 25 ms |
+| Decode TPS per active request | 40 |
+| P95 end-to-end latency | 8.5 s |
+| Error rate | 0.4% |
+| Fallback rate | 1.2% |
+
+### 21.2 Quality dashboard
+
+| Metric | Illustrative value |
+|---|---:|
+| Answer correctness | 94% |
+| Faithfulness | 96% |
+| Relevance | 95% |
+| Response hallucination rate | 2.5% |
+| Citation precision | 97% |
+| Schema validity | 99.8% |
+| Task completion rate | 91% |
+
+### 21.3 Retrieval dashboard
+
+| Metric | Illustrative value |
+|---|---:|
+| Recall@5 | 92% |
+| Precision@5 | 76% |
+| MRR | 0.89 |
+| Retrieval P95 latency | 120 ms |
+| Empty retrieval rate | 3% |
+| Index freshness lag | 5 min |
+| Indexing failure rate | 0.1% |
+
+### 21.4 Cost dashboard
+
+| Metric | Illustrative value |
+|---|---:|
+| Daily input tokens | 50 million |
+| Daily output tokens | 10 million |
+| Input cache hit rate | 35% |
+| Average request cost | &#36;0.008 |
+| Cost per successful task | &#36;0.012 |
+| Monthly budget consumption | 65% |
+| Retry cost contribution | 4% |
+
+### 21.5 Agent and safety dashboard
+
+| Metric | Illustrative value |
+|---|---:|
+| Tool selection accuracy | 97% |
+| Tool argument correctness | 98% |
+| Tool execution success | 99.5% |
+| Average agent steps | 4.2 |
+| Agent loop rate | 0.3% |
+| Guardrail block rate | 4% |
+| Guardrail false positive rate | 1.5% |
+| Confirmed unauthorized actions | 0 |
+
+---
+
+## 22. Practical Project — AI Ticket Booking Assistant
+
+### Phase 1 — Basic LLM application
+
+- Implement a chat endpoint.
+- Add configurable system prompts.
+- Implement conversation history.
+- Add streaming responses.
+- Record request latency and token usage.
+
+### Phase 2 — RAG pipeline
+
+- Collect event policies and FAQs.
+- Parse and chunk documents.
+- Generate embeddings.
+- Store vectors in pgvector.
+- Implement similarity search.
+- Generate answers with citations.
+
+### Phase 3 — Complete LLMOps
+
+- Version prompts.
+- Version embedding models.
+- Maintain versioned vector indexes.
+- Create a golden evaluation dataset.
+- Implement prompt regression testing.
+- Track answer correctness and faithfulness.
+
+### Phase 4 — AI agents
+
+- Integrate booking lookup.
+- Integrate event search.
+- Integrate refund eligibility checks.
+- Implement independently authorized tools.
+- Add confirmation workflows.
+- Add idempotent cancellation operations.
+- Track agent execution steps.
+
+### Phase 5 — Production reliability
+
+- Implement an LLM gateway.
+- Add provider routing.
+- Implement bounded retries.
+- Add compatible model fallback.
+- Implement Redis-based distributed quotas.
+- Add token and cost budgets.
+- Monitor TTFT and TPOT.
+
+### Phase 6 — Deployment and observability
+
+- Containerize AI services.
+- Deploy on Kubernetes.
+- Integrate OpenTelemetry.
+- Configure Grafana dashboards.
+- Implement canary deployment.
+- Automate regression evaluation.
+- Implement release manifest rollback.
+
+For your 16 GB development machine, a practical starting combination is **FastAPI + PostgreSQL/pgvector + Redis + a managed LLM API**, followed by small quantized local models and additional infrastructure as required.
+
+---
+
+## 23. Quick Revision Cheat Sheet
+
+| Concept | Core idea |
+|---|---|
+| LLMOps | Operational lifecycle of LLM applications |
+| Prompt versioning | Track changes to model instructions |
+| Configuration management | Control generation and application parameters |
+| Golden dataset | Trusted evaluation cases |
+| LLM-as-a-Judge | Model-based response evaluation |
+| RAG indexing | Convert documents into searchable representations |
+| Re-indexing | Refresh or rebuild searchable content |
+| Embedding versioning | Maintain compatible vector representations |
+| Vector index versioning | Track retrieval infrastructure and corpus versions |
+| LLM Gateway | Centralized model access and routing |
+| Request tracing | Track complete AI request execution |
+| Token accounting | Measure input and output consumption |
+| TTFT | Time until first generated token |
+| TPOT | Average generation time per subsequent token |
+| ITL | Time between consecutive output tokens |
+| Faithfulness | Support from provided evidence |
+| Hallucination rate | Frequency of identified hallucinations |
+| Prompt regression | Detect behavioral degradation after changes |
+| Guardrails | Input, output and action controls |
+| Tool accuracy | Correct tool selection and arguments |
+| Agent monitoring | Track task execution and outcomes |
+| Fallback | Alternative compatible model or behavior |
+| RPM | Requests per minute |
+| TPM | Tokens per minute |
+| Audit logging | Trace security-relevant operations |
+| Release manifest | Compatible versioned application components |
+| Rollback | Restore a previously validated release |
+
+### Important mathematical formulas
+
+| Concept | Formula |
+|---|---|
+| Temperature sampling | $\frac{e^{z_i/T}}{\sum_j e^{z_j/T}}$ |
+| Context budget | $T_{\text{input}}+T_{\text{reserved output}}\leq W$ |
+| Composite evaluation | $\sum_iw_im_i$ |
+| Chunk count | $1+\max(0,\lceil(L-C)/(C-O)\rceil)$ |
+| Vector storage | $Ndb$ |
+| Cosine similarity | $\frac{q^\top d}{\Vert q\Vert \Vert d\Vert }$ |
+| Retrieval recall | $\frac{\text{Relevant retrieved}}{\text{Total relevant}}$ |
+| Token cost | $\frac{T_iP_i+T_oP_o}{10^6}$ |
+| Cost per successful task | $C_{\text{total}}/N_{\text{success}}$ |
+| TTFT | $t_{\text{first}}-t_{\text{request}}$ |
+| TPOT | $\frac{t_{\text{last}}-t_{\text{first}}}{N-1}$ |
+| Decode TPS | $1/TPOT$ |
+| Generation latency | $TTFT+(N-1)TPOT$ |
+| KV cache memory | $2BLTH_{KV}d_hb$ |
+| Faithfulness | Supported claims / Verifiable claims |
+| Hallucination rate | Hallucinated responses / Evaluated responses |
+| Agent reliability | $p^n$, under independent equal-probability steps |
+| Expected retry attempts | $\frac{1-p^n}{1-p}$ |
+| Effective RPM | $\min(RPM,TPM/T_{\text{avg}})$ |
+| Fallback availability | $1-(1-A_1)(1-A_2)$, under independence |
+
+---
+
+## 24. Most Important Interview Takeaways
+
+1. An LLM production release includes the prompt, model, retrieval system, guardrails and tool configuration.
+2. Prompt changes require regression testing even when the underlying model remains unchanged.
+3. Embedding models with identical dimensions can produce incompatible vector spaces.
+4. Changing an embedding model generally requires re-embedding the document corpus.
+5. Retrieval quality and generation quality should be evaluated separately.
+6. Faithfulness measures evidence support, while correctness measures factual accuracy.
+7. TTFT determines initial responsiveness. TPOT determines subsequent generation speed.
+8. Token usage directly affects cost, latency and provider quotas.
+9. Cost per successful task is often more informative than cost per request.
+10. Agent reliability can decrease as the number of dependent execution steps increases.
+11. Tool selection by an LLM must be followed by independent authorization and validation.
+12. Retries must respect deadlines, token budgets and idempotency requirements.
+13. Model fallbacks must preserve security, functionality and data-handling requirements.
+14. Canary and shadow deployments help identify regressions before full production rollout.
+15. Rolling back an LLM application may require restoring multiple compatible component versions.
+
+**Core principle:** LLMOps manages the entire system responsible for generating an answer or executing an action, including its knowledge, instructions, models, tools, permissions, quality, reliability and cost.

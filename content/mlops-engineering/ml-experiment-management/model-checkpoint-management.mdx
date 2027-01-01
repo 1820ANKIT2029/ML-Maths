@@ -1,0 +1,305 @@
+---
+id: mlops-engineering.ml-experiment-management.model-checkpoint-management
+title: "Model Checkpoint Management"
+description: "A checkpoint is a saved snapshot of the training state at a particular optimization step or epoch."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+A checkpoint is a saved snapshot of the training state at a particular optimization step or epoch.
+
+It allows training to resume after interruption and preserves useful intermediate model states.
+
+## Why checkpointing?
+
+Suppose training requires:
+
+- 100 epochs.
+- 30 minutes per epoch.
+- Total training time of 50 hours.
+
+The machine fails after 78 epochs.
+
+Without checkpointing:
+
+$$
+T_{\text{lost}}=78\times30
+$$
+
+$$
+=2340\text{ minutes}
+$$
+
+$$
+\boxed{39\text{ hours lost}}
+$$
+
+If checkpoints are saved every five epochs, the latest completed checkpoint is epoch 75.
+
+$$
+T_{\text{lost}}=(78-75)\times30
+$$
+
+$$
+\boxed{1.5\text{ hours lost}}
+$$
+
+---
+
+## 2.6.1 Mathematical representation
+
+Consider gradient descent:
+
+$$
+\theta_{t+1}
+=
+\theta_t-\eta_t\nabla_\theta\mathcal L_t
+$$
+
+For a stateful optimizer such as Adam:
+
+$$
+m_t=\beta_1m_{t-1}+(1-\beta_1)g_t
+$$
+
+$$
+v_t=\beta_2v_{t-1}+(1-\beta_2)g_t^2
+$$
+
+The next update depends on previous optimizer states.
+
+A comprehensive checkpoint can be represented as:
+
+$$
+C_t=
+(\theta_t,O_t,L_t,R_t,B_t,t)
+$$
+
+Where:
+
+| Symbol | Description |
+|---|---|
+| $\theta_t$ | Model parameters |
+| $O_t$ | Optimizer state |
+| $L_t$ | Learning rate scheduler state |
+| $R_t$ | Random number generator states |
+| $B_t$ | Data loader or sampler progress |
+| $t$ | Current training step |
+
+Saving only the model weights is generally insufficient for an exact continuation of training.
+
+PyTorch recommends storing optimizer state and other training metadata for resumable checkpoints. ([docs.pytorch.org](https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html))
+
+---
+
+## 2.6.2 Types of checkpoints
+
+| Type | Purpose |
+|---|---|
+| Latest checkpoint | Resume interrupted training |
+| Best checkpoint | Preserve best validation performance |
+| Periodic checkpoint | Recover from earlier stages |
+| Top-K checkpoints | Preserve multiple promising models |
+| Final checkpoint | Store final training state |
+| Emergency checkpoint | Handle anticipated interruption |
+| Sharded checkpoint | Store distributed model states |
+
+## Best vs latest checkpoint
+
+| Epoch | Validation loss | Checkpoint |
+|---:|---:|---|
+| 10 | 0.45 | Periodic |
+| 20 | 0.32 | Periodic |
+| 30 | 0.21 | Best |
+| 40 | 0.25 | Periodic |
+| 50 | 0.31 | Latest |
+
+For inference candidate selection, use epoch 30.
+
+To resume training from the latest progress, use epoch 50.
+
+---
+
+## 2.6.3 Saving PyTorch checkpoints
+
+[See implementation 1 (PyTorch)](#1-pytorch--saving-pytorch-checkpoints)
+
+For exact replay, also preserve Python and NumPy RNG states, sampler progress, mixed-precision scaler state and any other mutable training state used by the pipeline.
+
+## 2.6.4 Resuming training
+
+[See implementation 2 (PyTorch)](#2-pytorch--resuming-training)
+
+This assumes the checkpoint was saved at the end of an epoch and the model, optimizer and scheduler have already been initialized compatibly.
+
+## 2.6.5 Best checkpoint saving
+
+[See implementation 3 (PyTorch)](#3-pytorch--best-checkpoint-saving)
+
+---
+
+## 2.6.6 Optimal checkpoint interval
+
+Frequent checkpoints introduce storage overhead. Infrequent checkpoints increase recovery cost.
+
+Let:
+
+- $T$ = checkpoint interval.
+- $C$ = time required to save one checkpoint.
+- $M$ = mean time between failures.
+
+A simplified expected overhead model is:
+
+$$
+W(T)\approx
+\frac{C}{T}+\frac{T}{2M}
+$$
+
+Differentiate:
+
+$$
+\frac{dW}{dT}
+=
+-\frac{C}{T^2}+\frac{1}{2M}
+$$
+
+Set the derivative to zero:
+
+$$
+\frac{C}{T^2}=\frac{1}{2M}
+$$
+
+Therefore:
+
+$$
+\boxed{T^*\approx\sqrt{2CM}}
+$$
+
+### Numerical example
+
+Suppose:
+
+$$
+C=2\text{ minutes}
+$$
+
+$$
+M=600\text{ minutes}
+$$
+
+Then:
+
+$$
+T^*=\sqrt{2\times2\times600}
+$$
+
+$$
+\boxed{T^*\approx49\text{ minutes}}
+$$
+
+This approximation assumes relatively infrequent failures and approximately uniform lost progress between checkpoints. Actual scheduling should account for restart costs and storage constraints.
+
+## Implementation
+
+### 1. PyTorch — Saving PyTorch checkpoints
+
+```python
+import torch
+
+checkpoint = {
+    "epoch": epoch,
+    "global_step": global_step,
+
+    "model_state_dict":
+        model.state_dict(),
+
+    "optimizer_state_dict":
+        optimizer.state_dict(),
+
+    "scheduler_state_dict":
+        scheduler.state_dict(),
+
+    "best_val_loss": best_val_loss,
+
+    "torch_rng_state":
+        torch.get_rng_state(),
+
+    "cuda_rng_state":
+        torch.cuda.get_rng_state_all()
+        if torch.cuda.is_available()
+        else None
+}
+
+torch.save(
+    checkpoint,
+    "latest.pt"
+)
+```
+
+### 2. PyTorch — Resuming training
+
+```python
+checkpoint = torch.load(
+    "latest.pt",
+    map_location="cpu",
+    weights_only=True
+)
+
+model.load_state_dict(
+    checkpoint["model_state_dict"]
+)
+
+optimizer.load_state_dict(
+    checkpoint["optimizer_state_dict"]
+)
+
+scheduler.load_state_dict(
+    checkpoint["scheduler_state_dict"]
+)
+
+start_epoch = checkpoint["epoch"] + 1
+
+global_step = checkpoint["global_step"]
+
+best_val_loss = checkpoint["best_val_loss"]
+
+torch.set_rng_state(
+    checkpoint["torch_rng_state"]
+)
+
+if (
+    torch.cuda.is_available()
+    and checkpoint["cuda_rng_state"] is not None
+):
+    torch.cuda.set_rng_state_all(
+        checkpoint["cuda_rng_state"]
+    )
+
+model.train()
+```
+
+### 3. PyTorch — Best checkpoint saving
+
+```python
+best_val_loss = float("inf")
+
+for epoch in range(epochs):
+
+    train_loss = train_one_epoch()
+
+    val_loss = validate()
+
+    if val_loss < best_val_loss:
+
+        best_val_loss = val_loss
+
+        torch.save(
+            model.state_dict(),
+            "best.pt"
+        )
+```

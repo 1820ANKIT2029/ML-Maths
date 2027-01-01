@@ -1,0 +1,155 @@
+---
+id: mlops-engineering.model-registry-and-governance.dataset-documentation
+title: "Dataset Documentation"
+description: "Dataset documentation describes the origin, composition, collection process, labeling, transformations, limitations and permitted usage of a dataset."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 9.1 Definition
+
+Dataset documentation describes the origin, composition, collection process, labeling, transformations, limitations and permitted usage of a dataset.
+
+Common documentation approaches include
+
+- Datasheets for Datasets
+- Dataset Cards
+- Data dictionaries
+- Data contracts
+- Data quality reports
+
+## 9.2 Dataset documentation structure
+
+| Section | Description |
+|---|---|
+| Dataset identity | Name and version |
+| Motivation | Why the dataset was created |
+| Data source | Originating systems |
+| Collection | Collection methodology |
+| Composition | Samples, features, classes |
+| Schema | Data types and constraints |
+| Labeling | Label generation process |
+| Preprocessing | Cleaning and transformations |
+| Splitting | Train, validation and test strategy |
+| Quality | Missing values, duplicates, noise |
+| Biases | Sampling and representation issues |
+| Privacy | Sensitive information handling |
+| Usage restrictions | Permitted applications |
+| Maintenance | Update frequency and ownership |
+
+## 9.3 Example dataset card
+
+### Ticket Fraud Dataset v7
+
+| Property | Value |
+|---|---|
+| Total samples | 1,000,000 |
+| Features | 32 |
+| Positive samples | 20,000 |
+| Negative samples | 980,000 |
+| Target | `is_fraud` |
+| Task | Binary classification |
+| Split strategy | Chronological |
+| Update frequency | Weekly |
+
+### Class imbalance
+
+$$
+P(Y=1)=\frac{20000}{1000000}=0.02
+$$
+
+$$
+P(Y=0)=0.98
+$$
+
+Imbalance ratio
+
+$$
+IR=\frac{N_{\text{majority}}}
+{N_{\text{minority}}}
+$$
+
+$$
+IR=\frac{980000}{20000}=49
+$$
+
+Therefore, the class distribution is
+
+$$
+\boxed{49:1}
+$$
+
+A classifier predicting every transaction as legitimate would achieve 98% accuracy while detecting zero fraud cases.
+
+The dataset documentation should explain why accuracy alone is unsuitable.
+
+## 9.4 Data dictionary
+
+| Feature | Type | Constraint | Meaning |
+|---|---|---|---|
+| booking_amount | Float | $\geq0$ | Transaction amount |
+| account_age | Integer | $\geq0$ | Account age in days |
+| failed_payments | Integer | $\geq0$ | Previous payment failures |
+| device_count | Integer | $\geq1$ | Associated devices |
+| is_fraud | Boolean | 0 or 1 | Confirmed fraud label |
+
+## 9.5 Dataset quality metrics
+
+### Missing value rate
+
+$$
+MissingRate_j=
+\frac{\text{Missing values in feature }j}{N}
+$$
+
+### Duplicate rate
+
+$$
+DuplicateRate=
+\frac{N-N_{\text{unique}}}{N}
+$$
+
+### Label noise rate
+
+$$
+NoiseRate=
+\frac{N_{\text{incorrect labels}}}{N}
+$$
+
+This generally requires trusted reference labels or an audited sample.
+
+### Schema violation rate
+
+$$
+ViolationRate=
+\frac{N_{\text{invalid records}}}{N}
+$$
+
+## 9.6 Data leakage documentation
+
+For fraud detection, several features may become available only after a transaction.
+
+| Feature | Available at prediction time? |
+|---|---|
+| Booking amount | Yes |
+| Account age | Yes |
+| Historical payment failures | Yes |
+| Future chargeback | No |
+| Final investigation result | No |
+| Future account suspension | No |
+
+The dataset card should document feature availability, prediction timestamps and label maturity windows.
+
+## 9.7 Model card vs dataset card
+
+| Property | Model card | Dataset card |
+|---|---|---|
+| Focus | Trained model | Dataset |
+| Performance metrics | Yes | Data quality metrics |
+| Training methodology | Yes | Collection methodology |
+| Limitations | Model behavior | Data representation |
+| Intended use | Model applications | Data applications |
+| Version | Model version | Dataset version |

@@ -1,0 +1,114 @@
+---
+id: mlops-engineering.mlops-foundations.ml-development-lifecycle
+title: "ML Development Lifecycle"
+description: "The ML development lifecycle is the sequence of activities involved in designing, developing, deploying and maintaining an ML system."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+The ML development lifecycle is the sequence of activities involved in designing, developing, deploying and maintaining an ML system.
+
+It is an iterative process because data distributions, business requirements and user behaviour change over time.
+
+## Architecture
+
+<Diagram file="mlops-1-1" label="ML Development Lifecycle" />
+
+[Open full-size diagram](/figures/mlops-1-1.svg)
+
+## Stages
+
+| Stage | Objective | Output |
+|---|---|---|
+| Problem definition | Define business and ML objectives | Requirements |
+| Data collection | Gather relevant data | Raw dataset |
+| Data validation | Verify quality and schema | Validated dataset |
+| Preprocessing | Clean and transform data | Processed dataset |
+| Feature engineering | Construct useful representations | Feature dataset |
+| Training | Learn model parameters | Trained model |
+| Evaluation | Measure generalization | Evaluation report |
+| Registration | Store approved model versions | Model registry entry |
+| Deployment | Make predictions available | Inference service |
+| Monitoring | Detect performance degradation | Metrics and alerts |
+| Retraining | Update model using new data | New model version |
+
+## Mathematical formulation
+
+### Training
+
+Given a dataset:
+
+$$
+D=\{(x_i,y_i)\}_{i=1}^{n}
+$$
+
+The training objective is:
+
+$$
+\theta^*=
+\arg\min_\theta
+\left[
+\frac{1}{n}\sum_{i=1}^{n}
+\mathcal L(f_\theta(x_i),y_i)
++\lambda R(\theta)
+\right]
+$$
+
+### Evaluation
+
+Estimate generalization error using unseen data:
+
+$$
+\hat R_{\text{test}}(\theta^*)=
+\frac{1}{m}\sum_{i=1}^{m}
+\mathcal L(f_{\theta^*}(x_i),y_i)
+$$
+
+### Production monitoring
+
+The production risk at time $t$ is:
+
+$$
+R_t(\theta)=
+\mathbb E_{(X,Y)\sim P_t}
+[\mathcal L(f_\theta(X),Y)]
+$$
+
+The production distribution $P_t$ may change over time.
+
+$$
+P_{\text{train}}(X,Y)
+\neq P_{\text{production}}(X,Y)
+$$
+
+Consequently, a model can deteriorate even when its code and parameters remain unchanged.
+
+## Example — Ticket Booking System
+
+Suppose we develop a model to predict event ticket demand.
+
+| Stage | Implementation |
+|---|---|
+| Problem | Predict tickets sold in the next 24 hours |
+| Data | Historical bookings, event details, prices |
+| Features | Time remaining, booking velocity, occupancy |
+| Model | XGBoost regression |
+| Evaluation | MAE, RMSE |
+| Deployment | FastAPI inference service |
+| Integration | Spring Boot event-service |
+| Monitoring | Prediction error and feature drift |
+| Retraining | Periodic or degradation-triggered |
+
+## Continuous processes
+
+| Process | Full form | Purpose |
+|---|---|---|
+| CI | Continuous Integration | Automatically test code and pipelines |
+| CD | Continuous Delivery/Deployment | Release validated software and models |
+| CT | Continuous Training | Automatically retrain models |
+| CM | Continuous Monitoring | Monitor models, data and infrastructure |

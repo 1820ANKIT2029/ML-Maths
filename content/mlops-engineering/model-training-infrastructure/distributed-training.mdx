@@ -1,0 +1,214 @@
+---
+id: mlops-engineering.model-training-infrastructure.distributed-training
+title: "Distributed Training"
+description: "Distributed training divides model training across multiple processors, GPUs or machines to reduce training time or accommodate larger models."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## Definition
+
+Distributed training divides model training across multiple processors, GPUs or machines to reduce training time or accommodate larger models.
+
+## 3.1 Data Parallelism
+
+Each worker stores a complete copy of the model and processes a different subset of data.
+
+<Diagram file="mlops-5-3" label="Distributed Training — Data Parallelism" />
+
+[Open full-size diagram](/figures/mlops-5-3.svg)
+
+For $K$ workers with equal local batch sizes,
+
+$$
+g_k=\frac{1}{B}
+\sum_{i\in D_k}\nabla_\theta\mathcal L_i
+$$
+
+Global gradient
+
+$$
+g=\frac{1}{K}\sum_{k=1}^{K}g_k
+$$
+
+Parameter update
+
+$$
+\theta_{t+1}=\theta_t-\eta g
+$$
+
+### Example
+
+Suppose four GPUs calculate gradients
+
+$$
+g_1=2,\quad g_2=4,\quad g_3=6,\quad g_4=8
+$$
+
+Then
+
+$$
+g=\frac{2+4+6+8}{4}=5
+$$
+
+For $\theta_t=10$ and $\eta=0.1$,
+
+$$
+\theta_{t+1}=10-0.1(5)=9.5
+$$
+
+Every worker performs the same update.
+
+### Global batch size
+
+$$
+B_{\text{global}}
+=B_{\text{local}}\times K\times A
+$$
+
+Where $A$ is the number of gradient accumulation steps.
+
+For eight GPUs, local batch size 32 and four accumulation steps,
+
+$$
+B_{\text{global}}=32\times8\times4
+=\boxed{1024}
+$$
+
+## 3.2 Model Parallelism
+
+Different parts of the model are placed on different devices.
+
+Useful when the complete model cannot fit into a single GPU.
+
+### Tensor parallelism
+
+Split individual tensor operations across GPUs.
+
+$$
+W=[W_1\quad W_2]
+$$
+
+$$
+XW=[XW_1\quad XW_2]
+$$
+
+Each GPU computes part of the output.
+
+### Pipeline parallelism
+
+Divide model layers into multiple stages.
+
+<Diagram file="mlops-5-4" label="Distributed Training — Pipeline parallelism" />
+
+[Open full-size diagram](/figures/mlops-5-4.svg)
+
+Microbatches allow different pipeline stages to operate concurrently.
+
+For an idealized balanced forward pipeline with $m$ microbatches and $p$ stages,
+
+$$
+\text{Utilization}=\frac{m}{m+p-1}
+$$
+
+## 3.3 Fully Sharded Data Parallelism (FSDP)
+
+Distributes model states across workers.
+
+- Parameters
+- Gradients
+- Optimizer states
+
+Workers temporarily gather parameters when required for computation.
+
+## 3.4 ZeRO — Zero Redundancy Optimizer
+
+| Stage | Partitioned components |
+|---|---|
+| ZeRO-1 | Optimizer states |
+| ZeRO-2 | Optimizer states and gradients |
+| ZeRO-3 | Optimizer states, gradients and parameters |
+
+With full sharding across $K$ workers, idealized persistent model-state memory per worker becomes
+
+$$
+M_{\text{worker}}\approx\frac{M_{\text{state}}}{K}
+$$
+
+Peak memory also includes temporary parameter gathering, activations and communication buffers.
+
+## 3.5 Synchronous vs asynchronous training
+
+| Property | Synchronous | Asynchronous |
+|---|---|---|
+| Synchronization | Workers coordinate updates | Workers update independently |
+| Gradient staleness | Minimal in standard synchronous SGD | Possible |
+| Slow workers | Can delay the entire step | Less blocking |
+| Convergence | Easier to reason about | Potentially less stable |
+| Reproducibility | Generally easier | More difficult |
+
+## 3.6 All-Reduce vs Parameter Server
+
+| All-Reduce | Parameter server |
+|---|---|
+| Collective communication | Centralized or sharded parameter management |
+| Workers exchange gradients | Workers push and pull updates |
+| Common in GPU clusters | Useful for some sparse workloads |
+| No dedicated parameter server | Servers can become bottlenecks |
+
+## 3.7 Distributed training performance
+
+### Speedup
+
+$$
+S(K)=\frac{T_1}{T_K}
+$$
+
+### Scaling efficiency
+
+$$
+E(K)=\frac{S(K)}{K}
+$$
+
+### Example
+
+Single GPU training takes 100 hours.
+
+Eight GPUs take 16 hours.
+
+$$
+S(8)=\frac{100}{16}=6.25
+$$
+
+$$
+E(8)=\frac{6.25}{8}=78.125\%
+$$
+
+### Amdahl's Law
+
+If $p$ is the parallelizable fraction,
+
+$$
+S(K)=\frac{1}{(1-p)+\frac{p}{K}}
+$$
+
+Even with infinitely many processors,
+
+$$
+S_{\max}=\frac{1}{1-p}
+$$
+
+Communication and sequential operations limit scalability.
+
+## Frameworks
+
+- PyTorch Distributed Data Parallel (DDP)
+- PyTorch FSDP
+- DeepSpeed
+- TensorFlow Distributed Strategies
+- Horovod
+- Ray Train
+- Megatron-LM

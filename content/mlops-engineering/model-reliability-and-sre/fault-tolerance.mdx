@@ -1,0 +1,88 @@
+---
+id: mlops-engineering.model-reliability-and-sre.fault-tolerance
+title: "Fault Tolerance"
+description: "Fault tolerance is the ability of a system to continue providing acceptable service when one or more components fail."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Fault tolerance is the ability of a system to continue providing acceptable service when one or more components fail.
+
+## Common failures in ML systems
+
+| Failure | Fault-tolerance mechanism |
+|---|---|
+| Model server crash | Multiple replicas |
+| GPU failure | Reschedule workload |
+| Feature store outage | Cached features or fallback model |
+| Database failure | Replication and failover |
+| Corrupted model | Verified previous model version |
+| Training interruption | Checkpoint recovery |
+| Network partition | Deadlines and fallback |
+| Pipeline failure | Idempotent retries |
+| Availability zone outage | Multi-zone deployment |
+| Faulty deployment | Canary release and rollback |
+
+## 7.1 Redundancy
+
+Maintain multiple instances capable of serving requests.
+
+<Diagram file="mlops-10-2" label="Fault Tolerance — Redundancy" />
+
+[Open full-size diagram](/figures/mlops-10-2.svg)
+
+The load balancer removes unhealthy replicas from the available target set.
+
+## 7.2 Health checks
+
+| Health check | Purpose |
+|---|---|
+| Startup probe | Has the application initialized? |
+| Liveness probe | Should the process be restarted? |
+| Readiness probe | Can the instance accept traffic? |
+| Synthetic inference | Can the model generate valid predictions? |
+
+An ML service should normally become ready after its model and required preprocessing artifacts are loaded and validated.
+
+Avoid making liveness depend unnecessarily on external services because shared dependency failures may trigger mass restarts.
+
+## 7.3 Bulkhead pattern
+
+Isolate resources so that failure or overload in one operation does not exhaust resources needed by another.
+
+Example,
+
+| Operation | Dedicated worker pool |
+|---|---:|
+| Booking prediction | 50 workers |
+| Recommendation | 30 workers |
+| Batch inference | 10 workers |
+
+A recommendation traffic spike should leave booking prediction resources available.
+
+## 7.4 Failure isolation
+
+- Separate thread pools
+- Separate queues
+- Resource quotas
+- Independent deployments
+- Separate GPU pools
+- Tenant isolation
+- Multi-zone deployment
+
+## 7.5 Idempotency
+
+An operation is idempotent when repeating it produces the same intended state change as executing it once.
+
+$$
+f(f(x))=f(x)
+$$
+
+For example, repeated delivery of the same prediction event should not create duplicate billing records or multiple customer notifications.
+
+Use unique event IDs, idempotency keys and database constraints to enforce this behavior.

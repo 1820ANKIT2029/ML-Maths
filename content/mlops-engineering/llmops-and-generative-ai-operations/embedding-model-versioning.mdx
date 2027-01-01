@@ -1,0 +1,148 @@
+---
+id: mlops-engineering.llmops-and-generative-ai-operations.embedding-model-versioning
+title: "Embedding Model Versioning"
+description: "Embedding model versioning tracks changes to the models and preprocessing operations used to convert documents and queries into vectors."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Embedding model versioning tracks changes to the models and preprocessing operations used to convert documents and queries into vectors.
+
+An embedding model is a function
+
+$$
+E_\theta:\mathcal X\rightarrow\mathbb R^d
+$$
+
+For document $D$,
+
+$$
+v_D=E_\theta(D)
+$$
+
+For query $Q$,
+
+$$
+v_Q=E_\theta(Q)
+$$
+
+A retrieval system compares these representations.
+
+## 5.1 Why embedding versioning matters
+
+Suppose two embedding models exist.
+
+$$
+E_1:\mathcal X\rightarrow\mathbb R^{768}
+$$
+
+$$
+E_2:\mathcal X\rightarrow\mathbb R^{1536}
+$$
+
+Their vectors have incompatible dimensions.
+
+Even when both produce 768-dimensional vectors, they may represent information in different coordinate systems.
+
+Consequently,
+
+$$
+Similarity(E_1(Q),E_2(D))
+$$
+
+may be meaningless unless the encoders were explicitly designed or trained to be compatible.
+
+**Equal dimensions do not guarantee embedding compatibility.**
+
+## 5.2 Embedding metadata
+
+```json
+{
+  "embedding_version": "embedding-v3",
+  "model_id": "embedding-model-a",
+  "dimension": 768,
+  "normalization": "l2",
+  "distance_metric": "cosine",
+  "preprocessing_version": "text-clean-v2",
+  "chunking_version": "chunk-v4",
+  "document_prefix_version": "doc-v1",
+  "query_prefix_version": "query-v1"
+}
+```
+
+## 5.3 Vector similarity metrics
+
+### Cosine similarity
+
+$$
+\cos(q,d)=\frac{q^\top d}{\|q\|\|d\|}
+$$
+
+### Dot product
+
+$$
+Similarity(q,d)=q^\top d
+$$
+
+### Euclidean distance
+
+$$
+Distance(q,d)=\sqrt{\sum_i(q_i-d_i)^2}
+$$
+
+For unit-normalized embeddings,
+
+$$
+\|q-d\|^2=2-2q^\top d
+$$
+
+Therefore, cosine similarity, dot product and Euclidean distance produce equivalent rankings for unit-normalized vectors, subject to numerical precision.
+
+## 5.4 Embedding storage calculation
+
+$$
+\boxed{
+Storage=N\times d\times b
+}
+$$
+
+Where,
+
+- $N$ = number of vectors
+- $d$ = embedding dimension
+- $b$ = bytes per dimension
+
+For 10 million vectors, 768 dimensions and FP32,
+
+$$
+Storage=10^7\times768\times4
+$$
+
+$$
+\boxed{Storage=30.72\text{ GB}}
+$$
+
+| Precision | Raw vector storage |
+|---|---:|
+| FP32 | 30.72 GB |
+| FP16 | 15.36 GB |
+| INT8 | 7.68 GB |
+
+Actual storage also includes metadata, indexes, identifiers, replication and quantization information.
+
+## 5.5 Embedding migration strategy
+
+1. Select the candidate embedding model.
+2. Create a new index.
+3. Re-embed the document corpus.
+4. Validate document coverage.
+5. Evaluate retrieval quality.
+6. Compare latency and cost.
+7. Run shadow queries.
+8. Gradually switch traffic.
+9. Retain the compatible previous configuration for rollback.

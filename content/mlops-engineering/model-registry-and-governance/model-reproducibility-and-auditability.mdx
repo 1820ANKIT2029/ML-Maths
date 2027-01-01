@@ -1,0 +1,215 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-reproducibility-and-auditability
+title: "Model Reproducibility and Auditability"
+description: "Model reproducibility is the ability to recreate a model or obtain sufficiently consistent results using recorded training inputs and procedures."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 11.1 Model reproducibility
+
+Model reproducibility is the ability to recreate a model or obtain sufficiently consistent results using recorded training inputs and procedures.
+
+A training experiment can be represented as
+
+$$
+M=Train(D,C,H,E,S,R)
+$$
+
+Where
+
+- $D$ — dataset
+- $C$ — code
+- $H$ — hyperparameters
+- $E$ — software environment
+- $S$ — random states
+- $R$ — hardware and runtime configuration
+
+## 11.2 Levels of reproducibility
+
+### Bitwise reproducibility
+
+$$
+SHA256(M_1)=SHA256(M_2)
+$$
+
+The serialized artifacts are identical in content.
+
+### Numerical reproducibility
+
+$$
+\|\theta_1-\theta_2\|_2<\epsilon
+$$
+
+Useful when corresponding parameter representations are directly comparable.
+
+### Functional reproducibility
+
+$$
+\frac{1}{N}
+\sum_{i=1}^{N}
+|f_1(x_i)-f_2(x_i)|
+<\epsilon
+$$
+
+The models produce sufficiently similar numerical predictions on a reference dataset.
+
+### Statistical reproducibility
+
+$$
+|\mu_1-\mu_2|<\epsilon
+$$
+
+Compare the distributions of performance across repeated training runs, accounting for uncertainty.
+
+## 11.3 Reproducibility manifest
+
+```yaml
+model:
+  name: ticket-fraud-detector
+  version: 12
+
+source:
+  git_commit: a83bc72
+  repository: fraud-detection
+
+dataset:
+  version: v7
+  snapshot_id: snapshot-102
+
+training:
+  seed: 42
+  learning_rate: 0.05
+  max_depth: 8
+  n_estimators: 300
+
+environment:
+  python: "3.11"
+  dependency_lock: requirements.lock
+  container_digest: "<image-digest>"
+
+hardware:
+  cpu_cores: 8
+  memory_gb: 32
+
+evaluation:
+  dataset_version: eval-v4
+  threshold: 0.65
+  metric: f1_score
+
+artifacts:
+  manifest: manifest.json
+  signature: manifest.sigstore.json
+```
+
+## 11.4 Auditability
+
+Auditability is the ability to reconstruct and verify the history of a model, including the decisions and actions taken throughout its lifecycle.
+
+It answers
+
+- Who performed the action?
+- What action was performed?
+- When did it occur?
+- Which model was affected?
+- Why was the action performed?
+- What evidence supported the decision?
+- What was the previous state?
+- What was the resulting state?
+
+## 11.5 Audit log example
+
+```json
+{
+  "event_id": "AUD-10042",
+  "event_type": "MODEL_PROMOTED",
+  "timestamp": "2027-01-01T07:00:00Z",
+  "actor": "release-pipeline",
+  "model_name": "ticket-fraud-detector",
+  "previous_version": "11",
+  "new_version": "12",
+  "approval_id": "APR-1024",
+  "policy_version": "v3",
+  "release_id": "REL-008",
+  "reason": "All release gates passed",
+  "status": "SUCCESS"
+}
+```
+
+## 11.6 Events to audit
+
+| Event | Information recorded |
+|---|---|
+| Model registration | Model version and originating run |
+| Metadata modification | Previous and updated values |
+| Validation | Gate results and evidence |
+| Approval | Reviewer and decision |
+| Rejection | Reviewer and reason |
+| Alias modification | Previous and new target |
+| Deployment | Release version and environment |
+| Rollback | Failure reason and restored version |
+| Artifact access | Identity and operation |
+| Retirement | Authorization and retention details |
+
+Audit logs should be access-controlled, durable and protected against unauthorized modification.
+
+## 11.7 Prediction-level auditability
+
+Suppose a ticket booking transaction was flagged as fraudulent.
+
+An investigation may require the following information.
+
+```json
+{
+  "prediction_id": "PRED-1023",
+  "request_id": "REQ-5678",
+  "model_name": "ticket-fraud-detector",
+  "model_version": "12",
+  "feature_version": "v7",
+  "feature_snapshot_id": "FS-988",
+  "release_id": "REL-008",
+  "fraud_probability": 0.89,
+  "decision_threshold": 0.65,
+  "decision": "MANUAL_REVIEW",
+  "timestamp": "2027-01-01T08:45:00Z"
+}
+```
+
+The classification decision is
+
+$$
+\hat y=
+\mathbb I(P(Y=1\mid X)\geq\tau)
+$$
+
+Given
+
+$$
+P(Y=1\mid X)=0.89
+$$
+
+$$
+\tau=0.65
+$$
+
+$$
+\hat y=\mathbb I(0.89\geq0.65)=1
+$$
+
+Recording the threshold is essential because the same model can produce different decisions when the threshold changes.
+
+Prediction records should minimize sensitive data and follow the organization's retention and access policies.
+
+## 11.8 Reproducibility vs lineage vs auditability
+
+| Concept | Fundamental question |
+|---|---|
+| Reproducibility | Can we recreate the result? |
+| Lineage | Where did the model come from? |
+| Provenance | What evidence establishes its origin? |
+| Auditability | Can we reconstruct and verify its history? |
+| Integrity | Has the artifact changed? |
+| Governance | Who controls its lifecycle and under which policies? |

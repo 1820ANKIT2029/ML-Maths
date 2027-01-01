@@ -1,0 +1,238 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.automated-data-validation
+title: "Automated Data Validation"
+description: "Automated data validation checks incoming training and inference datasets against predefined structural, statistical and business requirements."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 4.1 Definition
+
+Automated data validation checks incoming training and inference datasets against predefined structural, statistical and business requirements.
+
+It prevents invalid data from propagating through the ML pipeline.
+
+## 4.2 Data validation architecture
+
+<Diagram file="mlops-8-6" label="Automated Data Validation — Data validation architecture" />
+
+[Open full-size diagram](/figures/mlops-8-6.svg)
+
+## 4.3 Types of data validation
+
+| Validation | Example |
+|---|---|
+| Schema validation | Required columns exist |
+| Type validation | Age must be an integer |
+| Range validation | Booking amount ≥ 0 |
+| Completeness | Missing rate below 1% |
+| Uniqueness | Transaction ID is unique |
+| Referential integrity | User ID exists |
+| Category validation | Payment method is recognized |
+| Distribution validation | Feature distribution within tolerance |
+| Freshness | Dataset is sufficiently recent |
+| Volume validation | Expected number of records |
+| Label validation | Target values belong to valid classes |
+| Leakage validation | No future information in input features |
+
+## 4.4 Missing value validation
+
+For feature $j$,
+
+$$
+MissingRate_j=
+\frac{1}{N}
+\sum_{i=1}^{N}
+\mathbb I(x_{ij}\text{ is missing})
+$$
+
+Acceptance condition
+
+$$
+MissingRate_j\leq\tau_j
+$$
+
+Example
+
+$$
+MissingRate=\frac{120}{10000}=0.012
+$$
+
+If
+
+$$
+\tau=0.01
+$$
+
+the dataset fails the validation.
+
+## 4.5 Duplicate validation
+
+$$
+DuplicateRate=
+\frac{N-N_{\text{unique}}}{N}
+$$
+
+For 100,000 records and 99,500 unique records,
+
+$$
+DuplicateRate=\frac{500}{100000}
+$$
+
+$$
+\boxed{0.5\%}
+$$
+
+## 4.6 Distribution validation using PSI
+
+Population Stability Index measures the difference between two binned distributions.
+
+$$
+\boxed{
+PSI=\sum_{i=1}^{k}
+(q_i-p_i)\ln\left(\frac{q_i}{p_i}\right)
+}
+$$
+
+Where
+
+- $p_i$ — reference proportion
+- $q_i$ — current proportion
+- $k$ — number of bins
+
+Example
+
+| Bin | Reference | Current |
+|---|---:|---:|
+| Low | 0.50 | 0.30 |
+| Medium | 0.30 | 0.40 |
+| High | 0.20 | 0.30 |
+
+$$
+PSI=
+(-0.2)\ln(0.6)
++
+0.1\ln(1.333)
++
+0.1\ln(1.5)
+$$
+
+$$
+\boxed{PSI\approx0.1715}
+$$
+
+Thresholds should be calibrated using historical variation and business impact. Handle empty bins using an explicit smoothing policy.
+
+## 4.7 Python implementation
+
+[See implementation 1 (pandas)](#1-pandas--python-implementation)
+
+This simplified example assumes numeric columns have already passed type validation.
+
+## 4.8 Data contract
+
+A data contract defines the expected structure and semantics of incoming data.
+
+```yaml
+dataset: ticket_transactions
+version: 3
+
+columns:
+  transaction_id:
+    type: string
+    nullable: false
+    unique: true
+
+  booking_amount:
+    type: float
+    minimum: 0
+    max_missing_rate: 0.01
+
+  account_age_days:
+    type: integer
+    minimum: 0
+
+  is_fraud:
+    type: integer
+    allowed_values: [0, 1]
+
+quality:
+  minimum_rows: 10000
+  max_duplicate_rate: 0.001
+```
+
+## 4.9 Hard failures vs soft warnings
+
+| Condition | Possible action |
+|---|---|
+| Missing target column | Block training |
+| Invalid feature type | Block training |
+| Future information leakage | Block training |
+| Slight distribution shift | Generate warning |
+| Moderate volume reduction | Investigate |
+| Missing mandatory identifiers | Quarantine records |
+| Unavailable ground truth | Delay supervised evaluation |
+
+## Tools
+
+- Great Expectations
+- Pandera
+- TensorFlow Data Validation
+- Deequ
+- Soda
+- Evidently
+
+## Implementation
+
+### 1. pandas — Python implementation
+
+```python
+import pandas as pd
+
+
+def validate_dataset(df: pd.DataFrame):
+
+    errors = []
+
+    required_columns = {
+        "transaction_id",
+        "booking_amount",
+        "account_age_days",
+        "is_fraud"
+    }
+
+    missing_columns = required_columns - set(df.columns)
+
+    if missing_columns:
+        errors.append(
+            f"Missing columns: {missing_columns}"
+        )
+        return errors
+
+    if df.empty:
+        errors.append("Dataset is empty")
+        return errors
+
+    if df["transaction_id"].isna().any():
+        errors.append("Missing transaction ID")
+
+    if df["transaction_id"].duplicated().any():
+        errors.append("Duplicate transaction ID")
+
+    if (df["booking_amount"] < 0).any():
+        errors.append("Negative booking amount")
+
+    if (df["account_age_days"] < 0).any():
+        errors.append("Invalid account age")
+
+    if df["booking_amount"].isna().mean() > 0.01:
+        errors.append("Excessive missing values")
+
+    if not df["is_fraud"].isin([0, 1]).all():
+        errors.append("Invalid target labels")
+
+    return errors
+```

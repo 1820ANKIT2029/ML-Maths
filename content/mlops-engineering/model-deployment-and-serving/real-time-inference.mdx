@@ -1,0 +1,113 @@
+---
+id: mlops-engineering.model-deployment-and-serving.real-time-inference
+title: "Real-time Inference"
+description: "Real-time inference executes predictions within a specified time constraint."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 3.1 Definition
+
+Real-time inference executes predictions within a specified time constraint.
+
+The usefulness of the prediction depends on when it becomes available.
+
+## 3.2 Online vs real-time inference
+
+| Property | Online inference | Real-time inference |
+|---|---|---|
+| Primary requirement | On-demand prediction | Deadline satisfaction |
+| Latency | Application-dependent | Explicit time constraint |
+| Trigger | Usually a request | Request, sensor or event |
+| Example | Article recommendation | Payment fraud detection |
+
+## 3.3 Types of real-time systems
+
+| Type | Deadline behavior | Example |
+|---|---|---|
+| Hard real-time | Missing a deadline constitutes system failure | Safety-critical control |
+| Firm real-time | Late results lose their usefulness | Time-sensitive auction decisions |
+| Soft real-time | Late results reduce service quality | Interactive recommendations |
+
+Most conventional cloud ML serving systems operate under soft real-time requirements.
+
+## 3.4 Deadline constraint
+
+Let $D$ represent the maximum acceptable response time.
+
+$$
+T_{\text{inference}}\leq D
+$$
+
+For a probabilistic latency objective,
+
+$$
+P(T_{\text{inference}}\leq D)\geq 0.99
+$$
+
+For example,
+
+$$
+P(T_{\text{inference}}\leq100ms)\geq0.99
+$$
+
+This requires at least 99% of requests to complete within 100 ms.
+
+## 3.5 Tail latency
+
+| Metric | Meaning |
+|---|---|
+| p50 | Median latency |
+| p90 | 90% of requests finish within this time |
+| p95 | 95% of requests finish within this time |
+| p99 | 99% of requests finish within this time |
+| p99.9 | 99.9% of requests finish within this time |
+
+Suppose an inference service receives one million requests daily.
+
+If 1% exceed the latency deadline,
+
+$$
+1,000,000\times0.01=10,000
+$$
+
+Approximately 10,000 requests miss the deadline every day.
+
+## 3.6 Real-time streaming architecture
+
+<Diagram file="mlops-7-4" label="Real-time Inference — Real-time streaming architecture" />
+
+[Open full-size diagram](/figures/mlops-7-4.svg)
+
+## 3.7 Window-based features
+
+For fraud detection, the number of transactions during the last five minutes can be expressed as
+
+$$
+Count_t=
+\sum_i
+\mathbb I(t-5\text{ min}<t_i\leq t)
+$$
+
+The total transaction amount within a window $W$ is
+
+$$
+Amount_t=
+\sum_{i:t-W<t_i\leq t}a_i
+$$
+
+These features can be maintained incrementally using stream processing.
+
+## 3.8 Latency optimization
+
+- Keep models loaded in memory.
+- Cache frequently accessed features.
+- Precompute expensive transformations.
+- Use optimized inference runtimes.
+- Limit queue waiting time.
+- Maintain warm replicas.
+- Apply quantization where appropriate.
+- Reduce network hops.

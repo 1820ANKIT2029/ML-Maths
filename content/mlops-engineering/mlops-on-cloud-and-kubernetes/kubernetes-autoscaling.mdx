@@ -1,0 +1,247 @@
+---
+id: mlops-engineering.mlops-on-cloud-and-kubernetes.kubernetes-autoscaling
+title: "Kubernetes Autoscaling"
+description: "Autoscaling automatically adjusts computing resources according to workload demand."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Autoscaling automatically adjusts computing resources according to workload demand.
+
+## 12.1 Types of autoscaling
+
+| Type | What changes? |
+|---|---|
+| Horizontal Pod Autoscaler (HPA) | Number of Pods |
+| Vertical Pod Autoscaler (VPA) | Pod resource requests |
+| Cluster Autoscaler | Number of nodes |
+| KEDA | Event-driven workload scaling |
+| Knative Pod Autoscaler | Request-driven replica scaling |
+| Ray Autoscaler | Ray worker resources |
+
+## 12.2 Horizontal Pod Autoscaler
+
+HPA periodically adjusts workload replica counts using resource, custom or external metrics. ([kubernetes.io](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/))
+
+### Mathematical formulation
+
+$$
+\boxed{
+N_{\text{desired}}=
+\left\lceil
+N_{\text{current}}
+\frac{M_{\text{current}}}
+{M_{\text{target}}}
+\right\rceil
+}
+$$
+
+Where,
+
+- $N_{\text{current}}$ = current number of replicas
+- $M_{\text{current}}$ = observed average metric
+- $M_{\text{target}}$ = target metric
+
+### Example
+
+Suppose,
+
+- Current replicas = 4
+- Average CPU utilization = 90%
+- Target CPU utilization = 60%
+
+$$
+N_{\text{desired}}=
+\left\lceil4\times\frac{90}{60}\right\rceil
+$$
+
+$$
+\boxed{N_{\text{desired}}=6}
+$$
+
+CPU utilization for this HPA target is calculated relative to configured CPU requests.
+
+Actual scaling also depends on metric availability, tolerance, stabilization and configured scaling policies.
+
+### HPA configuration
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: cancellation-model-hpa
+
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: cancellation-model
+
+  minReplicas: 3
+  maxReplicas: 30
+
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+```
+
+Resource-based HPA requires resource metrics, commonly provided by Metrics Server.
+
+## 12.3 Vertical Pod Autoscaler
+
+Adjusts resource requests based on observed consumption.
+
+Example,
+
+| Resource | Before | Recommended |
+|---|---:|---:|
+| CPU | 1 core | 3 cores |
+| Memory | 2 GiB | 6 GiB |
+| Replicas | 4 | 4 |
+
+VPA is useful when resource requirements are difficult to estimate.
+
+Coordinate HPA and VPA carefully when both depend on the same CPU or memory resources.
+
+## 12.4 Cluster Autoscaler
+
+Adds or removes worker nodes according to scheduling requirements.
+
+<Diagram file="mlops-11-9" label="Kubernetes Autoscaling — Cluster Autoscaler" />
+
+[Open full-size diagram](/figures/mlops-11-9.svg)
+
+HPA creates additional Pod demand. Node autoscaling makes infrastructure available to accommodate those Pods.
+
+## 12.5 KEDA
+
+Kubernetes Event-driven Autoscaling (KEDA) scales workloads based on external event sources.
+
+Examples include
+
+- Kafka consumer lag
+- RabbitMQ queue length
+- Amazon SQS messages
+- Redis streams
+- Prometheus metrics
+
+### Queue-based scaling
+
+Suppose,
+
+- Kafka lag = 100,000 messages
+- Desired backlog per consumer = 5,000 messages
+
+$$
+N_{\text{consumers}}=
+\left\lceil\frac{100000}{5000}\right\rceil
+$$
+
+$$
+\boxed{N_{\text{consumers}}=20}
+$$
+
+A Kafka consumer group's useful parallelism is generally limited by its available partitions.
+
+### Deadline-aware queue scaling
+
+Let,
+
+- $Q$ = existing backlog
+- $\lambda$ = incoming event rate
+- $\mu$ = processing rate per worker
+- $T$ = target backlog clearance time
+
+Then,
+
+$$
+\boxed{
+N\geq
+\left\lceil
+\frac{\lambda+Q/T}{\mu}
+\right\rceil
+}
+$$
+
+Example,
+
+$$
+Q=100000,\quad \lambda=1000
+$$
+
+$$
+T=100,\quad\mu=200
+$$
+
+$$
+N=\left\lceil
+\frac{1000+100000/100}{200}
+\right\rceil
+$$
+
+$$
+\boxed{N=10}
+$$
+
+## 12.6 ML-specific autoscaling metrics
+
+| Metric | Suitable workload |
+|---|---|
+| CPU utilization | CPU-based inference |
+| GPU utilization | GPU-intensive models |
+| GPU memory usage | Large model serving |
+| Request concurrency | Online inference |
+| Requests per second | Predictable inference workloads |
+| Queue length | Asynchronous inference |
+| Kafka consumer lag | Streaming inference |
+| Tokens per second | LLM inference |
+| Pending requests | Dynamic batching |
+| P95 latency | Service performance guardrail |
+
+### Cold-start problem
+
+$$
+T_{\text{cold}}=
+T_{\text{node provisioning}}+
+T_{\text{image pull}}+
+T_{\text{model download}}+
+T_{\text{initialization}}+
+T_{\text{warmup}}
+$$
+
+If these operations occur sequentially,
+
+$$
+T_{\text{cold}}=120+30+60+20+10
+$$
+
+$$
+\boxed{T_{\text{cold}}=240\text{ seconds}}
+$$
+
+For a ticket flash sale, waiting four minutes for new inference capacity could violate latency objectives.
+
+### Solutions
+
+- Scheduled scaling
+- Minimum warm replicas
+- Preloaded container images
+- Local model caching
+- Model quantization
+- Warm GPU node pools
+- Predictive scaling
+- Smaller fallback models

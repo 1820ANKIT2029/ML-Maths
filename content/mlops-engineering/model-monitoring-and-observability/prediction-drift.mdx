@@ -1,0 +1,78 @@
+---
+id: mlops-engineering.model-monitoring-and-observability.prediction-drift
+title: "Prediction Drift"
+description: "Prediction drift occurs when the distribution of model outputs changes over time."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Prediction drift occurs when the distribution of model outputs changes over time.
+
+$$
+\boxed{
+P_t(\hat Y)\neq P_{t+1}(\hat Y)
+}
+$$
+
+### Example
+
+| Prediction | Previous month | Current month |
+|---|---:|---:|
+| Will cancel | 10% | 35% |
+| Will not cancel | 90% | 65% |
+
+Possible causes include
+
+- Input data drift
+- Model version changes
+- Feature pipeline errors
+- Decision threshold changes
+- Changes in the population being served
+
+## Monitoring prediction drift
+
+### Positive prediction rate
+
+$$
+PPR=\frac{\sum_{i=1}^{n}\mathbb{1}(\hat y_i=1)}{n}
+$$
+
+### Mean predicted probability
+
+$$
+\bar p=\frac1n\sum_{i=1}^{n}p_i
+$$
+
+### Predictive entropy
+
+For a multiclass classifier,
+
+$$
+H(p)=-\sum_{k=1}^{K}p_k\log p_k
+$$
+
+A higher entropy indicates a more dispersed predictive probability distribution.
+
+It does not automatically imply that the model is incorrect.
+
+## Data Drift vs Concept Drift vs Prediction Drift
+
+| Property | Data drift | Concept drift | Prediction drift |
+|---|---|---|---|
+| Distribution | $P(X)$ | $P(Y\mid X)$ | $P(\hat Y)$ |
+| What changes? | Inputs | Input-target relationship | Outputs |
+| Ground truth required? | No | Generally yes for confirmation | No |
+| Example | Higher ticket prices | New cancellation behavior | More predicted cancellations |
+| Detection | KS, PSI, MMD | Conditional evaluation, error monitoring | Output distribution analysis |
+| Response | Investigate inputs | Adapt model if confirmed | Investigate model and data |
+
+Another important category is **label drift**, where the marginal target distribution changes.
+
+$$
+P_t(Y)\neq P_{t+1}(Y)
+$$

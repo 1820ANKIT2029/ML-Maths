@@ -1,0 +1,140 @@
+---
+id: mlops-engineering.model-reliability-and-sre.rate-limiting-and-backpressure
+title: "Rate Limiting and Backpressure"
+description: "Rate limiting controls how many requests a client or tenant can submit within a given interval."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## 9.1 Rate limiting
+
+Rate limiting controls how many requests a client or tenant can submit within a given interval.
+
+### Objectives
+
+- Prevent overload.
+- Maintain fairness.
+- Protect expensive GPU resources.
+- Control inference cost.
+- Preserve capacity for critical operations.
+
+## Rate limiting algorithms
+
+| Algorithm | Working principle |
+|---|---|
+| Fixed window | Counts requests in fixed intervals |
+| Sliding window log | Tracks individual request timestamps |
+| Sliding window counter | Estimates usage across overlapping windows |
+| Token bucket | Allows controlled bursts |
+| Leaky bucket | Smooths traffic at a controlled rate |
+| Concurrency limiter | Restricts simultaneous operations |
+
+### Token bucket algorithm
+
+Let,
+
+- $B$ = maximum token capacity
+- $r$ = token refill rate
+- $T(t)$ = available tokens
+- $c$ = request cost
+
+Before admitting a request,
+
+$$
+T(t)=\min(B,T(t_0)+r(t-t_0))
+$$
+
+Allow the request if
+
+$$
+T(t)\geq c
+$$
+
+After acceptance,
+
+$$
+T(t)\leftarrow T(t)-c
+$$
+
+### Example
+
+- Bucket capacity = 100 tokens
+- Refill rate = 10 tokens/sec
+- Prediction cost = 1 token
+
+A full bucket permits an immediate burst of 100 requests and a sustained rate of 10 requests/sec.
+
+## ML-specific weighted rate limiting
+
+Different model requests consume different amounts of computation.
+
+| Operation | Illustrative token cost |
+|---|---:|
+| Logistic regression | 1 |
+| XGBoost prediction | 2 |
+| Image classification | 10 |
+| Large embedding request | 20 |
+| Long-context LLM inference | 100 |
+
+A weighted limiter can approximate actual resource consumption more effectively than counting each request equally.
+
+---
+
+## 9.2 Backpressure
+
+Backpressure is a mechanism through which an overloaded downstream component causes upstream components to slow down, buffer within limits or reject work.
+
+### Queue growth
+
+$$
+Q(t+\Delta t)=
+\max(0,Q(t)+(\lambda-\mu)\Delta t)
+$$
+
+Where,
+
+- $\lambda$ = arrival rate
+- $\mu$ = processing rate
+- $Q(t)$ = queue length
+
+Example,
+
+$$
+\lambda=1500,\quad\mu=1000
+$$
+
+After 60 seconds, starting with an empty queue,
+
+$$
+Q=(1500-1000)\times60
+$$
+
+$$
+\boxed{Q=30000\text{ requests}}
+$$
+
+An unbounded queue causes increasing latency and potentially memory exhaustion.
+
+### Backpressure strategies
+
+- Bounded queues
+- Consumer-controlled demand
+- Kafka consumer pause and resume
+- Adaptive concurrency limits
+- Request rejection
+- Batch size adjustment
+- Load shedding
+- Priority queues
+- Deadline-aware scheduling
+
+## Rate limiting vs backpressure vs load shedding
+
+| Property | Rate limiting | Backpressure | Load shedding |
+|---|---|---|---|
+| Objective | Restrict admitted demand | Match upstream demand to available capacity | Protect system during overload |
+| Trigger | Configured quota | Downstream capacity | Resource saturation |
+| Action | Delay or reject | Slow, buffer or reject | Reject or discard selected work |
+| Example | 100 requests/user/min | Kafka consumer slows intake | Disable recommendations |

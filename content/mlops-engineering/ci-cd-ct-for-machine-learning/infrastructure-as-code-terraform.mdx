@@ -1,0 +1,257 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.infrastructure-as-code-terraform
+title: "Infrastructure as Code (Terraform)"
+description: "Infrastructure as Code (IaC) is the practice of defining and managing computing infrastructure through version-controlled configuration files."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 10.1 Definition
+
+Infrastructure as Code (IaC) is the practice of defining and managing computing infrastructure through version-controlled configuration files.
+
+Terraform is a declarative Infrastructure as Code tool.
+
+Instead of manually provisioning servers, storage and networking, engineers describe their desired infrastructure.
+
+## 10.2 Infrastructure requirements in MLOps
+
+- CPU and GPU instances
+- Kubernetes clusters
+- Object storage
+- Model registry databases
+- Feature stores
+- Networking
+- Load balancers
+- Identity and access policies
+- Monitoring infrastructure
+- Container registries
+
+## 10.3 Terraform architecture
+
+<Diagram file="mlops-8-10" label="Infrastructure as Code (Terraform) — Terraform architecture" />
+
+[Open full-size diagram](/figures/mlops-8-10.svg)
+
+## 10.4 Declarative infrastructure
+
+Let
+
+$$
+S_d=\text{Desired infrastructure state}
+$$
+
+$$
+S_c=\text{Current infrastructure state}
+$$
+
+Conceptually, Terraform determines the actions needed to reconcile these states.
+
+$$
+\Delta S=Diff(S_c,S_d)
+$$
+
+Then performs the planned actions.
+
+$$
+S_{next}=Apply(S_c,\Delta S)
+$$
+
+The outcome should be verified because infrastructure changes can fail or interact with external modifications.
+
+## 10.5 Terraform components
+
+| Component | Purpose |
+|---|---|
+| Provider | Interacts with infrastructure APIs |
+| Resource | Declares managed infrastructure |
+| Variable | Parameterizes configurations |
+| Output | Exposes infrastructure information |
+| Module | Reusable infrastructure configuration |
+| State | Tracks managed resources |
+| Backend | Stores Terraform state |
+| Data source | Reads existing external information |
+| Plan | Proposed infrastructure changes |
+
+## 10.6 Project structure
+
+```text
+infrastructure/
+    modules/
+        networking/
+        kubernetes/
+        artifact-storage/
+        monitoring/
+        model-registry/
+
+    environments/
+        development/
+            main.tf
+            variables.tf
+            outputs.tf
+
+        staging/
+            main.tf
+            variables.tf
+            outputs.tf
+
+        production/
+            main.tf
+            variables.tf
+            outputs.tf
+```
+
+## 10.7 Example Terraform configuration
+
+The following illustrative configuration provisions an AWS S3 bucket for ML artifacts and enables versioning.
+
+[See implementation 1 (Terraform)](#1-terraform--example-terraform-configuration)
+
+The bucket name must be globally unique. Production configurations also need appropriate access restrictions, lifecycle policies, encryption configuration and state management.
+
+## 10.8 Terraform commands
+
+### Initialize
+
+[See implementation 2 (Shell)](#2-shell--initialize)
+
+### Format
+
+[See implementation 3 (Shell)](#3-shell--format)
+
+### Validate
+
+[See implementation 4 (Shell)](#4-shell--validate)
+
+### Generate execution plan
+
+[See implementation 5 (Shell)](#5-shell--generate-execution-plan)
+
+### Review execution plan
+
+[See implementation 6 (Shell)](#6-shell--review-execution-plan)
+
+### Apply the saved plan
+
+[See implementation 7 (Shell)](#7-shell--apply-the-saved-plan)
+
+A saved execution plan allows automation to apply the reviewed plan. Treat plan files and state as sensitive artifacts and restrict their access. ([developer.hashicorp.com](https://developer.hashicorp.com/terraform/cli/commands/apply))
+
+## 10.9 Terraform dependency locking
+
+Terraform generates a dependency lock file.
+
+```text
+.terraform.lock.hcl
+```
+
+Commit this file to version control to preserve provider selections and recorded checksums. Remote module versions need to be constrained separately. ([developer.hashicorp.com](https://developer.hashicorp.com/terraform/language/files/dependency-lock))
+
+## 10.10 Terraform in CI/CD
+
+<Diagram file="mlops-8-11" label="Infrastructure as Code (Terraform) — Terraform in CI/CD" />
+
+[Open full-size diagram](/figures/mlops-8-11.svg)
+
+## 10.11 Terraform vs Docker vs Kubernetes vs Ansible
+
+| Tool | Responsibility |
+|---|---|
+| Terraform | Provision infrastructure |
+| Ansible | Configure machines and software |
+| Docker | Package applications |
+| Kubernetes | Orchestrate containers |
+| Helm | Package Kubernetes configurations |
+| GitHub Actions | Automate workflows |
+| Argo CD | Reconcile deployment configuration from Git |
+
+## Implementation
+
+### 1. Terraform — Example Terraform configuration
+
+```hcl
+terraform {
+  required_version = ">= 1.6, < 2.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = var.aws_region
+}
+
+variable "aws_region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "artifact_bucket_name" {
+  type = string
+}
+
+resource "aws_s3_bucket" "ml_artifacts" {
+  bucket = var.artifact_bucket_name
+
+  tags = {
+    Project     = "ML-Platform"
+    Environment = "Development"
+  }
+}
+
+resource "aws_s3_bucket_versioning" "artifacts" {
+
+  bucket = aws_s3_bucket.ml_artifacts.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+output "artifact_bucket" {
+  value = aws_s3_bucket.ml_artifacts.id
+}
+```
+
+### 2. Shell — Initialize
+
+```bash
+terraform init
+```
+
+### 3. Shell — Format
+
+```bash
+terraform fmt -recursive
+```
+
+### 4. Shell — Validate
+
+```bash
+terraform validate
+```
+
+### 5. Shell — Generate execution plan
+
+```bash
+terraform plan -out=tfplan
+```
+
+### 6. Shell — Review execution plan
+
+```bash
+terraform show tfplan
+```
+
+### 7. Shell — Apply the saved plan
+
+```bash
+terraform apply tfplan
+```

@@ -1,0 +1,232 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-sign-off-and-release-gates
+title: "Model Sign-off and Release Gates"
+description: "A release gate is a condition that a model must satisfy before proceeding to the next lifecycle state."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 7.1 Definition
+
+A release gate is a condition that a model must satisfy before proceeding to the next lifecycle state.
+
+Model sign-off is the formal authorization confirming that the required evidence and approvals are complete.
+
+## 7.2 Types of release gates
+
+| Gate | Example condition |
+|---|---|
+| Data quality | Missing values below 1% |
+| Schema compatibility | All required features available |
+| Model quality | F1-score ≥ 0.92 |
+| Recall | Recall ≥ 0.95 |
+| Regression | No unacceptable baseline regression |
+| Latency | p95 latency ≤ 50 ms |
+| Throughput | At least 1,000 requests/sec |
+| Memory | Memory usage ≤ 1 GB |
+| Fairness | Group disparity within defined limit |
+| Robustness | Pass perturbation tests |
+| Security | Artifact signature verified |
+| Documentation | Model card completed |
+| Reproducibility | Independent rerun passes |
+| Governance | Required approvals collected |
+
+These thresholds are illustrative and should be defined according to the use case.
+
+## 7.3 Mathematical formulation
+
+Suppose a model must satisfy $n$ mandatory gates.
+
+$$
+g_i(M)\in\{0,1\}
+$$
+
+The final release decision becomes
+
+$$
+\boxed{
+Release(M)=\prod_{i=1}^{n}g_i(M)
+}
+$$
+
+If any mandatory gate fails,
+
+$$
+Release(M)=0
+$$
+
+## 7.4 Multi-objective model selection
+
+Model selection frequently involves competing objectives.
+
+$$
+\max_M F1(M)
+$$
+
+Subject to
+
+$$
+Latency_{p95}(M)\leq50\text{ ms}
+$$
+
+$$
+Memory(M)\leq1024\text{ MB}
+$$
+
+$$
+Recall(M)\geq0.95
+$$
+
+$$
+Cost(M)\leq C_{\max}
+$$
+
+### Example
+
+| Metric | Model A | Model B | Model C |
+|---|---:|---:|---:|
+| F1-score | 0.91 | 0.94 | 0.96 |
+| Recall | 0.93 | 0.96 | 0.98 |
+| Latency | 8 ms | 18 ms | 90 ms |
+| Memory | 200 MB | 420 MB | 1,500 MB |
+| Decision | Reject | Approve | Reject |
+
+Model B satisfies all four illustrated quality and resource requirements.
+
+## 7.5 Statistical release gates
+
+A small metric improvement may occur due to sampling variation.
+
+Let
+
+$$
+\Delta=F1_{\text{new}}-F1_{\text{old}}
+$$
+
+Use paired bootstrap resampling on the same evaluation examples to estimate a confidence interval.
+
+$$
+CI_{95\%}(\Delta)=[L,U]
+$$
+
+A conservative superiority gate could require
+
+$$
+L>\epsilon
+$$
+
+Where $\epsilon$ is the minimum required improvement.
+
+Example
+
+$$
+\Delta=0.018
+$$
+
+$$
+CI_{95\%}=[0.008,0.028]
+$$
+
+If
+
+$$
+\epsilon=0.005
+$$
+
+the candidate passes this gate.
+
+## 7.6 Business-based release gates
+
+For fraud detection, false negatives and false positives have different costs.
+
+$$
+C_{\text{business}}
+=C_{FP}\times FP+C_{FN}\times FN
+$$
+
+Suppose
+
+- False positive cost = ₹50
+- False negative cost = ₹2,000
+
+| Model | FP | FN | Total cost |
+|---|---:|---:|---:|
+| A | 100 | 20 | ₹45,000 |
+| B | 200 | 10 | ₹30,000 |
+
+Model B produces more false positives but saves ₹15,000 under the assumed cost model.
+
+## 7.7 Automated validation implementation
+
+[See implementation 1 (Python)](#1-python--automated-validation-implementation)
+
+Usage
+
+[See implementation 2 (Python)](#2-python--automated-validation-implementation)
+
+Output
+
+```json
+{
+  "passed": true,
+  "failed_gates": []
+}
+```
+
+This example implements numerical gates only. A complete release workflow also verifies approvals, artifact integrity, documentation and compatibility.
+
+## Implementation
+
+### 1. Python — Automated validation implementation
+
+```python
+import math
+
+def validate_model(metrics):
+
+    gates = {
+        "f1_score": (0.92, "min"),
+        "recall": (0.95, "min"),
+        "p95_latency_ms": (50, "max"),
+        "memory_mb": (1024, "max")
+    }
+
+    failures = []
+
+    for metric, (threshold, direction) in gates.items():
+
+        value = metrics.get(metric)
+
+        if value is None or not math.isfinite(value):
+            failures.append(metric)
+            continue
+
+        if direction == "min" and value < threshold:
+            failures.append(metric)
+
+        if direction == "max" and value > threshold:
+            failures.append(metric)
+
+    return {
+        "passed": len(failures) == 0,
+        "failed_gates": failures
+    }
+```
+
+### 2. Python — Automated validation implementation
+
+```python
+metrics = {
+    "f1_score": 0.94,
+    "recall": 0.96,
+    "p95_latency_ms": 18,
+    "memory_mb": 420
+}
+
+result = validate_model(metrics)
+
+print(result)
+```

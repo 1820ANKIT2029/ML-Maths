@@ -1,0 +1,90 @@
+---
+id: mlops-engineering.model-reliability-and-sre.service-level-objectives-slos
+title: "Service Level Objectives (SLOs)"
+description: "A Service Level Objective is a target value or range that an SLI should satisfy over a specified measurement window."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+A **Service Level Objective** is a target value or range that an SLI should satisfy over a specified measurement window.
+
+$$
+\boxed{SLI_{\text{observed}}\geq SLO_{\text{target}}}
+$$
+
+For lower-is-better measurements such as error rates, the inequality is reversed.
+
+## Components of an SLO
+
+1. Service or component.
+2. Reliability indicator.
+3. Target value.
+4. Measurement window.
+5. Eligible population.
+6. Exclusions and measurement rules.
+
+### Example
+
+> Over a rolling 30-day window, at least 99.9% of eligible prediction requests must return a valid response.
+
+## Example ML production SLOs
+
+| Indicator | Target | Window |
+|---|---:|---|
+| Prediction availability | ≥ 99.95% | 30 days |
+| Requests within 200 ms | ≥ 99% | 30 days |
+| Valid predictions | ≥ 99.99% | 7 days |
+| Feature freshness under 5 minutes | ≥ 99.9% | 7 days |
+| Model precision | ≥ 90% | 7 mature daily cohorts |
+| Model recall | ≥ 85% | 7 mature daily cohorts |
+| Training pipeline success | ≥ 98% | 90 days |
+| Fallback rate | ≤ 1% | 24 hours |
+
+These are illustrative targets. Actual targets depend on business requirements, traffic, failure consequences and cost.
+
+## SLO measurement windows
+
+| Window | Description |
+|---|---|
+| Rolling window | Continuously evaluates the previous $N$ days |
+| Calendar window | Evaluates a fixed calendar period |
+| Event-based window | Evaluates the most recent $N$ events |
+| Cohort-based window | Evaluates predictions grouped by time or population |
+
+### Rolling window formulation
+
+$$
+SLI_t=
+\frac{\sum_{i=t-W+1}^{t}G_i}
+{\sum_{i=t-W+1}^{t}N_i}
+$$
+
+Where,
+
+- $W$ = window size
+- $G_i$ = good events during interval $i$
+- $N_i$ = eligible events during interval $i$
+
+## Composite SLO
+
+A request may be considered good only when all required conditions hold.
+
+$$
+G_i=
+\mathbb{1}(
+\text{Success}_i
+\land L_i\leq200\text{ ms}
+\land\text{ValidPrediction}_i)
+$$
+
+$$
+SLI_{\text{composite}}=
+\frac{\sum_iG_i}{N}
+$$
+
+This prevents fast but invalid responses from being counted as successful predictions.

@@ -1,0 +1,128 @@
+---
+id: mlops-engineering.model-reliability-and-sre.disaster-recovery
+title: "Disaster Recovery"
+description: "Disaster Recovery (DR) is the process of restoring systems, infrastructure, data and ML functionality following a major failure."
+status: draft
+references:
+  - id: notes-3
+    label: "MLOps Monitoring"
+    url: https://chatgpt.com/share/6b3775f0-c184-83ee-b405-d0086788c2c1
+---
+
+## Definition
+
+Disaster Recovery (DR) is the process of restoring systems, infrastructure, data and ML functionality following a major failure.
+
+Possible disasters include
+
+- Regional cloud outage
+- Database corruption
+- Accidental model deletion
+- Feature store data loss
+- Model registry failure
+- Object storage corruption
+- Large-scale infrastructure failure
+
+## 11.1 Recovery Time Objective (RTO)
+
+Maximum acceptable duration for restoring a service after disruption.
+
+$$
+\boxed{
+T_{\text{recovery}}\leq RTO
+}
+$$
+
+Example,
+
+$$
+RTO=30\text{ minutes}
+$$
+
+The affected service should be restored within 30 minutes.
+
+## 11.2 Recovery Point Objective (RPO)
+
+Maximum acceptable amount of data loss measured in time.
+
+$$
+\boxed{
+t_{\text{failure}}-t_{\text{latest recoverable state}}
+\leq RPO
+}
+$$
+
+Example,
+
+$$
+RPO=5\text{ minutes}
+$$
+
+The latest recoverable state should be no more than five minutes behind the failure.
+
+## RTO vs RPO
+
+| Property | RTO | RPO |
+|---|---|---|
+| Measures | Recovery duration | Potential data loss |
+| Question | How quickly must we recover? | How much recent data can we lose? |
+| Improved through | Failover and automation | Replication and backups |
+| Example | 30 minutes | 5 minutes |
+
+### Numerical example
+
+| Event | Time |
+|---|---|
+| Last recoverable backup | 10:55 AM |
+| Disaster occurs | 11:00 AM |
+| Service restored | 11:20 AM |
+
+Actual recovery time,
+
+$$
+11{:}20-11{:}00=20\text{ minutes}
+$$
+
+Actual recovery point gap,
+
+$$
+11{:}00-10{:}55=5\text{ minutes}
+$$
+
+Both objectives are satisfied for an RTO of 30 minutes and an RPO of 5 minutes.
+
+## 11.3 Disaster recovery strategies
+
+| Strategy | Description | Cost | Recovery speed |
+|---|---|---|---|
+| Backup and restore | Rebuild from backups | Low | Slow |
+| Pilot light | Keep essential infrastructure running | Low–medium | Moderate |
+| Warm standby | Maintain a smaller running environment | Medium | Fast |
+| Hot standby | Maintain ready-to-serve infrastructure | High | Very fast |
+| Active-active | Multiple environments serve traffic | Very high | Potentially near-immediate |
+
+## Multi-region architecture
+
+<Diagram file="mlops-10-5" label="Disaster Recovery — Multi-region architecture" />
+
+[Open full-size diagram](/figures/mlops-10-5.svg)
+
+## ML-specific disaster recovery requirements
+
+Restore all model dependencies consistently.
+
+- Model weights
+- Model architecture
+- Tokenizers
+- Feature definitions
+- Scalers and encoders
+- Decision thresholds
+- Model registry metadata
+- Training datasets
+- Evaluation datasets
+- Container images
+- Infrastructure configuration
+- Feature store state
+- Pipeline configurations
+
+Restoring model weights alone may produce incorrect predictions if preprocessing artifacts are missing or incompatible.

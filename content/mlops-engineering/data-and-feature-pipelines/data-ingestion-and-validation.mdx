@@ -1,0 +1,270 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.data-ingestion-and-validation
+title: "Data Ingestion and Validation"
+description: "Data ingestion is the process of collecting data from source systems and transferring it into a destination system for storage, processing or analysis."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Data ingestion is the process of collecting data from source systems and transferring it into a destination system for storage, processing or analysis.
+
+Data validation verifies that the ingested data satisfies predefined structural, semantic and statistical requirements.
+
+## 3.1.1 Types of data ingestion
+
+### A. Batch ingestion
+
+Data is collected and processed at scheduled intervals.
+
+Examples:
+
+- Daily booking reports.
+- Hourly transaction exports.
+- Weekly training dataset generation.
+- Historical dataset backfills.
+
+<Diagram file="mlops-3-2" label="Data Ingestion and Validation — A. Batch ingestion" />
+
+[Open full-size diagram](/figures/mlops-3-2.svg)
+
+**Advantages**
+
+- Simple implementation.
+- Suitable for large historical datasets.
+- Efficient bulk processing.
+- Easier replay and debugging.
+
+**Disadvantages**
+
+- Higher data latency.
+- Less suitable for rapidly changing features.
+
+### B. Streaming ingestion
+
+Data is processed continuously as events arrive.
+
+Examples:
+
+- Payment confirmation.
+- Ticket booking.
+- Seat cancellation.
+- Event page views.
+- Live sensor measurements.
+
+<Diagram file="mlops-3-3" label="Data Ingestion and Validation — B. Streaming ingestion" />
+
+[Open full-size diagram](/figures/mlops-3-3.svg)
+
+**Advantages**
+
+- Low data latency.
+- Near-real-time feature updates.
+- Suitable for continuously changing systems.
+
+**Disadvantages**
+
+- More complex state management.
+- Requires duplicate handling.
+- Must manage late and out-of-order events.
+
+### C. Micro-batch ingestion
+
+Events are grouped into small batches and processed periodically.
+
+For example, process all Kafka messages received during every 30-second interval.
+
+It balances processing efficiency with relatively low latency.
+
+### D. Change Data Capture (CDC)
+
+CDC captures changes made to a source database.
+
+Typical operations:
+
+- INSERT
+- UPDATE
+- DELETE
+
+<Diagram file="mlops-3-4" label="Data Ingestion and Validation — D. Change Data Capture (CDC)" />
+
+[Open full-size diagram](/figures/mlops-3-4.svg)
+
+CDC helps synchronize downstream systems without repeatedly scanning entire database tables.
+
+## Comparison
+
+| Property | Batch | Micro-batch | Streaming | CDC |
+|---|---|---|---|---|
+| Processing | Periodic | Short intervals | Continuous | Change-driven |
+| Typical latency | Minutes–hours | Seconds–minutes | Milliseconds–seconds | Often seconds |
+| Complexity | Low | Medium | High | Medium–high |
+| Historical processing | Excellent | Good | Requires replay | Snapshot plus changes |
+| Example | Daily training | Minute aggregates | Fraud detection | Database synchronization |
+
+CDC describes how changes are captured. Those changes may subsequently be processed using streaming or batch techniques.
+
+---
+
+## 3.1.2 ETL vs ELT
+
+### ETL — Extract, Transform, Load
+
+<Diagram file="mlops-3-5" label="Data Ingestion and Validation — ETL — Extract, Transform, Load" />
+
+[Open full-size diagram](/figures/mlops-3-5.svg)
+
+Data is transformed before being loaded into the destination.
+
+### ELT — Extract, Load, Transform
+
+<Diagram file="mlops-3-6" label="Data Ingestion and Validation — ELT — Extract, Load, Transform" />
+
+[Open full-size diagram](/figures/mlops-3-6.svg)
+
+Raw data is loaded first and transformed later.
+
+| Property | ETL | ELT |
+|---|---|---|
+| Transformation location | Processing system | Destination platform |
+| Raw data preservation | Optional | Common |
+| Flexibility | Lower | Higher |
+| Reprocessing | Depends on source retention | Easier with retained raw data |
+| ML suitability | Structured workflows | Exploration and feature generation |
+
+---
+
+## 3.1.3 Event time vs processing time
+
+An event can have several timestamps.
+
+| Timestamp | Meaning |
+|---|---|
+| Event time | When the business event occurred |
+| Ingestion time | When the pipeline received it |
+| Processing time | When computation occurred |
+| Availability time | When the feature became usable |
+| Prediction time | When the model made a prediction |
+
+### Example
+
+| Operation | Time |
+|---|---|
+| Ticket booked | 10:00:00 |
+| Kafka receives event | 10:00:02 |
+| Stream processor receives event | 10:00:04 |
+| Feature updated in Redis | 10:00:06 |
+| Model makes prediction | 10:00:07 |
+
+Ingestion latency:
+
+$$
+L_{\text{ingestion}}
+=t_{\text{ingestion}}-t_{\text{event}}
+$$
+
+$$
+=2\text{ seconds}
+$$
+
+End-to-end feature availability latency:
+
+$$
+L_{\text{feature}}
+=t_{\text{available}}-t_{\text{event}}
+$$
+
+$$
+=6\text{ seconds}
+$$
+
+These timestamps are essential for freshness monitoring and leakage prevention.
+
+---
+
+## 3.1.4 Delivery semantics
+
+| Guarantee | Meaning | Risk |
+|---|---|---|
+| At-most-once | Message delivered zero or one time | Data loss |
+| At-least-once | Message delivered one or more times under successful recovery | Duplicates |
+| Exactly-once processing | Each logical event affects the result once within the guaranteed boundary | Higher coordination complexity |
+
+### Idempotency
+
+An operation is idempotent when repeating it has the same effect as executing it once.
+
+$$
+f(f(x))=f(x)
+$$
+
+Suppose a booking event is accidentally delivered twice.
+
+```json
+{
+  "event_id": "evt-101",
+  "booking_id": "B101",
+  "session_id": "S501",
+  "quantity": 3,
+  "status": "CONFIRMED"
+}
+```
+
+Incorrect aggregation:
+
+$$
+3+3=6
+$$
+
+Correct aggregation after deduplication:
+
+$$
+\boxed{3}
+$$
+
+Use unique event identifiers and atomic deduplication with aggregation updates where required.
+
+Kafka delivery guarantees alone do not automatically provide exactly-once effects in external databases or feature stores.
+
+---
+
+## 3.1.5 Watermarks and late-arriving data
+
+A watermark estimates how far event-time processing has progressed.
+
+A simplified watermark policy is:
+
+$$
+W_t=\max(t_{\text{event observed}})-\delta
+$$
+
+Where $\delta$ is the allowed out-of-order delay.
+
+Example:
+
+$$
+\max(t_{\text{event observed}})=10{:}30
+$$
+
+$$
+\delta=5\text{ minutes}
+$$
+
+$$
+W_t=10{:}25
+$$
+
+An event timestamped 10:20 arriving now is behind the watermark.
+
+Possible strategies:
+
+- Drop the event under an explicit lateness policy.
+- Send it to a separate late-event stream.
+- Update previously calculated aggregates.
+- Recompute affected historical partitions.
+
+A watermark is a processing policy and estimate. It cannot guarantee that no earlier event will arrive.

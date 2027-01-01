@@ -1,0 +1,178 @@
+---
+id: mlops-engineering.model-registry-and-governance.model-registry-mlflow
+title: "Model Registry (MLflow)"
+description: "A model registry is a centralized repository that manages the lifecycle of machine learning models from registration to retirement."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 1.1 Definition
+
+A model registry is a centralized repository that manages the lifecycle of machine learning models from registration to retirement.
+
+It acts as a source of truth for registered model versions and their associated information.
+
+## 1.2 Core responsibilities
+
+- Model registration
+- Model versioning
+- Model lineage
+- Model metadata management
+- Model comparison
+- Model promotion
+- Model approval integration
+- Model rollback
+- Model discovery
+- Model retirement
+
+## 1.3 MLflow architecture
+
+MLflow provides experiment tracking and model registry capabilities that connect model versions to their originating runs, artifacts, metadata and aliases. ([mlflow.org](https://mlflow.org/docs/latest/ml/model-registry))
+
+<Diagram file="mlops-6-2" label="Model Registry (MLflow) — MLflow architecture" />
+
+[Open full-size diagram](/figures/mlops-6-2.svg)
+
+## 1.4 MLflow components
+
+| Component | Responsibility |
+|---|---|
+| Experiment | Groups related training runs |
+| Run | Represents an individual experiment execution |
+| Parameters | Stores training configurations |
+| Metrics | Stores evaluation and training measurements |
+| Artifacts | Stores generated files |
+| Logged model | Represents a model logged during an experiment |
+| Registered model | Logical identity of a model |
+| Model version | Specific registered iteration |
+| Alias | Mutable reference to a version |
+| Tags | Key-value metadata |
+| Model signature | Describes expected input and output structure |
+
+## 1.5 Example model registry
+
+Consider a fraud detection model for your ticket booking system.
+
+**Registered model name — `ticket-fraud-detector`**
+
+| Version | Algorithm | F1-score | Recall | p95 latency | Alias |
+|---|---|---:|---:|---:|---|
+| v1 | Logistic Regression | 0.81 | 0.84 | 5 ms | — |
+| v2 | Random Forest | 0.87 | 0.89 | 15 ms | — |
+| v3 | XGBoost | 0.91 | 0.94 | 12 ms | Champion |
+| v4 | LightGBM | 0.93 | 0.96 | 10 ms | Challenger |
+| v5 | Neural Network | 0.94 | 0.97 | 85 ms | Candidate |
+
+All values are illustrative.
+
+Even though v5 has the highest F1-score, it may violate production latency requirements.
+
+## 1.6 MLflow implementation
+
+### Registering a model
+
+[See implementation 1 (MLflow)](#1-mlflow--registering-a-model)
+
+### Accessing the registry
+
+[See implementation 2 (MLflow)](#2-mlflow--accessing-the-registry)
+
+### Assigning an alias
+
+[See implementation 3 (Python)](#3-python--assigning-an-alias)
+
+### Loading a model
+
+[See implementation 4 (MLflow)](#4-mlflow--loading-a-model)
+
+## 1.7 Experiment tracking vs model registry vs artifact storage
+
+| Property | Experiment tracking | Model registry | Artifact storage |
+|---|---|---|---|
+| Main purpose | Record experiments | Manage model lifecycle | Store files |
+| Primary unit | Run | Model version | Object |
+| Hyperparameters | Yes | Through linked metadata | If saved |
+| Metrics | Yes | Through linked metadata | If saved |
+| Binary files | Referenced | Referenced | Stored |
+| Production selection | Supporting evidence | Central role | No |
+| Example | MLflow Tracking | MLflow Registry | MinIO |
+
+## Implementation
+
+### 1. MLflow — Registering a model
+
+```python
+import mlflow
+import mlflow.sklearn
+
+from sklearn.ensemble import RandomForestClassifier
+from mlflow.models import infer_signature
+
+mlflow.set_tracking_uri("http://localhost:5000")
+mlflow.set_experiment("ticket-fraud-detection")
+
+with mlflow.start_run() as run:
+
+    model = RandomForestClassifier(
+        n_estimators=200,
+        random_state=42
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_val)
+
+    signature = infer_signature(X_train, predictions)
+
+    mlflow.log_param("n_estimators", 200)
+    mlflow.log_param("random_state", 42)
+
+    model_info = mlflow.sklearn.log_model(
+        sk_model=model,
+        name="model",
+        signature=signature,
+        registered_model_name="ticket-fraud-detector"
+    )
+```
+
+### 2. MLflow — Accessing the registry
+
+```python
+from mlflow import MlflowClient
+
+client = MlflowClient()
+
+model_name = "ticket-fraud-detector"
+
+versions = client.search_model_versions(
+    f"name='{model_name}'"
+)
+
+for version in versions:
+    print(version.version)
+    print(version.run_id)
+    print(version.source)
+```
+
+### 3. Python — Assigning an alias
+
+```python
+client.set_registered_model_alias(
+    name="ticket-fraud-detector",
+    alias="champion",
+    version="3"
+)
+```
+
+### 4. MLflow — Loading a model
+
+```python
+model = mlflow.pyfunc.load_model(
+    "models:/ticket-fraud-detector@champion"
+)
+
+predictions = model.predict(input_data)
+```

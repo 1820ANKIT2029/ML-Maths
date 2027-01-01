@@ -1,0 +1,87 @@
+---
+id: mlops-engineering.ci-cd-ct-for-machine-learning.deployment-approval-gates
+title: "Deployment Approval Gates"
+description: "A deployment approval gate is an authorization checkpoint that determines whether a validated release may enter a target environment."
+status: draft
+references:
+  - id: notes-2
+    label: "Model Training Infrastructure"
+    url: https://chatgpt.com/share/6b3775eb-5fd0-83ee-b53b-e44b513580be
+---
+
+## 9.1 Definition
+
+A deployment approval gate is an authorization checkpoint that determines whether a validated release may enter a target environment.
+
+## 9.2 Quality gates vs approval gates
+
+| Quality gate | Approval gate |
+|---|---|
+| Evaluates technical evidence | Evaluates release authorization |
+| Usually automated | Automated or human-controlled |
+| Checks model performance | Checks release policy |
+| Checks latency and compatibility | Checks reviewer authority |
+| Produces validation results | Produces approval records |
+
+## 9.3 Approval architecture
+
+<Diagram file="mlops-8-9" label="Deployment Approval Gates — Approval architecture" />
+
+[Open full-size diagram](/figures/mlops-8-9.svg)
+
+## 9.4 Approval policies
+
+### Single approval
+
+$$
+A=a_1
+$$
+
+### All reviewers required
+
+$$
+A=\bigwedge_{i=1}^{n}a_i
+$$
+
+### K-of-N approval
+
+$$
+A=
+\mathbb I
+\left(
+\sum_{i=1}^{N}a_i\geq K
+\right)
+$$
+
+### Combined release policy
+
+$$
+Release(M)=Q(M)\land A(M)\land I(M)
+$$
+
+Where
+
+- $Q(M)$ — model quality requirements
+- $A(M)$ — approval requirements
+- $I(M)$ — artifact integrity requirements
+
+## 9.5 Risk-based approvals
+
+| Model use case | Example release policy |
+|---|---|
+| Internal document categorization | Automated tests and approval |
+| Product recommendations | Automated gates and canary |
+| Demand forecasting | Business review and validation |
+| Payment fraud detection | Independent review and monitored rollout |
+| High-impact decision systems | Additional domain and governance review |
+
+## 9.6 Approval implementation platforms
+
+- GitHub Environments
+- GitLab Protected Environments
+- Jenkins approval stages
+- Argo Workflows
+- Open Policy Agent
+- Custom governance services
+
+GitHub environments support deployment protection rules, including required reviewers and branch restrictions. GitLab also supports deployment approvals for protected environments. Availability depends on the platform configuration and subscription. ([docs.github.com](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), [docs.gitlab.com](https://docs.gitlab.com/ci/environments/deployment_approvals/))

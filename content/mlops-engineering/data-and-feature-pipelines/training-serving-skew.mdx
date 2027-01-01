@@ -1,0 +1,249 @@
+---
+id: mlops-engineering.data-and-feature-pipelines.training-serving-skew
+title: "Training-serving Skew"
+description: "Training-serving skew occurs when the features or transformations used during model training differ from those used during production inference."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Training-serving skew occurs when the features or transformations used during model training differ from those used during production inference.
+
+## Mathematical representation
+
+During training:
+
+$$
+x_{\text{train}}=\phi_{\text{train}}(D)
+$$
+
+During serving:
+
+$$
+x_{\text{serve}}=\phi_{\text{serve}}(D)
+$$
+
+For equivalent inputs and prediction times, skew exists when:
+
+$$
+\phi_{\text{train}}(D)
+\neq
+\phi_{\text{serve}}(D)
+$$
+
+Consequently:
+
+$$
+f_\theta(x_{\text{train}})
+\neq
+f_\theta(x_{\text{serve}})
+$$
+
+may occur even though model parameters remain unchanged.
+
+---
+
+## 3.10.1 Types of training-serving skew
+
+| Type | Example |
+|---|---|
+| Transformation skew | Different normalization logic |
+| Schema skew | Feature order differs |
+| Aggregation skew | Different time windows |
+| Temporal skew | Online feature updates are delayed |
+| Missing-value skew | Different imputation rules |
+| Encoding skew | Different category mappings |
+| Precision skew | Different numerical precision |
+| Source skew | Different source tables |
+| Version skew | Different feature definitions |
+| Timezone skew | UTC versus local-time calculations |
+
+---
+
+## 3.10.2 Numerical example — Normalization skew
+
+Training statistics:
+
+$$
+\mu_{\text{train}}=100
+$$
+
+$$
+\sigma_{\text{train}}=20
+$$
+
+Input:
+
+$$
+x=140
+$$
+
+Training transformation:
+
+$$
+z_{\text{train}}
+=\frac{140-100}{20}=2
+$$
+
+Production accidentally uses:
+
+$$
+\mu_{\text{serve}}=120
+$$
+
+$$
+\sigma_{\text{serve}}=10
+$$
+
+$$
+z_{\text{serve}}
+=\frac{140-120}{10}=2
+$$
+
+These happen to match for this particular input, which can hide a bug.
+
+For another input:
+
+$$
+x=160
+$$
+
+$$
+z_{\text{train}}=\frac{160-100}{20}=3
+$$
+
+$$
+z_{\text{serve}}=\frac{160-120}{10}=4
+$$
+
+Suppose:
+
+$$
+f(z)=10z+5
+$$
+
+Training-consistent prediction:
+
+$$
+f(3)=35
+$$
+
+Serving prediction:
+
+$$
+f(4)=45
+$$
+
+Difference:
+
+$$
+\boxed{|\Delta\hat y|=10}
+$$
+
+This demonstrates why parity tests should cover multiple representative inputs.
+
+---
+
+## 3.10.3 Measuring feature skew
+
+### Numerical feature difference
+
+For aligned training-replay and serving feature vectors:
+
+$$
+D_j=
+\frac{1}{n}
+\sum_{i=1}^{n}
+|x_{ij}^{offline}-x_{ij}^{online}|
+$$
+
+### Feature mismatch rate
+
+$$
+MR_j=
+\frac{1}{n}
+\sum_{i=1}^{n}
+\mathbf 1[
+|x_{ij}^{offline}-x_{ij}^{online}|
+>\epsilon_j
+]
+$$
+
+### Prediction discrepancy
+
+$$
+PD=
+\frac{1}{n}
+\sum_{i=1}^{n}
+|f(x_i^{offline})-f(x_i^{online})|
+$$
+
+### Implementation
+
+[See implementation 1 (Python)](#1-python--implementation)
+
+Results:
+
+$$
+MAE=\frac{0+5+0+10}{4}=3.75
+$$
+
+$$
+MR=\frac{2}{4}=50\%
+$$
+
+---
+
+## 3.10.4 Preventing training-serving skew
+
+1. Share feature transformation code.
+2. Version feature definitions.
+3. Save fitted preprocessing pipelines.
+4. Use consistent feature schemas.
+5. Implement point-in-time retrieval.
+6. Compare online features with offline replay.
+7. Log feature values or privacy-safe references at prediction time.
+8. Apply consistent timezone and missing-value policies.
+9. Validate feature freshness.
+10. Run automated feature parity tests.
+
+## Training-serving skew vs data drift
+
+| Training-serving skew | Data drift |
+|---|---|
+| Different feature generation or availability | Changing input population |
+| Often implementation-related | Often environmental or behavioral |
+| Can occur with identical underlying data | Can occur with identical feature logic |
+| Fix pipeline inconsistency | Investigate distribution changes |
+| Detected using aligned replay | Detected using distribution comparisons |
+
+Both conditions can occur simultaneously.
+
+## Implementation
+
+### 1. Python — Implementation
+
+```python
+import numpy as np
+
+offline = np.array([100, 200, 300, 400])
+
+online = np.array([100, 205, 300, 410])
+
+mae = np.mean(
+    np.abs(offline - online)
+)
+
+mismatch_rate = np.mean(
+    ~np.isclose(
+        offline,
+        online,
+        atol=1,
+        rtol=0
+    )
+)
+```

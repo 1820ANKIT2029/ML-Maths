@@ -1,0 +1,179 @@
+---
+id: mlops-engineering.mlops-foundations.experiment-tracking
+title: "Experiment Tracking"
+description: "Experiment tracking is the systematic recording, organization and comparison of ML experiments."
+status: draft
+references:
+  - id: notes-1
+    label: "MLOps Foundations Overview"
+    url: https://chatgpt.com/share/6b3775e3-7494-83e8-b26f-5039de8dfbf5
+---
+
+## Definition
+
+Experiment tracking is the systematic recording, organization and comparison of ML experiments.
+
+An **experiment** groups related training runs.
+
+A **run** represents one execution of a training or evaluation procedure.
+
+## Experiment hierarchy
+
+<Diagram file="mlops-1-5" label="Experiment Tracking — Experiment hierarchy" />
+
+[Open full-size diagram](/figures/mlops-1-5.svg)
+
+## What should be tracked?
+
+| Category | Information |
+|---|---|
+| Parameters | Learning rate, depth, batch size |
+| Metrics | Accuracy, F1, RMSE, loss |
+| Artifacts | Models, plots, reports |
+| Dataset | Version, fingerprint, split |
+| Source code | Git commit |
+| Environment | Python, dependencies, GPU |
+| Execution | Start time, duration, status |
+| Tags | Author, purpose, model family |
+| Resources | CPU, memory, GPU utilization |
+
+## Experiment representation
+
+An experiment run can be represented as:
+
+$$
+R_i=(C_i,D_i,H_i,E_i,S_i,M_i,A_i)
+$$
+
+Where:
+
+- $C_i$ — code version.
+- $D_i$ — dataset version.
+- $H_i$ — hyperparameters.
+- $E_i$ — execution environment.
+- $S_i$ — random seed information.
+- $M_i$ — evaluation metrics.
+- $A_i$ — generated artifacts.
+
+## Example experiment comparison
+
+Illustrative results:
+
+| Run | Model | MAE ↓ | RMSE ↓ | Latency ↓ |
+|---|---|---:|---:|---:|
+| 001 | Linear Regression | 22 | 31 | 2 ms |
+| 002 | Random Forest | 14 | 20 | 25 ms |
+| 003 | XGBoost | 12 | 18 | 15 ms |
+| 004 | Neural Network | 11 | 17 | 80 ms |
+
+If the production latency requirement is 30 ms, XGBoost is the strongest candidate by MAE among the eligible models.
+
+## Constrained model selection
+
+$$
+M^*=\arg\min_{M\in\mathcal M}
+\operatorname{MAE}(M)
+$$
+
+Subject to:
+
+$$
+\operatorname{Latency}(M)\leq30\text{ ms}
+$$
+
+$$
+\operatorname{Memory}(M)\leq1\text{ GB}
+$$
+
+Use validation data for model selection and reserve the test set for final evaluation.
+
+## MLflow example
+
+[See implementation 1 (MLflow)](#1-mlflow--mlflow-example)
+
+## Tracking training curves
+
+For neural networks:
+
+[See implementation 2 (MLflow)](#2-mlflow--tracking-training-curves)
+
+This helps identify:
+
+- Overfitting.
+- Underfitting.
+- Training instability.
+- Convergence.
+- Learning rate problems.
+
+## Tools
+
+- MLflow
+- Weights & Biases
+- TensorBoard
+- Comet
+- ClearML
+- Aim
+
+## Implementation
+
+### 1. MLflow — MLflow example
+
+```python
+import mlflow
+import mlflow.sklearn
+
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import mean_absolute_error
+
+mlflow.set_experiment("ticket-demand")
+
+with mlflow.start_run():
+
+    params = {
+        "n_estimators": 200,
+        "max_depth": 10,
+        "random_state": 42
+    }
+
+    mlflow.log_params(params)
+
+    model = RandomForestRegressor(**params)
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_val)
+
+    mae = mean_absolute_error(
+        y_val,
+        predictions
+    )
+
+    mlflow.log_metric("mae", mae)
+
+    mlflow.set_tag("dataset_version", "v3")
+
+    mlflow.sklearn.log_model(
+        model,
+        name="model"
+    )
+```
+
+### 2. MLflow — Tracking training curves
+
+```python
+for epoch in range(epochs):
+
+    train_loss = train_one_epoch()
+    val_loss = validate()
+
+    mlflow.log_metric(
+        "train_loss",
+        train_loss,
+        step=epoch
+    )
+
+    mlflow.log_metric(
+        "val_loss",
+        val_loss,
+        step=epoch
+    )
+```
