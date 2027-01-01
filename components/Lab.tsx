@@ -1,3 +1,4 @@
+import { DeepLearningLab } from "./DeepLearningLab";
 import { ReinforcementLab } from "./ReinforcementLab";
 import { useState } from "react";
 import { UnsupervisedLab } from "./UnsupervisedLab";
@@ -442,7 +443,9 @@ export function Lab({ kind }: { kind: string }) {
         </button>
       )}
       <div className="lab-result" aria-live="polite">
-        {kind.startsWith("rl") ? (
+        {kind.startsWith("dl") ? (
+          <DeepLearningLab kind={kind} values={values} />
+        ) : kind.startsWith("rl") ? (
           <ReinforcementLab kind={kind} values={values} />
         ) : (
           <Result kind={kind} values={values} radius={radius} />

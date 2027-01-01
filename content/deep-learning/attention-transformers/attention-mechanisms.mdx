@@ -88,16 +88,10 @@ $$
 k_1=(1,0),\quad k_2=(0,1),\quad k_3=(-1,-1)
 $$
 
-Query component $q_1$
-Query component $q_2$
----
-Attention distribution
-Key 1
-53.4%
-Key 2
-37.5%
-Key 3
-9.1%
+Adjust the query components $q_1$ and $q_2$ to compare the three scaled dot-product weights.
+
+<Lab kind="dlAttention" />
+
 Changing the query changes which values receive greater attention.
 
 ## Computational complexity
@@ -138,13 +132,15 @@ Different heads can learn different relationships, such as positional dependenci
 ### MHA, MQA and GQA
 
 <Diagram file="dl-s3-00" label="Multi-head attention (MHA) KV heads" />
-MHA
+
 One KV head per query head.
+
 <Diagram file="dl-s3-01" label="Grouped-query attention (GQA) KV heads" />
-GQA
+
 Groups of query heads share KV heads.
+
 <Diagram file="dl-s3-02" label="Multi-query attention (MQA) KV heads" />
-MQA
+
 All query heads share one KV head.
 
 | Mechanism | KV heads | Trade-off |
@@ -191,10 +187,11 @@ M_{ij}=
 $$
 
 <Diagram file="dl-s3-03" label="Bidirectional self-attention mask" />
-Bidirectional self-attention
+
 All input tokens
+
 <Diagram file="dl-s3-04" label="Causal self-attention mask" />
-Causal self-attention
+
 Past and current tokens
 
 ## 1.4 Sparse attention
@@ -210,17 +207,16 @@ $$
 where $\mathcal N(i)$ represents the allowed attention neighborhood.
 
 <Diagram file="dl-s3-05" label="Dense attention connectivity matrix" />
-Dense
+
 <Diagram file="dl-s3-06" label="Local sliding-window sparse attention matrix" />
-Sliding window
-<Diagram file="dl-s3-07" label="Strided sparse attention matrix" />
-Local + global
-<Diagram file="dl-s3-08" label="Sparse attention pattern" />
-Strided
-<Diagram file="dl-s3-09" label="Sparse attention pattern" />
-Block sparse
-<Diagram file="dl-s3-10" label="FlashAttention tiled computation" />
-Random sparse
+
+<Diagram file="dl-s3-07" label="Local and global attention matrix" />
+
+<Diagram file="dl-s3-08" label="Strided attention matrix" />
+
+<Diagram file="dl-s3-09" label="Block sparse attention matrix" />
+
+<Diagram file="dl-s3-10" label="Random sparse attention matrix" />
 
 | Pattern | Main idea | Attention complexity |
 | --- | --- | --- |

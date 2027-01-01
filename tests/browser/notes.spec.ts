@@ -51,7 +51,7 @@ test.describe("supplied revision notes", () => {
     const sources = new Set<string>();
     for (const id of Object.keys(records)) {
       if (
-        !/^((?:un)?supervised-learning-algorithms|reinforcement-learning|ml-pipeline-concepts|generative-ai-engineering|model-compression-efficiency-deployment)\./.test(
+        !/^((?:un)?supervised-learning-algorithms|deep-learning|reinforcement-learning|ml-pipeline-concepts|generative-ai-engineering|model-compression-efficiency-deployment)\./.test(
           id,
         )
       )
@@ -69,6 +69,7 @@ test.describe("supplied revision notes", () => {
     expect([...sources].some((src) => src.includes("/figures/unsupervised-"))).toBe(true);
     expect([...sources].some((src) => src.includes("/figures/rl-s4-"))).toBe(true);
     expect([...sources].some((src) => src.includes("/figures/compression-"))).toBe(true);
+    expect([...sources].some((src) => src.includes("/figures/dl-notes-"))).toBe(true);
     await page.goto("./library/ml-pipeline-concepts/");
     const failed = await page.evaluate(
       async (urls) => {
@@ -89,6 +90,26 @@ test.describe("supplied revision notes", () => {
       [...sources],
     );
     expect(failed).toEqual([]);
+  });
+  test("deep learning calculators respond to keyboard input on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const prefix = "./library/deep-learning/";
+    await page.goto(prefix + "attention-transformers/transformer-building-blocks/");
+    const cache = page.locator('[data-lab="dlCache"]');
+    await cache.scrollIntoViewIfNeeded();
+    await expect(cache.locator(".lab-result")).toContainText("0.5 GiB");
+    await cache.getByRole("slider", { name: "Batch size" }).press("ArrowRight");
+    await expect(cache.locator(".lab-result")).toContainText("1 GiB");
+    await page.goto(prefix + "convolutional-networks-cnns/padding-stride/");
+    await page.getByLabel("Toggle theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const conv = page.locator('[data-lab="dlConv"]');
+    await conv.scrollIntoViewIfNeeded();
+    await expect(conv.locator(".lab-result")).toContainText("32 × 32");
+    await conv.getByRole("slider", { name: "Stride" }).press("ArrowRight");
+    await expect(conv.locator(".lab-result")).toContainText("16 × 16");
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 375);
   });
   test("RL examples recompute values and relabel goals on mobile", async ({ page }) => {
     const prefix = "./library/reinforcement-learning/";

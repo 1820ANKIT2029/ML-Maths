@@ -6,6 +6,71 @@ export type Control = [
   step?: number,
 ];
 export const controls: Record<string, Control[]> = {
+  dlSoftmax: [
+    ["Class A", 2, -5, 5, 0.1],
+    ["Class B", 1, -5, 5, 0.1],
+    ["Class C", -1, -5, 5, 0.1],
+    ["Temperature", 1, 0.1, 3, 0.1],
+  ],
+  dlAttention: [
+    ["Query component 1", 1, -3, 3, 0.1],
+    ["Query component 2", 0.5, -3, 3, 0.1],
+  ],
+  dlGraph: [
+    ["Node 1 score", 2, -5, 5, 0.5],
+    ["Node 2 score", 3, -5, 5, 0.5],
+    ["Node 3 score", 4, -5, 5, 0.5],
+  ],
+  dlSmooth: [["Smoothing ε", 0.2, 0, 1, 0.01]],
+  dlActivation: [["Curve (0 shows all)", 0, 0, 5]],
+  dlDropout: [
+    ["Dropout probability", 0.3, 0, 0.8, 0.1],
+    ["Mask seed", 14, 0, 100],
+  ],
+  dlOptimizer: [
+    ["Learning rate", 0.06, 0.005, 0.16, 0.005],
+    ["Iterations", 25, 1, 100],
+    ["Optimizer index", 0, 0, 4],
+  ],
+  dlConv: [
+    ["Input size", 32, 8, 64],
+    ["Kernel size", 3, 1, 7, 2],
+    ["Padding", 1, 0, 5],
+    ["Stride", 1, 1, 4],
+    ["Dilation", 1, 1, 4],
+  ],
+  dlMemory: [
+    ["Previous memory", 0.8, -2, 2, 0.1],
+    ["Forget gate", 0.9, 0, 1, 0.05],
+    ["Input gate", 0.3, 0, 1, 0.05],
+    ["Candidate memory", -0.5, -1, 1, 0.05],
+    ["Output gate", 0.7, 0, 1, 0.05],
+  ],
+  dlGradient: [["Local gradient multiplier", 0.8, 0.5, 1.2, 0.05]],
+  dlDecay: [["Memory retention", 0.9, 0, 1, 0.01]],
+  dlCache: [
+    ["Batch size", 1, 1, 16],
+    ["Layers", 32, 8, 80, 8],
+    ["Sequence length", 4096, 1024, 32768, 1024],
+    ["KV layout (0 MQA, 1 GQA, 2 MHA)", 1, 0, 2],
+    ["Precision (0 INT8, 1 FP16/BF16, 2 FP32)", 1, 0, 2],
+  ],
+  dlRope: [["Token position", 2, 0, 12]],
+  dlGaussian: [
+    ["Mean", 1, -2.5, 2.5, 0.1],
+    ["Standard deviation", 0.8, 0.3, 2, 0.1],
+  ],
+  dlNoise: [["Diffusion step", 500, 0, 1000, 10]],
+  dlFocal: [["Focusing parameter γ", 2, 0, 5, 0.5]],
+  dlScale: [["Compound scaling φ", 2, 0, 6]],
+  dlPenalty: [
+    ["Gradient norm", 1.8, 0, 3, 0.05],
+    ["Penalty weight", 10, 0, 20],
+  ],
+  dlKernel: [
+    ["Output position", 4, 0, 8],
+    ["Kernel (0 edge, 1 blur, 2 sharpen)", 0, 0, 2],
+  ],
   rlValue: [
     ["Action 1 probability (%)", 40, 0, 100, 5],
     ["Q₁", 10, 0, 20],

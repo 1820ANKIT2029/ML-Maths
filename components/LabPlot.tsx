@@ -1,4 +1,4 @@
-export const colors = ["var(--accent)", "#6286de", "#dc8128", "#b673bf"];
+export const colors = ["var(--accent)", "#6286de", "#dc8128", "#b673bf", "#16a34a"];
 export function Plot({
   domain,
   curves,
@@ -33,7 +33,7 @@ export function Plot({
     <>
       <svg
         role="img"
-        aria-label={curves.map(([s]) => s).join(", ")}
+        aria-label={curves.map(([s]) => s).join(", ") || pointLabel}
         viewBox="0 0 390 202"
       >
         <g fill="currentColor" fontSize="11">

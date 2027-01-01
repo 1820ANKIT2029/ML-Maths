@@ -47,6 +47,8 @@ For a new visualization type, add a Zod schema and an MDX adapter in `components
 
 The unsupervised learning examples use the same `Lab` component. Their controls are in `lib/examples.ts`, the supplied observations are in `lib/unsupervised-data.json`, and the calculations and charts live in `components/UnsupervisedLab.tsx`. Source chapter numbering continues across the topic pages. Keep the taxonomy notes with their chapter overviews.
 
+Deep learning articles use `Diagram` for static illustrations and `Lab` for adjustable examples. Register the control names and ranges in `lib/examples.ts` and implement the corresponding `dl` case in `components/DeepLearningLab.tsx`. For example, `<Lab kind="dlConv" />` computes the effective kernel and output shape. Keep fixed illustrations separate from live results and link the original notes in the article references.
+
 Reinforcement learning examples use `<Lab kind="rlQ" />` and other `rl` controls defined in `lib/examples.ts`. Keep calculations and plots in `components/ReinforcementLab.tsx`. Label fixed calculations as initial examples so readers can distinguish them from live slider results. Use `Diagram` for static figures.
 
 ## Review
