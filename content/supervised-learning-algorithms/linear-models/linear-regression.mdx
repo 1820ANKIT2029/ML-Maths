@@ -99,3 +99,76 @@ $$
 $$
 
 **Limitation:** Multicollinearity can make parameter estimation unstable.
+
+## Implementation
+
+How well does body mass index (BMI) alone predict the diabetes progression score one year later? Both examples use the scaled `bmi` feature from scikit-learn's diabetes dataset. The same random split reserves 89 observations for testing and leaves 353 for fitting.
+
+### NumPy
+
+The first column of `A` contains ones so that each prediction includes the intercept. The second column contains scaled BMI. The least-squares solver finds both weights without explicitly inverting $A^\top A$.
+
+```python title="linear_regression_numpy.py"
+import numpy as np
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+data = load_diabetes()
+X = data.data[:, [data.feature_names.index("bmi")]]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, data.target, test_size=0.2, random_state=42
+)
+
+A = np.column_stack([np.ones(len(X_train)), X_train])
+bias, slope = np.linalg.lstsq(A, y_train, rcond=None)[0]
+pred = bias + slope * X_test[:, 0]
+
+mae = np.mean(np.abs(y_test - pred))
+print(f"Intercept: {bias:.2f}, slope: {slope:.2f}, MAE: {mae:.2f}")
+```
+
+### scikit-learn
+
+`LinearRegression` fits the intercept automatically. Pass only the BMI column and read the slope from `coef_[0]`.
+
+```python title="linear_regression_sklearn.py"
+import numpy as np
+from sklearn.datasets import load_diabetes
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+
+data = load_diabetes()
+X = data.data[:, [data.feature_names.index("bmi")]]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, data.target, test_size=0.2, random_state=42
+)
+
+model = LinearRegression().fit(X_train, y_train)
+bias, slope = model.intercept_, model.coef_[0]
+pred = model.predict(X_test)
+
+mae = np.mean(np.abs(y_test - pred))
+print(f"Intercept: {bias:.2f}, slope: {slope:.2f}, MAE: {mae:.2f}")
+```
+
+### Results
+
+Both implementations give the same results to two decimal places.
+
+| Intercept | Slope | Test mean absolute error (MAE) |
+| ---: | ---: | ---: |
+| 152.00 | 998.58 | 52.26 points |
+
+<Diagram file="linear-regression-diabetes-bmi" label="The fitted line rises with scaled BMI, but test scores vary widely at similar BMI values." />
+
+### From the equation to the code
+
+In $\hat{\mathbf y}=X\mathbf w$, the design matrix $X$ is `A` in the NumPy fit, and the entries of $\mathbf w$ are `bias` and `slope`. For a scaled BMI value $x$, the fitted line is approximately
+
+$$
+\hat y = 152.00 + 998.58x.
+$$
+
+An increase of $0.01$ in scaled BMI raises the predicted score by about $9.99$ points. The vertical distance from a test observation to the line is its absolute prediction error.
+
+OLS minimizes the sum of **squared errors on the training data**. Here we evaluate the **mean absolute error on held-out data** with `np.mean(np.abs(y_test - pred))`. People with similar BMI values can have very different scores, so even the best-fitting training line misses by 52.26 points on average on the test set.

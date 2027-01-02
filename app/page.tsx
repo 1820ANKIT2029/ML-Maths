@@ -30,22 +30,28 @@ export default function Overview() {
             <BookOpen size={17} />
             {(items.length - roots.length).toLocaleString("en-US")} topics
           </div>
-          <a className="roadmap-link" href={base + "/roadmap/"}>
-            Explore the learning roadmap &rarr;
-          </a>
+          <nav className="links study-nav" aria-label="Learning tools">
+            <a className="roadmap-link" href={base + "/roadmap/"}>
+              Learning roadmap
+            </a>
+            <a href={base + "/laboratory/"}>Laboratory</a>
+            <a href={base + "/research/"}>Research Hub</a>
+          </nav>
         </div>
         <Surface />
       </section>
-      <Diagrams />
+      <Diagrams labels={roots.map((root) => root.title)} />
       <Categories items={roots} />
       <section className="below">
         <h2>Reference tools</h2>
         <div className="links">
+          <a href={base + "/library/"}>Category index</a>
           <a href={href("core-mathematical-prerequisites")}>
             Core mathematical prerequisites
           </a>
           <a href={base + "/formulas/"}>Formula reference</a>
           <a href={base + "/compare/"}>Model comparison</a>
+          <a href={base + "/bookmarks/"}>Revise bookmarks</a>
         </div>
         <Recent />
         <h2>Recently updated</h2>
@@ -60,8 +66,9 @@ export default function Overview() {
         )}
         <h2>Library coverage</h2>
         <p>
-          {authored.length} of {items.length.toLocaleString("en-US")} entries
-          have article content, including category pages.
+          {authored.length.toLocaleString("en-US")} of{" "}
+          {items.length.toLocaleString("en-US")} entries have article content,
+          including category pages.
         </p>
       </section>
     </div>

@@ -7,7 +7,7 @@ export const items: Item[] = JSON.parse(
 );
 export const articles: Record<
   string,
-  Pick<Article, "meta" | "headings" | "readingMinutes">
+  Pick<Article, "meta" | "headings" | "labs" | "readingMinutes">
 > = JSON.parse(readFileSync("generated/articles.json", "utf8"));
 export const index = new Map(items.map((i) => [i.id, i]));
 const byParent = new Map<string, Item[]>();
@@ -26,9 +26,9 @@ export function namedFormulas() {
     readFileSync("generated/formulas.json", "utf8"),
   ) as IndexedFormula[];
 }
-export function firstEquations() {
+export function firstEquations(formulas: IndexedFormula[]) {
   const pages = new Map<string, Record<string, string>>();
-  for (const f of namedFormulas().slice(0, 12))
+  for (const f of formulas.slice(0, 12))
     if (!pages.has(f.asset))
       pages.set(
         f.asset,

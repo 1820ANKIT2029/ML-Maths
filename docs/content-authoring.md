@@ -9,6 +9,8 @@
 
 ## Add the supplied material
 
+Start with the [topic template](topic-template.md). Choose only sections that have a source. A heading is optional if a shorter explanation works better in prose.
+
 Create a UTF-8 `.mdx` file anywhere below `content/`. Filenames are independent of routing. Use only trusted authors’ files. The build evaluates reviewed repository MDX. It rejects module declarations, spread attributes, standalone expressions and arbitrary calls. Use literal data for experiments and literal String.raw templates with optional trim() for TeX. Treat the compiler and cache as trusted build inputs. Review pasted material, strip unintended executable expressions, and preserve all prose, equations, proofs, qualifications, units, figures, references and code.
 
 The following is a template for a pending record. Replace the placeholder with a supplied description. If no description exists, omit the file and leave the entry pending.
@@ -45,10 +47,10 @@ Apply this pattern when a model example is requested. Work only on the selected 
 2. **Show the mathematics in NumPy.** Under `### NumPy`, implement the calculation directly. For a complex model, demonstrate one clearly named operation, such as an attention forward pass. State what the example covers and which steps a library handles.
 3. **Show a standard library fit.** Use a separate heading such as `### scikit-learn` or `### PyTorch`. Choose frameworks that suit the model. Use the same data, preprocessing, split, seed and evaluation method across versions. Fit learned preprocessing on training data only. For unsupervised tasks, choose an appropriate comparison such as reconstruction error.
 4. **Make each snippet runnable on its own.** Include imports, data loading, the calculation and printed output in a fenced Python block. Optionally add `title="linear_regression.py"` after the language on the opening fence. Keep Python imports inside the fence and MDX declarative.
-5. **Share the results.** Run each snippet independently before reporting values. Compare outputs at the displayed precision and explain meaningful differences. If execution is unavailable, leave numerical results pending. Use a labeled plot from the same run where it helps, with a short text interpretation.
+5. **Prepare results for Google Colab.** Let the user run each self-contained snippet in Colab. Do not execute examples unless explicitly asked. Include code to print metrics and generate a labeled plot where useful. Explain what to compare and leave numerical results pending until the user supplies them or requests execution.
 6. **Connect the equation to the code.** Explain how the page's symbols correspond to the arrays, parameters and operations. Distinguish the training objective from the reported evaluation metric.
 
-**Presentation when UI work is requested.** Use keyboard-accessible framework tabs with NumPy selected initially, syntax highlighting and a Copy button for the active snippet. Keep shared results and the plot below the tabs. Put the equation walkthrough in an expandable “From the equation to the code” section. Keep the article readable without JavaScript. Use ordinary headings and fences until the shared renderer supports these controls.
+**Presentation.** Write ordinary headings and fences. When consecutive third-level framework sections start with NumPy under `## Implementation`, the reader presents them as keyboard-accessible tabs. Supported following labels include scikit-learn, PyTorch, TensorFlow, TensorFlow/Keras and Keras. Keep shared results and the plot under `### Results` after the framework sections. A following `### From the equation to the code` becomes a disclosure. Both snippets, their headings and the explanation remain in the static document. Keep the generated heading IDs unique so deep links can select a framework.
 
 ### Linear Regression reference
 

@@ -158,28 +158,6 @@ const kernelDefs: {
   },
 ];
 
-export const extraLabKinds = new Set([
-  "kdeBandwidth",
-  "kdeKernels",
-  "kdeCurse",
-  "parzenWindow",
-  "gmmDensity",
-  "emDensity",
-  "affineFlow",
-  "jacobianArea",
-  "anomalyCutoff",
-  "iforestScore",
-  "lofRatio",
-  "mahalanobis",
-  "ecodTail",
-  "baseRate",
-  "hybridScore",
-  "vaeKl",
-  "boltzmannTemp",
-  "emGenerative",
-  "bmActivation",
-]);
-
 export function UnsupervisedExtrasLab({
   kind,
   values: [a, b, c],

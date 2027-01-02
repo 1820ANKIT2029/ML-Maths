@@ -180,7 +180,7 @@ export function Diagrams({
       style={{ position: "absolute" }}
     >
       <defs>
-        {Array.from({ length: 17 }, (_, i) => {
+        {Array.from({ length: labels.length }, (_, i) => {
           const label = labels[i] ?? defaultLabels[i] ?? "";
           return (
             <symbol

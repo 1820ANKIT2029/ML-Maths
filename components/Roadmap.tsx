@@ -1,6 +1,6 @@
 ﻿import { readFileSync } from "node:fs";
 import { index } from "@/lib/library";
-import { href } from "@/lib/site";
+import { base, href } from "@/lib/site";
 import LevelStatus, { RoadmapLinks } from "./LevelStatus";
 import type { compileRoadmap } from "@/lib/roadmap";
 
@@ -116,12 +116,15 @@ export default function Roadmap() {
   );
   return (
     <div className="roadmap">
-      <RoadmapLinks />
       <p>
         Start at level 0 or choose a path for your goal. The estimates assume
         10–15 hours a week. You can start a specialization as soon as you meet
         its prerequisites.
       </p>
+      <RoadmapLinks
+        levels={sections.filter((s) => s.duration).map((s) => s.title)}
+      />
+      <h2 className="sr-only">Career paths</h2>
       <details className="path-list">
         <summary>Choose a career path</summary>
         {Object.entries(paths).map(([name, steps]) => (
@@ -136,6 +139,10 @@ export default function Roadmap() {
           </div>
         ))}
       </details>
+      <nav className="links" aria-label="Study tools">
+        <a href={base + "/laboratory/"}>Laboratory</a>
+        <a href={base + "/research/"}>Research Hub</a>
+      </nav>
       <h2>Study sequence</h2>
       <p>
         Follow levels 0–8 in order. From level 8, choose a domain, Bayesian ML

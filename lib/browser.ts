@@ -1,5 +1,9 @@
 import { base, type Item } from "./site";
-export type Entry = Item & { keywords: string[]; authored?: boolean };
+export type Entry = Item & {
+  keywords: string[];
+  authored?: boolean;
+  difficulty?: string;
+};
 const branches = new Map<string, Promise<Item[]>>();
 export function descendants(root: string) {
   if (!/^[a-z0-9-]+$/.test(root)) throw Error("Invalid category");

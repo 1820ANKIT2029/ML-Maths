@@ -27,3 +27,5 @@ Use the same comparison keys across models. Typical dimensions include mathemati
 A missing file produces a pending entry. An explicit pending record may supply metadata but must have an empty body. All other statuses require a body. The registry accepts only one article per ID. No date or author is inferred from the filesystem.
 
 Repeated list entries, repeated reference IDs and duplicate typed relationships fail validation. The prerequisite graph must be acyclic. Use different aliases for genuinely different search terms and verify their source in the article. See `generated/coverage.json` for category totals and status counts after ingestion.
+
+The coverage field `pending` includes explicit pending entries and missing records. `missingFiles` lists only IDs with no MDX record. The optional `--require-files` ingestion flag fails on these IDs. `repairedHeadings` records each skipped heading level normalized during rendering, with the article ID and anchor for editorial review. Empty headings, extra H1s, reserved IDs and duplicate anchors fail compilation. The renderer reserves `main`, `section-links`, `topic-list` and `connections`.

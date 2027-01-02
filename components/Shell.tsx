@@ -1,8 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useRef, useMemo } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import * as Menu from "@radix-ui/react-dropdown-menu";
 import {
   BookOpen,
   Bookmark,
@@ -11,7 +9,6 @@ import {
   ChevronDown,
   ChevronsDownUp,
   Menu as Bars,
-  X,
   Search,
   Sun,
   Moon,
@@ -38,6 +35,14 @@ import { base, href, repo, resources, type Item, type Tool } from "@/lib/site";
 import { read, save, descendants } from "@/lib/browser";
 import dynamic from "next/dynamic";
 
+const ResourceMenu = dynamic(() => import("./ResourceMenu"), {
+  loading: () => (
+    <button aria-busy="true">
+      More <ChevronDown size={14} />
+    </button>
+  ),
+});
+const LibraryDialog = dynamic(() => import("./LibraryDialog"));
 const Finder = dynamic(() => import("./Finder"));
 const icons = [
   Shapes,
@@ -107,20 +112,27 @@ function Sidebar({
   }, [active, roots]);
   useEffect(() => {
     let live = true;
-    for (const root of new Set(open.map((id) => id.split(".")[0]))) {
-      if (tree[root] || failed.includes(root)) continue;
-      descendants(root)
-        .then((items) => {
-          if (live) setTree((old) => ({ ...old, [root]: items }));
-        })
-        .catch(() => {
-          if (live) setFailed((old) => [...old, root]);
-        });
+    const desktop = matchMedia("(min-width: 981px)");
+    function loadBranches() {
+      if (!mobile && !desktop.matches) return;
+      for (const root of new Set(open.map((id) => id.split(".")[0]))) {
+        if (tree[root] || failed.includes(root)) continue;
+        descendants(root)
+          .then((items) => {
+            if (live) setTree((old) => ({ ...old, [root]: items }));
+          })
+          .catch(() => {
+            if (live) setFailed((old) => [...old, root]);
+          });
+      }
     }
+    loadBranches();
+    desktop.addEventListener("change", loadBranches);
     return () => {
       live = false;
+      desktop.removeEventListener("change", loadBranches);
     };
-  }, [tree, open, failed]);
+  }, [tree, open, failed, mobile]);
   useEffect(() => {
     const el = panel.current?.querySelector<HTMLElement>(
       '[aria-current="page"]',
@@ -200,16 +212,6 @@ function Sidebar({
   }
   return (
     <nav className="side" ref={panel} aria-label="Library navigation">
-      {mobile && (
-        <>
-          <div className="flex justify-between items-center px-3 mb-3">
-            <Dialog.Title>ML Reference</Dialog.Title>
-            <Dialog.Close aria-label="Close menu">
-              <X />
-            </Dialog.Close>
-          </div>
-        </>
-      )}
       {[
         ["Overview", "/", BookOpen],
         ["Bookmarks", "/bookmarks/", Bookmark],
@@ -219,11 +221,7 @@ function Sidebar({
           key={String(name)}
           className="shortcut"
           href={base + String(url)}
-          aria-current={
-            path === url || (url === "/" && path === "/library/")
-              ? "page"
-              : undefined
-          }
+          aria-current={path === url ? "page" : undefined}
         >
           <Icon size={17} />
           {String(name)}
@@ -234,7 +232,12 @@ function Sidebar({
           ...primary.slice(1),
           ...extra.map((k) => [resources[k], "/" + k + "/"]),
         ].map(([name, url]) => (
-          <a key={name} className="shortcut" href={base + url}>
+          <a
+            key={name}
+            className="shortcut"
+            href={base + url}
+            aria-current={path === url ? "page" : undefined}
+          >
             {name}
           </a>
         ))}
@@ -255,32 +258,40 @@ function Sidebar({
 export default function Shell({ roots }: { roots: Item[] }) {
   const pathname = usePathname();
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
-  const [search, setSearch] = useState(false);
+  const [dialog, setDialog] = useState<"menu" | "search" | null>(null);
+  const [menuReady, loadMenu] = useState(false);
+  const menuActive = extra.some((k) => path === "/" + k + "/");
+  const trigger = useRef<HTMLElement | null>(null);
+  function showDialog(kind: "menu" | "search") {
+    trigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setDialog(kind);
+  }
   useEffect(() => {
     function hotkey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setSearch(true);
+        if (!dialog) showDialog("search");
       }
     }
     window.addEventListener("keydown", hotkey);
     return () => window.removeEventListener("keydown", hotkey);
-  }, []);
+  }, [dialog]);
   return (
     <>
       <header className="top">
         <div className="top-inner">
-          <Dialog.Root>
-            <Dialog.Trigger className="mobile icon" aria-label="Open menu">
-              <Bars size={21} />
-            </Dialog.Trigger>
-            <Dialog.Portal>
-              <Dialog.Overlay className="overlay" />
-              <Dialog.Content className="drawer" aria-describedby={undefined}>
-                <Sidebar roots={roots} path={path} mobile />
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+          <button
+            className="mobile icon"
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            aria-expanded={dialog === "menu"}
+            onClick={() => showDialog("menu")}
+          >
+            <Bars size={21} />
+          </button>
           <a className="brand" href={base + "/"}>
             <svg
               width="33"
@@ -310,49 +321,50 @@ export default function Shell({ roots }: { roots: Item[] }) {
                 {label}
               </a>
             ))}
-            <Menu.Root>
-              <Menu.Trigger
-                data-active={extra.some((k) => path === "/" + k + "/")}
+            {menuReady ? (
+              <ResourceMenu tools={extra} active={menuActive} />
+            ) : (
+              <button
+                aria-haspopup="menu"
+                aria-expanded={false}
+                data-active={menuActive}
+                onClick={() => loadMenu(true)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    loadMenu(true);
+                  }
+                }}
               >
                 More <ChevronDown size={14} />
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Content className="popup" sideOffset={6}>
-                  {extra.map((k) => (
-                    <Menu.Item key={k} asChild>
-                      <a href={base + "/" + k + "/"}>{resources[k]}</a>
-                    </Menu.Item>
-                  ))}
-                </Menu.Content>
-              </Menu.Portal>
-            </Menu.Root>
+              </button>
+            )}
           </nav>
-          <Dialog.Root open={search} onOpenChange={setSearch}>
-            <Dialog.Trigger
-              className="search-trigger"
-              aria-label="Search library"
-              aria-keyshortcuts="Control+k Meta+k"
+          <button
+            aria-haspopup="dialog"
+            aria-expanded={dialog === "search"}
+            onClick={() => showDialog("search")}
+            className="search-trigger"
+            aria-label="Search library"
+            aria-keyshortcuts="Control+k Meta+k"
+          >
+            <Search size={18} />
+            <span>Search library…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          {dialog && (
+            <LibraryDialog
+              menu={dialog === "menu"}
+              close={() => setDialog(null)}
+              restoreFocus={() => trigger.current?.focus()}
             >
-              <Search size={18} />
-              <span>Search library…</span>
-              <kbd>Ctrl K</kbd>
-            </Dialog.Trigger>
-            <Dialog.Portal>
-              <Dialog.Overlay className="overlay" />
-              <Dialog.Content
-                className="search-modal"
-                aria-describedby={undefined}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <Dialog.Title>Search library</Dialog.Title>
-                  <Dialog.Close aria-label="Close search">
-                    <X size={20} />
-                  </Dialog.Close>
-                </div>
+              {dialog === "menu" ? (
+                <Sidebar roots={roots} path={path} mobile />
+              ) : (
                 <Finder />
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
+              )}
+            </LibraryDialog>
+          )}
           <div className="actions">
             {repo && (
               <a

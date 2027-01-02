@@ -1,9 +1,4 @@
-import { DeepLearningLab } from "./DeepLearningLab";
-import { ReinforcementLab } from "./ReinforcementLab";
-import { useState } from "react";
-import { TopicLab } from "./TopicLab";
-import { UnsupervisedLab } from "./UnsupervisedLab";
-import { UnsupervisedExtrasLab, extraLabKinds } from "./UnsupervisedExtrasLab";
+import { lazy, Suspense, useState } from "react";
 import {
   controls,
   betaDensity,
@@ -14,8 +9,36 @@ import {
   targets,
 } from "@/lib/examples";
 import { Plot, colors } from "./LabPlot";
-import { PipelineLab } from "./PipelineLab";
 import { BayesianLab, bayesianOptions } from "./BayesianLab";
+const extraLabKinds = new Set([
+  "kdeBandwidth",
+  "kdeKernels",
+  "kdeCurse",
+  "parzenWindow",
+  "gmmDensity",
+  "emDensity",
+  "affineFlow",
+  "jacobianArea",
+  "anomalyCutoff",
+  "iforestScore",
+  "lofRatio",
+  "mahalanobis",
+  "ecodTail",
+  "baseRate",
+  "hybridScore",
+  "vaeKl",
+  "boltzmannTemp",
+  "emGenerative",
+  "bmActivation",
+]);
+
+const DeepLearningLab = lazy(() => import("./DeepLearningLab").then(m => ({ default: m.DeepLearningLab })));
+const ReinforcementLab = lazy(() => import("./ReinforcementLab").then(m => ({ default: m.ReinforcementLab })));
+const TopicLab = lazy(() => import("./TopicLab").then(m => ({ default: m.TopicLab })));
+const PipelineLab = lazy(() => import("./PipelineLab").then(m => ({ default: m.PipelineLab })));
+const UnsupervisedLab = lazy(() => import("./UnsupervisedLab").then(m => ({ default: m.UnsupervisedLab })));
+const UnsupervisedExtrasLab = lazy(() => import("./UnsupervisedExtrasLab").then(m => ({ default: m.UnsupervisedExtrasLab })));
+
 const pct = (v: number) => (100 * v).toFixed(2) + "%";
 function Result({
   kind,
@@ -398,6 +421,9 @@ function Result({
   }
 }
 export function Lab({ kind }: { kind: string }) {
+  return <Suspense fallback={<p role="status">Loading example…</p>}><Controls kind={kind} /></Suspense>;
+}
+function Controls({ kind }: { kind: string }) {
   const fields = controls[kind],
     initial = fields.map((f) => f[1]);
   const [revision, reset] = useState(0);

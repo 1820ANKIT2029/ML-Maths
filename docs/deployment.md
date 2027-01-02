@@ -37,6 +37,8 @@ For Cloudflare Pages or Netlify, set the build command to `npm run build` and th
 
 ## Validation
 
+Serve `404.html` for unknown routes with HTTP status 404. The local preview does this for missing files. Keep the origin and prefix identical across build and verify. The verifier checks canonical and Open Graph URLs for a configured origin before writing the sitemap. Without an origin, the preview deliberately omits absolute metadata. Check the host's compression and caching separately. Use long immutable caching for content-hashed assets only. Refresh HTML, branch lists, the topic catalog and Pagefind metadata together.
+
 `npm run e2e` launches the preview server for the current export on port 4184. Keep the same base path used for the build. Chrome tests exercise discovery, theme persistence, keyboard control, bookmarks, history, responsive layouts and selected axe checks. The test fixture command uses a local origin and a repository prefix. Always follow it with the normal production build.
 
 Publish a complete export atomically. Revalidate HTML, topic metadata and Pagefind files together so that a cached index does not point at older pages. No database, runtime Node server, API credentials or account system is needed.

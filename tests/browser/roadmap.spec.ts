@@ -16,6 +16,18 @@ test("roadmap paths, reading links and local progress", async ({ page }) => {
   await page.reload();
   await expect(status).toBeVisible();
   await expect(status).toHaveValue("In progress");
+  await expect(page.locator(".road-progress a")).toContainText(
+    "Continue · Level 4",
+  );
+  await status.selectOption("Completed");
+  await expect(page.locator(".road-progress progress")).toHaveJSProperty(
+    "value",
+    1,
+  );
+  await status.selectOption("Needs revision");
+  await expect(page.locator(".road-progress a")).toContainText(
+    "Revise · Level 4",
+  );
   await page.getByLabel("Toggle theme").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.setViewportSize({ width: 390, height: 844 });

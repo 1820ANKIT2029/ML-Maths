@@ -1,5 +1,4 @@
 import "@fontsource-variable/inter/wght.css";
-import "katex/dist/katex.min.css";
 import "./globals.css";
 import Shell from "@/components/Shell";
 import { roots } from "@/lib/library";
@@ -19,7 +18,14 @@ export const metadata: Metadata = {
         alternates: { canonical: origin + base + "/" },
       }
     : {}),
-  openGraph: { type: "website", siteName: "ML Reference" },
+  openGraph: {
+    type: "website",
+    siteName: "ML Reference",
+    title: "Machine Learning Reference Library",
+    description:
+      "Browse machine learning theory, mathematical prerequisites, algorithms and applications.",
+    ...(origin ? { url: origin + base + "/" } : {}),
+  },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -37,7 +43,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           Skip to content
         </a>
         <Shell roots={roots} />
-        <main id="main">{children}</main>
+        <main id="main" tabIndex={-1}>
+          {children}
+        </main>
       </body>
     </html>
   );

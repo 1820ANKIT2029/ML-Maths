@@ -1,8 +1,11 @@
+import "katex/dist/katex.min.css";
+import { connections } from "@/lib/connections";
 import { resources, href, base, origin, type Tool } from "@/lib/site";
 import { authored, index, namedFormulas, firstEquations } from "@/lib/library";
 import { Recent } from "@/components/Personal";
 import { Compare, Formulas, Graph } from "@/components/Tools";
 import Roadmap from "@/components/Roadmap";
+import { Laboratory, ResearchHub } from "@/components/StudyHubs";
 import Finder from "@/components/Finder";
 type Props = { params: Promise<{ tool: Tool }> };
 export const dynamicParams = false;
@@ -18,6 +21,8 @@ export async function generateMetadata({ params }: Props) {
       ? { robots: { index: false, follow: true } }
       : {}),
     openGraph: {
+      siteName: "ML Reference",
+      type: "website",
       title,
       description: title + " in the Machine Learning Reference Library.",
       ...(origin ? { url: origin + base + "/" + tool + "/" } : {}),
@@ -29,20 +34,24 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 function Content({ tool }: { tool: Tool }) {
+  if (tool === "laboratory") return <Laboratory />;
+  if (tool === "research") return <ResearchHub />;
   if (tool === "roadmap") return <Roadmap />;
   if (tool === "bookmarks" || tool === "history") return <Recent mode={tool} />;
   if (tool === "search") return <Finder page />;
-  if (tool === "formulas")
+  if (tool === "formulas") {
+    const formulas = namedFormulas();
     return (
       <Formulas
-        initial={firstEquations()}
-        formulas={namedFormulas().map((f) => ({
+        initial={firstEquations(formulas)}
+        formulas={formulas.map((f) => ({
           ...f,
           category: index.get(f.topic.split(".")[0])!.title,
           source: index.get(f.topic)!.title,
         }))}
       />
     );
+  }
   if (tool === "compare")
     return (
       <Compare
@@ -57,11 +66,7 @@ function Content({ tool }: { tool: Tool }) {
     return (
       <Graph
         edges={authored.flatMap(({ meta: m }) =>
-          [
-            ...m.related.map((id) => ({ type: "related", id })),
-            ...m.prerequisites.map((id) => ({ type: "prerequisite", id })),
-            ...m.relationships,
-          ].map((r) => ({
+          connections(m).map((r) => ({
             from: m.id,
             label: m.title,
             to: r.id,
@@ -103,7 +108,7 @@ export default async function Resource({ params }: Props) {
   const { tool } = await params;
   return (
     <div className="tool">
-      <nav className="crumbs">
+      <nav className="crumbs" aria-label="Breadcrumb">
         <a href={base + "/"}>Library</a> / {resources[tool]}
       </nav>
       <h1>{resources[tool]}</h1>

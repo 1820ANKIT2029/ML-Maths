@@ -1,3 +1,5 @@
+import "katex/dist/katex.min.css";
+import { connections } from "@/lib/connections";
 import { ChevronRight } from "lucide-react";
 import {
   items,
@@ -42,9 +44,13 @@ export async function generateMetadata({ params }: Props) {
       ? { robots: { index: false, follow: true } }
       : {}),
     openGraph: {
+      siteName: "ML Reference",
       title,
       description,
-      type: articles[id] ? "article" : "website",
+      type:
+        articles[id] && articles[id].meta.status !== "pending"
+          ? "article"
+          : "website",
       ...(origin ? { url: origin + href(id) } : {}),
     },
     ...(origin ? { alternates: { canonical: origin + href(id) } } : {}),
@@ -63,13 +69,7 @@ export default async function Reference({ params }: Props) {
     prev = items[position - 1],
     next = items[position + 1];
   const pending = !meta || meta.status === "pending";
-  const links = meta
-    ? [
-        ...meta.prerequisites.map((id) => ({ type: "Prerequisite", id })),
-        ...meta.related.map((id) => ({ type: "Related", id })),
-        ...meta.relationships,
-      ]
-    : [];
+  const links = meta ? connections(meta) : [];
   const headings = [...(article?.headings ?? [])];
   if (sub.length) headings.push({ id: "topic-list", depth: 2, text: "Topics" });
   if (links.length)
@@ -122,7 +122,9 @@ export default async function Reference({ params }: Props) {
           {!pending && (
             <>
               <div className="meta-pills" data-pagefind-ignore="">
-                <span className={"pill pill-" + meta.status.replace(/\s+/g, "-")}>
+                <span
+                  className={"pill pill-" + meta.status.replace(/\s+/g, "-")}
+                >
                   {meta.status}
                 </span>
                 {meta.difficulty && (
@@ -133,8 +135,15 @@ export default async function Reference({ params }: Props) {
                     {article.readingMinutes} min read
                   </span>
                 )}
-                {meta.updated && <span className="pill">Updated {meta.updated}</span>}
+                {meta.updated && (
+                  <span className="pill">Updated {meta.updated}</span>
+                )}
               </div>
+              {links.some((link) => link.type === "prerequisite") && (
+                <a className="text-link" href="#connections">
+                  Check prerequisites ↓
+                </a>
+              )}
               <div
                 className="article"
                 dangerouslySetInnerHTML={{ __html: markup(id) }}
@@ -184,6 +193,9 @@ export default async function Reference({ params }: Props) {
             </a>
           )}
         </nav>
+        <a className="back-top text-link" href="#main">
+          ↑ Back to top
+        </a>
       </article>
       <Contents headings={headings} />
     </div>

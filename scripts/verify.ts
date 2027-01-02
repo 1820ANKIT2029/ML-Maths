@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, writeFileSync } from "node:fs";
-import { load } from "cheerio";
+import { Parser } from "htmlparser2";
 import { base, href, origin, resources } from "../lib/site";
 import { items, articles, roots, namedFormulas } from "../lib/library";
 
@@ -29,32 +29,75 @@ const filename = (url: string) =>
 const anchors = new Map<string, Set<string>>(),
   links = new Set<string>();
 const errors: string[] = [];
+const outgoing = new Map<string, Set<string>>();
 for (const path of paths) {
   const file = filename(path);
   if (!existsSync(file)) {
     errors.push("Missing " + path);
     continue;
   }
-  const $ = load(readFileSync(file, "utf8"));
-  if ($("h1").length !== 1 || !$("title").text() || $(".katex-error").length)
-    errors.push("Markup error " + path);
-  if (hidden.has(path) && !$('meta[name="robots"][content*="noindex"]').length)
-    errors.push("Missing noindex " + path);
   const ids = new Set<string>();
-  $("[id]").each((_, el) => {
-    const id = $(el).attr("id")!;
-    if (ids.has(id)) errors.push("Duplicate anchor " + path + "#" + id);
-    ids.add(id);
+  const destinations = new Set<string>();
+  let h1 = 0,
+    inTitle = false,
+    title = "",
+    description = "",
+    canonical = "",
+    ogUrl = "",
+    noindex = false;
+  // Keep only the data needed across pages. Large KaTeX subtrees never become DOMs.
+  const parser = new Parser({
+    onopentag(tag, attrs) {
+      if (tag === "title") inTitle = true;
+      if (tag === "h1") h1++;
+      if (attrs.class?.split(/\s+/).includes("katex-error"))
+        errors.push("Invalid math " + path);
+      if (attrs.id !== undefined) {
+        if (!attrs.id || ids.has(attrs.id))
+          errors.push("Invalid or duplicate anchor " + path + "#" + attrs.id);
+        ids.add(attrs.id);
+      }
+      if (tag === "meta") {
+        if (attrs.name === "description") description = attrs.content;
+        if (attrs.name === "robots" && attrs.content?.includes("noindex"))
+          noindex = true;
+        if (attrs.property === "og:url") ogUrl = attrs.content;
+      }
+      if (tag === "link" && attrs.rel === "canonical") canonical = attrs.href;
+      const target =
+        tag === "a" || (tag === "link" && attrs.rel === "stylesheet")
+          ? attrs.href
+          : tag === "img" || tag === "script"
+            ? attrs.src
+            : undefined;
+      if (target === undefined) return;
+      const url = new URL(target, site + path);
+      if (url.origin !== site) return;
+      links.add(url.pathname + url.hash);
+      if (tag === "a") destinations.add(url.pathname);
+    },
+    ontext(value) {
+      if (inTitle) title += value;
+    },
+    onclosetag(name) {
+      if (name === "title") inTitle = false;
+    },
   });
+  parser.end(readFileSync(file, "utf8"));
+  if (h1 !== 1 || !title.trim() || !description?.trim())
+    errors.push("Markup error " + path);
+  if (noindex !== hidden.has(path))
+    errors.push("Incorrect robots setting " + path);
+  if (origin && (canonical !== origin + path || ogUrl !== origin + path))
+    errors.push("Incorrect canonical or Open Graph URL " + path);
   anchors.set(path, ids);
-  $("a[href],img[src],script[src],link[rel=stylesheet]").each((_, el) => {
-    const url = new URL(
-      $(el).attr("href") || $(el).attr("src") || "",
-      site + path,
-    );
-    if (url.origin === site) links.add(url.pathname + url.hash);
-  });
+  outgoing.set(path, destinations);
 }
+const reachable = new Set([base + "/"]);
+for (const path of reachable)
+  for (const target of outgoing.get(path) ?? []) reachable.add(target);
+for (const item of items)
+  if (!reachable.has(href(item.id))) errors.push("Orphan topic " + item.id);
 for (const link of links) {
   const [path, id] = link.split("#");
   if (

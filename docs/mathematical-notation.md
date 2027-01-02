@@ -25,4 +25,4 @@ Choose a stable ID beginning with a letter and continuing with letters, digits, 
 
 Providing `name` registers the equation in the formula reference. The optional attributes `symbols`, `conditions` and `model` hold supplied text. Leave them absent if unknown. Add author-supplied search terms in article aliases. Do not maintain a second formula file.
 
-KaTeX runs during ingestion, including a strict source check before the Rehype transform. It emits MathML and HTML. Wide displays scroll horizontally. The copy button uses the original expression. If clipboard access fails, the viewer offers a manual copy dialog. Review rendered equations and their underlying source when importing a document.
+KaTeX runs during ingestion. Strict rendering errors and Rehype math diagnostics fail compilation. The renderer emits MathML and HTML. Wide displays scroll inside a focusable equation region. The copy button uses the original expression. If clipboard access fails, the viewer offers a manual copy dialog. Review rendered equations and their underlying source when importing a document.

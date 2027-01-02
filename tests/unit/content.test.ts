@@ -2,6 +2,8 @@ import { test, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { compile, validateLinks } from "../../lib/compile";
 import { parseOutline } from "../../lib/outline";
+import { validatePrerequisites } from "../../lib/connections";
+import { metaSchema } from "../../lib/schema";
 const outline = readFileSync("ML overview.txt", "utf8");
 const items = parseOutline(outline);
 const registry = new Map(items.map((i) => [i.id, i]));
@@ -98,6 +100,44 @@ test("rejects active markup and duplicate aliases while preserving code examples
   );
   expect(example.html).toContain("shiki");
 });
-await expect(
-  compile(fixture("<Equation tex={process.cwd()} />"), registry),
-).rejects.toThrow(/Unsupported MDX expression/);
+test("MDX cannot run arbitrary calls or supply active attributes", async () => {
+  await expect(
+    compile(fixture("<Equation tex={process.cwd()} />"), registry),
+  ).rejects.toThrow(/Unsupported MDX expression/);
+  await expect(
+    compile(
+      fixture('<div dangerouslySetInnerHTML={{__html:"hello"}} />'),
+      registry,
+    ),
+  ).rejects.toThrow(/active attribute/);
+});
+test("normalizes skipped heading levels and reports the original anchors", async () => {
+  const article = await compile(
+    fixture("#### Formula\n\n### Symbols"),
+    registry,
+  );
+  expect(article.headings.map((h) => h.depth)).toEqual([2, 3]);
+  expect(article.repairedHeadings).toEqual(["h4 → h2 #formula"]);
+  await expect(compile(fixture("## Section links"), registry)).rejects.toThrow(
+    /Reserved/,
+  );
+});
+test("prerequisite cycles include both relationship syntaxes", () => {
+  const meta = (id: string, extra: object) => ({
+    meta: metaSchema.parse({
+      id,
+      title: id,
+      description: id,
+      status: "draft",
+      ...extra,
+    }),
+  });
+  const records = {
+    a: meta("a", { prerequisites: ["b"] }),
+    b: meta("b", { relationships: [{ type: "prerequisite", id: "a" }] }),
+  };
+  expect(() => validatePrerequisites(records)).toThrow(/a → b → a/);
+  expect(() =>
+    validatePrerequisites({ ...records, b: meta("b", { related: ["a"] }) }),
+  ).not.toThrow();
+});

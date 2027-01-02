@@ -42,44 +42,70 @@ function get(): Data {
 }
 export function Track({ id, article }: { id: string; article: boolean }) {
   const [saved, set] = useState(false);
+  const [error, report] = useState(false);
   useEffect(() => {
     const data = get();
     data.history = [id, ...data.history.filter((i) => i !== id)];
     save("reading", data);
     const timer = setTimeout(() => set(data.bookmarks.includes(id)), 0);
-    function record() {
-      if (!article) return;
-      const el = document.querySelector(".article")?.getBoundingClientRect();
-      if (!el) return;
-      const current = get();
-      current.progress[id] = Math.max(
-        current.progress[id] || 0,
-        Math.min(100, Math.round((100 * (innerHeight - el.top)) / el.height)),
+    const body = article ? document.querySelector(".article") : null;
+    let furthest = 0;
+    function measure() {
+      const rect = body?.getBoundingClientRect();
+      if (!rect?.height) return;
+      furthest = Math.max(
+        furthest,
+        Math.min(
+          100,
+          Math.round((100 * (innerHeight - rect.top)) / rect.height),
+        ),
       );
+    }
+    function record() {
+      if (!body) return;
+      measure();
+      const current = get();
+      current.progress[id] = Math.max(current.progress[id] || 0, furthest);
       save("reading", current);
     }
+    function onVisibilityChange() {
+      if (document.hidden) record();
+    }
+    window.addEventListener("scrollend", measure);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", record);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("scrollend", measure);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", record);
     };
   }, [id, article]);
   return (
-    <button
-      className="icon"
-      title="Bookmark"
-      aria-label="Bookmark topic"
-      aria-pressed={saved}
-      onClick={() => {
-        const data = get();
-        data.bookmarks = saved
-          ? data.bookmarks.filter((i) => i !== id)
-          : [id, ...data.bookmarks];
-        if (save("reading", data)) set(!saved);
-      }}
-    >
-      <Bookmark fill={saved ? "var(--accent)" : "none"} />
-    </button>
+    <>
+      <button
+        className="icon"
+        title="Bookmark"
+        aria-label="Bookmark topic"
+        aria-pressed={saved}
+        onClick={() => {
+          const data = get();
+          data.bookmarks = saved
+            ? data.bookmarks.filter((i) => i !== id)
+            : [id, ...data.bookmarks];
+          const stored = save("reading", data);
+          report(!stored);
+          if (stored) set(!saved);
+        }}
+      >
+        <Bookmark fill={saved ? "var(--accent)" : "none"} />
+      </button>
+      {error && (
+        <span role="alert" className="minor">
+          Bookmark could not be saved.
+        </span>
+      )}
+    </>
   );
 }
 export function Recent({
@@ -88,14 +114,15 @@ export function Recent({
   mode?: "recent" | "history" | "bookmarks";
 }) {
   const [data, update] = useState<Data>();
-  const [list, index] = useState<Entry[]>([]);
+  const [list, index] = useState(new Map<string, Entry>());
+  const [limit, show] = useState(50);
   const [message, notify] = useState("");
   useEffect(() => {
     const saved = get();
     if (mode === "recent" && !saved.history.length) return;
     topics()
       .then((items) => {
-        index(items);
+        index(new Map(items.map((item) => [item.id, item])));
         update(saved);
       })
       .catch(() => notify("Could not load the topic list. Reload to retry."));
@@ -113,14 +140,19 @@ export function Recent({
             : "Select the bookmark icon on a topic to save it here."}
         </p>
       )}
-      {ids.map((id) => (
+      {ids.slice(0, limit).map((id) => (
         <a key={id} href={href(id)} className="list-row">
-          {list.find((i) => i.id === id)?.title || id}
+          {list.get(id)?.title || id}
           {data.progress[id] !== undefined && (
             <small>{data.progress[id]}% viewed</small>
           )}
         </a>
       ))}
+      {ids.length > limit && (
+        <button className="btn" onClick={() => show(limit + 50)}>
+          Show more topics
+        </button>
+      )}
       {mode === "history" && (
         <>
           <h2>Personal data</h2>
@@ -149,10 +181,9 @@ export function Recent({
                 if (!file) return;
                 try {
                   if (file.size > 2_000_000) throw Error();
-                  const known = new Set(list.map((t) => t.id));
                   const parsed = parseReading(
                     JSON.parse(await file.text()),
-                    (id) => known.has(id),
+                    (id) => list.has(id),
                   );
                   if (!save("reading", parsed)) throw Error();
                   update(parsed);

@@ -47,8 +47,22 @@ export default function LevelStatus({ level }: { level: number }) {
   );
 }
 
-export function RoadmapLinks() {
+export function RoadmapLinks({ levels }: { levels: string[] }) {
+  const [progress, setProgress] = useState<string[]>([]);
   useEffect(() => {
+    const guide = document.querySelector(".roadmap");
+    function refresh() {
+      setProgress(
+        Array.from(
+          document.querySelectorAll<HTMLSelectElement>(
+            ".roadmap details[id] select",
+          ),
+          (s) => s.value,
+        ),
+      );
+    }
+    const timer = setTimeout(refresh, 0);
+    guide?.addEventListener("change", refresh);
     function openLevel() {
       const target = document.getElementById(location.hash.slice(1));
       if (target instanceof HTMLDetailsElement && target.closest(".roadmap")) {
@@ -59,7 +73,34 @@ export function RoadmapLinks() {
     }
     openLevel();
     window.addEventListener("hashchange", openLevel);
-    return () => window.removeEventListener("hashchange", openLevel);
+    return () => {
+      clearTimeout(timer);
+      guide?.removeEventListener("change", refresh);
+      window.removeEventListener("hashchange", openLevel);
+    };
   }, []);
-  return null;
+  const done = progress.filter(
+    (s) => s === "Completed" || s === "Mastered",
+  ).length;
+  return (
+    <section className="road-progress" aria-label="Your study progress">
+      <div className="row">
+        <progress
+          aria-label="Completed or mastered levels"
+          value={done}
+          max={levels.length}
+        />
+        <span role="status">
+          {done} of {levels.length} complete
+        </span>
+      </div>
+      {progress.map((status, i) =>
+        status === "In progress" || status === "Needs revision" ? (
+          <a key={i} href={"#level-" + i}>
+            {status === "In progress" ? "Continue" : "Revise"} · {levels[i]}
+          </a>
+        ) : null,
+      )}
+    </section>
+  );
 }

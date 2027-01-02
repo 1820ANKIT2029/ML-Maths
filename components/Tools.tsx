@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { IndexedFormula } from "@/lib/schema";
 import { href, base } from "@/lib/site";
 import { Enhancements } from "./ArticleTools";
@@ -34,15 +34,19 @@ export function Formulas({
   const [rendered, setRendered] = useState(initial);
   const [limit, show] = useState(12);
   const [failed, fail] = useState<string[]>([]);
-  const matches = formulas.filter(
-    (f) =>
-      (!category || f.category === category) &&
-      (!model || f.model === model) &&
-      [f.name, f.model, f.source, f.symbols, f.tex]
-        .join(" ")
-        .toLowerCase()
-        .includes(q.trim().toLowerCase()),
-  );
+  const matches = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    return formulas.filter(
+      (f) =>
+        (!category || f.category === category) &&
+        (!model || f.model === model) &&
+        (!term ||
+          [f.name, f.model, f.source, f.symbols, f.conditions, f.tex]
+            .join(" ")
+            .toLowerCase()
+            .includes(term)),
+    );
+  }, [formulas, q, category, model]);
   const visible = matches.slice(0, limit);
   const missing = [...new Set(visible.map((f) => f.asset))]
     .filter((key) => !rendered[key] && !failed.includes(key))
@@ -51,14 +55,18 @@ export function Formulas({
     if (!missing) return;
     let live = true;
     const timer = setTimeout(() => {
-      for (const key of missing.split(","))
-        fetchEquations(key)
-          .then((data) => {
-            if (live) setRendered((prev) => ({ ...prev, [key]: data }));
-          })
-          .catch(() => {
-            if (live) fail((old) => [...old, key]);
-          });
+      const keys = missing.split(",");
+      Promise.allSettled(keys.map(fetchEquations)).then((responses) => {
+        if (!live) return;
+        const loaded: Record<string, Equations> = {};
+        const unavailable: string[] = [];
+        responses.forEach((response, i) => {
+          if (response.status === "fulfilled") loaded[keys[i]] = response.value;
+          else unavailable.push(keys[i]);
+        });
+        setRendered((prev) => ({ ...prev, ...loaded }));
+        if (unavailable.length) fail((old) => [...old, ...unavailable]);
+      });
     }, 80);
     return () => {
       live = false;

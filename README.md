@@ -1,12 +1,20 @@
 # ML Reference
 
-A static Next.js reference library built from [ML overview.txt](ML%20overview.txt). The source supplies 17 categories and 1,674 numbered entries. They can be browsed, searched and bookmarked before article bodies are available. The generated [navigation manifest](content/navigation.json) preserves the source order and identifies every entry.
+A static Next.js reference library built from [ML overview.txt](ML%20overview.txt). The source supplies 17 categories and 1,674 numbered entries. The generated [navigation manifest](content/navigation.json) preserves the source order and identifies every entry.
+
+Use the roadmap for a study sequence and saved level status. Browse the category index or search with Ctrl/Command + K for a specific topic. On an article, choose **Revision sections** to narrow the table of contents to available definitions, intuition, practice and review material. The article stays intact. Save topics to bookmarks to build a personal revision list.
 
 ## Learning roadmap
 
 The home page and tools menu link to `/roadmap/`. The [shared learning roadmap](https://chatgpt.com/share/6b38b127-7520-83ee-a0b6-91c5b0633483) supplies 17 levels, ten career paths, a self-assessment and an optional 18-month schedule. Each level stores its status in the current browser.
 
 Edit [the guide](content/roadmap.md) using second-level headings in the form `Level N — Title | Duration` and third-level headings within a level. Keep the level numbers stable for saved progress and deep links. [Roadmap](components/Roadmap.tsx) maps paths and reading links to the existing library. The content command compiles the guide as Markdown with KaTeX separately from numbered topics.
+
+## Laboratory and Research Hub
+
+The [Laboratory and Research Hub](components/StudyHubs.tsx) are available from the home page, roadmap and More menu. At `/laboratory/`, search by topic, category or control label. The playground reuses the same interactive examples as the articles. Switching examples resets the controls. During ingestion, each MDX `Lab` receives a numbered anchor within its article and a catalog entry with its control kind and anchor.
+
+The `/research/` page links to paper lists, research questions, experiments and ablations using existing article headings. The notebook saves one draft in browser storage and exports it as Markdown. Download the draft before replacing it or clearing browser data. No notes are sent to a server.
 
 ## Imported revision notes
 
@@ -56,21 +64,25 @@ For an isolated rendering test run `npm run test:fixture`. It builds with test-o
 | Command | Result |
 | --- | --- |
 | `npm run content -- --fresh` | Recompile every trusted document, validate references and regenerate coverage |
+| `npm run content -- --require-files` | Require one MDX record per entry when checking a fully populated release |
 | `npm run coverage` | Display counts by category and editorial status |
 | `npm run check` | Run TypeScript and ESLint |
 | `npm run build` | Compile content, export all routes, index Pagefind and verify the site |
 | `npm run index` | Reindex the current export |
 | `npm run verify` | Verify the export with the same origin and prefix used for the build |
 | `npm run analyze` | Report export and index bytes, largest HTML files, script bundles and per-route script sizes |
+| `npm run measure` | Sample unthrottled Chrome page loads directly from the local export |
+| `npm run scale` | Exercise outline, route creation and local search at 100, 1,000 and 10,000 synthetic topics |
 
 Use `ML_PREVIEW_PORT` for a different browser test port and `PORT` for the standalone preview. Build and test commands share generated files. Run fixture and production builds sequentially.
 
-See the [optimization report](docs/optimization-report.md) for measured changes and limitations.
+See the [production audit](docs/production-audit.md) and [verification report](docs/production-report.md) for the current measurements and limitations. The [earlier report](docs/optimization-report.md) describes a smaller collection.
 
 ## Maintenance
 
 - [Architecture](docs/architecture.md)
 - [Import and author articles](docs/content-authoring.md)
+- [Reusable topic template](docs/topic-template.md)
 - [Content schema](docs/content-schema.md)
 - [Mathematical notation](docs/mathematical-notation.md)
 - [Design system](docs/design-system.md)

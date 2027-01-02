@@ -5,6 +5,7 @@ import gfm from "remark-gfm";
 import math from "remark-math";
 import katex from "rehype-katex";
 import { mathOptions } from "./math";
+import { base } from "./site";
 
 export async function compileRoadmap(source: string) {
   const sections = source
@@ -38,8 +39,16 @@ export async function compileRoadmap(source: string) {
       const html = renderToStaticMarkup(
         <Content
           components={{
+            a: ({ href, ...props }) => (
+              <a href={href?.startsWith("/") ? base + href : href} {...props} />
+            ),
             table: (props) => (
-              <div className="scroll-table">
+              <div
+                className="scroll-table"
+                tabIndex={0}
+                role="region"
+                aria-label="Roadmap table"
+              >
                 <table {...props} />
               </div>
             ),

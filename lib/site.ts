@@ -25,6 +25,8 @@ export type Chart = {
 };
 export const resources = {
   roadmap: "Learning roadmap",
+  laboratory: "Laboratory",
+  research: "Research Hub",
   formulas: "Formula reference",
   compare: "Model comparison",
   graph: "Knowledge graph",

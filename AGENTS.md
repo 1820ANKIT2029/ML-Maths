@@ -12,7 +12,9 @@ When changing the renderer, include any new compilation inputs in the cache fing
 
 For implementation code examples (e.g., `scikit-learn`, `TensorFlow`/`Keras`, `PyTorch`), place them under a `## Implementation` heading in the topic’s `.mdx` file using `###` subheadings per framework and standard fenced code blocks (with optional `title="filename.py"` metadata). Only include frameworks that genuinely apply to the topic. Keep snippets concise, self-contained, and aligned with the page’s mathematics—no `import`/`export` or JSX expressions in MDX, and no invented benchmark numbers, metrics, dates, or citations. If adding code to a `pending` topic, change its frontmatter `status` to `draft`.
 
-When asked to add or revise model examples, follow [Model implementation examples](docs/content-authoring.md#model-implementation-examples) for the requested topics only. Use the Linear Regression example there as the reference for pairing NumPy with a library, verifying results and explaining the mathematics.
+When asked to add or revise model examples, follow [Model implementation examples](docs/content-authoring.md#model-implementation-examples) for the requested topics only. Use Linear Regression as the reference for pairing NumPy with a library and explaining the mathematics.
+
+Write self-contained examples that the user can copy into Google Colab and run later. Do not execute the example code unless the user explicitly asks. Include code to print metrics and generate relevant plots. Leave new output values pending until the user supplies results or requests execution. Continue to run the repository checks listed above.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

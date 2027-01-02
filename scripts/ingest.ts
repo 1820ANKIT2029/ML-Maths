@@ -10,6 +10,7 @@ import { compileRoadmap } from "../lib/roadmap";
 import { createHash } from "node:crypto";
 import type { IndexedFormula } from "../lib/schema";
 import { join } from "node:path";
+import { validatePrerequisites } from "../lib/connections";
 import { parseOutline } from "../lib/outline";
 import { compile, validateLinks, type Article } from "../lib/compile";
 import { base, origin, repo, type Item } from "../lib/site";
@@ -44,6 +45,7 @@ const version = checksum(
     ...[
       "package-lock.json",
       "lib/compile.tsx",
+      "lib/connections.ts",
       "lib/roadmap.tsx",
       "content/roadmap.md",
       "components/academic.tsx",
@@ -103,31 +105,16 @@ const byCategory = items
       ).length,
     };
   });
-const dependencies = new Set<string>(),
-  checked = new Set<string>();
-function checkCycle(id: string) {
-  if (checked.has(id)) return;
-  if (dependencies.has(id))
-    throw Error("Prerequisite cycle: " + [...dependencies, id].join(" → "));
-  const meta = articles[id]?.meta;
-  if (!meta) return;
-  dependencies.add(id);
-  for (const prior of [
-    ...meta.prerequisites,
-    ...meta.relationships
-      .filter((r) => r.type === "prerequisite")
-      .map((r) => r.id),
-  ])
-    checkCycle(prior);
-  dependencies.delete(id);
-  checked.add(id);
-}
-for (const id in articles) checkCycle(id);
+validatePrerequisites(articles);
 const statuses = Object.groupBy(Object.values(articles), (a) => a.meta.status);
 
 const pending = items
   .filter((i) => !articles[i.id] || articles[i.id].meta.status === "pending")
   .map((i) => i.id);
+const missingFiles = items.filter((i) => !articles[i.id]).map((i) => i.id);
+const repairedHeadings = Object.entries(articles).flatMap(([id, a]) =>
+  a.repairedHeadings.map((change) => ({ id, change })),
+);
 const summary = {
   categories: items.filter((i) => !i.parent).length,
   total: items.length,
@@ -156,33 +143,47 @@ writeFileSync(
         Object.entries(statuses).map(([name, values]) => [name, values.length]),
       ),
       pending,
+      missingFiles,
+      repairedHeadings,
     },
     null,
     2,
   ),
 );
+if (process.argv.includes("--require-files") && missingFiles.length)
+  throw Error("Missing MDX files for " + missingFiles.join(", "));
+if (repairedHeadings.length)
+  console.warn(
+    repairedHeadings.length,
+    "heading levels normalized. Review generated/coverage.json.",
+  );
 mkdirSync("generated/bodies", { recursive: true });
 mkdirSync("public/equations", { recursive: true });
 const catalog: Record<
   string,
-  Pick<Article, "meta" | "headings" | "readingMinutes">
+  Pick<Article, "meta" | "headings" | "labs" | "readingMinutes">
 > = {};
 const formulas: IndexedFormula[] = [];
 for (const [id, record] of Object.entries(articles)) {
   catalog[id] = {
     meta: record.meta,
     headings: record.headings,
+    labs: record.labs,
     ...(record.readingMinutes ? { readingMinutes: record.readingMinutes } : {}),
   };
   if (record.meta.status === "pending") continue;
-  writeFileSync("generated/bodies/" + id + ".html", record.html);
+  const body = "generated/bodies/" + id + ".html";
+  if (!existsSync(body) || read(body) !== record.html)
+    writeFileSync(body, record.html);
   for (let start = 0; start < record.formulas.length; start += 12) {
     const batch = record.formulas.slice(start, start + 12);
     const rendered = JSON.stringify(
       Object.fromEntries(batch.map((r) => [r.id, r.html])),
     );
     const asset = checksum(rendered).slice(0, 20);
-    writeFileSync("public/equations/" + asset + ".json", rendered);
+    const path = "public/equations/" + asset + ".json";
+    if (!existsSync(path) || read(path) !== rendered)
+      writeFileSync(path, rendered);
     for (const f of batch) {
       const { html, ...entry } = f;
       if (!html) throw Error("Empty formula " + f.id);
@@ -214,6 +215,7 @@ writeFileSync(
     items.map(({ id, title, count, number }) => ({
       id,
       title,
+      difficulty: articles[id]?.meta.difficulty,
       authored:
         (!!articles[id] && articles[id].meta.status !== "pending") || undefined,
       count,

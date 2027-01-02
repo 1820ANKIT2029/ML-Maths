@@ -11,6 +11,7 @@ import math from "remark-math";
 import slug from "rehype-slug";
 import katex from "rehype-katex";
 import { academic } from "../components/academic";
+import { connections } from "./connections";
 import { Check, Copy } from "lucide-react";
 import { mathOptions } from "./math";
 import { metaSchema, type Formula, type Meta } from "./schema";
@@ -92,6 +93,8 @@ export type Article = {
   meta: Meta;
   html: string;
   headings: Heading[];
+  repairedHeadings: string[];
+  labs?: { kind: string; anchor: string }[];
   formulas: Formula[];
   anchors: string[];
   links: string[];
@@ -157,11 +160,7 @@ export async function compile(
     (meta.parent !== undefined && meta.parent !== topic.parent)
   )
     throw Error("Unknown topic or metadata mismatch: " + meta.id);
-  for (const id of [
-    ...meta.related,
-    ...meta.prerequisites,
-    ...meta.relationships.map((r) => r.id),
-  ])
+  for (const { id } of connections(meta))
     if (!items.has(id) || id === meta.id)
       throw Error("Invalid relationship " + id);
   const body = match[2].trim();
@@ -180,13 +179,17 @@ export async function compile(
           if (String(node.type) === "mdxjsEsm")
             throw Error("MDX module statements are unsupported");
           const element = node as {
-            attributes?: { type: string; value: unknown }[];
+            attributes?: { type: string; name?: string; value: unknown }[];
           };
           if (["mdxFlowExpression", "mdxTextExpression"].includes(node.type))
             throw Error("Standalone expressions are unsupported");
           for (const attr of element.attributes ?? []) {
             if (attr.type !== "mdxJsxAttribute")
               throw Error("Spread attributes are unsupported");
+            if (
+              /^(?:on|dangerouslySetInnerHTML$|srcDoc$)/i.test(attr.name ?? "")
+            )
+              throw Error("Unsupported active attribute: " + attr.name);
             if (typeof attr.value === "object" && attr.value !== null) {
               const expression = attr.value as {
                 data?: { estree?: SyntaxNode };
@@ -202,16 +205,20 @@ export async function compile(
     rehypePlugins: [
       slug,
       () => (tree) => {
-        visit(tree, "element", (node: {
-          tagName?: string;
-          data?: { meta?: string };
-          properties?: Record<string, unknown>;
-        }) => {
-          if (node.tagName === "code" && node.data?.meta) {
-            node.properties = node.properties ?? {};
-            node.properties["data-meta"] = node.data.meta;
-          }
-        });
+        visit(
+          tree,
+          "element",
+          (node: {
+            tagName?: string;
+            data?: { meta?: string };
+            properties?: Record<string, unknown>;
+          }) => {
+            if (node.tagName === "code" && node.data?.meta) {
+              node.properties = node.properties ?? {};
+              node.properties["data-meta"] = node.data.meta;
+            }
+          },
+        );
       },
       [katex, mathOptions],
       () => (_, file) => {
@@ -301,13 +308,20 @@ export async function compile(
     }
   });
   let lastDepth = 1;
+  const repairedHeadings: string[] = [];
   $("h2,h3,h4,h5,h6").each((_, el) => {
     const depth = Math.min(Number(el.tagName.slice(1)), lastDepth + 1);
-    if (depth !== Number(el.tagName.slice(1))) el.tagName = "h" + depth;
+    if (depth !== Number(el.tagName.slice(1))) {
+      repairedHeadings.push(
+        el.tagName + " → h" + depth + " #" + $(el).attr("id"),
+      );
+      el.tagName = "h" + depth;
+    }
     lastDepth = depth;
     const id = $(el).attr("id");
     if (!id) throw Error("Missing heading id");
-    if (["topic-list", "connections", "main"].includes(id))
+    if (!$(el).text().trim()) throw Error("Empty heading " + id);
+    if (["topic-list", "connections", "main", "section-links"].includes(id))
       throw Error("Reserved heading id " + id);
     const label = $(el).clone();
     label.find(".katex").each((_, math) => {
@@ -374,11 +388,17 @@ export async function compile(
     head.append(metaBox);
     head.append(
       $(
-        '<button type="button" class="code-copy" aria-label="Copy code">Copy</button>',
-      ).attr("data-copy-code", trimmed),
+        '<button type="button" class="code-copy" aria-label="Copy code" data-copy-code="">Copy</button>',
+      ),
     );
     wrapper.append(head);
-    wrapper.append(highlighted);
+    wrapper.append(
+      $(highlighted).attr({
+        tabindex: "0",
+        role: "region",
+        "aria-label": filename ?? label + " code",
+      }),
+    );
     $(el).parent().replaceWith(wrapper);
   }
   $("img").each((_, el) => {
@@ -395,6 +415,14 @@ export async function compile(
         $(el).attr({ width: dimensions[1], height: dimensions[2] });
     }
   });
+  const labs = $("[data-lab]")
+    .toArray()
+    .map((el, i) => {
+      const kind = $(el).attr("data-lab")!;
+      const anchor = "interactive-lab-" + (i + 1);
+      $(el).attr("id", anchor);
+      return { kind, anchor };
+    });
   const anchors = $("[id]")
     .toArray()
     .map((el) => $(el).attr("id")!);
@@ -427,6 +455,8 @@ export async function compile(
     html: $.html(),
     formulas,
     headings,
+    repairedHeadings,
+    ...(labs.length ? { labs } : {}),
     anchors,
     links,
     readingMinutes,

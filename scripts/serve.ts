@@ -32,8 +32,11 @@ createServer(async (req, res) => {
     });
     res.end(data);
   } catch {
-    res.writeHead(404);
-    res.end("Not found");
+    const fallback = await readFile(resolve(root, "404.html")).catch(
+      () => "Not found",
+    );
+    res.writeHead(404, { "Content-Type": mime[".html"] });
+    res.end(fallback);
   }
 }).listen(port, "127.0.0.1", () =>
   console.log("http://127.0.0.1:" + port + base + "/"),
