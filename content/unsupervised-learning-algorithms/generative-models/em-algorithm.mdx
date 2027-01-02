@@ -47,3 +47,76 @@ In factor analysis the E-step instead computes $\mathbb E[z_i\mid x_i]$ and $\ma
 <Diagram file="unsupervised-em-lower-bound" label="EM maximizes a tight lower bound (ELBO) on the observed-data log-likelihood" />
 
 <Lab kind="emGenerative" />
+
+## Implementation
+
+Where does Iris petal length concentrate?
+
+In the E-step normalize weighted densities to obtain responsibilities. In the M-step use their column sums as effective counts. Compare this one-dimensional fit with the library optimizer.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+
+mu = np.array([1.5, 4., 5.5])
+v = np.ones(3)
+w = np.ones(3) / 3
+
+def joint(x):
+    d = x[:, None] - mu
+    return w * np.exp(-d**2 / (2 * v)) / np.sqrt(2 * np.pi * v)
+
+for _ in range(100):
+    r = joint(X)
+    r /= r.sum(axis=1, keepdims=True)
+    n = r.sum(axis=0)
+    w = n / len(X)
+    mu = (r.T @ X) / n
+    v = (r * (X[:, None] - mu)**2).sum(axis=0) / n + 1e-6
+p = joint(grid).sum(axis=1)
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.mixture import GaussianMixture
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+
+model = GaussianMixture(
+    3, random_state=42, means_init=np.array([[1.5], [4.], [5.5]]),
+    weights_init=np.full(3, 1/3), precisions_init=np.ones((3, 1, 1))
+)
+model.fit(X[:, None])
+p = np.exp(model.score_samples(grid[:, None]))
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### Reading the results
+
+Compare peak locations and the area covered by the grid. A finite plotting interval can omit probability in the tails.

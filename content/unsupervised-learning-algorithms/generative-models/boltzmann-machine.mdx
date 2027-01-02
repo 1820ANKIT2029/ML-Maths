@@ -41,3 +41,57 @@ A single unit can be sampled given its neighbors using a sigmoid of its total in
 <Lab kind="bmActivation" />
 
 <Diagram file="unsupervised-simulated-annealing-temp" label="Effect of temperature cooling on Boltzmann probability concentration" />
+
+## Implementation
+
+Which of the eight states of a three-unit Boltzmann machine are most probable?
+
+Enumerate binary states for a small illustrative network with symmetric connections and no self-interactions. The factor of one half counts each pair once. SciPy normalizes negative energies with softmax.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from itertools import product
+
+X = np.array(list(product([0, 1], repeat=3)))
+W = np.array([[0, 1, -0.5], [1, 0, 0.8], [-0.5, 0.8, 0]])
+b = np.array([0.2, -0.4, 0.1])
+energy = -0.5 * ((X @ W) * X).sum(axis=1) - X @ b
+
+weight = np.exp(-energy - (-energy).max())
+p = weight / weight.sum()
+
+print("Expected energy:", p @ energy)
+plt.bar(["".join(map(str, row)) for row in X], p)
+plt.xlabel("Binary state")
+plt.ylabel("Probability")
+plt.show()
+```
+
+### SciPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from itertools import product
+from scipy.special import softmax
+
+X = np.array(list(product([0, 1], repeat=3)))
+W = np.array([[0, 1, -0.5], [1, 0, 0.8], [-0.5, 0.8, 0]])
+b = np.array([0.2, -0.4, 0.1])
+energy = -0.5 * ((X @ W) * X).sum(axis=1) - X @ b
+
+p = softmax(-energy)
+
+print("Expected energy:", p @ energy)
+plt.bar(["".join(map(str, row)) for row in X], p)
+plt.xlabel("Binary state")
+plt.ylabel("Probability")
+plt.show()
+```
+
+### Reading the results
+
+Compare the probability peaks with the lowest energies. Exact enumeration grows exponentially with the number of units.

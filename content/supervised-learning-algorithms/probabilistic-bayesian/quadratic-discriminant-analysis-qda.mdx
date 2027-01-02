@@ -144,3 +144,65 @@ $$
 $$
 
 Useful in high dimensions when estimated covariance matrices are singular or poorly conditioned.
+
+## Implementation
+
+Can four flower measurements identify the three Iris species?
+
+Score flowers by Gaussian log likelihood. The stratified training set has equal class priors, so the common log prior cancels. Each species has a separate covariance, giving quadratic boundaries.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+groups = [X[y == k] for k in range(3)]
+scores = []
+for group in groups:
+    cov = np.cov(group.T)
+    d = T - group.mean(axis=0)
+    dist = (d * np.linalg.solve(cov, d.T).T).sum(axis=1)
+    scores.append(-0.5 * (dist + np.linalg.slogdet(cov)[1]))
+pred = np.argmax(scores, axis=0)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.discriminant_analysis import QuadraticDiscriminantAnalysis
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = QuadraticDiscriminantAnalysis()
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

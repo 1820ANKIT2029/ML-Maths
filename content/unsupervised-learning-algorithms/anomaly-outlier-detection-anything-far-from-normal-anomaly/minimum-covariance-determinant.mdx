@@ -33,3 +33,58 @@ A smaller subset can exclude more contamination but uses less information. In $d
 <Diagram file="unsupervised-mcd-ordinary-covariance" label="Ordinary sample covariance pulled toward outliers" />
 <Diagram file="unsupervised-mcd-robust-covariance" label="Robust MCD ellipse fitted to the clean core" />
 </div>
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+scikit-learn estimates the robust center and covariance. NumPy evaluates the squared Mahalanobis distance using a linear solve. The robust fit reduces the influence of observations outside the selected support.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.covariance import MinCovDet
+
+X = load_iris().data[:, 2:]
+
+model = MinCovDet(random_state=42).fit(X)
+
+d = X - model.location_
+score = (d * np.linalg.solve(model.covariance_, d.T).T).sum(axis=1)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.covariance import MinCovDet
+
+X = load_iris().data[:, 2:]
+
+model = MinCovDet(random_state=42).fit(X)
+
+score = model.mahalanobis(X)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

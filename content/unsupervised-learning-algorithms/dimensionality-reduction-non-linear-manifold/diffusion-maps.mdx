@@ -28,3 +28,66 @@ For right eigenvectors $P\psi_k=\lambda_k\psi_k$, omit the constant eigenvector 
 `.trim()} />
 
 Increasing $t$ suppresses rapidly decaying directions. If the walk has nearly mixed, even distant starting points become hard to distinguish. Check the neighborhood scale before interpreting a separation as a gap in the data.
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Normalize the Gaussian affinity to a symmetric matrix similar to the random walk. Remove the constant mode and weight the next two right eigenvectors by their eigenvalues for one diffusion step. SciPy solves only for the leading modes.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+D = np.linalg.norm(X[:, None] - X, axis=2)
+K = np.exp(-0.5 * D**2)
+degree = K.sum(axis=1)
+root = np.sqrt(degree)
+S = K / np.outer(root, root)
+
+v, U = np.linalg.eigh(S)
+Z = U[:, -3:-1] * v[-3:-1] / root[:, None]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### SciPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from scipy.linalg import eigh
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+D = np.linalg.norm(X[:, None] - X, axis=2)
+K = np.exp(-0.5 * D**2)
+degree = K.sum(axis=1)
+root = np.sqrt(degree)
+S = K / np.outer(root, root)
+
+v, U = eigh(S, subset_by_index=[len(X) - 3, len(X) - 1])
+Z = U[:, :2] * v[:2] / root[:, None]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

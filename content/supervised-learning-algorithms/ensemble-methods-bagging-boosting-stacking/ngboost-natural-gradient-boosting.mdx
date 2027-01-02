@@ -263,3 +263,76 @@ $$
 Gaussian density shown with normalized peak height for comparison.
 
 Unlike Bayesian Gaussian Processes, NGBoost's predicted distribution does not automatically capture epistemic uncertainty about the learned model. It primarily estimates the conditional outcome distribution.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+For a Gaussian forecast the negative natural gradient for the mean is the residual. For log scale it is $(z^2-1)/2$, where $z$ is the standardized residual. NumPy shows one update with a fixed step and a fitted tree. NGBoost learns multiple steps with line search. Compare the mean predictions and predicted standard deviations. Install ngboost in a separate Colab cell with `%pip install ngboost` before the library example.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+mu, sigma = y.mean(), y.std()
+z = (y - mu) / sigma
+direction = np.column_stack([y - mu, (z**2 - 1) / 2])
+tree = DecisionTreeRegressor(max_depth=2, random_state=42)
+step = 0.1 * tree.fit(X, direction).predict(T)
+pred = mu + step[:, 0]
+print("Predicted SD:", sigma * np.exp(step[:, 1]))
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### NGBoost
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from ngboost import NGBRegressor
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = NGBRegressor(n_estimators=30, verbose=False, random_state=42)
+dist = model.fit(X, y).pred_dist(T)
+pred = dist.loc
+print("Predicted SD:", dist.scale)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

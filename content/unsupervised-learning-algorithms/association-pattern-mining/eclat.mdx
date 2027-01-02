@@ -165,3 +165,62 @@ $$
 Worst-case pattern enumeration remains exponential.
 
 **Core mathematical concepts:** set algebra, Boolean algebra, bitwise operations, equivalence classes, depth-first search and cardinality computation.
+
+## Implementation
+
+Which pairs occur in at least a third of six example shopping baskets?
+
+ECLAT intersects vertical transaction lists. Compare pair support with an independent Apriori calculation using the same threshold.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from itertools import combinations
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+ids = [np.flatnonzero(col) for col in X.T]
+pairs = {(i, j): np.intersect1d(ids[i], ids[j]).size / len(X)
+         for i, j in combinations(range(3), 2)}
+
+support = {items[i] + " + " + items[j]: s
+           for (i, j), s in sorted(pairs.items()) if s >= 1/3}
+print(support)
+plt.barh(list(support), list(support.values()))
+plt.xlabel("Fraction of baskets")
+plt.show()
+```
+
+### mlxtend
+
+If needed, run `%pip install mlxtend` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from mlxtend.frequent_patterns import apriori
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+sets = apriori(pd.DataFrame(X), min_support=1/3)
+pairs = {tuple(sorted(row.itemsets)): row.support
+         for row in sets.itertuples() if len(row.itemsets) == 2}
+
+support = {items[i] + " + " + items[j]: s
+           for (i, j), s in sorted(pairs.items()) if s >= 1/3}
+print(support)
+plt.barh(list(support), list(support.values()))
+plt.xlabel("Fraction of baskets")
+plt.show()
+```
+
+### Reading the results
+
+Compare the retained pairs by name. The denominator is the total number of baskets, including those containing neither item.

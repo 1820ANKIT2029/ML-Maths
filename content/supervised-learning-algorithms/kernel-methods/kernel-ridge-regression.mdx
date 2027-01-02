@@ -192,3 +192,71 @@ For dense exact KRR:
 - Prediction: $O(n)$ kernel evaluations.
 
 Nyström approximations and random Fourier features can improve scalability.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Each column measures Gaussian similarity to one training case. Solve the regularized training system once and use test-to-training similarities for prediction.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+K = np.exp(-80 * (X - X.T)**2)
+cross = np.exp(-80 * (T - X.T)**2)
+a = np.linalg.solve(K + np.eye(len(X)), y)
+pred = cross @ a
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.kernel_ridge import KernelRidge
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = KernelRidge(kernel="rbf", gamma=80, alpha=1)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

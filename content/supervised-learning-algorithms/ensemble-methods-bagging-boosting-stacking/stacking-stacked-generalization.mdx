@@ -158,3 +158,71 @@ After generating OOF predictions, base models are typically retrained on the ful
 | Simple averaging or majority | Meta-model |
 | No additional training required for unweighted voting | Additional training |
 | Lower complexity | More expressive |
+
+## Implementation
+
+Can petal length and width distinguish versicolor (0) from virginica (1) in Iris?
+
+Stacking trains a logistic meta-model on out-of-fold probabilities. NumPy applies its learned weights to positive-class probabilities from the refitted base models. scikit-learn handles training in both examples.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import StackingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+base = [("linear", LogisticRegression()),
+        ("tree", DecisionTreeClassifier(max_depth=2, random_state=42))]
+model = StackingClassifier(base, cv=5).fit(X, y)
+Z = np.column_stack([m.predict_proba(T)[:, 1] for m in model.estimators_])
+meta = model.final_estimator_
+pred = (Z @ meta.coef_.T + meta.intercept_ > 0).astype(int).ravel()
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import StackingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+base = [("linear", LogisticRegression()),
+        ("tree", DecisionTreeClassifier(max_depth=2, random_state=42))]
+model = StackingClassifier(base, cv=5).fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

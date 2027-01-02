@@ -84,3 +84,62 @@ If $\rho=1$, averaging leaves the variance unchanged. If $\rho=0$, averaging div
 - $M$ (`n_estimators`): number of trees; increasing $M$ reduces the $\frac{1-\rho}{M}\sigma^2$ variance term.
 - $K$ (`max_features`): number of random features tested per split; smaller $K$ lowers $\rho$ at the cost of higher bias.
 - $n_{\min}$ (`min_samples_split`): minimum observations required to split a node; controls tree depth and smoothing.
+
+## Implementation
+
+Can four flower measurements identify the three Iris species?
+
+Each tree evaluates randomized split thresholds. scikit-learn grows the trees. NumPy averages their probability vectors and chooses the class with the largest mean probability.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import ExtraTreesClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = ExtraTreesClassifier(max_features="sqrt", n_estimators=25, random_state=42)
+model.fit(X, y)
+probs = np.stack([tree.predict_proba(T) for tree in model.estimators_])
+pred = model.classes_[probs.mean(axis=0).argmax(axis=1)]
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import ExtraTreesClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = ExtraTreesClassifier(max_features="sqrt", n_estimators=25, random_state=42)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

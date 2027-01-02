@@ -362,3 +362,55 @@ $$
 Sequential pattern mining does not inherently require this assumption.
 
 **Core mathematical concepts:** ordered sets, subsequence relations, partial orders, temporal joins, recursive projection and constrained combinatorial search.
+
+## Implementation
+
+Which two-page sequences occur in at least two example visits?
+
+Count each ordered pair at most once per visit. Intervening pages are allowed. PrefixSpan extends frequent prefixes to search longer sequences too.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from itertools import combinations
+
+visits = [["home", "item", "cart"], ["home", "cart"],
+          ["item", "home", "item"], ["home", "item", "cart"]]
+
+pairs = sorted(set(p for v in visits for p in combinations(v, 2)))
+counts = np.array([sum(p in set(combinations(v, 2)) for v in visits)
+                   for p in pairs])
+freq = {p: n for p, n in zip(pairs, counts) if n >= 2}
+
+print(freq)
+plt.barh([" to ".join(p) for p in freq], list(freq.values()))
+plt.xlabel("Visits containing the sequence")
+plt.show()
+```
+
+### PrefixSpan
+
+If needed, run `%pip install prefixspan` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from prefixspan import PrefixSpan
+
+visits = [["home", "item", "cart"], ["home", "cart"],
+          ["item", "home", "item"], ["home", "item", "cart"]]
+
+freq = {tuple(seq): n for n, seq in PrefixSpan(visits).frequent(2)
+        if len(seq) == 2}
+
+print(freq)
+plt.barh([" to ".join(p) for p in freq], list(freq.values()))
+plt.xlabel("Visits containing the sequence")
+plt.show()
+```
+
+### Reading the results
+
+Compare counts by ordered pair. Repeated visits to the same page within a session do not create additional sessions.

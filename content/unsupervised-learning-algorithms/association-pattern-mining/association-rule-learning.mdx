@@ -294,3 +294,65 @@ Other important tools include Fisher's exact test, false discovery rate correcti
 Multiple hypothesis correction is particularly important because pattern mining may test millions of candidate relationships.
 
 **Core mathematical concepts:** conditional probability, Bayes' theorem, covariance, information theory, hypothesis testing and statistical independence.
+
+## Implementation
+
+Does buying bread make milk more common in these example baskets?
+
+Confidence divides joint support by bread support. Lift divides that conditional probability by the overall frequency of milk.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+bread, milk = X[:, 0], X[:, 1]
+support = (bread & milk).mean()
+confidence = support / bread.mean()
+lift = confidence / milk.mean()
+
+metrics = dict(support=support, confidence=confidence, lift=lift)
+print(metrics)
+plt.bar(list(metrics), list(metrics.values()))
+plt.axhline(1, color="grey", linestyle="--")
+plt.ylabel("Rule statistic")
+plt.show()
+```
+
+### mlxtend
+
+If needed, run `%pip install mlxtend` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from mlxtend.frequent_patterns import apriori, association_rules
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+sets = apriori(pd.DataFrame(X, columns=items), min_support=1/3,
+               use_colnames=True)
+rules = association_rules(sets, metric="confidence", min_threshold=0)
+row = next(r for r in rules.itertuples()
+           if r.antecedents == {"bread"} and r.consequents == {"milk"})
+support, confidence, lift = row.support, row.confidence, row.lift
+
+metrics = dict(support=support, confidence=confidence, lift=lift)
+print(metrics)
+plt.bar(list(metrics), list(metrics.values()))
+plt.axhline(1, color="grey", linestyle="--")
+plt.ylabel("Rule statistic")
+plt.show()
+```
+
+### Reading the results
+
+Compare lift with one. A lift above one means milk is more frequent in baskets with bread than in the full set.

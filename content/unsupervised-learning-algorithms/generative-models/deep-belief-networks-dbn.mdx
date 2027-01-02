@@ -38,3 +38,60 @@ Train the first restricted Boltzmann machine on observations. Use its hidden rep
 <Diagram file="unsupervised-dbn-hybrid-graph" label="DBN: hybrid undirected top, directed lower" />
 <Diagram file="unsupervised-dbm-undirected-graph" label="DBM: all adjacent layers undirected" />
 </div>
+
+## Implementation
+
+What representation emerges after two stages of greedy pretraining on handwritten digits?
+
+Train the first RBM on binary pixels and the second on first-layer probabilities. This illustrates layer-wise pretraining and the upward recognition pass. NumPy applies each learned weight matrix and hidden bias explicitly.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.neural_network import BernoulliRBM
+
+X = (X > 0.5).astype(float)
+model = BernoulliRBM(n_components=24, n_iter=20, random_state=42).fit(X)
+top = BernoulliRBM(n_components=12, n_iter=20, random_state=43)
+top.fit(model.transform(X))
+
+H = X
+for layer in (model, top):
+    logits = H @ layer.components_.T + layer.intercept_hidden_
+    H = 1 / (1 + np.exp(-logits))
+
+print("Mean activation by unit:", H.mean(axis=0))
+plt.imshow(H[:30], aspect="auto", vmin=0, vmax=1)
+plt.xlabel("Top hidden unit")
+plt.ylabel("Digit row")
+plt.colorbar(label="Activation probability")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.neural_network import BernoulliRBM
+
+X = (X > 0.5).astype(float)
+model = BernoulliRBM(n_components=24, n_iter=20, random_state=42).fit(X)
+top = BernoulliRBM(n_components=12, n_iter=20, random_state=43)
+top.fit(model.transform(X))
+
+H = top.transform(model.transform(X))
+
+print("Mean activation by unit:", H.mean(axis=0))
+plt.imshow(H[:30], aspect="auto", vmin=0, vmax=1)
+plt.xlabel("Top hidden unit")
+plt.ylabel("Digit row")
+plt.colorbar(label="Activation probability")
+plt.show()
+```
+
+### Reading the results
+
+Look for units whose activation changes across the digits. The visualization describes the encoder after pretraining.

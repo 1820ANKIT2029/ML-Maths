@@ -110,6 +110,7 @@ The first column of `A` contains ones so that each prediction includes the inter
 
 ```python title="linear_regression_numpy.py"
 import numpy as np
+import matplotlib.pyplot as plt
 from sklearn.datasets import load_diabetes
 from sklearn.model_selection import train_test_split
 
@@ -125,6 +126,14 @@ pred = bias + slope * X_test[:, 0]
 
 mae = np.mean(np.abs(y_test - pred))
 print(f"Intercept: {bias:.2f}, slope: {slope:.2f}, MAE: {mae:.2f}")
+
+order = X_test[:, 0].argsort()
+plt.scatter(X_test[:, 0], y_test, alpha=0.5, label="Observed")
+plt.plot(X_test[order, 0], pred[order], color="C1", label="OLS fit")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
 ```
 
 ### scikit-learn
@@ -133,6 +142,7 @@ print(f"Intercept: {bias:.2f}, slope: {slope:.2f}, MAE: {mae:.2f}")
 
 ```python title="linear_regression_sklearn.py"
 import numpy as np
+import matplotlib.pyplot as plt
 from sklearn.datasets import load_diabetes
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
@@ -149,6 +159,14 @@ pred = model.predict(X_test)
 
 mae = np.mean(np.abs(y_test - pred))
 print(f"Intercept: {bias:.2f}, slope: {slope:.2f}, MAE: {mae:.2f}")
+
+order = X_test[:, 0].argsort()
+plt.scatter(X_test[:, 0], y_test, alpha=0.5, label="Observed")
+plt.plot(X_test[order, 0], pred[order], color="C1", label="OLS fit")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
 ```
 
 ### Results

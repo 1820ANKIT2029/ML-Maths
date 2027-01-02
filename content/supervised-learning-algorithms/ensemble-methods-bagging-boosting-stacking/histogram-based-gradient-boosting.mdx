@@ -92,3 +92,78 @@ An exact sorted-feature scan may require $O(n_td)$ candidate evaluation after so
 Since typically $B\ll n_t$, histogram methods reduce split-search cost, memory usage and communication overhead.
 
 Histogram-based boosting is an implementation strategy used by several modern boosting frameworks.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Histogram boosting aggregates residuals by feature bin. NumPy demonstrates one squared-error update with one bin per distinct BMI value. Compare the jump in the prediction curve with the library stump. Binning and split scoring can change its location.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+values, bins = np.unique(X[:, 0], return_inverse=True)
+residual = y - y.mean()
+s = np.cumsum(np.bincount(bins, weights=residual))[:-1]
+n = np.cumsum(np.bincount(bins))[:-1]
+gain = s**2 / n + (residual.sum() - s)**2 / (len(y) - n)
+j = gain.argmax()
+cut = (values[j] + values[j + 1]) / 2
+left = bins <= j
+step = np.where(T[:, 0] <= cut, residual[left].mean(), residual[~left].mean())
+pred = y.mean() + step
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = HistGradientBoostingRegressor(
+    max_iter=1, max_leaf_nodes=2, learning_rate=1, min_samples_leaf=1
+)
+pred = model.fit(X, y).predict(T)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

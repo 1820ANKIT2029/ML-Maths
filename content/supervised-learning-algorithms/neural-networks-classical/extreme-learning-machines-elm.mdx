@@ -289,3 +289,84 @@ For $n$ observations, $d$ input features and $H$ hidden neurons:
 | Prediction, scalar output | $O(dH)$ |
 
 ELM avoids iterative backpropagation, but a very large random hidden layer can make the least-squares problem expensive or poorly conditioned.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Draw the hidden weights and biases once and freeze them. Both examples standardize BMI using the training split and fit only the output weights by ridge regression. The plot uses standardized BMI.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+rng = np.random.default_rng(42)
+weights = rng.normal(size=(1, 12))
+bias = rng.normal(size=12)
+H = np.tanh(X @ weights + bias)
+G = np.tanh(T @ weights + bias)
+w = np.linalg.solve(H.T @ H + 0.01 * np.eye(H.shape[1]), H.T @ y)
+pred = G @ w
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Standardized BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import Ridge
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+rng = np.random.default_rng(42)
+weights = rng.normal(size=(1, 12))
+bias = rng.normal(size=12)
+H = np.tanh(X @ weights + bias)
+G = np.tanh(T @ weights + bias)
+
+model = Ridge(alpha=0.01, fit_intercept=False)
+model.fit(H, y)
+pred = model.predict(G)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Standardized BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

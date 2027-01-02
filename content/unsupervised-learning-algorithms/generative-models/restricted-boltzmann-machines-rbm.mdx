@@ -40,3 +40,68 @@ Learning compares visible-hidden correlations under the data with those under th
 <Lab kind="boltzmannTemp" />
 
 <Diagram file="unsupervised-rbm-gibbs-sampling" label="Alternating block Gibbs sampling chain between visible and hidden layers" />
+
+## Implementation
+
+How much detail survives when handwritten digits pass through a smaller hidden layer?
+
+Binarize pixels and let scikit-learn fit the restricted Boltzmann machine. Compare a deterministic pass through hidden probabilities with one stochastic Gibbs update. A single sample can differ substantially from a probability map.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.neural_network import BernoulliRBM
+
+X = load_digits().data[:500] / 16.0
+
+X = (X > 0.5).astype(float)
+model = BernoulliRBM(n_components=24, n_iter=20, random_state=42).fit(X)
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+W = model.components_
+h = sigmoid(X @ W.T + model.intercept_hidden_)
+recon = sigmoid(h @ W + model.intercept_visible_)
+
+print("Mean squared pixel error:", np.mean((X - recon)**2))
+fig, axes = plt.subplots(2, 5, figsize=(7, 3))
+for row, images in enumerate([X, recon]):
+    for ax, image in zip(axes[row], images[:5]):
+        ax.imshow(image.reshape(8, 8), cmap="gray", vmin=0, vmax=1)
+        ax.axis("off")
+fig.suptitle("Input digits above, reconstructions below")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.neural_network import BernoulliRBM
+
+X = load_digits().data[:500] / 16.0
+
+X = (X > 0.5).astype(float)
+model = BernoulliRBM(n_components=24, n_iter=20, random_state=42).fit(X)
+
+recon = model.gibbs(X).astype(float)
+
+print("Mean squared pixel error:", np.mean((X - recon)**2))
+fig, axes = plt.subplots(2, 5, figsize=(7, 3))
+for row, images in enumerate([X, recon]):
+    for ax, image in zip(axes[row], images[:5]):
+        ax.imshow(image.reshape(8, 8), cmap="gray", vmin=0, vmax=1)
+        ax.axis("off")
+fig.suptitle("Input digits above, reconstructions below")
+plt.show()
+```
+
+### Reading the results
+
+Compare stroke shapes and the pixel error on the input batch. This diagnostic measures reconstruction on seen images, not generalization or sample quality.

@@ -340,3 +340,63 @@ The difference is in how the eigenvectors are used.
 | Graph storage | Approximately $O(nk)$ for sparse graphs |
 | Main parameters | Neighborhood size, graph weights |
 | Limitation | Disconnected graphs and density sensitivity |
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Remove self-loops and use the two lowest nonconstant normalized Laplacian modes. Divide by the square root of each degree to obtain the generalized eigenvectors.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+D = np.linalg.norm(X[:, None] - X, axis=2)
+K = np.exp(-0.5 * D**2)
+np.fill_diagonal(K, 0)
+
+root = np.sqrt(K.sum(axis=1))
+L = np.eye(len(X)) - K / np.outer(root, root)
+_, V = np.linalg.eigh(L)
+Z = V[:, 1:3] / root[:, None]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import SpectralEmbedding
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+D = np.linalg.norm(X[:, None] - X, axis=2)
+K = np.exp(-0.5 * D**2)
+np.fill_diagonal(K, 0)
+
+Z = SpectralEmbedding(2, affinity="precomputed", random_state=42).fit_transform(K)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

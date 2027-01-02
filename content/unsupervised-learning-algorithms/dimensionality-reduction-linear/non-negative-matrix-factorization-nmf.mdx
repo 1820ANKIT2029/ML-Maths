@@ -191,3 +191,62 @@ Non-negative combinations of basis vectors cannot cancel each other through nega
 | Applications | Topic modeling, images, spectra |
 | Limitation | Initialization sensitivity and non-uniqueness |
   Main assumption or constraint: Observations admit additive non-negative representations
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Use multiplicative updates for nonnegative factors. Compare the reconstruction loss with the library fit. Factor order and scaling can change between initializations.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+rng = np.random.default_rng(42)
+Z = rng.random((len(X), 2))
+H = rng.random((2, 4))
+for _ in range(500):
+    H *= (Z.T @ X) / (Z.T @ Z @ H + 1e-10)
+    Z *= (X @ H.T) / (Z @ H @ H.T + 1e-10)
+print("Residual norm:", np.linalg.norm(X - Z @ H))
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.decomposition import NMF
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+model = NMF(2, init="random", solver="mu", max_iter=500, random_state=42)
+Z = model.fit_transform(X)
+print("Residual norm:", model.reconstruction_err_)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

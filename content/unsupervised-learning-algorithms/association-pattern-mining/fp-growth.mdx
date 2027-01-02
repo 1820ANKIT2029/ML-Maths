@@ -166,3 +166,64 @@ in the worst case, but can be substantially smaller when transactions share pref
 The mining phase remains exponential in the worst case because the number of frequent patterns can itself be exponential.
 
 **Core mathematical concepts:** prefix trees, weighted counting, recursive decomposition, conditional databases and lossless structural compression.
+
+## Implementation
+
+Which pairs occur in at least a third of six example shopping baskets?
+
+Order items by frequency. For each suffix, count earlier items in transactions containing it. This illustrates conditional counting directly on rows. The library compresses the transactions into an FP-tree.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+order = np.argsort(-X.sum(axis=0))
+pairs = {}
+for pos, j in enumerate(order):
+    rows = X[X[:, j]]
+    for i in order[:pos]:
+        pairs[tuple(sorted((i, j)))] = rows[:, i].sum() / len(X)
+
+support = {items[i] + " + " + items[j]: s
+           for (i, j), s in sorted(pairs.items()) if s >= 1/3}
+print(support)
+plt.barh(list(support), list(support.values()))
+plt.xlabel("Fraction of baskets")
+plt.show()
+```
+
+### mlxtend
+
+If needed, run `%pip install mlxtend` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from mlxtend.frequent_patterns import fpgrowth
+
+items = ["bread", "milk", "tea"]
+X = np.array([[1, 1, 0], [1, 0, 1], [1, 1, 1],
+              [0, 1, 1], [1, 1, 0], [0, 0, 1]], dtype=bool)
+
+sets = fpgrowth(pd.DataFrame(X, columns=range(3)), min_support=1/3)
+pairs = {tuple(sorted(row.itemsets)): row.support
+         for row in sets.itertuples() if len(row.itemsets) == 2}
+
+support = {items[i] + " + " + items[j]: s
+           for (i, j), s in sorted(pairs.items()) if s >= 1/3}
+print(support)
+plt.barh(list(support), list(support.values()))
+plt.xlabel("Fraction of baskets")
+plt.show()
+```
+
+### Reading the results
+
+Compare the retained pairs by name. The denominator is the total number of baskets, including those containing neither item.

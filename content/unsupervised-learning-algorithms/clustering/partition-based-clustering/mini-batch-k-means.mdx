@@ -97,3 +97,75 @@ which gives the same incremental update.
 | Objective decrease | Monotonic | Not necessarily monotonic |
 | Large-scale data | Expensive | Suitable |
 | Solution | Local optimum/stable partition | Approximate solution |
+
+## Implementation
+
+How does this method group three clouds of points from make_blobs?
+
+Assign a batch using the current centers, then update each running mean with the reciprocal of its visit count. The library samples its own batches, so the final centers may differ.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_blobs
+from sklearn.metrics import silhouette_score
+
+X, _ = make_blobs(n_samples=120, centers=[(-3, 0), (0, 3), (3, 0)],
+                  cluster_std=0.65, random_state=42)
+idx = np.array([X[:, 0].argmin(), X[:, 1].argmax(), X[:, 0].argmax()])
+C = X[idx].copy()
+
+rng = np.random.default_rng(42)
+counts = np.zeros(3)
+for _ in range(60):
+    batch = X[rng.choice(len(X), 16)]
+    ids = np.linalg.norm(batch[:, None] - C, axis=2).argmin(axis=1)
+    for row, j in zip(batch, ids):
+        counts[j] += 1
+        C[j] += (row - C[j]) / counts[j]
+labels = np.linalg.norm(X[:, None] - C, axis=2).argmin(axis=1)
+
+valid = labels >= 0
+k = len(np.unique(labels[valid]))
+print("Clusters:", k, "Noise points:", (~valid).sum())
+if 1 < k < valid.sum():
+    print("Silhouette:", silhouette_score(X[valid], labels[valid]))
+plt.scatter(*X.T, c=labels, cmap="viridis")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_blobs
+from sklearn.cluster import MiniBatchKMeans
+from sklearn.metrics import silhouette_score
+
+X, _ = make_blobs(n_samples=120, centers=[(-3, 0), (0, 3), (3, 0)],
+                  cluster_std=0.65, random_state=42)
+idx = np.array([X[:, 0].argmin(), X[:, 1].argmax(), X[:, 0].argmax()])
+C = X[idx].copy()
+
+labels = MiniBatchKMeans(3, init=C, n_init=1, batch_size=16,
+                         random_state=42).fit_predict(X)
+
+valid = labels >= 0
+k = len(np.unique(labels[valid]))
+print("Clusters:", k, "Noise points:", (~valid).sum())
+if 1 < k < valid.sum():
+    print("Silhouette:", silhouette_score(X[valid], labels[valid]))
+plt.scatter(*X.T, c=labels, cmap="viridis")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.show()
+```
+
+### Reading the results
+
+Compare memberships rather than numeric cluster IDs. The Euclidean silhouette compares within-group distances with distances to the nearest other group.

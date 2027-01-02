@@ -36,3 +36,59 @@ With an RBF kernel, large $\gamma$ makes each observation influential over a sma
 <Diagram file="unsupervised-ocsvm-small-gamma" label="Small γ: smoother, broader normal region" />
 <Diagram file="unsupervised-ocsvm-large-gamma" label="Large γ: tighter boundary around training points" />
 </div>
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+The library fits the support vectors and coefficients. NumPy evaluates the Gaussian kernel expansion and reverses the signed decision function to rank outliers first.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.svm import OneClassSVM
+
+X = load_iris().data[:, 2:]
+
+model = OneClassSVM(gamma=0.5, nu=0.1).fit(X)
+
+d = X[:, None] - model.support_vectors_
+K = np.exp(-0.5 * (d**2).sum(axis=2))
+score = -(K @ model.dual_coef_[0] + model.intercept_[0])
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.svm import OneClassSVM
+
+X = load_iris().data[:, 2:]
+
+model = OneClassSVM(gamma=0.5, nu=0.1).fit(X)
+
+score = -model.decision_function(X)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

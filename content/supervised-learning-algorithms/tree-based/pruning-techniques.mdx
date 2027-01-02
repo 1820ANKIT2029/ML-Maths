@@ -87,3 +87,78 @@ Using a separate validation set, iteratively evaluate replacing each internal no
 | Risk of missing interactions | Higher (horizon effect) | Lower (explores deeper splits first) |
 | Hyperparameter tuning | Multiple interacting thresholds | Single scalar $\alpha$ in cost-complexity pruning |
 | Nested optimality | Not guaranteed | Guaranteed for cost-complexity pruning sequence |
+
+## Implementation
+
+How much can a single split on petal length tell us about Iris species?
+
+Compare a stump with its collapsed root. NumPy computes the decrease in weighted Gini impurity per extra leaf. Prune when that decrease is no larger than the chosen complexity penalty.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, [2]]  # petal length
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+alpha = 0.25
+model = DecisionTreeClassifier(max_depth=1, random_state=42).fit(X, y)
+leaf = model.apply(X)
+
+def gini(labels):
+    p = np.bincount(labels) / len(labels)
+    return 1 - p @ p
+
+risk = 0
+for node in np.unique(leaf):
+    mask = leaf == node
+    risk += mask.mean() * gini(y[mask])
+gain = gini(y) - risk
+print("Pruning threshold:", gain)
+pred = model.predict(T)
+if gain <= alpha:
+    pred = np.full(len(T), np.bincount(y).argmax())
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, [2]]  # petal length
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+alpha = 0.25
+model = DecisionTreeClassifier(max_depth=1, random_state=42).fit(X, y)
+model.set_params(ccp_alpha=alpha).fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

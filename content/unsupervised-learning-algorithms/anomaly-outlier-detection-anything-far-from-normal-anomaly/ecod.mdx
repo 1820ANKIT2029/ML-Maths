@@ -36,3 +36,58 @@ Ties give identical measurements the same tail fractions. With few distinct valu
 ## Visualizations
 
 <Lab kind="ecodTail" />
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+Count ties inclusively when estimating the lower and upper tail probabilities. Keep the larger individual tail cost even if the skew selects the other tail.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+X = load_iris().data[:, 2:]
+
+L = -np.log((X[None, :] <= X[:, None]).mean(axis=1))
+R = -np.log((X[None, :] >= X[:, None]).mean(axis=1))
+skew = np.sign(((X - X.mean(axis=0))**3).mean(axis=0))
+S = np.where(skew > 0, R, np.where(skew < 0, L, L + R))
+score = np.maximum.reduce([L, R, S]).sum(axis=1)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### PyOD
+
+If needed, run `%pip install pyod` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from pyod.models.ecod import ECOD
+
+X = load_iris().data[:, 2:]
+
+score = ECOD().fit(X).decision_scores_
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

@@ -41,3 +41,65 @@ Maximizing the first term rewards codes that explain the observation. The second
 <Lab kind="vaeKl" />
 
 <Diagram file="unsupervised-gmm-prior-vae" label="Gaussian Mixture Prior Variational Autoencoder" />
+
+## Implementation
+
+How does a diagonal Gaussian encoder trade latent spread against distance from a standard normal prior?
+
+Use illustrative two-dimensional encoder outputs for one input. NumPy implements reparameterization and the analytic KL term. PyTorch uses a differentiable sample and its distribution API. This isolates the latent calculation before decoder training.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+mu = np.array([0.8, -0.4])
+logvar = np.array([-1., 0.3])
+sd = np.exp(0.5 * logvar)
+
+eps = np.random.default_rng(42).normal(size=(500, 2))
+Z = mu + sd * eps
+kl = 0.5 * np.sum(mu**2 + sd**2 - 1 - logvar)
+
+print("KL to prior (nats):", kl)
+plt.scatter(*Z.T, alpha=0.3)
+plt.scatter(*mu, color="red", label="Encoder mean")
+plt.xlabel("Latent coordinate 1")
+plt.ylabel("Latent coordinate 2")
+plt.axis("equal")
+plt.legend()
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from torch.distributions import Normal, kl_divergence
+
+mu = np.array([0.8, -0.4])
+logvar = np.array([-1., 0.3])
+sd = np.exp(0.5 * logvar)
+
+torch.manual_seed(42)
+q = Normal(torch.tensor(mu), torch.tensor(sd))
+prior = Normal(torch.zeros(2), torch.ones(2))
+Z = q.rsample((500,)).detach().numpy()
+kl = kl_divergence(q, prior).sum().item()
+
+print("KL to prior (nats):", kl)
+plt.scatter(*Z.T, alpha=0.3)
+plt.scatter(*mu, color="red", label="Encoder mean")
+plt.xlabel("Latent coordinate 1")
+plt.ylabel("Latent coordinate 2")
+plt.axis("equal")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare the analytic KL values and the spread along each coordinate. The two random generators produce different samples even with matching seeds.

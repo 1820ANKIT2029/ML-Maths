@@ -108,3 +108,60 @@ Linear Regression, Logistic Regression, KNN, Decision Trees, SVM, Naive Bayes, R
 ## Limitations
 
 Label acquisition cost, overfitting, distribution shift, noisy labels and limited generalization.
+
+## Implementation
+
+Can four flower measurements identify the three Iris species?
+
+Learn a prototype for each species by averaging its labeled training flowers. Assign each unseen flower to the closest prototype by Euclidean distance. The test labels enter only when measuring accuracy.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+centers = np.stack([X[y == k].mean(axis=0) for k in range(3)])
+distances = np.linalg.norm(T[:, None] - centers, axis=2)
+pred = distances.argmin(axis=1)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import NearestCentroid
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = NearestCentroid()
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

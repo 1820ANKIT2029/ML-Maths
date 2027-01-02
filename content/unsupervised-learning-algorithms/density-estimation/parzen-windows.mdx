@@ -33,3 +33,61 @@ A rectangular window gives every included observation the same weight. A point c
 <Diagram file="unsupervised-parzen-window-fixed-volume" label="Parzen window: fix volume V, count points k" />
 <Diagram file="unsupervised-knn-density-fixed-k" label="KNN density: fix count k, expand volume V" />
 </div>
+
+## Implementation
+
+Where does Iris petal length concentrate?
+
+Count observations within one bandwidth on each side and divide by the full window width. Both estimates use a bandwidth of 0.3 cm.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+h = 0.3
+
+u = (grid[:, None] - X) / h
+kernel = 0.5 * (np.abs(u) <= 1)
+p = kernel.mean(axis=1) / h
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.neighbors import KernelDensity
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+h = 0.3
+
+model = KernelDensity(kernel="tophat", bandwidth=h).fit(X[:, None])
+p = np.exp(model.score_samples(grid[:, None]))
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### Reading the results
+
+Compare peak locations and the area covered by the grid. A finite plotting interval can omit probability in the tails.

@@ -332,3 +332,69 @@ The eigenvectors associated with the smallest nontrivial eigenvalues minimize re
 | Limitation | Sensitive to neighborhood quality and noise |
 
 **Core idea:** Learn local geometric relationships in high dimensions and enforce the same relationships in low dimensions.
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Solve for regularized local reconstruction weights summing to one. Each outer product adds the squared error for one point. Skip the first eigenvector of the global cost matrix. Distance ties and nearly degenerate modes may change the layout.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+D = np.linalg.norm(X[:, None] - X, axis=2)
+np.fill_diagonal(D, np.inf)
+M = np.zeros_like(D)
+for j, ids in enumerate(D.argsort(axis=1)[:, :20]):
+    A = X[ids] - X[j]
+    G = A @ A.T
+    G += 0.001 * np.trace(G) * np.eye(len(ids))
+    w = np.linalg.solve(G, np.ones(len(ids)))
+    row = np.zeros(len(X))
+    row[j] = 1
+    row[ids] = -w / w.sum()
+    M += np.outer(row, row)
+_, V = np.linalg.eigh(M)
+Z = V[:, 1:3]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import LocallyLinearEmbedding
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+model = LocallyLinearEmbedding(n_neighbors=20, n_components=2,
+                               method="standard", eigen_solver="dense")
+Z = model.fit_transform(X)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

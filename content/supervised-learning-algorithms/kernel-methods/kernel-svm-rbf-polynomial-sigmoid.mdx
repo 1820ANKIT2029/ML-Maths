@@ -191,3 +191,66 @@ Train
 `.trim()} />
 
 binary classifiers and predict using pairwise voting.
+
+## Implementation
+
+Can petal length and width distinguish versicolor (0) from virginica (1) in Iris?
+
+scikit-learn solves the dual optimization problem. NumPy evaluates the Gaussian kernel against each support vector and combines the columns using the signed dual coefficients. The sign of the score selects the class.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = SVC(kernel="rbf", gamma=0.5)
+model.fit(X, y)
+sv = model.support_vectors_
+K = np.exp(-0.5 * ((T[:, None] - sv)**2).sum(axis=2))
+score = K @ model.dual_coef_[0] + model.intercept_[0]
+pred = (score > 0).astype(int)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = SVC(kernel="rbf", gamma=0.5)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

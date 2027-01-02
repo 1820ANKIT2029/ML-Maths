@@ -56,3 +56,63 @@ The <Topic id="unsupervised-learning-algorithms.generative-models.em-algorithm">
 <Diagram file="unsupervised-gmm-covariance-tied" label="Tied covariance" />
 <Diagram file="unsupervised-gmm-covariance-full" label="Full covariance" />
 </div>
+
+## Implementation
+
+Where does Iris petal length concentrate?
+
+scikit-learn fits a Gaussian mixture by EM. NumPy evaluates each component density and averages with its learned mixing weight.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.mixture import GaussianMixture
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+
+model = GaussianMixture(3, random_state=42).fit(X[:, None])
+
+v = model.covariances_.ravel()
+d = grid[:, None] - model.means_.ravel()
+p = (np.exp(-d**2 / (2 * v)) / np.sqrt(2 * np.pi * v)) @ model.weights_
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.mixture import GaussianMixture
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+
+model = GaussianMixture(3, random_state=42).fit(X[:, None])
+
+p = np.exp(model.score_samples(grid[:, None]))
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### Reading the results
+
+Compare peak locations and the area covered by the grid. A finite plotting interval can omit probability in the tails.

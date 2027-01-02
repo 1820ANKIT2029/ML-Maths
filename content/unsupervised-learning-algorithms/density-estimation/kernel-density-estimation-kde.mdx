@@ -42,3 +42,61 @@ One way to compare bandwidths is to leave each observation out when scoring it. 
 <Diagram file="unsupervised-kde-bias-variance-tradeoff" label="Bias–variance tradeoff across bandwidth h" />
 
 <Lab kind="kdeCurse" />
+
+## Implementation
+
+Where does Iris petal length concentrate?
+
+Average Gaussian bumps centered at the observations. Both estimates use a bandwidth of 0.3 cm.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+h = 0.3
+
+u = (grid[:, None] - X) / h
+kernel = np.exp(-u**2 / 2) / np.sqrt(2 * np.pi)
+p = kernel.mean(axis=1) / h
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.neighbors import KernelDensity
+
+X = load_iris().data[:, 2]
+grid = np.linspace(0, 8, 300)
+h = 0.3
+
+model = KernelDensity(kernel="gaussian", bandwidth=h).fit(X[:, None])
+p = np.exp(model.score_samples(grid[:, None]))
+
+print("Approximate mode (cm):", grid[p.argmax()])
+print("Mass on grid:", np.sum((p[:-1] + p[1:]) * np.diff(grid) / 2))
+plt.hist(X, bins=20, density=True, alpha=0.35)
+plt.plot(grid, p)
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Density per cm")
+plt.show()
+```
+
+### Reading the results
+
+Compare peak locations and the area covered by the grid. A finite plotting interval can omit probability in the tails.

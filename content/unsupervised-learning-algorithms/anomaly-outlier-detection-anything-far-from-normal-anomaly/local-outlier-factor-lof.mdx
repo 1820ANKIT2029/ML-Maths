@@ -36,3 +36,59 @@ A score near one means comparable densities. A score around two means the neighb
 <Diagram file="unsupervised-lof-density-comparison" label="Local anomaly near a dense cluster vs. normal point inside a sparse cluster" />
 
 <Lab kind="lofRatio" />
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+Use the tenth neighbor distance as a floor for reachability. Divide the mean local density of the neighbors by the density at the query. Equal distances can lead to different neighbor selections.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+
+X = load_iris().data[:, 2:]
+
+D = np.linalg.norm(X[:, None] - X, axis=2)
+np.fill_diagonal(D, np.inf)
+idx = D.argsort(axis=1)[:, :10]
+d = np.take_along_axis(D, idx, axis=1)
+reach = np.maximum(d, d[:, -1][idx])
+density = 1 / (reach.mean(axis=1) + 1e-10)
+score = density[idx].mean(axis=1) / density
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.neighbors import LocalOutlierFactor
+
+X = load_iris().data[:, 2:]
+
+model = LocalOutlierFactor(n_neighbors=10).fit(X)
+score = -model.negative_outlier_factor_
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

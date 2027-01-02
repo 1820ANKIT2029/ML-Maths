@@ -28,3 +28,67 @@ The resulting quadratic form leads to an eigenvalue problem. Discard the constan
 ## Choosing neighborhoods
 
 A quadratic fit in $d$ dimensions has $1+d+d(d+1)/2$ coefficients. Too few independent samples leave the fit undetermined. Too large a neighborhood makes a single tangent plane a poor description of the surface.
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Fit a local tangent plane and orthogonalize quadratic terms against constants and linear coordinates. The last three columns measure local curvature. Skip the first eigenvector of the global cost matrix. Distance ties and nearly degenerate modes may change the layout.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+D = np.linalg.norm(X[:, None] - X, axis=2)
+np.fill_diagonal(D, np.inf)
+M = np.zeros_like(D)
+for j, ids in enumerate(D.argsort(axis=1)[:, :20]):
+    A = X[ids] - X[ids].mean(axis=0)
+    u, v = np.linalg.svd(A, full_matrices=False)[0][:, :2].T
+    B = np.column_stack([np.ones(len(ids)), u, v, u*u, u*v, v*v])
+    Q, _ = np.linalg.qr(B)
+    H = Q[:, 3:]
+    M[np.ix_(ids, ids)] += H @ H.T
+_, V = np.linalg.eigh(M)
+Z = V[:, 1:3]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import LocallyLinearEmbedding
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+model = LocallyLinearEmbedding(n_neighbors=20, n_components=2,
+                               method="hessian", eigen_solver="dense")
+Z = model.fit_transform(X)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

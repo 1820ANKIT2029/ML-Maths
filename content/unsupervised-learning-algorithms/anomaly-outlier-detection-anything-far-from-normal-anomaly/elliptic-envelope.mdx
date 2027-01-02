@@ -30,3 +30,58 @@ Robust covariance estimation limits how far a few extreme points can stretch the
 ## Visualizations
 
 <Lab kind="mahalanobis" />
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+scikit-learn estimates the robust center and covariance. NumPy evaluates the squared Mahalanobis distance using a linear solve. Reverse the library score so that larger distances indicate more unusual flowers.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.covariance import EllipticEnvelope
+
+X = load_iris().data[:, 2:]
+
+model = EllipticEnvelope(random_state=42).fit(X)
+
+d = X - model.location_
+score = (d * np.linalg.solve(model.covariance_, d.T).T).sum(axis=1)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.covariance import EllipticEnvelope
+
+X = load_iris().data[:, 2:]
+
+model = EllipticEnvelope(random_state=42).fit(X)
+
+score = -model.score_samples(X)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

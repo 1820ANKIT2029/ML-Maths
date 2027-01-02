@@ -158,3 +158,62 @@ When $\ell\ll\min(n,d)$, this can be substantially cheaper than a full decomposi
 | Limitation | Approximation error and randomness |
 
 **Important distinction:** Randomized PCA uses random projections internally to estimate an optimal subspace. Random Projection itself uses the random subspace as the final representation.
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Use a random test matrix to find an approximate range, refine it by power iteration and decompose the smaller projected matrix. This small example uses one oversampling column.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+A = X - X.mean(axis=0)
+
+omega = np.random.default_rng(42).normal(size=(4, 3))
+Q, _ = np.linalg.qr(A @ omega)
+for _ in range(3):
+    Q, _ = np.linalg.qr(A @ (A.T @ Q))
+_, _, Vt = np.linalg.svd(Q.T @ A, full_matrices=False)
+Z = A @ Vt[:2].T
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.decomposition import PCA
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+A = X - X.mean(axis=0)
+
+Z = PCA(2, svd_solver="randomized", n_oversamples=1,
+        iterated_power=3, random_state=42).fit_transform(X)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

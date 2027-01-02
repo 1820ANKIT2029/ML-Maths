@@ -178,3 +178,65 @@ E_{\text{train}}
 Thus weak learners performing slightly better than random classification can collectively achieve low training error.
 
 **Limitation:** Exponential loss can make AdaBoost sensitive to mislabeled observations and outliers.
+
+## Implementation
+
+Can petal length and width distinguish versicolor (0) from virginica (1) in Iris?
+
+scikit-learn fits stumps sequentially, reweighting misclassified flowers. NumPy reconstructs the binary decision by summing their signed votes with the fitted learner weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import AdaBoostClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = AdaBoostClassifier(n_estimators=20, random_state=42)
+model.fit(X, y)
+votes = np.array([2 * tree.predict(T) - 1 for tree in model.estimators_])
+weights = model.estimator_weights_[:len(votes)]
+pred = (weights @ votes > 0).astype(int)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import AdaBoostClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, y = X[y > 0, 2:], y[y > 0] - 1
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = AdaBoostClassifier(n_estimators=20, random_state=42)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

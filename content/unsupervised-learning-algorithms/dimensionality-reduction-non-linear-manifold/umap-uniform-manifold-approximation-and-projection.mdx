@@ -348,3 +348,65 @@ Subsequent stochastic optimization refines this representation.
 | Neighborhood scale | Perplexity | Number of neighbors |
 | Out-of-sample transform | Not native | Supported by common implementations |
 | Global structure | Limited | Often better retained, but not guaranteed |
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+NumPy illustrates fuzzy union with a fixed local scale and a spectral initialization. The full UMAP fit adapts the scales and optimizes the layout. Compare local neighborhoods after optimization.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+D = np.linalg.norm(X[:, None] - X, axis=2)
+np.fill_diagonal(D, np.inf)
+ids = D.argsort(axis=1)[:, :15]
+d = np.take_along_axis(D, ids, axis=1)
+P = np.zeros_like(D)
+np.put_along_axis(P, ids, np.exp(-(d - d[:, :1]) / 0.5), axis=1)
+W = P + P.T - P * P.T
+root = np.sqrt(W.sum(axis=1))
+_, V = np.linalg.eigh(np.eye(len(X)) - W / np.outer(root, root))
+Z = V[:, 1:3]
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### UMAP
+
+If needed, run `%pip install umap-learn` in a separate Colab cell first.
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from umap import UMAP
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+Z = UMAP(n_neighbors=15, min_dist=0.1, random_state=42).fit_transform(X)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

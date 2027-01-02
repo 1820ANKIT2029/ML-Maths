@@ -132,3 +132,74 @@ Increasing $\varepsilon$ generally reduces the number of support vectors.
 ## 2.6 Comparison with regression losses
 
 <Lab kind="loss" />
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+scikit-learn solves the dual optimization problem. NumPy evaluates the Gaussian kernel against each support vector and combines the columns using the signed dual coefficients. The score directly estimates the response.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVR
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = SVR(kernel="rbf", gamma=80, C=100, epsilon=10)
+model.fit(X, y)
+sv = model.support_vectors_
+K = np.exp(-80 * ((T[:, None] - sv)**2).sum(axis=2))
+score = K @ model.dual_coef_[0] + model.intercept_[0]
+pred = score
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVR
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = SVR(kernel="rbf", gamma=80, C=100, epsilon=10)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

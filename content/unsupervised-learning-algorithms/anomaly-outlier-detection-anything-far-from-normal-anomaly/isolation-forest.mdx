@@ -33,3 +33,67 @@ A rare but compact subgroup may also be easy to isolate. Inspect which populatio
 </div>
 
 <Lab kind="iforestScore" />
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+scikit-learn grows the isolation trees. NumPy averages the path lengths, including the expected extra depth for a leaf containing multiple observations. The exponential converts short paths to high scores.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.ensemble import IsolationForest
+
+X = load_iris().data[:, 2:]
+
+model = IsolationForest(n_estimators=50, random_state=42).fit(X)
+
+def extra(n):
+    u = np.maximum(n - 1, 1)
+    approx = 2 * (np.log(u) + np.euler_gamma - u / n)
+    return np.where(n <= 2, n - 1, approx)
+
+depth = np.zeros(len(X))
+for tree in model.estimators_:
+    leaves = tree.apply(X)
+    n = tree.tree_.n_node_samples[leaves]
+    depth += tree.decision_path(X).getnnz(axis=1) - 1 + extra(n)
+score = 2**(-depth / len(model.estimators_) / extra(model.max_samples_))
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.ensemble import IsolationForest
+
+X = load_iris().data[:, 2:]
+
+model = IsolationForest(n_estimators=50, random_state=42).fit(X)
+
+score = -model.score_samples(X)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.

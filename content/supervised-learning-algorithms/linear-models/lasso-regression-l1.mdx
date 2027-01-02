@@ -101,3 +101,73 @@ Lasso corresponds to MAP estimation with independent Laplace priors:
 $$
 p(w_j)=\frac1{2a}\exp\left(-\frac{|w_j|}{a}\right)
 $$
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+With one feature, soft thresholding gives the exact slope. Centering leaves the intercept unpenalized. The squared loss uses the library convention of dividing by twice the sample count.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+alpha, ratio = 0.5, 1.0
+x = X[:, 0] - X.mean()
+z = np.mean(x * (y - y.mean()))
+soft = np.sign(z) * max(abs(z) - alpha * ratio, 0)
+slope = soft / (np.mean(x**2) + alpha * (1 - ratio))
+pred = y.mean() + slope * (T[:, 0] - X.mean())
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import Lasso
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = Lasso(alpha=0.5)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

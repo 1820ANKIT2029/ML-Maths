@@ -406,3 +406,77 @@ This connects RVM classification with Bayesian logistic regression and IRLS.
 | Regularization | Global $C$ | Individual precisions $\alpha_j$ |
 
 RVM often retains fewer basis functions than SVM retains support vectors, although this is not guaranteed.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Use automatic relevance determination on a Gaussian basis centered at every training input as a relevance vector regression example. The library estimates the individual weight precisions. NumPy reconstructs predictions using only retained centers.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import ARDRegression
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+K = np.exp(-80 * (X - X.T)**2)
+cross = np.exp(-80 * (T - X.T)**2)
+
+model = ARDRegression().fit(K, y)
+keep = model.lambda_ < model.threshold_lambda
+pred = cross[:, keep] @ model.coef_[keep] + model.intercept_
+print("Retained bases:", keep.sum())
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import ARDRegression
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+K = np.exp(-80 * (X - X.T)**2)
+cross = np.exp(-80 * (T - X.T)**2)
+
+model = ARDRegression().fit(K, y)
+pred = model.predict(cross)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

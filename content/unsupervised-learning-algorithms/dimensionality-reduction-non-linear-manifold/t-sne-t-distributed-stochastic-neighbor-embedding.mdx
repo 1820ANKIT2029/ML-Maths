@@ -359,3 +359,68 @@ This increases attraction among high-similarity observations during the initial 
 | Global geometry | Not reliably preserved |
 
 **Important:** Cluster size, inter-cluster distance and apparent cluster separation in t-SNE plots should not automatically be interpreted as properties of the original data.
+
+## Implementation
+
+Which nearby Iris flowers stay close after projection into two dimensions?
+
+Use the library to optimize a t-SNE layout. NumPy then reconstructs its low-dimensional Student affinities and measures the probability mass assigned to original nearest neighbors. Compare this local diagnostic with the library KL objective.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import TSNE
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+model = TSNE(perplexity=20, init="pca", random_state=42)
+Z = model.fit_transform(X)
+
+d2 = ((Z[:, None] - Z)**2).sum(axis=2)
+Q = 1 / (1 + d2)
+np.fill_diagonal(Q, 0)
+Q /= Q.sum()
+D = np.linalg.norm(X[:, None] - X, axis=2)
+np.fill_diagonal(D, np.inf)
+idx = D.argsort(axis=1)[:, :5]
+print("Neighbor mass:", np.take_along_axis(Q, idx, axis=1).sum())
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.manifold import TSNE
+from sklearn.manifold import trustworthiness
+
+X = load_iris().data
+
+model = TSNE(perplexity=20, init="pca", random_state=42)
+Z = model.fit_transform(X)
+
+print('KL divergence:', model.kl_divergence_)
+
+print("Trustworthiness:", trustworthiness(X, Z, n_neighbors=5))
+plt.scatter(*Z.T, c=X[:, 2], cmap="viridis", alpha=0.75)
+plt.colorbar(label="Petal length (cm)")
+plt.xlabel("Coordinate 1")
+plt.ylabel("Coordinate 2")
+plt.show()
+```
+
+### Reading the results
+
+Trustworthiness penalizes new neighbors that were far apart in the original space. Compare local groups and the petal-length colors. Axis signs and orientation can differ.

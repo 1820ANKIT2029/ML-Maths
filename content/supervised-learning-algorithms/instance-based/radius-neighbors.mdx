@@ -90,3 +90,66 @@ $$
 with $h=r$ gives Radius Neighbors regression.
 
 KNN can similarly be interpreted as kernel regression with an adaptive bandwidth.
+
+## Implementation
+
+Can petal length and width identify the three Iris species?
+
+Count all votes within 0.5 cm in petal space. An empty neighborhood uses the most frequent training class. Ties go to the smallest class index.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, 2:]
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+pred = []
+for row in T:
+    d = np.linalg.norm(X - row, axis=1)
+    ids = np.flatnonzero(d <= 0.5)
+    votes = y[ids] if len(ids) else y
+    pred.append(np.bincount(votes).argmax())
+pred = np.array(pred)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import RadiusNeighborsClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, 2:]
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = RadiusNeighborsClassifier(radius=0.5, outlier_label=int(np.bincount(y).argmax()))
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

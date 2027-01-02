@@ -107,3 +107,75 @@ Two common approaches are:
 | Indexed complexity | Often $O(n\log n)$ under favorable conditions |
 | Worst-case complexity | $O(n^2)$ |
 | Advantage | Reveals multiscale density structure |
+
+## Implementation
+
+Can local density recover the two arcs in make_moons?
+
+scikit-learn computes the OPTICS ordering. NumPy scans reachability at a fixed cut, starting a new cluster whenever a core point cannot be reached from the previous cluster.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_moons
+from sklearn.cluster import OPTICS
+from sklearn.metrics import silhouette_score
+
+X, _ = make_moons(n_samples=180, noise=0.05, random_state=42)
+
+model = OPTICS(min_samples=5).fit(X)
+
+labels = np.full(len(X), -1)
+k = -1
+for i in model.ordering_:
+    if model.reachability_[i] > 0.2:
+        if model.core_distances_[i] > 0.2:
+            continue
+        k += 1
+    labels[i] = k
+
+valid = labels >= 0
+k = len(np.unique(labels[valid]))
+print("Clusters:", k, "Noise points:", (~valid).sum())
+if 1 < k < valid.sum():
+    print("Silhouette:", silhouette_score(X[valid], labels[valid]))
+plt.scatter(*X.T, c=labels, cmap="viridis")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_moons
+from sklearn.cluster import OPTICS
+from sklearn.cluster import cluster_optics_dbscan
+from sklearn.metrics import silhouette_score
+
+X, _ = make_moons(n_samples=180, noise=0.05, random_state=42)
+
+model = OPTICS(min_samples=5).fit(X)
+
+labels = cluster_optics_dbscan(reachability=model.reachability_,
+                               core_distances=model.core_distances_,
+                               ordering=model.ordering_, eps=0.2)
+
+valid = labels >= 0
+k = len(np.unique(labels[valid]))
+print("Clusters:", k, "Noise points:", (~valid).sum())
+if 1 < k < valid.sum():
+    print("Silhouette:", silhouette_score(X[valid], labels[valid]))
+plt.scatter(*X.T, c=labels, cmap="viridis")
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.show()
+```
+
+### Reading the results
+
+Compare memberships rather than numeric cluster IDs. The silhouette excludes noise and can penalize curved clusters.

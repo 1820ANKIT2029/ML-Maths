@@ -274,3 +274,80 @@ $$
 $$
 
 This distinction is important when mathematically comparing explicit RBF feature models and RKHS models.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Each hidden unit measures Gaussian similarity to a fixed center spanning the training range. Both examples standardize BMI using the training split and fit only the output weights by ridge regression. The plot uses standardized BMI.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+centers = np.linspace(X.min(), X.max(), 10)
+H = np.exp(-0.5 * ((X - centers) / 0.8)**2)
+G = np.exp(-0.5 * ((T - centers) / 0.8)**2)
+w = np.linalg.solve(H.T @ H + 0.01 * np.eye(H.shape[1]), H.T @ y)
+pred = G @ w
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Standardized BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import Ridge
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+centers = np.linspace(X.min(), X.max(), 10)
+H = np.exp(-0.5 * ((X - centers) / 0.8)**2)
+G = np.exp(-0.5 * ((T - centers) / 0.8)**2)
+
+model = Ridge(alpha=0.01, fit_intercept=False)
+model.fit(H, y)
+pred = model.predict(G)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Standardized BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

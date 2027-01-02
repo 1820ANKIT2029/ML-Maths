@@ -76,3 +76,74 @@ $$
 \sum_{i\in R_L}(y_i-\bar y_L)^2+
 \sum_{i\in R_R}(y_i-\bar y_R)^2
 $$
+
+## Implementation
+
+How much can a single split on petal length tell us about Iris species?
+
+Try every midpoint between distinct training values. Pick the CART split with the smallest size-weighted Gini impurity and predict each leaf majority.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, [2]]  # petal length
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+def cost(group):
+    p = np.bincount(group) / len(group)
+    return len(group) * (1 - p @ p)
+
+values = np.unique(X[:, 0])
+cuts = (values[:-1] + values[1:]) / 2
+
+def loss(c):
+    left = X[:, 0] <= c
+    return cost(y[left]) + cost(y[~left])
+
+cut = min(cuts, key=loss)
+left = X[:, 0] <= cut
+a, b = [np.bincount(g).argmax() for g in (y[left], y[~left])]
+pred = np.where(T[:, 0] <= cut, a, b)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X = X[:, [2]]  # petal length
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = DecisionTreeClassifier(max_depth=1, random_state=42)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

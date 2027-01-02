@@ -100,3 +100,81 @@ With $n$ training observations, $d$ features, and sorting at each node, exact sp
 | Directly interpretable decision paths at shallow depths | Greedy splits can miss globally optimal partitions |
 
 To control overfitting, regression trees are typically combined with <Topic id="supervised-learning-algorithms.tree-based.pruning-techniques">Pruning Techniques</Topic> or used as base learners in ensembles such as Random Forests, <Topic id="supervised-learning-algorithms.tree-based.extra-trees-extremely-randomized-trees">Extra Trees (Extremely Randomized Trees)</Topic>, and gradient boosting.
+
+## Implementation
+
+How well does scaled BMI predict the one-year progression score in the diabetes dataset?
+
+Try every midpoint between distinct training values. Pick the CART split with the smallest sum of squared residuals and predict each leaf mean. Test MAE measures absolute deviations instead.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+def cost(group):
+    return len(group) * group.var()
+
+values = np.unique(X[:, 0])
+cuts = (values[:-1] + values[1:]) / 2
+
+def loss(c):
+    left = X[:, 0] <= c
+    return cost(y[left]) + cost(y[~left])
+
+cut = min(cuts, key=loss)
+left = X[:, 0] <= cut
+a, b = y[left].mean(), y[~left].mean()
+pred = np.where(T[:, 0] <= cut, a, b)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_diabetes
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeRegressor
+
+X, y = load_diabetes(return_X_y=True)
+X = X[:, [2]]  # scaled BMI
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = DecisionTreeRegressor(max_depth=1, random_state=42)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test MAE:", np.mean(np.abs(truth - pred)))
+order = T[:, 0].argsort()
+plt.scatter(T[:, 0], truth, label="Observed", alpha=0.5)
+plt.plot(T[order, 0], pred[order], "C1.-", label="Predicted")
+plt.xlabel("Scaled BMI")
+plt.ylabel("Progression score")
+plt.legend()
+plt.show()
+```
+
+### Reading the results
+
+Compare test mean absolute error (MAE) in score points and look for ranges where the curve misses the observations.

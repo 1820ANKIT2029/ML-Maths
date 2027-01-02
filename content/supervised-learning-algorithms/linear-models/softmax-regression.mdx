@@ -95,3 +95,70 @@ $$
 - Produces normalized class probabilities.
 - Binary logistic regression is equivalent to the two-class case.
 - Parameters are not uniquely identifiable without a suitable constraint or regularization.
+
+## Implementation
+
+Can four flower measurements identify the three Iris species?
+
+Subtract the largest logit in each row before exponentiation. The gradient uses the difference between probabilities and one-hot labels. Both fits use unit L2 regularization without an intercept.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+W = np.zeros((4, 3))
+target = np.eye(3)[y]
+for _ in range(2000):
+    scores = X @ W
+    p = np.exp(scores - scores.max(axis=1, keepdims=True))
+    p /= p.sum(axis=1, keepdims=True)
+    W -= 0.2 * (X.T @ (p - target) + W) / len(y)
+pred = (T @ W).argmax(axis=1)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import ConfusionMatrixDisplay
+
+X, y = load_iris(return_X_y=True)
+X, T, y, truth = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+mu, sd = X.mean(axis=0), X.std(axis=0)
+X, T = (X - mu) / sd, (T - mu) / sd
+
+model = LogisticRegression(fit_intercept=False, max_iter=1000)
+model.fit(X, y)
+pred = model.predict(T)
+
+print("Test accuracy:", np.mean(pred == truth))
+ConfusionMatrixDisplay.from_predictions(truth, pred, cmap="Blues")
+plt.show()
+```
+
+### Reading the results
+
+Compare test accuracy and the off-diagonal counts in the confusion matrices. Rows are true labels and columns are predictions.

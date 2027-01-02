@@ -34,3 +34,64 @@ Use a separate sample of normal observations to estimate the upper tail of recon
 <Diagram file="unsupervised-ae-anomaly-architecture" label="Autoencoder reconstruction architecture for anomaly scoring" />
 
 <Diagram file="unsupervised-ae-manifold-residual" label="Off-manifold anomaly yields a large reconstruction residual" />
+
+## Implementation
+
+Which Iris flowers have unusual combinations of petal length and width?
+
+Train a one-unit bottleneck with scikit-learn to reconstruct both measurements. NumPy evaluates its tanh hidden layer and linear decoder. The mean squared residual across features scores each training row.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.neural_network import MLPRegressor
+
+X = load_iris().data[:, 2:]
+
+model = MLPRegressor(hidden_layer_sizes=(1,), activation="tanh",
+                     solver="lbfgs", max_iter=1000, random_state=42)
+model.fit(X, X)
+
+W, V = model.coefs_
+a, b = model.intercepts_
+recon = np.tanh(X @ W + a) @ V + b
+score = ((X - recon)**2).mean(axis=1)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### scikit-learn
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.neural_network import MLPRegressor
+
+X = load_iris().data[:, 2:]
+
+model = MLPRegressor(hidden_layer_sizes=(1,), activation="tanh",
+                     solver="lbfgs", max_iter=1000, random_state=42)
+model.fit(X, X)
+
+score = ((X - model.predict(X))**2).mean(axis=1)
+
+print("Highest scoring rows:", np.argsort(-score)[:5])
+plt.scatter(*X.T, c=score, cmap="magma")
+plt.colorbar(label="Anomaly score")
+plt.xlabel("Petal length (cm)")
+plt.ylabel("Petal width (cm)")
+plt.show()
+```
+
+### Reading the results
+
+Compare the top five row indices and their locations. A high score indicates an unusual measurement under this model. It does not establish that the flower was recorded incorrectly.
