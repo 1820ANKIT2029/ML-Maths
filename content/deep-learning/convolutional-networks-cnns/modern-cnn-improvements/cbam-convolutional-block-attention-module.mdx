@@ -33,3 +33,57 @@ X'=M_c(X)\odot X,\qquad Y=M_s(X')\odot X'
 ## Broadcasting check
 
 For a $14\times14\times64$ input, the channel gate contains 64 values and the spatial gate contains 196. They broadcast across complementary axes. If the two gates at one activation are $0.8$ and $0.5$, an input of 10 becomes 4.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Use mean and maximum across two feature channels to form a simplified spatial attention gate.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = x / (1 + np.exp(-(x + h)/2 - np.maximum(x,h)))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = x * torch.sigmoid((x+h)/2 + torch.maximum(x,h))
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

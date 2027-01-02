@@ -25,3 +25,59 @@ D_l=f_l([\operatorname{Up}(D_{l+1}),E_l])
 ## Channel arithmetic
 
 An upsampled 128-channel map concatenated with a 128-channel skip gives 256 channels. A following $3\times3$ convolution to 128 channels uses $9\cdot256\cdot128$ weights. Align the spatial shapes by cropping or padding before concatenating.
+
+## Implementation
+
+What spatial detail survives a coarse resolution stage?
+
+Join an encoder skip channel with an upsampled decoder map. Display both side by side.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+coarse = x.reshape(4, 2, 4, 2).mean((1, 3))
+up = np.repeat(np.repeat(coarse, 2, 0), 2, 1)
+z = np.hstack([x, up])
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+coarse = F.avg_pool2d(x[None, None], 2)
+up = F.interpolate(coarse, scale_factor=2, mode="nearest")[0, 0]
+z = torch.cat([x, up], dim=1)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

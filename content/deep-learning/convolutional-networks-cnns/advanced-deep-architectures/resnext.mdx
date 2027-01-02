@@ -25,3 +25,60 @@ y=x+\sum_{g=1}^G T_g(x)
 ## Grouped implementation
 
 A grouped $3\times3$ layer with 128 input and output channels and 32 groups uses $9\cdot128^2/32=4608$ weights. Each group sees four channels. Pointwise projections around the grouped layer allow information from different groups to interact.
+
+## Implementation
+
+Which channels interact in a pointwise convolution?
+
+Split the channels into two parallel transformations before aggregation. Flatten six spatial positions into rows.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(2, 2, 2))
+
+parts = np.split(x, 2, axis=1)
+z = np.hstack([a @ b.T for a, b in zip(parts, w)])
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(2, 2, 2))
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+filters = w.reshape(4, 2, 1)
+z = F.conv1d(x.T[None], filters, groups=2)[0].T
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### Reading the results
+
+Compare each group of columns with the same positions in the other heatmap.

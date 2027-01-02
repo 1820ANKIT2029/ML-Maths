@@ -46,3 +46,57 @@ For 35 tokens and blocks of 16, allocate $\lceil35/16\rceil=3$ blocks. Capacity 
 B=\lceil N/b\rceil
 }
 `.trim()} />
+
+## Implementation
+
+How does a block table restore logical token order?
+
+Gather three noncontiguous cache blocks, each holding two token rows. This isolates page lookup before attention.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+cache = rng.normal(size=(5, 2, 4))
+ids = np.array([3, 0, 4])
+
+z = cache[ids].reshape(6, 4)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Cached feature")
+plt.ylabel("Logical token")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+cache = rng.normal(size=(5, 2, 4))
+ids = np.array([3, 0, 4])
+
+cache = torch.as_tensor(cache)
+ids = torch.as_tensor(ids)
+z = cache[ids].reshape(6, 4)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Cached feature")
+plt.ylabel("Logical token")
+plt.show()
+```
+
+### Reading the results
+
+Compare consecutive pairs of rows with the corresponding physical block IDs.

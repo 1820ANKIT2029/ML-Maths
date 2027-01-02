@@ -24,3 +24,60 @@ D_{\mathrm{KL}}=\frac12\sum_j(\mu_j^2+\sigma_j^2-\log\sigma_j^2-1)
 ## Evaluate the prior penalty
 
 For a standard normal prior and diagonal posterior, each dimension contributes the expression below. A unit variance and zero mean cost zero. Shifting the mean to 2 at unit variance adds 2 nats. Maximize expected log reconstruction likelihood minus this penalty.
+
+## Implementation
+
+Which posterior coordinates contribute most to the KL penalty?
+
+Compute the diagonal Gaussian posterior penalty relative to a unit Gaussian. Use synthetic encoder means and log variances.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+v = rng.normal(size=(8, 4))
+
+z = 1 * 0.5 * (x**2 + np.exp(v) - 1 - v)
+
+print("Mean total penalty:", z.sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent coordinate")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from torch.distributions import Normal, kl_divergence
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+v = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+v = torch.as_tensor(v)
+
+q = Normal(x, torch.exp(v / 2))
+z = 1 * kl_divergence(q, Normal(torch.zeros_like(x), torch.ones_like(x)))
+z = z.detach().cpu().numpy()
+
+print("Mean total penalty:", z.sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent coordinate")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### Reading the results
+
+Sum across each row to recover the penalty for one observation.

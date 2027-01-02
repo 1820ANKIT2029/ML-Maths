@@ -25,3 +25,55 @@ L=L_{\mathrm{cls}}+L_{\mathrm{box}}+L_{\mathrm{mask}}
 ## Which mask receives a gradient?
 
 For a positive region of class $c$, the original class-specific mask loss evaluates only channel $c$. With three classes and a $28\times28$ mask grid, the head emits 2352 logits but 784 enter that region's mask loss. Each pixel uses binary cross-entropy.
+
+## Implementation
+
+How does pooling summarize a handwritten digit?
+
+Inspect one coarse prediction grid before dense upsampling. Reduce each 2 by 2 region by its mean.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = x.reshape(4, 2, 4, 2).mean(axis=(1, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = F.avg_pool2d(x[None, None], 2)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

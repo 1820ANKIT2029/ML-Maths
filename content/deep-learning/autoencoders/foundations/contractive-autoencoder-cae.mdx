@@ -22,3 +22,63 @@ L=\|x-g(f(x))\|_2^2+\lambda\|J_f(x)\|_F^2
 ## First-order reasoning
 
 For a small perturbation $\delta$, the code change is approximately $J_f(x)\delta$. Its norm is bounded to first order by $\|J_f(x)\|_F\|\delta\|_2$. A linear encoder $f(x)=Wx+b$ makes the penalty exactly $\lambda\|W\|_F^2$. Reconstruction discourages a constant code.
+
+## Implementation
+
+How do latent features behave on handwritten digits?
+
+Compute the squared encoder Jacobian terms for a tanh bottleneck. Sum over input pixels for each hidden unit. The encoder uses illustrative weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+h = np.tanh(x @ w)
+z = (1 - h**2)**2 * (w**2).sum(0)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Hidden unit")
+plt.ylabel("Digit")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+h = torch.tanh(x @ w)
+z = (1 - h.square()).square() * w.square().sum(0)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Hidden unit")
+plt.ylabel("Digit")
+plt.show()
+```
+
+### Reading the results
+
+Compare the heatmaps using the same fixed weights. These values describe the operation before training.

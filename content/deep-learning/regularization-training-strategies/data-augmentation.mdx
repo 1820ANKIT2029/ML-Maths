@@ -138,3 +138,54 @@ $$
 $$
 \boxed{\Delta\mathcal L=1}
 $$
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Apply a horizontal reflection. Whether it preserves a class depends on the task.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = np.fliplr(x)
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = torch.flip(x, dims=[1])
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

@@ -24,3 +24,61 @@ s(x)=\frac1d\sum_j(x_j-\hat x_j)^2
 ## Residual check
 
 For standardized residuals $(1,-2,2)$, the mean squared score is $(1+4+4)/3=3$. A threshold at the reference 99th percentile flags roughly the upper one percent there, subject to ties. A shift in normal behavior can change that rate.
+
+## Implementation
+
+What information survives a linear bottleneck on handwritten digits?
+
+Use a linear autoencoder fitted by SVD and score each digit by its reconstruction error. Large errors suggest candidates for inspection.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().data[:120] / 16.0
+
+a = x - x.mean(0)
+V = np.linalg.svd(a, full_matrices=False)[2][:8]
+code = a @ V.T
+recon = code @ V + x.mean(0)
+z = ((x - recon)**2).mean(1)
+
+print("Mean reconstruction error:", z.mean())
+plt.plot(z, marker="o")
+plt.xlabel("Digit row")
+plt.ylabel("Mean squared pixel error")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().data[:120] / 16.0
+
+x = torch.as_tensor(x)
+a = x - x.mean(0)
+V = torch.linalg.svd(a, full_matrices=False).Vh[:8]
+code = F.linear(a, V)
+recon = F.linear(code, V.T) + x.mean(0)
+z = (x - recon).square().mean(1)
+z = z.detach().cpu().numpy()
+
+print("Mean reconstruction error:", z.mean())
+plt.plot(z, marker="o")
+plt.xlabel("Digit row")
+plt.ylabel("Mean squared pixel error")
+plt.show()
+```
+
+### Reading the results
+
+Peaks identify hard-to-reconstruct images in the fitting batch. Compare errors because singular vector signs can differ.

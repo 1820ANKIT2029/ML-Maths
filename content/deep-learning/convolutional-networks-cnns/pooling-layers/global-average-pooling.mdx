@@ -20,3 +20,55 @@ z_c=\frac{1}{HW}\sum_{i=1}^H\sum_{j=1}^W X_{ijc}
 ## Classifier size
 
 For a $7\times7\times512$ tensor, flattening gives 25088 features. Pooling gives 512. A ten-class linear head therefore uses 5120 weights instead of 250880. Rearranging activations within a channel leaves its mean unchanged, so exact location is lost.
+
+## Implementation
+
+How does pooling summarize a handwritten digit?
+
+Use nonoverlapping image regions. Reduce each 8 by 8 region by its mean.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = x.reshape(1, 8, 1, 8).mean(axis=(1, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = F.avg_pool2d(x[None, None], 8)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

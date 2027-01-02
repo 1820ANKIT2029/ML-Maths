@@ -25,3 +25,57 @@ C_{\mathrm{out}}=\sum_b C_b
 ## Align the branches
 
 All branches must share spatial height and width. Outputs with $64,128,32,32$ channels concatenate to 256 channels. Before a costly $5\times5$ branch, a pointwise reduction from 192 to 16 channels cuts the spatial filter's input width by a factor of 12.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Join an identity branch and an edge branch to illustrate multi-branch feature concatenation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = np.hstack([x, abs(h)])
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = torch.cat([x, h.abs()], dim=1)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

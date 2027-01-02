@@ -139,3 +139,77 @@ $$
 - Encoder representations in sequence-to-sequence models.
 
 **Limitation\:** A bidirectional network requires access to future inputs and is therefore unsuitable for strictly causal, real-time prediction without additional latency or restricted lookahead.
+
+## Implementation
+
+What changes when the recurrence sees both directions?
+
+Run a shared tanh recurrence forward and backward. Realign the backward outputs before concatenation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+w = rng.normal(size=(4, 4)) / 4
+
+def scan(rows):
+    h = x[0]*0
+    out = []
+    for u in rows:
+        h = np.tanh(u + h @ w)
+        out.append(h)
+    return out
+
+left = scan(x)
+right = scan(reversed(list(x)))[::-1]
+z = np.stack([np.stack(left), np.stack(right)], 1).reshape(len(x), 8)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Joined channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+w = rng.normal(size=(4, 4)) / 4
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+def scan(rows):
+    h = x[0]*0
+    out = []
+    for u in rows:
+        h = torch.tanh(u + h @ w)
+        out.append(h)
+    return out
+
+left = scan(x)
+right = scan(reversed(list(x)))[::-1]
+z = torch.stack([torch.stack(left), torch.stack(right)], 1).reshape(len(x), 8)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Joined channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### Reading the results
+
+The left four columns summarize prefixes. The right four summarize suffixes.

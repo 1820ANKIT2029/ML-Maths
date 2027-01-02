@@ -25,3 +25,59 @@ L=-\sum_{i\in M}\log p_\theta(z_i\mid z_{\bar M},c)
 ## Compare training targets
 
 A noise predictor minimizes a squared residual against a continuous target. The Muse-style objective below scores categorical probabilities at selected token locations $M$. If two correct tokens receive probabilities $0.5$ and $0.25$, their total negative log likelihood is $\log8$.
+
+## Implementation
+
+What spatial detail survives a coarse resolution stage?
+
+Inspect the low-resolution conditioning image in a cascaded generation stage.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+coarse = x.reshape(4, 2, 4, 2).mean((1, 3))
+up = np.repeat(np.repeat(coarse, 2, 0), 2, 1)
+z = up
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+coarse = F.avg_pool2d(x[None, None], 2)
+up = F.interpolate(coarse, scale_factor=2, mode="nearest")[0, 0]
+z = up
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

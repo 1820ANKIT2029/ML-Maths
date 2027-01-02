@@ -16,3 +16,63 @@ p(x)=\int p_\theta(x\mid z)p(z)\,dz
 ## Sampling check
 
 For a standard Gaussian code of dimension $d$, $\mathbb E\|z\|^2=d$. At $d=64$ the root mean square radius is 8. Sampling only near the origin explores a different region from typical prior draws. Compare generated samples with reconstructions from encoded data.
+
+## Implementation
+
+How do latent features behave on handwritten digits?
+
+Interpolate between the codes of two digits and decode through a fixed linear map. The encoder uses illustrative weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+h = np.tanh(x @ w)
+z = np.linspace(h[0], h[1], 10) @ w.T
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Pixel index")
+plt.ylabel("Interpolation step")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+h = torch.tanh(x @ w)
+z = torch.lerp(h[0], h[1], torch.linspace(0, 1, 10, dtype=x.dtype)[:, None]) @ w.T
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Pixel index")
+plt.ylabel("Interpolation step")
+plt.show()
+```
+
+### Reading the results
+
+Compare the heatmaps using the same fixed weights. These values describe the operation before training.

@@ -320,3 +320,64 @@ $$
 | Memory freeing | No explicit free gates | Yes |
 | Learned data structures | Basic | More flexible |
 | Additional memory complexity | Primarily $O(NW)$ | $O(NW+N^2)$ with dense temporal links |
+
+## Implementation
+
+Which memory slots does a read operation select?
+
+Follow a directed temporal link matrix after a content-based lookup.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(5, 4))
+link = np.roll(np.eye(8), 1, axis=1)
+
+s = q @ x.T
+p = np.exp(s - s.max(axis=-1, keepdims=True))
+z = p / p.sum(axis=-1, keepdims=True)
+z = z @ link
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Slot")
+plt.ylabel("Read index")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(5, 4))
+link = np.roll(np.eye(8), 1, axis=1)
+
+x = torch.as_tensor(x)
+q = torch.as_tensor(q)
+link = torch.as_tensor(link)
+z = F.softmax(q @ x.T, dim=1) @ link
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Slot")
+plt.ylabel("Read index")
+plt.show()
+```
+
+### Reading the results
+
+Each row shows how a read distributes mass among slots. The link example uses a circular ordering.

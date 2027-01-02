@@ -22,3 +22,55 @@ L=\mathbb E\|\epsilon-\epsilon_\theta(z_t,t,c)\|_2^2,\qquad z_0=E(x)
 ## Spatial savings
 
 With downsampling factor 8, a $512\times512$ image becomes a $64\times64$ grid. That gives 64 times fewer spatial positions. A dense attention matrix on those positions has $64^2$ times fewer entries, although channel widths and decoder work also matter. Compression can lose fine detail before denoising begins.
+
+## Implementation
+
+What does the region look like after spatial reduction?
+
+Use a fixed averaging encoder to illustrate the smaller spatial grid where latent diffusion operates.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = x.reshape(4, 2, 4, 2).mean((1, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = F.avg_pool2d(x[None, None], 2)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

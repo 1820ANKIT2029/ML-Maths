@@ -25,3 +25,53 @@ ShuffleNet uses channel permutation to let consecutive grouped layers exchange i
 ## Shuffle eight channels
 
 Reshape channels $0,\ldots,7$ into two rows of four, transpose and flatten. The order becomes $0,4,1,5,2,6,3,7$. Each new half now sees both old groups. For $g$ groups of width $m$, the mapping below sends old index $am+b$ to its new position.
+
+## Implementation
+
+How does shuffling move channels between groups?
+
+Transpose the group and within-group axes at every spatial position.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.arange(48).reshape(6, 8)
+
+z = x.reshape(6, 2, 4).transpose(0, 2, 1).reshape(6, 8)
+
+print("First row:", z[0])
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+x = np.arange(48).reshape(6, 8)
+
+x = torch.as_tensor(x)
+z = F.channel_shuffle(x[:, :, None, None], 2)[:, :, 0, 0]
+z = z.detach().cpu().numpy()
+
+print("First row:", z[0])
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### Reading the results
+
+Read across the first row to recover the channel permutation.

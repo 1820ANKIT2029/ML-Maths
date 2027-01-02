@@ -46,3 +46,57 @@ Also replaces NSP with Sentence Order Prediction (SOP).
 ## Factorization check
 
 With vocabulary 30000, hidden width 768 and embedding width 128, a direct table needs 23040000 weights. The factored representation uses $30000(128)+128(768)=3938304$. Repeated use of a shared block still incurs computation.
+
+## Implementation
+
+How does the block transform a batch of four-channel inputs?
+
+Reuse a square projection twice to isolate cross-layer parameter sharing.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+
+z = (x @ w) @ w
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+z = (x @ w) @ w
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding entries across frameworks. The same matrices act independently on each row.

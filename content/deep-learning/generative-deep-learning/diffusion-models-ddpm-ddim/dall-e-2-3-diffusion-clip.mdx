@@ -23,3 +23,60 @@ p(x\mid c)=\int p(x\mid z,c)p(z\mid c)\,dz
 ## Marginalize the intermediate code
 
 In the DALL-E 2 factorization below, $c$ is text and $z$ is a CLIP image representation. Different samples from $p(z\mid c)$ can lead to different compositions for one caption. Holding $z$ fixed still allows decoder variability. This factorization describes the earlier model and does not establish the internal design of DALL-E 3.
+
+## Implementation
+
+Which text vector is closest to each image vector?
+
+Illustrate CLIP-style conditioning with synthetic image and text embeddings. Normalize both modalities before the dot product.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+y = rng.normal(size=(8, 4))
+
+a = x / np.linalg.norm(x, axis=1, keepdims=True)
+b = y / np.linalg.norm(y, axis=1, keepdims=True)
+z = a @ b.T
+
+print("Mean best similarity:", z.max(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Text index")
+plt.ylabel("Image index")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+y = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+y = torch.as_tensor(y)
+z = F.normalize(x) @ F.normalize(y).T
+z = z.detach().cpu().numpy()
+
+print("Mean best similarity:", z.max(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Text index")
+plt.ylabel("Image index")
+plt.show()
+```
+
+### Reading the results
+
+Inspect each row maximum. These random vectors have no learned semantic alignment.

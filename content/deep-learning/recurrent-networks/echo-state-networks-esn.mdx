@@ -252,3 +252,67 @@ In actual numerical implementation, solving the linear system is generally prefe
 | Fast convex readout optimization | Sensitive to reservoir hyperparameters |
 | Useful for dynamical systems | Large reservoirs can be expensive |
 | Can model nonlinear temporal patterns | Limited control of memory retrieval |
+
+## Implementation
+
+How does a four-channel state evolve over 24 synthetic time steps?
+
+Hold the reservoir weights fixed and retain half the old state in a leaky update. Start at zero.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+w = rng.normal(size=(4, 4)) / 4
+
+h = g = x[0]*0
+rows = []
+for t, u in enumerate(x):
+    h = 0.5*h + 0.5*np.tanh(u + h @ w)
+    rows.append(h)
+z = np.stack(rows)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+w = rng.normal(size=(4, 4)) / 4
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+h = g = x[0]*0
+rows = []
+for t, u in enumerate(x):
+    h = 0.5*h + 0.5*torch.tanh(u + h @ w)
+    rows.append(h)
+z = torch.stack(rows)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### Reading the results
+
+Follow a column down the plot to see how a feature changes over time. Both implementations use the same input sequence.

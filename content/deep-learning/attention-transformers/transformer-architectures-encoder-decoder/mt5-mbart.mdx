@@ -32,3 +32,52 @@ A generic sampler with $p_l\propto n_l^\alpha$ gives a sampling ratio of $100^\a
 p_l=n_l^\alpha/\sum_j n_j^\alpha
 }
 `.trim()} />
+
+## Implementation
+
+How does sampling alter the training mixture?
+
+Temperature sampling flattens the imbalance between three illustrative language corpora.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+n = np.array([90, 9, 1], dtype=float)
+
+p = n**0.5
+z = p / p.sum()
+
+print("Probability sum:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Source index")
+plt.ylabel("Sampling probability")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+n = np.array([90, 9, 1], dtype=float)
+
+n = torch.as_tensor(n)
+p = n**0.5
+z = p / p.sum()
+z = z.detach().cpu().numpy()
+
+print("Probability sum:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Source index")
+plt.ylabel("Sampling probability")
+plt.show()
+```
+
+### Reading the results
+
+Compare the normalized probabilities with the original counts. The weights are illustrative.

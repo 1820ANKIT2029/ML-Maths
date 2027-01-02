@@ -20,3 +20,60 @@ P\approx4d^2+3dm
 ## Estimate a block
 
 For standard independent heads, query, key, value and output projections each use $d^2$ weights. A gated FFN of width $m$ adds $3dm$. For $m=2d$ the total is $10d^2$ before biases and normalization. This is a generic block estimate.
+
+## Implementation
+
+How does the block transform a batch of four-channel inputs?
+
+Illustrate parallel decoder branches with a nonlinear feed-forward branch and a linear stand-in for the attention output.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+v = rng.normal(size=(4, 4)) / 2
+
+z = x + np.tanh(x @ w) + x @ v
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+v = rng.normal(size=(4, 4)) / 2
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+v = torch.as_tensor(v)
+z = x + torch.tanh(x @ w) + x @ v
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding entries across frameworks. The same matrices act independently on each row.

@@ -138,3 +138,53 @@ $$
 Advantages include reduced overconfidence and often improved generalization. However, excessive smoothing can cause underconfidence, and improved calibration is not guaranteed.
 
 <Lab kind="dlSmooth" />
+
+## Implementation
+
+What probability remains on the original class after smoothing?
+
+Mix each one-hot label with ten percent uniform mass across four classes.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+y = np.array([0, 2, 1, 3, 0, 1])
+
+z = 0.9 * np.eye(4)[y] + 0.1/4
+
+print("Mean target entropy:", -(z*np.log(z)).sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Class")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+y = np.array([0, 2, 1, 3, 0, 1])
+
+y = torch.as_tensor(y)
+z = 0.9 * F.one_hot(y.long(), 4).double() + 0.1/4
+z = z.detach().cpu().numpy()
+
+print("Mean target entropy:", -(z*np.log(z)).sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Class")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### Reading the results
+
+Each row sums to one. Inspect the mass assigned to the other three classes.

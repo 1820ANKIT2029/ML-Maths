@@ -199,3 +199,57 @@ F(x)=0
 $$
 
 Used extensively in ResNet, Transformers, diffusion models and large language models.
+
+## Implementation
+
+How does the block transform a batch of four-channel inputs?
+
+Keep the identity path and add a nonnegative residual.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+
+z = x + np.maximum(x @ w, x * 0)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+w = rng.normal(size=(4, 4)) / 2
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+z = x + torch.maximum(x @ w, x * 0)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Input row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding entries across frameworks. The same matrices act independently on each row.

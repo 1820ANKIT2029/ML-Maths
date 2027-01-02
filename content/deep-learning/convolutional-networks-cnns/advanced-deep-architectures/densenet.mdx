@@ -25,3 +25,57 @@ C_l=C_0+lg
 ## Trace a dense block
 
 Starting with 64 channels and growth rate 32, four layers produce $64+4\cdot32=192$ channels. Layer four reads 160 channels. A transition layer can compress the accumulated features before reducing spatial resolution.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Concatenate a digit and its horizontal edge response along the channel axis. Display the channels side by side.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = np.hstack([x, h])
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = torch.cat([x, h], dim=1)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

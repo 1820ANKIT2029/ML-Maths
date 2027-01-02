@@ -25,3 +25,61 @@ x=x_a+w_at_x,\qquad w=w_a e^{t_w}
 ## Decode a proposal
 
 Let $(x_a,w_a)$ describe the anchor center and width. An offset $t_x=0.25$ moves a width-40 anchor by ten pixels. A log-scale adjustment $t_w=\log 2$ doubles its width. Height and vertical position follow the same rule.
+
+## Implementation
+
+Where do the predicted horizontal box edges fall?
+
+Decode the horizontal component of region proposals from anchor-relative deltas. The first offset shifts the center and the second scales the width exponentially.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = np.linspace(0.1, 0.9, 8)
+d = rng.normal(size=(8, 2)) / 4
+
+c = x + 0.2 * d[:, 0]
+r = 0.1 * np.exp(d[:, 1])
+z = np.stack([c-r, c+r])
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Anchor")
+plt.ylabel("Left and right edges")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = np.linspace(0.1, 0.9, 8)
+d = rng.normal(size=(8, 2)) / 4
+
+x = torch.as_tensor(x)
+d = torch.as_tensor(d)
+c = x + 0.2 * d[:, 0]
+r = 0.1 * torch.exp(d[:, 1])
+z = torch.stack([c-r, c+r])
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Anchor")
+plt.ylabel("Left and right edges")
+plt.show()
+```
+
+### Reading the results
+
+Read each column as one decoded interval. Clipping and suppression are omitted.

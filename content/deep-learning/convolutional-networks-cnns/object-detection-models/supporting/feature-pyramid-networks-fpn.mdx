@@ -25,3 +25,59 @@ M_l=W_l^{1\times1}*C_l+\operatorname{Up}_2(M_{l+1})
 ## Match the shapes
 
 Project a $40\times40\times512$ map to 256 channels. Upsample the coarser $20\times20\times256$ representation by two and add them. The result remains $40\times40\times256$. A spatial convolution can then smooth the fused map.
+
+## Implementation
+
+What spatial detail survives a coarse resolution stage?
+
+Fuse lateral features with the upsampled coarser level by addition.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+coarse = x.reshape(4, 2, 4, 2).mean((1, 3))
+up = np.repeat(np.repeat(coarse, 2, 0), 2, 1)
+z = x + up
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+coarse = F.avg_pool2d(x[None, None], 2)
+up = F.interpolate(coarse, scale_factor=2, mode="nearest")[0, 0]
+z = x + up
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

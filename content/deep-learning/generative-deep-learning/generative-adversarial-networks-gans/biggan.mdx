@@ -22,3 +22,54 @@ D(x,c)=u^\top h(x)+e_c^\top h(x)+b
 ## Projection discriminator
 
 A class embedding $e_c$ contributes a dot product with image features $h(x)$. For $h=(2,1)$, the embeddings $(1,0)$ and $(0,1)$ contribute 2 and 1. Truncating the latent distribution at sampling time can trade diversity for more typical outputs.
+
+## Implementation
+
+What does one intermediate calculation look like?
+
+Apply a fixed class-specific gain and shift after normalizing one feature channel. Use fixed illustrative inputs for this operation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = 1.5 * (x - x.mean()) / np.sqrt(((x - x.mean())**2).mean() + 1e-5) + 0.2
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = 1.5 * (x - x.mean()) / torch.sqrt(((x - x.mean())**2).mean() + 1e-5) + 0.2
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding cells across implementations. The heatmap shows a single operation before model training.

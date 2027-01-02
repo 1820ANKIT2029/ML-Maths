@@ -185,3 +185,67 @@ $$
 $$
 
 For diagonal transitions, parallel scan requires $O(LN)$ total work and $O(\log L)$ parallel depth for the recurrence, excluding input and output projections.
+
+## Implementation
+
+How does a four-channel state evolve over 24 synthetic time steps?
+
+Apply four independent discrete poles to a shared input stream. Start at zero.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+poles = np.array([0.2, 0.5, 0.8, 0.95])
+
+h = g = x[0]*0
+rows = []
+for t, u in enumerate(x):
+    h = poles*h + u
+    rows.append(h)
+z = np.stack(rows)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(24, 4))
+poles = np.array([0.2, 0.5, 0.8, 0.95])
+
+x = torch.as_tensor(x)
+poles = torch.as_tensor(poles)
+h = g = x[0]*0
+rows = []
+for t, u in enumerate(x):
+    h = poles*h + u
+    rows.append(h)
+z = torch.stack(rows)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Time step")
+plt.show()
+```
+
+### Reading the results
+
+Follow a column down the plot to see how a feature changes over time. Both implementations use the same input sequence.

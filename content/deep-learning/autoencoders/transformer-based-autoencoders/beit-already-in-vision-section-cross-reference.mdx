@@ -27,3 +27,59 @@ L=-\frac1{|M|}\sum_{i\in M}\log p_\theta(z_i\mid x_{\mathrm{masked}})
 ## Token loss check
 
 If the target ID receives probability $1/8$, its loss is $\log 8$ nats. Predicting the correct category with high confidence can still leave pixel-level ambiguity. See the <Topic id="computer-vision.architectures-techniques.vision-transformers-vit-swin-deit-beit-dinov2">vision Transformer outline</Topic> for its place among vision architectures.
+
+## Implementation
+
+Which predictions contribute most to the training loss?
+
+Predict visual codebook IDs only at hidden patch positions. Use synthetic logits and integer labels. A target of -100 excludes a position from the loss.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+s = rng.normal(size=(6, 6))
+y = np.array([3, -100, 1, -100, 4, -100], dtype=np.int64)
+
+valid = y != -100
+z = np.zeros(len(y))
+logp = s - np.logaddexp.reduce(s, axis=1, keepdims=True)
+z[valid] = -logp[valid, y[valid]]
+
+print("Total negative log likelihood:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Prediction index")
+plt.ylabel("Cross-entropy (nats)")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+s = rng.normal(size=(6, 6))
+y = np.array([3, -100, 1, -100, 4, -100], dtype=np.int64)
+
+s = torch.as_tensor(s)
+y = torch.as_tensor(y)
+z = F.cross_entropy(s, y, reduction="none")
+z = z.detach().cpu().numpy()
+
+print("Total negative log likelihood:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Prediction index")
+plt.ylabel("Cross-entropy (nats)")
+plt.show()
+```
+
+### Reading the results
+
+A high loss means little probability went to the target. Compare the per-position curves before averaging.

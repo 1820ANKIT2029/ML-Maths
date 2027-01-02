@@ -22,3 +22,63 @@ g(A^{-1}Af(x))=g(f(x))
 ## Change of basis
 
 For invertible $A$, replace the encoder with $Af$ and the decoder with $g\circ A^{-1}$. The two changes cancel exactly. A rotation can therefore preserve every reconstruction while changing the meaning of individual axes. Factor-specific supervision or structural assumptions can break some ambiguities.
+
+## Implementation
+
+How do latent features behave on handwritten digits?
+
+Measure correlations between latent features. Small correlations alone cannot establish disentanglement. The encoder uses illustrative weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+h = np.tanh(x @ w)
+z = np.corrcoef(h.T)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent feature")
+plt.ylabel("Latent feature")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().data[:120] / 16.0
+w = rng.normal(size=(64, 8)) / 8
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+h = torch.tanh(x @ w)
+z = torch.corrcoef(h.T)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent feature")
+plt.ylabel("Latent feature")
+plt.show()
+```
+
+### Reading the results
+
+Compare the heatmaps using the same fixed weights. These values describe the operation before training.

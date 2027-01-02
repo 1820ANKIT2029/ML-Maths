@@ -25,3 +25,66 @@ n_{\mathrm{out}}=\left\lfloor\frac{n-k}{s}\right\rfloor+1
 ## Trace the spatial sizes
 
 Start with a $32\times32$ input. A valid width-five convolution gives 28, then width-two stride-two subsampling gives 14. Repeating the pair gives $10$ and $5$. The first six grayscale filters use $6(25+1)=156$ parameters including biases.
+
+## Implementation
+
+What does one filter detect in a handwritten digit?
+
+Compute the first valid five-by-five feature map on a small digit. Both versions use a fixed synthetic filter and cross-correlation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from numpy.lib.stride_tricks import sliding_window_view
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+w = rng.normal(size=(5, 5)) / 5
+
+p = np.pad(x, 0)
+windows = sliding_window_view(p, (5, 5))
+z = (windows[::1, ::1, ::1, ::1] * w).sum(axis=(-1, -2))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+w = rng.normal(size=(5, 5)) / 5
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+z = F.conv2d(x[None, None], w[None, None], stride=1,
+             padding=0, dilation=1)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

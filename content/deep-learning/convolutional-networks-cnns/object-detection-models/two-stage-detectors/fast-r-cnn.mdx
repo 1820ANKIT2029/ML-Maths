@@ -25,3 +25,55 @@ L=-\log p_u+\lambda\mathbf1\{u>0\}L_{\mathrm{loc}}(t_u,v)
 ## Loss masking
 
 Let $u=0$ denote background. The classification term trains on all regions, while the localization term uses only foreground boxes. A background proposal therefore contributes no box gradient. RoI pooling fixes feature size but quantizes the bin boundaries.
+
+## Implementation
+
+What does the region look like after spatial reduction?
+
+Pool a fixed proposal into two by two bins using maxima.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = x[2:6, 2:6].reshape(2, 2, 2, 2).max((1, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = F.max_pool2d(x[2:6, 2:6][None, None], 2)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

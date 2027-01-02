@@ -54,3 +54,59 @@ where $f_i$ is the fraction of routed assignments to expert $i$, and $P_i$ is it
 ## Count assignments
 
 For 1024 tokens with top-two routing there are 2048 assignments. Eight perfectly balanced experts receive 256 each. If one expert receives half the assignments, it must process four times the balanced load unless capacity controls intervene.
+
+## Implementation
+
+Which experts receive each token?
+
+Hard routing retains the highest-scoring expert for each token. The router uses eight illustrative expert scores per row.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+s = rng.normal(size=(12, 8))
+
+idx = np.argsort(s, axis=1)[:, -1:]
+p = np.zeros_like(s)
+np.put_along_axis(p, idx, np.exp(np.take_along_axis(s, idx, 1)), 1)
+z = p / p.sum(axis=1, keepdims=True)
+
+print("Assignments per expert:", (z > 0).sum(axis=0))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Expert")
+plt.ylabel("Token")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+s = rng.normal(size=(12, 8))
+
+s = torch.as_tensor(s)
+values, idx = s.topk(1, dim=1)
+z = torch.zeros_like(s).scatter(1, idx, F.softmax(values, dim=1))
+z = z.detach().cpu().numpy()
+
+print("Assignments per expert:", (z > 0).sum(axis=0))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Expert")
+plt.ylabel("Token")
+plt.show()
+```
+
+### Reading the results
+
+Compare the number of bright cells per row and the busiest column. The weights precede any capacity limit.

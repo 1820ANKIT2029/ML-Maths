@@ -130,3 +130,55 @@ $$
 Repeated multiplication by Jacobians with large singular values can produce exploding gradients.
 
 Clipping mitigates the resulting large updates but does not eliminate their underlying architectural cause.
+
+## Implementation
+
+How does norm clipping change a gradient vector?
+
+Clip the entire synthetic gradient to Euclidean norm one, preserving its direction.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=20)
+
+z = x * min(1., 1 / (np.linalg.norm(x) + 1e-6))
+
+print("Clipped norm:", np.linalg.norm(z))
+plt.plot(z, marker="o")
+plt.xlabel("Parameter")
+plt.ylabel("Clipped gradient")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=20)
+
+x = torch.as_tensor(x)
+p = torch.nn.Parameter(torch.zeros_like(x))
+p.grad = x.clone()
+torch.nn.utils.clip_grad_norm_([p], 1.)
+z = p.grad
+z = z.detach().cpu().numpy()
+
+print("Clipped norm:", np.linalg.norm(z))
+plt.plot(z, marker="o")
+plt.xlabel("Parameter")
+plt.ylabel("Clipped gradient")
+plt.show()
+```
+
+### Reading the results
+
+Compare relative magnitudes and the norm of the clipped vector.

@@ -46,3 +46,63 @@ Decoder block:
 ## Matrix dimensions
 
 For source length $S$ and target length $T$, the three attention grids have sizes $S^2$, $T^2$ and $TS$ per head. At $S=10,T=6$, cross-attention has 60 scores and causal target attention permits 21 entries.
+
+## Implementation
+
+Which encoder states influence a four-token decoder?
+
+Construct bidirectional encoder states with a simple global mean residual. Inspect the decoder cross-attention step with separate queries.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(4, 4))
+
+memory = x + x.mean(0)
+s = q @ memory.T / 2
+p = np.exp(s - s.max(axis=-1, keepdims=True))
+z = p / p.sum(axis=-1, keepdims=True)
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key position")
+plt.ylabel("Query position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(4, 4))
+
+x = torch.as_tensor(x)
+q = torch.as_tensor(q)
+memory = x + x.mean(0)
+s = q @ memory.T / 2
+z = F.softmax(s, dim=-1)
+z = z.detach().cpu().numpy()
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key position")
+plt.ylabel("Query position")
+plt.show()
+```
+
+### Reading the results
+
+Each decoder row can use every encoder key. Causal masking applies to decoder self-attention.

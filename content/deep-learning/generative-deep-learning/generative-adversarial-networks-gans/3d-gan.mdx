@@ -22,3 +22,56 @@ P=k_dk_hk_w C_{\mathrm{in}}C_{\mathrm{out}}
 ## Resolution cost
 
 A $32^3$ grid has 32768 cells. Increasing each side to 64 gives 262144 cells, an eightfold increase. A dense $3\times3\times3$ kernel uses 27 weights per input-output channel pair. Empty space still consumes storage in a dense grid.
+
+## Implementation
+
+What does a center slice of a generated volume look like?
+
+Inspect a three-dimensional smoothing step on a synthetic voxel grid.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 8, 8))
+
+v = np.lib.stride_tricks.sliding_window_view(x, (3, 3, 3))
+z = v.mean((-3, -2, -1))[3]
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 8, 8))
+
+x = torch.as_tensor(x)
+z = F.avg_pool3d(x[None, None], 3, stride=1)[0, 0, 3]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

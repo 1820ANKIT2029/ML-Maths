@@ -29,3 +29,58 @@ y=x+F(x;\theta)
 ResNet-34 has $3+4+6+3=16$ basic blocks with two convolutions each. The stem and classifier bring the count to 34. ResNet-50 uses three-layer bottlenecks with the same repetitions. The 101, 152 and 200 variants deepen the stages.
 
 Differentiating the identity block yields $I+J_F$, giving the gradient a direct path.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Add the edge response to an identity shortcut and rectify the sum.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = np.maximum(x + h, 0)
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = F.relu(x + h)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

@@ -27,3 +27,50 @@ If each eligible token is selected independently with probability $p$ per pass, 
 P=1-(1-p)^m
 }
 `.trim()} />
+
+## Implementation
+
+How does dynamic masking increase coverage?
+
+Assume independent masking with probability 0.15 on each pass. Compute the complement of never selecting a given token.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+n = np.arange(1., 21.)
+
+z = 1 - 0.85**n
+
+print("Final coverage:", z[-1])
+plt.plot(z, marker="o")
+plt.xlabel("Pass index (zero is first)")
+plt.ylabel("Probability of selection at least once")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+n = np.arange(1., 21.)
+
+n = torch.as_tensor(n)
+z = 1 - 0.85**n
+z = z.detach().cpu().numpy()
+
+print("Final coverage:", z[-1])
+plt.plot(z, marker="o")
+plt.xlabel("Pass index (zero is first)")
+plt.ylabel("Probability of selection at least once")
+plt.show()
+```
+
+### Reading the results
+
+Later passes cover fewer previously unseen positions.

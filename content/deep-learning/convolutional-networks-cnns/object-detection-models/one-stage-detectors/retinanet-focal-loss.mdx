@@ -27,3 +27,51 @@ L=-\alpha_t(1-p_t)^\gamma\log p_t
 ## Compare two anchors
 
 At $\gamma=2$, an easy example with $p_t=0.99$ receives multiplier $0.0001$. A difficult example with $p_t=0.5$ receives $0.25$. The second multiplier is 2500 times larger even before accounting for the log loss.
+
+## Implementation
+
+How does the response change as the input increases?
+
+Evaluate RetinaNet positive-anchor focal loss on a grid from -5 to 5. Index 50 corresponds to zero.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.linspace(-5., 5., 101)
+
+z = 0.25 * np.logaddexp(0, -x) / (1 + np.exp(x))**2
+
+print("Peak magnitude:", np.abs(z).max())
+plt.plot(z, marker="o")
+plt.xlabel("Grid index")
+plt.ylabel("Response")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+x = np.linspace(-5., 5., 101)
+
+x = torch.as_tensor(x)
+z = 0.25 * F.softplus(-x) * torch.sigmoid(-x)**2
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.plot(z, marker="o")
+plt.xlabel("Grid index")
+plt.ylabel("Response")
+plt.show()
+```
+
+### Reading the results
+
+Compare the two ends of the curve with its center. The plotted values are pointwise, before any batch reduction.

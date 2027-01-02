@@ -50,3 +50,56 @@ In the original formulation each of $S^2$ cells predicts $B$ boxes with five val
 S^2(5B+C)
 }
 `.trim()} />
+
+## Implementation
+
+Which grid cells have high class-specific confidence?
+
+Illustrate an objectness-based YOLO head by multiplying objectness and conditional class probabilities.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(2, 6, 6))
+
+p = 1 / (1 + np.exp(-x))
+z = p[0] * p[1]
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Grid column")
+plt.ylabel("Grid row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(2, 6, 6))
+
+x = torch.as_tensor(x)
+p = 1 / (1 + torch.exp(-x))
+z = p[0] * p[1]
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Grid column")
+plt.ylabel("Grid row")
+plt.show()
+```
+
+### Reading the results
+
+A cell needs both high objectness and class probability for a high score.

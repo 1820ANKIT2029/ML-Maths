@@ -22,3 +22,57 @@ L=\mathbb E\,d(f_\theta(x_t,t),f_{\mathrm{target}}(x_s,s))
 ## Pairwise consistency
 
 If two adjacent states map to scalar outputs $2.1$ and $1.9$, their squared discrepancy is $0.04$. A constant function could also agree on every pair. The boundary condition $f(x,\epsilon)=x$ at the minimum noise level anchors the solution to the data.
+
+## Implementation
+
+What does one intermediate calculation look like?
+
+Measure the squared discrepancy between synthetic consistency predictions at adjacent noise levels. Use fixed illustrative inputs for this operation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+a = rng.normal(size=(8, 8))
+b = rng.normal(size=(8, 8))
+
+z = (a - b)**2
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+a = rng.normal(size=(8, 8))
+b = rng.normal(size=(8, 8))
+
+a = torch.as_tensor(a)
+b = torch.as_tensor(b)
+z = (a - b)**2
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding cells across implementations. The heatmap shows a single operation before model training.

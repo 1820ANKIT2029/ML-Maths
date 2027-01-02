@@ -22,3 +22,60 @@ p(z_t,z_b)=p(z_t)p(z_b\mid z_t)
 ## Hierarchical prior
 
 In a two-level model, draw top codes $z_t$ before bottom codes $z_b$. The conditional bottom prior can use coarse structure to predict local detail. If the top sequence costs 50 bits and the bottom sequence costs 200 conditional bits, their joint ideal code length is 250 bits.
+
+## Implementation
+
+Which codebook vectors are closest to the patch embeddings?
+
+Compare codebook usage across sixteen synthetic patch embeddings.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(16, 4))
+w = rng.normal(size=(8, 4))
+
+d = ((x[:, None] - w)**2).sum(2)
+z = np.eye(8)[d.argmin(1)]
+
+print("Assignments per code:", z.sum(0))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Codebook entry")
+plt.ylabel("Patch")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(16, 4))
+w = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+ids = torch.cdist(x, w).argmin(1)
+z = F.one_hot(ids, 8)
+z = z.detach().cpu().numpy()
+
+print("Assignments per code:", z.sum(0))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Codebook entry")
+plt.ylabel("Patch")
+plt.show()
+```
+
+### Reading the results
+
+Each row selects one entry. Empty columns identify codes unused by this batch.

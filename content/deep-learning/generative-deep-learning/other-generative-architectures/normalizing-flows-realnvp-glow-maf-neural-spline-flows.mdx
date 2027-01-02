@@ -30,3 +30,58 @@ A normalizing flow transforms a simple random variable through invertible layers
 ## Volume correction
 
 For $x=f(z)$, a local expansion lowers density. In an affine coupling layer $y_b=x_b\odot e^{s(x_a)}+t(x_a)$ with $y_a=x_a$, the Jacobian is triangular and its log absolute determinant is $\sum_j s_j(x_a)$. A scale factor of two subtracts $\log2$ from log density in one dimension.
+
+## Implementation
+
+How does an affine coupling layer transform a batch?
+
+Keep the first half unchanged and use it to scale and shift the second half.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+
+a, b = x[:, :2], x[:, 2:]
+y = b * np.exp(0.2 * a) + a
+z = np.stack([a, y], 1).reshape(8, 4)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+a, b = x[:, :2], x[:, 2:]
+y = b * torch.exp(0.2 * a) + a
+z = torch.stack([a, y], 1).reshape(8, 4)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### Reading the results
+
+Compare the first two channels with the input. The inverse subtracts the shift and divides by the positive scale.

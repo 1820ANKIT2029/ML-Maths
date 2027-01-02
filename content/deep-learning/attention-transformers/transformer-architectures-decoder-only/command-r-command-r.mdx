@@ -25,3 +25,61 @@ P(A)=P(A\mid E)P(E)+P(A\mid E^c)P(E^c)
 ## Separate retrieval from answering
 
 Let $E$ mean that the retrieved context contains the needed evidence and $A$ mean a correct answer. If $P(E)=0.8$, $P(A\mid E)=0.9$ and $P(A\mid E^c)=0.1$, overall accuracy is $0.74$. This example measures correctness separately from citation support.
+
+## Implementation
+
+Which retrieved passages match each query?
+
+Use synthetic query and passage vectors to illustrate retrieval before generation. These similarity weights do not measure citation correctness.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+q = rng.normal(size=(3, 4))
+
+s = q @ x.T / 2
+p = np.exp(s - s.max(axis=-1, keepdims=True))
+z = p / p.sum(axis=-1, keepdims=True)
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Passage")
+plt.ylabel("Query")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+q = rng.normal(size=(3, 4))
+
+x = torch.as_tensor(x)
+q = torch.as_tensor(q)
+s = q @ x.T / 2
+z = F.softmax(s, dim=-1)
+z = z.detach().cpu().numpy()
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Passage")
+plt.ylabel("Query")
+plt.show()
+```
+
+### Reading the results
+
+Read columns as candidate passages and rows as queries. A high weight indicates a strong synthetic match.

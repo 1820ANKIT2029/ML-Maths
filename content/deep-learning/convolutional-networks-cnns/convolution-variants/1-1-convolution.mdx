@@ -25,3 +25,60 @@ y_{ij}=Wx_{ij}+b
 ## Bottleneck calculation
 
 At each location $x_{ij}\in\mathbb R^{64}$, a matrix $W\in\mathbb R^{16\times64}$ produces 16 channels using 1024 weights. A following $3\times3$ layer now reads one quarter as many channels. The pointwise layer alone cannot combine neighboring pixels.
+
+## Implementation
+
+Which channels interact in a pointwise convolution?
+
+Mix all four channels at each spatial position using a pointwise kernel. Flatten six spatial positions into rows.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(1, 4, 4))
+
+parts = np.split(x, 1, axis=1)
+z = np.hstack([a @ b.T for a, b in zip(parts, w)])
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(1, 4, 4))
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+filters = w.reshape(4, 4, 1)
+z = F.conv1d(x.T[None], filters, groups=1)[0].T
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### Reading the results
+
+Compare each group of columns with the same positions in the other heatmap.

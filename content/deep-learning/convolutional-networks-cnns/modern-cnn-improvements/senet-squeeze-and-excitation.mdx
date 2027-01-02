@@ -29,3 +29,57 @@ Y_{ijc}=X_{ijc}\,\sigma(W_2\operatorname{ReLU}(W_1z))_c
 ## Gate dimensions
 
 For $C=64$ and reduction ratio 16, the excitation network maps $64\to4\to64$ with 512 weights excluding biases. A sigmoid gate of $0.25$ scales every location in its channel by one quarter. Spatial position is absent from the gate itself.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Squeeze two channels by global averaging and apply a fixed sigmoid gate to each.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = np.hstack([x/(1+np.exp(-x.mean())), h/(1+np.exp(-h.mean()))])
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = torch.cat([x*x.mean().sigmoid(), h*h.mean().sigmoid()], dim=1)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

@@ -27,3 +27,58 @@ L=\frac1{|M|}\sum_{i\in M}\|\hat x_i-x_i\|_2^2
 ## Compute the reduction
 
 With $224\times224$ images and $16\times16$ patches there are 196 positions. At 75 percent masking, 49 enter the encoder. The attention score grid shrinks to $(49/196)^2=1/16$ of its full size. The decoder and linear projections have different costs.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Replace hidden pixels with a mean baseline and display squared error only at hidden positions. The mask hides four square patches.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+mask = np.kron(np.eye(4), np.ones((2,2))).astype(bool)
+
+z = mask * (x - x[~mask].mean())**2
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+mask = np.kron(np.eye(4), np.ones((2,2))).astype(bool)
+
+x = torch.as_tensor(x)
+mask = torch.as_tensor(mask)
+z = mask * F.mse_loss(x, x[~mask].mean().expand_as(x), reduction="none")
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

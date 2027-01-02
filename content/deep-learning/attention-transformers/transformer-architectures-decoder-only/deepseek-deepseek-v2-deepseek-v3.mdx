@@ -64,3 +64,60 @@ $$
 ## Compression check
 
 A conventional cache with $h$ heads of width $d_h$ stores $2hd_h$ scalars per token and layer. A compressed cache with latent width $r$ and positional width $p$ stores $r+p$. The ratio $(r+p)/(2hd_h)$ measures storage under these assumptions.
+
+## Implementation
+
+How does a low-rank cache recover key features?
+
+Compress four synthetic channels into two latent channels and expand them into keys. The matrices illustrate the bottleneck without pretrained weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+a = rng.normal(size=(4, 2))
+b = rng.normal(size=(2, 4))
+
+z = (x @ a) @ b
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key channel")
+plt.ylabel("Token")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+a = rng.normal(size=(4, 2))
+b = rng.normal(size=(2, 4))
+
+x = torch.as_tensor(x)
+a = torch.as_tensor(a)
+b = torch.as_tensor(b)
+z = (x @ a) @ b
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key channel")
+plt.ylabel("Token")
+plt.show()
+```
+
+### Reading the results
+
+The restored matrix has four columns but rank at most two.

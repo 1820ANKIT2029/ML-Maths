@@ -31,3 +31,74 @@ IoU measures the intersection relative to the total union area.
 ## Box check
 
 If both boxes have area 100 and their overlap is 60, their union is $100+100-60=140$. The IoU is $3/7\approx0.429$, below a matching threshold of $0.5$. Empty masks require an explicit evaluation convention.
+
+## Implementation
+
+How does the foreground threshold affect agreement on a digit?
+
+Divide intersection by union. Use a clean reference mask and noisy scores. The threshold ranges from zero to one in steps of 0.05.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+s = np.clip(x + rng.normal(0, 0.15, x.shape), 0, 1)
+t = np.linspace(0, 1, 21)
+
+a = x > 0.5
+values = []
+for threshold in t:
+    b = s >= threshold
+    tp = (a & b).sum()
+    values.append(tp / (a | b).sum())
+z = np.stack(values)
+
+print("Value at threshold 0.5:", z[10])
+plt.plot(z, marker="o")
+plt.xlabel("Threshold index")
+plt.ylabel("Metric value")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+s = np.clip(x + rng.normal(0, 0.15, x.shape), 0, 1)
+t = np.linspace(0, 1, 21)
+
+x = torch.as_tensor(x)
+s = torch.as_tensor(s)
+t = torch.as_tensor(t)
+a = x > 0.5
+values = []
+for threshold in t:
+    b = s >= threshold
+    tp = (a & b).sum()
+    values.append(tp / (a | b).sum())
+z = torch.stack(values)
+z = z.detach().cpu().numpy()
+
+print("Value at threshold 0.5:", z[10])
+plt.plot(z, marker="o")
+plt.xlabel("Threshold index")
+plt.ylabel("Metric value")
+plt.show()
+```
+
+### Reading the results
+
+Index ten corresponds to threshold 0.5. Compare how strict and permissive thresholds change the score.

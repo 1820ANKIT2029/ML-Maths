@@ -16,3 +16,54 @@ V=\mathbb E_{x,c}\log D(x,c)+\mathbb E_{z,c}\log(1-D(G(z,c),c))
 ## Check the joint distribution
 
 A generator could swap every cat and dog label while preserving the overall image frequencies of a balanced dataset. A discriminator that sees only images may miss the swap. One that sees $(x,c)$ can learn the mismatch. Hold $z$ fixed and vary $c$ to isolate conditioning in the generator.
+
+## Implementation
+
+What does one intermediate calculation look like?
+
+Concatenate a constant class channel beside the digit to inspect the conditional input. Use fixed illustrative inputs for this operation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = np.stack([x, x*0 + 1], 1).reshape(8, 16)
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = torch.stack([x, x*0 + 1], 1).reshape(8, 16)
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding cells across implementations. The heatmap shows a single operation before model training.

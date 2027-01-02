@@ -20,3 +20,68 @@ W(c)=\sum_j\alpha_j(c)W_j,\qquad\sum_j\alpha_j(c)=1
 ## Adaptive kernel calculation
 
 Consider a simplified mixture of two kernels with weights $(0.75,0.25)$. If their responses to a patch are 4 and 8, the mixed linear response is 5. Mixing kernels before applying a shared linear convolution gives the same result as mixing those responses before nonlinearities.
+
+## Implementation
+
+How does a conditioning vector mix candidate filters?
+
+Blend three fixed kernels using synthetic text-conditioned probabilities, then filter a digit.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+w = rng.normal(size=(3, 3, 3))
+p = np.array([0.2, 0.5, 0.3])
+
+k = (p[:, None, None] * w).sum(0)
+a = np.lib.stride_tricks.sliding_window_view(x, (3, 3))
+z = (a * k).sum((2, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+w = rng.normal(size=(3, 3, 3))
+p = np.array([0.2, 0.5, 0.3])
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+p = torch.as_tensor(p)
+k = (p[:, None, None] * w).sum(0)
+z = F.conv2d(x[None, None], k[None, None])[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

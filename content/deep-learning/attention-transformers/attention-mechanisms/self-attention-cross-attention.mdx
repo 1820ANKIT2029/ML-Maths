@@ -68,3 +68,61 @@ Past and current tokens
 ## Read the score matrix
 
 For 12 decoder positions and 20 encoder positions, cross-attention forms a $12\times20$ matrix per head. Causal self-attention on the decoder allows $12(13)/2=78$ entries including the diagonal. Each row normalizes over its permitted keys.
+
+## Implementation
+
+How do three decoder queries attend to eight source tokens?
+
+Cross-attention uses different query and key sequences. The rectangular matrix preserves both lengths.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(3, 4))
+
+s = q @ x.T / 2
+p = np.exp(s - s.max(axis=-1, keepdims=True))
+z = p / p.sum(axis=-1, keepdims=True)
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key position")
+plt.ylabel("Query position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+q = rng.normal(size=(3, 4))
+
+x = torch.as_tensor(x)
+q = torch.as_tensor(q)
+s = q @ x.T / 2
+z = F.softmax(s, dim=-1)
+z = z.detach().cpu().numpy()
+
+print("Mean largest attention weight:", z.max(axis=-1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Key position")
+plt.ylabel("Query position")
+plt.show()
+```
+
+### Reading the results
+
+Compare the strongest source position in each row. Self-attention on the queries alone would have three columns.

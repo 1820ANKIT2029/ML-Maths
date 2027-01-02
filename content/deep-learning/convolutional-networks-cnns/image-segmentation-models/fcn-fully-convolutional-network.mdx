@@ -29,3 +29,59 @@ A fully convolutional network produces class scores on a spatial grid. A pointwi
 ## From scores to masks
 
 A $32\times32\times256$ feature map followed by 21 pointwise filters gives $32\times32\times21$ logits using 5376 weights. Upsample the logits to the input grid, then take a class decision per pixel. Coarse predictions can lose thin boundaries.
+
+## Implementation
+
+What spatial detail survives a coarse resolution stage?
+
+Upsample a coarse score grid by nearest-neighbor replication.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+coarse = x.reshape(4, 2, 4, 2).mean((1, 3))
+up = np.repeat(np.repeat(coarse, 2, 0), 2, 1)
+z = up
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+coarse = F.avg_pool2d(x[None, None], 2)
+up = F.interpolate(coarse, scale_factor=2, mode="nearest")[0, 0]
+z = up
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

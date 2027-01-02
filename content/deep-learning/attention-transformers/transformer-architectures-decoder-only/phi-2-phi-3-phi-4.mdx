@@ -20,3 +20,55 @@ L=\sum_s p_s L_s,\qquad \sum_s p_s=1
 ## Training mixture calculation
 
 If a sampler draws 70 percent of tokens from one source and 30 percent from another, mean losses of 2 and 1 give $0.7(2)+0.3(1)=1.7$. These illustrative proportions show why a change of sampling weights changes the objective even at fixed architecture.
+
+## Implementation
+
+How does sampling alter the training mixture?
+
+Reweight three synthetic data sources by their quality weights.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+n = np.array([50, 30, 20], dtype=float)
+w = np.array([0.3, 1., 2.])
+
+p = n * w
+z = p / p.sum()
+
+print("Probability sum:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Source index")
+plt.ylabel("Sampling probability")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+n = np.array([50, 30, 20], dtype=float)
+w = np.array([0.3, 1., 2.])
+
+n = torch.as_tensor(n)
+w = torch.as_tensor(w)
+p = n * w
+z = p / p.sum()
+z = z.detach().cpu().numpy()
+
+print("Probability sum:", z.sum())
+plt.plot(z, marker="o")
+plt.xlabel("Source index")
+plt.ylabel("Sampling probability")
+plt.show()
+```
+
+### Reading the results
+
+Compare the normalized probabilities with the original counts. The weights are illustrative.

@@ -27,3 +27,61 @@ x_t=G(z_c,z_{m,t})
 ## What remains fixed?
 
 Let $z_c$ encode content and $z_{m,t}$ vary over time. For 16 frames with 64 content dimensions and 8 motion dimensions per frame, the shared representation contains $64+16(8)=192$ scalar codes. Repeating independent 72-dimensional codes would require 1152. Shared content encourages consistency without guaranteeing it.
+
+## Implementation
+
+What does one intermediate calculation look like?
+
+Factor a toy video into fixed digit content and a changing motion signal. Display one horizontal scanline over time. Use fixed illustrative inputs for this operation.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+a = rng.normal(size=(8, 8))
+
+z = x[4] + 0.15 * a
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Image column")
+plt.ylabel("Frame")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+rng = np.random.default_rng(42)
+
+x = load_digits().images[0] / 16.0
+a = rng.normal(size=(8, 8))
+
+x = torch.as_tensor(x)
+a = torch.as_tensor(a)
+z = x[4] + 0.15 * a
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Image column")
+plt.ylabel("Frame")
+plt.show()
+```
+
+### Reading the results
+
+Compare corresponding cells across implementations. The heatmap shows a single operation before model training.

@@ -25,3 +25,60 @@ P=\frac{k^2CM}{g}
 ## Count one group first
 
 One group uses $k^2(C/g)(M/g)$ weights. Multiplying by $g$ yields the total. With 32 inputs, 64 outputs, width 3 and four groups, the count falls from 18432 to 4608. A later dense pointwise projection can mix the groups.
+
+## Implementation
+
+Which channels interact in a pointwise convolution?
+
+Keep two independent channel groups. Flatten six spatial positions into rows.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(2, 2, 2))
+
+parts = np.split(x, 2, axis=1)
+z = np.hstack([a @ b.T for a, b in zip(parts, w)])
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(6, 4))
+w = rng.normal(size=(2, 2, 2))
+
+x = torch.as_tensor(x)
+w = torch.as_tensor(w)
+filters = w.reshape(4, 2, 1)
+z = F.conv1d(x.T[None], filters, groups=2)[0].T
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Output channel")
+plt.ylabel("Position")
+plt.show()
+```
+
+### Reading the results
+
+Compare each group of columns with the same positions in the other heatmap.

@@ -24,3 +24,61 @@ A vanilla autoencoder learns a deterministic code of width $k$ for an input of d
 ## Linear rank check
 
 With linear maps $W_e$ and $W_d$, the product can have rank at most $k$. For $d=100,k=10$ it cannot reproduce the identity on the entire input space. At $k=150$ an identity map is possible, so reconstruction alone may teach little structure.
+
+## Implementation
+
+What information survives a linear bottleneck on handwritten digits?
+
+Fit an undercomplete linear autoencoder by retaining sixteen singular directions.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().data[:120] / 16.0
+
+a = x - x.mean(0)
+V = np.linalg.svd(a, full_matrices=False)[2][:16]
+code = a @ V.T
+recon = code @ V + x.mean(0)
+z = ((x - recon)**2).mean(1)
+
+print("Mean reconstruction error:", z.mean())
+plt.plot(z, marker="o")
+plt.xlabel("Digit row")
+plt.ylabel("Mean squared pixel error")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().data[:120] / 16.0
+
+x = torch.as_tensor(x)
+a = x - x.mean(0)
+V = torch.linalg.svd(a, full_matrices=False).Vh[:16]
+code = F.linear(a, V)
+recon = F.linear(code, V.T) + x.mean(0)
+z = (x - recon).square().mean(1)
+z = z.detach().cpu().numpy()
+
+print("Mean reconstruction error:", z.mean())
+plt.plot(z, marker="o")
+plt.xlabel("Digit row")
+plt.ylabel("Mean squared pixel error")
+plt.show()
+```
+
+### Reading the results
+
+Peaks identify hard-to-reconstruct images in the fitting batch. Compare errors because singular vector signs can differ.

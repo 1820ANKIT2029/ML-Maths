@@ -160,3 +160,63 @@ $$
 **Important\:** Temporal models must avoid future information leakage. Prediction at time $t$ must use only information available before the predicted event.
 
 Applications include transaction graphs, recommendation systems, communication networks and evolving knowledge graphs.
+
+## Implementation
+
+How does a message pass change features on an eight-node path?
+
+Weight incoming messages by an illustrative exponential decay based on the age of each sender’s last event.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+d = np.abs(np.arange(8)[:, None] - np.arange(8))
+A = np.array(d == 1, dtype=float)
+age = np.linspace(0, 2, 8)
+
+z = A @ (x * np.exp(-age[:, None]))
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Feature")
+plt.ylabel("Receiving node")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+d = np.abs(np.arange(8)[:, None] - np.arange(8))
+A = np.array(d == 1, dtype=float)
+age = np.linspace(0, 2, 8)
+
+x = torch.as_tensor(x)
+d = torch.as_tensor(d)
+A = torch.as_tensor(A)
+age = torch.as_tensor(age)
+z = A @ (x * torch.exp(-age[:, None]))
+z = z.detach().cpu().numpy()
+
+print("Peak magnitude:", np.abs(z).max())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Feature")
+plt.ylabel("Receiving node")
+plt.show()
+```
+
+### Reading the results
+
+Compare the endpoints with interior nodes. Each endpoint has only one immediate neighbor.

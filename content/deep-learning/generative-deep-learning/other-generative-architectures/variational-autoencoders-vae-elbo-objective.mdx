@@ -16,3 +16,60 @@ The evidence lower bound makes latent-variable learning possible when direct eva
 ## Derive the bound
 
 Insert $q(z\mid x)/q(z\mid x)$ inside the marginal integral wherever supported. Apply Jensen's inequality to $\log\mathbb E_q[p(x,z)/q(z\mid x)]$. Expanding $\log p(x,z)$ yields the bound below. With expected log likelihood $-10$ and KL cost 2, the bound is $-12$ nats.
+
+## Implementation
+
+Which posterior coordinates contribute most to the KL penalty?
+
+Isolate the KL term of the negative ELBO before adding reconstruction loss. Use synthetic encoder means and log variances.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+v = rng.normal(size=(8, 4))
+
+z = 1 * 0.5 * (x**2 + np.exp(v) - 1 - v)
+
+print("Mean total penalty:", z.sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent coordinate")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from torch.distributions import Normal, kl_divergence
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+v = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+v = torch.as_tensor(v)
+
+q = Normal(x, torch.exp(v / 2))
+z = 1 * kl_divergence(q, Normal(torch.zeros_like(x), torch.ones_like(x)))
+z = z.detach().cpu().numpy()
+
+print("Mean total penalty:", z.sum(1).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Latent coordinate")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### Reading the results
+
+Sum across each row to recover the penalty for one observation.

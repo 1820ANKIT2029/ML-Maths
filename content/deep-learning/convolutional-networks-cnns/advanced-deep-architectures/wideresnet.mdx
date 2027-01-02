@@ -29,3 +29,57 @@ P(w)=k^2(wC_{\mathrm{in}})(wC_{\mathrm{out}})
 ## Width scaling
 
 For a dense convolution between two widened layers, both channel factors grow by $w$. Doubling width therefore quadruples the weight count while doubling the output activation count at fixed resolution. A layer with fixed input channels scales only linearly in its output width.
+
+## Implementation
+
+How does this operation change a handwritten digit?
+
+Illustrate a wider residual branch with four feature maps averaged before addition.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+z = x + np.stack([h, -h, abs(h), h**2]).mean(0)
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+h = np.diff(x, axis=1, prepend=0.)
+
+x = torch.as_tensor(x)
+h = torch.as_tensor(h)
+z = x + torch.stack([h, -h, abs(h), h**2]).mean(0)
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

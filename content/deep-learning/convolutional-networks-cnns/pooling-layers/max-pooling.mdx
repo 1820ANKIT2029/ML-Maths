@@ -25,3 +25,55 @@ y=\max_{i\in W}x_i
 ## Forward and backward pass
 
 For a window containing $1,3,2,0$, the output is 3. With upstream gradient 5, the input gradient is $(0,5,0,0)$ in the same order. This assumes a unique maximum. A tie requires a convention for choosing a subgradient.
+
+## Implementation
+
+How does pooling summarize a handwritten digit?
+
+Use nonoverlapping image regions. Reduce each 2 by 2 region by its max.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+z = x.reshape(4, 2, 4, 2).max(axis=(1, 3))
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+from sklearn.datasets import load_digits
+
+x = load_digits().images[0] / 16.0
+
+x = torch.as_tensor(x)
+z = F.max_pool2d(x[None, None], 2)[0, 0]
+z = z.detach().cpu().numpy()
+
+print("Shape and mean:", (z.shape, z.mean()))
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Column")
+plt.ylabel("Row")
+plt.show()
+```
+
+### Reading the results
+
+Compare the spatial patterns and output shapes. Bright cells indicate larger values.

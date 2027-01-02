@@ -42,3 +42,56 @@ Unlike batch normalization, it does not depend on the statistics of other exampl
 ## Two-coordinate check
 
 For $x=(1,3)$ the mean is 2 and the population variance is 1. With unit scale, zero shift and negligible epsilon the result is $(-1,1)$. Adding the same offset to both coordinates leaves the centered vector unchanged.
+
+## Implementation
+
+Which values share normalization statistics?
+
+Standardize each row across four channels before applying any learned scale or bias.
+
+### NumPy
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+
+c = x - x.mean(axis=1, keepdims=True)
+z = c / np.sqrt((c**2).mean(axis=1, keepdims=True) + 1e-05)
+
+print("Mean square:", (z**2).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### PyTorch
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+import torch
+import torch.nn.functional as F
+
+rng = np.random.default_rng(42)
+x = rng.normal(size=(8, 4))
+
+x = torch.as_tensor(x)
+z = F.layer_norm(x, (4,))
+z = z.detach().cpu().numpy()
+
+print("Mean square:", (z**2).mean())
+plt.imshow(z, aspect="auto", cmap="viridis")
+plt.colorbar()
+plt.xlabel("Channel")
+plt.ylabel("Sample")
+plt.show()
+```
+
+### Reading the results
+
+Compare the row and column patterns. The normalization axis determines which values affect each other.
