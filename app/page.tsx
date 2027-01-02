@@ -30,6 +30,9 @@ export default function Overview() {
             <BookOpen size={17} />
             {(items.length - roots.length).toLocaleString("en-US")} topics
           </div>
+          <a className="roadmap-link" href={base + "/roadmap/"}>
+            Explore the learning roadmap &rarr;
+          </a>
         </div>
         <Surface />
       </section>

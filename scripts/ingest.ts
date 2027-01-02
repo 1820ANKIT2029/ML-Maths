@@ -6,6 +6,7 @@ import {
   mkdirSync,
   unlinkSync,
 } from "node:fs";
+import { compileRoadmap } from "../lib/roadmap";
 import { createHash } from "node:crypto";
 import type { IndexedFormula } from "../lib/schema";
 import { join } from "node:path";
@@ -43,6 +44,8 @@ const version = checksum(
     ...[
       "package-lock.json",
       "lib/compile.tsx",
+      "lib/roadmap.tsx",
+      "content/roadmap.md",
       "components/academic.tsx",
       "lib/schema.ts",
       "lib/site.ts",
@@ -54,6 +57,10 @@ const version = checksum(
 );
 const cache = "generated/cache/";
 mkdirSync(cache, { recursive: true });
+writeFileSync(
+  "generated/roadmap.json",
+  JSON.stringify(await compileRoadmap(read("content/roadmap.md"))),
+);
 let compiled = 0;
 const files = readdirSync(directory, {
   recursive: true,

@@ -37,6 +37,27 @@ For links use `<Topic id="types-of-learning">Types of learning</Topic>`. The com
 
 A `<Citation id="key" />` links to the corresponding reference entry. Place `<Bibliography />` where the list belongs. Ingestion appends references if no bibliography is present. See [notation](mathematical-notation.md) for formulas and cross-references.
 
+## Model implementation examples
+
+Apply this pattern when a model example is requested. Work only on the selected topics. Preserve the existing mathematics, numbering and order. Append one `## Implementation` section to the topic's MDX, or extend the existing section. Change `status: pending` to `status: draft` when adding code.
+
+1. **Start with a question.** Name a familiar, reproducible dataset, the inputs and the prediction or analysis task. Prefer a built-in dataset that needs no account or setup.
+2. **Show the mathematics in NumPy.** Under `### NumPy`, implement the calculation directly. For a complex model, demonstrate one clearly named operation, such as an attention forward pass. State what the example covers and which steps a library handles.
+3. **Show a standard library fit.** Use a separate heading such as `### scikit-learn` or `### PyTorch`. Choose frameworks that suit the model. Use the same data, preprocessing, split, seed and evaluation method across versions. Fit learned preprocessing on training data only. For unsupervised tasks, choose an appropriate comparison such as reconstruction error.
+4. **Make each snippet runnable on its own.** Include imports, data loading, the calculation and printed output in a fenced Python block. Optionally add `title="linear_regression.py"` after the language on the opening fence. Keep Python imports inside the fence and MDX declarative.
+5. **Share the results.** Run each snippet independently before reporting values. Compare outputs at the displayed precision and explain meaningful differences. If execution is unavailable, leave numerical results pending. Use a labeled plot from the same run where it helps, with a short text interpretation.
+6. **Connect the equation to the code.** Explain how the page's symbols correspond to the arrays, parameters and operations. Distinguish the training objective from the reported evaluation metric.
+
+**Presentation when UI work is requested.** Use keyboard-accessible framework tabs with NumPy selected initially, syntax highlighting and a Copy button for the active snippet. Keep shared results and the plot below the tabs. Put the equation walkthrough in an expandable “From the equation to the code” section. Keep the article readable without JavaScript. Use ordinary headings and fences until the shared renderer supports these controls.
+
+### Linear Regression reference
+
+After Statistical Properties, ask how well scaled BMI alone predicts the diabetes progression score one year later. Use scikit-learn's `load_diabetes()`, select the `bmi` column by name and call `train_test_split` with `test_size=0.2` and `random_state=42`.
+
+- **NumPy** — Add a column of ones to the training design matrix and solve with `np.linalg.lstsq(..., rcond=None)`. Predict with `bias + slope * X_test[:, 0]`.
+- **scikit-learn** — Fit `LinearRegression()` on the single feature. Explain that it fits the intercept automatically.
+- **Results** — Compare the intercept, slope and test mean absolute error. Plot held-out observations against scaled BMI with the fitted line drawn in increasing BMI order. Explain the slope per 0.01 increase in scaled BMI and why the least-squares fit can still have substantial absolute error.
+
 ## Experiments and projects
 
 Assign an existing topic to `collections: [experiments]` or `collections: [projects]`. Supply its problem, mathematical formulation, data, assumptions, algorithm, methodology, metrics, results, limitations, extensions and implementation links as available. Link to relevant topics via explicit metadata.

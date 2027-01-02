@@ -2,6 +2,12 @@
 
 A static Next.js reference library built from [ML overview.txt](ML%20overview.txt). The source supplies 17 categories and 1,674 numbered entries. They can be browsed, searched and bookmarked before article bodies are available. The generated [navigation manifest](content/navigation.json) preserves the source order and identifies every entry.
 
+## Learning roadmap
+
+The home page and tools menu link to `/roadmap/`. The [shared learning roadmap](https://chatgpt.com/share/6b38b127-7520-83ee-a0b6-91c5b0633483) supplies 17 levels, ten career paths, a self-assessment and an optional 18-month schedule. Each level stores its status in the current browser.
+
+Edit [the guide](content/roadmap.md) using second-level headings in the form `Level N — Title | Duration` and third-level headings within a level. Keep the level numbers stable for saved progress and deep links. [Roadmap](components/Roadmap.tsx) maps paths and reading links to the existing library. The content command compiles the guide as Markdown with KaTeX separately from numbered topics.
+
 ## Imported revision notes
 
 The [Types of learning conversation](https://chatgpt.com/share/6b33572b-6330-83ee-861b-9deb615a57fa) supplies the overview and five paradigms. The [supervised learning conversation](https://chatgpt.com/share/6b335633-7fd0-83ec-8bd9-0b317c52ea5a) supplies linear, instance-based, probabilistic, kernel, ensemble and classical neural network notes, plus the decision tree prerequisite. Shared notation, revision tables and practice prompts live on the family pages. The notes link back to their sources.

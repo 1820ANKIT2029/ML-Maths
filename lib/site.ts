@@ -24,6 +24,7 @@ export type Chart = {
   series: Series[];
 };
 export const resources = {
+  roadmap: "Learning roadmap",
   formulas: "Formula reference",
   compare: "Model comparison",
   graph: "Knowledge graph",

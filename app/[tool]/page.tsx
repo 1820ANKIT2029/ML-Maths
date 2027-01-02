@@ -2,6 +2,7 @@ import { resources, href, base, origin, type Tool } from "@/lib/site";
 import { authored, index, namedFormulas, firstEquations } from "@/lib/library";
 import { Recent } from "@/components/Personal";
 import { Compare, Formulas, Graph } from "@/components/Tools";
+import Roadmap from "@/components/Roadmap";
 import Finder from "@/components/Finder";
 type Props = { params: Promise<{ tool: Tool }> };
 export const dynamicParams = false;
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 function Content({ tool }: { tool: Tool }) {
+  if (tool === "roadmap") return <Roadmap />;
   if (tool === "bookmarks" || tool === "history") return <Recent mode={tool} />;
   if (tool === "search") return <Finder page />;
   if (tool === "formulas")
